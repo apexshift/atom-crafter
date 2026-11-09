@@ -7,7 +7,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
-import { usePageStore, type CurrentPage, type OpenFileDeps } from "./usePageStore";
+import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "./usePageStore";
 import { nodeAtPath } from "./pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../workspace/useWorkspaceStore.ts";
 import { railGroups } from "../ui/managerGroups.ts";
@@ -45,12 +45,13 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
           components.find((c) => c.path === filePath) ||
           layouts.find((l) => l.path === filePath) || { name, path: filePath };
       }
-      if (!comp && spec && host?.path) {
+      const fromFile = filePathOf(host);
+      if (!comp && spec && fromFile) {
         const proj = projectRef.current;
         if (!proj) return;
         const resolveResult = await ipc.project.resolveImport({
           projectPath: proj.path,
-          fromFile: host.path,
+          fromFile,
           spec,
         });
         const resolved = resolveResult.ok && isRecord(resolveResult.value) ? resolveResult.value["path"] : null;
@@ -68,27 +69,17 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
         return;
       }
       const target = comp;
-      const stack = usePageStore.getState().editStack;
-      const top = stack[stack.length - 1];
       const hostNode = hostPath
         ? nodeAtPath(
             state?.model?.nodes || [],
             (String(hostPath).split("|").pop() || "0").split(".").map(Number),
           )
         : null;
-      const focusPath = top?.focusPath ?? hostPath ?? null;
-      const nested = top?.focusPath != null;
-      const focusOcc = nested ? (top.focusOcc ?? 0) : hostOcc;
-      const focusWhole = nested ? !!top.focusWhole : hostNode?.id === "layout";
-      const entry = {
-        kind: "component",
-        name: target.name,
-        path: target.path,
-        focusPath,
-        focusOcc,
-        focusWhole,
-        hostKey: hostPath ?? null,
-      };
+      const entry = drillInEntry(usePageStore.getState().editStack, target, {
+        hostPath,
+        hostOcc,
+        hostIsLayout: hostNode?.id === "layout",
+      });
       usePageStore.setState((s) => ({
         editStack: s.editStack.some((e) => e.path === target.path) ? s.editStack : [...s.editStack, entry],
       }));

@@ -8,7 +8,7 @@
 import { useEffect } from "react";
 import { ipc } from "../ipc/ipc";
 import { pageRepo } from "../repos/pageRepo";
-import { usePageStore, type DynamicEntry } from "../page/usePageStore";
+import { usePageStore, filePathOf, routeOf, type DynamicEntry } from "../page/usePageStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import {
   removeDeadQueries,
@@ -80,14 +80,15 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   // Dynamic paths
   useEffect(() => {
     const entry = editStack[0] || currentPage;
-    const route = entry?.route;
-    if (!project || !entry?.path || !route?.includes("[") || devStatus !== "on" || !devUrl) {
+    const route = routeOf(entry);
+    const pagePath = filePathOf(entry);
+    if (!project || !pagePath || !route?.includes("[") || devStatus !== "on" || !devUrl) {
       usePageStore.getState().setDynamicPaths([]);
       return undefined;
     }
     let live = true;
     pageRepo
-      .dynamicPaths({ projectPath: project.path, pagePath: entry.path, devUrl })
+      .dynamicPaths({ projectPath: project.path, pagePath, devUrl })
       .then((r) => {
         if (!live) return;
         if (!r.ok) { usePageStore.getState().setDynamicPaths([]); return; }

@@ -7,6 +7,8 @@
 //   text      — text content between tags (may contain {expressions})
 //   comment   — <!-- ... -->
 //   raw       — <style>/<script> blocks whose inner content is kept verbatim
+//   …and the expression, markdown and chunk kinds — the full list is
+//   NODE_KINDS in shared/nodeKinds.ts, shared with the renderer's Node union.
 //
 // children: null = self-closing, [] = paired-but-empty, [nodes] otherwise.
 //
@@ -16,6 +18,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodeEntities, encodeText } from './htmlText.ts';
+import type { NodeKind } from '../shared/nodeKinds.ts';
 
 
 export type PropValue =
@@ -37,7 +40,7 @@ export interface PageImport {
 /** Editable template node produced by parseTemplate / parsePage. */
 export interface AstroNode {
   id: string;
-  kind: string;
+  kind: NodeKind;
   name?: string | undefined;
   props?: Record<string, PropValue> | undefined;
   children?: AstroNode[] | null | undefined;

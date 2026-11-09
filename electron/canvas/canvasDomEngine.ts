@@ -1615,7 +1615,6 @@ const startOutlines = () => {
         const targetEl = target instanceof Element ? target : null;
         pendingEditCheck = {
           path: p,
-          el: targetEl as Element,
           resolve: (editable: boolean, reason?: string) => {
             if (!editable) {
               if (reason === 'expression') {
@@ -1629,7 +1628,9 @@ const startOutlines = () => {
               return;
             }
             const els = elementsForPath(p);
-            if (els[0]) enterEditMode(els[0], p);
+            const first = els[0];
+            // Inline editing is for HTML text (INLINE_EDIT_TAGS); an SVG <a>/<text> isn't.
+            if (first instanceof HTMLElement) enterEditMode(first, p);
           },
         };
         window.parent.postMessage({ type: 'avb:check-editable', path: p }, '*');
@@ -1675,8 +1676,8 @@ let designMode = false;
 // Tags whose elements can be double-clicked to enter in-place edit mode.
 
 // State for the active inline edit session.
-let pendingEditCheck: { path: string; el: Element; resolve: (editable: boolean, reason?: string) => void } | null = null;
-let activeEditEl: Element | null = null;
+let pendingEditCheck: { path: string; resolve: (editable: boolean, reason?: string) => void } | null = null;
+let activeEditEl: HTMLElement | null = null;
 let activeEditPath: string | null = null;
 let activeEditOriginal: string | null = null;
 
@@ -1802,7 +1803,7 @@ const ensureEditStyle = () => {
 
 const exitEditMode = (commit: boolean) => {
   if (!activeEditEl || activeEditPath === null) return;
-  const el = activeEditEl as HTMLElement;
+  const el = activeEditEl;
   const path = activeEditPath;
   const original = activeEditOriginal;
   activeEditEl = null;
@@ -1818,15 +1819,15 @@ const exitEditMode = (commit: boolean) => {
   }
 };
 
-const enterEditMode = (el: Element, path: string) => {
+const enterEditMode = (el: HTMLElement, path: string) => {
   if (activeEditEl) exitEditMode(true);
   ensureEditStyle();
   activeEditEl = el;
   activeEditPath = path;
-  activeEditOriginal = (el as HTMLElement).innerHTML;
+  activeEditOriginal = el.innerHTML;
   el.setAttribute('contenteditable', 'true');
   el.classList.add('avb-edit-active');
-  (el as HTMLElement).focus();
+  el.focus();
   // Place cursor at end of content.
   const range = document.createRange();
   range.selectNodeContents(el);
@@ -1855,13 +1856,12 @@ const enterEditMode = (el: Element, path: string) => {
     if (activeEditEl === null) return; // already exited via key
     exitEditMode(true);
   };
-  const hel = el as HTMLElement;
   const cleanup = () => {
-    hel.removeEventListener('keydown', onKey, true);
-    hel.removeEventListener('blur', onBlur);
+    el.removeEventListener('keydown', onKey, true);
+    el.removeEventListener('blur', onBlur);
   };
-  hel.addEventListener('keydown', onKey, true);
-  hel.addEventListener('blur', onBlur, { once: true });
+  el.addEventListener('keydown', onKey, true);
+  el.addEventListener('blur', onBlur, { once: true });
 };
 
 // The shape of a message this frame's parent (the app) sends it. Every field

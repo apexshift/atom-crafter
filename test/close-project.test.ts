@@ -70,6 +70,8 @@ describe('close-project — a project you can leave', () => {
         gitWorktrees: async () => [],
         gitStatus: async () => [],
         recentProjects: async () => [],
+        // The real bridge always answers with a sources file (main decodes it).
+        wordpressReadSources: async () => ({ version: 1, sources: [] }),
         onCssChanged: () => () => {},
       },
       {

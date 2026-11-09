@@ -29,6 +29,7 @@ import {
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
 import type { UndoCommand, UndoExtender } from './history.ts';
+import { childrenOf, isParent } from './node';
 
 export type PersistPage = (path: string, model: PageModel) => Promise<void>;
 export type PersistSource = (path: string, source: string) => Promise<void>;
@@ -80,7 +81,7 @@ function snapshotOf(state: NonNullable<EditorPageState>): PageSnapshot {
 function findNode(nodes: Node[] | undefined, id: string): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found = findNode(node.children, id);
       if (found) return found;
     }
@@ -497,7 +498,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       applyMutation(
         (model: PageModel) => {
           const node = findNode(model.nodes, nodeId);
-          const at = node && Array.isArray(node.children) ? node.children.findIndex((c) => c.kind === 'text') : -1;
+          const at = node ? (childrenOf(node)?.findIndex((c) => c.kind === 'text') ?? -1) : -1;
           if (at !== -1 && !value) textSlotRef.current[nodeId] = at;
           return setNodeContentModel(model, nodeId, value, textSlotRef.current[nodeId]);
         },

@@ -3,7 +3,7 @@
 // as the active tab; the rest of the session is restored around it.
 
 import { describe, test, expect, vi } from 'vitest';
-import { createIdeModeController } from '../src/ide/ideModeController.ts';
+import { createIdeModeController, type IdeSessionState } from '../src/ide/ideModeController.ts';
 
 const PAGE = '/proj/src/pages/index.astro';
 
@@ -40,9 +40,9 @@ describe('IDE entry — the canvas page is always open and active', () => {
   });
 
   test('closing the tab, leaving, and coming back reopens it', async () => {
-    let stored: unknown = null;
+    let stored: IdeSessionState | null = null;
     const controller = makeController({
-      readSession: vi.fn(() => stored as never),
+      readSession: vi.fn(() => stored),
       writeSession: vi.fn((s) => {
         stored = s;
       }),

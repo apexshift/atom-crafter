@@ -8,9 +8,9 @@ const ok = <T>(value: T) => ({ ok: true as const, value });
 
 function makeApi() {
   return {
-    list:        vi.fn(async (_p?: string) => ok<AssetsListResult>({ entries: [] })),
-    pickUpload:  vi.fn(async (_p: AssetsDestRequest) => ok<AssetsUploadResult>({ paths: [] })),
-    upload:      vi.fn(async (_p: AssetsUploadRequest) => ok<AssetsMutationResult>({ ok: true })),
+    list:        vi.fn(async (_p?: string) => ok<AssetsListResult>({ entries: [], missing: false })),
+    pickUpload:  vi.fn(async (_p: AssetsDestRequest) => ok<AssetsUploadResult>({ added: 0 })),
+    upload:      vi.fn(async (_p: AssetsUploadRequest) => ok<AssetsUploadResult>({ added: 0 })),
     move:        vi.fn(async (_p: AssetsMoveRequest) => ok<AssetsMutationResult>({ ok: true })),
     rename:      vi.fn(async (_p: AssetsRenameRequest) => ok<AssetsMutationResult>({ ok: true })),
     delete:      vi.fn(async (_p: AssetsRelRequest) => ok<AssetsMutationResult>({ ok: true })),

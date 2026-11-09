@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { colorMode, formatColor, formatHex, hsvaToRgba, parseColor, rgbaToHsl, rgbaToHsva, type ColorMode, type HSVA, type RGBA } from '../shared/color'
 import { dragNote, endDragNotes } from '../../ui/sound.js'
@@ -22,6 +22,8 @@ type Props = {
 }
 
 const CHECKER = 'repeating-conic-gradient(#808080 0% 25%, #a0a0a0 0% 50%) 50% / 10px 10px'
+/** The alpha slider's checkerboard, handed to its CSS as a custom property. */
+const CHECKER_STYLE: CSSProperties & { '--picker-checker': string } = { '--picker-checker': CHECKER }
 const HUE_BAR = 'linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%)'
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
 
@@ -306,10 +308,9 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
           >
             <span className="u-color-slider-thumb" style={{ left: `${(hsva.h / 360) * 100}%` }} />
           </div>
-          {/* eslint-disable-next-line local/no-unvalidated-assertion */}
           <div
             className="u-color-slider u-color-alpha"
-            style={{ ['--picker-checker' as string]: CHECKER }}
+            style={CHECKER_STYLE}
             tabIndex={0}
             role="slider"
             aria-label="Opacity"

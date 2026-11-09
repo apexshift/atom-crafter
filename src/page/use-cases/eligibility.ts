@@ -1,5 +1,6 @@
 // consumer: convert/unlink eligibility queries for page use-cases (#701)
 import type { Node, PageModel } from '../pageModel.ts';
+import { isParent } from '../node';
 
 export type PageNodeContext = {
   editable: boolean;
@@ -10,7 +11,7 @@ export type PageNodeContext = {
 function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found = findNodeById(node.children, id);
       if (found) return found;
     }
@@ -41,7 +42,7 @@ export function countInstancesOf(nodes: Node[] | null | undefined, name: string)
   let n = 0;
   for (const node of nodes || []) {
     if (node.kind === 'component' && node.name === name) n++;
-    if (Array.isArray(node.children)) n += countInstancesOf(node.children, name);
+    if (isParent(node) && Array.isArray(node.children)) n += countInstancesOf(node.children, name);
   }
   return n;
 }

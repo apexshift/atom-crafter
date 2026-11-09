@@ -13,6 +13,21 @@ interface IntegrationsData {
   devServerRequired: boolean;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** `integrationsData` is untyped on the bridge; decode what the panel shows. */
+function decodeIntegrations(value: unknown): IntegrationsData | null {
+  if (!isRecord(value)) return null;
+  const { integrations, devServerRequired } = value;
+  if (!Array.isArray(integrations)) return null;
+  return {
+    integrations: integrations.filter((i): i is string => typeof i === 'string'),
+    devServerRequired: devServerRequired === true,
+  };
+}
+
 export default function IntegrationsPanel({ project }: IntegrationsPanelProps) {
   const [data, setData] = useState<IntegrationsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,16 +40,7 @@ export default function IntegrationsPanel({ project }: IntegrationsPanelProps) {
       const result = await ipc.project.integrations();
       if (!live) return;
       setLoading(false);
-      if (result.ok) {
-        const value = result.value as unknown;
-        if (
-          value &&
-          typeof value === 'object' &&
-          Array.isArray((value as Record<string, unknown>)['integrations'])
-        ) {
-          setData(value as IntegrationsData);
-        }
-      }
+      if (result.ok) setData(decodeIntegrations(result.value));
     })();
     return () => {
       live = false;

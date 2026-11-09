@@ -19,7 +19,7 @@ export type StylePanelContextValue = {
   onSelectSelector: (selector: string, prop?: string) => void
   activeSelector: string
   sourceSel: string | null
-  currentBreakpoint: BreakpointId
+  editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
   embedList: EmbedDoc[]
 }

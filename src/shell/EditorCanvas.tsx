@@ -10,6 +10,7 @@ import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
 import { trailOf } from "./sessionTreeView.ts";
 import type { Node } from "../page/pageModel";
+import { nameOf } from "../page/node";
 import type { SessionView } from "./useSessionView.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,7 +81,7 @@ export function EditorCanvas({
   const devLog = useWorkspaceStore((s) => s.devLog);
   const devDiag = useWorkspaceStore((s) => s.devDiag);
   const refreshKey = useCanvasStore((s) => s.refreshKey);
-  const device = useCanvasStore((s) => s.device);
+  const activeBreakpoint = useCanvasStore((s) => s.activeBreakpoint);
   const breakpoints = useCanvasStore((s) => s.breakpoints);
   const spacingHover = useCanvasStore((s) => s.spacingHover);
   const selectedId = useSelectionStore((s) => s.selectedId);
@@ -107,8 +108,8 @@ export function EditorCanvas({
         focusPath={view.focusPath ?? null}
         focusOcc={view.focusOcc}
         focusWhole={view.focusWhole}
-        device={device}
-        onDevice={(d) => canvas().setDevice(d)}
+        activeBreakpoint={activeBreakpoint}
+        onActiveBreakpointChange={(id) => canvas().setActiveBreakpoint(id)}
         breakpoints={breakpoints}
         onBreakpointsChange={(next) => canvas().updateBreakpoints(next)}
         onBreakpointSetBase={(id) => canvas().setBaseBreakpointAction(id)}
@@ -125,7 +126,8 @@ export function EditorCanvas({
           // footer) — that markup belongs to the layout, so open the layout,
           // matching what a single click there selects.
           if (!p) {
-            if (layoutNode?.name) void openComponent(layoutNode.name, pathFor("layout"));
+            const layoutName = nameOf(layoutNode);
+            if (layoutName) void openComponent(layoutName, pathFor("layout"));
             return;
           }
           const n = model && nodeAtPath(model.nodes, trailOf(p));

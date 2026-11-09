@@ -10,6 +10,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import ContentView from '../src/panels/ContentView.jsx';
+import { queryAs } from './helpers/dom.ts';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');
@@ -131,7 +132,7 @@ describe('ContentView a11y', () => {
 
   test('entry list is keyboard navigable with ArrowDown', async () => {
     await mount();
-    const list = find('.cms-item-list') as HTMLElement;
+    const list = queryAs(container, '.cms-item-list', HTMLElement);
     const firstSelected = find('[role="option"][aria-selected="true"]');
     const firstEntryId = firstSelected?.id;
 
@@ -145,7 +146,7 @@ describe('ContentView a11y', () => {
 
   test('entry list is keyboard navigable with ArrowUp', async () => {
     await mount();
-    const list = find('.cms-item-list') as HTMLElement;
+    const list = queryAs(container, '.cms-item-list', HTMLElement);
 
     // Move down first so we have something to move back up from.
     await act(async () => {
@@ -224,7 +225,7 @@ describe('ContentView a11y', () => {
     // So instead we test the focus call by checking that calling the handler
     // doesn't throw and the list element is focusable.
     await mount();
-    const list = find('.cms-item-list') as HTMLElement;
+    const list = queryAs(container, '.cms-item-list', HTMLElement);
     expect(list.tabIndex).toBeGreaterThanOrEqual(0);
     // The element must be focusable for listRef.current?.focus() to work.
     list.focus();

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { resolveStyle } from './lib/resolved'
 import { BREAKPOINTS, baseBreakpoint, breakpointTier, nativeContribsFor, styleContextForBreakpoint } from './lib/native-styles'
 import { differingBreakpointIds } from './lib/responsive-indicator'
+import { findBreakpointId } from '../../shared/breakpoints'
 import { useStyleStore } from './useStyleStore'
 import type { HostReader } from './lib/host-reader'
 import type { EditTarget } from './useEditTarget'
@@ -32,7 +33,7 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
   const { selectedEmbedKey } = source
   // Canvas breakpoint buttons (#213): which other project breakpoints would
   // render this element differently than the active canvas breakpoint.
-  const canvasDevice = reader.getState().device
+  const activeBreakpoint = reader.getState().activeBreakpoint
   const breakpointResolved = useMemo(() => (
     BREAKPOINTS.map((bp) => {
       const ctx = styleContextForBreakpoint(bp, allContextKeys)
@@ -55,9 +56,9 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
     })
   ), [model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
   useEffect(() => {
-    const viewedId = BREAKPOINTS.some((bp) => bp.id === canvasDevice) ? canvasDevice : baseBreakpoint().id
+    const viewedId = findBreakpointId(BREAKPOINTS, activeBreakpoint) ?? baseBreakpoint().id
     const ids = differingBreakpointIds(viewedId, breakpointResolved)
     // The store ignores a write that names the same set.
     useStyleStore.getState().setDifferingBreakpoints(ids)
-  }, [breakpointResolved, canvasDevice])
+  }, [breakpointResolved, activeBreakpoint])
 }

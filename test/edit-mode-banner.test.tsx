@@ -11,6 +11,7 @@ import PreviewPane from '../src/panels/PreviewPane.jsx'
 import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+import { bp } from './helpers/breakpoints'
 
 const HINT = 'Enter to save · Esc to cancel'
 // The canvas label source: node "0" is an <h1>.
@@ -61,8 +62,8 @@ function render(root: Root, props: Props = {}) {
           focusPath={null}
           focusOcc={null}
           focusWhole={false}
-          device="desktop"
-          onDevice={() => {}}
+          activeBreakpoint={bp("desktop")}
+          onActiveBreakpointChange={() => {}}
           breakpoints={DEFAULT_BREAKPOINTS}
           onBreakpointsChange={() => {}}
           onBreakpointSetBase={() => {}}

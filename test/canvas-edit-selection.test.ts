@@ -45,7 +45,7 @@ describe('canvas — mouse inside an inline edit', () => {
       fire('head', 'dblclick');
       const asked = sent.find((m) => m.type === 'avb:check-editable');
       if (!asked?.path) throw new Error('preload never asked whether the heading is editable');
-      post({ type: 'avb:check-editable-result', path: asked.path, editable: true } as CanvasCommand);
+      post({ type: 'avb:check-editable-result', path: asked.path, editable: true });
       await settle();
       if (el('head').getAttribute('contenteditable') !== 'true') throw new Error('edit mode not entered');
     }

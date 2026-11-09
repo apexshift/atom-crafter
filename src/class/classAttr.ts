@@ -23,14 +23,16 @@ const quoted = (name: string): string => `"${name}"`;
 
 export type ClassPropWrite = {
   key: string;
-  value: PropValue;
+  // A class is only ever written as text or as code — never bare or a spread.
+  value: Extract<PropValue, { type: 'string' | 'expr' }>;
 };
 
 /** Every class name the attribute mentions literally. */
 export function namesIn(prop: PropValue | null | undefined): string[] {
   if (!prop) return [];
-  if (prop.type === 'string') return String(prop.value).trim().split(/\s+/).filter(Boolean);
-  const text = String(prop.value || '');
+  if (prop.type === 'bare') return [];
+  if (prop.type === 'string') return prop.value.trim().split(/\s+/).filter(Boolean);
+  const text = prop.value;
   // Quoted strings in an expression, plus the words inside a template literal —
   // the literal parts only, since `${theme}` is not a name until it runs.
   const out: string[] = [];

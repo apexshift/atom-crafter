@@ -33,7 +33,7 @@ describe('canvas — clicking outside an inline edit', () => {
     await settle();
     fire('head', 'dblclick');
     const asked = sent.find((m) => m.type === 'avb:check-editable');
-    post({ type: 'avb:check-editable-result', path: asked!.path!, editable: true } as CanvasCommand);
+    post({ type: 'avb:check-editable-result', path: asked!.path!, editable: true });
     await settle();
   });
 
@@ -42,7 +42,7 @@ describe('canvas — clicking outside an inline edit', () => {
     el('head').textContent = 'Hello there';
     fire('other', 'mousedown');
     expect(el('head').hasAttribute('contenteditable')).toBe(false);
-    const commit = sent.find((m) => m.type === 'avb:text-edit-commit') as (CanvasMessage & { innerHTML?: string }) | undefined;
+    const commit = sent.find((m) => m.type === 'avb:text-edit-commit');
     expect(commit?.innerHTML).toBe('Hello there');
   });
 

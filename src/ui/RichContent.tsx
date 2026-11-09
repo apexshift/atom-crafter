@@ -62,7 +62,7 @@ export type RichContentInputNode = {
 };
 
 // Callback props are compared contravariantly; page writers are typed on
-// PropsNode[] (required `id`) while this editor emits id-less RichNodes.
+// Node[] (required `id`) while this editor emits id-less RichNodes.
 // The bivariant hack is the same pattern React's own event types use.
 type BivariantCallback<A extends unknown[]> = {
   bivarianceHack(...args: A): void;

@@ -41,6 +41,24 @@ export default tseslint.config(
     },
   },
 
+  // ─── Type-level tests ─────────────────────────────────────────────────────
+  // Contract tests use `@ts-expect-error` as the assertion itself: the test
+  // fails to compile if the illegal state ever becomes legal (#689 story 20).
+  // Allowed in tests only, and only with a description saying what's illegal.
+  {
+    files: ['test/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-ignore': true,
+          'ts-expect-error': 'allow-with-description',
+          'ts-nocheck': false,
+        },
+      ],
+    },
+  },
+
   // ─── Module size caps ──────────────────────────────────────────────────────
   // .tsx: 400 lines, .ts: 600 lines.  New files that exceed the limit fail
   // lint immediately.  Current violators are listed in the legacy-exemptions
@@ -108,6 +126,7 @@ export default tseslint.config(
       'electron/morphClient.ts',
       'electron/terminal.ts',
       'electron/markdownParser.ts',
+      'electron/canvas/canvasDomEngine.ts', // ~2000 lines; decomposition: #746
       // test files over their respective limits
       'test/component-create.test.ts',
       'test/component-properties-panel.test.tsx',
@@ -142,6 +161,26 @@ export default tseslint.config(
             {
               group: ['../ipc/**'],
               message: 'src/ui must not import from src/ipc — pass the channel as a prop or callback',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // ─── Layer boundary: main process and shared/ never import the renderer tree ──
+  // src/ is not in electron-builder's build.files, and shared/ must stay loadable
+  // from main (see shared/README.md). Types both sides need move to shared/ (#737).
+  {
+    files: ['electron/**/*.{ts,mjs}', 'shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              // Relative only, so a package subpath like `pkg/src/x` isn't caught.
+              group: ['../src/**', '../../src/**', '../../../src/**', '../../../../src/**'],
+              message: 'electron/ and shared/ must not import from src/ — move the shared type into shared/',
             },
           ],
         },

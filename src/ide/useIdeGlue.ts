@@ -3,7 +3,7 @@
 // dirty-leave confirm stays in the compositor (it needs the confirm host)
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ipc } from '../ipc/ipc.ts';
-import { usePageStore } from '../page/usePageStore.ts';
+import { usePageStore, filePathOf } from '../page/usePageStore.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import {
   createIdeModeController,
@@ -120,7 +120,7 @@ export function useIdeGlue({
   const ideMode = editorMode === 'ide';
 
   const enterIdeMode = useCallback(async () => {
-    const seedPath = usePageStore.getState().currentPage?.path ?? null;
+    const seedPath = filePathOf(usePageStore.getState().currentPage);
     const result = await ideController.enterIde({ seedPath });
     if (!result.ok) {
       showToast(result.error || "Couldn't enter IDE mode", 'error');

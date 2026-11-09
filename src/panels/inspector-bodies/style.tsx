@@ -3,8 +3,8 @@ import StylePanel from '../StylePanel.tsx';
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { asHostModel } from '../panelAdapters.ts';
-import { usePageStore, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
-import { useCanvasStore, selectDevice, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
+import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
 import { useSelectionStore, selectSelectedId } from '../../selection/useSelectionStore.ts';
 
 function StyleBody() {
@@ -12,7 +12,7 @@ function StyleBody() {
   const projectClasses = usePageStore(selectProjectClasses);
   const currentPage = usePageStore(selectCurrentPage);
   const editStack = usePageStore(selectEditStack);
-  const device = useCanvasStore(selectDevice);
+  const activeBreakpoint = useCanvasStore(selectActiveBreakpoint);
   const breakpoints = useCanvasStore(selectBreakpoints);
   const selectedId = useSelectionStore(selectSelectedId);
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
@@ -32,7 +32,7 @@ function StyleBody() {
       project={project}
       model={asHostModel(model) ?? null}
       node={selectedNode}
-      device={device}
+      activeBreakpoint={activeBreakpoint}
       breakpoints={breakpoints}
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
@@ -44,7 +44,7 @@ function StyleBody() {
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}
       historyTick={historyTick}
-      openFilePath={editStack[editStack.length - 1]?.path || currentPage?.path || null}
+      openFilePath={editStack[editStack.length - 1]?.path || filePathOf(currentPage)}
     />
   );
 }

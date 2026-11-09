@@ -28,7 +28,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
       {
         kind: 'component',
         name: 'Card',
-        props: { options: { type: 'expr', value: 'jobs' }, title: { type: 'string', value: 'jobs' } },
+        props: { options: { type: 'expr' as const, value: 'jobs' }, title: { type: 'string' as const, value: 'jobs' } },
         children: [
           { kind: 'map', head: 'posts.map((post) => (', children: [
             { kind: 'expr', value: '{post.data.title}' },
@@ -66,7 +66,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
   describe('what may go when the markup goes', () => {
     const cardModel = {
       extraFrontmatter: FRONTMATTER,
-      nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr', value: 'jobs' } } }],
+      nodes: [{ kind: 'component', name: 'Card', props: { options: { type: 'expr' as const, value: 'jobs' } } }],
     };
     const cardDead = unusedDeclarations(cardModel).map((d: FmDecl) => d.name).sort();
 
@@ -115,7 +115,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
         extraFrontmatter: 'const jobs = [1];\nconst other = 2;',
         nodes: [
           { kind: 'element', name: 'div', children: [
-            { kind: 'element', name: 'p', props: { 'data-x': { type: 'expr', value: 'other' } } },
+            { kind: 'element', name: 'p', props: { 'data-x': { type: 'expr' as const, value: 'other' } } },
           ] },
         ],
       };
@@ -139,7 +139,7 @@ describe('frontmatter-move — the code behind the markup, when the markup moves
       {
         kind: 'component',
         name: 'Card',
-        props: { options: { type: 'expr', value: 'jobs' }, src: { type: 'expr', value: 'hero' } },
+        props: { options: { type: 'expr' as const, value: 'jobs' }, src: { type: 'expr' as const, value: 'hero' } },
         children: [{ kind: 'expr', value: '{label}' }],
       },
     ];

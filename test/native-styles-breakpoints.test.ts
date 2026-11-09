@@ -17,6 +17,7 @@ import {
   setBreakpoints,
 } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../shared/breakpoints.ts'
+import { bp } from './helpers/breakpoints'
 
 afterEach(() => {
   // Every test starts from the Bricks-matched defaults, whatever the
@@ -30,43 +31,43 @@ describe('setBreakpoints — the shared list, live', () => {
   })
 
   test('a canvas breakpoint\'s maxWidth becomes its (max-width) media query', () => {
-    expect(mediaParamsForBreakpoint('tablet')).toBe('(max-width: 991px)')
-    expect(mediaParamsForBreakpoint('mobile-landscape')).toBe('(max-width: 767px)')
-    expect(mediaParamsForBreakpoint('mobile-portrait')).toBe('(max-width: 479px)')
+    expect(mediaParamsForBreakpoint(bp('tablet'))).toBe('(max-width: 991px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-landscape'))).toBe('(max-width: 767px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-portrait'))).toBe('(max-width: 479px)')
     // Desktop fills (maxWidth: null) — no media query, same as Base always had.
-    expect(mediaParamsForBreakpoint('desktop')).toBeNull()
+    expect(mediaParamsForBreakpoint(bp('desktop'))).toBeNull()
   })
 
   test('reassigning the list is a live binding — every reader sees the new list', () => {
     setBreakpoints([
-      { id: 'wide', label: 'Wide', maxWidth: null, base: true },
-      { id: 'narrow', label: 'Narrow', maxWidth: 600 },
+      { id: bp('wide'), label: 'Wide', maxWidth: null, base: true },
+      { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
     ])
     expect(BREAKPOINTS.map((bp) => bp.id)).toEqual(['wide', 'narrow'])
     expect(baseBreakpoint().id).toBe('wide')
-    expect(mediaParamsForBreakpoint('narrow')).toBe('(max-width: 600px)')
+    expect(mediaParamsForBreakpoint(bp('narrow'))).toBe('(max-width: 600px)')
   })
 
   test('base can be any entry, not only the widest', () => {
     setBreakpoints([
-      { id: 'a', label: 'A', maxWidth: 900 },
-      { id: 'b', label: 'B', maxWidth: 600, base: true },
-      { id: 'c', label: 'C', maxWidth: 300 },
+      { id: bp('a'), label: 'A', maxWidth: 900 },
+      { id: bp('b'), label: 'B', maxWidth: 600, base: true },
+      { id: bp('c'), label: 'C', maxWidth: 300 },
     ])
     expect(baseBreakpoint().id).toBe('b')
     // Position-based cascade (#209): tiers count outward from base in the
     // list's own order, not from a hardcoded "widest is base" assumption.
-    expect(breakpointCascade('a')).toEqual(['b', 'a'])
-    expect(breakpointCascade('c')).toEqual(['b', 'c'])
-    expect(breakpointTier('a')).toBe(1)
-    expect(breakpointTier('b')).toBe(0)
+    expect(breakpointCascade(bp('a'))).toEqual(['b', 'a'])
+    expect(breakpointCascade(bp('c'))).toEqual(['b', 'c'])
+    expect(breakpointTier(bp('a'))).toBe(1)
+    expect(breakpointTier(bp('b'))).toBe(0)
   })
 
   test('breakpointLabel reads off the current list', () => {
-    setBreakpoints([{ id: 'solo', label: 'Solo', maxWidth: null, base: true }])
-    expect(breakpointLabel('solo')).toBe('Solo')
+    setBreakpoints([{ id: bp('solo'), label: 'Solo', maxWidth: null, base: true }])
+    expect(breakpointLabel(bp('solo'))).toBe('Solo')
     // Falls back to the raw id for one not in the list.
-    expect(breakpointLabel('missing')).toBe('missing')
+    expect(breakpointLabel(bp('missing'))).toBe('missing')
   })
 
   test('flipping base reverses cascade direction: wider tiers become min-width', () => {
@@ -74,21 +75,21 @@ describe('setBreakpoints — the shared list, live', () => {
     // with min-width (next-narrower sibling's maxWidth + 1); narrower tiers
     // keep max-width. Base itself stays unqualified.
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
-      { id: 'mobile-landscape', label: 'Mobile L', maxWidth: 767 },
-      { id: 'mobile-portrait', label: 'Mobile P', maxWidth: 479, base: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
+      { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
+      { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ])
-    expect(mediaParamsForBreakpoint('mobile-portrait')).toBeNull()
-    expect(mediaParamsForBreakpoint('mobile-landscape')).toBe('(min-width: 480px)')
-    expect(mediaParamsForBreakpoint('tablet')).toBe('(min-width: 768px)')
-    expect(mediaParamsForBreakpoint('desktop')).toBe('(min-width: 992px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-portrait'))).toBeNull()
+    expect(mediaParamsForBreakpoint(bp('mobile-landscape'))).toBe('(min-width: 480px)')
+    expect(mediaParamsForBreakpoint(bp('tablet'))).toBe('(min-width: 768px)')
+    expect(mediaParamsForBreakpoint(bp('desktop'))).toBe('(min-width: 992px)')
   })
 
   test('paused is carried onto BreakpointDef so the compiler can skip the tier', () => {
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
     expect(BREAKPOINTS.find((bp) => bp.id === 'tablet')!.paused).toBe(true)
     expect(BREAKPOINTS.find((bp) => bp.id === 'desktop')!.paused).toBeUndefined()

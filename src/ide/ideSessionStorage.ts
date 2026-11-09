@@ -8,16 +8,19 @@ export function sessionKeyForProject(projectPath: string): string {
   return `${KEY_PREFIX}${projectPath}`;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function isSessionState(value: unknown): value is IdeSessionState {
-  if (!value || typeof value !== 'object') return false;
-  const rec = value as Record<string, unknown>;
-  if (!Array.isArray(rec.tabs) || !rec.tabs.every((t) => typeof t === 'string')) {
+  if (!isRecord(value)) return false;
+  if (!Array.isArray(value.tabs) || !value.tabs.every((t) => typeof t === 'string')) {
     return false;
   }
-  if (rec.active != null && typeof rec.active !== 'string') return false;
-  if (rec.showAllFiles != null && typeof rec.showAllFiles !== 'boolean') return false;
-  if (rec.panelOpen != null && typeof rec.panelOpen !== 'boolean') return false;
-  if (rec.panelHeight != null && typeof rec.panelHeight !== 'number') return false;
+  if (value.active != null && typeof value.active !== 'string') return false;
+  if (value.showAllFiles != null && typeof value.showAllFiles !== 'boolean') return false;
+  if (value.panelOpen != null && typeof value.panelOpen !== 'boolean') return false;
+  if (value.panelHeight != null && typeof value.panelHeight !== 'number') return false;
   return true;
 }
 

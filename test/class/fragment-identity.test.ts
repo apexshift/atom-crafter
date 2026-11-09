@@ -25,7 +25,7 @@ function WithPanelView({ children, viewId = 'test' }: { children: React.ReactNod
   );
 }
 
-function node(kind: string, name: string): Node {
+function node(kind: 'element' | 'component', name: string): Node {
   return { id: `${kind}-${name}`, kind, name, props: {}, children: [] };
 }
 

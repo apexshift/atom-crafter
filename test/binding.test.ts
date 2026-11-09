@@ -53,7 +53,7 @@ function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
 function round(parts: readonly CodePart[], opts?: Parameters<typeof valueFromParts>[1]) {
   return partsFromValue(valueFromParts([...parts], opts));
 }
-const expr = (v: string) => ({ type: 'expr', value: v });
+const expr = (v: string) => ({ type: 'expr' as const, value: v });
 
 describe('binding — values, chips, and the picker', () => {
   describe('values ↔ parts', () => {

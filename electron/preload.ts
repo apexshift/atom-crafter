@@ -31,6 +31,7 @@ if (process.isMainFrame) {
   const relay =
     <C extends IpcChannel>(channel: C): Invoke<C> =>
     (payload) =>
+      // eslint-disable-next-line local/no-unvalidated-assertion -- `invoke` returns `any`; main answers this channel through `handle<C>` (ipcHandle.ts), typed by the same IpcChannels map, so the shape is enforced at compile time on both ends.
       ipcRenderer.invoke(channel, payload) as Promise<IpcResponse<C>>;
 
   const pages = {

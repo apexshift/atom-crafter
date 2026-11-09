@@ -8,9 +8,33 @@
 // See `electron/breakpoints.js` for the on-disk file (`atomcrafter.breakpoints.json`)
 // this seeds and CONTEXT.md's **Breakpoint** entry for the vocabulary.
 
+declare const projectBreakpointIdBrand: unique symbol;
+
+/** A project breakpoint's id (`Breakpoint.id`). Branded so a view-mode or any
+ *  other string can't stand in for one: ids enter the type only where a list
+ *  is decoded (`isValidBreakpointList`), seeded (`DEFAULT_BREAKPOINTS`) or a new
+ *  entry is minted (`uniqueBreakpointId`) — plus the tests' `bp()` helper. Anything else holding a raw string
+ *  resolves it against the list (`findBreakpointId`). */
+export type ProjectBreakpointId = string & { readonly [projectBreakpointIdBrand]: true };
+
+/** The canvas "All" view-mode: every project breakpoint at once. */
+export const ALL_VIEW_MODE = 'canvas' as const;
+/** The canvas custom-width view-mode: a width matching no breakpoint button. */
+export const CUSTOM_VIEW_MODE = 'custom' as const;
+
+/** View-mode spellings, which can never be project breakpoint ids — an id
+ *  spelled like one would be read as that view-mode by the canvas. See
+ *  CONTEXT.md's **Breakpoint**. */
+export const RESERVED_BREAKPOINT_IDS = [ALL_VIEW_MODE, CUSTOM_VIEW_MODE] as const;
+
+export function isReservedBreakpointId(id: string): id is (typeof RESERVED_BREAKPOINT_IDS)[number] {
+  return id === ALL_VIEW_MODE || id === CUSTOM_VIEW_MODE;
+}
+
 export interface Breakpoint {
-  /** Stable identity, independent of label or position. */
-  id: string;
+  /** Stable identity, independent of label or position. Never a reserved
+   *  view-mode spelling (`RESERVED_BREAKPOINT_IDS`). */
+  id: ProjectBreakpointId;
   /** Display name (canvas button tooltip, panel list). */
   label: string;
   /** `(max-width: <n>px)` the breakpoint's media query resolves to, and the
@@ -29,12 +53,15 @@ export interface Breakpoint {
   paused?: boolean;
 }
 
+// eslint-disable-next-line local/no-unvalidated-assertion -- seed list: one of the id's constructor sites
+const seedId = (id: string): ProjectBreakpointId => id as ProjectBreakpointId;
+
 /** Bricks-matched defaults, widest → narrowest, seeded into every project. */
 export const DEFAULT_BREAKPOINTS: Breakpoint[] = [
-  { id: 'desktop', label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
-  { id: 'tablet', label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },
-  { id: 'mobile-landscape', label: 'Mobile landscape', maxWidth: 767, icon: 'mobile-landscape' },
-  { id: 'mobile-portrait', label: 'Mobile portrait', maxWidth: 479, icon: 'phone' },
+  { id: seedId('desktop'), label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
+  { id: seedId('tablet'), label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },
+  { id: seedId('mobile-landscape'), label: 'Mobile landscape', maxWidth: 767, icon: 'mobile-landscape' },
+  { id: seedId('mobile-portrait'), label: 'Mobile portrait', maxWidth: 479, icon: 'phone' },
 ];
 
 /** The entry flagged `base` — the cascade's root tier. Any list shape works
@@ -45,9 +72,19 @@ export function baseBreakpoint(list: Breakpoint[] = DEFAULT_BREAKPOINTS): Breakp
   return found;
 }
 
+/** `raw` as a project breakpoint id when `list` has an entry with that id,
+ *  else null — how a string from outside the list (a host reader value, a
+ *  parsed media query, a map key) becomes a `ProjectBreakpointId`. */
+export function findBreakpointId(
+  list: ReadonlyArray<{ id: ProjectBreakpointId }>,
+  raw: unknown,
+): ProjectBreakpointId | null {
+  return list.find((bp) => bp.id === raw)?.id ?? null;
+}
+
 /**
  * Whether `value` is a well-formed breakpoint list — non-empty, every entry
- * has a string id/label and a number-or-null maxWidth, and exactly one
+ * has a string id (never a reserved view-mode spelling)/label and a number-or-null maxWidth, and exactly one
  * entry is flagged base. Malformed JSON already fails to parse; this catches
  * the case that DOES parse but isn't a breakpoint list (a hand edit that
  * drops `base` from every entry, an empty array, …) before it reaches
@@ -61,6 +98,7 @@ export function isValidBreakpointList(value: unknown): value is Breakpoint[] {
     if (entry === null) return false;
     const bp = entry as Record<string, unknown>;
     if (typeof bp['id'] !== 'string' || typeof bp['label'] !== 'string') return false;
+    if (isReservedBreakpointId(bp['id'])) return false;
     if (bp['maxWidth'] !== null && typeof bp['maxWidth'] !== 'number') return false;
     if (bp['icon'] !== undefined && typeof bp['icon'] !== 'string') return false;
     if (bp['paused'] !== undefined && typeof bp['paused'] !== 'boolean') return false;

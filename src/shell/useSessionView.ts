@@ -6,12 +6,13 @@
 // the inspector to Props for a component, and resetting canvas reports.
 
 import { useEffect, useMemo, useRef } from "react";
-import { usePageStore } from "../page/usePageStore";
+import { usePageStore, filePathOf, routeOf } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { liveClassesById as classesByNodeId } from "../class/liveClasses.js";
 import { serializeImportLines, type Insertable, type Node, type PageModel } from "../page/pageModel";
+import { nameOf, type SelectedNode } from "../page/node";
 import type { EditorPageState } from "../page/usePageModel";
 import {
   findNodeById,
@@ -95,7 +96,7 @@ export function useSessionView({
     ? [...serializeImportLines(model.imports), ...(model.extraFrontmatter ? ["", model.extraFrontmatter] : [])].join("\n")
     : "";
 
-  const selectedNode: Node | null | undefined =
+  const selectedNode: SelectedNode | null | undefined =
     model && selectedId
       ? selectedId === "frontmatter"
         ? { id: "frontmatter", kind: "frontmatter", value: frontmatterCode }
@@ -123,7 +124,7 @@ export function useSessionView({
     () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : "") : null),
     [nodeClasses, model, editedRel],
   );
-  const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || currentPage?.path, project?.path);
+  const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || filePathOf(currentPage), project?.path);
 
   const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);
   const crumbs = crumbsOf(currentPage ? currentPage.name : null, model, selectedId, crumbLabel);
@@ -136,7 +137,7 @@ export function useSessionView({
   const overlayInfo = (p: string) => overlayInfoOf(model, p, currentLayoutName, crumbLabel);
 
   const selectionKeysRef = useRef<string[]>([]);
-  selectionKeysRef.current = selectionKeysOf(editStack, currentPage?.path, project?.path, model, selectedId);
+  selectionKeysRef.current = selectionKeysOf(editStack, filePathOf(currentPage), project?.path, model, selectedId);
 
   // Nested trail: an instance selected inside an open definition can be opened in turn.
   const propSchemaFileLabel = definitionPath ? (String(definitionPath).split("/").pop() ?? "") : "";
@@ -153,7 +154,7 @@ export function useSessionView({
           instanceLabel:
             selectedId === "layout"
               ? currentLayoutName || nestedInstanceDefinition.name
-              : selectedNode?.name || nestedInstanceDefinition.name,
+              : (selectedNode?.kind !== "frontmatter" ? nameOf(selectedNode) : undefined) || nestedInstanceDefinition.name,
         }
       : null;
   const openNestedSchema = () => {
@@ -196,7 +197,7 @@ export function useSessionView({
     nestedTrail,
     openNestedSchema,
     pageEntry,
-    patternRoute: pageEntry?.route,
+    patternRoute: routeOf(pageEntry) ?? undefined,
     focusPath: isComponent ? currentPage.focusPath : null,
     focusOcc: isComponent ? (currentPage.focusOcc ?? 0) : 0,
     focusWhole: isComponent && !!currentPage.focusWhole,

@@ -28,7 +28,7 @@ const nativeModelCache = new Map<string, NativeModel>()
 
 export function useNativeModelState() {
   // Native Webflow class styles on the selected element (read via the Style API),
-  // the layer being edited (Native/Embed), and the Designer's current breakpoint
+  // the layer being edited (Native/Embed), and the editing breakpoint
   // (which defaults the context on load).
   const [nativeModel, setNativeModel] = useState<NativeModel | null>(null)
   const nativeModelRef = useRef<NativeModel | null>(null)

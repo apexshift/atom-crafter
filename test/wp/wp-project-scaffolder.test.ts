@@ -133,16 +133,19 @@ describe('generateWpProjectFiles — file tree shape', () => {
       pages: [],
     });
 
-    const parsed = JSON.parse(files['.atomcrafter/sources.json']!) as {
-      version: number;
-      sources: Array<{ url: string; enabled: boolean; contentTypes: unknown[]; type: string }>;
-    };
-    expect(parsed.version).toBe(1);
-    expect(parsed.sources).toHaveLength(1);
-    expect(parsed.sources[0]!.url).toBe(BASE_URL);
-    expect(parsed.sources[0]!.enabled).toBe(true);
-    expect(parsed.sources[0]!.contentTypes).toHaveLength(2);
-    expect(parsed.sources[0]!.type).toBe('wordpress');
+    const parsed: unknown = JSON.parse(files['.atomcrafter/sources.json']!);
+    // toMatchObject matches arrays element for element, so the lengths are checked too.
+    expect(parsed).toMatchObject({
+      version: 1,
+      sources: [
+        {
+          url: BASE_URL,
+          enabled: true,
+          contentTypes: [expect.anything(), expect.anything()],
+          type: 'wordpress',
+        },
+      ],
+    });
   });
 
   test('sources.json includes the pages tree', () => {
@@ -153,12 +156,11 @@ describe('generateWpProjectFiles — file tree shape', () => {
       pages: PAGES,
     });
 
-    const parsed = JSON.parse(files['.atomcrafter/sources.json']!) as {
-      sources: Array<{ pages: unknown[] }>;
-    };
+    const parsed: unknown = JSON.parse(files['.atomcrafter/sources.json']!);
     // Top-level nodes only stored; children nested inside
-    expect(parsed.sources[0]!.pages).toHaveLength(2);
-    expect((parsed.sources[0]!.pages[0] as { slug: string }).slug).toBe('about');
+    expect(parsed).toMatchObject({
+      sources: [{ pages: [{ slug: 'about' }, expect.anything()] }],
+    });
   });
 
   test('content.config.ts has stable collections export outside the wp markers', () => {

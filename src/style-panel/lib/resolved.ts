@@ -69,7 +69,7 @@ export type NativeResolveInput = {
    *  `isSelected`/`selectedRule` to that one embed so each embed is edited on its
    *  own. Null/undefined → don't scope (any matching embed rule counts). */
   selectedEmbedKey?: string | null
-  /** The current breakpoint's cascade tier (top of the chain). A native value is
+  /** The editing breakpoint's cascade tier (top of the chain). A native value is
    *  "set here" (blue) only at this tier; a lower tier means it's inherited from a
    *  wider breakpoint (orange). Undefined → don't gate (Base / non-breakpoint). */
   currentTier?: number
@@ -451,13 +451,13 @@ export function resolveStyle(
     list[0].winning = true
     // The editable (blue) contributor depends on the chosen source: the picked
     // native style when editing natively, else the picked embed selector. A native
-    // value only counts as "set here" at the current breakpoint tier — a value
+    // value only counts as "set here" at the editing breakpoint tier — a value
     // carried down from a wider breakpoint stays orange (inherited).
     // Native-first, embed-fallback: when editing natively, the picked native
     // style is the editable value; but if it doesn't set this prop, the picked
     // embed's value (a fallback write, or a pre-existing embed rule) is editable
     // too. In embed-only mode (no native layer) the picked embed is the target.
-    // A native value is editable-here only at the current breakpoint tier AND the
+    // A native value is editable-here only at the editing breakpoint tier AND the
     // view's interaction state — a base-state value shown under a :hover view is
     // inherited (orange), and editing it creates the :hover override.
     const nativeSelected = list.find((c) => c.origin === 'native' && c.styleIndex === native?.selectedIndex

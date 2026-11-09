@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../src/panels/astroMeta.ts';
 import type { Node } from '../src/page/pageModel.ts';
+import type { ComponentNode } from '../src/page/node.ts';
 
-function node(overrides: Partial<Node> = {}): Node {
-  return { id: 'x', kind: 'component', ...overrides };
+type TagOverrides = Partial<Omit<ComponentNode, 'kind'>> & { kind?: 'element' | 'component' };
+
+function node(overrides: TagOverrides = {}): Node {
+  return { id: 'x', kind: 'component', name: 'X', ...overrides };
 }
 
 function withProp(key: string, value = { type: 'bare' as const }): Node {
@@ -52,7 +55,7 @@ describe('clientDirectiveOf', () => {
   });
 
   it('returns null for element nodes even with client: prop (defensive)', () => {
-    const el = { ...withProp('client:load'), kind: 'element' };
+    const el = node({ props: { 'client:load': { type: 'bare' } }, kind: 'element' });
     // clientDirectiveOf doesn't filter by kind — it reads props only
     expect(clientDirectiveOf(el)).toBe('load');
   });

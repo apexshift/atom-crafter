@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { usePageStore } from "../page/usePageStore.js";
 import { pageRepo } from "../repos/pageRepo.js";
 import { resolveInstanceProps } from "../component-model/instanceProps.js";
-import type { PageReadResult } from "../ipc/ipc.js";
 import type { Node, PageModel } from "../page/pageModel.js";
+import { childrenOf, isParent } from '../page/node.js';
 
 function ancestorChain(
   nodes: Node[],
@@ -13,7 +13,7 @@ function ancestorChain(
 ): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const r: Node[] | null = ancestorChain(node.children, id, [
         ...trail,
         node,
@@ -33,16 +33,9 @@ function nodeAtPath(
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
-}
-
-type TypedPageReadResult = PageReadResult & { model?: PageModel };
-
-function isPageReadResult(value: unknown): value is TypedPageReadResult {
-  if (!value || typeof value !== "object") return false;
-  return typeof Reflect.get(value, "editable") === "boolean";
 }
 
 /**
@@ -78,8 +71,7 @@ export function useInstanceProps(): Record<string, unknown> | null {
     void (async () => {
       try {
         const rh = await pageRepo.read(hostFilePath);
-        const hostModel =
-          rh.ok && isPageReadResult(rh.value) ? rh.value.model : null;
+        const hostModel = rh.ok && rh.value.editable ? rh.value.model : null;
         if (dropped || !hostModel) return;
         const trail = (String(focusOf).split("|").pop() || "0")
           .split(".")

@@ -25,14 +25,14 @@ const PREVIEW_GAP = 10;
 const prettyName = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 
 /** Component (or layout-as-insertable) from `project:scan`. */
-export interface PaletteComponent {
+// A type alias, not an interface: aliases are assignable to RankableItem's
+// index signature without carrying one themselves.
+export type PaletteComponent = {
   path: string;
   name: string;
   folder?: string;
   instances?: number;
-  // RankableItem's index signature — scan entries carry schema fields too.
-  [key: string]: unknown;
-}
+};
 
 /** Where a component is used outside the open file. */
 export interface ComponentUsageFile {

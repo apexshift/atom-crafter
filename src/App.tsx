@@ -227,7 +227,7 @@ export default function App() {
     showToast,
     setBusy,
     startPreview,
-    setDevice: (d: string) => useCanvasStore.getState().setDevice(d),
+    showBaseBreakpoint: () => useCanvasStore.getState().showBaseBreakpoint(),
     setManagerView,
     onTrailingSlash: (s: string) => useWorkspaceStore.getState().setTrailingSlash(s),
   };

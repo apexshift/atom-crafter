@@ -27,13 +27,14 @@ import {
 import { setBreakpoints } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import type { ParsedRule } from '../src/style-panel/lib/types'
+import { bp } from './helpers/breakpoints'
 
 afterEach(() => {
   setBreakpoints(DEFAULT_BREAKPOINTS)
 })
 
-const BASE = 'desktop'
-const TABLET = 'tablet'
+const BASE = bp('desktop')
+const TABLET = bp('tablet')
 
 // Minimal factory — fills required ParsedRule fields that tests don't need.
 function makeParsedRule(rule: Rule): ParsedRule {
@@ -350,10 +351,10 @@ describe('style-model — base flip recompile (#214)', () => {
     // id, so reading after setBreakpoints would mis-attribute them.
     const preserved = readModelFromRoot(root)
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
-      { id: 'mobile-landscape', label: 'Mobile L', maxWidth: 767 },
-      { id: 'mobile-portrait', label: 'Mobile P', maxWidth: 479, base: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
+      { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
+      { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ])
     applyModelToRoot(root, preserved)
 
@@ -376,8 +377,8 @@ describe('style-model — base flip recompile (#214)', () => {
 describe('style-model — pause (#214)', () => {
   test('a paused tier is not emitted as an applying @media, but round-trips its values', () => {
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
     const model = emptyStyleModel()
     setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
@@ -400,15 +401,15 @@ describe('style-model — pause (#214)', () => {
     const model = emptyStyleModel()
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
     const root = postcss.parse('')
     applyModelToRoot(root, model)
 
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
     ])
     recompileModelInRoot(root)
     const media: string[] = []

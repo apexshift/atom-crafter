@@ -45,22 +45,23 @@ generated-feeling stylesheet, not hand-authored component CSS).
 
 ## The IPC bridge
 
-[ipc.ts](./ipc.ts) is how the renderer talks to the main process. It re-exports the
+[ipc/ipc.ts](./ipc/ipc.ts) is how the renderer talks to the main process. It re-exports the
 shared request/response types from `../shared/ipcContracts` and wraps every call to
-`window.bridge` (the `contextBridge`-exposed API, typed by `../shared/avbBridge`) in an
+`window.bridge` (the `contextBridge`-exposed API, typed by `AvbBridge` in
+[../shared/bridgeApi.ts](../shared/bridgeApi.ts)) in an
 `invoke()` helper that turns a throwing async call into a `Result<T, IpcError>` —
 callers get `{ ok: true, value }` or `{ ok: false, error: { code, message } }` rather
-than a try/catch. Channels are grouped by domain (project, page, assets, src, git,
-cms, content, css/style, framework, breakpoints, …) and match the domain
-subdirectories in `src/` fairly closely (asset/, git/, page/, …).
+than a try/catch. Channels are grouped by domain; the shared bridge contract
+(`../shared/bridgeApi.ts`) and the channel inventory (`../shared/ipcContracts.ts`)
+are the list — read them rather than a copy here.
 
-[ipcFake.ts](./ipcFake.ts) provides no-op/stub implementations of the same
+[ipc/ipcFake.ts](./ipc/ipcFake.ts) provides no-op/stub implementations of the same
 `AvbBridge` surface (`makeProjectFakes`, `makePageFakes`, `makeAssetsFakes`, …), each
 overridable per-field. It's for running the renderer outside a real Electron
-`window.avb` — tests and any dev/preview mode that doesn't have the main process
+`window.bridge` — tests and any dev/preview mode that doesn't have the main process
 wired up. If you're adding a new IPC channel, it needs an entry in
-`../shared/avbBridge` and `../shared/ipcContracts`, a real call site in `ipc.ts`, and
-a fake in `ipcFake.ts` (or the relevant test will hang waiting on a promise that never
+`../shared/bridgeApi.ts` and `../shared/ipcContracts.ts`, a real call site in `ipc/ipc.ts`, and
+a fake in `ipc/ipcFake.ts` (or the relevant test will hang waiting on a promise that never
 resolves).
 
 ## Top-level files worth knowing

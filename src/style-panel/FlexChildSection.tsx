@@ -250,9 +250,9 @@ function SizingControl(props: Props) {
 
   useEffect(() => {
     if (!menuOpen) return;
-    // eslint-disable-next-line local/no-unvalidated-assertion
     const onDown = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setMenuOpen(false);
+      const target = event.target instanceof Node ? event.target : null;
+      if (!rootRef.current?.contains(target)) setMenuOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMenuOpen(false);

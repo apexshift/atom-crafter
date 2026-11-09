@@ -4,7 +4,7 @@ import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 // Freeform canvas: the page rendered at every breakpoint side by side on a
 // pannable, zoomable surface. Drag anywhere to pan; pinch (or ⌘/Ctrl+wheel)
 // to zoom toward the cursor; plain wheel/trackpad scroll pans. Frames are
-// view-only here — switch to a single-device mode to interact with the page.
+// view-only here — switch to a single-breakpoint view to interact with the page.
 //
 // Each frame is as tall as its page: the Electron preload runs inside the
 // preview iframes and posts `avb:page-height` messages, which we match to a
@@ -17,7 +17,7 @@ import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 // the style panel don't also agree on. A breakpoint with no max-width (fills
 // the canvas normally) gets a concrete frame width here, since a side-by-side
 // layout has no "fill" to give it. viewportHeight has no project-owned
-// equivalent (it's this view's own approximation of a real device), so it's
+// equivalent (it's this view's own approximation of a real browser window), so it's
 // a lookup over the fixed default ids, same as PreviewPane's icons.
 const DESKTOP_FRAME_WIDTH = 1440;
 const VIEWPORT_HEIGHT: Record<string, number> = {

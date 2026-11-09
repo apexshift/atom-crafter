@@ -7,6 +7,8 @@
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
+import type { ActiveBreakpoint } from '../canvas/activeBreakpoint'
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -20,9 +22,9 @@ export type HostData = {
   /** The page (or open component) being edited. */
   nodes: HostNode[]
   selectedId: string | null
-  /** The canvas's active breakpoint: a project breakpoint id, or the
-   *  canvas-only view modes "canvas" (All) and "custom" (drag-resize). */
-  device: string
+  /** The canvas's active breakpoint: a project breakpoint id, or a
+   *  canvas-only breakpoint view-mode (see canvas/activeBreakpoint.ts). */
+  activeBreakpoint: ActiveBreakpoint
   /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
   /** Component files holding a `<style is:global>` block, from
@@ -76,7 +78,24 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   recordUndo: null,
 }
 
-export const HOST_CALLBACK_KEYS = Object.keys(NULL_HOST_CALLBACKS) as Array<keyof HostCallbacks>
+export const HOST_CALLBACK_KEYS = [
+  'writeStyleNode',
+  'selectNode',
+  'addClass',
+  'onSpacingHover',
+  'pathOf',
+  'recordUndo',
+] as const satisfies readonly (keyof HostCallbacks)[]
+// Fails to compile if HostCallbacks gains a key this list doesn't name.
+const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never
+  ? true
+  : never = true
+void allCallbackKeysListed
+
+/** Generic so `target[key] = value` type-checks for a union of keys. */
+function assignCallback<K extends keyof HostCallbacks>(target: HostCallbacks, key: K, value: HostCallbacks[K]): void {
+  target[key] = value
+}
 
 export type StyleStoreState = HostData & HostCallbacks & {
   /**
@@ -102,7 +121,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   projectPath: null,
   nodes: [],
   selectedId: null,
-  device: 'desktop',
+  activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -114,15 +133,8 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
 
   setHostData: (patch) =>
     set((prev) => {
-      const update: Partial<HostData> = {}
-      let changed = false
-      for (const [k, v] of Object.entries(patch) as [keyof HostData, unknown][]) {
-        if ((prev as Record<string, unknown>)[k] !== v) {
-          ;(update as Record<string, unknown>)[k] = v
-          changed = true
-        }
-      }
-      return changed ? { ...prev, ...update } : prev
+      const changed = Object.keys(patch).some((k) => Reflect.get(prev, k) !== Reflect.get(patch, k))
+      return changed ? { ...prev, ...patch } : prev
     }),
 
   setHostCallbacks: (patch) => {
@@ -134,7 +146,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
       if (state[key] !== next) {
         // Mutate in place: returning a new snapshot from set() would notify
         // as if host data changed (host-reader subscribers / magenta-dot readers).
-        ;(state[key] as HostCallbacks[typeof key]) = next
+        assignCallback(state, key, next)
       }
     }
   },

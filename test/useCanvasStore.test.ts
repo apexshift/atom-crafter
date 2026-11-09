@@ -33,10 +33,11 @@ vi.mock('../src/ui/ConfirmDialog.tsx', () => ({
 // ---------------------------------------------------------------------------
 
 import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
+import { bp } from './helpers/breakpoints'
 
 function freshStore() {
   useCanvasStore.setState({
-    device: 'desktop',
+    activeBreakpoint: bp('desktop'),
     breakpoints: DEFAULT_BREAKPOINTS,
     renderedPaths: null,
     nodeStates: null,
@@ -58,21 +59,31 @@ afterEach(() => {
 // State mutation tests
 // ---------------------------------------------------------------------------
 
-describe('device / breakpoints', () => {
-  test('setDevice updates device', () => {
-    useCanvasStore.getState().setDevice('tablet');
-    expect(useCanvasStore.getState().device).toBe('tablet');
+describe('active breakpoint / breakpoints', () => {
+  test('setActiveBreakpoint updates activeBreakpoint', () => {
+    useCanvasStore.getState().setActiveBreakpoint(bp('tablet'));
+    expect(useCanvasStore.getState().activeBreakpoint).toBe('tablet');
+  });
+
+  test('showBaseBreakpoint shows the project base, whatever it is named', () => {
+    const wideBase: Breakpoint[] = [
+      { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
+      { id: bp('wide'), label: 'Wide', base: true, maxWidth: null },
+    ];
+    useCanvasStore.setState({ breakpoints: wideBase, activeBreakpoint: bp('narrow') });
+    useCanvasStore.getState().showBaseBreakpoint();
+    expect(useCanvasStore.getState().activeBreakpoint).toBe('wide');
   });
 
   test('setBreakpoints replaces list', () => {
-    const custom: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    const custom: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().setBreakpoints(custom);
     expect(useCanvasStore.getState().breakpoints).toBe(custom);
   });
 
   test('updateBreakpoints sets list and calls ipc.breakpoints.write', async () => {
     const { ipc } = await import('../src/ipc/ipc');
-    const next: Breakpoint[] = [{ id: 'mob', label: 'Mobile', base: true, maxWidth: null }];
+    const next: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().updateBreakpoints(next);
     expect(useCanvasStore.getState().breakpoints).toBe(next);
     expect(ipc.breakpoints.write).toHaveBeenCalledWith({ breakpoints: next });
@@ -138,9 +149,9 @@ describe('spacingHover', () => {
 
 describe('postMessage protocol (canvasQuery.ts)', () => {
   test('tellCanvas sends type-tagged message to stub frame', () => {
-    const messages: Array<Record<string, unknown>> = [];
+    const messages: unknown[] = [];
     const stub: CanvasFrame = {
-      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+      postMessage: (msg) => messages.push(msg),
     };
     setCanvasFrame(stub);
     tellCanvas({ type: 'avb:patch-now', payload: 'x' });
@@ -149,16 +160,20 @@ describe('postMessage protocol (canvasQuery.ts)', () => {
   });
 
   test('queryCanvas sends avb:query with id and path, resolves null when no response', async () => {
-    const messages: Array<Record<string, unknown>> = [];
+    const messages: unknown[] = [];
     const stub: CanvasFrame = {
-      postMessage: (msg) => messages.push(msg as Record<string, unknown>),
+      postMessage: (msg) => messages.push(msg),
     };
     setCanvasFrame(stub);
     // Don't send a reply — the promise should resolve null on timeout (we just check the sent message).
     const promise = queryCanvas('0.1', ['div'], [], []);
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ type: 'avb:query', path: '0.1', selectors: ['div'] });
-    expect(typeof messages[0].id).toBe('number');
+    expect(messages[0]).toMatchObject({
+      type: 'avb:query',
+      path: '0.1',
+      selectors: ['div'],
+      id: expect.any(Number),
+    });
     // Clean up the pending query.
     setCanvasFrame(null);
     const result = await promise;

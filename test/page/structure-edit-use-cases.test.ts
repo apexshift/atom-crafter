@@ -22,6 +22,7 @@ import {
   type ChangeLayoutDeps,
 } from '../../src/page/use-cases/structureEdits.ts';
 import type { Node, PageModel } from '../../src/page/pageModel.ts';
+import type { ComponentNode, ElementNode } from '../../src/page/node';
 
 // ----------------------------------------------------------------
 // Shared helpers
@@ -31,11 +32,11 @@ function model(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
   return { nodes, imports: [], ...extra };
 }
 
-function element(id: string, extra: Partial<Node> = {}): Node {
+function element(id: string, extra: Partial<ElementNode> = {}): Node {
   return { id, kind: 'element', name: 'div', children: [], ...extra };
 }
 
-function component(id: string, extra: Partial<Node> = {}): Node {
+function component(id: string, extra: Partial<ComponentNode> = {}): Node {
   return { id, kind: 'component', name: 'Button', children: [], ...extra };
 }
 
@@ -282,10 +283,7 @@ describe('pasteNode', () => {
       pagePath: '/proj/src/pages/other.astro',
     };
     // The node refs `jobs` which the target page doesn't know
-    clipWithFm.node = {
-      ...clipWithFm.node,
-      props: { items: { type: 'expr', value: 'jobs' } },
-    };
+    clipWithFm.node = element('card', { name: 'Card', props: { items: { type: 'expr', value: 'jobs' } } });
     const d = deps();
     await pasteNode(d, {
       clipboard: clipWithFm,

@@ -7,7 +7,7 @@
 import { useCallback, useRef, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
 import { pageRepo } from "../repos/pageRepo";
-import { usePageStore, type CurrentPage, type OpenFileDeps } from "./usePageStore";
+import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "./usePageStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { confirmDialog } from "../ui/ConfirmDialog.jsx";
@@ -30,6 +30,7 @@ import {
 import type { EditorPageState, MutationResult } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "./pageModel";
 import type { PaletteComponent, ComponentUsageResult } from "../panels/PalettePanel.tsx";
+import { isParent } from './node';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
@@ -63,10 +64,10 @@ export function usePageEditActions({
   const nodeClipboardRef = useRef<NodeClipboard | null>(null);
 
   const resolveImportPath = useCallback(async (targetPath: string): Promise<ImportPaths> => {
-    const page = pageStateRef.current.currentPage;
-    if (!page?.path) throw new Error("No page open");
+    const pagePath = filePathOf(pageStateRef.current.currentPage);
+    if (!pagePath) throw new Error("No page open");
     const pr = await pageRepo.importPathFor({
-      pagePath: page.path,
+      pagePath,
       targetPath,
       projectPath: projectRef.current?.path,
     });
@@ -150,7 +151,7 @@ export function usePageEditActions({
         },
         {
           ...pageNodeContext(nodeId),
-          hostPath: host?.path ?? null,
+          hostPath: filePathOf(host),
           projectPath: projectRef.current?.path ?? null,
           scanComponents: components,
           scanLayouts: layouts,
@@ -193,7 +194,7 @@ export function usePageEditActions({
     const walk = (list: Node[] | null | undefined) => {
       for (const n of list || []) {
         if (n.kind === "component" && n.name === name) out.push({ id: n.id });
-        if (Array.isArray(n.children)) walk(n.children);
+        if (isParent(n) && Array.isArray(n.children)) walk(n.children);
       }
     };
     walk(model.nodes);
@@ -206,7 +207,7 @@ export function usePageEditActions({
       if (!state?.editable || !state.model) return;
       copyNodeUseCase(
         { setClipboard: (clip) => { nodeClipboardRef.current = clip; }, showToast },
-        { model: state.model, nodeId, pagePath: pageStateRef.current.currentPage?.path ?? null },
+        { model: state.model, nodeId, pagePath: filePathOf(pageStateRef.current.currentPage) },
       );
     },
     [showToast, pageStateRef],
@@ -228,7 +229,7 @@ export function usePageEditActions({
         clipboard: clip,
         model: state.model,
         selectedId: selectedIdRef.current,
-        currentPagePath: pageStateRef.current.currentPage?.path ?? null,
+        currentPagePath: filePathOf(pageStateRef.current.currentPage),
         insertables,
       },
     );
@@ -244,10 +245,11 @@ export function usePageEditActions({
   const setAssetProp = useCallback(
     async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
-      if (!state?.editable || !state.model || !page?.path) return;
+      const pagePath = filePathOf(page);
+      if (!state?.editable || !state.model || !pagePath) return;
       await setAssetPropUseCase(
         { applyMutation, pageRepo },
-        { nodeId, propName, picked, pagePath: page.path, projectPath: projectRef.current?.path },
+        { nodeId, propName, picked, pagePath, projectPath: projectRef.current?.path },
       );
     },
     [applyMutation, pageStateRef, projectRef],

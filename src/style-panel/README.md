@@ -59,7 +59,7 @@ The panel has one notification system for app state, the style store. There
 is no module singleton to read or subscribe to.
 
 - **Style store** ([`useStyleStore.ts`](./useStyleStore.ts), ADR-0010) — host
-  data `StylePanel` writes in (project, page model, selection, canvas device,
+  data `StylePanel` writes in (project, page model, selection, canvas active breakpoint,
   stylesheets, history tick, classes) and the one field the panel writes back,
   `differingBreakpoints`. `StylePanel` also stores the host callbacks here
   (`writeStyleNode`, `addClass`, `recordUndo`, …) through `setHostCallbacks`,
@@ -139,7 +139,7 @@ render differently from the currently-viewed one — that's the magenta
 "responsive control indicator" dot on the canvas breakpoint buttons (see
 CONTEXT.md). This is a different question from the blue/orange property-label
 coloring: the dot is about breakpoints disagreeing with each other, blue/orange
-is about which selector, at the current breakpoint, sets a property.
+is about which selector, at the editing breakpoint, sets a property.
 
 Pausing a breakpoint keeps its authored values in the compiled model but
 serializes them under a never-matching media query

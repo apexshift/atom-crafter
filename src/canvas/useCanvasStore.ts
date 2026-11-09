@@ -1,9 +1,10 @@
-// consumer: canvas Zustand store — device/breakpoint state, canvas reports, and breakpoint engine actions.
+// consumer: canvas Zustand store — active breakpoint, project breakpoints, canvas reports, and breakpoint engine actions.
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
-import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
+import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
@@ -50,7 +51,10 @@ export type CanvasStoreDeps = {
 // ---------------------------------------------------------------------------
 
 export interface CanvasStore {
-  device: string;
+  /** Which breakpoint the canvas shows: a project breakpoint id, or one of the
+   *  breakpoint view-modes (see activeBreakpoint.ts). View-modes are canvas
+   *  state only; they are never project breakpoints and never written to disk. */
+  activeBreakpoint: ActiveBreakpoint;
   breakpoints: Breakpoint[];
   renderedPaths: RenderedPathsSet;
   nodeStates: NodeStatesMap;
@@ -62,7 +66,11 @@ export interface CanvasStore {
   _deps: CanvasStoreDeps | null;
 
   wire: (deps: CanvasStoreDeps) => void;
-  setDevice: (d: string) => void;
+  setActiveBreakpoint: (id: ActiveBreakpoint) => void;
+  /** Show the base breakpoint of the breakpoints the store holds. On project
+   *  open that is still the previous list until the project's own loads from
+   *  disk, which corrects it again (useCanvasStoreEffects). */
+  showBaseBreakpoint: () => void;
   setBreakpoints: (bp: Breakpoint[]) => void;
   updateBreakpoints: (next: Breakpoint[]) => void;
   setRenderedPaths: (paths: RenderedPathsSet) => void;
@@ -73,13 +81,19 @@ export interface CanvasStore {
   setRefreshKey: (fn: (k: number) => number) => void;
   bumpCanvasSeq: () => void;
 
-  setBaseBreakpointAction: (id: string) => Promise<void>;
-  pauseBreakpointAction: (id: string, paused: boolean) => Promise<void>;
-  deleteBreakpointAction: (id: string) => Promise<void>;
+  setBaseBreakpointAction: (id: ProjectBreakpointId) => Promise<void>;
+  pauseBreakpointAction: (id: ProjectBreakpointId, paused: boolean) => Promise<void>;
+  deleteBreakpointAction: (id: ProjectBreakpointId) => Promise<void>;
+}
+
+/** The base breakpoint's id, or the first entry's for a list with none flagged
+ *  (the store never throws over a hand-edited breakpoints file). */
+function baseIdOf(list: Breakpoint[]): ProjectBreakpointId | undefined {
+  return (list.find((bp) => bp.base) ?? list[0])?.id;
 }
 
 export const useCanvasStore = create<CanvasStore>()((set, get) => ({
-  device: 'desktop',
+  activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   breakpoints: DEFAULT_BREAKPOINTS,
   renderedPaths: null,
   nodeStates: null,
@@ -90,7 +104,11 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   _deps: null,
 
   wire(deps) { set({ _deps: deps }); },
-  setDevice(device) { set({ device }); },
+  setActiveBreakpoint(activeBreakpoint) { set({ activeBreakpoint }); },
+  showBaseBreakpoint() {
+    const baseId = baseIdOf(get().breakpoints);
+    if (baseId) set({ activeBreakpoint: baseId });
+  },
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
     const { breakpoints: before, _deps } = get();
@@ -150,7 +168,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   },
 
   async deleteBreakpointAction(id) {
-    const { breakpoints, device, _deps } = get();
+    const { breakpoints, activeBreakpoint, _deps } = get();
     if (!_deps) return;
     const target = breakpoints.find((bp) => bp.id === id);
     if (!target || target.base) return;
@@ -175,10 +193,9 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       const result = await runDeleteBreakpoint(breakpoints, next, id);
       set({ breakpoints: result.breakpoints });
       if (result.command) _deps.pushCommand(result.command);
-      if (device === id) {
-        const base =
-          result.breakpoints.find((bp) => bp.base) ?? result.breakpoints[0];
-        if (base) set({ device: base.id });
+      if (activeBreakpoint === id) {
+        const baseId = baseIdOf(result.breakpoints);
+        if (baseId) set({ activeBreakpoint: baseId });
       }
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
@@ -188,7 +205,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
 
 // Compositor render selectors (#692). Each returns a primitive or the store's
 // own reference so Zustand's default === does not false-fire.
-export const selectDevice = (s: CanvasStore) => s.device;
+export const selectActiveBreakpoint = (s: CanvasStore) => s.activeBreakpoint;
 export const selectBreakpoints = (s: CanvasStore) => s.breakpoints;
 export const selectRenderedPaths = (s: CanvasStore) => s.renderedPaths;
 export const selectNodeStates = (s: CanvasStore) => s.nodeStates;
@@ -202,15 +219,14 @@ export const selectCanvasSeq = (s: CanvasStore) => s.canvasSeq;
 // ---------------------------------------------------------------------------
 
 export function useCanvasStoreEffects({ projectPath }: { projectPath: string | undefined }) {
-  // Load breakpoints from disk on project open and correct device to the base.
+  // Load breakpoints from disk on project open and correct the active breakpoint to the base.
   useEffect(() => {
     if (!projectPath) return undefined;
     let live = true;
     ipc.breakpoints.read().then((r) => {
       if (!live || !r.ok || !Array.isArray(r.value) || !r.value.length) return;
-      const bps = r.value as Breakpoint[];
-      const base = bps.find((bp) => bp.base) ?? bps[0];
-      useCanvasStore.setState({ breakpoints: bps, device: base.id });
+      const bps = r.value;
+      useCanvasStore.setState({ breakpoints: bps, activeBreakpoint: baseIdOf(bps) ?? bps[0].id });
     });
     return () => { live = false; };
   }, [projectPath]);

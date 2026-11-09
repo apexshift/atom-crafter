@@ -5,6 +5,7 @@
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { isInlineOnly } from '../ui/RichContent.jsx';
 import type { Node, PageModel } from './pageModel.js';
+import { childrenOf, isParent, propsOf } from './node.js';
 
 // ---------------------------------------------------------------------------
 // Internal helpers (non-exported)
@@ -23,7 +24,7 @@ function findElementByTag(
 ): Node | null {
   for (const n of nodes || []) {
     if (n.kind === "element" && String(n.name).toLowerCase() === tag) return n;
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const found: Node | null = findElementByTag(n.children, tag);
       if (found) return found;
     }
@@ -53,10 +54,10 @@ function parseLoopHead(
 export function usesPageScope(node: Node | null | undefined): boolean {
   if (!node || typeof node !== "object") return false;
   if (["expr", "cond", "map", "branch"].includes(node.kind)) return true;
-  for (const value of Object.values(node.props || {})) {
+  for (const value of Object.values(propsOf(node) || {})) {
     if (value && value.type === "expr") return true;
   }
-  return (node.children || []).some(usesPageScope);
+  return (childrenOf(node) || []).some(usesPageScope);
 }
 
 export type ParentList = { list: Node[]; index: number };
@@ -66,7 +67,7 @@ export function findParentList(model: PageModel, id: string): ParentList | null 
     const index = list.findIndex((n: Node) => n.id === id);
     if (index !== -1) return { list, index };
     for (const node of list) {
-      if (Array.isArray(node.children)) {
+      if (isParent(node) && Array.isArray(node.children)) {
         const found: ParentList | null = search(node.children);
         if (found) return found;
       }
@@ -77,17 +78,16 @@ export function findParentList(model: PageModel, id: string): ParentList | null 
 }
 
 export function isDescendantOf(candidateParent: Node, id: string): boolean {
-  if (!Array.isArray(candidateParent.children)) return false;
-  return (
-    !!findNodeById(candidateParent.children, id) || candidateParent.id === id
-  );
+  const kids = childrenOf(candidateParent);
+  if (!kids) return false;
+  return !!findNodeById(kids, id) || candidateParent.id === id;
 }
 
 // Helper used only by isDescendantOf — mirrors the App.tsx findNodeById
 function findNodeById(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
     if (n.id === id) return n;
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const found = findNodeById(n.children, id);
       if (found) return found;
     }
@@ -98,9 +98,10 @@ function findNodeById(nodes: Node[], id: string): Node | null {
 // The node whose children list holds `id` — null when it sits at the page root.
 export function findParentNode(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
-    if (!Array.isArray(n.children)) continue;
-    if (n.children.some((c: Node) => c.id === id)) return n;
-    const found: Node | null = findParentNode(n.children, id);
+    const kids = childrenOf(n);
+    if (!kids) continue;
+    if (kids.some((c: Node) => c.id === id)) return n;
+    const found: Node | null = findParentNode(kids, id);
     if (found) return found;
   }
   return null;
@@ -144,7 +145,7 @@ export function loopVarsAt(nodes: Node[], id: string): string[] {
         vars.push(...scope);
         return true;
       }
-      if (Array.isArray(n.children)) {
+      if (isParent(n) && Array.isArray(n.children)) {
         const next =
           n.kind === "map"
             ? [
@@ -184,7 +185,7 @@ export function pathOfNode(
     const n = nodes[i];
     if (!n) continue;
     if (n.id === id) return [...trail, i];
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const p = pathOfNode(n.children, id, [...trail, i]);
       if (p) return p;
     }
@@ -201,7 +202,7 @@ export function nodeAtPath(
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }

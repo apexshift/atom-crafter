@@ -21,9 +21,10 @@ import {
 } from '../src/style-panel/lib/style-model';
 import { setBreakpoints } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { bp } from './helpers/breakpoints'
 
-const BASE = 'desktop';
-const TABLET = 'tablet';
+const BASE = bp('desktop');
+const TABLET = bp('tablet');
 
 afterEach(() => {
   setBreakpoints(DEFAULT_BREAKPOINTS);
@@ -59,8 +60,8 @@ describe('transformModelCss', () => {
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991, paused: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ]);
     const next = transformModelCss(css, { type: 'recompile' });
     expect(next).not.toBeNull();
@@ -79,10 +80,10 @@ describe('transformModelCss', () => {
     });
     const preserved = readModelFromCss(css)!;
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
-      { id: 'mobile-landscape', label: 'Mobile L', maxWidth: 767 },
-      { id: 'mobile-portrait', label: 'Mobile P', maxWidth: 479, base: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
+      { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
+      { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ]);
     const next = transformModelCss(css, { type: 'recompileWithModel', model: preserved });
     expect(next).not.toBeNull();
@@ -116,9 +117,9 @@ describe('Astro file transforms', () => {
     const astro = `<style>${region}</style>`;
     const models = readAstroModels(astro);
     setBreakpoints([
-      { id: 'desktop', label: 'Desktop', maxWidth: null },
-      { id: 'tablet', label: 'Tablet', maxWidth: 991 },
-      { id: 'mobile-portrait', label: 'Mobile P', maxWidth: 479, base: true },
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
+      { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ]);
     const next = transformAstroWithModels(astro, models);
     expect(next).not.toBeNull();

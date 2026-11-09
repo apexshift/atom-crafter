@@ -37,7 +37,7 @@ beforeAll(async () => {
   // whichever test is running and fails the CI shard. These tests set markers
   // themselves and never need the worker, so a silent one is enough — its
   // requests simply never answer.
-  if (typeof (globalThis as { Worker?: unknown }).Worker !== 'function') {
+  if (typeof Reflect.get(globalThis, 'Worker') !== 'function') {
     Object.defineProperty(globalThis, 'Worker', {
       configurable: true,
       value: class SilentWorker {
@@ -376,9 +376,10 @@ describe('attachAstroMarkers', () => {
 describe('configureAstroTypeScript', () => {
   test('sets ESNext module and ES2022 target compiler options', () => {
     configureAstroTypeScript(monaco, null);
-    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    const opts = monaco.typescript.typescriptDefaults.getCompilerOptions();
     expect(opts.module).toBe(99);   // ModuleKind.ESNext
     expect(opts.target).toBe(9);    // ScriptTarget.ES2022
+    expect(opts.moduleResolution).toBe(100); // ModuleResolutionKind.Bundler (TS 5.x; absent from Monaco's .d.ts)
   });
 
   test('configures path aliases when importAliases are provided', () => {
@@ -386,14 +387,14 @@ describe('configureAstroTypeScript', () => {
       baseDir: '',
       paths: { '@/*': ['src/*'] },
     });
-    const opts = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    const opts = monaco.typescript.typescriptDefaults.getCompilerOptions();
     expect(opts.paths).toEqual({ '@/*': ['src/*'] });
     expect(opts.baseUrl).toBe('.');
   });
 
   test('registers Astro shim declarations covering .astro and astro:content', () => {
     configureAstroTypeScript(monaco, null);
-    const extras = monaco.languages.typescript.typescriptDefaults.getExtraLibs();
+    const extras = monaco.typescript.typescriptDefaults.getExtraLibs();
     const shim = extras['file:///astro-shims.d.ts'];
     expect(shim).toBeDefined();
     expect(shim?.content).toContain("declare module '*.astro'");
@@ -403,7 +404,7 @@ describe('configureAstroTypeScript', () => {
 
   test('CollectionEntry.data is Record<string, unknown> allowing property access', () => {
     configureAstroTypeScript(monaco, null);
-    const extras = monaco.languages.typescript.typescriptDefaults.getExtraLibs();
+    const extras = monaco.typescript.typescriptDefaults.getExtraLibs();
     const shim = extras['file:///astro-shims.d.ts'];
     expect(shim?.content).toContain('data: Record<string, unknown>');
     expect(shim?.content).not.toContain('data: unknown;');

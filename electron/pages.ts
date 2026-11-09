@@ -17,6 +17,7 @@ import {
   type AstroNode,
   type PageImport,
 } from './astroParser.ts';
+import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from './watch.ts';
 import { assertInProject } from './assertInProject.ts';
@@ -244,10 +245,11 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
 
   handle('page:write', async (payload) => {
     const pagePath = payload.pagePath;
-    // The wire model is `unknown` until Phase E shares one node union; the
-    // parser's PageModel is what the renderer serialises, so trust it here.
-    const model = payload.model as PageModel | undefined;
-    if (!model) throw new Error('Missing model.');
+    // The wire model is `unknown`; check its structure before serialising it
+    // (pageModelWire.ts says what is and isn't checked).
+    const model = payload.model;
+    if (model === undefined || model === null) throw new Error('Missing model.');
+    if (!isPageModel(model)) throw new Error('Malformed page model.');
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     if (isMarkdownPage(abs)) {
       writePageText(abs, serializeMarkdownPage(model));

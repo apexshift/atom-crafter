@@ -1,5 +1,6 @@
 import { canContainTag, VOID_TAGS } from '../schema/elementSchemas.js';
 import type { Insertable, Node, PageModel } from '../page/pageModel.js';
+import { childrenOf, isParent, type Props } from '../page/node.js';
 
 export type InsertItem =
   | { type: 'element'; tag: string }
@@ -37,13 +38,13 @@ export type ComponentRenderInfo = Insertable & {
  */
 export function tagOfComponent(
   comp: ComponentRenderInfo | null | undefined,
-  node?: Pick<Node, 'props'> | null
+  node?: { props?: Props } | null
 ): string | null {
   const rt = comp?.renderTag;
   if (!rt) return null;
   if (rt.prop && node) {
     const set = node.props?.[rt.prop];
-    const v = set && set.type !== 'expr' ? String(set.value || '') : '';
+    const v = set && set.type === 'string' ? set.value : '';
     if (v) return v.toLowerCase();
   }
   return rt.tag || null;
@@ -52,7 +53,7 @@ export function tagOfComponent(
 const findNode = (nodes: Node[], id: string): Node | null => {
   for (const node of nodes) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found = findNode(node.children, id);
       if (found) return found;
     }
@@ -69,7 +70,7 @@ const findParentOf = (nodes: Node[], id: string, parentId: string | null = null)
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (n.id === id) return { parentId, index: i };
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const r = findParentOf(n.children, id, n.id);
       if (r) return r;
     }
@@ -124,7 +125,7 @@ export function insertTargetFor(
   if (selId && selId !== 'frontmatter') {
     const sel = findNode(model.nodes, selId);
     if (sel && accepts(sel)) {
-      return { parentId: sel.id, index: Array.isArray(sel.children) ? sel.children.length : 0 };
+      return { parentId: sel.id, index: childrenOf(sel)?.length ?? 0 };
     }
     // Otherwise drop in as a sibling — climbing out of any ancestor that
     // can't legally hold it either (a <div> next to a <span> inside a <p>

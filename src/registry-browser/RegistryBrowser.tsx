@@ -5,6 +5,7 @@ import { PanelViewRegistry } from '../ui/PanelViewRegistry.ts';
 import { listCommands, isRegistered } from '../shortcuts/commandRegistry.ts';
 import type { StylePanelContextValue } from '../style-panel/StylePanelContext.tsx';
 import type { PanelViewQuery } from '../ui/PanelViewRegistry.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
 
 // Representative contexts for visibleFor checks — enough variation to surface
 // any conditional entries without needing a live page loaded.
@@ -18,7 +19,7 @@ const STYLE_CTX: StylePanelContextValue = {
   onSelectSelector: () => {},
   activeSelector: ':root',
   sourceSel: null,
-  currentBreakpoint: 'base',
+  editingBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   effectiveSource: 'embed',
   embedList: [],
 };

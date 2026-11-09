@@ -11,7 +11,7 @@ function makeApi() {
     listFiles:      vi.fn(async (_p?: string) => ok<StyleFilesResult>({ files: [] })),
     listAstroFiles: vi.fn(async (_p?: string) => ok<StyleFilesResult>({ files: [] })),
     readFile:       vi.fn(async (_p: string) => ok<StyleReadResult>({ css: '' })),
-    writeFile:      vi.fn(async (_p: { filePath: string; css: string }) => ok({ ok: true })),
+    writeFile:      vi.fn(async (_p: { filePath: string; css: string }) => ok({ ok: true as const })),
   };
 }
 

@@ -42,6 +42,7 @@ import { canonicalCompound } from './selectors'
 import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved'
 import { BREAKPOINTS, baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, nativeContextKey, normalizeMedia } from './native-styles'
 import type { BreakpointId, ParsedRule } from './types'
+import { findBreakpointId } from '../../../shared/breakpoints'
 
 export type StyleValue = { value: string; important: boolean }
 
@@ -148,7 +149,7 @@ function pausedMediaParams(id: BreakpointId): string {
 
 function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
   const m = /^\(atomcrafter-paused:\s*([^)]+)\)$/i.exec(params.trim())
-  return m ? m[1].trim() : null
+  return m ? findBreakpointId(BREAKPOINTS, m[1].trim()) : null
 }
 
 /**

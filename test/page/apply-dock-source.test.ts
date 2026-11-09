@@ -11,9 +11,10 @@ import type { UndoCommand } from '../../src/page/history.ts';
 import type { PageModel } from '../../src/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
 import type { IpcError } from '../../src/ipc/ipc.ts';
-import type { PageReadResult, PageOkResult, PageWriteRawRequest } from '../../shared/ipcContracts.ts';
+import { decodePageRead, type PageRead } from '../../src/repos/pageRepo.ts';
+import type { PageOkResult, PageWriteRawRequest } from '../../shared/ipcContracts.ts';
 
-type ReadRes = Result<PageReadResult, IpcError>;
+type ReadRes = Result<PageRead, IpcError>;
 type WriteRes = Result<PageOkResult, IpcError>;
 const fail = (message: string): { ok: false; error: IpcError } => ({ ok: false, error: { code: 'page/unknown', message } });
 
@@ -37,7 +38,7 @@ function harness(initial: { source: string; editable?: boolean; dirty?: boolean;
     calls.push(`read:${p}`);
     const source = disk.get(p);
     if (source == null) return fail('missing');
-    return { ok: true, value: { editable: true, source, model: modelOf(source) } };
+    return { ok: true, value: decodePageRead({ editable: true, source, model: modelOf(source) }) };
   });
   const writeRaw = vi.fn(async ({ pagePath, source }: PageWriteRawRequest): Promise<WriteRes> => {
     calls.push(`writeRaw:${source}`);

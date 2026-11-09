@@ -12,11 +12,12 @@ import { isDataBound } from "../component-model/bindings.js";
 import { clientDirectiveOf } from "../panels/astroMeta.ts";
 import { nodeAtPath, pathOfNode } from "../page/pageModelQueries.js";
 import type { Node, PageModel } from "../page/pageModel";
+import { isParent, isTag, nameOf } from '../page/node';
 
 export function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found: Node | null = findNodeById(node.children, id);
       if (found) return found;
     }
@@ -27,7 +28,7 @@ export function findNodeById(nodes: Node[] | null | undefined, id: string): Node
 export function ancestorChain(nodes: Node[], id: string, trail: Node[] = []): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const r: Node[] | null = ancestorChain(node.children, id, [...trail, node]);
       if (r) return r;
     }
@@ -79,11 +80,11 @@ export function crumbLabelOf(
   liveClassesById: Map<string, string[]> | null,
 ): string {
   const liveLabel = (fromSource: string) => {
-    if (fromSource && fromSource !== n.name) return fromSource;
+    if (fromSource && fromSource !== nameOf(n)) return fromSource;
     const live = liveClassesById?.get(n.id);
     return live?.length ? (live[0] ?? fromSource) : fromSource;
   };
-  if (n.id === "layout") return currentLayoutName || n.name || "";
+  if (n.id === "layout") return currentLayoutName || nameOf(n) || "";
   switch (n.kind) {
     case "text": return "text";
     case "comment": return "comment";
@@ -99,8 +100,8 @@ export function crumbLabelOf(
     case "raw":
       return liveLabel(elementLabel(n));
     default:
-      if (n.dynamicTag) return liveLabel(elementLabel(n));
-      return n.name ?? "";
+      if (n.kind === "component" && n.dynamicTag) return liveLabel(elementLabel(n));
+      return nameOf(n) ?? "";
   }
 }
 
@@ -121,7 +122,7 @@ export function crumbsOf(
     crumbs.push(
       ...chain
         .filter((n, i) => n !== thenBranch(chain[i - 1]))
-        .map((n) => ({ id: n.id, label: label(n) || n.name || n.kind })),
+        .map((n) => ({ id: n.id, label: label(n) || nameOf(n) || n.kind })),
     );
   }
   return crumbs;
@@ -148,7 +149,7 @@ export function emptyNodeIdsOf(
     list.forEach((n: Node, i: number) => {
       const t = [...trail, i];
       if (!unmarked && answers(n) && !live.has(t.join("."))) ids.add(n.id);
-      if (Array.isArray(n.children)) walk(n.children, t, unmarked || isInlineRun(n.children));
+      if (isParent(n) && Array.isArray(n.children)) walk(n.children, t, unmarked || isInlineRun(n.children));
     });
   };
   walk(model.nodes, [], false);
@@ -173,7 +174,7 @@ export function stateIdsOf(
     list.forEach((n: Node, i: number) => {
       const t = [...trail, i];
       byPath.set(t.join("."), n.id);
-      if (Array.isArray(n.children)) walk(n.children, t);
+      if (isParent(n) && Array.isArray(n.children)) walk(n.children, t);
     });
   };
   walk(model.nodes, []);
@@ -252,11 +253,11 @@ export function overlayInfoOf(
         ? "map"
         : "element";
   return {
-    label: n.id === "layout" ? currentLayoutName || n.name : label(n),
+    label: n.id === "layout" ? currentLayoutName || nameOf(n) : label(n),
     kind,
     tag: n.kind === "element" || n.kind === "raw" ? n.name : null,
-    astroAsset: !!n.astroAsset,
-    dynamicTag: !!n.dynamicTag,
+    astroAsset: isTag(n) && !!n.astroAsset,
+    dynamicTag: isTag(n) && !!n.dynamicTag,
     nodeKind: n.kind,
     isLayout: n.id === "layout",
     bound: kind === "element" && isDataBound(n),

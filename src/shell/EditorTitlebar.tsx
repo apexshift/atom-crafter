@@ -122,7 +122,7 @@ export function EditorTitlebar({
             <PageSwitcher
               pages={pages}
               currentPage={
-                currentPage?.path && typeof currentPage.route === "string"
+                currentPage?.kind === "page"
                   ? { name: currentPage.name, route: currentPage.route, path: currentPage.path }
                   : null
               }

@@ -1,4 +1,5 @@
 import type { Node, PropValue } from '../page/pageModel.js';
+import { childrenOf, propsOf } from '../page/node.js';
 
 // Whether a node renders data rather than fixed markup — an expression prop
 // (`href={service.link}`), an `{expr}` child, or text with an interpolation
@@ -6,10 +7,10 @@ import type { Node, PropValue } from '../page/pageModel.js';
 // isn't "bound" just because something deep inside it is.
 export function isDataBound(node: Node | null | undefined): boolean {
   if (!node) return false;
-  for (const v of Object.values(node.props || {})) {
+  for (const v of Object.values(propsOf(node) || {})) {
     if (v?.type === 'expr') return true;
   }
-  for (const c of node.children || []) {
+  for (const c of childrenOf(node) || []) {
     if (c.kind === 'expr') return true;
     if (c.kind === 'text' && /\{[^{}]*\}/.test(c.value || '')) return true;
   }
@@ -183,7 +184,7 @@ export function codeParts(src: unknown): CodePart[] | null {
  */
 export function valueModeOf(value: PropValue | null | undefined): 'text' | 'code' {
   if (!value || value.type !== 'expr') return 'text';
-  const src = String(value.value ?? '').trim();
+  const src = value.value.trim();
   if (!src || BIND_PATH_RE.test(src)) return 'text';
   if (/^(['"`])/.test(src)) return 'text';
   return codeParts(src) ? 'code' : 'text';
@@ -196,8 +197,9 @@ export function valueModeOf(value: PropValue | null | undefined): 'text' | 'code
  */
 export function partsFromValue(value: PropValue | null | undefined): CodePart[] | null {
   if (!value) return [];
-  if (value.type !== 'expr') return value.value === '' ? [] : [{ text: String(value.value) }];
-  const src = String(value.value ?? '').trim();
+  if (value.type === 'bare') return [];
+  if (value.type !== 'expr') return value.value === '' ? [] : [{ text: value.value }];
+  const src = value.value.trim();
   if (!src) return [];
   // `cols={3}`, `overlap={true}` — written as expressions because that is how
   // those props are written, but there is nothing bound about them. Ahead of
@@ -256,7 +258,7 @@ export interface ValueFromPartsOptions {
 export function valueFromParts(
   parts: CodePart[] | null | undefined,
   { numeric, mode }: ValueFromPartsOptions = {}
-): PropValue | undefined {
+): Extract<PropValue, { type: 'string' | 'expr' }> | undefined {
   const clean = (parts || []).filter((p) =>
     p.expr !== undefined ? String(p.expr).trim() !== '' : p.text !== ''
   );

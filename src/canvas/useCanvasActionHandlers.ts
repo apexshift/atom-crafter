@@ -6,7 +6,7 @@
 
 import { useCallback, useRef } from 'react';
 import { useSelectionStore } from '../selection/useSelectionStore';
-import { usePageStore } from '../page/usePageStore';
+import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../page/usePageStore';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
 import {
@@ -26,11 +26,11 @@ import {
 } from '../drag/insertTarget.js';
 import type { InsertSearchItem } from '../ui/InsertSearch.tsx';
 import type { EditorPageState } from '../page/usePageModel';
-import type { EditStackEntry } from '../page/usePageStore';
 import { usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
+import { childrenOf, isParent } from '../page/node';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers
@@ -70,7 +70,7 @@ function findNodeById(
 ): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found: Node | null = findNodeById(node.children, id);
       if (found) return found;
     }
@@ -87,7 +87,7 @@ function nodeAtPath(
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }
@@ -157,9 +157,10 @@ export function useCanvasActionHandlers({
   const resolveImportPath = useCallback(
     async (targetPath: string): Promise<ImportPaths> => {
       const { currentPage, project } = usePageStore.getState();
-      if (!currentPage?.path) throw new Error('No page open');
+      const pagePath = filePathOf(currentPage);
+      if (!pagePath) throw new Error('No page open');
       const pr = await pageRepo.importPathFor({
-        pagePath: currentPage.path,
+        pagePath,
         targetPath,
         projectPath: project?.path,
       });
@@ -186,7 +187,7 @@ export function useCanvasActionHandlers({
       const model = pageStateRef.current?.model;
 
       const spec = (model?.imports || []).find((i) => i.name === name)?.path;
-      let comp: { name: string; path?: string | null } | null = null;
+      let comp: { name: string; path: string } | null = null;
 
       if (filePath) {
         comp =
@@ -196,11 +197,12 @@ export function useCanvasActionHandlers({
             path: filePath,
           };
       }
-      if (!comp && spec && currentPage?.path) {
+      const fromFile = filePathOf(currentPage);
+      if (!comp && spec && fromFile) {
         if (!project) return;
         const resolveResult = await ipc.project.resolveImport({
           projectPath: project.path,
-          fromFile: currentPage.path,
+          fromFile,
           spec,
         });
         const file =
@@ -231,27 +233,17 @@ export function useCanvasActionHandlers({
         showToast(`Can't find a file for <${name}>.`, 'error');
         return;
       }
-      const stack = usePageStore.getState().editStack;
-      const top = stack[stack.length - 1];
       const hostNode = hostPath
         ? nodeAtPath(
             model?.nodes || [],
             (String(hostPath).split('|').pop() || '0').split('.').map(Number),
           )
         : null;
-      const focusPath = top?.focusPath ?? hostPath ?? null;
-      const nested = top?.focusPath != null;
-      const focusOcc = nested ? (top.focusOcc ?? 0) : hostOcc;
-      const focusWhole = nested ? !!top.focusWhole : hostNode?.id === 'layout';
-      const entry = {
-        kind: 'component',
-        name: comp.name,
-        path: comp.path,
-        focusPath,
-        focusOcc,
-        focusWhole,
-        hostKey: hostPath ?? null,
-      };
+      const entry = drillInEntry(usePageStore.getState().editStack, comp, {
+        hostPath,
+        hostOcc,
+        hostIsLayout: hostNode?.id === 'layout',
+      });
       usePageStore.setState((s) => ({
         editStack: s.editStack.some((e) => e.path === comp!.path)
           ? s.editStack
@@ -279,7 +271,7 @@ export function useCanvasActionHandlers({
             target,
             importPaths: paths,
             slots: comp.slots,
-            slotText: !!(comp as unknown as Record<string, unknown>).slotText,
+            slotText: !!comp.slotText,
           });
           nodeId = result.nodeId ?? null;
           return result;
@@ -449,11 +441,12 @@ export function useCanvasActionHandlers({
       const { selectedId } = useSelectionStore.getState();
       const node =
         model && selectedId ? findNodeById(model.nodes, selectedId) : null;
-      if (!currentPage || !model || !node) return;
+      const pagePath = filePathOf(currentPage);
+      if (!pagePath || !model || !node) return;
       const props = withProps ? propsNeededFor(model, node) : [];
       const cr = await ipc.component.create({
         projectPath: project?.path,
-        pagePath: currentPage.path,
+        pagePath,
         name,
         nodes: [node],
         imports: model.imports || [],
@@ -468,9 +461,8 @@ export function useCanvasActionHandlers({
         return;
       }
       const created = cr.value;
-      if (!currentPage.path) return;
       const pr = await pageRepo.importPathFor({
-        pagePath: currentPage.path,
+        pagePath,
         targetPath: created.path,
         projectPath: project?.path,
       });
@@ -496,7 +488,7 @@ export function useCanvasActionHandlers({
         },
         {
           immediate: true,
-          extendUndo: convertUndoFor(created, { name, hostPath: currentPage.path, projectPath: project?.path, showToast }),
+          extendUndo: convertUndoFor(created, { name, hostPath: pagePath, projectPath: project?.path, showToast }),
         },
       );
       if (newNodeId) useSelectionStore.getState().setSelectedId(newNodeId);
@@ -519,7 +511,7 @@ export function useCanvasActionHandlers({
       const { currentPage, project } = usePageStore.getState();
       const cr = await ipc.component.create({
         projectPath: project?.path,
-        pagePath: currentPage?.path,
+        pagePath: filePathOf(currentPage) ?? undefined,
         name,
         blank: true,
       });
@@ -552,15 +544,13 @@ export function useCanvasActionHandlers({
               )
             : null;
         const hasDefaultSlot = (
-          (selComp as unknown as { slots?: string[] } | null)?.slots ?? []
+          selComp?.slots ?? []
         ).includes('default');
         const target: MoveTarget =
           selNode && hasDefaultSlot
             ? {
                 parentId: selNode.id,
-                index: Array.isArray(selNode.children)
-                  ? selNode.children.length
-                  : 0,
+                index: childrenOf(selNode)?.length ?? 0,
               }
             : { parentId: null, index: model.nodes.length };
         const paths = await resolveImportPath(comp.path);
@@ -571,7 +561,7 @@ export function useCanvasActionHandlers({
               name: comp.name,
               target,
               importPaths: paths,
-              slots: (comp as unknown as { slots?: string[] }).slots,
+              slots: comp.slots,
               slotText: false,
             });
             nodeId = result.nodeId ?? null;

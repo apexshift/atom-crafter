@@ -3,6 +3,7 @@
 
 import { describe, expect, test, vi } from 'vitest';
 import { makePageRepo } from '../src/repos/pageRepo';
+import type { IpcError, Result } from '../src/ipc/ipc';
 import type { PageOkResult, PageReadResult, PageCreateResult, PageMoveResult } from '../src/ipc/ipc';
 import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../src/ipc/ipc';
 
@@ -10,15 +11,15 @@ const ok = <T>(value: T) => ({ ok: true as const, value });
 
 function makeApi() {
   return {
-    read:           vi.fn(async (_p: string) => ok<PageReadResult>({ source: 'src', model: null, editable: false })),
+    read:           vi.fn(async (_p: string): Promise<Result<PageReadResult, IpcError>> => ok<PageReadResult>({ source: 'src', model: null, editable: false })),
     write:          vi.fn(async (_p: PageWriteRequest) => ok<PageOkResult>({ ok: true })),
     writeRaw:       vi.fn(async (_p: PageWriteRawRequest) => ok<PageOkResult>({ ok: true })),
-    create:         vi.fn(async (_p: PageCreateRequest) => ok<PageCreateResult>({ path: '/new.astro' })),
+    create:         vi.fn(async (_p: PageCreateRequest) => ok<PageCreateResult>({ pagePath: '/new.astro' })),
     delete:         vi.fn(async (_p: string) => ok<PageOkResult>({ ok: true })),
     move:           vi.fn(async (_p: PageMoveRequest) => ok<PageMoveResult>({ newPath: '/moved.astro' })),
-    importPathFor:  vi.fn(async (_p: PageImportPathForRequest) => ok<PageImportPathForResult>({ importPath: '../comp.astro' })),
-    rebaseImport:   vi.fn(async (_p: PageRebaseImportRequest) => ok<PageRebaseImportResult>({ importPath: '../comp.astro' })),
-    dynamicPaths:   vi.fn(async (_p: PageDynamicPathsRequest) => ok<PageDynamicPathsResult>({ paths: [] })),
+    importPathFor:  vi.fn(async (_p: PageImportPathForRequest) => ok<PageImportPathForResult>({ relative: '../comp.astro', srcRelative: null })),
+    rebaseImport:   vi.fn(async (_p: PageRebaseImportRequest) => ok<PageRebaseImportResult>({ path: '../comp.astro' })),
+    dynamicPaths:   vi.fn(async (_p: PageDynamicPathsRequest) => ok<PageDynamicPathsResult>({ entries: [] })),
     createFolder:   vi.fn(async (_p: PageFolderDirRequest) => ok<PageOkResult>({ ok: true })),
     renameFolder:   vi.fn(async (_p: PageFolderRenameRequest) => ok<PageOkResult>({ ok: true })),
     deleteFolder:   vi.fn(async (_p: PageFolderDirRequest) => ok<PageOkResult>({ ok: true })),
@@ -34,10 +35,47 @@ describe('makePageRepo', () => {
     expect(api.read).toHaveBeenCalledWith('/project/index.astro');
   });
 
+  test('read narrows an editable page through the Node decoder', async () => {
+    const api = makeApi();
+    const model = { nodes: [{ id: 't', kind: 'text', value: 'hi' }], imports: [] };
+    api.read.mockResolvedValueOnce(ok<PageReadResult>({ editable: true, model, source: 'hi' }));
+    const r = await makePageRepo(api).read('/p.astro');
+    if (!r.ok || !r.value.editable) throw new Error('expected an editable read');
+    expect(r.value.model).toBe(model);
+    const first = r.value.model.nodes[0];
+    expect(first?.kind === 'text' && first.value).toBe('hi');
+  });
+
+  test('read falls back to code when the model holds an unrepresentable node', async () => {
+    const api = makeApi();
+    const model = { nodes: [{ id: 'x', kind: 'portal' }], imports: [] };
+    api.read.mockResolvedValueOnce(ok<PageReadResult>({ editable: true, model, source: '<x/>' }));
+    const r = await makePageRepo(api).read('/p.astro');
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value.editable).toBe(false);
+    expect(r.value.source).toBe('<x/>');
+    expect(r.value.reason).toMatch(/portal/);
+  });
+
+  test('read passes a non-editable (code) page through unchanged', async () => {
+    const api = makeApi();
+    api.read.mockResolvedValueOnce(ok<PageReadResult>({ editable: false, source: 'src', reason: 'bail' }));
+    const r = await makePageRepo(api).read('/p.astro');
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.value).toEqual({ editable: false, source: 'src', reason: 'bail' });
+  });
+
+  test('read passes an IPC failure through', async () => {
+    const api = makeApi();
+    const failed = { ok: false as const, error: { code: 'page/unknown' as const, message: 'boom' } };
+    api.read.mockResolvedValueOnce(failed);
+    expect(await makePageRepo(api).read('/p.astro')).toBe(failed);
+  });
+
   test('write delegates to api.write', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload = { pagePath: '/p.astro', model: { nodes: [] } } as unknown as PageWriteRequest;
+    const payload: PageWriteRequest = { pagePath: '/p.astro', model: { nodes: [] } };
     await repo.write(payload);
     expect(api.write).toHaveBeenCalledWith(payload);
   });
@@ -45,7 +83,7 @@ describe('makePageRepo', () => {
   test('writeRaw delegates to api.writeRaw', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload = { pagePath: '/p.astro', source: '---\n---\n<div/>' } as PageWriteRawRequest;
+    const payload: PageWriteRawRequest = { pagePath: '/p.astro', source: '---\n---\n<div/>' };
     await repo.writeRaw(payload);
     expect(api.writeRaw).toHaveBeenCalledWith(payload);
   });

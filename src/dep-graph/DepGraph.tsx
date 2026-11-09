@@ -280,7 +280,7 @@ export default function DepGraph() {
         onMouseDown={(e) => {
           if (e.button !== 0) return;
           // Only drag on background
-          if ((e.target as Element).closest('.dg-node')) return;
+          if (e.target instanceof Element && e.target.closest('.dg-node')) return;
           dragRef.current = { startX: e.clientX, startY: e.clientY, panX: pan.x, panY: pan.y };
           e.preventDefault();
         }}

@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/drag/insertTarget.js';
+import type { Node } from '../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = { parseSlots: (src: string) => string[]; rootTag: (src: string) => { tag?: string } | null };
@@ -17,7 +18,7 @@ function requireAstroParser(): AstroParserModule {
 }
 const { parseSlots, rootTag } = requireAstroParser();
 describe('insert-target — inside, or beside', () => {
-  const model = {
+  const model: { nodes: Node[] } = {
     nodes: [
       {
         id: 'sec',
@@ -56,7 +57,7 @@ describe('insert-target — inside, or beside', () => {
   test('the tags still decide', () => {
     expect(JSON.stringify(at('hr')) === JSON.stringify({ parentId: null, index: 4 }), ['a void element never holds anything', JSON.stringify(at('hr'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(JSON.stringify(at('p')) === JSON.stringify({ parentId: null, index: 2 }), ['and a <div> inside a <p> lands after the <p>', JSON.stringify(at('p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const heading = { id: 'h', kind: 'component', name: 'Heading', props: {}, children: [] };
+    const heading: Node = { id: 'h', kind: 'component', name: 'Heading', props: {}, children: [] };
     expect(acceptsChildren(heading, 'p', insertables) === false, 'a <p> is refused by a component that renders a heading').toBe(true);
     expect(acceptsChildren(heading, 'span', insertables) === true, 'while a <span> is fine there').toBe(true);
     expect(tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } }) === 'div', ["and the instance's own tag wins over the component's default", tagOfComponent(insertables[3], { props: { tag: { type: 'string', value: 'div' } } })].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

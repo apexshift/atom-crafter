@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import type { EditorPageState } from '../page/usePageModel.ts';
 import type { UndoCommand } from '../page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../page/pageModel.ts';
+import type { SelectedNode } from '../page/node.ts';
 import type { CreateFromSelection } from './PalettePanel.tsx';
 import type { ScanPage, InjectedRoute } from './PagesPanel.tsx';
 import type PagesPanel from './PagesPanel.tsx';
@@ -88,7 +89,7 @@ export type EditorPanelContextValue = {
   endAssetPick: NonNullable<AssetsProps['onPickCancel']>;
   pushCommand: (cmd: UndoCommand) => void;
   model: PageModel | null;
-  selectedNode: Node | { id: string; kind: string; value?: string } | null;
+  selectedNode: SelectedNode | null;
   selectedSchema: { name: string; [key: string]: unknown }[];
   slotOptions: string[] | null;
   loopContext: unknown;

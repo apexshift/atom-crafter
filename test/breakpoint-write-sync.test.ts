@@ -12,6 +12,7 @@ import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
 import { setBreakpoints, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { writeModelValue, readModelFromRoot, getModelValue } from '../src/style-panel/lib/style-model'
+import { bp } from './helpers/breakpoints'
 
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
 
@@ -21,27 +22,27 @@ afterEach(() => {
 
 describe('panelContextKeyForBreakpoint — canvas id → panel context key', () => {
   test('base maps to Base (empty key); every other id maps to bp:<id>', () => {
-    expect(panelContextKeyForBreakpoint('desktop')).toBe('')
-    expect(panelContextKeyForBreakpoint('tablet')).toBe('bp:tablet')
-    expect(panelContextKeyForBreakpoint('mobile-portrait')).toBe('bp:mobile-portrait')
+    expect(panelContextKeyForBreakpoint(bp('desktop'))).toBe('')
+    expect(panelContextKeyForBreakpoint(bp('tablet'))).toBe('bp:tablet')
+    expect(panelContextKeyForBreakpoint(bp('mobile-portrait'))).toBe('bp:mobile-portrait')
   })
 })
 
 describe('writeModelValue at a non-base breakpoint', () => {
   test('leaves the base rule and adds a tablet @media override', () => {
     const root = postcss.parse('.card { width: 400px; }')
-    writeModelValue(root, '.card', 'tablet', '', 'width', { value: '200px', important: false })
+    writeModelValue(root, '.card', bp('tablet'), '', 'width', { value: '200px', important: false })
     const css = root.toString()
     expect(css).toContain('width: 400px')
-    expect(css).toContain(`@media ${mediaParamsForBreakpoint('tablet')}`)
-    expect(getModelValue(readModelFromRoot(root), '.card', 'tablet', '', 'width')).toEqual({
+    expect(css).toContain(`@media ${mediaParamsForBreakpoint(bp('tablet'))}`)
+    expect(getModelValue(readModelFromRoot(root), '.card', bp('tablet'), '', 'width')).toEqual({
       value: '200px',
       important: false,
     })
   })
 })
 
-describe('canvas device → panel edit context', () => {
+describe('canvas active breakpoint → panel edit context', () => {
   test('switching the canvas to tablet selects the tablet context in the panel', async () => {
     const CSS = `.card { width: 400px; }`
     const FILE = { rel: 'src/styles/main-bpsync.css', name: 'main-bpsync.css', path: '/p/src/styles/main-bpsync.css', size: 10 }
@@ -56,7 +57,7 @@ describe('canvas device → panel edit context', () => {
       projectPath: '/p',
       nodes: [{ id: 'n-bpsync', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } }],
       selectedId: 'n-bpsync',
-      device: 'desktop',
+      activeBreakpoint: bp('desktop'),
       files: [FILE],
       astroFiles: [],
       renderedClasses: ['card'],
@@ -75,7 +76,7 @@ describe('canvas device → panel edit context', () => {
     expect(contextTrigger()?.textContent, 'panel starts on Base').toMatch(/Base/i)
 
     await act(async () => {
-      useStyleStore.getState().setHostData({ device: 'tablet' })
+      useStyleStore.getState().setHostData({ activeBreakpoint: bp('tablet') })
       await wait(200)
     })
 

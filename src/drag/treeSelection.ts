@@ -3,6 +3,7 @@
 // row, and where the selection goes when one of them is deleted.
 
 import type { Node, PageModel } from '../page/pageModel.js';
+import { isParent } from '../page/node.js';
 
 // Children the Content field fully covers: plain text and simple {expr}
 // interpolations (single braces, no JSX). These get no navigator rows.
@@ -74,7 +75,7 @@ export interface NodeWithParent {
 export function findWithParent(nodes: Node[], id: string, parent: Node | null = null): NodeWithParent | null {
   for (const [i, n] of nodes.entries()) {
     if (n.id === id) return { node: n, parent, siblings: nodes, index: i };
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const found = findWithParent(n.children, id, n);
       if (found) return found;
     }

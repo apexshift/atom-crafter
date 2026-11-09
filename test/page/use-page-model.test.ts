@@ -7,20 +7,18 @@ import { createRoot, type Root } from 'react-dom/client';
 import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
 import { useSelectionStore } from '../../src/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
+import { propsOf, type Props } from '../../src/page/node';
+import { page } from '../helpers/pageModel.ts';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 
 function element(
   id: string,
   name: string,
-  props: Node['props'] = {},
+  props: Props = {},
   children: Node[] | null = []
 ): Node {
   return { id, kind: 'element', name, props, children };
-}
-
-function page(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
-  return { nodes, imports: extra.imports ?? [], ...extra };
 }
 
 const PAGE_PATH = 'src/pages/index.astro';
@@ -83,7 +81,7 @@ describe('usePageModel — setProp', () => {
     act(() => {
       result.current.setProp('h', 'id', str('hero'));
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({
       class: str('title'),
       id: str('hero'),
     });
@@ -104,7 +102,7 @@ describe('usePageModel — undo', () => {
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ class: str('title') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ class: str('title') });
     unmount();
   });
 
@@ -124,7 +122,7 @@ describe('usePageModel — undo', () => {
       await result.current.undo();
     });
     expect(result.current.pageState?.model).toBe(afterFirst);
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     unmount();
   });
 });
@@ -181,7 +179,7 @@ describe('usePageModel — persistPage', () => {
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
     const undone = persistPage.mock.calls[0][1];
-    expect(undone.nodes[0].props).toEqual({});
+    expect(propsOf(undone.nodes[0])).toEqual({});
     unmount();
   });
 });
@@ -201,7 +199,7 @@ describe('usePageModel — redo', () => {
     await act(async () => {
       await result.current.redo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     unmount();
   });
 
@@ -221,7 +219,7 @@ describe('usePageModel — redo', () => {
       await result.current.redo();
     });
     expect(result.current.pageState?.model).toBe(afterEdit);
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     unmount();
   });
 });
@@ -268,7 +266,7 @@ describe('usePageModel — historyTick', () => {
 describe('usePageModel — toast', () => {
   test('surfaces a moveNode toast through showToast', () => {
     const { result, showToast, unmount } = mount();
-    const item = {
+    const item: Node = {
       id: 'item',
       kind: 'element',
       name: 'li',
@@ -333,11 +331,11 @@ describe('usePageModel — coalesce', () => {
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({});
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({});
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({});
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({});
     unmount();
   });
 
@@ -356,7 +354,7 @@ describe('usePageModel — coalesce', () => {
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('a') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('a') });
     unmount();
   });
 });
@@ -377,11 +375,11 @@ describe('usePageModel — history cap', () => {
         await result.current.undo();
       });
     }
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ p0: str('x') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ p0: str('x') });
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ p0: str('x') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ p0: str('x') });
     unmount();
   });
 });
@@ -404,15 +402,15 @@ describe('usePageModel — pushCommand', () => {
       await result.current.undo();
     });
     expect(undo).toHaveBeenCalledTimes(1);
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({});
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({});
     await act(async () => {
       await result.current.redo();
     });
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     await act(async () => {
       await result.current.redo();
     });
@@ -426,7 +424,7 @@ describe('usePageModel — mutations', () => {
 
   test('refused removeNode surfaces the error toast and leaves the tree', () => {
     const { result, showToast, unmount } = mount();
-    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', children: [] };
+    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', chunkFile: 'hero.astro', children: [] };
     act(() => {
       result.current.setPageState(editable(page([chunk])));
     });
@@ -470,7 +468,7 @@ describe('usePageModel — persistPage on redo', () => {
     });
     expect(persistPage).toHaveBeenCalledTimes(1);
     const redone = persistPage.mock.calls[0][1];
-    expect(redone.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(redone.nodes[0])).toEqual({ id: str('hero') });
     unmount();
   });
 });
@@ -519,7 +517,7 @@ describe('usePageModel — dropPageHistory', () => {
       await result.current.undo();
     });
     expect(undo).toHaveBeenCalledTimes(1);
-    expect(result.current.pageState?.model?.nodes[0].props).toEqual({ id: str('hero') });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('hero') });
     unmount();
   });
 });

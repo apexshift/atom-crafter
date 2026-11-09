@@ -230,6 +230,21 @@ describe('fetchPublishedPages', () => {
     expect(result).toEqual({ ok: false, kind: 'not-wordpress' });
   });
 
+  test('skips malformed page items instead of throwing or passing them through', async () => {
+    const pages = [
+      null,
+      'not a page',
+      { id: 'seven', slug: 'bad-id', parent: 0 },
+      { id: 8, slug: 42, parent: 0 },
+      { id: 9, slug: 'ok', parent: 'root', link: 99, title: { rendered: 5 } },
+    ];
+    const result = await fetchPublishedPages('https://example.com', always(makeRes(200, pages)));
+    expect(result).toEqual({
+      ok: true,
+      pages: [{ id: 9, slug: 'ok', title: '9', link: '', parent: 0, children: [] }],
+    });
+  });
+
   test('parent=0 pages are returned as top-level nodes', async () => {
     const pages = [
       { id: 1, slug: 'home', parent: 0, link: 'https://example.com/home', title: { rendered: 'Home' } },

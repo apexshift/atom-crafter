@@ -48,7 +48,9 @@ Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
 - [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (the "Navigator"): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.
 - [AssetsPanel.tsx](./AssetsPanel.tsx) — project file browser scoped to assets, with upload, thumbnailing, and asset-pick mode for other fields to drive.
-- [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself).
+- [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself). CmsPanel's grouping and WordPress-row logic is pure, in [cmsPanelModel.ts](./cmsPanelModel.ts); its two non-folder groups are [CmsContentSection.tsx](./CmsContentSection.tsx) and [CmsWordPressSection.tsx](./CmsWordPressSection.tsx).
+- [WpCollectionView.tsx](./WpCollectionView.tsx) — center-frame view of one WordPress collection, Browse and Fields tabs. Browse detail is [WpEntryDetail.tsx](./WpEntryDetail.tsx); the Fields tab is [WpFieldsTab.tsx](./WpFieldsTab.tsx), with its state in [useWpFieldMappings.ts](./useWpFieldMappings.ts) (called by the view, so unsaved mappings survive tab switches); which entry fields show or can be mapped is [wpEntryFields.ts](./wpEntryFields.ts).
+- [DataSourcesPanel.tsx](./DataSourcesPanel.tsx) — WordPress data sources: the source cards and URL editing. The add-source flow is [DataSourceSetup.tsx](./DataSourceSetup.tsx) and the per-source content-type manager is [DataSourceTypeManager.tsx](./DataSourceTypeManager.tsx); each exports a hook the panel calls so its state survives the Loading view every refresh swaps in. Shared error kinds and URL check: [dataSourcesModel.ts](./dataSourcesModel.ts).
 - [ContentView.tsx](./ContentView.tsx) — the schema-driven collection entry editor; the difference from CmsView is that here the shape comes from the project's actual content config (`schema/contentSchema.js`), so required/bounded/typed fields are enforced before save. Only writes the fields that changed — see the file's own header comment for why that matters.
 - [VariablesPanel.tsx](./VariablesPanel.tsx) — left-rail list of stylesheets and the CSS custom-property groups each declares.
 - [VariablesView.tsx](./VariablesView.tsx) — the detail view for a selected group: the modes/matrix table of variable values. Largest file in the directory; pulls in style-panel color/easing components directly.
@@ -60,7 +62,7 @@ Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 
 - [PreviewPane.tsx](./PreviewPane.tsx) — hosts the live `astro dev` iframe(s), breakpoint switcher, spacing/hover overlays, zoom. Talks to the embedded preview via `canvasQuery.js` postMessage, not IPC. One of the two largest files.
 - [CanvasView.tsx](./CanvasView.tsx) — the "all breakpoints side by side" freeform pan/zoom mode; frames are view-only, sized from the project's own breakpoint list.
-- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's device button, independent of whether the Framework panel is in use.
+- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's breakpoint-manager button, independent of whether the Framework panel is in use.
 
 ## Instance props (Settings) vs. prop schema (left Prop Schema rail)
 
@@ -86,7 +88,7 @@ Two different things both live under "props," and it's easy to conflate them
   **Prop Schema** tab, which exists only while a definition is open (#393).
   [ComponentPropertiesPanel.tsx](./ComponentPropertiesPanel.tsx) wires
   [useComponentProperties.ts](./useComponentProperties.ts) (the load/edit/save
-  hook — IO is injected so tests don't touch `window.avb`) to
+  hook — IO is injected so tests don't touch `window.bridge`) to
   [PropertyPanelContent.tsx](./PropertyPanelContent.tsx), which composes
   [PropertyList.tsx](./PropertyList.tsx) (rows, drag-reorder via
   `PropertyGrip.tsx`, `PropertyTypeIcon.tsx`) and

@@ -19,7 +19,8 @@ import {
   type DataCtx,
   type PropValue,
 } from './propBindings.tsx';
-import { AttributesSection, type AttrValue } from './propAttributes.tsx';
+import { AttributesSection, editableAttrs, type AttrValue } from './propAttributes.tsx';
+import type { Node, SelectedNode, TagNode, TextNode } from '../page/node.ts';
 import { assetImportOf, PropField, type FieldSpec } from './PropField.tsx';
 import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.jsx';
@@ -68,21 +69,6 @@ import {
 // all; these keep the tag, since the panel's styling hangs off it.
 const noLabelActivation = (event: React.MouseEvent) => event.preventDefault();
 
-// The tree node the panel edits. One shape for every `kind` — element,
-// component, map/loop, condition, comment, raw <style>/<script>, text, and
-// so on — with each kind reading and writing its own slice of it.
-export interface PropsNode {
-  id: string;
-  kind: string;
-  name?: string;
-  value?: string;
-  test?: string;
-  head?: string;
-  props?: Record<string, AttrValue | undefined>;
-  children?: PropsNode[] | null;
-  astroAsset?: boolean;
-}
-
 // One branch of a discriminated union among a component's props (`variant`
 // pinning `sizes` to certain values, `href` forbidding `type`, etc.) — as
 // astroParser.js's schema extraction hands it over.
@@ -110,7 +96,7 @@ interface LayoutOption {
 let settingsGroupOpen = false;
 
 function propsNodeTitle(
-  node: PropsNode,
+  node: SelectedNode,
   isLayout: boolean | undefined,
   currentLayoutName: string | undefined,
 ): React.ReactNode {
@@ -142,6 +128,9 @@ function propsNodeTitle(
   }
   if (node.kind === 'text') {
     return <span className="props-node-title" data-kind={node.kind}><TextIcon size={12} />Text</span>;
+  }
+  if (node.kind === 'chunk-group') {
+    return <span className="props-node-title" data-kind={node.kind}><ElementComponentIcon size={14} />{node.name}</span>;
   }
   return (
     <span className="props-node-title" data-kind={node.kind}>
@@ -199,7 +188,7 @@ export default function PropsPanel({
   nestedTrail = null,
   onOpenNestedSchema,
 }: {
-  node: PropsNode | null | undefined;
+  node: SelectedNode | null | undefined;
   focusClass?: unknown;
   focusContent?: unknown;
   isLayout?: boolean;
@@ -224,7 +213,7 @@ export default function PropsPanel({
   onChangeTag?: (name: string) => boolean | undefined | Promise<boolean | undefined>;
   onSetText: (text: string, renames?: { from: string; to: string }[]) => void;
   onSetContent: (text: string) => void;
-  onSetInline: (next: PropsNode[]) => void;
+  onSetInline: (next: Node[]) => void;
   onOpenCode: () => void;
   onSetFrontmatter?: (code: string) => void;
   frontmatterSource?: string;
@@ -459,7 +448,7 @@ export default function PropsPanel({
   // into the file by hand — in an app whose whole point is not having to.
   if (node.kind === 'raw') {
     const language = node.name === 'style' ? 'css' : 'javascript';
-    const attrs = Object.keys(node.props || {});
+    const props = editableAttrs(node.props);
     return viewBody(
       <>
         <div style={{ flexShrink: 0 }}>
@@ -468,8 +457,8 @@ export default function PropsPanel({
               its styling), and these have no such field — so here it is an
               attribute like any other, and adding one is how you get it. */}
           <AttributesSection
-            node={{ id: node.id, props: node.props || {} }}
-            names={attrs}
+            node={{ id: node.id, props }}
+            names={Object.keys(props)}
             projectPath={projectPath}
             bindCtx={bindContext || loopContext || {}}
             onSetProp={onSetProp}
@@ -508,6 +497,14 @@ export default function PropsPanel({
           onChange={(e) => onSetText(e.target.value)}
         />
       </div>,
+    );
+  }
+
+  // A chunk aggregate's members are read-only here: each is its own file's
+  // content, inlined. It has a name and children but no attributes to edit.
+  if (node.kind === 'chunk-group') {
+    return viewBody(
+      <div className="props-empty">Joined from {node.chunkFile}. Edit it in its own file.</div>,
     );
   }
 
@@ -592,7 +589,7 @@ function PropsPanelHostFields({
   filePath,
   mode = 'all' as const,
 }: {
-  node: PropsNode;
+  node: TagNode;
   focusClass?: unknown;
   focusContent?: unknown;
   isLayout?: boolean;
@@ -617,7 +614,7 @@ function PropsPanelHostFields({
   onChangeTag?: (name: string) => boolean | undefined | Promise<boolean | undefined>;
   onSetText: (text: string, renames?: { from: string; to: string }[]) => void;
   onSetContent: (text: string) => void;
-  onSetInline: (next: PropsNode[]) => void;
+  onSetInline: (next: Node[]) => void;
   onOpenCode: () => void;
   onSetFrontmatter?: (code: string) => void;
   frontmatterSource?: string;
@@ -626,6 +623,8 @@ function PropsPanelHostFields({
   filePath?: string;
   mode?: 'all' | 'props' | 'settings';
 }) {
+  // Spreads dropped: every field below edits a named value.
+  const props = editableAttrs(node.props);
   const hideSchemaProps = mode === 'settings';
   const hideSettings = mode === 'props';
   const scope = scopeCompletions(bindContext || loopContext || {});
@@ -649,7 +648,7 @@ function PropsPanelHostFields({
     Array.isArray(slotOptions) &&
     slotOptions.some((s) => s !== 'default') &&
     !schemaNames.has('slot');
-  let extraProps = Object.keys(node.props || {}).filter(
+  let extraProps = Object.keys(props).filter(
     (k) => !schemaNames.has(k) && !(showSlotField && k === 'slot')
   );
   // With a free-form Attributes section, unknown attrs live there instead of
@@ -683,7 +682,7 @@ function PropsPanelHostFields({
   // children. Rather than leave the text unreachable from the node that owns
   // it, mixed children get a plain field over the loose text alone; the
   // element children it sits among are left exactly where they are.
-  const looseText = !isEmpty && (node.children || []).find((c) => c.kind === 'text');
+  const looseText = !isEmpty && (node.children || []).find((c): c is TextNode => c.kind === 'text');
   const showLooseTextField = !showContentField && canHoldText && !isEmpty;
   // <slot> does take children, but they're the fallback Astro renders only
   // when the caller passes nothing — labelling it "Content" reads as if it
@@ -708,7 +707,7 @@ function PropsPanelHostFields({
   // source the picker couldn't preview (or a field the eye never reached)
   // left width/height claiming the size was "inferred". Astro infers nothing
   // for a local asset: it reads the real size out of the file, and so do we.
-  const srcProp = node?.props?.src;
+  const srcProp = props.src;
   // A bare `<img src />` has no value to size against — same as no `src` prop.
   const srcValue = srcProp && srcProp.type !== 'bare' ? srcProp.value : undefined;
   const srcKey = srcProp ? `${srcProp.type}:${srcValue}` : '';
@@ -774,7 +773,6 @@ function PropsPanelHostFields({
     // branch forbids have to go — leaving them means the file carries props
     // the component ignores, and they would reappear on switching back. Same
     // edit, so it is one undo and the values come back together.
-    const props = node.props || {};
     const next: Record<string, AttrValue | undefined> = { ...props, [fieldName]: value };
     if (value === undefined) delete next[fieldName];
     // Which props this branch rules out, and every prop the same union covers
@@ -855,7 +853,7 @@ function PropsPanelHostFields({
   // ruled anything out.
   const unions = schema.find((f) => f.unions)?.unions || [];
   const effective = (name: string): string | undefined => {
-    const set = node.props?.[name];
+    const set = props[name];
     if (set) return set.type === 'bare' ? 'true' : String(set.value ?? '');
     const f = schema.find((x) => x.name === name);
     return f?.default === undefined ? undefined : String(f.default);
@@ -869,7 +867,7 @@ function PropsPanelHostFields({
       const fits = union.branches.filter((b) => {
         // A branch is out if something set on the node is forbidden there…
         for (const name of b.forbids) {
-          if (name !== ignore && node.props?.[name] !== undefined) return false;
+          if (name !== ignore && props[name] !== undefined) return false;
         }
         // …or if it fixes a prop to a value the node doesn't have.
         for (const [name, want] of Object.entries(b.pins)) {
@@ -965,7 +963,7 @@ function PropsPanelHostFields({
       }
     }
     if (!allowed) return field;
-    const set = node.props?.[field.name];
+    const set = props[field.name];
     const keep = set && set.type === 'string' ? set.value : undefined;
     const options = field.options.filter(
       (o) => allowed.includes(o) || o === keep
@@ -1050,7 +1048,7 @@ function PropsPanelHostFields({
 
   const classField =
     schema.find((f) => f.name === 'class' && appliesNow(f)) ||
-    (node.props?.class !== undefined ? { name: 'class', type: 'string' } : null);
+    (props.class !== undefined ? { name: 'class', type: 'string' } : null);
 
   // Inline styles, directly under the class field. Anything that renders a
   // real element has one, whatever it declares; a component only when it
@@ -1058,7 +1056,7 @@ function PropsPanelHostFields({
   // offers a prop the component would ignore. Always the CSS editor, even
   // when a component types it `style?: string`.
   const styleField =
-    allowAttrs || node.props?.style !== undefined
+    allowAttrs || props.style !== undefined
       ? { ...(schema.find((f) => f.name === 'style') || {}), name: 'style', type: 'style' }
       : null;
 
@@ -1091,11 +1089,11 @@ function PropsPanelHostFields({
     !!(onSetComment && (node.kind === 'element' || node.kind === 'component'));
   // How many of them actually carry something, shown on the closed header.
   const settingsCount =
-    (node.props?.class !== undefined ? 1 : 0) +
-    (node.props?.style !== undefined ? 1 : 0) +
+    (props.class !== undefined ? 1 : 0) +
+    (props.style !== undefined ? 1 : 0) +
     attrNames.length +
     (comment ? 1 : 0) +
-    (node.props?.slot !== undefined ? 1 : 0);
+    (props.slot !== undefined ? 1 : 0);
 
   const onPickDimensions = (fieldName: string, dims: { w?: number; h?: number } | undefined) => {
     if (!onSetProps || !node || !dims?.w || !dims?.h) return;
@@ -1210,10 +1208,10 @@ function PropsPanelHostFields({
             bindCtx={bindContext || loopContext || {}}
             field={narrowOptions(field)}
             branchDefault={branchDefault(field.name)}
-            value={propFieldValue(node.props?.[field.name])}
+            value={propFieldValue(props[field.name])}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
-            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
+            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
             linkContext={linkContext}
             dataCtx={dataCtx}
             onChange={(v, immediate) => setPropCascading(field.name, v, immediate)}
@@ -1227,10 +1225,10 @@ function PropsPanelHostFields({
             nodeKey={node.id}
             bindCtx={bindContext || loopContext || {}}
             field={{ name, type: 'other' }}
-            value={propFieldValue(node.props?.[name])}
+            value={propFieldValue(props[name])}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
-            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
+            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
             linkContext={linkContext}
             dataCtx={dataCtx}
             onChange={(v, immediate) => onSetProp(name, v, immediate)}
@@ -1284,10 +1282,10 @@ function PropsPanelHostFields({
             nodeKey={node.id}
             bindCtx={bindContext || loopContext || {}}
             field={classField}
-            value={propFieldValue(node.props?.class)}
+            value={propFieldValue(props.class)}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
-            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: node.props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
+            assetCtx={{ projectPath, filePath, nodeName: node.name, onPickDimensions, srcDims, onSrcDimensions: setSrcDims, siblingProps: props, srcKind, onPickAsset: onSetAssetProp && ((f, picked) => onSetAssetProp(node.id, f, picked)) }}
             linkContext={linkContext}
             dataCtx={dataCtx}
             onChange={(v, immediate) => setPropCascading('class', v, immediate)}
@@ -1302,7 +1300,7 @@ function PropsPanelHostFields({
             nodeKey={node.id}
             bindCtx={bindContext || loopContext || {}}
             field={styleField}
-            value={propFieldValue(node.props?.style)}
+            value={propFieldValue(props.style)}
             slotOptions={slotOptions}
             projectClasses={projectClasses}
             linkContext={linkContext}
@@ -1313,7 +1311,7 @@ function PropsPanelHostFields({
         {allowAttrs && (
           <AttributesSection
             key="attrs"
-            node={{ id: node.id, props: node.props || {} }}
+            node={{ id: node.id, props }}
             names={attrNames}
             projectPath={projectPath}
             bindCtx={bindContext || loopContext || {}}
@@ -1334,7 +1332,7 @@ function PropsPanelHostFields({
             bindCtx={bindContext || loopContext || {}}
             dataCtx={dataCtx}
             field={{ name: 'slot', type: 'slot' }}
-            value={propFieldValue(node.props?.slot)}
+            value={propFieldValue(props.slot)}
             slotOptions={slotOptions}
             onChange={(v, immediate) => onSetProp('slot', v, immediate)}
           />

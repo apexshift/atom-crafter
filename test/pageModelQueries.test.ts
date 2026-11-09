@@ -10,6 +10,7 @@ import {
   nextSelectedIdAfterReload,
 } from '../src/page/pageModelQueries.js';
 import type { Node, PageModel } from '../src/page/pageModel.js';
+import { childrenOf, isParent, type ElementNode } from '../src/page/node';
 
 // ---------------------------------------------------------------------------
 // Fixture helpers
@@ -20,7 +21,7 @@ function id(): string {
   return `n${++_id}`;
 }
 
-function el(name: string, children: Node[] = [], extra: Partial<Node> = {}): Node {
+function el(name: string, children: Node[] = [], extra: Partial<ElementNode> = {}): Node {
   return { id: id(), kind: 'element', name, children, ...extra };
 }
 
@@ -39,15 +40,15 @@ function mapNode(data: string, item: string, children: Node[], index = ''): Node
 }
 
 function condNode(test: string, children: Node[] = []): Node {
-  return { id: id(), kind: 'cond', test, children };
+  return { id: id(), kind: 'cond', op: '&&', test, children };
 }
 
 function branchNode(children: Node[] = []): Node {
-  return { id: id(), kind: 'branch', children };
+  return { id: id(), kind: 'branch', name: 'then', children };
 }
 
 function chunkGroup(children: Node[] = []): Node {
-  return { id: id(), kind: 'chunk-group', children };
+  return { id: id(), kind: 'chunk-group', name: 'group', chunkFile: 'group.astro', children };
 }
 
 function model(nodes: Node[]): PageModel {
@@ -249,8 +250,8 @@ describe('holdsInlineText', () => {
   });
 
   test('is case-insensitive for void tag names', () => {
-    expect(holdsInlineText({ ...el('IMG'), name: 'IMG' })).toBe(false);
-    expect(holdsInlineText({ ...el('BR'), name: 'BR' })).toBe(false);
+    expect(holdsInlineText(el('IMG'))).toBe(false);
+    expect(holdsInlineText(el('BR'))).toBe(false);
   });
 });
 
@@ -261,11 +262,10 @@ describe('holdsInlineText', () => {
 // ---------------------------------------------------------------------------
 
 function cloneTreeWithNewIds(nodes: Node[]): Node[] {
-  return nodes.map((n) => ({
-    ...n,
-    id: id(),
-    ...(Array.isArray(n.children) ? { children: cloneTreeWithNewIds(n.children) } : {}),
-  }));
+  return nodes.map((n) => {
+    const kids = childrenOf(n);
+    return isParent(n) && kids ? { ...n, id: id(), children: cloneTreeWithNewIds(kids) } : { ...n, id: id() };
+  });
 }
 
 describe('nextSelectedIdAfterReload', () => {
@@ -273,8 +273,8 @@ describe('nextSelectedIdAfterReload', () => {
     const inner = el('p');
     const previous = [el('div', [el('h1'), inner])];
     const next = cloneTreeWithNewIds(previous);
-    expect(next[0]!.children![1]!.id).not.toBe(inner.id);
-    expect(nextSelectedIdAfterReload(previous, next, inner.id)).toBe(next[0]!.children![1]!.id);
+    expect(childrenOf(next[0]!)![1]!.id).not.toBe(inner.id);
+    expect(nextSelectedIdAfterReload(previous, next, inner.id)).toBe(childrenOf(next[0]!)![1]!.id);
   });
 
   test('passes layout and frontmatter sentinels through as non-tree selections', () => {

@@ -45,7 +45,7 @@ describe('unknown id', () => {
 
   test('error message identifies the bad id', () => {
     let message = '';
-    try { invoke('commandPaletteTypo'); } catch (e) { message = (e as Error).message; }
+    try { invoke('commandPaletteTypo'); } catch (e) { message = e instanceof Error ? e.message : String(e); }
     expect(message).toContain('commandPaletteTypo');
   });
 });

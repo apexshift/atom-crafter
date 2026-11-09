@@ -114,7 +114,7 @@ describe('component-create — making a component out of what is selected', () =
       ['count'],
       'and a hole in a text run'
     );
-    reads(el('div', {}, [{ id: 'c', kind: 'cond', test: 'show', children: [] }]), ['show'], 'and a condition');
+    reads(el('div', {}, [{ id: 'c', kind: 'cond', op: '&&', test: 'show', children: [] }]), ['show'], 'and a condition');
     reads(
       el('ul', {}, [
         {

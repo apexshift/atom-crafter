@@ -6,7 +6,7 @@ import CodeWindow from "../ui/CodeWindow.jsx";
 import { editTargetChrome } from "../code-dock/codeDockEditTarget.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
-import { usePageStore } from "../page/usePageStore";
+import { usePageStore, filePathOf } from "../page/usePageStore";
 import type { EditorPageState } from "../page/usePageModel";
 
 const workspace = () => useWorkspaceStore.getState();
@@ -77,7 +77,7 @@ export function EditorDocks({
             editTarget={editTargetChrome({
               kind: currentPage?.kind || "",
               name: currentPage?.name || "",
-              path: currentPage?.path,
+              path: filePathOf(currentPage) ?? undefined,
               projectPath,
             })}
             onImportClick={openImportFile}
