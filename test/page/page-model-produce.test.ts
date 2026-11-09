@@ -3,6 +3,8 @@
 
 import { producePageModel } from '../../src/page/pageModelProduce';
 import type { PageModel, Node } from '../../src/page/pageModel';
+import { nameOf } from '../../src/page/node';
+import { kindOf } from '../helpers/nodes';
 
 function element(id: string, name: string): Node {
   return { id, kind: 'element', name, props: {}, children: [] };
@@ -16,19 +18,22 @@ describe('producePageModel', () => {
   test('returns the next model from a recipe without mutating the input', () => {
     const model = page([element('h', 'h1')]);
     const next = producePageModel(model, (draft) => {
-      draft.nodes[0].name = 'h2';
+      const h = draft.nodes[0];
+      if (h.kind === 'element') h.name = 'h2';
     });
-    expect(next.nodes[0].name).toBe('h2');
-    expect(model.nodes[0].name).toBe('h1');
+    expect(nameOf(next.nodes[0])).toBe('h2');
+    expect(nameOf(model.nodes[0])).toBe('h1');
   });
 
   test('throws when a produced model is mutated in place (DEV freeze)', () => {
     const model = page([element('h', 'h1')]);
     const next = producePageModel(model, (draft) => {
-      draft.nodes[0].name = 'h2';
+      const h = draft.nodes[0];
+      if (h.kind === 'element') h.name = 'h2';
     });
+    const h = kindOf(next.nodes[0], 'element');
     expect(() => {
-      next.nodes[0].name = 'h3';
+      h.name = 'h3';
     }).toThrow();
   });
 });

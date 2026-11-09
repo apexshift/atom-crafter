@@ -4,6 +4,7 @@
 // Pure functions — no React, no store imports. Read from the Node model only.
 
 import type { Node, PropValue } from '../page/pageModel.ts';
+import { propsOf } from '../page/node.ts';
 
 // The five Astro client directives that mark a component as an island.
 const CLIENT_DIRECTIVES = ['load', 'idle', 'visible', 'media', 'only'] as const;
@@ -14,7 +15,7 @@ export type ClientDirective = (typeof CLIENT_DIRECTIVES)[number];
  * node has one, or null for a static or non-component node.
  */
 export function clientDirectiveOf(node: Node): ClientDirective | null {
-  const props = node.props;
+  const props = propsOf(node);
   if (!props) return null;
   for (const directive of CLIENT_DIRECTIVES) {
     if (Object.prototype.hasOwnProperty.call(props, `client:${directive}`)) {
@@ -47,7 +48,7 @@ export function slotGroupsOf(children: Node[]): SlotGroup[] {
   const map = new Map<string | null, Node[]>();
 
   for (const child of children) {
-    const slotProp: PropValue | undefined = child.props?.['slot'];
+    const slotProp: PropValue | undefined = propsOf(child)?.['slot'];
     const slotName: string | null =
       slotProp && slotProp.type === 'string' && typeof slotProp.value === 'string'
         ? slotProp.value
@@ -69,7 +70,7 @@ export function slotGroupsOf(children: Node[]): SlotGroup[] {
  */
 export function hasNamedSlotChildren(children: Node[]): boolean {
   for (const child of children) {
-    const slotProp: PropValue | undefined = child.props?.['slot'];
+    const slotProp: PropValue | undefined = propsOf(child)?.['slot'];
     if (slotProp && slotProp.type === 'string' && typeof slotProp.value === 'string') {
       return true;
     }

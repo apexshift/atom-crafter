@@ -34,6 +34,7 @@ import {
 import type { EditorPageState } from '../page/usePageModel.js';
 import type { MoveTarget, Node } from '../page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from './astroMeta.ts';
+import { isParent, nameOf, type CommentNode } from '../page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -527,7 +528,7 @@ function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
   // "name / comment" and the comment gets no row of its own. Ten identical
   // <Section> rows are otherwise indistinguishable, and the note above each is
   // the only thing telling them apart.
-  const noteFor = new Map<number, Node>(); // index of the annotated node -> comment node
+  const noteFor = new Map<number, CommentNode>(); // index of the annotated node -> comment node
   const folded = new Set<number>(); // indices that render as part of the row below
   nodes.forEach((n, i) => {
     if (n.kind !== 'comment') return;
@@ -570,7 +571,7 @@ function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
 function findNodeIn(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
     if (n.id === id) return n;
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const found = findNodeIn(n.children, id);
       if (found) return found;
     }
@@ -623,7 +624,7 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
 
 interface TreeNodeProps extends TreeCtx {
   node: Node;
-  note: Node | null;
+  note: CommentNode | null;
   parentId: string | null;
   index: number;
   depth: number;
@@ -694,7 +695,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
   let hint: string | null = null;
   if (isLayoutNode) {
     icon = <LayoutIcon size={13} />;
-    label = node.name || currentLayoutName || '';
+    label = nameOf(node) || currentLayoutName || '';
     if (currentLayoutName && currentLayoutName !== label) hint = currentLayoutName;
   }
 
@@ -720,7 +721,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           e.stopPropagation();
           e.dataTransfer.setData('avb/node', node.id);
           e.dataTransfer.effectAllowed = 'move';
-          setDrag({ kind: 'node', id: node.id, nodeKind: node.kind, tag: node.name });
+          setDrag({ kind: 'node', id: node.id, nodeKind: node.kind, tag: nameOf(node) });
         }}
         onDragEnd={clearDrag}
         onDragOver={(e) => {

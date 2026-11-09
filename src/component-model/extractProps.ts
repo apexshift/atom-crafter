@@ -15,6 +15,7 @@
 
 import { parseDeclarations, scopeChips } from '../page/dataSuggest.js';
 import type { Node } from '../page/pageModel.js';
+import { childrenOf, propsOf } from '../page/node.js';
 
 interface LoopHead {
   data: string;
@@ -36,7 +37,7 @@ function loopHead(head: string | null | undefined): LoopHead | null {
 /** Every expression a node states in its OWN scope (its children may differ). */
 function expressionsOf(node: Node): string[] {
   const out: string[] = [];
-  for (const value of Object.values(node.props || {})) {
+  for (const value of Object.values(propsOf(node) || {})) {
     if (value?.type === 'expr') out.push(String(value.value ?? ''));
   }
   if (node.kind === 'expr') out.push(String(node.value ?? ''));
@@ -87,7 +88,7 @@ export function propsForExtraction(node: Node | null | undefined, scope: Set<str
       }
       if (bound.length || declared.length) inner = new Set([...shadowed, ...bound, ...declared]);
     }
-    for (const child of n.children || []) walk(child, inner);
+    for (const child of childrenOf(n) || []) walk(child, inner);
   };
 
   walk(node, new Set());

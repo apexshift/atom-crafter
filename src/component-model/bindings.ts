@@ -1,4 +1,5 @@
 import type { Node, PropValue } from '../page/pageModel.js';
+import { childrenOf, propsOf } from '../page/node.js';
 
 // Whether a node renders data rather than fixed markup — an expression prop
 // (`href={service.link}`), an `{expr}` child, or text with an interpolation
@@ -6,10 +7,10 @@ import type { Node, PropValue } from '../page/pageModel.js';
 // isn't "bound" just because something deep inside it is.
 export function isDataBound(node: Node | null | undefined): boolean {
   if (!node) return false;
-  for (const v of Object.values(node.props || {})) {
+  for (const v of Object.values(propsOf(node) || {})) {
     if (v?.type === 'expr') return true;
   }
-  for (const c of node.children || []) {
+  for (const c of childrenOf(node) || []) {
     if (c.kind === 'expr') return true;
     if (c.kind === 'text' && /\{[^{}]*\}/.test(c.value || '')) return true;
   }

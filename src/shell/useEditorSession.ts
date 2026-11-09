@@ -257,7 +257,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
       selectedNode?.kind === "component" && (componentDef(selectedNode.name)?.slots || []).includes("default"),
     allowAttrs:
       selectedNode?.kind === "element" ||
-      !!selectedNode?.dynamicTag ||
+      (selectedNode?.kind === "component" && !!selectedNode.dynamicTag) ||
       (selectedNode?.kind === "component" && !!componentDef(selectedNode.name)?.hasRest),
     setProp: (propName, value, immediate) => {
       if (selectedId) deps.setProp(selectedId, propName, value, immediate);

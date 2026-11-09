@@ -61,7 +61,7 @@ export async function unlinkComponentInstance(
 ): Promise<void> {
   if (!canUnlinkNode(ctx) || !ctx.model) return;
   const node = nodeAt(ctx);
-  if (!node || !ctx.hostPath) return;
+  if (node?.kind !== 'component' || !ctx.hostPath) return;
 
   const spec = (ctx.model.imports || []).find((i) => i.name === node.name)?.path;
   let file: string | null = null;

@@ -30,6 +30,7 @@ import {
 import type { EditorPageState, MutationResult } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "./pageModel";
 import type { PaletteComponent, ComponentUsageResult } from "../panels/PalettePanel.tsx";
+import { isParent } from './node';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
@@ -193,7 +194,7 @@ export function usePageEditActions({
     const walk = (list: Node[] | null | undefined) => {
       for (const n of list || []) {
         if (n.kind === "component" && n.name === name) out.push({ id: n.id });
-        if (Array.isArray(n.children)) walk(n.children);
+        if (isParent(n) && Array.isArray(n.children)) walk(n.children);
       }
     };
     walk(model.nodes);

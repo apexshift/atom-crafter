@@ -1,4 +1,4 @@
-// consumer: page-read boundary — pageRepo.read decodes every page model through it.
+// consumer: page-read boundary (pageRepo.read decodes through it) and every page-tree walker.
 // The page tree as a discriminated union, tagged by `kind`, plus the decoder
 // that narrows wire JSON into it at page-read.
 //
@@ -13,8 +13,9 @@
 // adds later, say) still reach the writer untouched. It only stops them being
 // readable as typed fields.
 //
-// Expand step (#729): the old bag `Node` in pageModel.ts stays until callers
-// switch over (E4b).
+// This union is the renderer's only page-tree type: pageModel.ts re-exports
+// it, and code reading across kinds goes through isParent / childrenOf /
+// propsOf / nameOf below rather than a field every node pretends to have.
 
 import type { PageImport, PropValue } from './pageModel';
 
@@ -144,6 +145,66 @@ export type Node =
   | ChunkGroupNode
   | ExprNode
   | RawLineNode;
+
+// ---------------------------------------------------------------------------
+// Reading across kinds
+// ---------------------------------------------------------------------------
+
+/** Kinds that hold child nodes. A void element's `children` is null. */
+export type ParentNode = ElementNode | ComponentNode | MapNode | CondNode | BranchNode | ChunkGroupNode;
+/** An element or a component: a tag with attributes. */
+export type TagNode = ElementNode | ComponentNode;
+/** Kinds that carry attributes. */
+export type PropsNode = TagNode | RawNode;
+
+const PARENT_KINDS: ReadonlySet<NodeKind> = new Set(['element', 'component', 'map', 'cond', 'branch', 'chunk-group']);
+
+/** Narrow to one variant by its tag. */
+export const isKind = <K extends NodeKind>(n: Node, kind: K): n is Extract<Node, { kind: K }> => n.kind === kind;
+export const isParent = (n: Node): n is ParentNode => PARENT_KINDS.has(n.kind);
+export const isTag = (n: Node): n is TagNode => n.kind === 'element' || n.kind === 'component';
+export const hasProps = (n: Node): n is PropsNode => isTag(n) || n.kind === 'raw';
+
+/** The node's children; null for a void element, undefined for a kind (or a node) that has none. */
+export function childrenOf(n: Node | null | undefined): Node[] | null | undefined {
+  return n && isParent(n) ? n.children : undefined;
+}
+
+/** The node's attributes, or undefined for a kind that has none. */
+export function propsOf(n: Node | null | undefined): Props | undefined {
+  return n && hasProps(n) ? n.props : undefined;
+}
+
+/** The tag, raw-block, branch or chunk-group name; undefined for unnamed kinds. */
+export function nameOf(n: Node | null | undefined): string | undefined {
+  switch (n?.kind) {
+    case 'element':
+    case 'component':
+    case 'raw':
+    case 'branch':
+    case 'chunk-group':
+      return n.name;
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * The page frontmatter, selected. Not a page node — it never sits in the tree —
+ * but the inspector holds it in the same slot as one.
+ */
+export type FrontmatterSelection = { id: 'frontmatter'; kind: 'frontmatter'; value: string };
+
+/** What the inspector can have selected: a page node, or the frontmatter. */
+export type SelectedNode = Node | FrontmatterSelection;
+
+/**
+ * Flip a tag between element and component in place (draft-safe). The two
+ * variants share every Tag field, so only the tag changes.
+ */
+export function setTagKind(n: TagNode, kind: TagNode['kind']): void {
+  Object.assign(n, { kind });
+}
 
 /**
  * A page model whose tree has been through the decoder. The model-level fields

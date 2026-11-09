@@ -5,6 +5,7 @@ import { createRequire } from 'module';
 import { vi, afterEach } from 'vitest';
 import { getTemplateCodec, resetTemplateCodecCache } from '../src/component-model/templateCodec';
 import type { Node } from '../src/page/pageModel';
+import { nameOf } from '../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = {
@@ -41,7 +42,7 @@ describe('getTemplateCodec', () => {
     expect(parsed.clean).toBe(true);
     expect(parsed.nodes).toHaveLength(1);
     expect(parsed.nodes[0].kind).toBe('element');
-    expect(parsed.nodes[0].name).toBe('section');
+    expect(nameOf(parsed.nodes[0])).toBe('section');
 
     const out = codec.serializeNodes(parsed.nodes);
     expect(out).toContain('<section');

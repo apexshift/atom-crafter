@@ -17,10 +17,12 @@
 // component's own root shown as a page element wrapping the component.
 
 import type { Node } from '../page/pageModel.js';
+import { isParent, nameOf } from '../page/node.js';
 
-export function rendersOwnElement(node: Pick<Node, 'name'> | null | undefined): boolean {
+export function rendersOwnElement(node: Node | null | undefined): boolean {
   if (!node) return false;
-  return node.name !== 'Fragment' && node.name !== 'slot';
+  const name = nameOf(node);
+  return name !== 'Fragment' && name !== 'slot';
 }
 
 /**
@@ -43,7 +45,7 @@ export function liveClassesById(
       // Only for a node that put an element of its own there: what the page
       // reports for a Fragment is whatever the Fragment holds.
       if (hit && hit.length && rendersOwnElement(node)) byId.set(node.id, hit);
-      if (Array.isArray(node.children)) walk(node.children, t);
+      if (isParent(node) && Array.isArray(node.children)) walk(node.children, t);
     });
   };
   walk(nodes, []);

@@ -4,6 +4,7 @@ import { usePageStore } from "../page/usePageStore.js";
 import { pageRepo } from "../repos/pageRepo.js";
 import { resolveInstanceProps } from "../component-model/instanceProps.js";
 import type { Node, PageModel } from "../page/pageModel.js";
+import { childrenOf, isParent } from '../page/node.js';
 
 function ancestorChain(
   nodes: Node[],
@@ -12,7 +13,7 @@ function ancestorChain(
 ): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const r: Node[] | null = ancestorChain(node.children, id, [
         ...trail,
         node,
@@ -32,7 +33,7 @@ function nodeAtPath(
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }

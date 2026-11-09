@@ -30,6 +30,7 @@ import { usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
+import { childrenOf, isParent } from '../page/node';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers
@@ -69,7 +70,7 @@ function findNodeById(
 ): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found: Node | null = findNodeById(node.children, id);
       if (found) return found;
     }
@@ -86,7 +87,7 @@ function nodeAtPath(
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }
@@ -549,9 +550,7 @@ export function useCanvasActionHandlers({
           selNode && hasDefaultSlot
             ? {
                 parentId: selNode.id,
-                index: Array.isArray(selNode.children)
-                  ? selNode.children.length
-                  : 0,
+                index: childrenOf(selNode)?.length ?? 0,
               }
             : { parentId: null, index: model.nodes.length };
         const paths = await resolveImportPath(comp.path);

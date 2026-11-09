@@ -4,6 +4,7 @@ import { createRequire } from 'module';
 import { unlinkComponent } from '../src/page/unlinkComponent.ts';
 import type { PageModel } from '../src/page/pageModel.ts';
 import type { PageImport } from '../electron/astroParser.ts';
+import { childrenOf } from '../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = {
@@ -53,7 +54,8 @@ const run = (page: string, comp: string, name: string, imports?: PageImport[]) =
   const id = (function find(list: PageModel['nodes']): string | null {
     for (const n of list) {
       if (n.kind === 'component' && n.name === name) return n.id;
-      if (n.children) { const f = find(n.children); if (f) return f; }
+      const kids = childrenOf(n);
+      if (kids) { const f = find(kids); if (f) return f; }
     }
     return null;
   })(pm.nodes)!;

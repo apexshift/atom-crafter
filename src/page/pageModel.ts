@@ -22,6 +22,7 @@ import {
   removeMarkedQuery,
 } from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
+import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
 
@@ -35,24 +36,9 @@ export type PropValue =
   | { type: 'bare' }
   | { type: 'spread'; value: string };
 
-export type Node = {
-  id: string;
-  kind: string;
-  name?: string;
-  props?: Record<string, PropValue | undefined>;
-  children?: Node[] | null;
-  value?: string;
-  head?: string;
-  test?: string;
-  inner?: string;
-  body?: string[];
-  op?: string;
-  chunkFile?: string;
-  dynamicTag?: unknown;
-  astroAsset?: boolean;
-  source?: string;
-  [key: string]: unknown;
-};
+// The page tree is the discriminated union in ./node — `kind` is the tag and
+// each variant carries only its real fields.
+export type { Node };
 
 export type PageImport = {
   name: string;
@@ -164,18 +150,19 @@ export const newId = () => `c${idCounter++}`;
 function usesPageScope(node: Node | null | undefined): boolean {
   if (!node || typeof node !== 'object') return false;
   if (['expr', 'cond', 'map', 'branch'].includes(node.kind)) return true;
-  for (const value of Object.values(node.props || {})) {
+  for (const value of Object.values(propsOf(node) || {})) {
     if (value && value.type === 'expr') return true;
   }
-  return (node.children || []).some(usesPageScope);
+  return (childrenOf(node) || []).some(usesPageScope);
 }
 
 function pathOfNode(nodes: Node[], id: string, trail: number[] = []): number[] | null {
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     if (n.id === id) return [...trail, i];
-    if (Array.isArray(n.children)) {
-      const p = pathOfNode(n.children, id, [...trail, i]);
+    const kids = childrenOf(n);
+    if (kids) {
+      const p = pathOfNode(kids, id, [...trail, i]);
       if (p) return p;
     }
   }
@@ -185,8 +172,9 @@ function pathOfNode(nodes: Node[], id: string, trail: number[] = []): number[] |
 function ancestorChain(nodes: Node[], id: string, trail: Node[] = []): Node[] | null {
   for (const node of nodes) {
     if (node.id === id) return [...trail, node];
-    if (Array.isArray(node.children)) {
-      const r = ancestorChain(node.children, id, [...trail, node]);
+    const kids = childrenOf(node);
+    if (kids) {
+      const r = ancestorChain(kids, id, [...trail, node]);
       if (r) return r;
     }
   }
@@ -199,7 +187,7 @@ function nodeAtPath(nodes: Node[], trail: number[]): Node | null {
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }
@@ -207,8 +195,9 @@ function nodeAtPath(nodes: Node[], trail: number[]): Node | null {
 function findElementByTag(nodes: Node[] | null | undefined, tag: string): Node | null {
   for (const n of nodes || []) {
     if (n.kind === 'element' && String(n.name).toLowerCase() === tag) return n;
-    if (Array.isArray(n.children)) {
-      const found = findElementByTag(n.children, tag);
+    const kids = childrenOf(n);
+    if (kids) {
+      const found = findElementByTag(kids, tag);
       if (found) return found;
     }
   }
@@ -246,8 +235,9 @@ function findParentList(model: PageModel, id: string): { list: Node[]; index: nu
     const index = list.findIndex((n) => n.id === id);
     if (index !== -1) return { list, index };
     for (const node of list) {
-      if (Array.isArray(node.children)) {
-        const found = search(node.children);
+      const kids = childrenOf(node);
+      if (kids) {
+        const found = search(kids);
         if (found) return found;
       }
     }
@@ -300,10 +290,14 @@ function renameLoopVar(nodes: Node[], from: string, to: string) {
     } else if (n.kind === 'text') {
       n.value = renameInBraces(n.value, from, to);
     }
-    for (const [key, v] of Object.entries(n.props || {})) {
-      if (v?.type === 'expr') n.props![key] = { ...v, value: renameIdent(v.value, from, to) };
+    const props = propsOf(n);
+    if (props) {
+      for (const [key, v] of Object.entries(props)) {
+        if (v?.type === 'expr') props[key] = { ...v, value: renameIdent(v.value, from, to) };
+      }
     }
-    if (Array.isArray(n.children)) renameLoopVar(n.children, from, to);
+    const kids = childrenOf(n);
+    if (kids) renameLoopVar(kids, from, to);
   }
 }
 
@@ -317,7 +311,7 @@ const readsVar = (expr: unknown, v: string) =>
 // renders nothing, and the child markup is preserved for re-pointing by hand.
 function disconnectDependentLoops(list: Node[] | null | undefined, vars: string[]) {
   for (const n of list || []) {
-    if (!Array.isArray(n.children)) continue;
+    if (!isParent(n) || !Array.isArray(n.children)) continue;
     if (n.kind === 'map') {
       const h = parseLoopHead(n.head);
       if (h && vars.some((v) => readsVar(h.data, v))) {
@@ -339,8 +333,9 @@ function disconnectDependentLoops(list: Node[] | null | undefined, vars: string[
 function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
-      const found = findNodeById(node.children, id);
+    const kids = childrenOf(node);
+    if (kids) {
+      const found = findNodeById(kids, id);
       if (found) return found;
     }
   }
@@ -356,7 +351,7 @@ export function setProp(
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node) return;
+      if (!node || !hasProps(node)) return;
       if (!node.props) node.props = {};
       if (value === undefined) delete node.props[propName];
       else node.props[propName] = value;
@@ -372,7 +367,7 @@ export function setProps(
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node) return;
+      if (!node || !hasProps(node)) return;
       if (!node.props) node.props = {};
       for (const [name, value] of Object.entries(patch)) {
         if (value === undefined) delete node.props[name];
@@ -391,7 +386,7 @@ export function renameProp(
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node?.props || !(oldName in node.props)) return;
+      if (!node || !hasProps(node) || !node.props || !(oldName in node.props)) return;
       if (!newName || newName === oldName) return;
       const renamed: Record<string, PropValue | undefined> = {};
       for (const [k, v] of Object.entries(node.props)) {
@@ -545,18 +540,25 @@ export function setExtraFrontmatter(model: PageModel, code: string): SetExtraFro
   };
 }
 
+function childrenOfId(nodes: Node[], id: string): Node[] | null | undefined {
+  const parent = findNodeById(nodes, id);
+  return parent ? childrenOf(parent) : undefined;
+}
+
 function isDescendantOf(candidateParent: Node, id: string): boolean {
-  if (!Array.isArray(candidateParent.children)) return false;
-  return !!findNodeById(candidateParent.children, id) || candidateParent.id === id;
+  const kids = childrenOf(candidateParent);
+  if (!kids) return false;
+  return !!findNodeById(kids, id) || candidateParent.id === id;
 }
 
 const SLOT_TRANSPARENT = new Set(['map', 'cond', 'branch', 'chunk-group']);
 
 function findParentNode(nodes: Node[], id: string): Node | null {
   for (const n of nodes) {
-    if (!Array.isArray(n.children)) continue;
-    if (n.children.some((c) => c.id === id)) return n;
-    const found = findParentNode(n.children, id);
+    const kids = childrenOf(n);
+    if (!kids) continue;
+    if (kids.some((c) => c.id === id)) return n;
+    const found = findParentNode(kids, id);
     if (found) return found;
   }
   return null;
@@ -571,9 +573,10 @@ function slotHostOf(model: PageModel, id: string): Node | null {
 }
 
 function definitionOf(model: PageModel, node: Node, insertables: Insertable[]) {
-  const byName = insertables.find((c) => c.name === node.name);
+  const name = nameOf(node);
+  const byName = insertables.find((c) => c.name === name);
   if (byName) return byName;
-  const imp = (model.imports || []).find((i) => i.name === node.name);
+  const imp = (model.imports || []).find((i) => i.name === name);
   const base = imp?.path.split('/').pop()?.replace(/\.astro$/i, '');
   return (base && insertables.find((c) => c.name === base)) || null;
 }
@@ -586,13 +589,14 @@ function loopVarsAt(nodes: Node[], id: string): string[] {
         vars.push(...scope);
         return true;
       }
-      if (Array.isArray(n.children)) {
+      const kids = childrenOf(n);
+      if (kids) {
         const next =
           n.kind === 'map'
             // eslint-disable-next-line local/no-unvalidated-assertion
             ? [...scope, ...[parseLoopHead(n.head)?.item, parseLoopHead(n.head)?.index].filter(Boolean) as string[]]
             : scope;
-        if (walk(n.children, next)) return true;
+        if (walk(kids, next)) return true;
       }
     }
     return false;
@@ -610,18 +614,20 @@ function stripLostBindings(node: Node, vars: string[]): number {
   if (!vars.length) return 0;
   let removed = 0;
   const walk = (n: Node) => {
-    for (const [k, v] of Object.entries(n.props || {})) {
-      if (v?.type === 'expr' && vars.some((x) => readsVar(v.value, x))) {
-        delete n.props![k];
-        removed++;
+    const props = propsOf(n);
+    if (props) {
+      for (const [k, v] of Object.entries(props)) {
+        if (v?.type === 'expr' && vars.some((x) => readsVar(v.value, x))) {
+          delete props[k];
+          removed++;
+        }
       }
     }
     if (n.kind === 'expr' && vars.some((x) => readsVar(n.value, x))) {
       removed++;
-      n.kind = 'text';
-      n.value = UNBOUND_TEXT;
-      delete n.head;
-      delete n.children;
+      // An expr and a text share every field but the tag: retag in place so
+      // the moved node keeps its identity in the draft.
+      Object.assign(n, { kind: 'text', value: UNBOUND_TEXT });
       return;
     }
     if (n.kind === 'text' && n.value?.includes('{')) {
@@ -653,9 +659,7 @@ function stripLostBindings(node: Node, vars: string[]): number {
       n.test = 'false';
       removed++;
     }
-    if (Array.isArray(n.children)) {
-      n.children.forEach(walk);
-    }
+    childrenOf(n)?.forEach(walk);
   };
   walk(node);
   return removed;
@@ -668,7 +672,7 @@ function insertIntoModel(model: PageModel, node: Node, target: MoveTarget) {
     return;
   }
   const parent = findNodeById(model.nodes, target.parentId);
-  if (!parent) {
+  if (!parent || !isParent(parent)) {
     model.nodes.push(node);
     return;
   }
@@ -700,7 +704,7 @@ export function moveNode(
     const sameList =
       (target?.parentId == null && found.list === draft.nodes) ||
       (target?.parentId != null &&
-        findNodeById(draft.nodes, target.parentId)?.children === found.list);
+        childrenOfId(draft.nodes, target.parentId) === found.list);
 
     const before = loopVarsAt(draft.nodes, nodeId);
 
@@ -720,12 +724,13 @@ export function moveNode(
       if (landed) landed.list.splice(landed.index, 0, note);
     }
 
-    const slot = node.props?.slot;
+    const props = propsOf(node);
+    const slot = props?.slot;
     const slotName = slot?.type === 'string' ? String(slot.value) : null;
-    if (slotName) {
+    if (props && slotName) {
       const host = slotHostOf(draft, nodeId);
       const definition = host ? definitionOf(draft, host, insertables) : null;
-      if (!keepsSlot({ slotName, host, definition })) delete node.props!.slot;
+      if (!keepsSlot({ slotName, host, definition })) delete props.slot;
     }
 
     const after = loopVarsAt(draft.nodes, nodeId);
@@ -745,8 +750,10 @@ function collectUsedNames(model: PageModel) {
   const used = new Set<string>();
   const walk = (list: Node[]) => {
     for (const node of list) {
-      if (node.name) used.add(node.name);
-      if (Array.isArray(node.children)) walk(node.children);
+      const name = nameOf(node);
+      if (name) used.add(name);
+      const kids = childrenOf(node);
+      if (kids) walk(kids);
     }
   };
   walk(model.nodes);
@@ -764,10 +771,11 @@ function codeText(model: PageModel) {
       if (node.kind === 'expr' || node.kind === 'raw-line') parts.push(node.value || '');
       if (node.kind === 'map') parts.push(node.head || '');
       if (node.kind === 'cond') parts.push(node.test || '');
-      for (const v of Object.values(node.props || {})) {
+      for (const v of Object.values(propsOf(node) || {})) {
         if (v && (v.type === 'expr' || v.type === 'spread')) parts.push(String(v.value ?? ''));
       }
-      if (Array.isArray(node.children)) walk(node.children);
+      const kids = childrenOf(node);
+      if (kids) walk(kids);
     }
   };
   walk(model.nodes);
@@ -838,7 +846,7 @@ function cloneWithNewIds(node: Node): Node {
   const clone = structuredClone(node);
   const walk = (n: Node) => {
     n.id = newId();
-    if (Array.isArray(n.children)) n.children.forEach(walk);
+    childrenOf(n)?.forEach(walk);
   };
   walk(clone);
   return clone;
@@ -847,7 +855,7 @@ function cloneWithNewIds(node: Node): Node {
 export function duplicateNode(model: PageModel, nodeId: string): DuplicateNodeResult {
   const src = findNodeById(model.nodes, nodeId);
   if (!src) return { model, newNodeId: nodeId };
-  if (src.kind === 'chunk-group' || src.chunkFile) {
+  if (src.kind === 'chunk-group' || (isTag(src) && src.chunkFile)) {
     return {
       model,
       newNodeId: nodeId,
@@ -874,14 +882,16 @@ function schemaNames(tag: string | undefined): Set<string> {
 }
 
 function dropInvalidAttrs(node: Node, oldNames: Set<string>, newNames: Set<string>) {
-  for (const attr of Object.keys(node.props || {})) {
+  const props = propsOf(node);
+  if (!props) return;
+  for (const attr of Object.keys(props)) {
     if (
       oldNames.has(attr) &&
       !newNames.has(attr) &&
       !GLOBAL_ATTRS.has(attr) &&
       !/^(data-|aria-)/.test(attr)
     ) {
-      delete node.props![attr];
+      delete props[attr];
     }
   }
 }
@@ -899,13 +909,13 @@ export function changeElementTag(
     model: producePageModel(model, (draft) => {
       if (!/^[a-z][a-z0-9-]*$/.test(tag)) return;
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node || node.name === tag) return;
+      if (!node || !isTag(node) || node.name === tag) return;
       const wasComponent = node.kind !== 'element';
       const oldNames = wasComponent
         ? new Set(Object.keys(node.props || {}))
         : schemaNames(node.name);
       if (wasComponent) {
-        node.kind = 'element';
+        setTagKind(node, 'element');
         delete node.astroAsset;
         delete node.dynamicTag;
       }
@@ -935,7 +945,7 @@ export function changeNodeKind(
       const asset = ASTRO_ASSETS.some((a: { name: string }) => a.name === name);
       if (!already && !comp && !asset) return;
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node || node.name === name) return;
+      if (!node || !isTag(node) || node.name === name) return;
       if (!draft.imports.some((i) => i.name === name)) {
         const importPath =
           options?.importPath ?? chooseImportPath(draft, { relative: comp?.path }) ?? comp?.path;
@@ -947,7 +957,7 @@ export function changeNodeKind(
       if (node.kind === 'element') {
         dropInvalidAttrs(node, schemaNames(node.name), new Set());
       }
-      node.kind = 'component';
+      setTagKind(node, 'component');
       node.name = name;
       delete node.dynamicTag;
       node.astroAsset = asset || undefined;
@@ -974,9 +984,10 @@ export function toggleElseBranch(
         kids[1] = { id: newId(), kind: 'branch', name: 'else', children: [] };
         node.op = '?';
       } else if (!want && kids.length > 1) {
-        const rescued = kids[1].children || [];
+        const rescued = childrenOf(kids[1]) || [];
         kids.length = 1;
-        kids[0].children = [...(kids[0].children || []), ...rescued];
+        const then = kids[0];
+        if (isParent(then)) then.children = [...(then.children || []), ...rescued];
         node.op = '&&';
       }
     }),
@@ -992,13 +1003,14 @@ export function setNodeContent(
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node || node.kind === 'text') return;
+      if (!node || !isParent(node)) return;
       if (!Array.isArray(node.children)) node.children = [];
       const at = node.children.findIndex((c) => c.kind === 'text');
+      const textKid = node.children[at];
       if (at !== -1 && !value) {
         node.children.splice(at, 1);
-      } else if (at !== -1) {
-        node.children[at].value = value;
+      } else if (textKid?.kind === 'text') {
+        textKid.value = value;
       } else if (value) {
         const idx =
           Number.isInteger(textSlot) && (textSlot as number) <= node.children.length
@@ -1012,15 +1024,14 @@ export function setNodeContent(
 
 export function setNodeInline(model: PageModel, nodeId: string, kids: Node[]): SetNodeInlineResult {
   const withIds = (list: Node[]): Node[] =>
-    list.map((n) => ({
-      ...n,
-      id: newId(),
-      ...(Array.isArray(n.children) ? { children: withIds(n.children) } : {}),
-    }));
+    list.map((n) => {
+      const kids = childrenOf(n);
+      return isParent(n) && kids ? { ...n, id: newId(), children: withIds(kids) } : { ...n, id: newId() };
+    });
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, nodeId);
-      if (!node || node.kind === 'text') return;
+      if (!node || !isParent(node)) return;
       node.children = withIds(kids);
     }),
   };
@@ -1052,7 +1063,7 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
         const found = findParentList(draft, 'layout');
         if (found) {
           const node = found.list[found.index];
-          const kids = Array.isArray(node.children) ? node.children : [];
+          const kids = childrenOf(node) || [];
           found.list.splice(found.index, 1, ...kids);
         }
         pruneImports(draft);
@@ -1060,7 +1071,7 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
       }
       const existing = findNodeById(draft.nodes, 'layout');
       if (existing) {
-        existing.name = layout.name;
+        if (isTag(existing)) existing.name = layout.name;
       } else {
         draft.nodes = [
           { id: 'layout', kind: 'component', name: layout.name, props: {}, children: draft.nodes },
@@ -1221,7 +1232,7 @@ export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): Pa
       const selId = options.selectedId;
       if (selId) {
         const sel = findNodeById(draft.nodes, selId);
-        if (sel && pasteHostAcceptsChildren(sel, insertables)) {
+        if (sel && isParent(sel) && pasteHostAcceptsChildren(sel, insertables)) {
           if (!Array.isArray(sel.children)) sel.children = [];
           sel.children.push(options.node);
           return;
@@ -1265,8 +1276,8 @@ export function addClass(model: PageModel, nodeId: string, className: string): A
   if (!nodeId || !clean) return { model };
   const node = findNodeById(model.nodes, nodeId);
   if (!node) return { model };
-  if (hasClass(node.props, clean)) return { model };
-  const edit = withClass(node.props, clean);
+  if (hasClass(propsOf(node), clean)) return { model };
+  const edit = withClass(propsOf(node), clean);
   if (!edit) {
     return {
       model,
@@ -1279,7 +1290,7 @@ export function addClass(model: PageModel, nodeId: string, className: string): A
   return {
     model: producePageModel(model, (draft) => {
       const n = findNodeById(draft.nodes, nodeId);
-      if (!n) return;
+      if (!n || !hasProps(n)) return;
       if (!n.props) n.props = {};
       n.props[edit.key] = edit.value;
     }),
@@ -1293,7 +1304,7 @@ export function setSrcAssetProp(
   return {
     model: producePageModel(model, (draft) => {
       const node = findNodeById(draft.nodes, options.nodeId);
-      if (!node) return;
+      if (!node || !hasProps(node)) return;
       const spec = chooseImportPath(draft, options.paths);
       if (!spec) return;
       let local = (draft.imports || []).find((i) => !i.named && i.path === spec)?.name;

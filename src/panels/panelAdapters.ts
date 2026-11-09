@@ -3,6 +3,7 @@ import type { Node } from '../page/pageModel.ts';
 import type { PropsNode } from './PropsPanel.tsx';
 import type { BindCtx } from './propBindings.tsx';
 import type { HostNode } from '../style-panel/lib/host.ts';
+import { isParent } from '../page/node';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';
@@ -66,7 +67,7 @@ export function findNodeById(
 ): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found = findNodeById(node.children, id);
       if (found) return found;
     }

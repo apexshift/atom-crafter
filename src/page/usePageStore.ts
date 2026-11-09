@@ -11,6 +11,7 @@ import type { EditorPageState } from './usePageModel';
 import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
 import type { PageModel, Node, Insertable } from './pageModel';
 import type { PaletteComponent } from '../panels/PalettePanel.tsx';
+import { isParent } from './node';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -190,7 +191,7 @@ function outermostNode(nodes: Node[] | null | undefined): Node | null {
 function findElementByTag(nodes: Node[], tag: string): Node | null {
   for (const n of nodes || []) {
     if (n.kind === 'element' && String(n.name).toLowerCase() === tag) return n;
-    if (Array.isArray(n.children)) {
+    if (isParent(n) && Array.isArray(n.children)) {
       const found: Node | null = findElementByTag(n.children, tag);
       if (found) return found;
     }

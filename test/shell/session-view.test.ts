@@ -31,9 +31,10 @@ import {
 } from '../../src/shell/sessionInspectorView.ts';
 import { routeToPath } from '../../src/shell/usePreviewMode.ts';
 import type { Node, PageModel } from '../../src/page/pageModel.ts';
+import type { ComponentNode, ElementNode } from '../../src/page/node.ts';
 
-const el = (id: string, extra: Partial<Node> = {}): Node => ({ id, kind: 'element', name: 'div', children: [], ...extra });
-const comp = (id: string, name: string, extra: Partial<Node> = {}): Node => ({ id, kind: 'component', name, children: [], ...extra });
+const el = (id: string, extra: Partial<ElementNode> = {}): Node => ({ id, kind: 'element', name: 'div', children: [], ...extra });
+const comp = (id: string, name: string, extra: Partial<ComponentNode> = {}): Node => ({ id, kind: 'component', name, children: [], ...extra });
 const model = (nodes: Node[], extra: Partial<PageModel> = {}): PageModel => ({ nodes, imports: [], ...extra });
 const str = (value: string) => ({ type: 'string' as const, value });
 
@@ -84,10 +85,10 @@ describe('breadcrumbs and labels', () => {
   });
 
   test('kinds without a tag get a word for what they are', () => {
-    expect(label({ id: 't', kind: 'text' })).toBe('text');
-    expect(label({ id: 'e', kind: 'expr' })).toBe('code');
-    expect(label({ id: 'm', kind: 'map', head: 'posts.map((p) =>' })).toBe('posts.map');
-    expect(label({ id: 'c', kind: 'cond', test: 'open' })).toBe('if open');
+    expect(label({ id: 't', kind: 'text', value: 'x' })).toBe('text');
+    expect(label({ id: 'e', kind: 'expr', value: 'x' })).toBe('code');
+    expect(label({ id: 'm', kind: 'map', head: 'posts.map((p) =>', children: [] })).toBe('posts.map');
+    expect(label({ id: 'c', kind: 'cond', op: '&&', test: 'open', children: [] })).toBe('if open');
   });
 
   test('an element with no class of its own takes the class the canvas reports', () => {
@@ -152,7 +153,7 @@ describe('inspector schema', () => {
   test('the selected component shows its definition; text shows nothing', () => {
     const insertables = [{ name: 'Card', schema: [{ name: 'title' }] }];
     expect(selectedSchemaOf(card, 'card', [], '', insertables).map((f) => f.name)).toEqual(['title']);
-    expect(selectedSchemaOf({ id: 't', kind: 'text' }, 't', [], '', insertables)).toEqual([]);
+    expect(selectedSchemaOf({ id: 't', kind: 'text', value: 'x' }, 't', [], '', insertables)).toEqual([]);
     expect(selectedSchemaOf(null, null, [], '', insertables)).toEqual([]);
   });
 });
@@ -212,7 +213,7 @@ describe('make a component from the selection', () => {
   });
 
   test('says why not for text, the layout, a read-only page, or nothing selected', () => {
-    expect(createFromOf(true, { id: 't', kind: 'text' }, page, none).reason).toMatch(/element around this/);
+    expect(createFromOf(true, { id: 't', kind: 'text', value: 'x' }, page, none).reason).toMatch(/element around this/);
     expect(createFromOf(true, layout, page, none).reason).toMatch(/already a component/);
     expect(createFromOf(false, hero, page, none).reason).toMatch(/Open a page/);
     expect(createFromOf(true, null, page, none).reason).toMatch(/Select an element/);

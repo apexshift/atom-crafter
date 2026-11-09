@@ -7,6 +7,7 @@
 
 import type { Node, PageModel } from '../page/pageModel.js';
 import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
+import { childrenOf, nameOf } from '../page/node.js';
 
 export { INLINE_EDIT_TAGS };
 
@@ -20,7 +21,7 @@ function nodeAtTrail(nodes: Node[], trail: number[]): Node | null {
   for (const i of trail) {
     node = list?.[i] ?? null;
     if (!node) return null;
-    list = Array.isArray(node.children) ? node.children : [];
+    list = childrenOf(node) || [];
   }
   return node;
 }
@@ -28,10 +29,11 @@ function nodeAtTrail(nodes: Node[], trail: number[]): Node | null {
 export function checkEditable(model: PageModel, path: string): CheckEditableResult {
   const trail = String(path).split('|').pop()!.split('.').map(Number);
   const node = nodeAtTrail(model.nodes, trail);
-  if (!node || !node.name || !INLINE_EDIT_TAGS.has(String(node.name).toLowerCase())) {
+  const name = nameOf(node);
+  if (!node || !name || !INLINE_EDIT_TAGS.has(name.toLowerCase())) {
     return { editable: false, reason: 'disallowed-type' };
   }
-  const children = Array.isArray(node.children) ? node.children : [];
+  const children = childrenOf(node) || [];
   if (children.some((c) => c.kind === 'expr')) {
     return { editable: false, reason: 'expression' };
   }

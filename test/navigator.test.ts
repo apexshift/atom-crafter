@@ -37,14 +37,14 @@ const el = (id: string, name: string, children: Node[] = []): Node => ({
 });
 const branch = (id: string, name: string, children: Node[]): Node => ({ id, kind: 'branch', name, children });
 
-const AND = {
+const AND: Node = {
   id: 'if-and',
   kind: 'cond',
   op: '&&',
   test: 'command',
   children: [branch('and-then', 'then', [el('hero-command', 'div')])],
 };
-const TERNARY = {
+const TERNARY: Node = {
   id: 'if-ternary',
   kind: 'cond',
   op: '?',
@@ -54,7 +54,7 @@ const TERNARY = {
     branch('t-else', 'else', [el('signed-out', 'b')]),
   ],
 };
-const VALUE_ELSE = {
+const VALUE_ELSE: Node = {
   id: 'if-value',
   kind: 'cond',
   op: '?',
@@ -100,9 +100,9 @@ describe('navigator — the rows for a condition', () => {
     expect(elseBranch(AND) === null, 'and there is none to draw without one').toBe(true);
 
     expect(rowHost(el('x', 'div'))?.id === 'x', 'a plain element is only ever itself').toBe(true);
-    expect(thenBranch({ kind: 'cond', children: [] }) === null &&
-        rowChildren({ kind: 'cond', children: [] }).length === 0, 'a condition with nothing in it hides nothing').toBe(true);
-    expect(rowChildren({ kind: 'cond', children: [branch('e', 'else', [el('x', 'i')])] })[0]?.id === 'e', ['and one with only an else keeps that else', JSON.stringify(rowChildren({ kind: 'cond', children: [branch('e', 'else', [el('x', 'i')])] }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(thenBranch({ id: 'c', kind: 'cond', op: '?', test: 't', children: [] }) === null &&
+        rowChildren({ id: 'c', kind: 'cond', op: '?', test: 't', children: [] }).length === 0, 'a condition with nothing in it hides nothing').toBe(true);
+    expect(rowChildren({ id: 'c', kind: 'cond', op: '?', test: 't', children: [branch('e', 'else', [el('x', 'i')])] })[0]?.id === 'e', ['and one with only an else keeps that else', JSON.stringify(rowChildren({ id: 'c', kind: 'cond', op: '?', test: 't', children: [branch('e', 'else', [el('x', 'i')])] }))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('the rows, a drop, and the arrows', async () => {
@@ -320,7 +320,7 @@ describe('navigator — the context menu', () => {
 });
 
 describe('navigator — unlinking a component', () => {
-  const comp = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
+  const comp: Node = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
   // ShortcutTooltip reads the platform off the bridge.
   beforeEach(() => {
     vi.stubGlobal('bridge', { platform: 'darwin' });

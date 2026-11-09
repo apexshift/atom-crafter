@@ -11,6 +11,7 @@ import { getElementSchema, HTML_TAGS } from "../schema/elementSchemas.js";
 import { findParentList, findParentNode } from "../page/pageModelQueries.js";
 import { ancestorChain } from "./sessionTreeView.ts";
 import type { Insertable, Node, PageModel } from "../page/pageModel";
+import { isParent, nameOf, propsOf, type CommentNode, type SelectedNode } from "../page/node";
 
 export type SchemaField = { name: string; [key: string]: unknown };
 type LayoutEntry = Insertable & { slots?: string[]; [key: string]: unknown };
@@ -57,14 +58,15 @@ export function currentLayoutNameOf(
     return base && layouts.some((l) => l.name === base) ? base : "";
   }
   if (!layoutNode) return "";
-  const imp = (model?.imports || []).find((i) => i.name === layoutNode.name);
+  const name = nameOf(layoutNode);
+  const imp = (model?.imports || []).find((i) => i.name === name);
   const base = imp?.path.split("/").pop()?.replace(/\.astro$/i, "");
   if (base && layouts.some((l) => l.name === base)) return base;
-  return layoutNode.name ?? "";
+  return name ?? "";
 }
 
 export function selectedSchemaOf(
-  selectedNode: Node | null | undefined,
+  selectedNode: SelectedNode | null | undefined,
   selectedId: string | null,
   layouts: readonly LayoutEntry[],
   currentLayoutName: string,
@@ -73,6 +75,7 @@ export function selectedSchemaOf(
   if (!selectedNode || selectedNode.kind === "text") return [];
   if (selectedId === "layout") return schemaFor(layouts.find((l) => l.name === currentLayoutName));
   if (selectedNode.kind === "element") return withClassField(getElementSchema(selectedNode.name));
+  if (selectedNode.kind !== "component") return [];
   if (selectedNode.dynamicTag) return withClassField([]);
   return schemaFor(
     selectedNode.astroAsset
@@ -125,9 +128,9 @@ export function sectionIdsOf(model: PageModel | null | undefined): string[] {
   const out: string[] = [];
   const walk = (list: Node[] | null | undefined) =>
     list?.forEach((n: Node) => {
-      const idv = n.props?.["id"];
+      const idv = propsOf(n)?.["id"];
       if (idv && idv.type === "string" && typeof idv.value === "string") out.push(idv.value);
-      if (Array.isArray(n.children)) walk(n.children);
+      if (isParent(n) && Array.isArray(n.children)) walk(n.children);
     });
   if (model) walk(model.nodes);
   return out;
@@ -162,7 +165,7 @@ import type { CreateFromSelection } from "../panels/PalettePanel.tsx";
 /** Whether "make a component from this" is on offer for the selection, and what it would be called. */
 export function createFromOf(
   editable: boolean,
-  node: Node | null | undefined,
+  node: SelectedNode | null | undefined,
   model: PageModel | null | undefined,
   propsNeededFor: (model: PageModel, node: Node) => string[],
 ): CreateFromSelection {
@@ -182,15 +185,16 @@ export function createFromOf(
 
 /** The component (or layout) definition behind an instance on the page. */
 export function definitionOf(model: PageModel, node: Node, insertables: readonly Insertable[]): Insertable | null {
-  const byName = insertables.find((c) => c.name === node.name);
+  const name = nameOf(node);
+  const byName = insertables.find((c) => c.name === name);
   if (byName) return byName;
-  const imp = (model.imports || []).find((i) => i.name === node.name);
+  const imp = (model.imports || []).find((i) => i.name === name);
   const base = imp?.path.split("/").pop()?.replace(/\.astro$/i, "");
   return (base && insertables.find((c) => c.name === base)) || null;
 }
 
 /** The comment immediately above a node, which the inspector shows as its note. */
-export function commentAbove(m: PageModel, nodeId: string): Node | null {
+export function commentAbove(m: PageModel, nodeId: string): CommentNode | null {
   if (!m || !nodeId) return null;
   const found = findParentList(m, nodeId);
   if (!found || found.index === 0) return null;

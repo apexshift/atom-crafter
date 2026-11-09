@@ -9,6 +9,7 @@ import { unlinkComponentInstance } from '../../src/page/use-cases/unlinkComponen
 import type { Node, PageModel } from '../../src/page/pageModel.ts';
 import type { ApplyMutation, UnlinkCollaborators, UnlinkContext } from '../../src/page/use-cases/unlinkComponent.ts';
 import { decodePageRead } from '../../src/repos/pageRepo.ts';
+import type { ComponentNode, ElementNode } from '../../src/page/node';
 
 type UnlinkHarness = {
   applyMutation: ReturnType<typeof vi.fn<(run: Parameters<ApplyMutation>[0], opts?: Parameters<ApplyMutation>[1]) => void>>;
@@ -43,11 +44,11 @@ function model(nodes: Node[], extra: Partial<PageModel> = {}): PageModel {
   return { nodes, imports: [], ...extra };
 }
 
-function element(id: string, extra: Partial<Node> = {}): Node {
+function element(id: string, extra: Partial<ElementNode> = {}): Node {
   return { id, kind: 'element', name: 'div', children: [], ...extra };
 }
 
-function component(id: string, extra: Partial<Node> = {}): Node {
+function component(id: string, extra: Partial<ComponentNode> = {}): Node {
   return { id, kind: 'component', name: 'Button', children: [], ...extra };
 }
 
@@ -112,7 +113,7 @@ describe('canConvertNode', () => {
 describe('canUnlinkNode', () => {
   const tree = model([
     component('btn'),
-    component('dyn', { dynamicTag: 'span' }),
+    component('dyn', { dynamicTag: true }),
     component('img', { astroAsset: true }),
     element('wrap'),
   ]);

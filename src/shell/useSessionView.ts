@@ -12,6 +12,7 @@ import { useSelectionStore } from "../selection/useSelectionStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { liveClassesById as classesByNodeId } from "../class/liveClasses.js";
 import { serializeImportLines, type Insertable, type Node, type PageModel } from "../page/pageModel";
+import { nameOf, type SelectedNode } from "../page/node";
 import type { EditorPageState } from "../page/usePageModel";
 import {
   findNodeById,
@@ -95,7 +96,7 @@ export function useSessionView({
     ? [...serializeImportLines(model.imports), ...(model.extraFrontmatter ? ["", model.extraFrontmatter] : [])].join("\n")
     : "";
 
-  const selectedNode: Node | null | undefined =
+  const selectedNode: SelectedNode | null | undefined =
     model && selectedId
       ? selectedId === "frontmatter"
         ? { id: "frontmatter", kind: "frontmatter", value: frontmatterCode }
@@ -153,7 +154,7 @@ export function useSessionView({
           instanceLabel:
             selectedId === "layout"
               ? currentLayoutName || nestedInstanceDefinition.name
-              : selectedNode?.name || nestedInstanceDefinition.name,
+              : (selectedNode?.kind !== "frontmatter" ? nameOf(selectedNode) : undefined) || nestedInstanceDefinition.name,
         }
       : null;
   const openNestedSchema = () => {

@@ -19,6 +19,7 @@
 
 import { producePageModel } from './pageModelProduce';
 import { newId, type Node, type PageImport, type PageModel, type PropValue } from './pageModel';
+import { childrenOf, hasProps, isParent, propsOf, type Props, type RawNode } from './node';
 
 export type UnlinkOptions = {
   instanceId: string;
@@ -260,16 +261,16 @@ type Ctx = {
 };
 
 const slotName = (n: Node): string => {
-  const v = n.props?.name;
+  const v = propsOf(n)?.name;
   return v && v.type === 'string' ? String(v.value ?? '') : '';
 };
 const slotOf = (n: Node): string => {
-  const v = n.props?.slot;
+  const v = propsOf(n)?.slot;
   return v && v.type === 'string' ? String(v.value ?? '') : '';
 };
 
 function withoutSlotAttr(n: Node): Node {
-  if (!n.props || !('slot' in n.props)) return n;
+  if (!hasProps(n) || !n.props || !('slot' in n.props)) return n;
   const props = { ...n.props };
   delete props.slot;
   return { ...n, props };
@@ -281,10 +282,9 @@ function braced(code: string, fn: (inner: string) => string): string {
   return fn(code);
 }
 
-function rewriteProps(node: Node, ctx: Ctx): Record<string, PropValue | undefined> | undefined {
-  if (!node.props) return node.props;
-  const out: Record<string, PropValue | undefined> = {};
-  for (const [key, val] of Object.entries(node.props)) {
+function rewriteProps(props: Props, ctx: Ctx): Props {
+  const out: Props = {};
+  for (const [key, val] of Object.entries(props)) {
     if (!val) continue;
     if (val.type === 'spread' && ctx.restLocal && String(val.value).trim() === ctx.restLocal) {
       Object.assign(out, structuredClone(ctx.restProps));
@@ -323,18 +323,38 @@ function walk(list: Node[], ctx: Ctx): Node[] {
   return out;
 }
 
+/** A fresh-id copy with the code it holds rewritten — each kind its own fields. */
 function rewriteNode(node: Node, ctx: Ctx): Node {
-  const next: Node = { ...node, id: newId() };
-  if (node.props) next.props = rewriteProps(node, ctx);
-  if (node.kind === 'expr' && typeof node.value === 'string') {
-    next.value = braced(node.value, (inner) => substitute(inner, ctx.map));
+  const id = newId();
+  const sub = (code: string) => substitute(code, ctx.map);
+  switch (node.kind) {
+    case 'element':
+    case 'component': {
+      const next = { ...node, id };
+      if (node.props) next.props = rewriteProps(node.props, ctx);
+      if (Array.isArray(node.children)) next.children = walk(node.children, ctx);
+      return next;
+    }
+    case 'raw': {
+      const next = { ...node, id };
+      if (node.props) next.props = rewriteProps(node.props, ctx);
+      return next;
+    }
+    case 'expr':
+      return { ...node, id, value: braced(node.value, sub) };
+    case 'map': {
+      const next = { ...node, id, head: sub(node.head), children: walk(node.children, ctx) };
+      if (Array.isArray(node.body)) next.body = node.body.map(sub);
+      return next;
+    }
+    case 'cond':
+      return { ...node, id, test: sub(node.test), children: walk(node.children, ctx) };
+    case 'branch':
+    case 'chunk-group':
+      return { ...node, id, children: walk(node.children, ctx) };
+    default:
+      return { ...node, id };
   }
-  for (const key of ['head', 'test'] as const) {
-    if (typeof node[key] === 'string') next[key] = substitute(node[key] as string, ctx.map);
-  }
-  if (Array.isArray(node.body)) next.body = node.body.map((l) => substitute(l, ctx.map));
-  if (Array.isArray(node.children)) next.children = walk(node.children, ctx);
-  return next;
 }
 
 const declaredNames = (code: string): Set<string> => {
@@ -362,7 +382,7 @@ const componentsIn = (nodes: Node[], name: string): boolean =>
   nodes.some(
     (n) =>
       (n.kind === 'component' && n.name === name) ||
-      (Array.isArray(n.children) && componentsIn(n.children, name))
+      componentsIn(childrenOf(n) || [], name)
   );
 
 // ---------------------------------------------------------------------------
@@ -374,7 +394,7 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
     const index = list.findIndex((n) => n.id === options.instanceId);
     if (index !== -1) return { list, index };
     for (const n of list) {
-      if (Array.isArray(n.children)) {
+      if (isParent(n) && Array.isArray(n.children)) {
         const f = find(n.children);
         if (f) return f;
       }
@@ -387,8 +407,11 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
   if (instance.dynamicTag) return fail("This component's name is computed, so there is no file to unlink it to.");
 
   const comp = options.component;
-  const blocks = comp.nodes.filter((n) => n.kind === 'raw' && (n.name === 'style' || n.name === 'script'));
-  const body = comp.nodes.filter((n) => !blocks.includes(n));
+  const blocks = comp.nodes.filter(
+    (n): n is RawNode => n.kind === 'raw' && (n.name === 'style' || n.name === 'script')
+  );
+  const blockSet = new Set<Node>(blocks);
+  const body = comp.nodes.filter((n) => !blockSet.has(n));
   if (!body.length) return fail(`${instance.name} has no markup to put on the page.`);
 
   const warnings: string[] = [];
@@ -444,14 +467,14 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
     map,
     restLocal,
     restProps,
-    children: instance.children || [],
+    children: childrenOf(instance) || [],
     warnings,
   };
   const inlined = walk(body, ctx);
 
   const carriedBlocks = blocks
     .filter((b) => String(b.inner ?? '').trim())
-    .map((b) => ({ ...b, id: newId(), props: b.props ? rewriteProps(b, ctx) : b.props }));
+    .map((b) => ({ ...b, id: newId(), props: b.props ? rewriteProps(b.props, ctx) : b.props }));
 
   // Imports the moved code still needs.
   const haystack = JSON.stringify(inlined) + carried + JSON.stringify(carriedBlocks);

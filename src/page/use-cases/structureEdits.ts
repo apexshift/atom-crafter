@@ -22,6 +22,7 @@ import {
 import { loopVarsAt } from '../pageModelQueries.ts';
 import { namesUsedIn, neededFrontmatter } from '../frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../asset/astroAssets.ts';
+import { isParent, nameOf } from '../node';
 
 // ----------------------------------------------------------------
 // Shared types (mirror unlinkComponent.ts pattern)
@@ -192,7 +193,7 @@ export type CopyNodeContext = {
 function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
   for (const node of nodes || []) {
     if (node.id === id) return node;
-    if (Array.isArray(node.children)) {
+    if (isParent(node) && Array.isArray(node.children)) {
       const found = findNodeById(node.children, id);
       if (found) return found;
     }
@@ -210,7 +211,7 @@ export function copyNode(deps: CopyNodeDeps, ctx: CopyNodeContext): void {
     imports: (ctx.model.imports || []).map((i) => ({ name: i.name, path: i.path })),
     pagePath: ctx.pagePath,
   });
-  deps.showToast(`Copied ${node.name || 'text'}`, 'success');
+  deps.showToast(`Copied ${nameOf(node) || 'text'}`, 'success');
 }
 
 // ----------------------------------------------------------------
@@ -245,7 +246,7 @@ function cloneWithNewIds(node: Node): Node {
   const clone = structuredClone(node);
   const walk = (n: Node) => {
     n.id = newId();
-    if (Array.isArray(n.children)) n.children.forEach(walk);
+    if (isParent(n) && Array.isArray(n.children)) n.children.forEach(walk);
   };
   walk(clone);
   return clone;

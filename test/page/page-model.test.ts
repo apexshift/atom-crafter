@@ -34,6 +34,8 @@ import {
 } from '../../src/page/pageModel';
 import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/asset/astroAssets.js';
 import { QUERY_MARK } from '../../src/page/dataSuggest.js';
+import { childrenOf, nameOf, propsOf, type Props } from '../../src/page/node';
+import { kindOf } from '../helpers/nodes';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -41,7 +43,7 @@ const expr = (value: string) => ({ type: 'expr' as const, value });
 function element(
   id: string,
   name: string,
-  props: Node['props'] = {},
+  props: Props = {},
   children: Node[] | null = []
 ): Node {
   return { id, kind: 'element', name, props, children };
@@ -66,26 +68,26 @@ describe('pageModel — setProp', () => {
   test('writes a prop onto the named node', () => {
     const model = page([element('h', 'h1', { class: str('title') })]);
     const { model: next } = setProp(model, 'h', 'id', str('hero'));
-    expect(next.nodes[0].props).toEqual({ class: str('title'), id: str('hero') });
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('title'), id: str('hero') });
   });
 
   test('deletes a prop when the value is undefined', () => {
     const model = page([element('h', 'h1', { class: str('title'), id: str('hero') })]);
     const { model: next } = setProp(model, 'h', 'id', undefined);
-    expect(next.nodes[0].props).toEqual({ class: str('title') });
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('title') });
   });
 
   test('does not mutate the input model', () => {
     const model = page([element('h', 'h1', { class: str('title') })]);
     setProp(model, 'h', 'id', str('hero'));
-    expect(model.nodes[0].props).toEqual({ class: str('title') });
+    expect(propsOf(model.nodes[0])).toEqual({ class: str('title') });
   });
 
   test('rejects in-place writes on the returned model (DEV freeze)', () => {
     const model = page([element('h', 'h1', { class: str('title') })]);
     const { model: next } = setProp(model, 'h', 'id', str('hero'));
     expect(() => {
-      next.nodes[0].props!.class = str('mutated');
+      propsOf(next.nodes[0])!.class = str('mutated');
     }).toThrow();
   });
 
@@ -104,7 +106,7 @@ describe('pageModel — setProps', () => {
       width: { type: 'expr', value: '800' },
       alt: str('Hero'),
     });
-    expect(next.nodes[0].props).toEqual({
+    expect(propsOf(next.nodes[0])).toEqual({
       src: str('/hero.png'),
       width: { type: 'expr', value: '800' },
       alt: str('Hero'),
@@ -114,7 +116,7 @@ describe('pageModel — setProps', () => {
   test('deletes props whose patch value is undefined', () => {
     const model = page([element('img', 'img', { src: str('/a.png'), alt: str('A') })]);
     const { model: next } = setProps(model, 'img', { alt: undefined, width: { type: 'expr', value: '1' } });
-    expect(next.nodes[0].props).toEqual({ src: str('/a.png'), width: { type: 'expr', value: '1' } });
+    expect(propsOf(next.nodes[0])).toEqual({ src: str('/a.png'), width: { type: 'expr', value: '1' } });
   });
 });
 
@@ -124,14 +126,14 @@ describe('pageModel — renameProp', () => {
       element('a', 'a', { class: str('link'), href: str('/x'), target: str('_blank') }),
     ]);
     const { model: next } = renameProp(model, 'a', 'href', 'src');
-    expect(Object.keys(next.nodes[0].props!)).toEqual(['class', 'src', 'target']);
-    expect(next.nodes[0].props!.src).toEqual(str('/x'));
+    expect(Object.keys(propsOf(next.nodes[0])!)).toEqual(['class', 'src', 'target']);
+    expect(propsOf(next.nodes[0])!.src).toEqual(str('/x'));
   });
 
   test('does nothing when the old name is missing', () => {
     const model = page([element('a', 'a', { href: str('/x') })]);
     const { model: next } = renameProp(model, 'a', 'src', 'href');
-    expect(next.nodes[0].props).toEqual({ href: str('/x') });
+    expect(propsOf(next.nodes[0])).toEqual({ href: str('/x') });
   });
 });
 
@@ -139,13 +141,13 @@ describe('pageModel — setNodeText', () => {
   test('sets a text node value', () => {
     const model = page([{ id: 't', kind: 'text', value: 'Hello' }]);
     const { model: next } = setNodeText(model, 't', 'World');
-    expect(next.nodes[0].value).toBe('World');
+    expect(kindOf(next.nodes[0], 'text').value).toBe('World');
   });
 
   test('sets a condition test', () => {
-    const model = page([{ id: 'c', kind: 'cond', test: 'href', children: [] }]);
+    const model = page([{ id: 'c', kind: 'cond', op: '&&', test: 'href', children: [] }]);
     const { model: next } = setNodeText(model, 'c', 'href && title');
-    expect(next.nodes[0].test).toBe('href && title');
+    expect(kindOf(next.nodes[0], 'cond').test).toBe('href && title');
   });
 
   test('renames loop variable references in children', () => {
@@ -163,9 +165,9 @@ describe('pageModel — setNodeText', () => {
     const { model: next } = setNodeText(model, 'loop', 'posts.map((item) => (', [
       { from: 'post', to: 'item' },
     ]);
-    expect(next.nodes[0].head).toBe('posts.map((item) => (');
-    expect(next.nodes[0].children![0].value).toBe('item.data.title');
-    expect(next.nodes[0].children![1].value).toBe('About {item.data.title}');
+    expect(kindOf(next.nodes[0], 'map').head).toBe('posts.map((item) => (');
+    expect(kindOf(childrenOf(next.nodes[0])![0], 'expr').value).toBe('item.data.title');
+    expect(kindOf(childrenOf(next.nodes[0])![1], 'text').value).toBe('About {item.data.title}');
   });
 
   test('orphans nested loops that read the previous item when the source changes', () => {
@@ -185,7 +187,7 @@ describe('pageModel — setNodeText', () => {
       },
     ]);
     const { model: next } = setNodeText(model, 'loop', 'authors.map((service) => (');
-    expect(next.nodes[0].children![0].head).toBe('[].map((tag) => (');
+    expect(kindOf(childrenOf(next.nodes[0])![0], 'map').head).toBe('[].map((tag) => (');
   });
 });
 
@@ -194,7 +196,7 @@ describe('pageModel — setComment', () => {
     const model = page([element('h', 'h1')]);
     const { model: next } = setComment(model, 'h', 'Hero');
     expect(next.nodes[0].kind).toBe('comment');
-    expect(next.nodes[0].value).toBe(' Hero ');
+    expect(kindOf(next.nodes[0], 'comment').value).toBe(' Hero ');
     expect(next.nodes[1].id).toBe('h');
   });
 
@@ -213,7 +215,7 @@ describe('pageModel — setComment', () => {
       element('s', 'section'),
     ]);
     const { model: next } = setComment(model, 's', 'Call to action');
-    expect(next.nodes[0].value).toMatch(/-+ Call to action /);
+    expect(kindOf(next.nodes[0], 'comment').value).toMatch(/-+ Call to action /);
   });
 });
 
@@ -300,7 +302,7 @@ describe('pageModel — moveNode', () => {
     const model = page([section, child]);
     const { model: next } = moveNode(model, 'p', { parentId: 's', index: 0 }, []);
     expect(next.nodes.map((n) => n.id)).toEqual(['s']);
-    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['p']);
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['p']);
   });
 
   test('refuses to drop a node into its own subtree', () => {
@@ -309,11 +311,11 @@ describe('pageModel — moveNode', () => {
     const model = page([outer]);
     const { model: next } = moveNode(model, 'o', { parentId: 'i', index: 0 }, []);
     expect(next.nodes[0].id).toBe('o');
-    expect(next.nodes[0].children![0].id).toBe('i');
+    expect(childrenOf(next.nodes[0])![0].id).toBe('i');
   });
 
   test('returns a toast when leaving a loop strips lost bindings', () => {
-    const item = {
+    const item: Node = {
       id: 'item',
       kind: 'element',
       name: 'li',
@@ -333,9 +335,9 @@ describe('pageModel — moveNode', () => {
       msg: 'Removed 2 bindings that referenced service.',
       kind: 'info',
     });
-    const moved = next.nodes.find((n) => n.id === 'out')!.children![0];
-    expect(moved.props!.href).toBeUndefined();
-    expect(moved.children![0]).toMatchObject({ kind: 'text', value: 'content' });
+    const moved = childrenOf(next.nodes.find((n) => n.id === 'out')!)![0];
+    expect(propsOf(moved)!.href).toBeUndefined();
+    expect(childrenOf(moved)![0]).toMatchObject({ kind: 'text', value: 'content' });
   });
 
   test('drops a slot attribute that no longer names a host slot', () => {
@@ -352,17 +354,17 @@ describe('pageModel — moveNode', () => {
     const model = page([card, dest]);
     const insertables = [{ name: 'Card', slots: ['default', 'column2'] }];
     const { model: next } = moveNode(model, 'col', { parentId: 'out', index: 0 }, insertables);
-    expect(next.nodes.find((n) => n.id === 'out')!.children![0].props!.slot).toBeUndefined();
+    expect(propsOf(childrenOf(next.nodes.find((n) => n.id === 'out')!)![0])!.slot).toBeUndefined();
   });
 
   test('takes the comment above the node with it', () => {
-    const note = { id: 'n', kind: 'comment', value: ' Hero ' };
+    const note: Node = { id: 'n', kind: 'comment', value: ' Hero ' };
     const hero = element('h', 'h1');
     const dest = element('s', 'section');
     const model = page([note, hero, dest]);
     const { model: next } = moveNode(model, 'h', { parentId: 's', index: 0 }, []);
     expect(next.nodes.map((n) => n.id)).toEqual(['s']);
-    expect(next.nodes[0].children!.map((n) => n.kind)).toEqual(['comment', 'element']);
+    expect(childrenOf(next.nodes[0])!.map((n) => n.kind)).toEqual(['comment', 'element']);
   });
 });
 
@@ -376,7 +378,7 @@ describe('pageModel — removeNode', () => {
   });
 
   test('returns an error toast for a chunk-group and leaves the tree', () => {
-    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', children: [] };
+    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', chunkFile: 'hero.astro', children: [] };
     const model = page([chunk]);
     const { model: next, toast } = removeNode(model, 'g');
     expect(next.nodes).toHaveLength(1);
@@ -418,12 +420,12 @@ describe('pageModel — duplicateNode', () => {
     expect(newNodeId).toBeTruthy();
     expect(newNodeId).not.toBe('a');
     expect(next.nodes.map((n) => n.id)).toEqual(['a', newNodeId, 'b']);
-    expect(next.nodes[1].props).toEqual({ class: str('x') });
-    expect(next.nodes[1].props).not.toBe(model.nodes[0].props);
+    expect(propsOf(next.nodes[1])).toEqual({ class: str('x') });
+    expect(propsOf(next.nodes[1])).not.toBe(propsOf(model.nodes[0]));
   });
 
   test('returns an error toast for a chunk-group without duplicating', () => {
-    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', children: [] };
+    const chunk: Node = { id: 'g', kind: 'chunk-group', name: 'hero', chunkFile: 'hero.astro', children: [] };
     const model = page([chunk]);
     const result = duplicateNode(model, 'g');
     expect(result.model.nodes).toHaveLength(1);
@@ -441,15 +443,15 @@ describe('pageModel — changeElementTag', () => {
     ]);
     const { model: next } = changeElementTag(model, 'img', 'div');
     expect(next.nodes[0]).toMatchObject({ kind: 'element', name: 'div' });
-    expect(next.nodes[0].props).toEqual({ class: str('hero') });
-    expect(next.nodes[0].children).toEqual([]);
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('hero') });
+    expect(childrenOf(next.nodes[0])).toEqual([]);
   });
 
   test('void tags drop children', () => {
     const model = page([element('d', 'div', {}, [{ id: 't', kind: 'text', value: 'x' }])]);
     const { model: next } = changeElementTag(model, 'd', 'img');
-    expect(next.nodes[0].name).toBe('img');
-    expect(next.nodes[0].children).toBeNull();
+    expect(nameOf(next.nodes[0])).toBe('img');
+    expect(childrenOf(next.nodes[0])).toBeNull();
   });
 
   test('turning a component into an element drops its component props', () => {
@@ -464,7 +466,7 @@ describe('pageModel — changeElementTag', () => {
     ], { imports: [{ name: 'Card', path: '@/components/Card.astro' }] });
     const { model: next } = changeElementTag(model, 'c', 'div');
     expect(next.nodes[0]).toMatchObject({ kind: 'element', name: 'div' });
-    expect(next.nodes[0].props).toEqual({ class: str('card') });
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('card') });
     expect(next.imports.find((i) => i.name === 'Card')).toBeUndefined();
   });
 });
@@ -478,7 +480,7 @@ describe('pageModel — changeNodeKind', () => {
       importPath: '@/components/Card.astro',
     });
     expect(next.nodes[0]).toMatchObject({ kind: 'component', name: 'Card' });
-    expect(next.nodes[0].props).toEqual({ class: str('box') });
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('box') });
     expect(next.imports).toEqual([{ name: 'Card', path: '@/components/Card.astro' }]);
   });
 
@@ -510,9 +512,9 @@ describe('pageModel — toggleElseBranch', () => {
       },
     ]);
     const { model: next } = toggleElseBranch(model, 'c', true);
-    expect(next.nodes[0].op).toBe('?');
-    expect(next.nodes[0].children).toHaveLength(2);
-    expect(next.nodes[0].children![1]).toMatchObject({ kind: 'branch', name: 'else' });
+    expect(kindOf(next.nodes[0], 'cond').op).toBe('?');
+    expect(childrenOf(next.nodes[0])).toHaveLength(2);
+    expect(childrenOf(next.nodes[0])![1]).toMatchObject({ kind: 'branch', name: 'else' });
   });
 
   test('removing else moves its children into the then branch', () => {
@@ -529,9 +531,9 @@ describe('pageModel — toggleElseBranch', () => {
       },
     ]);
     const { model: next } = toggleElseBranch(model, 'c', false);
-    expect(next.nodes[0].op).toBe('&&');
-    expect(next.nodes[0].children).toHaveLength(1);
-    expect(next.nodes[0].children![0].children!.map((n) => n.name)).toEqual(['a', 'span']);
+    expect(kindOf(next.nodes[0], 'cond').op).toBe('&&');
+    expect(childrenOf(next.nodes[0])).toHaveLength(1);
+    expect(childrenOf(childrenOf(next.nodes[0])![0])!.map((n) => nameOf(n))).toEqual(['a', 'span']);
   });
 });
 
@@ -539,13 +541,13 @@ describe('pageModel — setNodeContent', () => {
   test('sets the first text child', () => {
     const model = page([element('p', 'p', {}, [{ id: 't', kind: 'text', value: 'Hi' }])]);
     const { model: next } = setNodeContent(model, 'p', 'Hello');
-    expect(next.nodes[0].children![0].value).toBe('Hello');
+    expect(kindOf(childrenOf(next.nodes[0])![0], 'text').value).toBe('Hello');
   });
 
   test('removes the text child when emptied', () => {
     const model = page([element('p', 'p', {}, [{ id: 't', kind: 'text', value: 'Hi' }])]);
     const { model: next } = setNodeContent(model, 'p', '');
-    expect(next.nodes[0].children).toEqual([]);
+    expect(childrenOf(next.nodes[0])).toEqual([]);
   });
 
   test('inserts text at a remembered slot', () => {
@@ -556,8 +558,8 @@ describe('pageModel — setNodeContent', () => {
       ]),
     ]);
     const { model: next } = setNodeContent(model, 'p', 'between', 1);
-    expect(next.nodes[0].children!.map((n) => n.kind)).toEqual(['element', 'text', 'element']);
-    expect(next.nodes[0].children![1].value).toBe('between');
+    expect(childrenOf(next.nodes[0])!.map((n) => n.kind)).toEqual(['element', 'text', 'element']);
+    expect(kindOf(childrenOf(next.nodes[0])![1], 'text').value).toBe('between');
   });
 });
 
@@ -568,11 +570,11 @@ describe('pageModel — setNodeInline', () => {
       { id: '', kind: 'text', value: 'new' },
       { id: '', kind: 'element', name: 'em', props: {}, children: [{ id: '', kind: 'text', value: 'x' }] },
     ]);
-    expect(next.nodes[0].children).toHaveLength(2);
-    expect(next.nodes[0].children![0].id).toBeTruthy();
-    expect(next.nodes[0].children![0].id).not.toBe('old');
-    expect(next.nodes[0].children![1].children![0].id).toBeTruthy();
-    expect(next.nodes[0].children![0].value).toBe('new');
+    expect(childrenOf(next.nodes[0])).toHaveLength(2);
+    expect(childrenOf(next.nodes[0])![0].id).toBeTruthy();
+    expect(childrenOf(next.nodes[0])![0].id).not.toBe('old');
+    expect(childrenOf(childrenOf(next.nodes[0])![1])![0].id).toBeTruthy();
+    expect(kindOf(childrenOf(next.nodes[0])![0], 'text').value).toBe('new');
   });
 
   // RichContent.onChange emits nodes with no id property at all (id?: string).
@@ -583,11 +585,11 @@ describe('pageModel — setNodeInline', () => {
     // Nodes have no `id` property — exactly what RichContent.onChange emits
     const kids = [{ kind: 'text', value: 'Get Started' }] as Node[];
     const { model: next } = setNodeInline(model, 'a', kids);
-    expect(next.nodes[0].children).toHaveLength(1);
-    expect(next.nodes[0].children![0].value).toBe('Get Started');
-    expect(next.nodes[0].children![0].id).toBeTruthy();
+    expect(childrenOf(next.nodes[0])).toHaveLength(1);
+    expect(kindOf(childrenOf(next.nodes[0])![0], 'text').value).toBe('Get Started');
+    expect(childrenOf(next.nodes[0])![0].id).toBeTruthy();
     // props untouched — href is not affected by inline content changes
-    expect(next.nodes[0].props?.href).toEqual(str('/page'));
+    expect(propsOf(next.nodes[0])?.href).toEqual(str('/page'));
   });
 });
 
@@ -596,7 +598,7 @@ describe('pageModel — changeLayout', () => {
     const model = page([element('h', 'h1')]);
     const { model: next } = changeLayout(model, { name: 'Base', importPath: '@/layouts/Base.astro' });
     expect(next.nodes[0]).toMatchObject({ id: 'layout', kind: 'component', name: 'Base' });
-    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['h']);
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['h']);
     expect(next.imports).toEqual([{ name: 'Base', path: '@/layouts/Base.astro' }]);
   });
 
@@ -638,7 +640,7 @@ describe('pageModel — insertNode', () => {
   test('inserts into a parent at an index', () => {
     const model = page([element('p', 'div', {}, [element('a', 'span'), element('c', 'span')])]);
     const { model: next } = insertNode(model, element('b', 'em'), { parentId: 'p', index: 1 });
-    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['a', 'b', 'c']);
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['a', 'b', 'c']);
   });
 
   test('does not mutate the input model', () => {
@@ -672,8 +674,8 @@ describe('pageModel — insertComponent', () => {
       slotText: true,
       nodeId: 'h',
     });
-    expect(next.nodes[0].children).toHaveLength(1);
-    expect(next.nodes[0].children![0]).toMatchObject({ kind: 'text', value: 'Text' });
+    expect(childrenOf(next.nodes[0])).toHaveLength(1);
+    expect(childrenOf(next.nodes[0])![0]).toMatchObject({ kind: 'text', value: 'Text' });
   });
 
   test('does not duplicate an existing import', () => {
@@ -768,7 +770,7 @@ describe('pageModel — pasteSubtree', () => {
       selectedId: 'parent',
       insertables: [],
     });
-    expect(next.nodes[0].children!.map((n) => n.id)).toEqual(['kid']);
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['kid']);
   });
 });
 
@@ -785,7 +787,7 @@ describe('pageModel — stripBindingsAt', () => {
     ]);
     const { model: next, toast, removed } = stripBindingsAt(model, 'n', ['item']);
     expect(removed).toBe(1);
-    expect(next.nodes[0].props).toEqual({ class: str('x') });
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('x') });
     expect(toast?.kind).toBe('info');
     expect(toast?.msg).toMatch(/item/);
   });
@@ -796,7 +798,7 @@ describe('pageModel — addClass', () => {
     const model = page([element('n', 'div', { class: str('a') })]);
     const { model: next, toast } = addClass(model, 'n', 'b');
     expect(toast).toBeUndefined();
-    expect(next.nodes[0].props!.class).toEqual(str('a b'));
+    expect(propsOf(next.nodes[0])!.class).toEqual(str('a b'));
   });
 
   test('returns a toast when the class expression cannot be edited safely', () => {
@@ -823,7 +825,7 @@ describe('pageModel — setSrcAssetProp', () => {
       withoutRoot: 'assets/hero.png',
     });
     expect(next.imports).toEqual([{ name: 'hero', path: '../assets/hero.png' }]);
-    expect(next.nodes[0].props!.src).toEqual(expr('hero.src'));
+    expect(propsOf(next.nodes[0])!.src).toEqual(expr('hero.src'));
   });
 
   test('binds a component prop to the import name itself', () => {
@@ -836,7 +838,7 @@ describe('pageModel — setSrcAssetProp', () => {
       paths: { relative: './pic.png' },
       withoutRoot: 'pic.png',
     });
-    expect(next.nodes[0].props!.src).toEqual(expr('pic'));
+    expect(propsOf(next.nodes[0])!.src).toEqual(expr('pic'));
   });
 });
 

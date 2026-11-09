@@ -10,6 +10,7 @@ import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useSelectionStore } from "../selection/useSelectionStore";
 import { trailOf } from "./sessionTreeView.ts";
 import type { Node } from "../page/pageModel";
+import { nameOf } from "../page/node";
 import type { SessionView } from "./useSessionView.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,7 +126,8 @@ export function EditorCanvas({
           // footer) — that markup belongs to the layout, so open the layout,
           // matching what a single click there selects.
           if (!p) {
-            if (layoutNode?.name) void openComponent(layoutNode.name, pathFor("layout"));
+            const layoutName = nameOf(layoutNode);
+            if (layoutName) void openComponent(layoutName, pathFor("layout"));
             return;
           }
           const n = model && nodeAtPath(model.nodes, trailOf(p));
