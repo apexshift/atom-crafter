@@ -13,7 +13,7 @@ declare const projectBreakpointIdBrand: unique symbol;
 /** A project breakpoint's id (`Breakpoint.id`). Branded so a view-mode or any
  *  other string can't stand in for one: ids enter the type only where a list
  *  is decoded (`isValidBreakpointList`), seeded (`DEFAULT_BREAKPOINTS`) or a new
- *  entry is minted (`uniqueBreakpointId`). Anything else holding a raw string
+ *  entry is minted (`uniqueBreakpointId`) — plus the tests' `bp()` helper. Anything else holding a raw string
  *  resolves it against the list (`findBreakpointId`). */
 export type ProjectBreakpointId = string & { readonly [projectBreakpointIdBrand]: true };
 
@@ -25,10 +25,10 @@ export const CUSTOM_VIEW_MODE = 'custom' as const;
 /** View-mode spellings, which can never be project breakpoint ids — an id
  *  spelled like one would be read as that view-mode by the canvas. See
  *  CONTEXT.md's **Breakpoint**. */
-export const RESERVED_BREAKPOINT_IDS: readonly string[] = [ALL_VIEW_MODE, CUSTOM_VIEW_MODE];
+export const RESERVED_BREAKPOINT_IDS = [ALL_VIEW_MODE, CUSTOM_VIEW_MODE] as const;
 
-export function isReservedBreakpointId(id: string): boolean {
-  return RESERVED_BREAKPOINT_IDS.includes(id);
+export function isReservedBreakpointId(id: string): id is (typeof RESERVED_BREAKPOINT_IDS)[number] {
+  return id === ALL_VIEW_MODE || id === CUSTOM_VIEW_MODE;
 }
 
 export interface Breakpoint {
@@ -53,10 +53,10 @@ export interface Breakpoint {
   paused?: boolean;
 }
 
-/** Bricks-matched defaults, widest → narrowest, seeded into every project. */
 // eslint-disable-next-line local/no-unvalidated-assertion -- seed list: one of the id's constructor sites
 const seedId = (id: string): ProjectBreakpointId => id as ProjectBreakpointId;
 
+/** Bricks-matched defaults, widest → narrowest, seeded into every project. */
 export const DEFAULT_BREAKPOINTS: Breakpoint[] = [
   { id: seedId('desktop'), label: 'Desktop', maxWidth: null, base: true, icon: 'desktop' },
   { id: seedId('tablet'), label: 'Tablet portrait', maxWidth: 991, icon: 'tablet' },
