@@ -499,7 +499,7 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
       );
     });
     return off;
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // mount-only: reads live state via getState()
 
   // CollectionSamples reset effect: clear on project path change
   useEffect(() => {
@@ -508,7 +508,7 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
     usePageStore.setState({ collectionSamples: {} });
     // We use the project path as the dep by subscribing via the store selector
     // in the outer effect; here we just need a stable function reference.
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Collections effect: load collections list + subscribe to CMS changes
   const projectPath = usePageStore((s) => s.project?.path);

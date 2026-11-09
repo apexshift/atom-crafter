@@ -41,6 +41,24 @@ export default tseslint.config(
     },
   },
 
+  // ─── Type-level tests ─────────────────────────────────────────────────────
+  // Contract tests use `@ts-expect-error` as the assertion itself: the test
+  // fails to compile if the illegal state ever becomes legal (#689 story 20).
+  // Allowed in tests only, and only with a description saying what's illegal.
+  {
+    files: ['test/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-ignore': true,
+          'ts-expect-error': 'allow-with-description',
+          'ts-nocheck': false,
+        },
+      ],
+    },
+  },
+
   // ─── Module size caps ──────────────────────────────────────────────────────
   // .tsx: 400 lines, .ts: 600 lines.  New files that exceed the limit fail
   // lint immediately.  Current violators are listed in the legacy-exemptions

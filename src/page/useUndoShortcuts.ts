@@ -132,7 +132,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [removeNode, duplicateNode, redo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [removeNode, duplicateNode, redo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
   // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.
@@ -213,5 +213,5 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }),
     ];
     return () => offs.forEach((off) => off());
-  }, [undo, redo, copyNode, pasteNode, flushSave, showToast]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [undo, redo, copyNode, pasteNode, flushSave, showToast]);
 }

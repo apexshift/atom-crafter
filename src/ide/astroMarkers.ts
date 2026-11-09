@@ -204,8 +204,10 @@ export function extractDeclaredNames(frontmatter: string): string[] {
 export function buildShadowContent(frontmatter: string): string {
   const names = extractDeclaredNames(frontmatter);
   if (names.length === 0) return frontmatter;
-  // @ts-ignore on the void line guards against edge-case type errors when the
-  // .astro / astro: shim types interact unexpectedly with the array literal.
+  // The emitted ignore directive guards the synthetic void line against
+  // edge-case errors when the .astro / astro: shim types meet the array
+  // literal. It must be an ignore, not an expect-error: the line is usually
+  // clean, and an unused expect-error would surface as a marker of its own.
   return `${frontmatter}\n// @ts-ignore\nvoid [${names.join(', ')}];`;
 }
 
