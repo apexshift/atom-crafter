@@ -277,7 +277,7 @@ describe('ShortcutTooltip', () => {
     const btnB = document.getElementById('btn-b')!;
 
     // Open A, then leave. Advance close delay first (so React commits open=false
-    // and the useLayoutEffect inside floating-ui schedules the warm-up timer),
+    // and the Tooltip's delay group schedules the warm-up timer),
     // then advance past the warm-up window so the timer fires and group resets.
     await hover(btnA);
     await act(async () => { vi.advanceTimersByTime(OPEN_DELAY); });
