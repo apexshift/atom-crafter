@@ -220,12 +220,6 @@
 .clip-path_control-row.is-shortcuts-open {
   z-index: var(--z-modal);
 }
-/* Lift the whole row's stacking context while its help tip is shown, so the
- * tooltip escapes above sibling rows (each row is its own stacking context). */
-.clip-path_control-row:has(.clip-path_label-help:hover),
-.clip-path_control-row:has(.clip-path_label-help-button:focus-visible) {
-  z-index: var(--z-tooltip);
-}
 .clip-path_control-row.is-code {
   align-items: flex-start;
 }
@@ -378,79 +372,7 @@
 .clip-path_label-with-help {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
-}
-
-.clip-path_label-help {
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.clip-path_label-help-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-icon-sm);
-  height: var(--size-icon-sm);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-text-tertiary);
-  cursor: help;
-}
-
-.clip-path_label-help-button:hover,
-.clip-path_label-help-button:focus-visible {
-  color: var(--color-text-secondary);
-}
-
-.clip-path_label-help-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 var(--border-width-thick) color-mix(in srgb, currentColor 42%, transparent);
-}
-
-.clip-path_label-help-icon {
-  width: 100%;
-  height: 100%;
-}
-
-.clip-path_label-help-icon circle,
-.clip-path_label-help-icon path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.clip-path_label-help-tip {
-  position: absolute;
-  z-index: var(--z-tooltip);
-  top: calc(100% + var(--space-2));
-  left: 0;
-  width: max-content;
-  max-width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-surface-overlay);
-  box-shadow: var(--shadow-md);
-  color: var(--color-text-secondary);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-xs);
-  line-height: 1.3;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--transition-fast);
-}
-
-.clip-path_label-help:hover .clip-path_label-help-tip,
-.clip-path_label-help-button:focus-visible + .clip-path_label-help-tip {
-  opacity: 1;
-  visibility: visible;
 }
 
 /* Scale / Stretch tabs use the shared SegmentedControl (u-segmented). */

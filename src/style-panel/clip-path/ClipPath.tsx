@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CodeEditor, { type CodeEditorTokenHighlight } from '../../ui/CodeEditor'
 import SegmentedControl from '../../ui/SegmentedControl'
+import PropDocHint from '../../ui/PropDocHint'
 import { isInTextField } from '../../shortcuts/focus-context'
 import './clip-path.css'
 import { RefreshIcon, ChevronDownIcon, HelpCircleIcon, QuestionIcon } from '../../icons/index.ts'
@@ -4200,12 +4201,7 @@ export default function ClipPath({ value, onApply, onClear }: {
   const renderShapeVariableLabel = (id: string, text: string, tip: string) => (
     <div className="clip-path_label-with-help">
       <label className="clip-path_control-label" id={id}>{text}</label>
-      <span className="clip-path_label-help">
-        <button type="button" className="clip-path_label-help-button" aria-label={tip}>
-          <HelpCircleIcon className="clip-path_label-help-icon" />
-        </button>
-        <span className="clip-path_label-help-tip" aria-hidden="true">{tip}</span>
-      </span>
+      <PropDocHint text={tip} />
     </div>
   )
   const renderShapeVariableInput = (

@@ -15,6 +15,7 @@ import React, {
   type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { TOOLTIP_CONTENT_DELAY, TOOLTIP_CLOSE_DELAY } from '../shortcuts/tooltipTimings.ts';
 import './Tooltip.css';
 // ---------------------------------------------------------------------------
 // Delay-group — warm-up window shared across sibling tooltips
@@ -88,8 +89,8 @@ export default function Tooltip({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const group = useContext(DelayGroupCtx);
 
-  const openDelay = typeof delay === 'object' ? delay.open : (delay ?? 500);
-  const closeDelay = typeof delay === 'object' ? delay.close : 200;
+  const openDelay = typeof delay === 'object' ? delay.open : (delay ?? TOOLTIP_CONTENT_DELAY);
+  const closeDelay = typeof delay === 'object' ? delay.close : TOOLTIP_CLOSE_DELAY;
 
   // Place the tooltip against the viewport. Measured from the rendered element
   // (layout size, so the fade/translate animation doesn't skew it): flip to the
