@@ -221,14 +221,14 @@ export function useEmbedScan({ reader, save, target, native }: {
       if (content.partial) {
         setStatus(model.matchedRuleCount > 0
           ? `${model.matchedRuleCount} matching rule${model.matchedRuleCount === 1 ? '' : 's'} so far — scanning components…`
-          : 'Scanning component embeds…')
+          : 'Scanning component style sources…')
       } else {
         setStatus(
           model.matchedRuleCount > 0
             ? `${model.matchedRuleCount} matching rule${model.matchedRuleCount === 1 ? '' : 's'}.`
             : content.embedCount
-              ? 'No embed styles target this element.'
-              : 'No HTML embeds with <style> blocks found.',
+              ? 'No styles target this element.'
+              : 'No stylesheets or style blocks found.',
         )
       }
     }
@@ -461,7 +461,7 @@ export function useEmbedScan({ reader, save, target, native }: {
     const api = webflowApi(reader)
     if (!api?.getSelectedElement) {
       setPhase('unsupported')
-      setStatus('The Webflow selection API is unavailable. Open this inside the Designer.')
+      setStatus('Canvas selection is unavailable — open a page to style elements.')
       return
     }
     void api.getSelectedElement().then((el) => refresh(el))

@@ -220,7 +220,7 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
         setBusyBoth(false)
       }
       await refreshNative()
-      setStatus(ok ? 'Removed from the Webflow class style.' : 'Couldn’t remove from the Webflow class style.')
+      setStatus(ok ? 'Removed from Style surface.' : 'Couldn’t remove from Style surface.')
     }), [refreshNative, setBusyBoth, nativeWriteTargetAt, runNativeOp])
   // Live scrub: Webflow updates the canvas itself; skip the model refresh (blur commits).
   const nativeLiveSet = useCallback((handle: unknown, prop: string, value: string, options?: NativeStyleOptions) => {

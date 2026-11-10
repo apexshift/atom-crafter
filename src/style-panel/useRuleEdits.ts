@@ -105,8 +105,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
       }
       clearPending(doc.source.key)
       setStatus(rule.fromComponent
-        ? `Saved. This embed is shared by every instance of ${rule.componentName ?? 'the component'}.`
-        : 'Saved to embed.')
+        ? `Saved. This style block is shared by every instance of ${rule.componentName ?? 'the component'}.`
+        : 'Saved to Style surface.')
     } finally {
       setBusyBoth(false)
     }

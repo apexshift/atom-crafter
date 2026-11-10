@@ -232,6 +232,13 @@ breakpoint while a breakpoint view-mode is showing (`editingBreakpointFor`,
 `getEditingBreakpoint`). Always a project breakpoint, never a view-mode.
 _Avoid_: current breakpoint
 
+**Style surface**:
+Where ordinary Styles Panel edits are written — a project stylesheet or a `<style>`
+block (the product term for the CSS authoring target). There is no second, non-CSS
+class-style system; `nativeStylingAvailable()` is forever false (#797). Prefer this
+phrase in user-facing copy over “embed” / “HTML embed” when speaking to authors.
+_Avoid_: HTML embed (product voice), Webflow class style, Designer style
+
 **Viewing · Editing**:
 Canvas chrome when the width band the highlight implies and the **editing breakpoint**
 disagree — All / custom **breakpoint view-modes** (edits still go to base), or after

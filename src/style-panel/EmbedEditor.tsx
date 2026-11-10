@@ -117,8 +117,8 @@ export default function EmbedEditor() {
         </p>
       ) : null}
 
-      {/* The panel is always usable once Webflow responds, including when no canvas
-          element is selected. Embeds and native class values fill in as they load. */}
+      {/* The panel is always usable once the host responds, including when no canvas
+          element is selected. Style surfaces fill in as they load. */}
       {phase === 'scanning' || phase === 'ready' || phase === 'no-selection' ? (
         <section className="embed-editor_section">
           <div className="embed-editor_list">
@@ -176,8 +176,8 @@ export default function EmbedEditor() {
       {phase === 'ready' && !scanningMore && model && model.matchedRuleCount === 0 && !nativeHasAny ? (
         <div className="embed-editor_empty">
           {scanState?.embedCount
-            ? `Scanned ${scanState.embedCount} embed${scanState.embedCount === 1 ? '' : 's'}${scanState.componentEmbedCount ? ` (${scanState.componentEmbedCount} in components)` : ''}, but none target this element.`
-            : 'No HTML embeds with <style> blocks were found on this page.'}
+            ? `Scanned ${scanState.embedCount} style source${scanState.embedCount === 1 ? '' : 's'}${scanState.componentEmbedCount ? ` (${scanState.componentEmbedCount} in components)` : ''}, but none target this element.`
+            : 'No stylesheets or style blocks were found on this page.'}
         </div>
       ) : null}
     </div>

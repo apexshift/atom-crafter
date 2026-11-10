@@ -756,14 +756,13 @@ export async function getEditingBreakpoint(reader: HostReader): Promise<Breakpoi
 
 // ───────────────────────── Native styles: not applicable ─────────────────────
 //
-// Webflow's class styles are a second styling system alongside CSS. Here there
-// is only CSS, so the panel is told there are none — every value it shows and
-// writes comes from a stylesheet or a <style> block.
+// Atom Crafter has one Style surface: project CSS (stylesheets and `<style>`
+// blocks). There is no second, non-CSS class-style system to write into.
+// `nativeStylingAvailable` stays forever false so the write router cannot
+// revive a dead path (#797 / styles-panel-breakpoint-reliability audit W4.1 /
+// W6.3). Do not flip this without a product decision and a migration plan.
 
-// Whether a second, non-CSS styling system exists to write into. In the
-// Designer that is Webflow's class styles; here there is none, so every
-// property must be authored as CSS. The panel consults this before routing an
-// edit away from the stylesheet.
+/** Whether a second, non-CSS styling system exists. Always false here. */
 export function nativeStylingAvailable(): boolean {
   return false
 }
