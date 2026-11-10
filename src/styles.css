@@ -702,7 +702,7 @@
   font-size: 11.5px;
 }
 
-/* Preview + open-in-browser sit together as one cluster. */
+/* Undo/redo, the docks, and preview + open-in-browser sit together as one cluster. */
 .titlebar-actions {
   display: flex;
   align-items: center;

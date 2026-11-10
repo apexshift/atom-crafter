@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
+import { register } from '../shortcuts/commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from './usePageStore';
@@ -133,6 +134,14 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [removeNode, duplicateNode, redo]);
+
+  // Command palette (#761): the same undo/redo the menu runs. No text-field
+  // hand-off — the field with focus is the palette's own search box, and its
+  // typing is not what the user picked Undo to reverse.
+  useEffect(() => {
+    register('undo', () => void undo());
+    register('redo', () => void redo());
+  }, [undo, redo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V
   // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.

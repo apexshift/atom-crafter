@@ -151,6 +151,7 @@ export default function App() {
     setNodeInline,
     undo,
     redo,
+    historyDepth,
     historyTick,
     bumpHistoryTick,
     pushCommand,
@@ -424,6 +425,7 @@ export default function App() {
       exitCommitPreview={exitCommitPreview}
       selectPage={selectPage}
       pushCommand={pushCommand}
+      history={{ depth: historyDepth, undo, redo }}
       applyDockSource={onApplyDockSource}
       setNodeInline={setNodeInline}
       openImportFile={openImportFile}
