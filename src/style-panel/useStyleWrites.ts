@@ -2,6 +2,7 @@
 // style when the selection allows it (falling back to an embed), the picked selector's
 // embed rule, or a new rule created in the current context. setProp / clearProp /
 // liveSetProp are what every style section calls through StylePanelContext.
+import postcss from 'postcss'
 import { hslaToRgba } from './lib/color'
 import { clampNonNegative } from './lib/css-properties'
 import { contextKeyOf, type SourceKey } from './lib/resolved'
@@ -10,7 +11,14 @@ import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { applyNativePropertyAt, applyNativeToNewBaseClass, removeNativePropertyAt, writeEmbedDoc } from './lib/embed-sources'
 import { writeModelValue } from './lib/style-model'
-import { routeCreateWrite } from './lib/style-write'
+import {
+  liveSuppressMessage,
+  restoreRegionCss,
+  routeCreateWrite,
+  routeLiveWrite,
+  shouldCancelStaleWrite,
+  snapshotRegionCss,
+} from './lib/style-write'
 import type { BreakpointId, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -90,12 +98,18 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       : doc?.regions[0]
     if (!doc || !region) { setStatus('No embed here to write to — add an HTML embed first.'); return }
     const fullSelector = selectorOverride ?? activeSelector
+    const startedSelection = selectedRef.current
     void (async () => {
       setBusyBoth(true)
       setStatus('Saving…')
       // try/finally so `busy` always clears even if creating the rule / writing throws
       // (a stuck busy would disable every button in the panel).
       try {
+      if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+        setStatus('Cancelled — selection changed.')
+        return
+      }
+      const priorCss = snapshotRegionCss(region.root)
       let ok: boolean
       const typed = typedPathRef.current
       const typedNested = !!(typed && typed.selector === fullSelector && typed.ctx === (embedCtx ?? ''))
@@ -133,6 +147,11 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
           : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)
       }
       if (!ok) { setStatus('Nothing to save.'); return }
+      if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+        restoreRegionCss(region.root, priorCss, postcss.parse)
+        setStatus('Cancelled — selection changed.')
+        return
+      }
       const res = await writeEmbedDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
@@ -168,14 +187,25 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       ? doc.regions[anchor.regionIndex]
       : doc?.regions[0]
     if (!doc || !region) return // no embed here yet — keep it as a pending local context
+    const startedSelection = selectedRef.current
     void (async () => {
       setBusyBoth(true)
       setStatus('Adding query…')
       // try/finally so a throw while scaffolding the query block can't leave `busy` stuck
       // true — that would wrongly disable every add button (transforms, shadows, …).
       try {
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const priorCss = snapshotRegionCss(region.root)
         const ok = path ? ensureNestPath(region, path) : ctxKey ? ensureQueryBlock(region, ctxKey) : false
         if (!ok) { setStatus('Couldn’t add the query.'); return }
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          restoreRegionCss(region.root, priorCss, postcss.parse)
+          setStatus('Cancelled — selection changed.')
+          return
+        }
         await refreshDerived()
         const res = await writeEmbedDoc(reader, doc)
         if (!res.ok) {
@@ -407,10 +437,21 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
     }
     // Don't live-mutate a Base rule while editing at Tablet — the blur commit
     // creates the breakpoint override; previewing into Base would change every width.
+    // Surface feedback instead of a silent no-op (#795).
     if (selectedRule) {
       const ruleBp = ruleBreakpoint(selectedRule)
-      if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) return
-      onLiveSetProp(selectedRule, prop, value, important)
+      const mismatch = !!(currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint)
+      const liveRoute = routeLiveWrite({
+        modelEligible: true, // ownership decided inside onLiveSetProp via modelEditContext
+        breakpointMismatch: mismatch,
+        groupedSplittable: false,
+      })
+      if (liveRoute.path === 'suppress') {
+        setStatus(liveSuppressMessage(liveRoute.reason))
+        return
+      }
+      const result = onLiveSetProp(selectedRule, prop, value, important)
+      if (result === 'suppress-grouped') setStatus(liveSuppressMessage('grouped-selector'))
     }
   }
 

@@ -7,7 +7,7 @@ import type { Declaration } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
 import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
-import { routeCommitWrite } from './lib/style-write'
+import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
@@ -161,18 +161,53 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // the last commit, so onRevertProp can put it back if the edit is abandoned (scrubbing
   // out of a dropdown without picking). `null` records "the property wasn't there".
   const liveOriginRef = useRef(new Map<string, { value: string; important: boolean } | null>())
+  // Props whose live preview went through the compiled model — revert must too (#795).
+  const liveModelPropsRef = useRef(new Set<string>())
   const declsFor = (rule: ParsedRule, prop: string): Declaration[] => {
     const key = prop.toLowerCase()
     return directDecls(rule.node).filter((d) => d.prop.trim().toLowerCase() === key)
   }
-  // Live set while typing: mutate (or append) the AST node and write straight to
-  // the embed so the canvas updates in real time — no busy flag, no model rebuild
-  // (blur runs the authoritative onSetProp).
-  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
-    // Defer grouped-splittable edits to the blur commit (onSetProp splits first).
-    if (isGroupedSplittable(rule)) return
+  // Live set while typing: same ownership as blur commit for in-scope rules
+  // (model when eligible — #795); otherwise AST. No busy flag; blur still runs
+  // the authoritative onSetProp. Returns whether the write applied or was
+  // suppressed so the panel can surface feedback.
+  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean): 'applied' | 'suppress-grouped' => {
+    const defs = hostBreakpointDefs(reader.getState())
+    const ctx = modelEditContext(rule, defs)
+    const liveRoute = routeLiveWrite({
+      modelEligible: ctx != null,
+      breakpointMismatch: false, // caller gates mismatch before invoking
+      groupedSplittable: isGroupedSplittable(rule),
+    })
+    if (liveRoute.path === 'suppress') return 'suppress-grouped'
     const doc = docByKey.get(rule.embedKey)
-    if (!doc) return
+    if (!doc) return 'applied'
+
+    if (liveRoute.path === 'model' && ctx) {
+      // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
+      // until claimed — same gate as commit.
+      if (!modelOwns(ctx, prop, defs)) {
+        const fromShorthand = boxSideValue(rule.node, prop)
+        if (setBoxSide(rule.node, prop, value, important)) {
+          if (!liveOriginRef.current.has(prop)) liveOriginRef.current.set(prop, fromShorthand)
+          void writeEmbedDoc(reader, doc, true).then((res) => {
+            if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+          })
+          return 'applied'
+        }
+      }
+      const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop)
+      if (!liveOriginRef.current.has(prop)) {
+        liveOriginRef.current.set(prop, prior ? { value: prior.value, important: prior.important } : null)
+      }
+      liveModelPropsRef.current.add(prop)
+      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+      void writeEmbedDoc(reader, doc, true).then((res) => {
+        if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+      })
+      return 'applied'
+    }
+
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     const fromShorthand = boxSideValue(rule.node, prop)
@@ -185,7 +220,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
-  }, [docByKey, markPending, isGroupedSplittable])
+    return 'applied'
+  }, [docByKey, markPending, isGroupedSplittable, reader])
   // Undo the live writes for `prop` — restore the value they overwrote, or remove the
   // declaration again if there wasn't one. The rule itself is left alone even if that
   // empties it: an abandoned preview must not delete anything the user had.
@@ -193,8 +229,22 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!liveOriginRef.current.has(prop)) return
     const origin = liveOriginRef.current.get(prop) ?? null
     liveOriginRef.current.delete(prop)
+    const viaModel = liveModelPropsRef.current.has(prop)
+    liveModelPropsRef.current.delete(prop)
     const doc = docByKey.get(rule.embedKey)
     if (!doc) return
+    if (viaModel) {
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(rule, defs)
+      if (ctx) {
+        if (origin) writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, origin, defs)
+        else clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, [prop], defs)
+        void writeEmbedDoc(reader, doc, true).then((res) => {
+          if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+        })
+        return
+      }
+    }
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     if (origin) {
@@ -207,7 +257,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
-  }, [docByKey, markPending])
+  }, [docByKey, markPending, reader])
   const onRemoveRule = useCallback((rule: ParsedRule) => {
     void applyEdit(rule, () => removeRule(splitForEdit(rule).rule))
   }, [applyEdit, splitForEdit])
