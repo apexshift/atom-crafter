@@ -807,6 +807,20 @@ describe('pageModel — pasteSubtree', () => {
     expect(next.nodes.map((n) => n.id)).toEqual(['p', 'copy']);
   });
 
+  test('pastes a block out past a heading when an inline child of it is selected', () => {
+    const model = page([
+      element('wrap', 'section', {}, [element('h', 'h2', {}, [element('b', 'strong', {}, [])])]),
+    ]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('copy', 'div'),
+      selectedId: 'b',
+      insertables: [],
+    });
+    const kids = childrenOf(next.nodes[0])!;
+    expect(kids.map((n) => n.id)).toEqual(['h', 'copy']);
+    expect(childrenOf(kids[0])!.map((n) => n.id)).toEqual(['b']);
+  });
+
   test('still pastes inline content into a heading', () => {
     const model = page([element('h', 'h2', {}, [])]);
     const { model: next } = pasteSubtree(model, {

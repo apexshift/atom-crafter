@@ -8,7 +8,7 @@
 // use structuredClone.
 
 import { noteIndexAbove, noteValue, selectionAfterDelete } from '../drag/treeSelection.js';
-import { acceptsChildren, tagOfComponent } from '../drag/insertTarget.js';
+import { acceptsChildren, siblingSlotAfter, tagOfNode } from '../drag/insertTarget.js';
 import { keepsSlot } from '../component-model/slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
@@ -1087,21 +1087,13 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
 }
 
 
-// Paste placement only: into layout / non-void elements / components with a
-// default slot. Richer nesting rules live in insertTarget.js for the palette.
 // Whether a paste onto `host` lands inside it. Same content-model rule as
 // inserting: an <h2> pasted onto an <h2> goes beside it, since the browser
 // would split the nested heading and the canvas would stop matching the
 // model (#760). Unlike inserting, a condition or loop selection takes the
 // paste as a sibling.
-function pasteHostAcceptsChildren(host: Node, pasted: Node, insertables: Insertable[]): boolean {
+function pasteLandsInside(host: Node, pastedTag: string | null, insertables: Insertable[]): boolean {
   if (host.kind !== 'element' && host.kind !== 'component' && host.id !== 'layout') return false;
-  const pastedTag =
-    pasted.kind === 'element'
-      ? String(pasted.name).toLowerCase()
-      : pasted.kind === 'component'
-        ? tagOfComponent(insertables.find((c) => c.name === pasted.name), pasted)
-        : null;
   return acceptsChildren(host, pastedTag, insertables);
 }
 
@@ -1238,20 +1230,18 @@ export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): Pa
         draft.extraFrontmatter = withStatements(draft.extraFrontmatter, options.statements);
       }
       const selId = options.selectedId;
+      const pastedTag = tagOfNode(options.node, insertables);
       if (selId) {
         const sel = findNodeById(draft.nodes, selId);
-        if (sel && isParent(sel) && pasteHostAcceptsChildren(sel, options.node, insertables)) {
+        if (sel && isParent(sel) && pasteLandsInside(sel, pastedTag, insertables)) {
           if (!Array.isArray(sel.children)) sel.children = [];
           sel.children.push(options.node);
           return;
         }
-        const found = findParentList(draft, selId);
-        if (found) {
-          found.list.splice(found.index + 1, 0, options.node);
-          return;
-        }
       }
-      draft.nodes.push(options.node);
+      // Beside the selection — out past any ancestor that can't hold it.
+      const slot = siblingSlotAfter(draft, selId, (p) => acceptsChildren(p, pastedTag, insertables));
+      insertIntoModel(draft, options.node, slot);
     }),
     nodeId,
   };
