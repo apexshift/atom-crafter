@@ -3,11 +3,9 @@
 The dedicated UI for editing CSS on the currently-selected canvas element:
 properties, values, colors, gradients, shadows, transforms, filters,
 grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
-variants. This is the "Embed Editor" — the name is inherited from the
-project's Webflow-Designer-plugin origin, where every page-global CSS source
-was a Webflow HtmlEmbed's `<style>` block. That vocabulary (`embed`,
-`EmbedDoc`, `webflowApi`) survives even though this app has no Webflow
-integration; see the "Naming" section below before it trips you up.
+variants. Root component file is still `EmbedEditor` (hook filenames similarly);
+hot-path types/APIs use Style surface vocabulary (`StyleDoc`, `StyleSource`,
+`hostCanvasApi`). See the "Naming" section below.
 
 ## Entry point
 
@@ -113,23 +111,20 @@ the *picked* selector set it (blue) or only some other selector (orange), and
 who wins. `lib/cascade.ts`'s `compareCascade` is shared by both so they never
 disagree about a winner.
 
-## Naming: "webflow", "native", "moden"
+## Naming: Style surface vs legacy file names
 
-- [`lib/embed-sources.ts`](./lib/embed-sources.ts) (once `webflow.ts`) is
-  **not** a Webflow integration. Its header comment spells out the mapping:
-  it's the "project-backed replacement for the Webflow Designer integration" —
-  it answers the same questions
-  (embeds, element identity, element tree) but against the Astro project
-  instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
-  unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
-  component didn't need to change.
-- "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) means a
-  Webflow class style read/written via the old Designer Style API
-  (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
-  vocabulary is also a holdover; check whether native styling is actually
-  reachable (`nativeStylingAvailable`) before assuming it's live in this app.
-- Comments referencing "moden" (e.g. in `lib/panel-box.ts`, `lib/embed-sources.ts`)
-  mean the predecessor tool this panel was ported from.
+- Hot-path types/APIs (#799): `StyleDoc` / `StyleSource` / `StyleScan`,
+  `writeStyleDoc` / `loadStyleDocs`, `hostCanvasApi` / `hostClassToCss`,
+  `navigateToStyleSource`. Prefs keys are `atomcrafter.*` (legacy `moden.*`
+  migrated on read).
+- File/hook names may still say Embed (`EmbedEditor`, `useEmbedScan`,
+  `lib/embed-sources.ts`) — module paths, not the public style vocabulary.
+  Residual comment / Webflow string purge is #802.
+- "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) is a
+  retired Designer Style API path; `nativeStylingAvailable` is forever false
+  after #797.
+- Comments referencing "moden" mean the predecessor tool this panel was
+  ported from (purge tracked under #802).
 
 ## Breakpoints and the responsive indicator
 

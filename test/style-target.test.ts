@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import { resolveTarget, type EmbedScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/embed-sources.ts';
+import { resolveTarget, type StyleScan, type CanvasAsk, type CanvasIdentity } from '../src/style-panel/lib/embed-sources.ts';
 import { fakeHostReader } from './helpers/fakeHostReader';
 import { matchSelectorList, type MatchTarget } from '../src/style-panel/lib/selectors.ts';
 import { defaultSelectorTokens, tokensToSelector } from '../src/style-panel/lib/element-tokens.ts';
@@ -27,7 +27,7 @@ describe('style-target — layout, component instance, no canvas', () => {
     props: { class: { type: 'string', value: 'theme-dark' } },
     children: [],
   };
-  const scan: EmbedScan = {
+  const scan: StyleScan = {
     parentByKey: new Map(),
     childrenByKey: new Map(),
     elementByKey: new Map([['layout', node]]),
@@ -60,7 +60,7 @@ describe('style-target — layout, component instance, no canvas', () => {
 
   test('a component instance matches by what it renders', async () => {
     const section = { id: 'n1', kind: 'component', name: 'Section', props: {}, children: [] };
-    const sectionScan: EmbedScan = { ...scan, elementByKey: new Map([['n1', section]]) };
+    const sectionScan: StyleScan = { ...scan, elementByKey: new Map([['n1', section]]) };
     const { target } = await resolveTarget(
       host,
       section,

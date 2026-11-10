@@ -14,7 +14,7 @@ import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
-import type { EmbedDoc } from './lib/embed-sources'
+import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
 import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 import { StylePanelContext } from './StylePanelContext'
@@ -143,7 +143,7 @@ export function StyleCard({
   sourceSel: string | null
   editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
-  embedList: EmbedDoc[]
+  embedList: StyleDoc[]
 }) {
   const selectedRule = resolved.selectedRule
   // Whether the "Add query" form is open (below the context dropdown).

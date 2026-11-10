@@ -15,7 +15,7 @@ import { EMPTY_RULE_MODEL } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 import type { ResolvedStyleState } from './useResolvedStyle'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 
 export function useBreakpointDots({ reader, choice, target, native, contexts, style, source }: {
   reader: HostReader
@@ -24,7 +24,7 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
   native: NativeModelState
   contexts: StyleContexts
   style: ResolvedStyleState
-  source: EmbedSource
+  source: StyleSourceState
 }) {
   const { model, activeSelector } = choice
   const { stateKey } = target

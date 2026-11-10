@@ -8,7 +8,7 @@ import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
-import { writeEmbedDoc } from './lib/embed-sources'
+import { writeStyleDoc } from './lib/embed-sources'
 import { writeModelValue } from './lib/style-model'
 import {
   liveSuppressMessage,
@@ -23,12 +23,12 @@ import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState, NativeStyles } from './useNativeModel'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import type { RuleEdits } from './useRuleEdits'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 import type { ResolvedStyleState } from './useResolvedStyle'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 
 // Whether a value is one the property will actually accept (via CSS.supports).
 // Gates LIVE writes so a half-typed / invalid value is never pushed to the canvas.
@@ -43,16 +43,16 @@ function isSupportedCssValue(prop: string, value: string): boolean {
 export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
-  /** Unused — native class-style writes were retired (#797). Kept so EmbedEditor wiring stays stable until #799 renames. */
+  /** Unused — native class-style writes were retired (#797). Kept so EmbedEditor wiring stays stable; file/hook Embed* names deferred to #802. */
   native: NativeModelState
   nativeStyles: NativeStyles
   edits: RuleEdits
   choice: SelectorChoice
   contexts: StyleContexts
   style: ResolvedStyleState
-  source: EmbedSource
+  source: StyleSourceState
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
@@ -144,7 +144,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus('Cancelled — selection changed.')
         return
       }
-      const res = await writeEmbedDoc(reader, doc)
+      const res = await writeStyleDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
         if (inComponentRef.current && !doc.source.fromComponent) {
@@ -199,7 +199,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
           return
         }
         await refreshDerived()
-        const res = await writeEmbedDoc(reader, doc)
+        const res = await writeStyleDoc(reader, doc)
         if (!res.ok) {
           if (inComponentRef.current && !doc.source.fromComponent) {
             markPending(doc.source.key)

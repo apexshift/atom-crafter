@@ -16,7 +16,7 @@ describe('selectors-live — snapshot pruning and removal tracking', () => {
   test('taking a class out of a snapshot, and which classes count as just-removed', async () => {
     const snap: ElementSnapshot = {
       tag: 'div',
-      webflowType: '',
+      hostKind: '',
       id: null,
       classes: ['card', 'is-active'],
       classList: ['card', 'is-active'],

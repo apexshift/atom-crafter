@@ -25,7 +25,7 @@
 // declaration for that selector, "claiming" moves only that property into the
 // model — every other property on the rule, and the selector's exact text, is left
 // untouched. Because the claim (AST removal) and the model update both happen
-// before the single subsequent `writeEmbedDoc` call, the file changes once and the
+// before the single subsequent `writeStyleDoc` call, the file changes once and the
 // existing undo/coalescing path already records it as one step.
 //
 // Scope: only rules that are DIRECT children of the region root, or of one

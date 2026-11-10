@@ -11,7 +11,7 @@ import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import { standaloneNativeClass } from './useNativeModel'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import { withoutClasses, addLoneClass } from './useClassSync'
 import type { RefObject } from 'react'
 
@@ -19,7 +19,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   reader: HostReader
   rootRef: RefObject<HTMLDivElement | null>
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
   removedClasses: ReadonlySet<string>
 }) {

@@ -6,17 +6,17 @@ import { indexContexts, selectorsMatch, type ContextInfo, type ContextKey, type 
 import { baseBreakpoint, buildStyleContexts, nativeHasValues, panelContextKeyForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { listAtRuleBlocks } from './lib/css'
-import { getEditingBreakpoint, webflowApi, type EmbedDoc } from './lib/embed-sources'
+import { getEditingBreakpoint, hostCanvasApi, type StyleDoc } from './lib/embed-sources'
 import type { BreakpointId } from './lib/types'
 import { findBreakpointId } from '../../shared/breakpoints'
 import { isGlobalSelector } from './SelectorPicker'
 import type { HostReader } from './lib/host-reader'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
-import { type EmbedScanState, EMPTY_RULE_MODEL } from './useEmbedScan'
+import { type StyleScanState, EMPTY_RULE_MODEL } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 import { styledSelectorsFor } from './useSelectorChips'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 import type { Dispatch, SetStateAction } from 'react'
 import { useStyleStore } from './useStyleStore'
 
@@ -27,7 +27,7 @@ export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<Se
   const defs = hostBreakpointDefs(reader.getState())
   const [editingBreakpoint, setEditingBreakpoint] = useState<BreakpointId>(() => baseBreakpoint(defs).id)
   useEffect(() => {
-    const api = webflowApi(reader)
+    const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) return
     void getEditingBreakpoint(reader).then(setEditingBreakpoint)
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) => {
@@ -48,11 +48,11 @@ export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<Se
 }
 
 export function useStyleContexts({ scan, target, choice, native, source, editingBreakpoint }: {
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
   choice: SelectorChoice
   native: NativeModelState
-  source: Pick<EmbedSource, 'sourceDoc'>
+  source: Pick<StyleSourceState, 'sourceDoc'>
   editingBreakpoint: BreakpointId
 }) {
   const { docByKey } = scan
@@ -67,7 +67,7 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
   const allContextKeys = useMemo<ContextKey[]>(() => {
     const keys: ContextKey[] = ['']
     const seen = new Set<ContextKey>([''])
-    const take = (doc: EmbedDoc) => {
+    const take = (doc: StyleDoc) => {
       for (const region of doc.regions) {
         for (const block of listAtRuleBlocks(region)) {
           const ctx = block.atContext.join(' › ')

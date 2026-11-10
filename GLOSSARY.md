@@ -21,12 +21,12 @@ Magenta overlay on a canvas breakpoint button when that breakpoint has its own a
 _Avoid_: style-panel control dot, responsive badge
 
 **Style surface**:
-Where ordinary Styles Panel edits are written — a project stylesheet or `<style>` block. Full definition in CONTEXT.md. Prefer in user-facing copy; code may still say “embed” until mechanical renames (#799).
+Where ordinary Styles Panel edits are written — a project stylesheet or `<style>` block. Full definition in CONTEXT.md. Prefer in user-facing copy. Hot-path code uses `StyleDoc` / `StyleSource` / `writeStyleDoc` (#799); some file/hook names still say Embed.
 _Avoid_: HTML embed (product voice), Webflow class style
 
 **Embed**:
-A pairing of a source file and a CSS node within it. The style panel writes to an embed; the cascade resolver reads from a list of embeds. An embed is identified by its origin kind (`file`, `node`, or `astro`) and a key. Authors should hear **Style surface**; keep “embed” as the internal/code term until renamed.
-_Avoid_: style source, CSS target (for the internal concept prefer “embed”; for authors prefer Style surface)
+Legacy name for a style-surface region (stylesheet file or `<style>` node). Hot-path types are `StyleDoc` / `StyleSource` (#799); residual Embed* filenames and comments are cleaned under #802. Authors should hear **Style surface**.
+_Avoid_: HTML embed (product voice)
 
 **Compositor**:
 The thin App.tsx shell (target: under 300 lines) whose sole job is to mount stores into the React tree and wire cross-store reactions. It owns no domain state of its own.

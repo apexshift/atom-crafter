@@ -3,20 +3,41 @@
  * session). Independent prefs:
  *   - toolOrder:   the user's drag-reordered order of tool ids
  *   - lastTool:    the tool that was open when the app last closed (view state)
- *   - embedSource: the embed the Style Editor last targeted for new styles
+ *   - styleSource: the style region the Style Editor last targeted for new styles
  * All best-effort: any read/parse failure falls back to a sensible default rather
  * than throwing, so a corrupt value never blocks the app from loading.
+ *
+ * Prefs keys migrated moden.* → atomcrafter.* (#799): expand reads legacy once,
+ * rewrites the new key, then contracts by dropping the legacy key.
  */
 
-const ORDER_KEY = 'moden.toolOrder'
-const LAST_TOOL_KEY = 'moden.lastTool'
-// The embed the Style Editor last targeted for new custom styles — restored as the
-// default so a chosen embed (e.g. a global-CSS embed) sticks across reloads.
-const EMBED_SOURCE_KEY = 'moden.embedEditor.source'
+const ORDER_KEY = 'atomcrafter.toolOrder'
+const ORDER_KEY_LEGACY = 'moden.toolOrder'
+const LAST_TOOL_KEY = 'atomcrafter.lastTool'
+const LAST_TOOL_KEY_LEGACY = 'moden.lastTool'
+// The style region the Style Editor last targeted for new custom styles —
+// restored as the default so a chosen source (e.g. a global stylesheet) sticks
+// across reloads.
+const STYLE_SOURCE_KEY = 'atomcrafter.styleEditor.source'
+const STYLE_SOURCE_KEY_LEGACY = 'moden.embedEditor.source'
+
+function migrateKey(nextKey: string, legacyKey: string): string | null {
+  try {
+    const next = localStorage.getItem(nextKey)
+    if (next != null) return next
+    const legacy = localStorage.getItem(legacyKey)
+    if (legacy == null) return null
+    localStorage.setItem(nextKey, legacy)
+    localStorage.removeItem(legacyKey)
+    return legacy
+  } catch {
+    return null
+  }
+}
 
 export function loadToolOrder(): string[] {
   try {
-    const raw = localStorage.getItem(ORDER_KEY)
+    const raw = migrateKey(ORDER_KEY, ORDER_KEY_LEGACY)
     if (!raw) return []
     // eslint-disable-next-line local/no-unvalidated-assertion
     const parsed = JSON.parse(raw) as unknown
@@ -30,6 +51,7 @@ export function loadToolOrder(): string[] {
 export function saveToolOrder(ids: string[]) {
   try {
     localStorage.setItem(ORDER_KEY, JSON.stringify(ids))
+    localStorage.removeItem(ORDER_KEY_LEGACY)
   } catch {
     /* noop */
   }
@@ -37,7 +59,7 @@ export function saveToolOrder(ids: string[]) {
 
 export function loadLastTool(): string | null {
   try {
-    const raw = localStorage.getItem(LAST_TOOL_KEY)
+    const raw = migrateKey(LAST_TOOL_KEY, LAST_TOOL_KEY_LEGACY)
     return raw && raw.length > 0 ? raw : null
   } catch {
     return null
@@ -46,26 +68,36 @@ export function loadLastTool(): string | null {
 
 export function saveLastTool(id: string | null) {
   try {
-    if (id) localStorage.setItem(LAST_TOOL_KEY, id)
-    else localStorage.removeItem(LAST_TOOL_KEY)
+    if (id) {
+      localStorage.setItem(LAST_TOOL_KEY, id)
+      localStorage.removeItem(LAST_TOOL_KEY_LEGACY)
+    } else {
+      localStorage.removeItem(LAST_TOOL_KEY)
+      localStorage.removeItem(LAST_TOOL_KEY_LEGACY)
+    }
   } catch {
     /* noop */
   }
 }
 
-export function loadEmbedSource(): string | null {
+export function loadStyleSource(): string | null {
   try {
-    const raw = localStorage.getItem(EMBED_SOURCE_KEY)
+    const raw = migrateKey(STYLE_SOURCE_KEY, STYLE_SOURCE_KEY_LEGACY)
     return raw && raw.length > 0 ? raw : null
   } catch {
     return null
   }
 }
 
-export function saveEmbedSource(key: string | null) {
+export function saveStyleSource(key: string | null) {
   try {
-    if (key) localStorage.setItem(EMBED_SOURCE_KEY, key)
-    else localStorage.removeItem(EMBED_SOURCE_KEY)
+    if (key) {
+      localStorage.setItem(STYLE_SOURCE_KEY, key)
+      localStorage.removeItem(STYLE_SOURCE_KEY_LEGACY)
+    } else {
+      localStorage.removeItem(STYLE_SOURCE_KEY)
+      localStorage.removeItem(STYLE_SOURCE_KEY_LEGACY)
+    }
   } catch {
     /* noop */
   }

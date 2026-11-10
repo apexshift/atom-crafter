@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import { panelSpan } from './lib/panel-box'
 import ProvenanceList from './ProvenanceList'
 import type { ResolvedProp } from './lib/resolved'
-import { webflowClassToCss } from './lib/embed-sources'
+import { hostClassToCss } from './lib/embed-sources'
 import type { ElementSnapshot } from './lib/types'
 
 function headerLabel(snapshot: ElementSnapshot | undefined): string {
@@ -14,13 +14,13 @@ function headerLabel(snapshot: ElementSnapshot | undefined): string {
   const id = snapshot.id ? `#${snapshot.id}` : ''
   // Show classes in their Webflow CSS form, de-duplicated (the snapshot keeps the raw
   // display name too — e.g. `Div Block` alongside `div-block` — for matching).
-  const formatted = [...new Set(snapshot.classes.map(webflowClassToCss).filter(Boolean))]
+  const formatted = [...new Set(snapshot.classes.map(hostClassToCss).filter(Boolean))]
   const classes = formatted.length ? `.${formatted.slice(0, 5).join('.')}` : ''
   // This line reads as a selector, so it only shows what really is one. A
   // component instance has no tag; writing its kind there would spell
   // `component.card`, implying a `<component>` element exists.
   const tag = snapshot.tag ?? ''
-  return `${tag}${id}${classes}` || snapshot.webflowType || 'Element'
+  return `${tag}${id}${classes}` || snapshot.hostKind || 'Element'
 }
 
 // Lists every selector that sets an "orange" property (applied through a selector

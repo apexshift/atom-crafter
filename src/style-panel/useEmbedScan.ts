@@ -10,7 +10,7 @@ import type { AtRule } from 'postcss'
 import { listAtRuleBlocks } from './lib/css'
 import type { MatchTarget } from './lib/selectors'
 import type { HostSnapshot } from './lib/host-reader'
-import { buildSnapshot, readNativeStyles, onDocsReloaded, rebuildRules, resolveIdentityElement, askCanvasAbout, primeDomMatches, resolveTarget, scanHasElement, serializeElementId, webflowApi, type EmbedDoc } from './lib/embed-sources'
+import { buildSnapshot, readNativeStyles, onDocsReloaded, rebuildRules, resolveIdentityElement, askCanvasAbout, primeDomMatches, resolveTarget, scanHasElement, serializeElementId, hostCanvasApi, type StyleDoc } from './lib/embed-sources'
 import type { ElementSnapshot, NativeModel, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -52,7 +52,7 @@ function normalizeSelector(selector: string): string {
 // For each conditional query in the given (writable, current-context) embeds,
 // offer a scaffold for the element's primary class and full combo chain —
 // skipping any the query already contains.
-function computePlaceholders(docs: EmbedDoc[], classList: string[]): Placeholder[] {
+function computePlaceholders(docs: StyleDoc[], classList: string[]): Placeholder[] {
   if (!classList.length) return []
   const primary = `.${classList[0]}`
   const full = `.${classList.join('.')}`
@@ -172,7 +172,7 @@ export function useEmbedScan({ reader, save, target, native }: {
   const [scanningMore, setScanningMore] = useState(false)
   const [rawRuleId, setRawRuleId] = useState<string | null>(null)
   const docByKey = useMemo(() => {
-    const map = new Map<string, EmbedDoc>()
+    const map = new Map<string, StyleDoc>()
     docsRef.current.forEach((doc) => map.set(doc.source.key, doc))
     return map
   }, [scan])
@@ -458,7 +458,7 @@ export function useEmbedScan({ reader, save, target, native }: {
     [reader, refresh]
   )
   useEffect(() => {
-    const api = webflowApi(reader)
+    const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) {
       setPhase('unsupported')
       setStatus('Canvas selection is unavailable — open a page to style elements.')
@@ -551,4 +551,4 @@ export function useEmbedScan({ reader, save, target, native }: {
   }
 }
 
-export type EmbedScanState = ReturnType<typeof useEmbedScan>
+export type StyleScanState = ReturnType<typeof useEmbedScan>

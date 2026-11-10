@@ -4,12 +4,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATES } from './lib/resolved'
 import type { NativeStyleOptions } from './lib/native-styles'
-import { readNativeStyleByName, readNativeStyles, removeNativePropertyAt, resolveIdentityElement, liveSetNativeProperty, webflowApi, webflowClassToCss, type NativeWriteTarget } from './lib/embed-sources'
+import { readNativeStyleByName, readNativeStyles, removeNativePropertyAt, resolveIdentityElement, liveSetNativeProperty, hostCanvasApi, hostClassToCss, type NativeWriteTarget } from './lib/embed-sources'
 import type { NativeModel } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 
 // A selector Webflow can represent as one base class without an element carrying it.
@@ -17,7 +17,7 @@ import type { SelectorChoice } from './useSelectorChoice'
 // an embed because the Style API has no standalone selector object for them.
 export function standaloneNativeClass(selector: string): string | null {
   const match = selector.trim().match(/^\.([_a-z-][\w-]*)(?::(?:hover|focus|active))?$/i)
-  return match ? webflowClassToCss(match[1]) : null
+  return match ? hostClassToCss(match[1]) : null
 }
 
 // Native class styles are determined by an element's class signature, so cache the
@@ -52,7 +52,7 @@ export type NativeModelState = ReturnType<typeof useNativeModelState>
 export function useNativeStyles({ reader, save, scan, target, native, choice }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: Pick<EditTarget, 'activeSelectorRef'>
   native: NativeModelState
   choice: Pick<SelectorChoice, 'activeSelector' | 'elementIdentity'>
@@ -163,7 +163,7 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
   // read via elementIdentity); refreshNative catches native value edits that leave the
   // class set unchanged.
   useEffect(() => {
-    const api = webflowApi(reader)
+    const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) return
     let timer: number | null = null
     const resync = () => {

@@ -11,14 +11,14 @@ import type { NativeModelState } from './useNativeModel'
 import { EMPTY_RULE_MODEL } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 
 export function useResolvedStyle({ choice, target, native, contexts, source }: {
   choice: SelectorChoice
   target: EditTarget
   native: NativeModelState
   contexts: StyleContexts
-  source: EmbedSource
+  source: StyleSourceState
 }) {
   const { model, activeSelector } = choice
   const { selectedTokens, stateKey } = target

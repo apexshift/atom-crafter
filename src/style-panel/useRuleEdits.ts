@@ -10,12 +10,12 @@ import { clearProps as clearModelProps, getModelValue, modelEditContext, readMod
 import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
-import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
+import { navigateToStyleSource, writeStyleDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
 const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
@@ -24,7 +24,7 @@ const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs:
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
@@ -90,7 +90,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
       // between the click and the canvas, so the edit showed up seconds late.
-      const res = await writeEmbedDoc(reader, doc)
+      const res = await writeStyleDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
         // A page-level embed can't be written while a component is open. Keep the
@@ -190,7 +190,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
         const fromShorthand = boxSideValue(rule.node, prop)
         if (setBoxSide(rule.node, prop, value, important)) {
           if (!liveOriginRef.current.has(prop)) liveOriginRef.current.set(prop, fromShorthand)
-          void writeEmbedDoc(reader, doc, true).then((res) => {
+          void writeStyleDoc(reader, doc, true).then((res) => {
             if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
           })
           return 'applied'
@@ -202,7 +202,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       }
       liveModelPropsRef.current.add(prop)
       writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
-      void writeEmbedDoc(reader, doc, true).then((res) => {
+      void writeStyleDoc(reader, doc, true).then((res) => {
         if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
       })
       return 'applied'
@@ -217,7 +217,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (setBoxSide(rule.node, prop, value, important)) { /* written inside the shorthand */ }
     else if (target) { target.value = value; target.important = important }
     else appendDecl(rule.node, prop, value, important)
-    void writeEmbedDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
     return 'applied'
@@ -239,7 +239,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       if (ctx) {
         if (origin) writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, origin, defs)
         else clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, [prop], defs)
-        void writeEmbedDoc(reader, doc, true).then((res) => {
+        void writeStyleDoc(reader, doc, true).then((res) => {
           if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
         })
         return
@@ -254,7 +254,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     } else if (target) {
       target.remove()
     }
-    void writeEmbedDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
   }, [docByKey, markPending, reader])
@@ -271,11 +271,11 @@ export function useRuleEdits({ reader, save, scan, target }: {
   }, [applyEdit])
   // Select the source embed on the Webflow canvas (from a provenance embed chip).
   // Component embeds carry no page instance, so pass the current page's instances
-  // for navigateToEmbed to find one to enter.
+  // for navigateToStyleSource to find one to enter.
   const openEmbedByKey = useCallback((embedKey: string) => {
     const doc = docByKey.get(embedKey)
     if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return }
-    void navigateToEmbed(reader, doc.source, pageInstancesRef.current).then((res) => {
+    void navigateToStyleSource(reader, doc.source, pageInstancesRef.current).then((res) => {
       if (!res.ok) setStatus(`Couldn't open it on the canvas: ${res.error}`)
     })
   }, [docByKey])

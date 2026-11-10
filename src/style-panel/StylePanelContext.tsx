@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react'
 import type { ResolvedProp, SourceKey } from './lib/resolved'
 import type { BreakpointId } from './lib/types'
-import type { EmbedDoc } from './lib/embed-sources'
+import type { StyleDoc } from './lib/embed-sources'
 
 // The UI-local ephemeral state EmbedEditor manages. Provided by StyleCard so
 // descendant sections can read these values directly instead of receiving them
@@ -21,7 +21,7 @@ export type StylePanelContextValue = {
   sourceSel: string | null
   editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
-  embedList: EmbedDoc[]
+  embedList: StyleDoc[]
 }
 
 export const StylePanelContext = createContext<StylePanelContextValue | null>(null)

@@ -4,22 +4,22 @@
 import { useMemo } from 'react'
 import type { ContextKey } from './lib/resolved'
 import { listAtRuleBlocks, parseNestedInput, type NestStep, renameAtRuleQuery, atRuleQueryText, queryKey, splitQuery } from './lib/css'
-import { writeEmbedDoc } from './lib/embed-sources'
+import { writeStyleDoc } from './lib/embed-sources'
 import { asQuery, COMMON_QUERIES, type QuerySuggestion } from './QueryForms'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 
 export function useQueryEdits({ reader, save, scan, target, choice, source, writeEmptyContext }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
   choice: SelectorChoice
-  source: EmbedSource
+  source: StyleSourceState
   writeEmptyContext: (path: NestStep[] | null, ctxKey: string | null) => void
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
@@ -88,7 +88,7 @@ export function useQueryEdits({ reader, save, scan, target, choice, source, writ
         for (const region of doc.regions) n += renameAtRuleQuery(region, from, next)
         if (!n) { setStatus('That query isn’t in this file any more.'); return }
         await refreshDerived()
-        const res = await writeEmbedDoc(reader, doc)
+        const res = await writeStyleDoc(reader, doc)
         if (!res.ok) {
           if (inComponentRef.current && !doc.source.fromComponent) {
             markPending(doc.source.key)

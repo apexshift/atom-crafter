@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { saveEmbedSource } from './shared/tool-prefs'
+import { saveStyleSource } from './shared/tool-prefs'
 import { ProvenanceEmbedNav } from './ProvenanceList'
 import { STATES, type ResolvedStyle } from './lib/resolved'
 import { StyleCard } from './StyleCard'
@@ -148,7 +148,7 @@ export default function EmbedEditor() {
               onAddSelector={addTypedSelector}
               sourceValue={effectiveSourceSel}
               sourceOptions={sourceOptions}
-              onSourceChange={(value) => { setSourceSel(value); saveEmbedSource(value) }}
+              onSourceChange={(value) => { setSourceSel(value); saveStyleSource(value) }}
               sourceNote={sourceNote}
               nativeStyleName={nativeStyleName}
               loading={phase === 'scanning' || scanningMore}

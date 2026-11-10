@@ -127,7 +127,7 @@ export type NativeModel = {
 export type ElementSnapshot = {
   /** Resolved lowercase HTML tag, or null when unknown. */
   tag: string | null
-  webflowType: string
+  hostKind: string
   /** DOM id attribute, or null. */
   id: string | null
   /** CSS class tokens (compiled names + normalized display names). */

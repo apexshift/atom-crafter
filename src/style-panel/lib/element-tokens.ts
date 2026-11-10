@@ -4,7 +4,7 @@
 
 import type { ClassToken } from '../components/ClassPicker'
 import type { ElementSnapshot } from './types'
-import { webflowClassToCss } from './embed-sources'
+import { hostClassToCss } from './embed-sources'
 
 /** Build ordered tokens (tag → classes → data attributes) from a snapshot. */
 export function snapshotTokens(snapshot: ElementSnapshot | undefined): ClassToken[] {
@@ -24,7 +24,7 @@ export function snapshotTokens(snapshot: ElementSnapshot | undefined): ClassToke
   // raw name (which would also compose an invalid selector like `.Div Block`).
   const seen = new Set<string>()
   snapshot.classes.forEach((cls) => {
-    const compiled = webflowClassToCss(cls)
+    const compiled = hostClassToCss(cls)
     if (!compiled || seen.has(compiled)) return
     seen.add(compiled)
     tokens.push({ name: `class:${compiled}`, label: compiled, kind: 'class' })
@@ -54,7 +54,7 @@ export function selectorToClassTokens(selectorText: string, tokens: ClassToken[]
   const matched = new Set<string>()
   for (const token of tokens) {
     if (token.kind !== 'class') continue
-    const compiled = webflowClassToCss(token.label ?? token.name.slice('class:'.length))
+    const compiled = hostClassToCss(token.label ?? token.name.slice('class:'.length))
     if (wanted.has(compiled)) {
       picked.push(token.name)
       matched.add(compiled)
