@@ -1,5 +1,5 @@
 import './CodeDock.css';
-import React, { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import React, { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import CodeEditor from '../ui/CodeEditor.jsx';
 import {
   ChevronDownIcon,
@@ -16,6 +16,7 @@ import {
 } from '../shortcuts/tooltipTimings.ts';
 import { isEditableInDock } from '../code-dock/codeDockBinding.ts';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
+import { useDockBuffer } from '../code-dock/useDockBuffer.ts';
 import type { EditTargetChrome } from '../code-dock/codeDockEditTarget.ts';
 
 export interface CodeDockProps {
@@ -26,6 +27,8 @@ export interface CodeDockProps {
   height: number;
   onHeightChange: (height: number) => void;
   source?: string | undefined;
+  /** The open page's path; switching page drops unapplied dock edits. */
+  docKey?: string | undefined;
   format?: string | undefined;
   canvasSeq?: number | undefined;
   onApplySource?: ((source: string) => void) | undefined;
@@ -41,45 +44,36 @@ export default function CodeDock({
   height,
   onHeightChange,
   source,
+  docKey = '',
   format,
   canvasSeq = 0,
   onApplySource,
   editTarget = null,
   onImportClick,
 }: CodeDockProps) {
-  const [buffer, setBuffer] = useState<string | null>(null);
-  const [loadedAtSeq, setLoadedAtSeq] = useState(canvasSeq);
   const [dragging, setDragging] = useState(false);
+  // Clean: the dock shows the page as it is now. Dirty: the user's edits,
+  // kept across tree saves, with Apply warning if the page moved on (#758).
+  const dock = useDockBuffer({ docKey, source: source ?? '', canvasSeq });
+  const isDirty = dock.isDirty;
 
-  const isDirty = buffer !== null;
-  const isDirtyRef = useRef(false);
-  isDirtyRef.current = isDirty;
-  const canvasSeqRef = useRef(canvasSeq);
-  canvasSeqRef.current = canvasSeq;
-
-  // When source changes (page switch or post-Apply), reset the local buffer.
-  useEffect(() => {
-    setBuffer(null);
-    setLoadedAtSeq(canvasSeqRef.current);
-  }, [source]);
-
-  const displayValue = buffer ?? source ?? '';
-
-  const commit = useCallback(async () => {
-    const current = buffer ?? source ?? '';
-    if (canvasSeq > loadedAtSeq) {
+  const commit = async () => {
+    // Nothing typed, nothing to apply. Writing the clean source back could
+    // undo a canvas edit whose save is still pending.
+    if (!isDirty) return;
+    const current = dock.value;
+    if (dock.hasConflict) {
       const ok = await confirmDialog({
         title: 'Apply source',
-        body: 'Your canvas changes will be overwritten — apply anyway?',
+        body: 'The page changed since you started editing here. Apply anyway and overwrite it?',
         confirmLabel: 'Apply',
         danger: true,
       });
       if (!ok) return;
     }
     onApplySource?.(current);
-    setBuffer(null);
-    setLoadedAtSeq(canvasSeqRef.current);
-  }, [buffer, source, canvasSeq, loadedAtSeq, onApplySource]);
+    dock.clear();
+  };
 
   const onHandleDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -161,9 +155,9 @@ export default function CodeDock({
             <div className="code-dock-pane-body">
               <CodeEditor
                 language="astro"
-                value={displayValue}
+                value={dock.value}
                 onSave={commit}
-                onChange={(next) => setBuffer(next)}
+                onChange={dock.edit}
                 onImportClick={onImportClick}
               />
             </div>

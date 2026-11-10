@@ -405,6 +405,8 @@ export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: st
 // Page and folder mutations
 // projectPath is accepted but ignored by handlers — they use requireRoot().
 export type PageOkResult = { ok: true };
+/** A tree save hands back the text it wrote, so the code dock stays current (#758). */
+export type PageWriteResult = { ok: true; source: string };
 export type PageWriteRequest = { pagePath: string; model: unknown };
 export type PageWriteRawRequest = { pagePath: string; source: string };
 export type PageDeleteRequest = string;
@@ -442,7 +444,7 @@ export type PageRebaseImportResult = { path: string };
  */
 export type IpcChannels = {
   'page:read':         { req: PageReadRequest;         res: PageReadResult };
-  'page:write':        { req: PageWriteRequest;        res: PageOkResult };
+  'page:write':        { req: PageWriteRequest;        res: PageWriteResult };
   'page:writeRaw':     { req: PageWriteRawRequest;     res: PageOkResult };
   'page:create':       { req: PageCreateRequest;       res: PageCreateResult };
   'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };

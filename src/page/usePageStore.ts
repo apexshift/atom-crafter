@@ -247,7 +247,7 @@ export interface PageStore {
   closeComponent: (deps: OpenFileDeps) => Promise<void>;
 
   // Persist helpers (used by usePageModel via injection)
-  persistPage: (pagePath: string, model: PageModel) => Promise<void>;
+  persistPage: (pagePath: string, model: PageModel) => Promise<string>;
   persistSource: (pagePath: string, source: string) => Promise<void>;
 
   // Derived (kept as a getter / action for memoised consumers)
@@ -301,6 +301,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   async persistPage(pagePath, model) {
     const r = await pageRepo.write({ pagePath, model });
     if (!r.ok) throw new Error(r.error.message);
+    return r.value.source;
   },
   async persistSource(pagePath, source) {
     const r = await pageRepo.writeRaw({ pagePath, source });

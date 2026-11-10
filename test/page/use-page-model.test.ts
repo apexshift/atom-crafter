@@ -56,7 +56,7 @@ function renderHook<T>(hook: () => T) {
 }
 
 function mount(insertables: Insertable[] = []) {
-  const persistPage = vi.fn<PersistPage>(async () => {});
+  const persistPage = vi.fn<PersistPage>(async () => '');
   const persistSource = vi.fn(async () => {});
   const showToast = vi.fn();
   useSelectionStore.setState({ selectedId: null });
@@ -493,6 +493,77 @@ describe('usePageModel — flushSave', () => {
         nodes: [expect.objectContaining({ id: 'h', props: { id: str('hero') } })],
       })
     );
+    unmount();
+  });
+});
+
+describe('usePageModel — source after a tree save (#758)', () => {
+  test('pageState.source becomes the text the save wrote', async () => {
+    const { result, persistPage, unmount } = mount();
+    persistPage.mockImplementation(async () => '<h1 id="hero"></h1>\n');
+    act(() => {
+      result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: '<h1></h1>\n' });
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    await act(async () => {
+      await result.current.flushSave();
+    });
+    expect(result.current.pageState?.source).toBe('<h1 id="hero"></h1>\n');
+    expect(result.current.pageState?.dirty).toBe(false);
+    unmount();
+  });
+
+  test('a save that lands after a page switch leaves the new page’s source alone', async () => {
+    const { result, persistPage, unmount } = mount();
+    let finish: (src: string) => void = () => {};
+    persistPage.mockImplementation(() => new Promise<string>((res) => { finish = res; }));
+    act(() => {
+      result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: 'old' });
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.flushSave();
+    });
+    act(() => {
+      result.current.setPageState({ editable: true, path: 'src/pages/other.astro', model: page([]), source: 'other' });
+    });
+    await act(async () => {
+      finish('<h1 id="hero"></h1>\n');
+      await saving;
+    });
+    expect(result.current.pageState?.source).toBe('other');
+    unmount();
+  });
+});
+
+describe('usePageModel — an edit made while a save is in flight (#758)', () => {
+  test('stays dirty and is saved next, so source catches up with the model', async () => {
+    const { result, persistPage, unmount } = mount();
+    let finish: (src: string) => void = () => {};
+    persistPage.mockImplementationOnce(() => new Promise<string>((res) => { finish = res; }));
+    act(() => {
+      result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: '<h1></h1>\n' });
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('a'));
+    });
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.flushSave();
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('b'));
+    });
+    await act(async () => {
+      finish('<h1 id="a"></h1>\n');
+      await saving;
+    });
+    expect(result.current.pageState?.dirty, 'the second edit is not on disk yet').toBe(true);
     unmount();
   });
 });

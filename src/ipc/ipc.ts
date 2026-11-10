@@ -102,6 +102,7 @@ import type {
   MenuOnCallback,
   PageReadResult,
   PageOkResult,
+  PageWriteResult,
   PageWriteRequest,
   PageWriteRawRequest,
   PageCreateRequest,
@@ -221,7 +222,7 @@ export const ipc = {
   },
   page: {
     read:          (payload: string) => invoke<PageReadResult>(() => window.bridge.readPage(payload), 'page/unknown'),
-    write:         (payload: PageWriteRequest) => invoke<PageOkResult>(() => window.bridge.writePage(payload), 'page/unknown'),
+    write:         (payload: PageWriteRequest) => invoke<PageWriteResult>(() => window.bridge.writePage(payload), 'page/unknown'),
     writeRaw:      (payload: PageWriteRawRequest) => invoke<PageOkResult>(() => window.bridge.writePageRaw(payload), 'page/unknown'),
     create:        (payload: PageCreateRequest) => invoke<PageCreateResult>(() => window.bridge.createPage(payload), 'page/unknown'),
     delete:        (pagePath: string) => invoke<PageOkResult>(() => window.bridge.deletePage(pagePath), 'page/unknown'),

@@ -1,6 +1,6 @@
 # code-dock
 
-Pure logic (no React, no IPC) behind the code editor fallback: the four-pane
+Pure logic (no IPC, and no React apart from `useDockBuffer`) behind the code editor fallback: the four-pane
 "code dock" (Frontmatter / HTML / CSS / JS) that lets a user hand-edit markup
 the visual model can't represent, with live sync back into the page model. The
 actual UI component that consumes this is [`src/panels/CodeDock.tsx`](../panels/CodeDock.tsx),
@@ -10,6 +10,15 @@ machine / model-editing rules; if you're looking for the dock's markup or
 styling, look in `src/panels`.
 
 ## Files
+
+- [`useDockBuffer.ts`](./useDockBuffer.ts) — the one React hook here: the
+  dock's editable buffer over the open page's source (#758). With no dock
+  edits it shows `source` as it is now (`flushSave` refreshes
+  `pageState.source` from what each tree save wrote). Dock edits survive
+  source refreshes and are dropped when `docKey` (the page path) changes.
+  `hasConflict` (Apply asks before overwriting) is true only when the page
+  moved on under the edits: the source changed, or `canvasSeq` was bumped
+  by a canvas edit not yet saved.
 
 - [`codeDockBinding.ts`](./codeDockBinding.ts) — the core: what each pane
   should display for a given selection (`paneViews`), and how a pane edit

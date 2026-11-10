@@ -251,13 +251,11 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     if (model === undefined || model === null) throw new Error('Missing model.');
     if (!isPageModel(model)) throw new Error('Malformed page model.');
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
-    if (isMarkdownPage(abs)) {
-      writePageText(abs, serializeMarkdownPage(model));
-      return { ok: true };
-    }
-    writePageText(abs, serializePage(model));
-    writeChunks(model);
-    return { ok: true };
+    const markdown = isMarkdownPage(abs);
+    const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
+    writePageText(abs, source);
+    if (!markdown) writeChunks(model);
+    return { ok: true, source };
   });
 
   handle('page:writeRaw', async (payload) => {
