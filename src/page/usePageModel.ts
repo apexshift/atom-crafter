@@ -335,6 +335,13 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
+      // An edit that changed nothing records no undo step and saves nothing
+      // (#759) — the model is immutable, so an unchanged edit returns the same
+      // root. An extended edit still records: its undo covers more than the page.
+      if (result.model === state.model && !opts.extendUndo) {
+        if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
+        return;
+      }
       const next = { ...state, model: result.model, dirty: true };
       pushPageEdit(snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
       pageStateRef.current = next;
