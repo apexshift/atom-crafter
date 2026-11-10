@@ -31,7 +31,8 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
   `pageModel.ts` mutation in `applyMutation`, which pushes an `UndoCommand`
   restoring the previous/next model, applies the result, surfaces any toast,
-  and schedules a save. Also exposes `pushCommand`/`undo`/`redo` for edits
+  and schedules a save. A mutation that returns the same model root (no
+  change) records no step and saves nothing (#759). Also exposes `pushCommand`/`undo`/`redo` for edits
   made *outside* the model (e.g. code-dock writes). The stack holds only
   `UndoCommand`s, so undo and redo follow one path.
 - **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor

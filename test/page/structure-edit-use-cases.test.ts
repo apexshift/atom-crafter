@@ -267,10 +267,10 @@ describe('pasteNode', () => {
     };
   }
 
-  test('calls applyMutation twice and selects the clone', async () => {
+  test('calls applyMutation once and selects the clone', async () => {
     const d = deps();
     await pasteNode(d, { clipboard: clip, model: page, selectedId: null, currentPagePath: null, insertables: [] });
-    expect(d.applyMutation).toHaveBeenCalledTimes(2);
+    expect(d.applyMutation).toHaveBeenCalledTimes(1);
     expect(d.setSelectedId).toHaveBeenCalledOnce();
   });
 

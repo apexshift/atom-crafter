@@ -700,6 +700,43 @@ describe('usePageModel — paste is one undo step (#759)', () => {
     unmount();
   });
 
+  test('a paste that strips lost loop bindings is still one undo step', async () => {
+    const { result, unmount, showToast } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    await act(async () => {
+      await pasteNode(
+        {
+          applyMutation: result.current.applyMutation,
+          pageRepo: { rebaseImport: vi.fn() },
+          resolveImportPath: vi.fn(),
+          showToast,
+          setSelectedId: vi.fn(),
+        },
+        {
+          clipboard: {
+            node: element('src', 'a', { href: { type: 'expr', value: 'item.url' } }),
+            vars: ['item'],
+          },
+          model: result.current.pageState!.model!,
+          selectedId: null,
+          currentPagePath: PAGE_PATH,
+          insertables: [],
+        }
+      );
+    });
+    const pasted = result.current.pageState?.model?.nodes[1];
+    expect(propsOf(pasted)).toEqual({});
+    expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Removed 1 binding'), 'info');
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['h']);
+    expect(result.current.canUndo()).toBe(false);
+    unmount();
+  });
+
   test('a mutation that leaves the model unchanged records no undo step', () => {
     const { result, unmount } = mount();
     act(() => {
