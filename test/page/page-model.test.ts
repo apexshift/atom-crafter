@@ -38,6 +38,7 @@ import { childrenOf, nameOf, propsOf, type Props } from '../../src/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
 import { asPageNode } from '../../src/panels/panelAdapters.ts';
+import type { ComponentRenderInfo } from '../../src/drag/insertTarget.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -774,6 +775,66 @@ describe('pageModel — pasteSubtree', () => {
       insertables: [],
     });
     expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['kid']);
+  });
+
+  const renders = (name: string, tag: string): ComponentRenderInfo => ({
+    name,
+    slots: ['default'],
+    renderTag: { tag },
+  });
+
+  // #760: a heading holds phrasing content only — an <h2> pasted onto an <h2>
+  // lands beside it, never inside, or the canvas and the model disagree.
+  test('pastes a heading onto a heading as its next sibling', () => {
+    const model = page([element('wrap', 'section', {}, [element('h', 'h2', {}, []), element('after', 'p')])]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('copy', 'h2'),
+      selectedId: 'h',
+      insertables: [],
+    });
+    const kids = childrenOf(next.nodes[0])!;
+    expect(kids.map((n) => n.id)).toEqual(['h', 'copy', 'after']);
+    expect(childrenOf(kids[0])).toEqual([]);
+  });
+
+  test('pastes a block onto a paragraph as its next sibling', () => {
+    const model = page([element('p', 'p', {}, [])]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('copy', 'div'),
+      selectedId: 'p',
+      insertables: [],
+    });
+    expect(next.nodes.map((n) => n.id)).toEqual(['p', 'copy']);
+  });
+
+  test('still pastes inline content into a heading', () => {
+    const model = page([element('h', 'h2', {}, [])]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('copy', 'strong'),
+      selectedId: 'h',
+      insertables: [],
+    });
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['copy']);
+  });
+
+  test('pastes a component that renders as a block beside a heading', () => {
+    const model = page([element('h', 'h2', {}, [])]);
+    const { model: next } = pasteSubtree(model, {
+      node: { id: 'copy', kind: 'component', name: 'Section', props: {}, children: [] },
+      selectedId: 'h',
+      insertables: [renders('Section', 'section')],
+    });
+    expect(next.nodes.map((n) => n.id)).toEqual(['h', 'copy']);
+  });
+
+  test('pastes a block beside a slotted component that renders as a heading', () => {
+    const model = page([{ id: 'h', kind: 'component', name: 'Heading', props: {}, children: [] }]);
+    const { model: next } = pasteSubtree(model, {
+      node: element('copy', 'div'),
+      selectedId: 'h',
+      insertables: [renders('Heading', 'h2')],
+    });
+    expect(next.nodes.map((n) => n.id)).toEqual(['h', 'copy']);
   });
 });
 

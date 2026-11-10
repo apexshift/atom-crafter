@@ -8,6 +8,7 @@
 // use structuredClone.
 
 import { noteIndexAbove, noteValue, selectionAfterDelete } from '../drag/treeSelection.js';
+import { acceptsChildren, tagOfComponent } from '../drag/insertTarget.js';
 import { keepsSlot } from '../component-model/slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
@@ -1088,13 +1089,20 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
 
 // Paste placement only: into layout / non-void elements / components with a
 // default slot. Richer nesting rules live in insertTarget.js for the palette.
-function pasteHostAcceptsChildren(node: Node, insertables: Insertable[]): boolean {
-  if (node.id === 'layout') return true;
-  if (node.kind === 'element') return !VOID_TAGS.has(String(node.name).toLowerCase());
-  if (node.kind === 'component') {
-    return (insertables.find((c) => c.name === node.name)?.slots || []).includes('default');
-  }
-  return false;
+// Whether a paste onto `host` lands inside it. Same content-model rule as
+// inserting: an <h2> pasted onto an <h2> goes beside it, since the browser
+// would split the nested heading and the canvas would stop matching the
+// model (#760). Unlike inserting, a condition or loop selection takes the
+// paste as a sibling.
+function pasteHostAcceptsChildren(host: Node, pasted: Node, insertables: Insertable[]): boolean {
+  if (host.kind !== 'element' && host.kind !== 'component' && host.id !== 'layout') return false;
+  const pastedTag =
+    pasted.kind === 'element'
+      ? String(pasted.name).toLowerCase()
+      : pasted.kind === 'component'
+        ? tagOfComponent(insertables.find((c) => c.name === pasted.name), pasted)
+        : null;
+  return acceptsChildren(host, pastedTag, insertables);
 }
 
 export function insertNode(model: PageModel, node: Node, target: MoveTarget): InsertNodeResult {
@@ -1232,7 +1240,7 @@ export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): Pa
       const selId = options.selectedId;
       if (selId) {
         const sel = findNodeById(draft.nodes, selId);
-        if (sel && isParent(sel) && pasteHostAcceptsChildren(sel, insertables)) {
+        if (sel && isParent(sel) && pasteHostAcceptsChildren(sel, options.node, insertables)) {
           if (!Array.isArray(sel.children)) sel.children = [];
           sel.children.push(options.node);
           return;
