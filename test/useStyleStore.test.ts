@@ -118,7 +118,7 @@ describe('setHostCallbacks', () => {
   it('sets recordUndo', () => {
     const fn = vi.fn()
     useStyleStore.getState().setHostCallbacks({ recordUndo: fn })
-    const cmd = { undo: vi.fn(), redo: vi.fn() }
+    const cmd = { label: 'Edit styles', undo: vi.fn(), redo: vi.fn() }
     useStyleStore.getState().recordUndo?.(cmd)
     expect(fn).toHaveBeenCalledWith(cmd)
   })

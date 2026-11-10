@@ -108,34 +108,102 @@ describe('title bar — UndoRedoGroup', () => {
   const buttons = () => ({
     undo: host.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')!,
     redo: host.querySelector<HTMLButtonElement>('button[aria-label="Redo"]')!,
+    list: host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!,
   });
 
   async function render(props: Partial<React.ComponentProps<typeof UndoRedoGroup>>) {
-    const full = { canUndo: false, canRedo: false, onUndo: vi.fn(), onRedo: vi.fn(), ...props };
+    const full = {
+      steps: { past: [], future: [] },
+      onUndo: vi.fn(),
+      onRedo: vi.fn(),
+      onGoTo: vi.fn(),
+      ...props,
+    };
     await act(async () => root.render(<UndoRedoGroup {...full} />));
     return full;
   }
 
-  test('both are disabled with nothing on either stack', async () => {
+  test('all three are disabled with nothing on either stack', async () => {
     await render({});
     expect(buttons().undo.disabled).toBe(true);
     expect(buttons().redo.disabled).toBe(true);
+    expect(buttons().list.disabled).toBe(true);
   });
 
-  test('each is enabled by its own stack only', async () => {
-    await render({ canUndo: true });
+  test('each is enabled by its own stack only; the list by either', async () => {
+    await render({ steps: { past: ['a'], future: [] } });
     expect(buttons().undo.disabled).toBe(false);
     expect(buttons().redo.disabled).toBe(true);
-    await render({ canRedo: true });
+    expect(buttons().list.disabled).toBe(false);
+    await render({ steps: { past: [], future: ['a'] } });
     expect(buttons().undo.disabled).toBe(true);
     expect(buttons().redo.disabled).toBe(false);
+    expect(buttons().list.disabled).toBe(false);
   });
 
   test('a click runs the app history', async () => {
-    const p = await render({ canUndo: true, canRedo: true });
+    const p = await render({ steps: { past: ['a'], future: ['b'] } });
     await act(async () => buttons().undo.click());
     expect(p.onUndo).toHaveBeenCalledTimes(1);
     await act(async () => buttons().redo.click());
     expect(p.onRedo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('title bar — Undo history list (#762)', () => {
+  const STEPS = { past: ['Insert div', 'Paste h2'], future: ['Add breakpoint Tablet', 'Apply code (index.astro)'] };
+  const rows = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  const menu = () => document.querySelector('[role="menu"][aria-label="Undo history"]');
+
+  async function open(steps = STEPS) {
+    const onGoTo = vi.fn();
+    await act(async () =>
+      root.render(<UndoRedoGroup steps={steps} onUndo={vi.fn()} onRedo={vi.fn()} onGoTo={onGoTo} />)
+    );
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!.click());
+    return onGoTo;
+  }
+
+  test('lists newest first: undone steps above the current point, then the past, then the start', async () => {
+    await open();
+    expect(rows().map((r) => r.textContent)).toEqual([
+      'Apply code (index.astro)',
+      'Add breakpoint Tablet',
+      'Paste h2',
+      'Insert div',
+      'Start',
+    ]);
+    expect(rows().map((r) => r.dataset.state)).toEqual(['future', 'future', 'current', 'past', 'past']);
+  });
+
+  test('the current point is the start row when everything is undone', async () => {
+    await open({ past: [], future: ['a'] });
+    expect(rows().map((r) => r.dataset.state)).toEqual(['future', 'current']);
+  });
+
+  test('clicking a row moves to the point after that step, and closes the list', async () => {
+    const onGoTo = await open();
+    await act(async () => rows()[0].click());
+    expect(onGoTo).toHaveBeenLastCalledWith(4);
+    expect(menu()).toBeNull();
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!.click());
+    await act(async () => rows()[3].click());
+    expect(onGoTo).toHaveBeenLastCalledWith(1);
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!.click());
+    await act(async () => rows()[4].click());
+    expect(onGoTo).toHaveBeenLastCalledWith(0);
+  });
+
+  test('Escape closes it', async () => {
+    await open();
+    expect(menu()).not.toBeNull();
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    expect(menu()).toBeNull();
+  });
+
+  test('the button toggles it shut again', async () => {
+    await open();
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!.click());
+    expect(menu()).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import {
   openingSelection,
   holdsInlineText,
   nextSelectedIdAfterReload,
+  describeNode,
 } from '../src/page/pageModelQueries.js';
 import type { Node, PageModel } from '../src/page/pageModel.js';
 import { childrenOf, isParent, type ElementNode } from '../src/page/node';
@@ -301,5 +302,57 @@ describe('nextSelectedIdAfterReload', () => {
     const previous = [el('div')];
     const next = cloneTreeWithNewIds(previous);
     expect(nextSelectedIdAfterReload(previous, next, null)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// describeNode — how the Undo history names a node (#762)
+// ---------------------------------------------------------------------------
+
+describe('describeNode', () => {
+  const str = (value: string) => ({ type: 'string' as const, value });
+
+  test('takes the note above it, the way the Navigator reads "Section / hero"', () => {
+    const hero = component('Section');
+    const m = model([{ id: id(), kind: 'comment', value: ' hero ' }, hero]);
+    expect(describeNode(m, hero.id)).toBe('Section / hero');
+  });
+
+  test('a divider-style note reads as its label', () => {
+    const intro = component('Section');
+    const m = model([{ id: id(), kind: 'comment', value: ' ===== intro ===== ' }, intro]);
+    expect(describeNode(m, intro.id)).toBe('Section / intro');
+  });
+
+  test('a long note is clipped', () => {
+    const s = component('Section');
+    const m = model([{ id: id(), kind: 'comment', value: 'a'.repeat(60) }, s]);
+    expect(describeNode(m, s.id)).toBe(`Section / ${'a'.repeat(31)}…`);
+  });
+
+  test('without a note: its id, else its first class', () => {
+    const withId = el('div', [], { props: { id: str('main'), class: str('wrap x') } });
+    const withClass = el('div', [], { props: { class: str('  card  big') } });
+    const m = model([withId, withClass]);
+    expect(describeNode(m, withId.id)).toBe('div#main');
+    expect(describeNode(m, withClass.id)).toBe('div.card');
+  });
+
+  test('skips the props the edit is changing', () => {
+    const n = el('div', [], { props: { id: str('ma'), class: str('card') } });
+    const m = model([n]);
+    expect(describeNode(m, n.id, ['id'])).toBe('div.card');
+    expect(describeNode(m, n.id, ['id', 'class'])).toBe('div');
+  });
+
+  test('nested nodes are found, and a bare node is just its name', () => {
+    const inner = el('h2');
+    const m = model([el('section', [inner])]);
+    expect(describeNode(m, inner.id)).toBe('h2');
+  });
+
+  test('a missing node or model falls back', () => {
+    expect(describeNode(null, 'nope')).toBe('node');
+    expect(describeNode(model([]), 'nope')).toBe('node');
   });
 });

@@ -269,7 +269,7 @@ export default function CmsView({
           onSaved?.();
         };
         onRecordUndo({
-          label: 'content edit',
+          label: `Edit content (${rel})`,
           coalesceKey: `cms:${rel}`,
           undo: () => put(before),
           redo: () => put(after),

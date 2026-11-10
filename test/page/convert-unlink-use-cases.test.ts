@@ -7,7 +7,8 @@ import { canConvertNode, canUnlinkNode } from '../../src/page/use-cases/eligibil
 import { convertToComponent } from '../../src/page/use-cases/convertToComponent.ts';
 import { unlinkComponentInstance } from '../../src/page/use-cases/unlinkComponent.ts';
 import type { Node, PageModel } from '../../src/page/pageModel.ts';
-import type { ApplyMutation, UnlinkCollaborators, UnlinkContext } from '../../src/page/use-cases/unlinkComponent.ts';
+import type { UnlinkCollaborators, UnlinkContext } from '../../src/page/use-cases/unlinkComponent.ts';
+import type { ApplyMutation } from '../../src/page/usePageModel.ts';
 import { decodePageRead } from '../../src/repos/pageRepo.ts';
 import type { ComponentNode, ElementNode } from '../../src/page/node';
 
@@ -293,7 +294,7 @@ describe('unlinkComponentInstance', () => {
   test('applies the rewrite, selects the first inlined node, and toasts success', async () => {
     const d = deps();
     await runUnlink(d);
-    expect(d.applyMutation).toHaveBeenCalledWith(expect.any(Function), { immediate: true });
+    expect(d.applyMutation).toHaveBeenCalledWith(expect.any(Function), { label: 'Unlink Button', immediate: true });
     const run = d.applyMutation.mock.calls[0]?.[0];
     const next = run ? run(page).model : null;
     expect(next?.nodes.some((n) => n.kind === 'component' && n.name === 'Button')).toBe(false);

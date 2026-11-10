@@ -8,6 +8,7 @@ import { styleRepo } from '../repos/styleRepo.ts';
 import { pageRepo } from '../repos/pageRepo.ts';
 import { findImportOf } from '../page/dataSuggest.js';
 import type { UndoCommand } from '../page/history.ts';
+import { fileName } from '../ide/fileName.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';
@@ -186,7 +187,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
       if (before !== text) {
         pushCommand({
-          label: `styles in ${rel}`,
+          label: `Apply code (${fileName(rel)})`,
           coalesceKey: `css:${absPath}`,
           undo: async () => { await styleRepo.writeFile({ filePath: absPath, css: before }); },
           redo: async () => { await styleRepo.writeFile({ filePath: absPath, css: text }); },
@@ -198,7 +199,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
       if (before !== text) {
         pushCommand({
-          label: `code in ${rel}`,
+          label: `Apply code (${fileName(rel)})`,
           coalesceKey: `raw-source:${absPath}`,
           undo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: before }); },
           redo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: text }); },

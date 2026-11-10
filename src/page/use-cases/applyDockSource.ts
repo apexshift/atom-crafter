@@ -102,7 +102,7 @@ export async function applyDockSource(deps: ApplyDockSourceDeps, source: string)
       if (!r.ok) throw new Error(r.error);
     };
     deps.pushCommand({
-      label: `code in ${fileName(path)}`,
+      label: `Apply code (${fileName(path)})`,
       undo: () => step(before),
       redo: () => step(source),
     });

@@ -14,6 +14,7 @@ import { useSoundHere } from './soundScope.jsx'
 import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
 import { panelBounds } from '../style-panel/lib/panel-box.ts'
+import { asPreview } from '../page/previewEdit.ts'
 import './Select.css'
 import '../style-panel/utilities.css'
 
@@ -45,14 +46,21 @@ export function selectPreviewHandlers(
   apply: (v: string) => void,
 ): { onChange: (v: string) => void; onPreview: (v: string | null) => void } {
   return {
-    onChange(v) { ref.current = null; apply(v); },
+    // Previews write the hovered option so the canvas shows it, but aren't
+    // undo steps (#762): only the pick is. Picking the value that was there
+    // before the previews is a revert, not an edit.
+    onChange(v) {
+      const orig = ref.current; ref.current = null;
+      if (orig !== null && v === orig) asPreview(() => apply(v));
+      else apply(v);
+    },
     onPreview(v) {
       if (v === null) {
         const orig = ref.current; ref.current = null;
-        if (orig !== null) apply(orig);
+        if (orig !== null) asPreview(() => apply(orig));
       } else {
         if (ref.current === null) ref.current = currentValue;
-        apply(v);
+        asPreview(() => apply(v));
       }
     },
   };

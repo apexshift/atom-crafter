@@ -187,7 +187,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
       act(async () => {
         await move(payload.rel, destRel);
         onRecordUndo?.({
-          label: `move ${name}`,
+          label: `Move asset ${name}`,
           undo: async () => { await move(landedRel, fromDir); },
           redo: async () => { await move(payload.rel, destRel); },
         });
@@ -224,7 +224,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     act(async () => {
       await rename(entry.rel, clean);
       onRecordUndo?.({
-        label: `rename to ${clean}`,
+        label: `Rename asset ${entry.name} to ${clean}`,
         undo: async () => { await rename(toRel, entry.name); },
         redo: async () => { await rename(entry.rel, clean); },
       });

@@ -9,10 +9,7 @@ import {
   type PageNodeContext,
 } from './eligibility.ts';
 
-export type ApplyMutation = (
-  run: (model: PageModel) => { model: PageModel; toast?: Toast; suggestedNextId?: string },
-  opts?: { immediate?: boolean | 'live'; coalesceKey?: string | null; nodeId?: string },
-) => void;
+import type { ApplyMutation } from '../usePageModel.ts';
 
 export type UnlinkConfirm = (opts: {
   title: string;
@@ -136,7 +133,7 @@ export async function unlinkComponentInstance(
         ? { model: result.model, toast: { msg: result.error, kind: 'error' } }
         : { model: result.model };
     },
-    { immediate: true },
+    { label: `Unlink ${node.name}`, immediate: true },
   );
   const outcome = unlinkBox.outcome;
   if (!outcome || outcome.error) return;

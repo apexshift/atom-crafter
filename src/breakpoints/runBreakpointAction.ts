@@ -7,7 +7,7 @@
 
 import { ipc } from '../ipc/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';
-import type { Breakpoint } from './breakpointEditing';
+import { describeBreakpointChange, type Breakpoint } from './breakpointEditing';
 import type { ProjectBreakpointId } from '../../shared/breakpoints';
 import {
   countRulesInFile,
@@ -136,7 +136,7 @@ export async function runSetBase(
 
   return {
     breakpoints: next,
-    command: commandFromPatch('set base breakpoint', {
+    command: commandFromPatch(describeBreakpointChange(current, next), {
       before,
       after,
       beforeBreakpoints,
@@ -168,7 +168,7 @@ export async function runPauseToggle(
 
   return {
     breakpoints: next,
-    command: commandFromPatch('pause breakpoint', {
+    command: commandFromPatch(describeBreakpointChange(current, next), {
       before,
       after,
       beforeBreakpoints,
@@ -201,7 +201,7 @@ export async function runDeleteBreakpoint(
 
   return {
     breakpoints: next,
-    command: commandFromPatch('delete breakpoint', {
+    command: commandFromPatch(describeBreakpointChange(current, next), {
       before,
       after,
       beforeBreakpoints,

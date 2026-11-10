@@ -10,6 +10,7 @@ import type { PageModel, Node, PropValue, Insertable } from '../../src/page/page
 import { propsOf, type Props } from '../../src/page/node';
 import { page } from '../helpers/pageModel.ts';
 import { pasteNode } from '../../src/page/use-cases/structureEdits.ts';
+import { asPreview } from '../../src/page/previewEdit.ts';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 
@@ -606,7 +607,7 @@ describe('usePageModel — applyMutation', () => {
           ...model,
           nodes: [...model.nodes, element('p', 'p')],
         },
-      }));
+      }), { label: 'Insert p' });
     });
     expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['h', 'p']);
     expect(result.current.pageState?.dirty).toBe(true);
@@ -623,6 +624,7 @@ describe('usePageModel — applyMutation', () => {
       result.current.applyMutation(
         (model: PageModel) => ({ model: { ...model, nodes: [element('c', 'Card')] } }),
         {
+          label: 'Convert to component Card',
           immediate: true,
           extendUndo: (edit) => ({
             ...edit,
@@ -657,7 +659,7 @@ describe('usePageModel — applyMutation', () => {
       result.current.setPageState(editable(page([element('h', 'h1')])));
     });
     act(() => {
-      result.current.applyMutation((model: PageModel) => ({ model }), { extendUndo: (edit) => edit });
+      result.current.applyMutation((model: PageModel) => ({ model }), { label: 'x', extendUndo: (edit) => edit });
     });
     act(() => {
       result.current.dropPageHistory();
@@ -743,7 +745,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       result.current.setPageState(editable(page([element('h', 'h1')])));
     });
     act(() => {
-      result.current.applyMutation((model: PageModel) => ({ model }));
+      result.current.applyMutation((model: PageModel) => ({ model }), { label: 'x' });
     });
     expect(result.current.canUndo()).toBe(false);
     expect(result.current.pageState?.dirty).toBeFalsy();
@@ -773,40 +775,164 @@ describe('usePageModel — canUndo / canRedo', () => {
   });
 });
 
-describe('usePageModel — historyDepth (#761)', () => {
-  // The title bar greys its buttons out from this, so it has to re-render the
-  // consumer — the canUndo()/canRedo() reads above are only good inside a handler.
-  test('tracks past and future through record, undo, redo and a page switch', async () => {
+describe('usePageModel — historySteps (#761, #762)', () => {
+  // The title bar greys its buttons out and lists the steps from this, so it
+  // has to re-render the consumer — canUndo()/canRedo() are only good inside a handler.
+  test('tracks past and future labels through record, undo, redo and a page switch', async () => {
     const { result, unmount } = mount();
     act(() => {
       result.current.setPageState(editable(page([element('h', 'h1')])));
     });
-    expect(result.current.historyDepth).toEqual({ past: 0, future: 0 });
+    expect(result.current.historySteps).toEqual({ past: [], future: [] });
     act(() => {
       result.current.setProp('h', 'id', str('hero'));
     });
-    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    expect(result.current.historySteps).toEqual({ past: ['Edit id on h1'], future: [] });
     await act(async () => {
       await result.current.undo();
     });
-    expect(result.current.historyDepth).toEqual({ past: 0, future: 1 });
+    expect(result.current.historySteps).toEqual({ past: [], future: ['Edit id on h1'] });
     await act(async () => {
       await result.current.redo();
     });
-    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    expect(result.current.historySteps).toEqual({ past: ['Edit id on h1'], future: [] });
     act(() => {
       result.current.dropPageHistory();
     });
-    expect(result.current.historyDepth).toEqual({ past: 0, future: 0 });
+    expect(result.current.historySteps).toEqual({ past: [], future: [] });
     unmount();
   });
 
-  test('an external command counts too', () => {
+  test('an external command counts too, under its own label', () => {
     const { result, unmount } = mount();
     act(() => {
-      result.current.pushCommand({ undo: () => {}, redo: () => {} });
+      result.current.pushCommand({ label: 'Add breakpoint Tablet', undo: () => {}, redo: () => {} });
     });
-    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    expect(result.current.historySteps).toEqual({ past: ['Add breakpoint Tablet'], future: [] });
+    unmount();
+  });
+
+  test('applyMutation records the label it is given', () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.applyMutation((m) => ({ model: { ...m } }), { label: 'Paste h2' });
+    });
+    expect(result.current.historySteps.past).toEqual(['Paste h2']);
+    unmount();
+  });
+
+  test('future is listed in the order redo would replay it', async () => {
+    const { result, unmount } = mount();
+    for (const label of ['a', 'b', 'c']) {
+      act(() => {
+        result.current.pushCommand({ label, undo: () => {}, redo: () => {} });
+      });
+    }
+    await act(async () => {
+      await result.current.undo();
+      await result.current.undo();
+    });
+    expect(result.current.historySteps).toEqual({ past: ['a'], future: ['b', 'c'] });
+    unmount();
+  });
+
+  test('a coalesced burst is one row', () => {
+    vi.useFakeTimers();
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('a'));
+    });
+    act(() => {
+      vi.advanceTimersByTime(100);
+      result.current.setProp('h', 'id', str('ab'));
+    });
+    expect(result.current.historySteps.past).toEqual(['Edit id on h1']);
+    unmount();
+    vi.useRealTimers();
+  });
+});
+
+describe('usePageModel — goTo (#762)', () => {
+  function seeded() {
+    const view = mount();
+    const calls: string[] = [];
+    for (const label of ['a', 'b', 'c', 'd']) {
+      act(() => {
+        view.result.current.pushCommand({
+          label,
+          undo: () => void calls.push(`undo ${label}`),
+          redo: () => void calls.push(`redo ${label}`),
+        });
+      });
+    }
+    return { ...view, calls };
+  }
+
+  test('going back undoes step by step, newest first', async () => {
+    const { result, calls, unmount } = seeded();
+    await act(async () => {
+      await result.current.goTo(1);
+    });
+    expect(calls).toEqual(['undo d', 'undo c', 'undo b']);
+    expect(result.current.historySteps).toEqual({ past: ['a'], future: ['b', 'c', 'd'] });
+    unmount();
+  });
+
+  test('going forward redoes step by step, oldest first', async () => {
+    const { result, calls, unmount } = seeded();
+    await act(async () => {
+      await result.current.goTo(0);
+    });
+    calls.length = 0;
+    await act(async () => {
+      await result.current.goTo(3);
+    });
+    expect(calls).toEqual(['redo a', 'redo b', 'redo c']);
+    expect(result.current.historySteps).toEqual({ past: ['a', 'b', 'c'], future: ['d'] });
+    unmount();
+  });
+
+  test('the current point and out-of-range targets are clamped no-ops past the ends', async () => {
+    const { result, calls, unmount } = seeded();
+    await act(async () => {
+      await result.current.goTo(4);
+    });
+    expect(calls).toEqual([]);
+    await act(async () => {
+      await result.current.goTo(-5);
+    });
+    expect(result.current.historySteps.past).toEqual([]);
+    await act(async () => {
+      await result.current.goTo(99);
+    });
+    expect(result.current.historySteps.past).toEqual(['a', 'b', 'c', 'd']);
+    unmount();
+  });
+
+  test('a page edit lands on the right tree', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('a'));
+    });
+    act(() => {
+      result.current.setProp('h', 'title', str('t'));
+    });
+    act(() => {
+      result.current.setProp('h', 'lang', str('en'));
+    });
+    await act(async () => {
+      await result.current.goTo(1);
+    });
+    expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('a') });
     unmount();
   });
 });
@@ -854,6 +980,68 @@ describe('usePageModel — setSource', () => {
     });
     expect(persistSource).toHaveBeenCalledTimes(1);
     expect(persistSource).toHaveBeenCalledWith(PAGE_PATH, '<h1>New</h1>');
+    unmount();
+  });
+});
+
+describe('usePageModel — dropdown previews are not undo steps (#762)', () => {
+  // A dropdown previews each option it hovers by writing it; only the pick is
+  // an edit. The pick's one step undoes back past every preview.
+  async function seeded() {
+    const view = mount();
+    act(() => {
+      view.result.current.setPageState(editable(page([element('s', 'Section', { theme: str('light') })])));
+    });
+    return view;
+  }
+  const theme = (r: ReturnType<typeof mount>['result']) => propsOf(r.current.pageState?.model?.nodes[0])?.theme;
+
+  test('hovering options writes them but records nothing', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('brand'), true)));
+    expect(theme(result)).toEqual(str('brand'));
+    expect(result.current.historySteps.past).toEqual([]);
+    unmount();
+  });
+
+  test('the pick is one step, and undo goes back to before the previews', async () => {
+    vi.useFakeTimers();
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => vi.advanceTimersByTime(2000));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('brand'), true)));
+    act(() => vi.advanceTimersByTime(2000));
+    act(() => result.current.setProp('s', 'theme', str('brand'), true));
+    expect(result.current.historySteps.past).toEqual(['Edit theme on Section']);
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(theme(result)).toEqual(str('light'));
+    unmount();
+    vi.useRealTimers();
+  });
+
+  test('a preview reverted on dismiss leaves no step behind', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('light'), true)));
+    expect(theme(result)).toEqual(str('light'));
+    expect(result.current.historySteps.past).toEqual([]);
+    unmount();
+  });
+
+  test('a preview base never leaks past another change of the page', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => {
+      result.current.setPageState(editable(page([element('s', 'Section', { theme: str('other') })])));
+    });
+    act(() => result.current.setProp('s', 'theme', str('brand'), true));
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(theme(result)).toEqual(str('other'));
     unmount();
   });
 });

@@ -3,6 +3,7 @@
 // change layout, add class, set asset props. Tests must not import the compositor.
 
 import { describe, expect, test, vi } from 'vitest';
+import type { ApplyMutation } from '../../src/page/usePageModel.ts';
 import {
   addClassToNode,
   setAssetProp,
@@ -11,7 +12,6 @@ import {
   pasteNode,
   changeNodeKind,
   changeLayout,
-  type ApplyMutation,
   type NodeClipboard,
   type AddClassDeps,
   type SetAssetPropDeps,
@@ -57,7 +57,7 @@ describe('addClassToNode', () => {
     const deps: AddClassDeps = { applyMutation };
     addClassToNode(deps, { nodeId: 'hero', className: '  my-class  ' });
     expect(applyMutation).toHaveBeenCalledOnce();
-    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { immediate: true });
+    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { label: 'Add class my-class', immediate: true });
   });
 
   test('does nothing when nodeId is empty', () => {

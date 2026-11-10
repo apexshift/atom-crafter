@@ -25,12 +25,12 @@ import {
   type InsertItem,
 } from '../drag/insertTarget.js';
 import type { InsertSearchItem } from '../ui/InsertSearch.tsx';
-import type { EditorPageState } from '../page/usePageModel';
-import { usesPageScope } from '../page/pageModelQueries.js';
+import type { ApplyMutation, EditorPageState } from '../page/usePageModel';
+import { describeNode, usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
-import { childrenOf, isParent } from '../page/node';
+import { childrenOf, isParent, nodeNoun } from '../page/node';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers
@@ -115,16 +115,8 @@ function isCreatedComponent(value: unknown): value is CreatedComponent {
 // Types
 // ---------------------------------------------------------------------------
 
-type MutationRun = (model: PageModel) => { model: PageModel; toast?: Toast };
-type MutationOpts = {
-  immediate?: boolean | 'live';
-  coalesceKey?: string | null;
-  nodeId?: string;
-  extendUndo?: UndoExtender | undefined;
-};
-
 export type CanvasActionHandlersDeps = {
-  applyMutation: (run: MutationRun, opts?: MutationOpts) => void;
+  applyMutation: ApplyMutation;
   showToast: (msg: string, kind?: string) => void;
   propsNeededFor: (model: PageModel, node: Node) => string[];
   /** Current page state from usePageModel — stored in a ref inside the hook
@@ -276,7 +268,7 @@ export function useCanvasActionHandlers({
           nodeId = result.nodeId ?? null;
           return result;
         },
-        { immediate: true },
+        { label: `Insert ${comp.name}`, immediate: true },
       );
       if (nodeId) useSelectionStore.getState().setSelectedId(nodeId);
     },
@@ -333,7 +325,7 @@ export function useCanvasActionHandlers({
             assetId = result.nodeId ?? null;
             return result;
           },
-          { immediate: true },
+          { label: `Insert ${item.name || 'Image'}`, immediate: true },
         );
         if (assetId) useSelectionStore.getState().setSelectedId(assetId);
         return;
@@ -381,6 +373,7 @@ export function useCanvasActionHandlers({
       }
       if (!node) return;
       applyMutation((model) => insertNode(model, node!, target), {
+        label: `Insert ${nodeNoun(node)}`,
         immediate: true,
       });
       useSelectionStore.getState().setSelectedId(id);
@@ -487,6 +480,7 @@ export function useCanvasActionHandlers({
           return result;
         },
         {
+          label: `Convert ${describeNode(model, node.id)} to component ${name}`,
           immediate: true,
           extendUndo: convertUndoFor(created, { name, hostPath: pagePath, projectPath: project?.path, showToast }),
         },
@@ -567,7 +561,7 @@ export function useCanvasActionHandlers({
             nodeId = result.nodeId ?? null;
             return result;
           },
-          { immediate: true },
+          { label: `Insert ${comp.name}`, immediate: true },
         );
         if (nodeId) useSelectionStore.getState().setSelectedId(nodeId);
       }

@@ -590,7 +590,7 @@ export default function VariablesView({
       // and the burst collapses on the key.
       await writeWithUndo(
         cell.file,
-        'the value',
+        `Edit ${cell.name}`,
         async () => {
           const result = await settle(ipc.css.setVariable({
             file: cell.file,
@@ -628,7 +628,7 @@ export default function VariablesView({
         // Every file the plan names, not just the first: one name can be
         // declared in two stylesheets, and putting back half of a move is
         // worse than not putting it back at all.
-        await writeWithUndo(plan.moves.map((m) => m.file), 'the move', async () => {
+        await writeWithUndo(plan.moves.map((m) => m.file), 'Move variables', async () => {
           const result = await settle(ipc.css.moveVariables({ projectPath: project.path, moves: plan.moves }));
           if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
           await refresh();
@@ -644,7 +644,7 @@ export default function VariablesView({
         await refresh();
         return;
       }
-      await writeWithUndo(span.file, 'the group', async () => {
+      await writeWithUndo(span.file, 'Move variable group', async () => {
         const result = await settle(ipc.css.moveHeading({ ...span, selector, before: plan.before }));
         if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
         await refresh();
@@ -682,7 +682,7 @@ export default function VariablesView({
       if (!moves.length) return;
       // A group can be declared in more than one stylesheet, so the edit is
       // whatever files its moves name.
-      await writeWithUndo(moves.map((m) => m.file), 'the group', async () => {
+      await writeWithUndo(moves.map((m) => m.file), 'Move variable group', async () => {
         const result = await settle(ipc.css.moveVariables({ projectPath: project.path, moves }));
         if (!result.ok) showToast?.(result.error || 'Could not move that.', 'error');
         await refresh();
@@ -717,7 +717,7 @@ export default function VariablesView({
       if (!adds.length) return;
       await writeWithUndo(
         adds.map((a) => a.file),
-        'the variable',
+        adds.length > 1 ? `Add variables ${typed}` : `Add variable ${adds[0].name}`,
         async () => {
         const result = await settle(ipc.css.addVariables({ projectPath: project.path, adds }));
         if (!result.ok) showToast?.(result.error || 'Could not add that.', 'error');
@@ -749,7 +749,7 @@ export default function VariablesView({
         await refresh();
       };
       onRecordUndo?.({
-        label: renames.length > 1 ? 'the group rename' : 'the rename',
+        label: renames.length > 1 ? 'Rename variable group' : `Rename ${renames[0].from} to ${renames[0].to}`,
         undo: () => apply(back),
         redo: () => apply(renames),
       });
@@ -782,7 +782,7 @@ export default function VariablesView({
   const retitle = useCallback(
     async (block: VarBlock, title: string) => {
       let ok = true;
-      await writeWithUndo(file?.rel, 'the heading', async () => {
+      await writeWithUndo(file?.rel, title.trim() ? `Rename group ${title.trim()}` : 'Rename variable group', async () => {
         ok = await retitleOnce(block, title);
         return ok;
       });
@@ -803,7 +803,7 @@ export default function VariablesView({
         await refresh();
         return;
       }
-      await writeWithUndo(rel, 'the group', async () => {
+      await writeWithUndo(rel, `Duplicate group ${block.title ?? ''}`.trim(), async () => {
         const result = await settle(ipc.css.addSection({
           file: rel,
           selector: anchor.selector,
@@ -828,7 +828,7 @@ export default function VariablesView({
         await refresh();
         return;
       }
-      await writeWithUndo(span.file, 'deleting the group', async () => {
+      await writeWithUndo(span.file, 'Delete variable group', async () => {
         const result = await settle(ipc.css.removeSection(span));
         if (!result.ok) showToast?.(result.error || 'Could not delete that.', 'error');
         await refresh();

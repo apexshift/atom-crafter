@@ -463,7 +463,7 @@ export async function writeEmbedDoc(
       // already snapshots — only stylesheets need their own history entry.
       if (before !== code) {
         reader.getState().recordUndo?.({
-          label: `styles in ${doc.source.label}`,
+          label: `Edit styles (${doc.source.label})`,
           // One step per file per burst: a slider drag writes on every tick.
           coalesceKey: `css:${path}`,
           undo: () => writeStyleFileAndReload(doc, path, before),

@@ -5,7 +5,8 @@
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { isInlineOnly } from '../ui/RichContent.jsx';
 import type { Node, PageModel } from './pageModel.js';
-import { childrenOf, isParent, propsOf } from './node.js';
+import { childrenOf, isParent, isTag, nodeNoun, propsOf } from './node.js';
+import { noteText } from '../drag/treeSelection.js';
 
 // ---------------------------------------------------------------------------
 // Internal helpers (non-exported)
@@ -75,6 +76,37 @@ export function findParentList(model: PageModel, id: string): ParentList | null 
     return null;
   };
   return search(model.nodes);
+}
+
+const NOTE_MAX = 32;
+
+/**
+ * How the Undo history names a node (#762): its tag, plus what tells it apart
+ * from its siblings. The note written above it first, read the way the
+ * Navigator reads it ("Section / hero"); else its id ("div#main"); else its
+ * first class ("div.card"). `editing` names props the edit itself is changing,
+ * so a half-typed id or class never names the row.
+ */
+export function describeNode(
+  model: PageModel | null | undefined,
+  id: string,
+  editing: readonly string[] = [],
+): string {
+  const found = model ? findParentList(model, id) : null;
+  if (!found) return 'node';
+  const node = found.list[found.index];
+  const noun = nodeNoun(node);
+  const above = found.list[found.index - 1];
+  if (isTag(node) && above?.kind === 'comment') {
+    const note = noteText(above.value).replace(/\s+/g, ' ');
+    if (note) return `${noun} / ${note.length > NOTE_MAX ? note.slice(0, NOTE_MAX - 1) + '…' : note}`;
+  }
+  const props = propsOf(node);
+  const idProp = props?.id;
+  if (!editing.includes('id') && idProp?.type === 'string' && idProp.value.trim()) return `${noun}#${idProp.value.trim()}`;
+  const cls = props?.class;
+  const first = !editing.includes('class') && cls?.type === 'string' ? cls.value.trim().split(/\s+/)[0] : '';
+  return first ? `${noun}.${first}` : noun;
 }
 
 export function isDescendantOf(candidateParent: Node, id: string): boolean {

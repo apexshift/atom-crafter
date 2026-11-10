@@ -28,7 +28,7 @@ import { noteText } from "../drag/treeSelection.js";
 import { asPageNode } from "../panels/panelAdapters.ts";
 import type { EditorPanelContextValue } from "../panels/editorPanelContext.tsx";
 import type { IdeModeController } from "../ide/ideModeController.ts";
-import type { EditorPageState, MutationResult } from "../page/usePageModel";
+import type { ApplyMutation, EditorPageState } from "../page/usePageModel";
 import type { UndoCommand } from "../page/history";
 import type { Insertable, MoveTarget, Node, PageModel, PropValue } from "../page/pageModel";
 import type { ScanPage } from "../panels/PagesPanel.tsx";
@@ -56,7 +56,7 @@ export type EditorSessionDeps = {
   historyTick: number;
   pushCommand: (cmd: UndoCommand) => void;
   flushSave: () => Promise<void>;
-  applyMutation: (fn: (m: PageModel) => MutationResult) => void;
+  applyMutation: ApplyMutation;
   setSource: (src: string) => void;
   // from useIdeGlue
   ideController: IdeModeController;

@@ -4,22 +4,33 @@
 
 /** A reversible edit on the shared undo stack. Not a shortcut-registry Command. */
 export type UndoCommand = {
-  label?: string;
+  /** The row in the undo history list (#762), e.g. "Paste h2". Required so no row is blank. */
+  label: string;
   /** Edits sharing a key inside one burst collapse into a single step. */
   coalesceKey?: string | null;
   undo: () => void | Promise<void>;
   redo: () => void | Promise<void>;
 };
 
+/** Edits sharing a coalesceKey this close together collapse into one step. */
+export const COALESCE_MS = 800;
+
 /** Wraps a page edit so its one history step covers more (convert's file, #724). */
 export type UndoExtender = (edit: UndoCommand) => UndoCommand;
 
-/** How many steps sit on each side of the undo stack — enough to grey out a button (#761). */
-export type HistoryDepth = { past: number; future: number };
+/**
+ * The labels on each side of the undo stack, both in the order they happened:
+ * `past` ends with the step undo would take back, `future` starts with the one
+ * redo would replay. `[...past, ...future]` is the whole timeline and
+ * `past.length` is where you stand in it (#761, #762).
+ */
+export type HistorySteps = { past: readonly string[]; future: readonly string[] };
 
-/** What a pointer surface needs to drive the undo stack: the depth to grey out by, and the two moves. */
+/** What a pointer surface needs to drive the undo stack: the steps to list and grey out by, and the moves. */
 export type HistoryControls = {
-  depth: HistoryDepth;
+  steps: HistorySteps;
   undo: () => Promise<void>;
   redo: () => Promise<void>;
+  /** Undo or redo one step at a time until `past.length === index`. */
+  goTo: (index: number) => Promise<void>;
 };

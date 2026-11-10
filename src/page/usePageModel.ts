@@ -28,8 +28,11 @@ import {
   type LayoutChoice,
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
-import type { HistoryDepth, UndoCommand, UndoExtender } from './history.ts';
+import type { UndoCommand, UndoExtender } from './history.ts';
+import { useUndoStack } from './useUndoStack.ts';
 import { childrenOf, isParent } from './node';
+import { describeNode } from './pageModelQueries.ts';
+import { isPreviewing } from './previewEdit.ts';
 
 /** Resolves to the source it wrote, so pageState.source stays current (#758). */
 export type PersistPage = (path: string, model: PageModel) => Promise<string>;
@@ -58,9 +61,6 @@ export type UsePageModelArgs = {
 // debounced at the field — it still coalesces, just over the gap between
 // two ticks rather than two words. Timeout 0 lets React commit first.
 const SAVE_DELAY = { true: 0, live: 120, false: 300 } as const;
-const HISTORY_CAP = 100;
-const COALESCE_MS = 800;
-const EMPTY_DEPTH: HistoryDepth = { past: 0, future: 0 };
 
 // What a page edit's command restores: the tree when editable, else the raw
 // source. A closure value only — the stack itself holds UndoCommands.
@@ -71,6 +71,18 @@ export type MutationResult = {
   toast?: Toast;
   suggestedNextId?: string;
 };
+
+export type MutationOpts = {
+  /** The step's row in the undo history list (#762), e.g. "Paste h2". Required so no row is blank. */
+  label: string;
+  immediate?: boolean | 'live';
+  coalesceKey?: string | null;
+  nodeId?: string;
+  extendUndo?: UndoExtender | undefined;
+};
+
+/** The one page-edit entry point every caller types itself against. */
+export type ApplyMutation = (run: (model: PageModel) => MutationResult, opts: MutationOpts) => void;
 
 function snapshotOf(state: NonNullable<EditorPageState>): PageSnapshot {
   if (state.editable && state.model) {
@@ -126,31 +138,18 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   persistSourceRef.current = persistSource;
   const insertablesRef = useRef(insertables);
   insertablesRef.current = insertables;
-
-  const historyRef = useRef<{
-    past: UndoCommand[];
-    future: UndoCommand[];
-    lastPush: number;
-    lastKey: string | null;
-  }>({ past: [], future: [], lastPush: 0, lastKey: null });
-  // The stack lives in a ref so handlers read it without a re-render; this
-  // mirrors its depth into state for whatever greys a button out (#761).
-  const [historyDepth, setHistoryDepth] = useState<HistoryDepth>(EMPTY_DEPTH);
-  const syncHistoryDepth = useCallback(() => {
-    const { past, future } = historyRef.current;
-    setHistoryDepth((d) =>
-      d.past === past.length && d.future === future.length
-        ? d
-        : { past: past.length, future: future.length }
-    );
-  }, []);
+  // The node an edit is about, named for its Undo history row the way the
+  // Navigator names it ("Section / hero") — read before the edit runs.
+  const noun = (nodeId: string, editing?: readonly string[]) =>
+    describeNode(pageStateRef.current?.model, nodeId, editing);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textSlotRef = useRef<Record<string, number>>({});
-  // Commands recorded by applyMutation / setSource. dropPageHistory removes
-  // these on page switch; style-file and other external commands survive.
-  const pageCommandsRef = useRef(new WeakSet<UndoCommand>());
-
+  // Where a run of dropdown previews started (`base`), and the model the last
+  // one left (`at`). The pick that follows records base → pick as its one
+  // step. Any other change to the page moves the model off `at`, which
+  // retires the base — so it can never be undone back onto the wrong page.
+  const previewRef = useRef<{ base: PageSnapshot; at: PageModel } | null>(null);
   useEffect(
     () => () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -232,84 +231,17 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   // Undo and redo rewrite files and the page model under whatever is reading
   // them; bumping historyTick tells the style panel to re-read rather than
   // wait for its own polling to notice.
-  const undo = useCallback(async () => {
-    bumpHistoryTick();
-    const h = historyRef.current;
-    if (!h.past.length) return;
-    h.lastKey = null;
-    h.lastPush = 0;
-    const entry = h.past.pop()!;
-    h.future.push(entry);
-    syncHistoryDepth();
-    try {
-      await entry.undo();
-    } catch (err: unknown) {
-      showToastRef.current(
-        `Couldn’t undo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
-        'error'
-      );
-    }
-  }, [bumpHistoryTick, syncHistoryDepth]);
-
-  const redo = useCallback(async () => {
-    bumpHistoryTick();
-    const h = historyRef.current;
-    if (!h.future.length) return;
-    h.lastKey = null;
-    h.lastPush = 0;
-    const entry = h.future.pop()!;
-    h.past.push(entry);
-    syncHistoryDepth();
-    try {
-      await entry.redo();
-    } catch (err: unknown) {
-      showToastRef.current(
-        `Couldn’t redo${entry.label ? ` ${entry.label}` : ''}: ${cleanError(err)}`,
-        'error'
-      );
-    }
-  }, [bumpHistoryTick, syncHistoryDepth]);
-
-  // Records an already-performed change from outside the page model. `undo`
-  // and `redo` are async and do the work themselves (rewrite the file, restore
-  // the entry, rename back). Consecutive commands sharing a coalesceKey inside
-  // the same burst collapse into one step — the first one's `undo` (the oldest
-  // state) is kept and the newest `redo` replaces the previous.
-  // `page` marks an applyMutation / setSource edit; page edits only ever
-  // coalesce with page edits so a shared key can't mix the two scopes.
-  const recordCommand = useCallback((cmd: UndoCommand, page = false): UndoCommand => {
-    const h = historyRef.current;
-    const now = Date.now();
-    const prev = h.past[h.past.length - 1];
-    const coalesce =
-      cmd.coalesceKey != null &&
-      cmd.coalesceKey === h.lastKey &&
-      now - h.lastPush < COALESCE_MS &&
-      prev !== undefined &&
-      prev.coalesceKey === cmd.coalesceKey &&
-      pageCommandsRef.current.has(prev) === page;
-    if (coalesce) {
-      prev.redo = cmd.redo;
-      prev.label = cmd.label ?? prev.label;
-    } else {
-      h.past.push({ ...cmd });
-      if (h.past.length > HISTORY_CAP) h.past.shift();
-    }
-    h.future = [];
-    h.lastKey = cmd.coalesceKey ?? null;
-    h.lastPush = now;
-    syncHistoryDepth();
-    // The stored entry (a copy, or `prev` when coalesced) — not `cmd`.
-    // dropPageHistory identifies page edits by this object's identity.
-    return h.past[h.past.length - 1];
-  }, [syncHistoryDepth]);
-
-  const pushCommand = useCallback(
-    (cmd: UndoCommand) => {
-      recordCommand(cmd);
-    },
-    [recordCommand]
-  );
+  const {
+    steps: historySteps,
+    undo,
+    redo,
+    goTo,
+    record,
+    push: pushCommand,
+    dropPage: dropPageHistory,
+    canUndo,
+    canRedo,
+  } = useUndoStack({ onStep: bumpHistoryTick, showToast: (msg, kind) => showToastRef.current(msg, kind) });
 
   // A page edit (tree or source) as a command: undo restores what was there
   // before, redo what the edit produced. Same coalescing as any command.
@@ -317,31 +249,27 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   // also undoes the file it created, #724); the result is still a page edit.
   const pushPageEdit = useCallback(
     (
+      label: string,
       before: PageSnapshot,
       after: PageSnapshot,
       coalesceKey: string | null,
       extend?: UndoExtender
     ) => {
       const edit: UndoCommand = {
+        label,
         coalesceKey,
         undo: () => applySnapshot(before),
         redo: () => applySnapshot(after),
       };
-      const entry = recordCommand(extend ? extend(edit) : edit, true);
-      pageCommandsRef.current.add(entry);
+      record(extend ? extend(edit) : edit, true);
     },
-    [recordCommand, applySnapshot]
+    [record, applySnapshot]
   );
 
   const applyMutation = useCallback(
     (
       run: (model: PageModel) => MutationResult,
-      opts: {
-        immediate?: boolean | 'live';
-        coalesceKey?: string | null;
-        nodeId?: string;
-        extendUndo?: UndoExtender;
-      } = {}
+      opts: MutationOpts
     ) => {
       const state = pageStateRef.current;
       if (!state?.editable || !state.model) return;
@@ -350,15 +278,32 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
+      // A dropdown preview shows and saves like any edit but records nothing;
+      // it only remembers where the previews started (#762).
+      if (isPreviewing()) {
+        if (result.model === state.model) return;
+        const base = previewRef.current?.at === state.model ? previewRef.current.base : snapshotOf(state);
+        previewRef.current = { base, at: result.model };
+        const shown = { ...state, model: result.model, dirty: true };
+        pageStateRef.current = shown;
+        setPageState(shown);
+        scheduleSave(opts.immediate ?? false);
+        return;
+      }
+      const preview = previewRef.current?.at === state.model ? previewRef.current : null;
+      previewRef.current = null;
       // An edit that changed nothing records no undo step and saves nothing
       // (#759) — the model is immutable, so an unchanged edit returns the same
       // root. An extended edit still records: its undo covers more than the page.
-      if (result.model === state.model && !opts.extendUndo) {
+      // Picking the option already previewed changes nothing now, but is the
+      // edit the previews led up to.
+      if (result.model === state.model && !opts.extendUndo && !preview) {
         if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
       const next = { ...state, model: result.model, dirty: true };
-      pushPageEdit(snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
+      const before = preview ? preview.base : snapshotOf(state);
+      pushPageEdit(opts.label, before, snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
       pageStateRef.current = next;
       setPageState(next);
       if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
@@ -376,25 +321,12 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [pushPageEdit, scheduleSave, setPageState]
   );
 
-  const dropPageHistory = useCallback(() => {
-    const h = historyRef.current;
-    const page = pageCommandsRef.current;
-    h.past = h.past.filter((e) => !page.has(e));
-    h.future = h.future.filter((e) => !page.has(e));
-    h.lastKey = null;
-    h.lastPush = 0;
-    syncHistoryDepth();
-  }, [syncHistoryDepth]);
-
-  const canUndo = useCallback(() => historyRef.current.past.length > 0, []);
-  const canRedo = useCallback(() => historyRef.current.future.length > 0, []);
-
   const setSource = useCallback(
     (source: string) => {
       const state = pageStateRef.current;
       if (!state) return;
       const next = { ...state, source, dirty: true };
-      pushPageEdit(snapshotOf(state), snapshotOf(next), 'raw-source');
+      pushPageEdit('Edit source', snapshotOf(state), snapshotOf(next), 'raw-source');
       pageStateRef.current = next;
       setPageState(next);
       scheduleSave();
@@ -410,6 +342,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       immediate: boolean | 'live' = false
     ) => {
       applyMutation((model: PageModel) => setPropModel(model, nodeId, propName, value), {
+        label: `Edit ${propName} on ${noun(nodeId, [propName])}`,
         immediate,
         coalesceKey: `prop:${nodeId}:${propName}`,
       });
@@ -420,6 +353,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const setProps = useCallback(
     (nodeId: string, patch: Record<string, PropValue | undefined>, immediate: boolean | 'live' = true) => {
       applyMutation((model: PageModel) => setPropsModel(model, nodeId, patch), {
+        label: `Edit ${Object.keys(patch).join(', ')} on ${noun(nodeId, Object.keys(patch))}`,
         immediate,
         coalesceKey: `props:${nodeId}:${Object.keys(patch).join(',')}`,
       });
@@ -429,7 +363,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const renameProp = useCallback(
     (nodeId: string, oldName: string, newName: string) => {
-      applyMutation((model: PageModel) => renamePropModel(model, nodeId, oldName, newName), { immediate: true });
+      applyMutation((model: PageModel) => renamePropModel(model, nodeId, oldName, newName), {
+        label: `Rename ${oldName} to ${newName} on ${noun(nodeId, [oldName, newName])}`,
+        immediate: true,
+      });
     },
     [applyMutation]
   );
@@ -443,6 +380,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     ) => {
       const renaming = (renames || []).some((r) => r.from && r.to && r.from !== r.to);
       applyMutation((model: PageModel) => setNodeTextModel(model, nodeId, value, renames), {
+        // A <style>/<script> body is code, not text: the style panel writes through here.
+        label: findNode(pageStateRef.current?.model?.nodes, nodeId)?.kind === 'raw'
+          ? `Edit ${noun(nodeId)}`
+          : `Edit text ${noun(nodeId)}`,
         immediate: renaming || immediate,
         coalesceKey: renaming ? null : `text:${nodeId}`,
       });
@@ -453,6 +394,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const setComment = useCallback(
     (nodeId: string, text: string) => {
       applyMutation((model: PageModel) => setCommentModel(model, nodeId, text), {
+        label: 'Edit comment',
         coalesceKey: `comment:${nodeId}`,
       });
     },
@@ -461,14 +403,20 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const setFrontmatter = useCallback(
     (code: string) => {
-      applyMutation((model: PageModel) => setFrontmatterModel(model, code), { coalesceKey: 'frontmatter' });
+      applyMutation((model: PageModel) => setFrontmatterModel(model, code), {
+        label: 'Edit frontmatter',
+        coalesceKey: 'frontmatter',
+      });
     },
     [applyMutation]
   );
 
   const setExtraFrontmatter = useCallback(
     (code: string) => {
-      applyMutation((model: PageModel) => setExtraFrontmatterModel(model, code), { coalesceKey: 'frontmatter' });
+      applyMutation((model: PageModel) => setExtraFrontmatterModel(model, code), {
+        label: 'Edit frontmatter',
+        coalesceKey: 'frontmatter',
+      });
     },
     [applyMutation]
   );
@@ -476,6 +424,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const moveNode = useCallback(
     (nodeId: string, target: MoveTarget) => {
       applyMutation((model: PageModel) => moveNodeModel(model, nodeId, target, insertablesRef.current), {
+        label: `Move ${noun(nodeId)}`,
         immediate: true,
       });
     },
@@ -484,7 +433,11 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const removeNode = useCallback(
     (nodeId: string) => {
-      applyMutation((model: PageModel) => removeNodeModel(model, nodeId), { immediate: true, nodeId });
+      applyMutation((model: PageModel) => removeNodeModel(model, nodeId), {
+        label: `Delete ${noun(nodeId)}`,
+        immediate: true,
+        nodeId,
+      });
     },
     [applyMutation]
   );
@@ -496,7 +449,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
           const result = duplicateNodeModel(model, nodeId);
           return { model: result.model, toast: result.toast, suggestedNextId: result.newNodeId };
         },
-        { immediate: true }
+        { label: `Duplicate ${noun(nodeId)}`, immediate: true }
       );
     },
     [applyMutation]
@@ -504,7 +457,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const changeElementTag = useCallback(
     (nodeId: string, newTag: string) => {
-      applyMutation((model: PageModel) => changeElementTagModel(model, nodeId, newTag), { immediate: true });
+      applyMutation((model: PageModel) => changeElementTagModel(model, nodeId, newTag), {
+        label: `Change ${noun(nodeId)} to ${newTag}`,
+        immediate: true,
+      });
     },
     [applyMutation]
   );
@@ -512,6 +468,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const changeNodeKind = useCallback(
     (nodeId: string, newTag: string, options?: { importPath?: string }) => {
       applyMutation((model: PageModel) => changeNodeKindModel(model, nodeId, newTag, insertablesRef.current, options), {
+        label: `Change ${noun(nodeId)} to ${newTag}`,
         immediate: true,
       });
     },
@@ -520,7 +477,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const toggleElseBranch = useCallback(
     (nodeId: string, want: boolean) => {
-      applyMutation((model: PageModel) => toggleElseBranchModel(model, nodeId, want), { immediate: true });
+      applyMutation((model: PageModel) => toggleElseBranchModel(model, nodeId, want), {
+        label: want ? 'Add else branch' : 'Remove else branch',
+        immediate: true,
+      });
     },
     [applyMutation]
   );
@@ -534,7 +494,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
           if (at !== -1 && !value) textSlotRef.current[nodeId] = at;
           return setNodeContentModel(model, nodeId, value, textSlotRef.current[nodeId]);
         },
-        { coalesceKey: `content:${nodeId}` }
+        { label: `Edit text ${noun(nodeId)}`, coalesceKey: `content:${nodeId}` }
       );
     },
     [applyMutation]
@@ -543,6 +503,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const setNodeInline = useCallback(
     (nodeId: string, kids: Node[]) => {
       applyMutation((model: PageModel) => setNodeInlineModel(model, nodeId, kids), {
+        label: `Edit text ${noun(nodeId)}`,
         coalesceKey: `content:${nodeId}`,
       });
     },
@@ -551,7 +512,10 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const changeLayout = useCallback(
     (layout: LayoutChoice) => {
-      applyMutation((model: PageModel) => changeLayoutModel(model, layout), { immediate: true });
+      applyMutation((model: PageModel) => changeLayoutModel(model, layout), {
+        label: layout ? 'Change layout' : 'Remove layout',
+        immediate: true,
+      });
       if (!layout) {
         setSelectedId((id: string | null) => (id === 'layout' ? null : id));
       }
@@ -589,7 +553,8 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     applyMutation,
     canUndo,
     canRedo,
-    historyDepth,
+    historySteps,
+    goTo,
     setSource,
   };
 }
