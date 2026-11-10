@@ -28,7 +28,6 @@ import { isParent, nameOf } from '../node';
 // Shared types (mirror unlinkComponent.ts pattern)
 // ----------------------------------------------------------------
 
-export type { ApplyMutation } from '../usePageModel.ts';
 import type { ApplyMutation } from '../usePageModel.ts';
 
 export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;

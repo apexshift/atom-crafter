@@ -40,6 +40,43 @@ function wireStore() {
   return commands;
 }
 
+describe('updateBreakpoints — a burst names the whole burst (#762)', () => {
+  // The stack keeps one row for a burst and takes the newest label, so each
+  // label has to describe the burst from its start — what that row's undo restores.
+  test('typing a rename names it from the original label', () => {
+    const commands = wireStore();
+    const tablet = bp('tablet');
+    const a = updateBreakpoint(DEFAULT_BREAKPOINTS, tablet, { label: 'Tab' });
+    useCanvasStore.getState().updateBreakpoints(a);
+    useCanvasStore.getState().updateBreakpoints(updateBreakpoint(a, tablet, { label: 'Tabby' }));
+    expect(commands.map((c) => c.label)).toEqual([
+      'Rename breakpoint Tablet portrait to Tab',
+      'Rename breakpoint Tablet portrait to Tabby',
+    ]);
+  });
+
+  test('an add then a rename inside one burst still reads as the add', () => {
+    const commands = wireStore();
+    const added = addBreakpoint(DEFAULT_BREAKPOINTS, { label: 'Wide', maxWidth: 1400, icon: 'monitor' });
+    useCanvasStore.getState().updateBreakpoints(added);
+    const id = added.find((b) => b.label === 'Wide')!.id;
+    useCanvasStore.getState().updateBreakpoints(updateBreakpoint(added, id, { label: 'Wide screen' }));
+    expect(commands[1].label).toBe('Add breakpoint Wide screen');
+  });
+
+  test('after the burst window, a new edit is named on its own', () => {
+    vi.useFakeTimers();
+    const commands = wireStore();
+    const tablet = bp('tablet');
+    const a = updateBreakpoint(DEFAULT_BREAKPOINTS, tablet, { label: 'Tab' });
+    useCanvasStore.getState().updateBreakpoints(a);
+    vi.advanceTimersByTime(1000);
+    useCanvasStore.getState().updateBreakpoints(updateBreakpoint(a, tablet, { label: 'Tabby' }));
+    expect(commands[1].label).toBe('Rename breakpoint Tab to Tabby');
+    vi.useRealTimers();
+  });
+});
+
 describe('updateBreakpoints — UndoCommand (#517 B3)', () => {
   test('pushes an UndoCommand when breakpoints change', () => {
     const commands = wireStore();

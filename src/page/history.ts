@@ -12,6 +12,9 @@ export type UndoCommand = {
   redo: () => void | Promise<void>;
 };
 
+/** Edits sharing a coalesceKey this close together collapse into one step. */
+export const COALESCE_MS = 800;
+
 /** Wraps a page edit so its one history step covers more (convert's file, #724). */
 export type UndoExtender = (edit: UndoCommand) => UndoCommand;
 

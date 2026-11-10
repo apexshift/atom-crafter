@@ -11,6 +11,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import Tooltip from "../ui/Tooltip.tsx";
 import useDismiss from "../ui/useDismiss.ts";
+import PopupSurface from "../ui/PopupSurface.tsx";
+import { popupBox } from "../ui/Select.tsx";
 import { UndoIcon, RedoIcon, ChevronDownIcon, CheckIcon } from "../icons/index.ts";
 import type { HistorySteps } from "../page/history.ts";
 
@@ -21,6 +23,9 @@ export type UndoRedoGroupProps = {
   /** Move to the point where `past.length === index`, a step at a time. */
   onGoTo: (index: number) => void;
 };
+
+const MENU_WIDTH = 260;
+const ROW_HEIGHT = 26; // an estimate for popupBox's flip; the list sizes itself
 
 export type UndoHistoryRow = {
   label: string;
@@ -47,7 +52,7 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
   const canUndo = steps.past.length > 0;
   const canRedo = steps.future.length > 0;
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<React.CSSProperties | null>(null);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -70,7 +75,9 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
   useLayoutEffect(() => {
     if (!open || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
-    setPos({ left: Math.max(8, r.right - 260), top: r.bottom + 6 });
+    const wanted = (steps.past.length + steps.future.length + 1) * ROW_HEIGHT;
+    setPos({ left: Math.max(8, r.right - MENU_WIDTH), ...popupBox(r, wanted, window.innerHeight) });
+    // Placed once per open — a step recorded behind an open list doesn't move it.
   }, [open]);
 
   return (
@@ -100,11 +107,11 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
           </button>
         </Tooltip>
         {open && (
-          <div
+          <PopupSurface
             role="menu"
             aria-label="Undo history"
             className="undo-history-menu"
-            style={pos ? { left: pos.left, top: pos.top } : undefined}
+            style={{ width: MENU_WIDTH, ...pos }}
           >
             {undoHistoryRows(steps).map((row) => (
               <div
@@ -123,7 +130,7 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
                 {row.state === "current" && <CheckIcon size={11} />}
               </div>
             ))}
-          </div>
+          </PopupSurface>
         )}
       </span>
     </>

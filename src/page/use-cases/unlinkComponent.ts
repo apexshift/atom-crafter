@@ -9,7 +9,6 @@ import {
   type PageNodeContext,
 } from './eligibility.ts';
 
-export type { ApplyMutation } from '../usePageModel.ts';
 import type { ApplyMutation } from '../usePageModel.ts';
 
 export type UnlinkConfirm = (opts: {

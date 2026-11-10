@@ -782,7 +782,7 @@ export default function VariablesView({
   const retitle = useCallback(
     async (block: VarBlock, title: string) => {
       let ok = true;
-      await writeWithUndo(file?.rel, `Rename group ${title}`, async () => {
+      await writeWithUndo(file?.rel, title.trim() ? `Rename group ${title.trim()}` : 'Rename variable group', async () => {
         ok = await retitleOnce(block, title);
         return ok;
       });

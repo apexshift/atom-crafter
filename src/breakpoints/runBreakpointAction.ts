@@ -136,7 +136,7 @@ export async function runSetBase(
 
   return {
     breakpoints: next,
-    command: commandFromPatch(`Set base breakpoint ${label}`, {
+    command: commandFromPatch(describeBreakpointChange(current, next), {
       before,
       after,
       beforeBreakpoints,

@@ -6,10 +6,9 @@
 // drop them while style-file and other external commands survive.
 import { useCallback, useRef, useState } from 'react';
 import { cleanError } from '../shell/cleanError.js';
-import type { HistorySteps, UndoCommand } from './history.ts';
+import { COALESCE_MS, type HistorySteps, type UndoCommand } from './history.ts';
 
 const HISTORY_CAP = 100;
-const COALESCE_MS = 800;
 const EMPTY_STEPS: HistorySteps = { past: [], future: [] };
 
 const sameLabels = (a: readonly string[], b: readonly string[]) =>
@@ -42,43 +41,56 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
     setSteps((s) => (sameLabels(s.past, past) && sameLabels(s.future, future) ? s : { past, future }));
   }, []);
 
-  const move = useCallback(
-    async (dir: 'undo' | 'redo') => {
+  // One step. Resolves false when there was nothing to move or the step threw
+  // (the entry still crosses over, as it always has — a toast says it failed).
+  const step = useCallback(
+    async (dir: 'undo' | 'redo'): Promise<boolean> => {
       depsRef.current.onStep();
       const h = historyRef.current;
       const from = dir === 'undo' ? h.past : h.future;
       const to = dir === 'undo' ? h.future : h.past;
       const entry = from.pop();
-      if (!entry) return;
+      if (!entry) return false;
       h.lastKey = null;
       h.lastPush = 0;
       to.push(entry);
       sync();
       try {
         await entry[dir]();
+        return true;
       } catch (err: unknown) {
         depsRef.current.showToast(`Couldn’t ${dir} “${entry.label}”: ${cleanError(err)}`, 'error');
+        return false;
       }
     },
     [sync]
   );
-  const undo = useCallback(() => move('undo'), [move]);
-  const redo = useCallback(() => move('redo'), [move]);
+
+  // Every move goes through one queue, so a ⌘Z pressed while a history jump is
+  // still writing files waits its turn instead of running alongside it.
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const enqueue = useCallback(<T,>(job: () => Promise<T>): Promise<T> => {
+    const run = queueRef.current.then(job, job);
+    queueRef.current = run.catch(() => {});
+    return run;
+  }, []);
+
+  const undo = useCallback(() => enqueue(() => step('undo')).then(() => {}), [enqueue, step]);
+  const redo = useCallback(() => enqueue(() => step('redo')).then(() => {}), [enqueue, step]);
 
   // The Undo history list's jump: one step at a time, so every command runs
-  // its own undo/redo in order — no step is skipped over. Stops if a step
-  // doesn't move the stack (it can't loop on an empty side).
+  // its own undo/redo in order — no step is skipped over. Stops at a step that
+  // fails, so it never lands "on" a row whose change wasn't really reversed.
   const goTo = useCallback(
-    async (index: number) => {
-      const h = historyRef.current;
-      const target = Math.max(0, Math.min(index, h.past.length + h.future.length));
-      while (h.past.length !== target) {
-        const before = h.past.length;
-        await (h.past.length > target ? undo() : redo());
-        if (h.past.length === before) break;
-      }
-    },
-    [undo, redo]
+    (index: number) =>
+      enqueue(async () => {
+        const h = historyRef.current;
+        const target = Math.max(0, Math.min(index, h.past.length + h.future.length));
+        while (h.past.length !== target) {
+          if (!(await step(h.past.length > target ? 'undo' : 'redo'))) break;
+        }
+      }),
+    [enqueue, step]
   );
 
   // Records an already-performed change. `undo` and `redo` do the work

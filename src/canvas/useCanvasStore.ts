@@ -21,7 +21,7 @@ import {
   runSetBase,
 } from '../breakpoints/runBreakpointAction.ts';
 import { installIframeDismissBridge } from '../ui/iframeDismissBridge.js';
-import type { UndoCommand } from '../page/history.ts';
+import { COALESCE_MS, type UndoCommand } from '../page/history.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -93,6 +93,9 @@ function baseIdOf(list: Breakpoint[]): ProjectBreakpointId | undefined {
   return (list.find((bp) => bp.base) ?? list[0])?.id;
 }
 
+// The breakpoint edit burst in progress, for its undo history label (#762).
+let burst: { from: Breakpoint[]; to: Breakpoint[]; at: number } | null = null;
+
 export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   breakpoints: DEFAULT_BREAKPOINTS,
@@ -116,8 +119,13 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     set({ breakpoints: next });
     ipc.breakpoints.write({ breakpoints: next });
     if (_deps && before !== next) {
+      // The stack folds a burst into one row under the newest label, so name
+      // the burst from where it started — what that row's undo goes back to.
+      const now = Date.now();
+      const from = burst && burst.to === before && now - burst.at < COALESCE_MS ? burst.from : before;
+      burst = { from, to: next, at: now };
       _deps.pushCommand({
-        label: describeBreakpointChange(before, next),
+        label: describeBreakpointChange(from, next),
         coalesceKey: 'breakpoints',
         undo: async () => {
           useCanvasStore.setState({ breakpoints: before });

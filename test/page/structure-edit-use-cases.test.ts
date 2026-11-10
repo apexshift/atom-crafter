@@ -3,6 +3,7 @@
 // change layout, add class, set asset props. Tests must not import the compositor.
 
 import { describe, expect, test, vi } from 'vitest';
+import type { ApplyMutation } from '../../src/page/usePageModel.ts';
 import {
   addClassToNode,
   setAssetProp,
@@ -11,7 +12,6 @@ import {
   pasteNode,
   changeNodeKind,
   changeLayout,
-  type ApplyMutation,
   type NodeClipboard,
   type AddClassDeps,
   type SetAssetPropDeps,
