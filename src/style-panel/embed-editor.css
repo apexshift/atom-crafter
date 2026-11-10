@@ -85,6 +85,16 @@
   font-size: var(--font-size-sm);
 }
 
+.embed-editor_paused-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-inset);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+}
 .embed-editor_pending-note {
   margin: 0;
   padding: var(--space-3) var(--space-4);

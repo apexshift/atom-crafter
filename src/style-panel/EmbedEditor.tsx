@@ -1,11 +1,13 @@
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { saveEmbedSource } from './shared/tool-prefs'
 import { ProvenanceEmbedNav } from './ProvenanceList'
 import { STATES, type ResolvedStyle } from './lib/resolved'
 import { StyleCard } from './StyleCard'
 import './embed-editor.css'
+import { pausedEditingBanner } from '../canvas/viewingEditing.ts'
 import { useHostReader } from './styleStoreReader'
 import { useSaveState } from './useSaveState'
+import { useStyleStore } from './useStyleStore'
 import { useEditTarget } from './useEditTarget'
 import { useNativeModelState, useNativeStyles } from './useNativeModel'
 import { useEmbedScan } from './useEmbedScan'
@@ -63,6 +65,11 @@ export default function EmbedEditor() {
   const { toggleRaw, onSaveRaw, onRemoveRule } = edits
   const { selectedRule, setProp, clearProp, liveSetProp } = writes
   const { onAddQuery, queryUses, onRenameQuery, querySuggestions } = queries
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const pausedEditingLabel = useMemo(() => {
+    const hit = breakpoints.find((bp) => bp.id === editingBreakpoint && bp.paused)
+    return hit?.label ?? null
+  }, [breakpoints, editingBreakpoint])
 
   // The name to badge when editing a native class style.
   const nativeStyleName = effectiveSource === 'native'
@@ -101,6 +108,12 @@ export default function EmbedEditor() {
         <p className="embed-editor_fallback-note" role="status">
           {nativeFallback}
           <button type="button" className="embed-editor_fallback-dismiss" aria-label="Dismiss" onClick={() => setNativeFallback(null)}>✕</button>
+        </p>
+      ) : null}
+
+      {pausedEditingLabel ? (
+        <p className="embed-editor_paused-note" role="status">
+          {pausedEditingBanner(pausedEditingLabel)}
         </p>
       ) : null}
 

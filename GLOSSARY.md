@@ -8,6 +8,18 @@ The domain vocabulary for the Atom Crafter Electron app — a visual Astro site 
 The in-memory tree representing the currently open Astro page: its nodes, their props, and their source spans. The authoritative mutable state of the editor session.
 _Avoid_: page tree, AST, DOM
 
+**Viewing · Editing**:
+Canvas honesty chrome when the highlighted width band and the **editing breakpoint** diverge (All / custom view-modes, or drag/squeeze). Full definition in CONTEXT.md.
+_Avoid_: current breakpoint, device mode
+
+**Editing breakpoint**:
+The project breakpoint style edits write to (active breakpoint, or base while a view-mode is showing). Full definition in CONTEXT.md.
+_Avoid_: current breakpoint
+
+**Responsive control indicator**:
+Magenta overlay on a canvas breakpoint button when that breakpoint has its own authored values that differ from the active one; paused tiers are omitted. Full definition in CONTEXT.md.
+_Avoid_: style-panel control dot, responsive badge
+
 **Embed**:
 A pairing of a source file and a CSS node within it. The style panel writes to an embed; the cascade resolver reads from a list of embeds. An embed is identified by its origin kind (`file`, `node`, or `astro`) and a key.
 _Avoid_: style source, CSS target

@@ -60,7 +60,8 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
   ), [defs, model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
   useEffect(() => {
     const viewedId = findBreakpointId(defs, activeBreakpoint) ?? baseBreakpoint(defs).id
-    const ids = differingBreakpointIds(viewedId, breakpointResolved)
+    const pausedIds = defs.filter((bp) => bp.paused).map((bp) => bp.id)
+    const ids = differingBreakpointIds(viewedId, breakpointResolved, { pausedIds })
     // The store ignores a write that names the same set.
     useStyleStore.getState().setDifferingBreakpoints(ids)
   }, [defs, breakpointResolved, activeBreakpoint])

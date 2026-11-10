@@ -26,10 +26,15 @@ import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
+  editingBreakpointFor,
   isAllView,
   isCustomView,
   type ActiveBreakpoint,
 } from '../canvas/activeBreakpoint.ts';
+import {
+  pausedBreakpointTooltip,
+  viewingEditingChrome,
+} from '../canvas/viewingEditing.ts';
 import {
   CanvasIcon,
   GearIcon,
@@ -778,6 +783,24 @@ export default function PreviewPane({
   // the All view fills it. Whichever breakpoint is base by default,
   // but not assumed to be named 'desktop': any breakpoint can be base.
   const fillsBreakpointId = React.useMemo(() => breakpoints.find((bp) => bp.maxWidth == null)?.id, [breakpoints]);
+  const baseBreakpointId = React.useMemo(
+    () => breakpoints.find((bp) => bp.base)?.id ?? fillsBreakpointId ?? breakpoints[0]?.id,
+    [breakpoints, fillsBreakpointId],
+  );
+  const editingBreakpointId = React.useMemo(() => {
+    if (!baseBreakpointId) return null;
+    return editingBreakpointFor(activeBreakpoint, baseBreakpointId);
+  }, [activeBreakpoint, baseBreakpointId]);
+  const viewEditChrome = React.useMemo(() => {
+    if (!editingBreakpointId) return null;
+    return viewingEditingChrome({
+      active: activeBreakpoint,
+      highlighted: highlightedBreakpoint as ActiveBreakpoint,
+      editingId: editingBreakpointId,
+      labelFor: (id) => breakpoints.find((bp) => bp.id === id)?.label
+        ?? (id === ALL_VIEW_MODE ? 'All' : id),
+    });
+  }, [activeBreakpoint, highlightedBreakpoint, editingBreakpointId, breakpoints]);
 
   // Any breakpoint change drops the drag-resize override — a click, a 1–5
   // keypress, or App resetting the pane to the base breakpoint when a project opens.
@@ -928,13 +951,16 @@ export default function PreviewPane({
           >
             {BREAKPOINT_BUTTONS.map(({ key, commandId, Icon, label }) => {
               const hasCommand = commandId && BY_ID[commandId];
+              const projectBp = breakpoints.find((bp) => bp.id === key);
+              const paused = Boolean(projectBp?.paused);
+              const tipLabel = paused ? pausedBreakpointTooltip(label) : label;
               const btn = (
                 <button
                   ref={(el) => {
                     btnRefs.current[key] = el;
                   }}
-                  className={highlightedBreakpoint === key ? 'on' : ''}
-                  aria-label={hasCommand && commandId ? BY_ID[commandId].label : label}
+                  className={`${highlightedBreakpoint === key ? 'on' : ''}${paused ? ' is-paused' : ''}`.trim()}
+                  aria-label={paused ? tipLabel : (hasCommand && commandId ? BY_ID[commandId].label : label)}
                   onClick={() => onActiveBreakpointChange(key)}
                 >
                   <Icon size={13} />
@@ -946,8 +972,9 @@ export default function PreviewPane({
               // A project-defined breakpoint (#211) has no registry command
               // (see BREAKPOINT_META above), so it gets a plain label
               // tooltip instead of ShortcutTooltip, which throws on an
-              // unknown id.
-              const tip = hasCommand ? (
+              // unknown id. Paused tiers always use an explicit tooltip so
+              // unpause stays a manager action (#796).
+              const tip = hasCommand && !paused ? (
                 <ShortcutTooltip key={key} commandId={commandId} side="bottom">
                   {btn}
                 </ShortcutTooltip>
@@ -958,7 +985,7 @@ export default function PreviewPane({
                   content={
                     <div className="s-tooltip-body">
                       <div className="s-tooltip-row">
-                        <span className="s-tooltip-label">{label}</span>
+                        <span className="s-tooltip-label">{tipLabel}</span>
                       </div>
                     </div>
                   }
@@ -996,6 +1023,11 @@ export default function PreviewPane({
               onClose={() => setManagerOpen(false)}
             />
           )}
+          {viewEditChrome ? (
+            <span className="bp-view-edit" title={viewEditChrome.text} data-kind={viewEditChrome.kind}>
+              {viewEditChrome.text}
+            </span>
+          ) : null}
         </div>
         {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">

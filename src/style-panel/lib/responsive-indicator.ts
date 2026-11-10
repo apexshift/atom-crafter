@@ -37,16 +37,23 @@ export function hasOwnAuthoredValues(style: ResolvedStyle): boolean {
  * values and (b) would render differently than the viewed breakpoint.
  * Narrower breakpoints that only inherit are excluded. Pass the base id as
  * `viewedId` for the canvas "All" / custom modes.
+ * Paused tiers are omitted (#796) — their media never matches, so a magenta
+ * “would render differently” cue would lie.
  */
 export function differingBreakpointIds(
   viewedId: BreakpointId,
   resolvedByBreakpoint: ReadonlyArray<{ id: BreakpointId; style: ResolvedStyle }>,
+  options?: { pausedIds?: ReadonlySet<BreakpointId> | ReadonlyArray<BreakpointId> },
 ): BreakpointId[] {
+  const paused = options?.pausedIds
+    ? (options.pausedIds instanceof Set ? options.pausedIds : new Set(options.pausedIds))
+    : null
   const viewed = resolvedByBreakpoint.find((entry) => entry.id === viewedId)
   const viewedProps = viewed?.style.props
   const ids: BreakpointId[] = []
   for (const entry of resolvedByBreakpoint) {
     if (entry.id === viewedId) continue
+    if (paused?.has(entry.id)) continue
     if (!hasOwnAuthoredValues(entry.style)) continue
     const props = new Set([...entry.style.props.keys(), ...(viewedProps?.keys() ?? [])])
     let differs = false

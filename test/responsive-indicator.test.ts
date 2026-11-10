@@ -103,6 +103,19 @@ describe('differingBreakpointIds — own authored values only, not cascade inher
       { id: bp('narrow'), style: ownStyle({ width: '120px' }) },
     ])).toEqual(['narrow'])
   })
+
+  test('paused breakpoints are omitted from magenta dots (#796)', () => {
+    expect(differingBreakpointIds(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+    ], { pausedIds: [bp('tablet')] })).toEqual([])
+
+    expect(differingBreakpointIds(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+      { id: bp('mobile-portrait'), style: ownStyle({ width: '100px' }) },
+    ], { pausedIds: new Set([bp('tablet')]) })).toEqual(['mobile-portrait'])
+  })
 })
 
 describe('displayedOf', () => {

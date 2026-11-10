@@ -232,13 +232,23 @@ breakpoint while a breakpoint view-mode is showing (`editingBreakpointFor`,
 `getEditingBreakpoint`). Always a project breakpoint, never a view-mode.
 _Avoid_: current breakpoint
 
+**Viewing · Editing**:
+Canvas chrome when the width band the highlight implies and the **editing breakpoint**
+disagree — All / custom **breakpoint view-modes** (edits still go to base), or after
+drag/squeeze so the sliding highlight lands on a different project breakpoint than the
+one last chosen. Shown as `Viewing X · Editing Y` (`viewingEditingChrome`). When they
+agree, the chrome is omitted.
+_Avoid_: current breakpoint, device mode label
+
 **Responsive control indicator**:
 The magenta overlay on a canvas **breakpoint** button — those buttons are icon-only, so
 the dot sits over the control rather than beside a text label — marking that this
 breakpoint has its **own authored** values that differ from the **active breakpoint**
 ("differs from here"). Narrower breakpoints that only inherit via the cascade do not
-get a dot. A convenience cue, not a value: clicking the button still switches the
-canvas to that breakpoint. Distinct from the style panel's blue/orange property-label
+get a dot. **Paused** breakpoints are omitted — their media never matches, so a
+“would render differently” cue would lie. A convenience cue, not a value: clicking the
+button still switches the canvas to that breakpoint (pause/unpause stays in the
+Breakpoint Manager). Distinct from the style panel's blue/orange property-label
 coloring, which answers a different question (does the *picked selector* set this,
 versus the cascade winner).
 _Avoid_: style-panel control dot, responsive badge
