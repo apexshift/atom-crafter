@@ -68,10 +68,10 @@ describe('editing one side of a box shorthand', () => {
     expect(body(rule)).toBe('padding: var(--space-2) var(--space-4) var(--space-2) var(--space-1)')
   })
 
-  it('keeps the shortest form when the sides line up again', () => {
-    const rule = ruleOf('.a { margin: 1px 2px 1px 3px; }')
-    setBoxSide(rule, 'margin-left', '2px', false)
-    expect(body(rule)).toBe('margin: 1px 2px')
+  it('grows a short shorthand only as far as the new side needs', () => {
+    const rule = ruleOf('.a { margin: 1px 2px; }')
+    setBoxSide(rule, 'margin-bottom', '3px', false)
+    expect(body(rule)).toBe('margin: 1px 2px 3px')
   })
 
   it('leaves the write to a longhand when a longhand decides the side', () => {
@@ -97,5 +97,32 @@ describe('editing one side of a box shorthand', () => {
     const rule = ruleOf('.a { margin: 0 auto; }')
     clearBoxSides(rule, ['margin-top', 'margin-right', 'margin-bottom', 'margin-left'])
     expect(rule.nodes).toHaveLength(0)
+  })
+})
+
+describe('review follow-ups', () => {
+  it('reads a lone var() as all four sides', () => {
+    const read = resolveCss('.a { padding: var(--space-3); }')
+    expect(['top', 'right', 'bottom', 'left'].map((s) => read(`padding-${s}`))).toEqual(Array(4).fill('var(--space-3)'))
+  })
+
+  it('lets an !important longhand beat a later shorthand', () => {
+    const read = resolveCss('.a { padding-top: 1px !important; padding: 2px; }')
+    expect(read('padding-top')).toBe('1px')
+    expect(read('padding-left')).toBe('2px')
+    const rule = ruleOf('.a { padding-top: 1px !important; padding: 2px; }')
+    expect(setBoxSide(rule, 'padding-top', '5px', true)).toBe(false)
+  })
+
+  it('keeps the number of values the author wrote', () => {
+    const rule = ruleOf('.a { padding: 1px 1px 1px 1px; }')
+    setBoxSide(rule, 'padding-top', '2px', false)
+    expect(body(rule)).toBe('padding: 2px 1px 1px 1px')
+  })
+
+  it('keeps !important on the longhands a clear leaves behind', () => {
+    const rule = ruleOf('.a { margin: 1px 2px !important; }')
+    clearBoxSides(rule, ['margin-top'])
+    expect(body(rule)).toBe('margin-right: 2px !important; margin-bottom: 1px !important; margin-left: 2px !important')
   })
 })

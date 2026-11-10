@@ -1,3 +1,4 @@
+// consumer: style-panel — resolveStyle (side reads) and useRuleEdits (side writes).
 // Box shorthands — `padding`, `margin`, `inset` — and the four sides they set.
 //
 // The panel reads and edits one side at a time (`padding-top`, …), but authors
@@ -18,9 +19,11 @@ const BOX_SHORTHANDS: Record<string, readonly string[]> = {
   inset: SIDES,
 }
 
+const normProp = (prop: string) => prop.trim().toLowerCase()
+
 /** The shorthand a side longhand belongs to, and which side it is (0–3). */
 function shorthandOf(prop: string): { shorthand: string; index: number } | null {
-  const key = prop.trim().toLowerCase()
+  const key = normProp(prop)
   for (const [shorthand, longhands] of Object.entries(BOX_SHORTHANDS)) {
     const index = longhands.indexOf(key)
     if (index !== -1) return { shorthand, index }
@@ -46,11 +49,11 @@ function topLevelTokens(value: string): string[] {
 }
 
 /** A shorthand value as its four sides (top, right, bottom, left), or null when it
- *  isn't 1–4 values. A lone `var()` could stand for several values, so it can't be
- *  split. */
+ *  isn't 1–4 values. A lone `var()` is read as one value on all four sides — what a
+ *  spacing token holds; one holding several values would read wrong, but showing
+ *  it beats showing 0. */
 export function splitBoxValue(value: string): [string, string, string, string] | null {
   const t = topLevelTokens(value)
-  if (t.length === 1 && /^var\(/i.test(t[0])) return null
   switch (t.length) {
     case 1: return [t[0], t[0], t[0], t[0]]
     case 2: return [t[0], t[1], t[0], t[1]]
@@ -60,13 +63,13 @@ export function splitBoxValue(value: string): [string, string, string, string] |
   }
 }
 
-/** Four sides back to the shortest shorthand value that means the same. */
-export function joinBoxValue([top, right, bottom, left]: readonly string[]): string {
-  if (right === left) {
-    if (top === bottom) return top === right ? top : `${top} ${right}`
-    return `${top} ${right} ${bottom}`
-  }
-  return `${top} ${right} ${bottom} ${left}`
+/** Four sides back to a shorthand value: the shortest that means the same, but
+ *  never fewer values than `minCount` — so an edit doesn't reflow the author's
+ *  `1px 1px 1px 1px` down to `1px`. */
+export function joinBoxValue([top, right, bottom, left]: readonly string[], minCount = 1): string {
+  let count = 4
+  if (right === left) count = top === bottom ? (top === right ? 1 : 2) : 3
+  return [top, right, bottom, left].slice(0, Math.max(count, Math.min(minCount, 4))).join(' ')
 }
 
 /**
@@ -81,7 +84,7 @@ export function withBoxSides<D extends { prop: string; value: string; important:
   const out: Array<{ prop: string; value: string; important: boolean }> = []
   for (const decl of decls) {
     out.push(decl)
-    const longhands = BOX_SHORTHANDS[decl.prop]
+    const longhands = BOX_SHORTHANDS[normProp(decl.prop)]
     const sides = longhands ? splitBoxValue(decl.value) : null
     if (!longhands || !sides) continue
     longhands.forEach((prop, i) => out.push({ prop, value: sides[i], important: decl.important }))
@@ -97,22 +100,26 @@ const ownDecls = (rule: Rule): Declaration[] => {
   return out
 }
 
-/** The rule's shorthand that decides `prop` — the last declaration touching that
- *  side is a splittable shorthand — with its sides. Null when a longhand (or
- *  nothing) decides it. */
-function governingShorthand(rule: Rule, prop: string) {
-  const of = shorthandOf(prop)
-  if (!of) return null
-  const key = prop.trim().toLowerCase()
-  const last = ownDecls(rule)
-    .filter((d) => {
-      const p = d.prop.trim().toLowerCase()
-      return p === key || p === of.shorthand
-    })
-    .pop()
-  if (!last || last.prop.trim().toLowerCase() !== of.shorthand) return null
-  const sides = splitBoxValue(last.value)
-  return sides ? { decl: last, sides, index: of.index, longhands: BOX_SHORTHANDS[of.shorthand] } : null
+type GoverningShorthand = {
+  decl: Declaration
+  sides: [string, string, string, string]
+  /** Which side `prop` is (0–3, top/right/bottom/left). */
+  index: number
+  longhands: readonly string[]
+}
+
+/** The rule's shorthand that decides `prop` — of the declarations touching that
+ *  side, the winner (last `!important` one, else last) is a splittable shorthand.
+ *  Null when a longhand (or nothing) decides it. */
+function governingShorthand(rule: Rule, prop: string): GoverningShorthand | null {
+  const side = shorthandOf(prop)
+  if (!side) return null
+  const key = normProp(prop)
+  const touching = ownDecls(rule).filter((d) => [key, side.shorthand].includes(normProp(d.prop)))
+  const winner = touching.filter((d) => d.important).pop() ?? touching.pop()
+  if (!winner || normProp(winner.prop) !== side.shorthand) return null
+  const sides = splitBoxValue(winner.value)
+  return sides ? { decl: winner, sides, index: side.index, longhands: BOX_SHORTHANDS[side.shorthand] } : null
 }
 
 /** The side's value when a shorthand in the rule decides it, else null. */
@@ -133,7 +140,7 @@ export function setBoxSide(rule: Rule, prop: string, value: string, important: b
   if (!found || !!found.decl.important !== important) return false
   const sides = [...found.sides]
   sides[found.index] = value.trim()
-  found.decl.value = joinBoxValue(sides)
+  found.decl.value = joinBoxValue(sides, topLevelTokens(found.decl.value).length)
   rule.raws.semicolon = true
   return true
 }
@@ -149,8 +156,9 @@ export function clearBoxSides(rule: Rule, props: readonly string[]): string[] {
   for (const prop of props) {
     const found = governingShorthand(rule, prop)
     if (!found) continue
+    // Every requested side this same shorthand decides goes in one split.
     const clearing = new Set(
-      props.filter((p) => governingShorthand(rule, p)?.decl === found.decl).map((p) => p.trim().toLowerCase()),
+      props.filter((p) => governingShorthand(rule, p)?.decl === found.decl).map(normProp),
     )
     const keep = found.longhands
       .map((longhand, i) => ({ longhand, value: found.sides[i] }))

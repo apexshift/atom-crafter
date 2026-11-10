@@ -395,6 +395,8 @@ export function resolveStyle(
     // read them and a later longhand still overrides its side.
     const lastByProp = new Map<string, { value: string; important: boolean }>()
     for (const decl of withBoxSides(matched.rule.declarations)) {
+      // …except a normal declaration never beats an `!important` one in the same rule.
+      if (lastByProp.get(decl.prop)?.important && !decl.important) continue
       lastByProp.set(decl.prop, { value: decl.value, important: decl.important })
     }
     lastByProp.forEach((decl, prop) => {

@@ -6,7 +6,7 @@ import { selectorsMatch } from './lib/resolved'
 import type { Declaration } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
-import { clearProps as clearModelProps, modelEditContext, writeModelValue } from './lib/style-model'
+import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
@@ -14,6 +14,10 @@ import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import type { EmbedScanState } from './useEmbedScan'
+
+// Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
+const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string): boolean =>
+  ctx != null && getModelValue(readModelFromRoot(ctx.root), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
@@ -118,9 +122,10 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
       const ctx = modelEditContext(editRule)
+      // A side a hand-authored box shorthand decides (`padding: a b`) is edited
+      // inside the shorthand — the model only knows longhands.
+      if (!modelOwns(ctx, prop) && setBoxSide(editRule.node, prop, value, important)) return
       if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }); return }
-      // A side a box shorthand decides (`padding: a b`) is edited inside the shorthand.
-      if (setBoxSide(editRule.node, prop, value, important)) return
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
       return addDeclaration(editRule, prop, value, important)
@@ -131,12 +136,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
       const ctx = modelEditContext(editRule)
+      // Sides a box shorthand decides: the shorthand splits into the sides left over.
+      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p)))
       if (ctx) {
-        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props)) return false
+        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props) && !viaShorthand.length) return false
         return
       }
-      // Sides a box shorthand decides: the shorthand splits into the sides left over.
-      const viaShorthand = clearBoxSides(editRule.node, props)
       const targets: Declaration[] = []
       directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
       if (!targets.length && !viaShorthand.length) return false
