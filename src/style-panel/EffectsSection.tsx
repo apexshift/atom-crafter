@@ -77,7 +77,7 @@ function EffLabel({ label, prop, props }: { label: string; prop: string; props: 
   const d = displayOf(read(prop))
   const contributors: Contributor[] = read(prop)?.contributors ?? []
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel

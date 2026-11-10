@@ -76,7 +76,7 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
   // writes in its tooltip; a single-property one just names its own.
   const tip = clearProps ?? [prop]
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={tip} className={`embed-editor_size-label ${className}`} anchorProp={prop} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={tip} className={`embed-editor_size-label ${className}`} anchorProp={prop} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel

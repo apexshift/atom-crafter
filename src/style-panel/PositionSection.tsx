@@ -335,7 +335,7 @@ function RowLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
   // Set by ANOTHER selector → orange, click opens the provenance popover.
   if (resolved && !isSelected) {
     return (
-      <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+      <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
     )
   }
   // Blue (picked selector sets it) or dim (unset). The clear menu also lists every

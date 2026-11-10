@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '../icons/index.ts'
 import FieldLabel from './components/FieldLabel'
-import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
+import { PropertyLabelTip, ProvenanceLabel, orangeProvenanceNote } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
 import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import DisplayControl from './DisplayControl'
@@ -136,7 +136,11 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
           props={[prop]}
           busy={busy}
           onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+          contributors={resolved.contributors}
+          note={orangeProvenanceNote(
+            resolved.contributors,
+            `Set by ${resolved.winner.selectorText} — click to see all selectors`,
+          )}
         />
       )}
       <Select
@@ -185,7 +189,11 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
           props={['display']}
           busy={busy}
           onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+          contributors={resolved.contributors}
+          note={orangeProvenanceNote(
+            resolved.contributors,
+            `Set by ${resolved.winner.selectorText} — click to see all selectors`,
+          )}
         />
       )}
       <DisplayControl value={current.value} important={current.important} busy={busy} onCommit={(value, important) => setProp('display', value, important)} />

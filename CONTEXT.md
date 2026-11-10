@@ -256,8 +256,10 @@ get a dot. **Paused** breakpoints are omitted — their media never matches, so 
 “would render differently” cue would lie. A convenience cue, not a value: clicking the
 button still switches the canvas to that breakpoint (pause/unpause stays in the
 Breakpoint Manager). Distinct from the style panel's blue/orange property-label
-coloring, which answers a different question (does the *picked selector* set this,
-versus the cascade winner).
+coloring, which answers a different question (does the *picked selector* set this
+here, versus another selector or a value inherited from a wider breakpoint / Base).
+Orange tip copy distinguishes those two cases; the panel’s Style signals legend
+names blue / orange / magenta together (#800).
 _Avoid_: style-panel control dot, responsive badge
 
 **CommandRegistry**:

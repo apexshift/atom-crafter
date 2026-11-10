@@ -111,6 +111,8 @@ export type Contributor = {
   /** True when this value is inherited from a wider/ancestor context, not authored
    *  at the context currently being resolved. */
   inherited?: boolean
+  /** Short label for orange inherited copy ("Base", a query display, …). */
+  inheritedFrom?: string
 }
 
 export type ResolvedProp = {
@@ -416,6 +418,9 @@ export function resolveStyle(
         winning: false,
         complexOnly: !best!.simple,
         inherited: !atContext,
+        inheritedFrom: !atContext
+          ? (ruleCtx === '' ? 'Base' : (matched.rule.queryDisplay || ruleCtx))
+          : undefined,
       })
       byProp.set(prop, list)
     })
@@ -446,6 +451,9 @@ export function resolveStyle(
       winning: false,
       complexOnly: false,
       inherited: native?.currentTier != null && nc.bpTier !== native.currentTier,
+      inheritedFrom: native?.currentTier != null && nc.bpTier !== native.currentTier
+        ? (nc.bpTier === 0 ? 'Base' : 'a wider breakpoint')
+        : undefined,
     })
     byProp.set(nc.prop, list)
   }

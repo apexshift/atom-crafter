@@ -81,7 +81,7 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel

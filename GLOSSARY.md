@@ -17,7 +17,7 @@ The project breakpoint style edits write to (active breakpoint, or base while a 
 _Avoid_: current breakpoint
 
 **Responsive control indicator**:
-Magenta overlay on a canvas breakpoint button when that breakpoint has its own authored values that differ from the active one; paused tiers are omitted. Full definition in CONTEXT.md.
+Magenta overlay on a canvas breakpoint button when that breakpoint has its own authored values that differ from the active one; paused tiers are omitted. Distinct from blue/orange property labels (picked selector vs other/inherited). Full definition in CONTEXT.md; Style signals legend in the styles panel (#800).
 _Avoid_: style-panel control dot, responsive badge
 
 **Style surface**:

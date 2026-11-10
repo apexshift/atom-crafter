@@ -3249,6 +3249,84 @@ textarea.embed-editor_value-input.is-expanded {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+.embed-editor_honesty {
+  position: relative;
+  flex: 0 0 auto;
+}
+.embed-editor_honesty-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-7);
+  height: var(--space-7);
+  border: 0;
+  border-radius: var(--radius-2);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.embed-editor_honesty-toggle:hover,
+.embed-editor_honesty-toggle.is-on {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+.embed-editor_honesty-legend {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: calc(var(--z-modal) + 3);
+  width: min(22rem, 70vw);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2);
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-menu, 0 8px 24px rgb(0 0 0 / 18%));
+}
+.embed-editor_honesty-head {
+  margin-bottom: var(--space-2);
+}
+.embed-editor_honesty-title {
+  margin: 0;
+  font-size: var(--font-size-2);
+  font-weight: 600;
+}
+.embed-editor_honesty-body {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.embed-editor_honesty-row {
+  display: grid;
+  grid-template-columns: var(--space-3) auto 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--font-size-1);
+}
+.embed-editor_honesty-swatch {
+  width: var(--space-3);
+  height: var(--space-3);
+  margin-top: 0.2em;
+  border-radius: 999px;
+}
+.embed-editor_honesty-swatch.is-blue {
+  background: var(--color-accent);
+}
+.embed-editor_honesty-swatch.is-orange {
+  background: var(--color-prop-orange);
+}
+.embed-editor_honesty-swatch.is-magenta {
+  background: var(--color-tag-bg);
+}
+.embed-editor_honesty-label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.embed-editor_honesty-desc {
+  color: var(--color-text-muted);
+}
 .embed-editor_context-select {
   flex: 1 1 auto;
   min-width: 0;

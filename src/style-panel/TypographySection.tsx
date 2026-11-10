@@ -100,7 +100,7 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
 }) {
   const tip = tipProps ?? [prop]
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={tip} anchorProp={prop} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={tip} anchorProp={prop} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
@@ -648,8 +648,9 @@ function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
 } & Pick<Props, 'read' | 'busy' | 'clearProp' | 'onProvenance' | 'onSelectSelector'>) {
   const resolved = read(prop)
   const d = displayOf(resolved)
+  const contributors = resolved?.contributors ?? []
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
