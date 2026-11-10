@@ -148,7 +148,8 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - **Main and morphClient are tsc programs; preload is a Vite CJS bundle.**
   `tsconfig.main.json` and `tsconfig.morphClient.json` emit into
   `dist/electron/`. Preload (`electron/preload.ts` plus
-  `electron/canvas/canvasDomEngine.ts`, which runs in the canvas iframe) is
+  the `electron/canvas/` engine modules, entry `canvasDomEngine.ts`, which run
+  in the canvas iframe) is
   bundled by `vite.preload.config.mjs` into a single
   `dist/electron/preload.js` — Electron 44 sandboxes preload and cannot
   `require()` relative local files. `tsconfig.preload.json` typechecks that

@@ -61,13 +61,11 @@ describe('canvas-click — what a click on the canvas means', () => {
     });
 
     test('one run is enough to narrow to the instance', () => {
-      const engine = fs.readFileSync(
-        path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'),
-        'utf8',
-      );
+      const engine = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'pageModel.ts'), 'utf8');
+      const hitTest = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'hitTest.ts'), 'utf8');
       expect(/if \(runs\.length\) focusCache = runs\[focusOcc\]/.test(engine), ['one run is enough to narrow to the instance', 'focusRoots still requires more than one run'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(/if \(focusPath\) \{/.test(engine), 'and none still narrows to nothing').toBe(true);
-      expect(/outside: !best && !!anyTag/.test(engine), 'the click carries whether it landed outside').toBe(true);
+      expect(/outside: !best && !!anyTag/.test(hitTest), 'the click carries whether it landed outside').toBe(true);
     });
 
     test('closing is the only thing that closes', () => {

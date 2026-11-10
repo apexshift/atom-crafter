@@ -16,7 +16,7 @@
 //      Keeps the main process and morph client emits current.
 //
 //   2. vite build --config vite.preload.config.mjs --watch
-//      Bundles electron/preload.ts + canvasDomEngine.ts into a single
+//      Bundles electron/preload.ts + the electron/canvas/ engine into a single
 //      dist/electron/preload.js.  Required because Electron 44 defaults to
 //      sandbox: true, and a sandboxed preload cannot require() relative local
 //      files — the preload must be a self-contained bundle.

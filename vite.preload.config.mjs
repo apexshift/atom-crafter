@@ -1,5 +1,5 @@
 // Bundles electron/preload.ts and all its local imports (including
-// electron/canvas/canvasDomEngine.ts) into a single CJS file so Electron 44's
+// the electron/canvas/* engine modules) into a single CJS file so Electron 44's
 // sandboxed preload can load it without calling require() on relative paths.
 //
 // Output: dist/electron/preload.js — the same path appPaths.preloadPath() returns.

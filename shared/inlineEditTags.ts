@@ -1,6 +1,6 @@
 // Shared canonical sets for inline text editing.
 // Imported by both src/canvas/checkEditable.ts (renderer) and
-// electron/canvas/canvasDomEngine.ts (canvas sub-frame preload).
+// the electron/canvas/ engine modules (canvas sub-frame preload).
 // The two consumers cannot import from each other — this shared/ module is
 // the single source of truth.
 

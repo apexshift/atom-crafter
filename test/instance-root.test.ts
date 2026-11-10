@@ -3,7 +3,7 @@
 // Ported from test/instance-root.js
 
 import fs from 'fs';
-import { designHash, loadPreload, stubRects, CANVAS_ENGINE, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, canvasEngineSource, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 const SELECT = 'src/components/FormSelect.astro|';
 const SECTION = 'src/components/Section.astro|';
 const LAYOUT = 'src/layouts/BaseLayout.astro|';
@@ -112,7 +112,7 @@ describe('instance-root — where a component instance is named on the page', ()
   });
 
   test('the promotion rule lives in one place and refuses to climb a root', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     expect(/const promoteInstanceTags = \(\) => \{/.test(source), ['the rule lives in one place', 'the promotion is inlined somewhere and will drift'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/a root: leave it alone/.test(source), ['and it refuses to climb out of a root', 'nothing stops the climb at a component that names itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/rodeIn\(el, p\)/.test(source), ['and only moves a name that arrived on a spread', 'an element the page named itself can still be climbed away from'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

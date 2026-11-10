@@ -4,7 +4,7 @@
 // modifier flags, so the app can replay it through its own listeners.
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, CANVAS_ENGINE, type CanvasMessage } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasMessage } from './loadPreload.ts';
 
 function getKeyboardEventCtor(win: Window): typeof KeyboardEvent {
   const ctor: unknown = Reflect.get(win, 'KeyboardEvent');
@@ -105,7 +105,7 @@ describe('canvas-key-relay', () => {
   });
 
   test('source: no command name and no accelerator literal in the relay', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     expect(source).not.toMatch(/avb:shortcut/);
     expect(source).not.toMatch(/name:\s*['"]insert['"]/);
     expect(source).not.toMatch(/name:\s*['"]arrow['"]/);
@@ -113,7 +113,7 @@ describe('canvas-key-relay', () => {
   });
 
   test('source: one message shape carries key, code, and the four modifier flags', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     expect(source).toMatch(/type:\s*['"]avb:keydown['"]/);
     expect(source).toMatch(/code:\s*e\.code/);
     expect(source).toMatch(/metaKey:\s*e\.metaKey/);
@@ -123,12 +123,12 @@ describe('canvas-key-relay', () => {
   });
 
   test('source: the focus-context predicate carries a comment naming the module it mirrors', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     expect(source).toMatch(/focus-context/);
   });
 
   test('source: all three key listeners carry their key-relay markers', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     const markers = (source.match(/\/\/ key-relay:/g) || []).length;
     expect(markers).toBeGreaterThanOrEqual(3);
   });
