@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Code-dock Apply (#723): on an editable page the dock is the source of truth.
 // Apply writes raw, re-reads the model, records one undo command, bumps the
-// history tick and nudges the canvas. Goes through the use-case with fake
+// history tick and patches the canvas. Goes through the use-case with fake
 // read/writeRaw — the compositor is not mounted.
 
 import { describe, expect, test, vi } from 'vitest';
@@ -47,21 +47,21 @@ function harness(initial: { source: string; editable?: boolean; dirty?: boolean;
   });
   const deps = {
     getPageState: () => state,
-    setPageState: vi.fn((s: EditorPageState) => { state = s; }),
     pageRepo: { read, writeRaw },
     setSource: vi.fn(),
     cancelPendingSave: vi.fn(() => { calls.push('cancelPendingSave'); }),
     flushSave: vi.fn(async () => {}),
     pushCommand: vi.fn((cmd: UndoCommand) => { commands.push(cmd); }),
     bumpHistoryTick: vi.fn(),
-    nudgeCanvas: vi.fn(),
+    setPageState: vi.fn((s: EditorPageState) => { calls.push('setPageState'); state = s; }),
+    patchCanvas: vi.fn(() => { calls.push('patchCanvas'); }),
     showToast: vi.fn(),
   } satisfies ApplyDockSourceDeps & { flushSave: unknown };
   return { deps, disk, commands, calls, state: () => state };
 }
 
 describe('applyDockSource — editable page', () => {
-  test('writes raw, re-reads, records one command, bumps tick, nudges canvas', async () => {
+  test('writes raw, re-reads, records one command, bumps tick, patches canvas', async () => {
     const h = harness({ source: '<h1>old</h1>' });
     await applyDockSource(h.deps, '<h1>new</h1>');
 
@@ -69,7 +69,7 @@ describe('applyDockSource — editable page', () => {
     expect(h.deps.pageRepo.writeRaw).toHaveBeenCalledWith({ pagePath: PATH, source: '<h1>new</h1>' });
     expect(h.commands).toHaveLength(1);
     expect(h.deps.bumpHistoryTick).toHaveBeenCalled();
-    expect(h.deps.nudgeCanvas).toHaveBeenCalled();
+    expect(h.deps.patchCanvas).toHaveBeenCalled();
     expect(h.deps.setSource).not.toHaveBeenCalled();
   });
 
@@ -96,6 +96,26 @@ describe('applyDockSource — editable page', () => {
     await cmd.redo();
     expect(h.disk.get(PATH)).toBe('b');
     expect(h.state()?.model).toEqual(modelOf('b'));
+  });
+
+  // #757: the canvas is patched in place (not remounted) once the re-read
+  // state is in — on Apply, undo and redo alike.
+  test('apply, undo and redo patch the canvas after the re-read state lands', async () => {
+    const h = harness({ source: 'a' });
+    const steps = [
+      () => applyDockSource(h.deps, 'b'),
+      () => h.commands[0]!.undo(),
+      () => h.commands[0]!.redo(),
+    ];
+    for (const step of steps) {
+      h.deps.patchCanvas.mockClear();
+      h.calls.length = 0;
+      await step();
+      expect(h.deps.patchCanvas).toHaveBeenCalledTimes(1);
+      const at = (c: string) => h.calls.lastIndexOf(c);
+      expect(at('setPageState')).toBeGreaterThan(h.calls.findLastIndex((c) => c.startsWith('read:')));
+      expect(at('patchCanvas')).toBeGreaterThan(at('setPageState'));
+    }
   });
 
   test('undo takes the previous source from disk, not the stale in-memory copy', async () => {

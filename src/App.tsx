@@ -38,6 +38,7 @@ import {
   leaveProject as leaveProjectUseCase,
 } from './page/use-cases/projectLifecycle.ts';
 import { applyDockSource } from './page/use-cases/applyDockSource.ts';
+import { tellCanvas } from './canvas/canvasQuery.js';
 import { pageRepo } from './repos/pageRepo';
 import { ipc } from "./ipc/ipc";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
@@ -186,7 +187,7 @@ export default function App() {
     cancelPendingSave,
     pushCommand,
     bumpHistoryTick,
-    nudgeCanvas: () => useCanvasStore.getState().setRefreshKey((k) => k + 1),
+    patchCanvas: () => { tellCanvas({ type: 'avb:patch-now' }); },
     showToast,
   };
   const applyDockSourceDepsRef = useRef(applyDockSourceDeps);

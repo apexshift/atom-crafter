@@ -2,9 +2,9 @@
 //
 // On an editable page the dock is the source of truth: write the raw source,
 // re-read the page model from what was written, record one undo command,
-// bump the history tick and nudge the canvas. It never flush-saves the
-// pre-Apply tree — the pending tree save is cancelled and the re-read state is
-// clean, so a later save cannot re-serialise the old tree over the edit.
+// bump the history tick and patch the live canvas (#757). It never flush-saves
+// the pre-Apply tree — the pending tree save is cancelled and the re-read state
+// is clean, so a later save cannot re-serialise the old tree over the edit.
 // Pages the dock can't edit visually (non-editable, md/mdx) keep setSource.
 //
 // Unsaved tree edits at Apply time are discarded (the dock has already
@@ -28,7 +28,14 @@ export type ApplyDockSourceDeps = {
   cancelPendingSave: () => void;
   pushCommand: (cmd: UndoCommand) => void;
   bumpHistoryTick: () => void;
-  nudgeCanvas: () => void;
+  /**
+   * Re-fetch and morph the live canvas — never remount it. A remount right
+   * after a raw write races the dev server (#757): the new frame can render,
+   * and morph-baseline, the markup the write replaced, and miss the HMR
+   * page-changed event that went to the old frame. Patching in place keeps
+   * that socket, so a fetch that lands early is corrected when HMR arrives.
+   */
+  patchCanvas: () => void;
   showToast: (msg: string, kind: Toast['kind']) => void;
 };
 
@@ -63,7 +70,7 @@ async function writeAndReload(
       path,
     });
   }
-  deps.nudgeCanvas();
+  deps.patchCanvas();
   return ok(undefined);
 }
 
