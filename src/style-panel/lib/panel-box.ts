@@ -19,6 +19,9 @@ export function panelBox(anchor: Element): HTMLElement | null {
   return (
     anchor.closest<HTMLElement>('.app_body') ??
     anchor.closest<HTMLElement>('.embed-editor_root') ??
+    // Title-header actions (e.g. Style Signals) sit outside embed-editor_root.
+    anchor.closest<HTMLElement>('.panel[data-panel="inspector"]') ??
+    anchor.closest<HTMLElement>('.panel') ??
     null
   )
 }

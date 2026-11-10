@@ -22,7 +22,6 @@ import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
 import { AddPropertyRow, ResolvedRow } from './DeclarationRows'
 import { ProvenancePopover } from './ProvenancePopover'
-import { StyleHonestyLegend } from './StyleHonestyLegend'
 
 // Reads the project's own breakpoint list (#210), not a fixed default-id
 // switch, so a breakpoint added through the manager popover (#211) shows
@@ -166,7 +165,6 @@ export function StyleCard({
   const closeProvenance = useCallback(() => setProvenance(null), [])
   const suppressProvenanceReopen = useCallback((prop: string) => { suppressProvenance.current = prop }, [])
   const [rawDraft, setRawDraft] = useState('')
-  const [honestyLegendOpen, setHonestyLegendOpen] = useState(false)
 
   const beginRaw = () => {
     if (!selectedRule) return
@@ -228,10 +226,6 @@ export function StyleCard({
             ariaLabel="Style context"
           />
         ) : null}
-        <StyleHonestyLegend
-          open={honestyLegendOpen}
-          onToggle={() => setHonestyLegendOpen((v) => !v)}
-        />
       </div>
       {addingQuery ? (
         <AddQueryForm

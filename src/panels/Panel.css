@@ -147,6 +147,9 @@
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
   min-width: 0;
+  /* Title actions (e.g. Style Signals) open body-portaled menus; keep the
+     head itself from clipping the trigger chrome. */
+  overflow: visible;
 }
 .panel__head:empty {
   display: none;
