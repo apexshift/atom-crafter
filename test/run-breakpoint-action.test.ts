@@ -3,7 +3,13 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
-import { runDeleteBreakpoint, runSetBase } from '../src/breakpoints/runBreakpointAction.ts';
+import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../src/breakpoints/runBreakpointAction.ts';
+import {
+  deleteBreakpoint,
+  reorderBreakpoints,
+  setBaseBreakpoint,
+  updateBreakpoint,
+} from '../src/breakpoints/breakpointEditing.ts';
 import { makeStyleRepo } from '../src/repos/styleRepo.ts';
 import {
   applyModelToRoot,
@@ -12,12 +18,11 @@ import {
   readModelFromRoot,
   setModelValue,
 } from '../src/style-panel/lib/style-model';
-import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles';
+import { breakpointDefsFrom, mediaAttributionChanged } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { bp } from './helpers/breakpoints';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
-import { deleteBreakpoint, setBaseBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
-import { bp } from './helpers/breakpoints'
 
 const BASE = bp('desktop');
 const TABLET = bp('tablet');
@@ -118,6 +123,62 @@ describe('runSetBase — toast + recompile', () => {
     const result = await runSetBase(current, next, 'Mobile portrait', { styleRepo: fakeStyleRepo });
     expect(result.toast?.msg).toMatch(/Base changed to Mobile portrait/);
     expect(harness.files.get(path)!).toContain('(min-width: 768px)');
+  });
+});
+
+describe('runMediaAffectingUpdate — width / reorder recompile (#793)', () => {
+  test('width change rewrites model @media and keeps values; undo restores both', async () => {
+    const path = '/proj/src/a.css';
+    const original = seedCss();
+    harness.files.set(path, original);
+    expect(original).toContain('(max-width: 991px)');
+
+    const current = DEFAULT_BREAKPOINTS;
+    const next = updateBreakpoint(current, TABLET, { maxWidth: 800 });
+    const result = await runMediaAffectingUpdate(current, next, { styleRepo: fakeStyleRepo });
+    expect(harness.files.get(path)!).toContain('(max-width: 800px)');
+    expect(harness.files.get(path)!).not.toContain('(max-width: 991px)');
+    expect(getModelValue(readModelFromRoot(postcss.parse(harness.files.get(path)!), breakpointDefsFrom(next)), '.hero', TABLET, '', 'color')).toEqual({
+      value: 'blue',
+      important: false,
+    });
+    expect(result.toast?.msg).toMatch(/Updated compiled styles/);
+    expect(result.command).not.toBeNull();
+
+    await result.command!.undo();
+    expect(harness.files.get(path)).toBe(original);
+    expect(harness.persisted.at(-1)).toEqual({ breakpoints: current });
+  });
+
+  test('reorder that changes min-width rewrites model media; undo restores both', async () => {
+    // Base at mobile-portrait so finite-width wider tiers compile as min-width
+    // bands — swapping tablet ↔ mobile-landscape changes neighbor media only.
+    const current = setBaseBreakpoint(DEFAULT_BREAKPOINTS, bp('mobile-portrait'));
+    const defs = breakpointDefsFrom(current);
+    const model = emptyStyleModel();
+    setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false });
+    setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
+    const root = postcss.parse('');
+    applyModelToRoot(root, model, defs);
+    const original = root.toString();
+    const path = '/proj/src/a.css';
+    harness.files.set(path, original);
+    expect(original).toContain('(min-width: 768px)'); // tablet before swap
+
+    const next = reorderBreakpoints(current, 1, 2); // tablet ↔ mobile-landscape
+    expect(mediaAttributionChanged(current, next)).toBe(true);
+
+    const result = await runMediaAffectingUpdate(current, next, { styleRepo: fakeStyleRepo });
+    expect(harness.files.get(path)!).toContain('(min-width: 480px)'); // tablet's new neighbor
+    expect(getModelValue(readModelFromRoot(postcss.parse(harness.files.get(path)!), breakpointDefsFrom(next)), '.hero', TABLET, '', 'color')).toEqual({
+      value: 'blue',
+      important: false,
+    });
+    expect(result.command).not.toBeNull();
+
+    await result.command!.undo();
+    expect(harness.files.get(path)).toBe(original);
+    expect(harness.persisted.at(-1)).toEqual({ breakpoints: current });
   });
 });
 

@@ -16,7 +16,10 @@ import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { cleanError } from '../shell/cleanError.js';
 import {
   measureDeleteImpact,
+  measureRecompileImpact,
+  mediaAttributionChanged,
   runDeleteBreakpoint,
+  runMediaAffectingUpdate,
   runPauseToggle,
   runSetBase,
 } from '../breakpoints/runBreakpointAction.ts';
@@ -123,6 +126,39 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
         'Breakpoint list not saved — each width must be unique, with exactly one base.',
         'error',
       );
+      return;
+    }
+    // Width / reorder / neighbor media changes recompile model CSS (#793).
+    if (_deps && mediaAttributionChanged(before, next)) {
+      void (async () => {
+        try {
+          const impact = await measureRecompileImpact();
+          if (impact.files > 0) {
+            const ok = await confirmDialog({
+              title: 'Update compiled styles?',
+              body:
+                `This change updates @media queries in ${impact.files} compiled Atom Crafter style file${impact.files === 1 ? '' : 's'}. ` +
+                'Hand-authored @media is left alone.',
+              confirmLabel: 'Update',
+            });
+            if (!ok) return;
+          }
+          const result = await runMediaAffectingUpdate(before, next);
+          set({ breakpoints: result.breakpoints });
+          if (result.command) {
+            const cmd = result.command;
+            const after = result.breakpoints;
+            _deps.pushCommand({
+              ...cmd,
+              undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+              redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+            });
+          }
+          if (result.toast) _deps.showToast(result.toast.msg, result.toast.kind);
+        } catch (err) {
+          _deps.showToast(cleanError(err), 'error');
+        }
+      })();
       return;
     }
     set({ breakpoints: next });

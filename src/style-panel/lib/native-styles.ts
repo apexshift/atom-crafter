@@ -71,6 +71,25 @@ export function breakpointDefsFrom(list: ReadonlyArray<BreakpointInput>): Breakp
   })
 }
 
+/**
+ * True when any shared breakpoint id would compile to a different `@media`
+ * string after the list edit (maxWidth, reorder, neighbor-dependent min-width).
+ * Ids only in `after` (adds) or only in `before` (deletes) do not count — those
+ * paths do not need a media recompile of existing model CSS (#793).
+ */
+export function mediaAttributionChanged(
+  before: ReadonlyArray<BreakpointInput>,
+  after: ReadonlyArray<BreakpointInput>,
+): boolean {
+  const prev = new Map(breakpointDefsFrom(before).map((d) => [d.id, d.media]))
+  const next = new Map(breakpointDefsFrom(after).map((d) => [d.id, d.media]))
+  for (const [id, media] of prev) {
+    if (!next.has(id)) continue
+    if (next.get(id) !== media) return true
+  }
+  return false
+}
+
 /** The entry flagged `base` in an ordered breakpoint list — the cascade's root
  *  tier (0). Any list shape works as long as exactly one entry carries it. */
 export function baseBreakpoint(defs: readonly BreakpointDef[]): BreakpointDef {

@@ -26,6 +26,8 @@ import { breakpointDefsFrom } from '../style-panel/lib/native-styles';
 import type { StyleModel } from '../style-panel/lib/style-model';
 import type { UndoCommand } from '../page/history.ts';
 
+export { mediaAttributionChanged } from '../style-panel/lib/native-styles';
+
 export type BreakpointActionResult = {
   breakpoints: Breakpoint[];
   command: UndoCommand | null;
@@ -117,6 +119,12 @@ export async function measureDeleteImpact(breakpointId: ProjectBreakpointId): Pr
   return summarizeDeleteImpact(impacts);
 }
 
+/** How many compiled model files a width/reorder recompile would touch (#793). */
+export async function measureRecompileImpact(): Promise<{ files: number }> {
+  const files = await loadModelFiles(realDeps);
+  return { files: files.length };
+}
+
 type Patch = { before: Record<string, string>; after: Record<string, string>; beforeBreakpoints: Breakpoint[]; afterBreakpoints: Breakpoint[] };
 
 function commandFromPatch(label: string, patch: Patch, deps: Deps): UndoCommand | null {
@@ -182,6 +190,61 @@ export async function runSetBase(
       afterBreakpoints: next,
     }, deps),
     toast: { msg: `Base changed to ${label} — ${platformUndoHint()}`, kind: 'info' },
+  };
+}
+
+/**
+ * Width / reorder / neighbor-affecting list edits (#793): read models under the
+ * *old* media attribution, then recompile under the new list so values keyed by
+ * id survive and disk `@media` matches the live list (always-recompile).
+ */
+export async function runMediaAffectingUpdate(
+  current: Breakpoint[],
+  next: Breakpoint[],
+  deps: Deps = realDeps,
+): Promise<BreakpointActionResult> {
+  const files = await loadModelFiles(deps);
+  const oldDefs = breakpointDefsFrom(current);
+  const newDefs = breakpointDefsFrom(next);
+  const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+
+  const preserved = new Map<string, { kind: 'css' | 'astro'; text: string; model?: StyleModel; models?: Array<StyleModel | null> }>();
+  for (const f of files) {
+    if (f.kind === 'css') {
+      const model = readModelFromCss(f.text, oldDefs);
+      if (model) preserved.set(f.path, { kind: 'css', text: f.text, model });
+    } else {
+      preserved.set(f.path, { kind: 'astro', text: f.text, models: readAstroModels(f.text, oldDefs) });
+    }
+  }
+
+  const before: Record<string, string> = {};
+  const after: Record<string, string> = {};
+  for (const [filePath, entry] of preserved) {
+    let nextText: string | null = null;
+    if (entry.kind === 'css' && entry.model) {
+      nextText = transformModelCss(entry.text, { type: 'recompileWithModel', model: entry.model }, newDefs);
+    } else if (entry.kind === 'astro' && entry.models) {
+      nextText = transformAstroWithModels(entry.text, entry.models, newDefs);
+    }
+    if (nextText == null) continue;
+    before[filePath] = entry.text;
+    after[filePath] = nextText;
+  }
+  await commitModelWrites(before, after, next, deps);
+
+  const filesTouched = Object.keys(after).length;
+  return {
+    breakpoints: next,
+    command: commandFromPatch(describeBreakpointChange(current, next), {
+      before,
+      after,
+      beforeBreakpoints,
+      afterBreakpoints: next,
+    }, deps),
+    toast: filesTouched
+      ? { msg: `Updated compiled styles — ${platformUndoHint()}`, kind: 'info' }
+      : undefined,
   };
 }
 

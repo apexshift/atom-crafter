@@ -11,6 +11,7 @@ import {
   breakpointDefsFrom,
   breakpointLabel,
   breakpointTier,
+  mediaAttributionChanged,
   mediaParamsForBreakpoint,
 } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../shared/breakpoints.ts'
@@ -81,6 +82,42 @@ describe('breakpointDefsFrom — explicit list, no ambient binding', () => {
     ])
     expect(defs.find((d) => d.id === 'tablet')!.paused).toBe(true)
     expect(defs.find((d) => d.id === 'desktop')!.paused).toBeUndefined()
+  })
+})
+
+describe('mediaAttributionChanged — width / reorder / neighbors (#793)', () => {
+  test('label or icon edits do not count as media changes', () => {
+    const next = DEFAULT_BREAKPOINTS.map((bp) =>
+      bp.id === 'tablet' ? { ...bp, label: 'Tab', icon: 'monitor' } : bp,
+    )
+    expect(mediaAttributionChanged(DEFAULT_BREAKPOINTS, next)).toBe(false)
+  })
+
+  test('changing maxWidth counts as a media change', () => {
+    const next = DEFAULT_BREAKPOINTS.map((bp) =>
+      bp.id === 'tablet' ? { ...bp, maxWidth: 800 } : bp,
+    )
+    expect(mediaAttributionChanged(DEFAULT_BREAKPOINTS, next)).toBe(true)
+  })
+
+  test('reordering that changes cascade media counts', () => {
+    // Wider-than-base tiers use min-width from the next-narrower neighbor — swap
+    // changes those strings even when each row's maxWidth is unchanged.
+    const list = [
+      { id: bp('desktop'), label: 'Desktop', maxWidth: null },
+      { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
+      { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
+    ]
+    const reordered = [list[1], list[0], list[2]]
+    expect(mediaAttributionChanged(list, reordered)).toBe(true)
+  })
+
+  test('adding a breakpoint alone does not count (no shared id media change)', () => {
+    const next = [
+      ...DEFAULT_BREAKPOINTS,
+      { id: bp('wide'), label: 'Wide', maxWidth: 1400, icon: 'monitor' },
+    ]
+    expect(mediaAttributionChanged(DEFAULT_BREAKPOINTS, next)).toBe(false)
   })
 })
 
