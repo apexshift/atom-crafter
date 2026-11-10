@@ -1,15 +1,20 @@
 import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { streamProjectVariables, type ProjectVariable } from './lib/embed-sources'
+import type { ProjectVariable } from './lib/embed-sources'
 import { panelBox, panelSpan } from './lib/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
 import { insertBinding } from './lib/insert-binding'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
+import {
+  ensureSharedProjectVars,
+  peekSharedVars,
+  subscribeSharedVars,
+} from './lib/shared-project-vars'
 import './embed-editor.css'
 import { useHostReader } from './styleStoreReader'
-import type { HostReader } from './lib/host-reader'
+import { useStyleStore } from './useStyleStore'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
@@ -116,36 +121,22 @@ function byCollection(vars: ProjectVariable[]): VarCollection[] {
   }))
 }
 
-// Project variables are shared across every VariableConnect instance: a native binding
-// reads back as the variable's NAME (not var(…)), so to show a chip we match the field
-// value against a variable's name OR its var(…) binding. Loaded once, streamed
-// progressively; instances subscribe to re-render as entries (and the chip) resolve.
-let sharedVars: ProjectVariable[] = []
-let sharedDone = false
-let sharedLoading = false
-const sharedListeners = new Set<() => void>()
-function ensureSharedVars(reader: HostReader) {
-  if (sharedDone || sharedLoading) return
-  sharedLoading = true
-  const seen = new Set<string>()
-  void streamProjectVariables(reader, (v) => {
-    if (seen.has(v.binding)) return
-    seen.add(v.binding)
-    sharedVars = [...sharedVars, v]
-    sharedListeners.forEach((fn) => fn())
-  }, () => false).then(() => { sharedDone = true; sharedLoading = false; sharedListeners.forEach((fn) => fn()) })
-}
+// Project variables are shared across VariableConnect instances for the open
+// project only (#798): keyed by `projectPath`, invalidated on switch. A binding
+// may read back as the variable's NAME (not var(…)), so chips match name OR
+// var(…) binding. Streamed progressively; instances subscribe as entries resolve.
 export function useSharedVars(active: boolean): { vars: ProjectVariable[]; loading: boolean } {
   const [, force] = useState(0)
   const reader = useHostReader()
+  const projectPath = useStyleStore((s) => s.projectPath)
   useEffect(() => {
     if (!active) return
-    ensureSharedVars(reader)
-    const fn = () => force((n) => n + 1)
-    sharedListeners.add(fn)
-    return () => { sharedListeners.delete(fn) }
-  }, [active])
-  return { vars: sharedVars, loading: !sharedDone }
+    ensureSharedProjectVars(reader)
+    return subscribeSharedVars(() => force((n) => n + 1))
+  }, [active, reader, projectPath])
+  const snap = peekSharedVars()
+  const scoped = snap.projectPath === (projectPath ?? null) ? snap.vars : []
+  return { vars: scoped, loading: snap.projectPath === (projectPath ?? null) ? !snap.done : true }
 }
 
 // Where the picker sits horizontally.
