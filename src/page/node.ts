@@ -182,6 +182,11 @@ export function nameOf(n: Node | null | undefined): string | undefined {
   }
 }
 
+/** A short noun for the node in an undo history row (#762): its name, else its kind. */
+export function nodeNoun(n: Node | null | undefined): string {
+  return nameOf(n) ?? n?.kind ?? 'node';
+}
+
 /**
  * The page frontmatter, selected. Not a page node — it never sits in the tree —
  * but the inspector holds it in the same slot as one.

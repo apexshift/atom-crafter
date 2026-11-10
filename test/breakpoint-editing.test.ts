@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import {
   addBreakpoint,
   deleteBreakpoint,
+  describeBreakpointChange,
   pauseBreakpoint,
   reorderBreakpoints,
   setBaseBreakpoint,
@@ -178,5 +179,41 @@ describe('pauseBreakpoint', () => {
 
   test('an unknown id is a no-op', () => {
     expect(pauseBreakpoint(list, bp('nope'), true)).toBe(list);
+  });
+});
+
+describe('describeBreakpointChange — the undo history row (#762)', () => {
+  test('names an added breakpoint', () => {
+    const next = addBreakpoint(list, { label: 'Phablet', maxWidth: 500, icon: 'phone' });
+    expect(describeBreakpointChange(list, next)).toBe('Add breakpoint Phablet');
+  });
+
+  test('names a deleted breakpoint', () => {
+    expect(describeBreakpointChange(list, deleteBreakpoint(list, bp('tablet')))).toBe('Delete breakpoint Tablet portrait');
+  });
+
+  test('names a rename', () => {
+    const next = updateBreakpoint(list, bp('tablet'), { label: 'iPad' });
+    expect(describeBreakpointChange(list, next)).toBe('Rename breakpoint Tablet portrait to iPad');
+  });
+
+  test('names a pause and a resume', () => {
+    const paused = pauseBreakpoint(list, bp('tablet'), true);
+    expect(describeBreakpointChange(list, paused)).toBe('Pause breakpoint Tablet portrait');
+    expect(describeBreakpointChange(paused, list)).toBe('Resume breakpoint Tablet portrait');
+  });
+
+  test('names a new base', () => {
+    const next = setBaseBreakpoint(list, bp('tablet'));
+    expect(describeBreakpointChange(list, next)).toBe('Set base breakpoint Tablet portrait');
+  });
+
+  test('names a width change on one breakpoint', () => {
+    const next = updateBreakpoint(list, bp('tablet'), { maxWidth: 900 });
+    expect(describeBreakpointChange(list, next)).toBe('Edit breakpoint Tablet portrait');
+  });
+
+  test('falls back for anything else', () => {
+    expect(describeBreakpointChange(list, reorderBreakpoints(list, 0, 1))).toBe('Edit breakpoints');
   });
 });

@@ -252,7 +252,7 @@ labels and keys that `SHORTCUTS` already owns. `register(id, handler)` adds a ha
 (`registerWaveOneHandlers` in `waveOneHandlers.ts`); Waves 2–3 will add dock/preview
 and editing commands as their state is lifted out of `App.tsx`.
 
-Not to be confused with an **UndoCommand** (see *History*), the reversible edit
+Not to be confused with an **UndoCommand** (see *Undo*), the reversible edit
 the undo stack holds. An UndoCommand can be stacked and walked back; a
 CommandRegistry handler is a one-shot invoke with no undo mechanism of its own.
 _Avoid_: UndoCommand registry, action registry (this is just a lookup map; it holds
@@ -322,16 +322,23 @@ Target size is a few hundred lines of wiring (~400); the compositor fails its ow
 if it grows past ~800 lines because that means it has absorbed host responsibilities.
 _Avoid_: App, root component, main component (each obscures the boundary it enforces)
 
-### History
+### Undo
 
 **UndoCommand**:
-One reversible edit on the editor's single undo stack: an `undo` and a `redo`, with an
-optional `label` and `coalesceKey` (edits sharing a key within one burst collapse into one
-step). Style-file writes, breakpoint changes and code-window saves record UndoCommands on
+One reversible edit on the editor's single undo stack: an `undo` and a `redo`, a required
+`label` (its row in the **Undo history**, e.g. "Paste h2") and an optional `coalesceKey`
+(edits sharing a key within one burst collapse into one step). Style-file writes, breakpoint changes and code-window saves record UndoCommands on
 the page model's stack beside tree edits, so undo order matches what the user did. There
 is exactly one declaration, in `src/page/history.ts`. The style panel's host re-exports
 it, and Electron never sees it.
 _Avoid_: Command (that is a shortcut-registry entry, see *Keyboard shortcuts*)
+
+**Undo history**:
+The list of recorded **UndoCommand**s, opened from the third button in the title bar's
+undo/redo group. Newest first; undone steps (the redo side) show dimmed above the current
+point. Clicking a row undoes or redoes one step at a time until that step is the last one
+applied; the bottom **Start** row undoes everything. A coalesced burst is one row.
+_Avoid_: History (that is the git timeline panel, ⌥H), undo stack (the data, not the list)
 
 ### Editor modes
 

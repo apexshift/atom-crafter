@@ -27,7 +27,7 @@ import {
   changeLayout as changeLayoutUseCase,
   type NodeClipboard,
 } from "./use-cases/structureEdits.ts";
-import type { EditorPageState, MutationResult } from "./usePageModel";
+import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "./pageModel";
 import type { PaletteComponent, ComponentUsageResult } from "../panels/PalettePanel.tsx";
 import { isParent } from './node';
@@ -41,7 +41,7 @@ function isComponentUsage(v: unknown): v is ComponentUsageResult {
 }
 
 export type PageEditActionsDeps = {
-  applyMutation: (fn: (m: PageModel) => MutationResult) => void;
+  applyMutation: ApplyMutation;
   showToast: (msg: string, kind?: string) => void;
   pageStateRef: RefObject<{ currentPage: CurrentPage | null; pageState: EditorPageState }>;
   selectedIdRef: RefObject<string | null>;

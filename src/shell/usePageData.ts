@@ -15,7 +15,7 @@ import {
   ensureCollectionQuery as ensureCollectionQueryModel,
   type PageModel,
 } from "../page/pageModel";
-import type { MutationResult } from "../page/usePageModel";
+import type { ApplyMutation } from "../page/usePageModel";
 import {
   autoQueryName,
   collectionsInScope,
@@ -37,7 +37,7 @@ export type PageDataDeps = {
   pageModel: PageModel | null | undefined;
   /** The editable model, or null when the page is read-only. */
   model: PageModel | null | undefined;
-  applyMutation: (fn: (m: PageModel) => MutationResult) => void;
+  applyMutation: ApplyMutation;
   loopContext: LoopContext | null;
   /** Props the drilled-in component instance was rendered with. */
   instanceProps: unknown;
@@ -137,7 +137,7 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
       if (focused?.closest?.(".props-field, .rich-content, .bind-input, .expr-input, .attr-editor")) return;
       const peek = removeDeadQueries(current);
       if (peek.model === current) return;
-      applyMutation((m) => removeDeadQueries(m));
+      applyMutation((m) => removeDeadQueries(m), { label: "Remove unused query" });
     }, 2000);
     return () => clearTimeout(timer);
   }, [pageModel, applyMutation]);
@@ -156,7 +156,9 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   const ensureCollectionQuery = (collection: string) => {
     if (!model) return autoQueryName(collection, namesInScope("", []));
     const peek = ensureCollectionQueryModel(model, collection);
-    if (peek.model !== model) applyMutation((m) => ensureCollectionQueryModel(m, collection));
+    if (peek.model !== model) applyMutation((m) => ensureCollectionQueryModel(m, collection), {
+      label: `Add query ${collection}`,
+    });
     return peek.name;
   };
 

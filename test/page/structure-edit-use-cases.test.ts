@@ -57,7 +57,7 @@ describe('addClassToNode', () => {
     const deps: AddClassDeps = { applyMutation };
     addClassToNode(deps, { nodeId: 'hero', className: '  my-class  ' });
     expect(applyMutation).toHaveBeenCalledOnce();
-    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { immediate: true });
+    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { label: 'Add class my-class', immediate: true });
   });
 
   test('does nothing when nodeId is empty', () => {

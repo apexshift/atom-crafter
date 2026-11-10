@@ -8,6 +8,7 @@ import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.t
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
+  describeBreakpointChange,
   pauseBreakpoint,
   setBaseBreakpoint,
 } from '../breakpoints/breakpointEditing.ts';
@@ -116,7 +117,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     ipc.breakpoints.write({ breakpoints: next });
     if (_deps && before !== next) {
       _deps.pushCommand({
-        label: 'update breakpoints',
+        label: describeBreakpointChange(before, next),
         coalesceKey: 'breakpoints',
         undo: async () => {
           useCanvasStore.setState({ breakpoints: before });

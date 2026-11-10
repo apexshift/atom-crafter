@@ -28,10 +28,8 @@ import { isParent, nameOf } from '../node';
 // Shared types (mirror unlinkComponent.ts pattern)
 // ----------------------------------------------------------------
 
-export type ApplyMutation = (
-  run: (model: PageModel) => { model: PageModel; toast?: Toast; suggestedNextId?: string },
-  opts?: { immediate?: boolean | 'live'; coalesceKey?: string | null; nodeId?: string },
-) => void;
+export type { ApplyMutation } from '../usePageModel.ts';
+import type { ApplyMutation } from '../usePageModel.ts';
 
 export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;
 
@@ -57,7 +55,10 @@ export function addClassToNode(
 ): void {
   const clean = String(ctx.className || '').trim();
   if (!ctx.nodeId || !clean) return;
-  deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), { immediate: true });
+  deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), {
+    label: `Add class ${clean}`,
+    immediate: true,
+  });
 }
 
 // ----------------------------------------------------------------
@@ -104,7 +105,7 @@ export async function setAssetProp(
         type: 'string',
         value: '/' + withoutRoot,
       }),
-      { immediate: true },
+      { label: `Set ${ctx.propName}`, immediate: true },
     );
     return;
   }
@@ -124,7 +125,7 @@ export async function setAssetProp(
   };
   deps.applyMutation(
     (model) => setSrcAssetProp(model, { nodeId: ctx.nodeId, propName: ctx.propName, paths, withoutRoot }),
-    { immediate: true },
+    { label: `Set ${ctx.propName}`, immediate: true },
   );
 }
 
@@ -170,7 +171,7 @@ export async function insertComponent(
       nodeId = result.nodeId;
       return result;
     },
-    { immediate: true },
+    { label: `Insert ${insertable.name}`, immediate: true },
   );
   if (nodeId) deps.setSelectedId(nodeId);
 }
@@ -308,7 +309,7 @@ export async function pasteNode(
       const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
       return stripBindingsAt(pasted, clone.id, lost);
     },
-    { immediate: true },
+    { label: `Paste ${nameOf(clip.node) || 'text'}`, immediate: true },
   );
   deps.setSelectedId(clone.id);
   const brought = [
@@ -371,7 +372,7 @@ export async function changeNodeKind(
   }
   deps.applyMutation(
     (m) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined),
-    { immediate: true },
+    { label: `Change to ${name}`, immediate: true },
   );
   return true;
 }
@@ -413,12 +414,15 @@ export async function changeLayout(
     const choice: LayoutChoice = layout && rel
       ? { name: layout.name, importPath: rel, relativePath: rel }
       : null;
-    deps.applyMutation((m) => changeLayoutModel(m, choice), { immediate: true });
+    deps.applyMutation((m) => changeLayoutModel(m, choice), {
+      label: choice ? `Change layout ${choice.name}` : 'Remove layout',
+      immediate: true,
+    });
     return;
   }
 
   if (!layoutName) {
-    deps.applyMutation((m) => changeLayoutModel(m, null), { immediate: true });
+    deps.applyMutation((m) => changeLayoutModel(m, null), { label: 'Remove layout', immediate: true });
     deps.setSelectedId?.((id) => (id === 'layout' ? null : id));
     return;
   }
@@ -443,5 +447,8 @@ export async function changeLayout(
   }
   const importPath = chosenPath ?? paths.relative ?? '';
   const choice: LayoutChoice = { name: layout.name, importPath };
-  deps.applyMutation((m) => changeLayoutModel(m, choice), { immediate: true });
+  deps.applyMutation((m) => changeLayoutModel(m, choice), {
+    label: `Change layout ${layout.name}`,
+    immediate: true,
+  });
 }

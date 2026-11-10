@@ -125,3 +125,26 @@ export function pauseBreakpoint(
     return rest;
   });
 }
+
+/** The undo history row for a breakpoint-list edit (#762), e.g. "Add breakpoint Tablet". */
+export function describeBreakpointChange(before: readonly Breakpoint[], next: readonly Breakpoint[]): string {
+  const was = new Map(before.map((bp) => [bp.id, bp]));
+  const now = new Map(next.map((bp) => [bp.id, bp]));
+  const added = next.filter((bp) => !was.has(bp.id));
+  const removed = before.filter((bp) => !now.has(bp.id));
+  if (added.length === 1 && !removed.length) return `Add breakpoint ${added[0].label}`;
+  if (removed.length === 1 && !added.length) return `Delete breakpoint ${removed[0].label}`;
+  if (added.length || removed.length) return 'Edit breakpoints';
+  const newBase = next.find((bp) => bp.base && !was.get(bp.id)?.base);
+  if (newBase) return `Set base breakpoint ${newBase.label}`;
+  const changed = next.filter((bp) => {
+    const old = was.get(bp.id);
+    return old && (old.label !== bp.label || old.maxWidth !== bp.maxWidth || old.icon !== bp.icon || !!old.paused !== !!bp.paused);
+  });
+  if (changed.length !== 1) return 'Edit breakpoints';
+  const bp = changed[0];
+  const old = was.get(bp.id)!;
+  if (old.label !== bp.label) return `Rename breakpoint ${old.label} to ${bp.label}`;
+  if (!!old.paused !== !!bp.paused) return `${bp.paused ? 'Pause' : 'Resume'} breakpoint ${bp.label}`;
+  return `Edit breakpoint ${bp.label}`;
+}

@@ -170,10 +170,10 @@ export function EditorTitlebar({
               timeoutMs={TOOLTIP_WARMUP_MS}
             >
               <UndoRedoGroup
-                canUndo={history.depth.past > 0}
-                canRedo={history.depth.future > 0}
+                steps={history.steps}
                 onUndo={() => void history.undo()}
                 onRedo={() => void history.redo()}
+                onGoTo={(index) => void history.goTo(index)}
               />
             </FloatingDelayGroup>
             <div className="titlebar-divider" role="separator" />

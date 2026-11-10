@@ -25,9 +25,14 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   accidental in-place write throws instead of silently corrupting state);
   both off in production to skip the Proxy/freeze cost on large trees.
 - **[history.ts](./history.ts)** — the one `UndoCommand` type every undo
-  stack caller records (`{ undo, redo }` + optional label / coalesce key), plus
-  `HistoryDepth` (past/future counts) and `HistoryControls` (depth + undo/redo,
-  what the title bar's Undo/Redo buttons take, #761).
+  stack caller records (`{ label, undo, redo }` + optional coalesce key; the
+  label is required — it is the step's row in the Undo history list, #762), plus
+  `HistorySteps` (past/future labels in order) and `HistoryControls` (steps +
+  undo/redo/goTo, what the title bar's Undo/Redo/Undo history buttons take, #761/#762).
+- **[useUndoStack.ts](./useUndoStack.ts)** — the one undo stack (#762):
+  record (with coalescing and the 100-step cap), undo/redo, `goTo`, the
+  page-edit tag `dropPage` filters by, and `steps` mirrored into state.
+  `usePageModel` composes it and re-exports its controls.
 - **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
   `pageState` (the current model or raw source + `editable`/`dirty` flags),
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
@@ -36,8 +41,11 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   and schedules a save. A mutation that returns the same model root (no
   change) records no step and saves nothing (#759). Also exposes `pushCommand`/`undo`/`redo` for edits
   made *outside* the model (e.g. code-dock writes). The stack holds only
-  `UndoCommand`s, so undo and redo follow one path. `historyDepth` mirrors
-  the stack's past/future counts into state so a button can grey out (#761);
+  `UndoCommand`s, so undo and redo follow one path. Every `applyMutation` call
+  passes a `label` (required on `MutationOpts`; `ApplyMutation` is the one type
+  every caller is typed against). `historySteps` mirrors the stack's labels into
+  state so the title bar can grey out and list them (#761, #762); `goTo(index)`
+  undoes or redoes one step at a time until `past.length === index`.
   `canUndo()`/`canRedo()` read the ref and are for handlers, not rendering.
 - **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
   (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,

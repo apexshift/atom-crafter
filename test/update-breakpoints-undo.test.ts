@@ -46,7 +46,7 @@ describe('updateBreakpoints — UndoCommand (#517 B3)', () => {
     const next = addBreakpoint(DEFAULT_BREAKPOINTS, { label: 'Wide screen', maxWidth: 1400, icon: 'monitor' });
     useCanvasStore.getState().updateBreakpoints(next);
     expect(commands).toHaveLength(1);
-    expect(commands[0].label).toBe('update breakpoints');
+    expect(commands[0].label).toBe('Add breakpoint Wide screen');
     expect(commands[0].coalesceKey).toBe('breakpoints');
   });
 

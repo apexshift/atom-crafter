@@ -186,7 +186,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
       if (before !== text) {
         pushCommand({
-          label: `styles in ${rel}`,
+          label: `Apply code (${rel})`,
           coalesceKey: `css:${absPath}`,
           undo: async () => { await styleRepo.writeFile({ filePath: absPath, css: before }); },
           redo: async () => { await styleRepo.writeFile({ filePath: absPath, css: text }); },
@@ -198,7 +198,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
       if (before !== text) {
         pushCommand({
-          label: `code in ${rel}`,
+          label: `Apply code (${rel})`,
           coalesceKey: `raw-source:${absPath}`,
           undo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: before }); },
           redo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: text }); },

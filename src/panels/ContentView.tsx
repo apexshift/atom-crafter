@@ -1042,7 +1042,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
             onSaved?.();
           };
           onRecordUndo({
-            label: 'content edit',
+            label: `Edit entry ${entryId}`,
             coalesceKey: `content:${name}:${entryId}`,
             undo: () => write(afterData, beforeData, beforeBody),
             redo: () => write(beforeData, afterData, afterBody),
