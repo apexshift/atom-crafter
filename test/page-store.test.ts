@@ -125,11 +125,12 @@ describe('usePageStore — rescan', () => {
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — persistPage / persistSource', () => {
-  test('persistPage calls ipc.page.write', async () => {
-    mockPageWrite.mockResolvedValue(ipcOk({ ok: true }));
+  test('persistPage calls ipc.page.write and resolves to the source it wrote', async () => {
+    mockPageWrite.mockResolvedValue(ipcOk({ ok: true, source: '<h1></h1>\n' }));
     const model = page();
-    await usePageStore.getState().persistPage('/p/index.astro', model);
+    const written = await usePageStore.getState().persistPage('/p/index.astro', model);
     expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model });
+    expect(written).toBe('<h1></h1>\n');
   });
 
   test('persistPage throws when write fails', async () => {

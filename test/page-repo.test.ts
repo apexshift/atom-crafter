@@ -4,7 +4,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { makePageRepo } from '../src/repos/pageRepo';
 import type { IpcError, Result } from '../src/ipc/ipc';
-import type { PageOkResult, PageReadResult, PageCreateResult, PageMoveResult } from '../src/ipc/ipc';
+import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult } from '../src/ipc/ipc';
 import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
@@ -12,7 +12,7 @@ const ok = <T>(value: T) => ({ ok: true as const, value });
 function makeApi() {
   return {
     read:           vi.fn(async (_p: string): Promise<Result<PageReadResult, IpcError>> => ok<PageReadResult>({ source: 'src', model: null, editable: false })),
-    write:          vi.fn(async (_p: PageWriteRequest) => ok<PageOkResult>({ ok: true })),
+    write:          vi.fn(async (_p: PageWriteRequest) => ok<PageWriteResult>({ ok: true, source: '' })),
     writeRaw:       vi.fn(async (_p: PageWriteRawRequest) => ok<PageOkResult>({ ok: true })),
     create:         vi.fn(async (_p: PageCreateRequest) => ok<PageCreateResult>({ pagePath: '/new.astro' })),
     delete:         vi.fn(async (_p: string) => ok<PageOkResult>({ ok: true })),

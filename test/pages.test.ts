@@ -31,9 +31,12 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 installTsLoader();
 
 const templateHandlers: Record<string, (event: { returnValue?: unknown }, ...args: unknown[]) => void> = {};
+const invokeHandlers: Record<string, (event: unknown, payload: unknown) => unknown> = {};
 const electronStub = {
   ipcMain: {
-    handle() {},
+    handle(channel: string, fn: (event: unknown, payload: unknown) => unknown) {
+      invokeHandlers[channel] = fn;
+    },
     on(channel: string, fn: (event: { returnValue?: unknown }, ...args: unknown[]) => void) {
       templateHandlers[channel] = fn;
     },
@@ -135,6 +138,21 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(serEvent.returnValue?.value).toContain('<div');
     expect(serEvent.returnValue?.value).toContain('class="x"');
     expect(serEvent.returnValue?.value).toContain('hi');
+  });
+
+  test('page:write returns the source it wrote, so the editor can keep the code dock current (#758)', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    fs.writeFileSync(pagePath, '<h1>home</h1>');
+    const read: unknown = await invokeHandlers['page:read'](null, pagePath);
+    if (typeof read !== 'object' || read === null || !('model' in read)) throw new Error('expected a page read');
+
+    const res: unknown = await invokeHandlers['page:write'](null, { pagePath, model: read.model });
+
+    if (typeof res !== 'object' || res === null || !('source' in res)) throw new Error('expected a source in the write result');
+    expect(res.source).toBe(fs.readFileSync(pagePath, 'utf8'));
+    expect(res.source, 'the serialiser normalised the file').toBe('<h1>home</h1>\n');
   });
 
   test('cleanup without register is also fine', () => {

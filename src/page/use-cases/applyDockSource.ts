@@ -8,7 +8,7 @@
 // Pages the dock can't edit visually (non-editable, md/mdx) keep setSource.
 //
 // Unsaved tree edits at Apply time are discarded (the dock has already
-// confirmed "canvas changes will be overwritten"), so undo restores the
+// confirmed the overwrite when the page changed under it), so undo restores the
 // source on disk before Apply, not those edits.
 
 import { isEditableInDock } from '../../code-dock/codeDockBinding.ts';
@@ -82,8 +82,9 @@ export async function applyDockSource(deps: ApplyDockSourceDeps, source: string)
     return;
   }
 
-  // Disk is the truth for "before": the in-memory source goes stale after
-  // tree saves. Cancel first so a pending tree save can't move disk under us.
+  // Disk is the truth for "before": the in-memory source lags any tree edit
+  // whose save hasn't landed yet. Cancel first so a pending tree save can't
+  // move disk under us.
   deps.cancelPendingSave();
   const prev = await deps.pageRepo.read(path);
   const before = prev.ok && typeof prev.value.source === 'string' ? prev.value.source : state.source;

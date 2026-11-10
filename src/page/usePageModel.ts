@@ -31,7 +31,8 @@ import { cleanError } from '../shell/cleanError.js';
 import type { UndoCommand, UndoExtender } from './history.ts';
 import { childrenOf, isParent } from './node';
 
-export type PersistPage = (path: string, model: PageModel) => Promise<void>;
+/** Resolves to the source it wrote, so pageState.source stays current (#758). */
+export type PersistPage = (path: string, model: PageModel) => Promise<string>;
 export type PersistSource = (path: string, source: string) => Promise<void>;
 export type ShowToast = (msg: string, kind: Toast['kind']) => void;
 
@@ -150,8 +151,16 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     const state = pageStateRef.current;
     if (!state || !state.dirty) return;
     if (state.editable && state.model && state.path) {
-      await persistPageRef.current(state.path, state.model);
-      setPageState((s: EditorPageState) => (s ? { ...s, dirty: false } : s));
+      const { path, model } = state;
+      const written = await persistPageRef.current(path, model);
+      // The code dock shows pageState.source; refresh it from what the save
+      // wrote so it never shows the page as it was first read (#758). An edit
+      // made while the save was in flight keeps the page dirty: its own
+      // scheduled save must still run.
+      setPageState((s: EditorPageState) => {
+        if (!s || s.path !== path) return s;
+        return { ...s, source: written, dirty: s.model !== model };
+      });
     } else if (!state.editable && state.path && state.source != null) {
       if (!persistSourceRef.current) return;
       await persistSourceRef.current(state.path, state.source);

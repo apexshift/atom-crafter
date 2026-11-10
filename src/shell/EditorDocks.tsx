@@ -71,6 +71,7 @@ export function EditorDocks({
             height={dockHeight}
             onHeightChange={setDockHeight}
             source={pageState?.source}
+            docKey={pageState?.path}
             format={pageState?.model?.format}
             canvasSeq={canvasSeq}
             onApplySource={applyDockSource}
