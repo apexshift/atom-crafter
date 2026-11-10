@@ -54,8 +54,9 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   - `unlinkComponent.ts` — inline a component instance
   - `eligibility.ts` — pure guards (`canConvertNode`, `canUnlinkNode`)
   - `applyDockSource.ts` — code-dock Apply: on an editable page, write raw,
-    re-read the model and record an undo command (never flush-saves the
-    pre-Apply tree); other pages fall back to `setSource`
+    re-read the model, record an undo command and patch the live canvas in
+    place (never flush-saves the pre-Apply tree; never remounts the canvas —
+    #757); other pages fall back to `setSource`
 - **React bindings for the use-cases** — hooks the editor session composes;
   each reads the open page through refs at call time and passes the use-case
   its collaborators:
