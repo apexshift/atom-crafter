@@ -15,7 +15,7 @@ import {
   TrackColAutoIcon, TrackColMinmaxIcon, TrackColSizeIcon, TrackRowAutoIcon, TrackRowMinmaxIcon, TrackRowSizeIcon,
 } from '../icons/index.ts'
 
-// The "Grid settings" modal (Webflow's Configure-grid popup): the Columns and Rows
+// The "Grid settings" modal (the editor's Configure-grid popup): the Columns and Rows
 // track lists — drag to reorder, click a track to size it (a single Default size or a
 // minmax(min, max) pair) — plus the auto-generated track sizes and (read-only for now)
 // the areas. Resolved-model API; writes an explicit space-separated grid-template.
@@ -34,7 +34,7 @@ const val = (read: Read, prop: string): string => {
   return (r.source === 'selected' && r.selectedValue ? r.selectedValue.value : r.winner.value).trim()
 }
 
-// Webflow's grid track glyphs keyed by axis × kind.
+// the editor's grid track glyphs keyed by axis × kind.
 const TRACK_ICONS = {
   column: { minmax: TrackColMinmaxIcon, auto: TrackColAutoIcon, content: TrackColAutoIcon, _: TrackColSizeIcon },
   row: { minmax: TrackRowMinmaxIcon, auto: TrackRowAutoIcon, content: TrackRowAutoIcon, _: TrackRowSizeIcon },
@@ -114,9 +114,9 @@ function TrackSizeEditor({ track, busy, autoFit, onChange }: { track: string; bu
     const base = autoFitInner ?? size
     if (mode === 'minmax') {
       if (base.mode === 'minmax') onChange(base)
-      // Min 0px (Webflow's minmax default) so a track can shrink to nothing rather than
+      // Min 0px (the editor's minmax default) so a track can shrink to nothing rather than
       // being held open by its content — matches the count stepper's new-column default.
-      // The unit matters: a bare `0` makes Webflow read the grid-template as a custom value.
+      // The unit matters: a bare `0` makes the host read the grid-template as a custom value.
       else onChange({ mode: 'minmax', min: '0px', max: base.value || '1fr' })
     } else {
       if (base.mode === 'default') onChange(base)
@@ -164,7 +164,7 @@ function TrackSizeEditor({ track, busy, autoFit, onChange }: { track: string; bu
   )
 }
 
-// The size editor as an anchored POPUP (Webflow's track popover), not an inline
+// The size editor as an anchored POPUP (the editor's track popover), not an inline
 // accordion — portaled over the modal, positioned below the clicked row (flips above
 // when there isn't room), with a caret pointing at it. Closes on outside click /
 // Escape / scroll.
@@ -370,9 +370,9 @@ function TrackSection({ title, prop, axis, setProp, labels }: {
     setAnchorEl(el.closest('li') ?? el)
   }
 
-  // New tracks use Webflow's defaults: a column is minmax(0px, 1fr) (fills its share but can
+  // New tracks use the editor's defaults: a column is minmax(0px, 1fr) (fills its share but can
   // shrink so content can't overflow the grid), a row is auto (content-sized). The min needs
-  // a unit — a bare `0` makes Webflow read the whole grid-template as a custom value.
+  // a unit — a bare `0` makes the host read the whole grid-template as a custom value.
   // Adding to a list whose tracks are all the same adds another of THOSE — a
   // fourth column of `repeat(3, 1fr)` is a 1fr, not the generic default, which
   // would differ by a character (`minmax(0px, 1fr)` vs `minmax(0, 1fr)`) and

@@ -45,7 +45,7 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
   // first edit on an unstyled class would route to a native write that cannot
   // happen and fail silently.
   const canNative = nativeStylingAvailable() && (nativeAvailable || creatableClass != null)
-  // Webflow's native style system only supports its own breakpoints (Base/Tablet/…)
+  // the editor's native style system only supports its own breakpoints (Base/Tablet/…)
   // and interaction states — NOT a custom `@media`/`@container` the user added (those
   // have no `breakpoint`). Editing in a custom query must go to the embed, or the
   // native write silently lands on Base instead of the query.

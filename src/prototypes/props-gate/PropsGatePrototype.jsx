@@ -1,4 +1,4 @@
-// PROTOTYPE (throwaway) — Stacki-parity props gate in Atom Crafter chrome.
+// PROTOTYPE (throwaway) — props-parity props gate in Atom Crafter chrome.
 // Answers #385 (map #379). Four variants via ?variant=A|B|C|D.
 // Delete or absorb after the human verdict.
 import React, { useEffect, useState } from 'react';

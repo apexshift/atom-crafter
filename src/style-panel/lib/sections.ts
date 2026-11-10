@@ -1,6 +1,6 @@
 // Canonical property ordering + section grouping for the style panel.
 //
-// The panel shows declarations in a fixed Webflow-like order grouped into
+// The panel shows declarations in a fixed the host-like order grouped into
 // sections, regardless of the order they appear in the embed source. This is a
 // pure, render-only transform: it never mutates the AST, so an author's embed
 // is only ever touched by an explicit edit (see the css.ts "no reflow" promise).

@@ -18,7 +18,7 @@ import { splitTopLevelSpaces } from './lib/background'
 import { commitInPlace } from './lib/commit-in-place'
 import Tooltip from '../ui/Tooltip'
 
-// The Size section of the style panel. Every control is always rendered (Webflow
+// The Size section of the style panel. Every control is always rendered (classic panels
 // parity), driven by the resolved model: a property is blue when the picked
 // selector sets it, orange when another selector does (click the label for
 // provenance), or empty when unset. Text fields update the CSS live as you type
@@ -700,7 +700,7 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
   const [posOpen, setPosOpen] = useState(false)
   const [forceCustom, setForceCustom] = useState(false)
   // "Custom" as the last option: seed `unset` and reveal a free-text field for any
-  // value (a var()/keyword/etc. Webflow doesn't offer in the preset list).
+  // value (a var()/keyword/etc. presets don't offer in the preset list).
   const fitValue = fit.value.trim().toLowerCase()
   const knownFit = FIT_OPTIONS.some((o) => o.value === fitValue)
   const fitCustom = forceCustom || (fit.present && fitValue !== '' && !knownFit)

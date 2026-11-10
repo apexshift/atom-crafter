@@ -60,7 +60,7 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
   // Two phases so results stream in: the page tree + page embeds (enough to
   // resolve ancestor chains and show page-level rules) render first via
   // onPartial, then component embeds fill in. Reads within each phase run
-  // concurrently (bounded by the read limiter in webflow.ts).
+  // concurrently (bounded by the read limiter in embed-sources.ts).
   const buildContent = useCallback(async (onPartial?: (content: Content) => void, rescanComponents = false): Promise<Content> => {
     const page = await scanPage(reader)
     pageInstancesRef.current = page.instances

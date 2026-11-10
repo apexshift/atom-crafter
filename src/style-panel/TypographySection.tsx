@@ -288,7 +288,7 @@ function TextField({ prop, label, placeholder, swatch, swatchLabel, read, busy, 
 }
 
 // A stacked cell for the three-up bottom row: the input on top with its clickable
-// label centered underneath (Webflow's Letter spacing / Text indent / Columns
+// label centered underneath (the editor's Letter spacing / Text indent / Columns
 // layout). DOM order (input, then label) doesn't affect the label's popup, which
 // positions relative to its own wrap and clamps into the panel.
 export function StackedField({ prop, label, placeholder, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
@@ -319,11 +319,11 @@ export function StackedField({ prop, label, placeholder, read, busy, setProp, cl
 
 // ─────────────────────────── Font family ───────────────────────────
 
-// Webflow's built-in web fonts — real project fonts, so picking one applies natively
-// (an arbitrary web-safe name Webflow doesn't stock would be dropped on the native write).
+// the editor's built-in web fonts — real project fonts, so picking one applies natively
+// (an arbitrary web-safe name presets don't stock would be dropped on the native write).
 const WEB_FONTS = ['Arial', 'Georgia', 'Impact', 'Palatino Linotype', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'system-ui']
 
-// Webflow's Google fonts.
+// the editor's Google fonts.
 const GOOGLE_FONTS = ['Bitter', 'Changa One', 'Droid Sans', 'Droid Serif', 'Exo', 'Great Vibes', 'Inconsolata', 'Lato', 'Merriweather', 'Montserrat', 'Open Sans', 'Oswald', 'PT Sans', 'PT Serif', 'Ubuntu', 'Varela', 'Varela Round', 'Vollkorn']
 
 // The primary family of a font-family value (first list entry, unquoted, lowered) —
@@ -512,7 +512,7 @@ const DECOR_KEYWORDS = ['underline', 'overline', 'line-through', 'none']
 
 function DecorRow(props: Props) {
   const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector } = props
-  // Webflow's native Style model stores the `text-decoration` SHORTHAND — writing the
+  // the editor's native Style model stores the `text-decoration` SHORTHAND — writing the
   // `text-decoration-line` longhand is silently dropped by the Style API — so edits /
   // clear target the shorthand. Display reads the shorthand, falling back to the
   // longhand an embed might use.
@@ -638,7 +638,7 @@ const RULE_STYLE_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
 // The clearable label for popover rows — same provenance behavior as the panel's
 // PropLabel: orange (set via another selector) opens the provenance popover; blue
 // (set on the picked selector) opens a reset menu that also lists every contributing
-// selector + whether it's a Webflow style or an embed; unset is a dim caption.
+// selector + whether it's a designer style or an embed; unset is a dim caption.
 // `active` / `onClear` can be overridden for a control that edits one facet of a
 // shorthand (e.g. the divider Style within `text-decoration`).
 function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSelector, active, onClear }: {
@@ -859,7 +859,7 @@ function ColumnsPopover(props: Props) {
 }
 
 // The Letter spacing / Text indent / Columns three-up row, with a trailing "…"
-// button opening the advanced-columns popover (mirrors Webflow's Columns UI).
+// button opening the advanced-columns popover (mirrors the editor's Columns UI).
 function ColumnsRow(props: Props) {
   const anySet = COLUMN_MORE_PROPS.some((prop) => props.read(prop)?.source === 'selected')
   return (
@@ -878,7 +878,7 @@ function ColumnsRow(props: Props) {
 
 // ─────────────────────────── Text-decoration advanced options ───────────────────────────
 
-// Webflow (and this control) stores line + style + color in the `text-decoration`
+// the host (and this control) stores line + style + color in the `text-decoration`
 // shorthand; thickness + skip-ink are separate longhands. Splitting the shorthand
 // lets the popover's Line / Style / Color each edit one facet without touching the
 // others — and it stays in sync with the Decor segmented bar (same property).
@@ -1011,14 +1011,14 @@ function DecorationPopover(props: Props) {
 // ─────────────── Breaking (word-break / white-space) ───────────────
 
 // One "Breaking" row holds two dropdowns — Word (word-break) and Line
-// (white-space) — each stacked over its own clickable label (mirrors Webflow).
+// (white-space) — each stacked over its own clickable label (mirrors classic panels).
 type BreakDef = {
   prop: string
   label: string
   ariaLabel: string
   /** CSS default shown selected when unset (the label stays dim until set). */
   fallback: string
-  /** [css value, menu label] pairs, in Webflow's order. */
+  /** [css value, menu label] pairs, in the editor's order. */
   options: ReadonlyArray<readonly [string, string]>
 }
 

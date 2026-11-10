@@ -1548,7 +1548,7 @@
   background: var(--nav-node-bg-map-selected);
 }
 
-/* Component instances — Webflow-style green */
+/* Component instances — classic green */
 .structure-node.is-component,
 .structure-node.is-component:hover,
 .structure-node.is-component.selected {

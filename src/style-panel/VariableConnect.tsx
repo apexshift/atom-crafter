@@ -46,7 +46,7 @@ function bindingName(binding: string): string {
   return parts[parts.length - 1] ?? inner
 }
 
-// Webflow can append a resolved value to size-variable names on either side of the
+// the host can append a resolved value to size-variable names on either side of the
 // bridge (`space/2 (12px)`). Keep both forms because some projects include that text
 // in the variable's actual name while others add it only to the property readback.
 function nativeVariableNames(value: string): string[] {
@@ -55,7 +55,7 @@ function nativeVariableNames(value: string): string[] {
   return withoutResolved && withoutResolved !== exact ? [exact, withoutResolved] : [exact]
 }
 
-// Per-type variable glyphs (Webflow's), keyed by the variable's `type`; any other type
+// Per-type variable glyphs (the editor's), keyed by the variable's `type`; any other type
 // (Size included) uses the Size glyph.
 function VariableTypeIcon({ type }: { type: string }) {
   switch (type) {
@@ -141,7 +141,7 @@ export function useSharedVars(active: boolean): { vars: ProjectVariable[]; loadi
 
 // Where the picker sits horizontally.
 //
-// Inside the style panel it spans the panel, flush with both edges — Webflow's shape,
+// Inside the style panel it spans the panel, flush with both edges — the editor's shape,
 // and what the panel's own fields are drawn around. It's portaled to <body>, so it has
 // to measure the panel itself (panelSpan, in lib/panel-box).
 //
@@ -472,7 +472,7 @@ function paint(root: HTMLElement, text: string, at: number | null, chips: Chip[]
 // contentEditable → value string. The chip serializes to `bare` when it stands alone and
 // to `varForm` once wrapped in text. Callers pass the var(--…) binding for both, so the
 // variable stays linked whether it's lone (`var(--x)`) or wrapped (`calc(var(--x) + 10px)`)
-// — writing the plain variable NAME instead would make Webflow store a custom value and
+// — writing the plain variable NAME instead would make the host store a custom value and
 // unlink it. The two params stay distinct for callers that want a different lone form.
 export function serializeTokens(root: HTMLElement, bare: string, varForm: string): string {
   let out = ''
@@ -558,7 +558,7 @@ function TokenField({
   onFocusField: () => void
   /** Serialized value on blur — pushed to the field and committed there. No live writes
    *  fire while typing: a partial expression (`calc(var(…)`, or `cvar(…)` mid-keystroke)
-   *  is invalid CSS and Webflow coerces it to 0 on the canvas. The finished value applies
+   *  is invalid CSS and the host coerces it to 0 on the canvas. The finished value applies
    *  on blur instead. */
   onCommit: (value: string) => void
   /** The value as it is being typed. Nothing is written — this is for whatever

@@ -8,7 +8,7 @@ import PopupSurface from './PopupSurface.tsx';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
-// floating bubble toolbar on text selection, Webflow-style. Emits plain node
+// floating bubble toolbar on text selection, classic. Emits plain node
 // lists ({kind:'text'|'element'} without ids — the app assigns ids on write).
 
 export const INLINE_TAGS = new Set([

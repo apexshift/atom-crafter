@@ -237,7 +237,7 @@ Where ordinary Styles Panel edits are written — a project stylesheet or a `<st
 block (the product term for the CSS authoring target). There is no second, non-CSS
 class-style system; `nativeStylingAvailable()` is forever false (#797). Prefer this
 phrase in user-facing copy over “embed” / “HTML embed” when speaking to authors.
-_Avoid_: HTML embed (product voice), Webflow class style, Designer style
+_Avoid_: HTML embed (product voice), third-party designer class style
 
 **Viewing · Editing**:
 Canvas chrome when the width band the highlight implies and the **editing breakpoint**

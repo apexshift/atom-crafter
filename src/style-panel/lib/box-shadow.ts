@@ -47,7 +47,7 @@ export function serializeBoxShadows(shadows: BoxShadow[]): string {
     .join(', ')
 }
 
-/** A new shadow with Webflow-like defaults (outer, `0px 2px 5px 0px rgba(0,0,0,0.2)`). */
+/** A new shadow with the host-like defaults (outer, `0px 2px 5px 0px rgba(0,0,0,0.2)`). */
 export function blankBoxShadow(): BoxShadow {
   return { inset: false, x: '0px', y: '2px', blur: '5px', spread: '0px', color: 'rgba(0, 0, 0, 0.2)' }
 }

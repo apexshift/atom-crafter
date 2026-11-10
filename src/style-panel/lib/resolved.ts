@@ -14,24 +14,24 @@ import type { BreakpointId, ParsedRule, Specificity } from './types'
 export type ContextKey = string // '' = Base; else the joined atContext
 export type StateKey = '' | ':hover' | ':focus' | ':active'
 
-/** Which layer an edit targets: the embed CSS or the native Webflow class style. */
+/** Which layer an edit targets: the embed CSS or the native designer class style. */
 export type SourceKey = 'embed' | 'native'
 
 /**
- * A selectable context in the panel — Base, a Webflow breakpoint, an embed
+ * A selectable context in the panel — Base, a designer breakpoint, an embed
  * `@media`/`@container`, or a breakpoint merged with an equivalent embed query.
  */
 export type StyleContext = {
   /** Stable id used as the panel's `context` value. '' = Base. */
   key: string
   label: string
-  /** The Webflow breakpoint native reads/writes target here, or null. */
+  /** The host breakpoint native reads/writes target here, or null. */
   breakpoint: BreakpointId | null
   /** The embed at-context to match embed rules against ('' = base), or null. */
   embedAtContext: string | null
 }
 
-/** One property value contributed by a native Webflow class style. */
+/** One property value contributed by a native designer class style. */
 export type NativeContribution = {
   /** Index into NativeModel.styles (0 = base class, then combos). */
   styleIndex: number
@@ -56,7 +56,7 @@ export const STATES: readonly StateKey[] = ['', ':hover', ':focus', ':active']
 const INTERACTION_STATES = new Set<string>([':hover', ':focus', ':active'])
 
 // Native class styles are ordered before any embed rule so embed CSS (injected
-// into the page after Webflow's compiled stylesheet) wins on a cascade tie.
+// into the page after the editor's compiled stylesheet) wins on a cascade tie.
 const NATIVE_ORDER_BASE = -1_000_000
 
 /** Extra data resolveStyle needs to fold native class styles into the model. */
@@ -85,7 +85,7 @@ export type Contributor = {
   /** Document order of the owning rule (ascending = earlier in the cascade). */
   order: number
   ruleId: string
-  /** Where this value comes from: an embed rule or a native Webflow style. */
+  /** Where this value comes from: an embed rule or a native designer style. */
   origin: SourceKey
   /** For native contributors: the NativeModel.styles index (else undefined). */
   styleIndex?: number
@@ -120,7 +120,7 @@ export type ResolvedProp = {
   /** 'selected' → blue (set on the picked selector); 'other' → orange. */
   source: 'selected' | 'other'
   /** Which layer the editable (selected) value lives in — so writes/clears target
-   *  the right place. 'native' when the Webflow class sets it, 'embed' when the
+   *  the right place. 'native' when the host class sets it, 'embed' when the
    *  picked embed does (native-first, embed-fallback). undefined when 'other'. */
   selectedOrigin?: SourceKey
   /** The selected selector's own value for this prop (source==='selected'). */
@@ -349,7 +349,7 @@ export function resolveStyle(
     // Show the current context's OWN rules plus the ones it inherits from — base ('')
     // and any ancestor query it nests inside — so a query view surfaces the base styles
     // it builds on (as inherited/orange), not only its own overrides. Mirrors how a
-    // Webflow breakpoint shows wider-breakpoint values. Sibling queries don't apply.
+    // project breakpoint shows wider-breakpoint values. Sibling queries don't apply.
     const atContext = ruleCtx === context
     const inherited = !atContext && (ruleCtx === '' || context.startsWith(`${ruleCtx} › `))
     if (!atContext && !inherited) continue
@@ -426,9 +426,9 @@ export function resolveStyle(
     })
   }
 
-  // Fold native Webflow class-style values in as extra contributors. They carry a
+  // Fold native designer class-style values in as extra contributors. They carry a
   // class-chain specificity (combos outrank the base class) and sort before embed
-  // rules on a cascade tie (embed CSS is injected after Webflow's stylesheet).
+  // rules on a cascade tie (embed CSS is injected after the editor's stylesheet).
   // Skip them entirely for a pseudo-element view — native class styles belong to the
   // element, not its generated `::before`/`::after` box.
   const source = native?.source ?? 'embed'

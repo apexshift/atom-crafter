@@ -2,7 +2,7 @@
    Imported by App.tsx so these rules are always available when
    either the manager or inspector panel is in the tree. */
 
-/* Left icon rail (Webflow-style panel tabs) */
+/* Left icon rail (classic panel tabs) */
 .rail {
   width: 40px;
   flex-shrink: 0;

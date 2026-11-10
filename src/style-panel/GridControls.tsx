@@ -24,7 +24,7 @@ import { useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
 
 // The grid controls in the Layout section (shown when Display is grid). Mirrors
-// Webflow: Columns/Rows track counts, Direction (+ dense), Align (justify-items X /
+// Layout: Columns/Rows track counts, Direction (+ dense), Align (justify-items X /
 // align-items Y), and Justify/Align CONTENT. Gap is the shared GapControl in the
 // Layout section, so it isn't repeated here. Resolved-model API (blue when the
 // picked selector sets it, clear menu on the label).
@@ -35,13 +35,13 @@ type ClearProp = (prop: string | string[]) => void
 type Read = (prop: string) => ResolvedProp | undefined
 
 // ── value lists ──
-// grid-auto-flow direction glyphs (Webflow's flow-wrap icons): row fills across then
+// grid-auto-flow direction glyphs (the editor's flow-wrap icons): row fills across then
 // wraps down; column fills down then wraps across.
 const GRID_FLOW: ReadonlyArray<SegmentedOption<string>> = [
   { value: 'row', label: <RowWrapIcon />, ariaLabel: 'Horizontal', tooltip: 'Horizontal' },
   { value: 'column', label: <ColumnWrapIcon />, ariaLabel: 'Vertical', tooltip: 'Vertical' },
 ]
-// Item alignment (justify-items = X, align-items = Y), Webflow's order.
+// Item alignment (justify-items = X, align-items = Y), the editor's order.
 const GRID_ITEM_ALIGN = ['start', 'center', 'end', 'stretch', 'baseline']
 const GRID_CONTENT = ['start', 'center', 'end', 'stretch', 'space-between', 'space-around', 'space-evenly']
 
@@ -68,7 +68,7 @@ const contentValue = (value: string) => {
   return GRID_CONTENT.includes(keyword) ? keyword : value
 }
 
-// Webflow's grid align glyphs keyed by grid keyword.
+// the editor's grid align glyphs keyed by grid keyword.
 const X_ALIGN_ICONS: Record<string, ReactNode> = {
   start: <AlignSelfStartIcon />,
   center: <AlignSelfCenterIcon />,
@@ -83,7 +83,7 @@ const Y_ALIGN_ICONS: Record<string, ReactNode> = {
   stretch: <AlignItemsStretchIcon />,
   baseline: <AlignItemsBaselineIcon />,
 }
-// Axis-aware labels: start/end read Left/Right on X, Top/Bottom on Y (Webflow).
+// Axis-aware labels: start/end read Left/Right on X, Top/Bottom on Y .
 const X_ALIGN_LABELS: Record<string, string> = { start: 'Left', center: 'Center', end: 'Right', stretch: 'Stretch', baseline: 'Baseline' }
 const Y_ALIGN_LABELS: Record<string, string> = { start: 'Top', center: 'Center', end: 'Bottom', stretch: 'Stretch', baseline: 'Baseline' }
 
@@ -111,7 +111,7 @@ const CONTENT_ROW_ICONS: Record<string, ReactNode> = {
 }
 const contentOptions = (vertical: boolean): ReadonlyArray<SegmentedFieldOption> => {
   // vertical → align-content (Rows); otherwise justify-content (Columns). The tooltip
-  // names the property, like Webflow ("Justify Content: Center").
+  // names the property, like a classic panel ("Justify Content: Center").
   const propName = vertical ? 'Align Content' : 'Justify Content'
   const icons = vertical ? CONTENT_ROW_ICONS : CONTENT_COL_ICONS
   return GRID_CONTENT.map((v) => {
@@ -154,7 +154,7 @@ function countTracks(value: string): number {
 const NEW_COLUMN = 'minmax(0, 1fr)'
 const NEW_ROW = 'auto'
 
-// The count stepper writes N UNIFORM tracks of the axis default in Webflow's compact
+// The count stepper writes N UNIFORM tracks of the axis default in the editor's compact
 // `repeat()` form — e.g. 2 columns → `repeat(2, minmax(0, 1fr))`. It's the "how many
 // tracks" control, so it normalises ALL tracks, not just newly-added ones; per-track
 // custom sizes are set/kept in the Configure-grid modal instead (its "+" preserves them).
@@ -306,7 +306,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
   )
 }
 
-// A whole-number track-count field with ▲▼ steppers (Webflow's Columns/Rows inputs).
+// A whole-number track-count field with ▲▼ steppers (the editor's Columns/Rows inputs).
 function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy: boolean; ariaLabel: string; onCommit: (n: number) => void }) {
   const [text, setText] = useState(value > 0 ? String(value) : '')
   const focused = useRef(false)
@@ -354,7 +354,7 @@ function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy:
   )
 }
 
-// The item-alignment preview box (Webflow's grid Align widget): a 3×3 grid of click
+// The item-alignment preview box (the editor's grid Align widget): a 3×3 grid of click
 // targets under a single item that lays out with the real justify-items (screen X) and
 // align-items (screen Y). Clicking a target sets both to start/center/end; Stretch is
 // picked from the axis dropdowns and shows the item filling that axis. Reuses the flex
@@ -369,7 +369,7 @@ function GridAlignBox({ justifyItems, alignItems, busy, onSet }: {
   // shows a full-bleed item.
   const ji = justifyItems || 'stretch'
   const ai = alignItems || 'stretch'
-  // A small fixed square (Webflow keeps it ~20px) so the surrounding dots stay visible;
+  // A small fixed square (the control keeps it ~20px) so the surrounding dots stay visible;
   // a stretched axis drops to auto so the item fills that direction into a bar.
   const itemStyle: CSSProperties = {
     width: ji === 'stretch' ? 'auto' : '16px',
@@ -479,7 +479,7 @@ function GridAlignAxis({ axis, prop, value, busy, read, onSet, onPreview, onClea
         onSelectSelector={onSelectSelector}
       />
       {/* Grid's initial justify-items / align-items behave as stretch, so an unset axis
-          shows Stretch (Webflow's default). Clear via this axis's X / Y label. */}
+          shows Stretch (the editor's default). Clear via this axis's X / Y label. */}
       <Select
         value={customMode ? AXIS_CUSTOM : (known ? shown : shownAlign)}
         options={options}
@@ -543,7 +543,7 @@ export default function GridControls({ read, busy, setProp, clearProp, liveSetPr
       onSelectSelector={onSelectSelector}
     />
   )
-  // Content distribution as a Webflow-style icon segmented control. `vertical` rotates
+  // Content distribution as a classic icon segmented control. `vertical` rotates
   // the glyphs for the Rows (align-content) axis; the row's label owns clear/provenance.
   const contentRow = (label: string, prop: string, vertical: boolean) => (
     <div className="embed-editor_size-row">

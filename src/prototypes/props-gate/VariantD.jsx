@@ -1,7 +1,7 @@
 // Variant D — Ephemeral schema column (no Properties rail icon).
 // Rail stays as today. While drilled into a component/layout, a third column
 // appears between canvas and navigator with the prop schema. Leaving the
-// definition dismisses it. Improves Stacki by avoiding a transient rail tab.
+// definition dismisses it. Improves props-gate by avoiding a transient rail tab.
 import React, { useState } from 'react';
 import {
   CanvasMock,

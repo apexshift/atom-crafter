@@ -6,7 +6,7 @@ import { easingToBezier, bezierToEasing, isEasing } from './lib/transition'
 import VariableConnect from './VariableConnect'
 import { EasingGearIcon, PlayIcon, PauseIcon, CloseIcon } from '../icons/index.ts'
 
-// A cubic-bezier easing editor (Webflow-style): preset curves on the left, a large
+// A cubic-bezier easing editor (classic): preset curves on the left, a large
 // draggable curve on the right. Dragging either control point (or picking a preset)
 // updates the timing-function; the curve maps the CSS bezier onto a 0→1 grid with
 // progress increasing upward, so control points may overshoot above/below the box.
@@ -191,7 +191,7 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
     apply(easingToBezier(text))
   }
   // Preview: the playhead + dot trace the easing. It LOOPS — play → brief hold → restart
-  // — until paused (matching Webflow); the button toggles play/pause.
+  // — until paused (matching classic panels); the button toggles play/pause.
   const stopPlay = () => {
     if (playRaf.current != null) { cancelAnimationFrame(playRaf.current); playRaf.current = null }
     setPlaying(false); setPlayT(null)

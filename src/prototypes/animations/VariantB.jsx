@@ -1,4 +1,4 @@
-// Variant B — "Inspector drawer": Webflow's actual model, now embedded in the
+// Variant B — "Inspector drawer": the editor's actual model, now embedded in the
 // right panel. Anything the timeline dock (Variant A) already offers — the
 // interaction list, trigger/target/ScrollTrigger, Lenis, action prop/from/to,
 // add/remove, play, code, close — is deliberately NOT repeated here. What is

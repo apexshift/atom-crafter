@@ -5,7 +5,7 @@ import { dragNote, endDragNotes } from '../../ui/sound.js'
 import { registerPopupLayer } from '../lib/popup-layer'
 import { EyedropperIcon } from '../../icons/index.ts'
 
-// A Webflow-style color chooser popover: a saturation/brightness square, hue and
+// A classic color chooser popover: a saturation/brightness square, hue and
 // alpha sliders, an eyedropper, and hex / RGB / HSB inputs. Portaled to <body> and
 // anchored under the swatch that opened it, so it clears the panel and any scroll.
 // HSVA is the canonical internal state; output notation follows the input's (hex /

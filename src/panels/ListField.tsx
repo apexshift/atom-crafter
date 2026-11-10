@@ -148,7 +148,7 @@ export default function ListField({
 
   const openAt = (event: React.MouseEvent<HTMLElement>, index: number | null, item: ArrayItem) => {
     if (disabled) return;
-    // Re-clicking the open row closes and commits (Stacki Options parity).
+    // Re-clicking the open row closes and commits (options-list parity).
     if (index != null && open?.index === index) {
       write(items, true, { kind: 'edit', index });
       setOpen(null);

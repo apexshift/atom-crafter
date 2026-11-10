@@ -975,7 +975,7 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 // nested same-name tags.
 //
 // Text inside a <script>, a <style> or a comment is not markup, and counting
-// it as markup loses the whole page. A Webflow export had a script with
+// it as markup loses the whole page. A designer export had a script with
 // `/* Find the closest parent <section> for hover events */` in it: seven
 // `<section`s to this scan and six closes, so the section that really did
 // close never balanced, and a page with nothing wrong with it opened as code
@@ -1654,7 +1654,7 @@ function serializeNode(node: AstroNode, indent: string, lines: string[]): void {
       // A block with nothing in it is one tag: `<script src="…"></script>`.
       // Putting the close on its own line made the block a line taller on
       // every save — the next parse reads that line as content, keeps it, and
-      // adds another — so a Webflow export's three library <script>s grew by
+      // adds another — so a designer export's three library <script>s grew by
       // three lines each time the page was opened and saved.
       if (!inner.trim()) {
         lines.push(`${open}</${node.name}>`);

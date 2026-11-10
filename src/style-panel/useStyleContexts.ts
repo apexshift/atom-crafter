@@ -117,7 +117,7 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
     for (const key of sourceContexts) set.add(key)
     return set
   }, [model, allContextKeys, context, sourceContexts])
-  // The unified context list: Base + the default Webflow breakpoints (always) +
+  // The unified context list: Base + the default project breakpoints (always) +
   // breakpoints/queries the element uses. Drives the dropdown and which breakpoint
   // native reads/writes target.
   const styleContexts = useMemo<StyleContext[]>(() => {

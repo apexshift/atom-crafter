@@ -17,8 +17,8 @@ export function useEmbedSource({ scan }: { scan: StyleScanState }) {
   // null = follow the smart default (Native when the class already has native
   // values, else Embed so pre-existing embed CSS stays editable); a value = the
   // user's explicit choice, kept until the selected element changes.
-  // The chosen style source: 'native' (Webflow class) or a specific embed's key.
-  // null = follow the default (Webflow when a class Style exists, else the first
+  // The chosen style source: 'native' (native class) or a specific embed's key.
+  // null = follow the default (native when a class Style exists, else the first
   // embed). Reset when the selected element changes.
   // Restore the last-targeted embed so a chosen source (e.g. a global-CSS embed)
   // persists across reloads; effectiveSourceSel still falls back if it's unavailable.
@@ -39,12 +39,12 @@ export function useEmbedSource({ scan }: { scan: StyleScanState }) {
     return [...docByKey.values()].sort((a, b) => a.source.order - b.source.order)[0] ?? null
   }, [sourceSel, docByKey])
   // Every embed that could style this element, in page/cascade order — later embeds
-  // win (their CSS is injected after Webflow's stylesheet and after earlier embeds).
+  // win (their CSS is injected after the editor's stylesheet and after earlier embeds).
   const embedList = useMemo(
     () => [...docByKey.values()].sort((a, b) => a.source.order - b.source.order),
     [docByKey],
   )
-  // The dropdown picks the fallback embed only — Webflow is never a choice. Styles
+  // The dropdown picks the fallback embed only — native class styles are never a choice. Styles
   // always try to apply natively first; whatever the class can't take natively
   // lands in the selected embed. The user's pick (sourceSel) overrides the default
   // (first embed in page order) and persists across element switches.
@@ -129,7 +129,7 @@ export function useSourceOptions({ source, choice, contexts, edits }: {
     return set
   }, [model, currentContext])
   // The source dropdown: every embed in page order (later embeds win the cascade).
-  // Webflow isn't a choice — styles apply natively first and fall back to the
+  // the host isn't a choice — styles apply natively first and fall back to the
   // picked embed. This just chooses which embed catches that fallback. Page-level
   // embeds lead; component embeds are grouped under a component subheader so it's
   // clear which embeds belong to which component.

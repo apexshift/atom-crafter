@@ -18,7 +18,7 @@ export function snapshotTokens(snapshot: ElementSnapshot | undefined): ClassToke
   const tag = snapshot.tag
   if (tag) tokens.push({ name: `tag:${tag}`, label: tag, kind: 'tag' })
 
-  // Then classes, in element order — each shown in its Webflow CSS form (`Div Block`
+  // Then classes, in element order — each shown in its CSS form (`Div Block`
   // → `div-block`), de-duplicated. The snapshot keeps both the raw display name and
   // the CSS name to bridge matching; a chip must show ONE formatted class, never the
   // raw name (which would also compose an invalid selector like `.Div Block`).
@@ -68,7 +68,7 @@ export function selectorToClassTokens(selectorText: string, tokens: ClassToken[]
  * Which tokens a newly selected element is styled through, before anyone picks:
  * its FIRST class, else its last data attribute, else its tag.
  *
- * The first class, not all of them. Every class joined is Webflow's model, where
+ * The first class, not all of them. Every class joined is the editor's model, where
  * a combo is itself a thing to style — but writing CSS to a file it means the
  * first property set on an element creates
  * `.layout.card.theme-dark.flex-grow.theme-brand { … }`, and since the combo

@@ -115,16 +115,13 @@ disagree about a winner.
 
 - Hot-path types/APIs (#799): `StyleDoc` / `StyleSource` / `StyleScan`,
   `writeStyleDoc` / `loadStyleDocs`, `hostCanvasApi` / `hostClassToCss`,
-  `navigateToStyleSource`. Prefs keys are `atomcrafter.*` (legacy `moden.*`
-  migrated on read).
+  `navigateToStyleSource`. Prefs keys are `atomcrafter.*` (legacy keys migrate
+  on read — see `tool-prefs.ts` / `storage.ts`).
 - File/hook names may still say Embed (`EmbedEditor`, `useEmbedScan`,
   `lib/embed-sources.ts`) — module paths, not the public style vocabulary.
-  Residual comment / Webflow string purge is #802.
 - "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) is a
-  retired Designer Style API path; `nativeStylingAvailable` is forever false
+  retired designer Style API path; `nativeStylingAvailable` is forever false
   after #797.
-- Comments referencing "moden" mean the predecessor tool this panel was
-  ported from (purge tracked under #802).
 
 ## Breakpoints and the responsive indicator
 
@@ -148,7 +145,7 @@ the browser ever applying them (`lib/style-model.ts`).
 Each section is a self-contained control cluster reading/writing the resolved
 model for its own slice of CSS properties. Non-trivial ones:
 
-- [`SizeSection.tsx`](./SizeSection.tsx), [`SpacingBox.tsx`](./SpacingBox.tsx) / [`SpacingSection.tsx`](./SpacingSection.tsx) — width/height/overflow, and the nested margin/padding "box" (two frames, one shared editor popover, Webflow-style).
+- [`SizeSection.tsx`](./SizeSection.tsx), [`SpacingBox.tsx`](./SpacingBox.tsx) / [`SpacingSection.tsx`](./SpacingSection.tsx) — width/height/overflow, and the nested margin/padding "box" (two frames, one shared editor popover, classic).
 - [`LayoutSection.tsx`](./LayoutSection.tsx), [`GridControls.tsx`](./GridControls.tsx), [`GridSettings.tsx`](./GridSettings.tsx), [`GapControl.tsx`](./GapControl.tsx), [`FlexChildSection.tsx`](./FlexChildSection.tsx), [`DisplayControl.tsx`](./DisplayControl.tsx), [`DirectionControl.tsx`](./DirectionControl.tsx), [`AlignControl.tsx`](./AlignControl.tsx) — display/flex/grid controls. `lib/grid-template.ts` models `grid-template-columns/rows` as an ordered per-track list (expanding `repeat()`, dropping line names on read; writing back an explicit list since the native API drops some CSS functions on write).
 - [`TypographySection.tsx`](./TypographySection.tsx) — also exports shared primitives (`StackedField`, `LiveInput`, `PropLabel`, `GroupLabel`, `displayOf`) that `FlexChildSection.tsx` and `GapControl.tsx` reuse; not a clean layering, worth knowing when tracing imports.
 - [`BordersSection.tsx`](./BordersSection.tsx), [`BackgroundSection.tsx`](./BackgroundSection.tsx) (with [`GradientEditor.tsx`](./GradientEditor.tsx) and `lib/background.ts`, `lib/gradient.ts`) — background is a multi-layer model (`background-image` layers + parallel `-size`/`-position`/`-repeat`/`-attachment`), parsed/serialized by splitting only on *top-level* commas so gradients/`rgba()` survive.

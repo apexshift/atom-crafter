@@ -5,7 +5,7 @@ import AssetField from './AssetField.jsx';
 import { ElementLinkIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
 import type { PropValue } from '../panels/propBindings.tsx';
 
-// Webflow-style link settings for href props: a Type segmented control
+// classic link settings for href props: a Type segmented control
 // (URL / Page / Section / Email / Phone / Asset) whose fields all compile
 // down to one href string. Plain URL mode stays available for anything
 // custom; the value's shape picks the initial type.

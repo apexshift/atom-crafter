@@ -269,7 +269,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       return true
     })
   }, [applyEdit])
-  // Select the source embed on the Webflow canvas (from a provenance embed chip).
+  // Select the source embed on the host canvas (from a provenance embed chip).
   // Component embeds carry no page instance, so pass the current page's instances
   // for navigateToStyleSource to find one to enter.
   const openEmbedByKey = useCallback((embedKey: string) => {

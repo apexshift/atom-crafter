@@ -929,7 +929,7 @@ export function PropField({
   // string the component then calls .map on.
   const isExpr = value?.type === 'expr' || (type === 'code' && value?.type !== 'string');
 
-  // href gets the Webflow-style link settings: URL / page / section / email /
+  // href gets the classic link settings: URL / page / section / email /
   // phone / asset, all compiling down to one href string. Not just the
   // attribute itself: a component that forwards a link namespaces it
   // (`buttonHref`, `ctaHref`), and that's the same value going to the same

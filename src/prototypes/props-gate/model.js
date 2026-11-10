@@ -1,4 +1,4 @@
-// PROTOTYPE (throwaway) — shared state for Stacki-parity props gate (#385).
+// PROTOTYPE (throwaway) — shared state for props-parity props gate (#385).
 // Question: does the drill-in gate feel right in Atom Crafter chrome?
 
 import { useCallback, useState } from 'react';
@@ -74,7 +74,7 @@ export function instanceFor(selection) {
   return { owner: selection.name, props, values: { ...values } };
 }
 
-/** Whether Stacki-style Properties rail tab is unlocked. */
+/** Whether props-rail Properties rail tab is unlocked. */
 export function schemaGateOpen(scenario) {
   return scenario.openKind === 'component';
 }

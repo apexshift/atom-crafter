@@ -14,15 +14,10 @@ import { styleRepo } from '../repos/styleRepo';
 import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../canvas/activeBreakpoint';
 
-// Host for the style panel.
-//
-// The panel itself is moden's, unchanged. This supplies the app state it reads
-// through lib/host.ts, and lib/webflow.ts answers its questions from that: the
-// selected node instead of a Designer element, and the project's stylesheets
-// plus the page's <style> blocks instead of Webflow embeds.
-//
-// Choosing which of those to author into is the panel's own "Add custom styles
-// in:" control — the same one it has always had, now listing project sources.
+// Host for the Styles Panel: pushes app state into useStyleStore / host.ts, and
+// lets lib/embed-sources.ts resolve selection + Style surface sources (project
+// stylesheets and page `<style>` blocks). Authors pick the write target via the
+// panel's "Add styles in:" control.
 
 type StyleHostFile = HostData['files'][number];
 
@@ -133,7 +128,7 @@ export default function StylePanel({
   });
 
   // The panel's popups (clip path, transitions, background, grid) are portaled
-  // to <body> and were written for moden, where the panel filled the window —
+  // to <body> and were written for predecessor, where the panel filled the window —
   // so their backdrop spans the viewport and the sheets size to it. Publish
   // this panel's box so they can be bound to it instead; see styles.css.
   const hostRef = useRef<HTMLDivElement>(null);

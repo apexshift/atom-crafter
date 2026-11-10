@@ -7,7 +7,7 @@
  * All best-effort: any read/parse failure falls back to a sensible default rather
  * than throwing, so a corrupt value never blocks the app from loading.
  *
- * Prefs keys migrated moden.* → atomcrafter.* (#799): expand reads legacy once,
+ * Prefs keys migrated to atomcrafter.* (#799): expand reads legacy once,
  * rewrites the new key, then contracts by dropping the legacy key.
  */
 

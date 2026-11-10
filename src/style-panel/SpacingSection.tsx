@@ -4,7 +4,7 @@ import { CenterHorizontallyIcon } from '../icons/index.ts'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 
-// The Spacing section — Webflow's nested margin/padding box. Composes the shared
+// The Spacing section — the editor's nested margin/padding box. Composes the shared
 // SpacingBox primitives: two frames (margin, then padding nested in its centre
 // hole) that share one editor popover, each side driven by the resolved model.
 

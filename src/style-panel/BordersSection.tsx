@@ -239,7 +239,7 @@ function facetWrite(facet: Facet, side: Side, props: Props) {
     const set = live ? props.liveSetProp : props.setProp
     if (side === 'all') {
       // Write the SINGLE `border-<facet>` shorthand — not the four edge longhands.
-      // Webflow groups the sides, so setting them one at a time makes it drop/flash
+      // the host groups the sides, so setting them one at a time makes it drop/flash
       // the others (the read/write thrash the radius control avoids by writing one
       // `border-radius`). One property → one native write → no flicker.
       set(`border-${facet}`, value, important)

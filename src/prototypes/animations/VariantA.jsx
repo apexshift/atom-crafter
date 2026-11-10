@@ -1,4 +1,4 @@
-// Variant A — "Timeline dock": a Webflow/After-Effects style strip along the
+// Variant A — "Timeline dock": a designer/After-Effects style strip along the
 // bottom of the canvas. Tabs per interaction, a ruler, one bar per tween.
 import React from 'react';
 import { TRIGGERS, PROPS } from './model.js';

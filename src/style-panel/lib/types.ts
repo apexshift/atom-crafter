@@ -73,23 +73,23 @@ export type ParsedDeclaration = {
   node: PostcssDeclaration
 }
 
-// ─────────────────────────── Native Webflow styles ───────────────────────────
+// ─────────────────────────── Native designer styles ───────────────────────────
 
 /** A breakpoint's own id — the project's branded `ProjectBreakpointId`. Cascade
  *  position is not encoded in the type — it's derived from where the id sits in
  *  an ordered breakpoint list (see breakpointDefsFrom in native-styles.ts). */
 export type BreakpointId = ProjectBreakpointId
 
-/** One property value read off a native Webflow class style. */
+/** One property value read off a native designer class style. */
 export type NativeProp = {
   /** The literal value, or (for a variable-bound value) the variable's name. */
   value: string
-  /** True when the value is bound to a Webflow Variable rather than a literal. */
+  /** True when the value is bound to a designer Variable rather than a literal. */
   isVariable: boolean
 }
 
 /**
- * A native Webflow class style available to the selected element, read via the
+ * A native designer class style available to the selected element, read via the
  * Designer Style API. `applied` styles come from getStyles() — index 0 is the
  * base class and later indexes are combo classes (each representing the chain
  * classes[0..index]). `applied: false` styles are project-level classes the
@@ -98,7 +98,7 @@ export type NativeProp = {
  */
 export type NativeStyle = {
   styleId: string
-  /** Display name as shown in Webflow (e.g. "Hero Section"). */
+  /** Display name as shown in the host (e.g. "Hero Section"). */
   displayName: string
   /** Compiled CSS class name (e.g. "hero-section"). */
   className: string

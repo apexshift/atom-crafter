@@ -1,4 +1,4 @@
-// Variant A — Faithful Stacki-parity gate in Atom Crafter chrome.
+// Variant A — Faithful props-parity gate in Atom Crafter chrome.
 // Properties (K) appears on the navigator rail only while drilled into a
 // component/layout. Drill-in does NOT auto-open it. Settings = instance only.
 import React, { useEffect, useState } from 'react';
@@ -10,7 +10,7 @@ import {
   Shell,
 } from './shared.jsx';
 
-export const NAME = 'Faithful Stacki-parity';
+export const NAME = 'Faithful props-parity';
 export const PITCH =
   'Properties rail tab unlocks on drill-in; you open it yourself (K). Settings never toggles.';
 
@@ -19,7 +19,7 @@ export default function VariantA({ model }) {
   const [leftTab, setLeftTab] = useState('navigator');
   const [rightTab, setRightTab] = useState('Settings');
 
-  // Leaving a definition forces Properties closed — Stacki behaviour.
+  // Leaving a definition forces Properties closed — props-gate behaviour.
   useEffect(() => {
     if (!gateOpen && leftTab === 'properties') setLeftTab('navigator');
   }, [gateOpen, leftTab]);

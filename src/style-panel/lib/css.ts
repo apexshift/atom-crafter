@@ -516,7 +516,7 @@ export function createRuleInAtRule(
 /**
  * Create `selector { prop: value }` inside an `@media (params)` block, reusing an
  * existing equivalent block when present or appending a new one. Used to write a
- * value at a Webflow breakpoint that the embed doesn't yet have a query for.
+ * value at a designer breakpoint that the embed doesn't yet have a query for.
  */
 export function createRuleInMedia(
   region: StyleRegion,

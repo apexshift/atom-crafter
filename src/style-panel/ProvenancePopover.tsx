@@ -12,7 +12,7 @@ import type { ElementSnapshot } from './lib/types'
 function headerLabel(snapshot: ElementSnapshot | undefined): string {
   if (!snapshot) return 'None'
   const id = snapshot.id ? `#${snapshot.id}` : ''
-  // Show classes in their Webflow CSS form, de-duplicated (the snapshot keeps the raw
+  // Show classes in their the host CSS form, de-duplicated (the snapshot keeps the raw
   // display name too — e.g. `Div Block` alongside `div-block` — for matching).
   const formatted = [...new Set(snapshot.classes.map(hostClassToCss).filter(Boolean))]
   const classes = formatted.length ? `.${formatted.slice(0, 5).join('.')}` : ''

@@ -133,7 +133,7 @@ const stripExt = (base: string) => base.replace(/\.(astro|mdx?)$/i, '');
 const extOf = (base: string) => (base.match(/\.(astro|mdx?)$/i) || ['.astro'])[0];
 const dirOf = (rel: string) => rel.split('/').slice(0, -1).join('/');
 
-// Webflow-style pages tree: folders (create, rename, delete, collapse with
+// classic pages tree: folders (create, rename, delete, collapse with
 // page counts), pages (select, rename, delete), drag pages between folders,
 // and a search field over names and routes.
 export default function PagesPanel({

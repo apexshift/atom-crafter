@@ -723,7 +723,7 @@ body.is-scrubbing * {
   font-size: var(--font-size-md);
 }
 .u-select-option.is-active { background: var(--color-bg-hover); }
-/* Selection is shown by the leading checkmark (Webflow-style), not a fill — so a
+/* Selection is shown by the leading checkmark (classic), not a fill — so a
    selected row only takes a background when it's also the active/hover row. */
 .u-select-option.is-active.is-selected { background: var(--color-bg-hover); }
 /* Leading checkmark gutter: a fixed column so labels stay aligned whether or not the
@@ -748,7 +748,7 @@ body.is-scrubbing * {
 }
 .u-select-heading:not(:first-child) { margin-top: var(--space-1); }
 .u-select-heading .u-select-icon { color: var(--color-text-tertiary); }
-/* The link variant's headings are component NAMES → Webflow's component-tag green. */
+/* The link variant's headings are component NAMES → the editor's component-tag green. */
 .u-select.is-link .u-select-heading,
 .u-select.is-link .u-select-heading .u-select-icon { color: var(--color-component-tag); }
 .u-select-heading-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1072,7 +1072,7 @@ body.is-scrubbing * {
   color: var(--color-text-secondary);
 }
 /* The cycling channel button: spans the three channel columns, its letters sitting
-   over each field. Always shows Webflow's blue-ringed pill (press to cycle). */
+   over each field. Always shows the editor's blue-ringed pill (press to cycle). */
 .u-color-mode.is-channel {
   flex: 3;
   display: flex;

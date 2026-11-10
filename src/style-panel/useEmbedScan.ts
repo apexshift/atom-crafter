@@ -103,7 +103,7 @@ function snapshotSignature(snap: ElementSnapshot): string {
   return JSON.stringify([snap.tag, snap.id, snap.classes, snap.attributes])
 }
 
-// A fingerprint of the element's native Webflow class styles — changes when a
+// A fingerprint of the element's native designer class styles — changes when a
 // style value is edited on a class (even without touching the element's classes).
 function nativeSignature(model: NativeModel | null): string {
   if (!model) return ''

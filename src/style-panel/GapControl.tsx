@@ -15,7 +15,7 @@ import { useGapHover, type GapAxis } from './lib/gap-hover'
 // Native-first / embed-fallback is handled by the parent's set/clear/liveSet.
 //
 // A gap can be written three ways: the modern `row-gap`/`column-gap` longhands, the
-// legacy `grid-*-gap` aliases (what Webflow emits, and all this control used to read or
+// legacy `grid-*-gap` aliases (what the host emits, and all this control used to read or
 // write), or the `gap` shorthand. Reading only the aliases meant a rule using the modern
 // longhands showed an empty field, and writing only the aliases appended a SECOND
 // declaration for a gap the rule already had — so the field read 0, the edit duplicated

@@ -13,7 +13,7 @@ import { selectorsMatch, type ResolvedProp } from './lib/resolved'
 import { getModifiers, onModifiers, setModifiers } from './lib/modifiers'
 import { useHostReader } from './styleStoreReader'
 
-// Shared "spacing box" primitives: Webflow's masked-SVG frame with draggable side
+// Shared "spacing box" primitives: the editor's masked-SVG frame with draggable side
 // handles, click-to-edit value labels, and a popover editor. Used by SpacingSection
 // (nested margin + padding) and PositionSection (a single inset frame: top/right/
 // bottom/left). Each side is driven by the resolved model — blue when the picked
@@ -40,7 +40,7 @@ type Display = {
 function displayOf(resolved: ResolvedProp | undefined): Display {
   if (!resolved) return { present: false, isSelected: false, value: '', important: false, overridden: false, winnerSelector: '' }
   const isSelected = resolved.source === 'selected'
-  // A wrapped value that Webflow cannot round-trip is moved to the selected embed
+  // A wrapped value that the host cannot round-trip is moved to the selected embed
   // rule, while its native class can still read back as the inner Variable object.
   // Prefer that authored fallback so spacing shows/edits `calc(...)`, not the lossy
   // variable name. This remains scoped to the same selected selector.
@@ -125,12 +125,12 @@ function formatLength(num: number, unit: string): string {
   return `${rounded}${unit}`
 }
 
-// The frame band, drawn exactly like Webflow's spacing control: four shaded
+// The frame band, drawn exactly like the editor's spacing control: four shaded
 // trapezoids clipped by a mask that subtracts a rounded inner rect which is 1px
 // larger than the centre hole on every side — so its rounded corners bite into
 // the band and the trapezoids meet a rounded (not square) inner corner. Fixed
-// geometry (viewBox == Webflow's) with preserveAspectRatio="none" scales the SVG
-// to the frame while the frame keeps Webflow's aspect ratio, so nothing distorts.
+// geometry (viewBox == the editor's) with preserveAspectRatio="none" scales the SVG
+// to the frame while the frame keeps the editor's aspect ratio, so nothing distorts.
 export const FRAMES = {
   // w/h: viewBox size · band: side thickness · or/ir: outer/inner corner radius
   // mask: the subtracted inner rect (1px larger than the w-2·band × h-2·band hole)
@@ -154,8 +154,8 @@ export const FRAMES = {
       left: 'm0,0 v60 l36,-24 v-12 l-36,-24z',
     },
   },
-  // Webflow's position/inset frame — a single 172×56 band with a 36×24 edge and a
-  // 100×8 centre hole (the exact geometry from Webflow's position control SVG).
+  // the editor's position/inset frame — a single 172×56 band with a 36×24 edge and a
+  // 100×8 centre hole (the exact geometry from the editor's position control SVG).
   position: {
     w: 172, h: 56, or: 4, ir: 4,
     mask: { x: 35, y: 23, w: 102, h: 10 },
@@ -330,7 +330,7 @@ function useSideDrag({
     const { num, unit } = parseNumUnit(shown.value)
     const a = SIDE_AXIS[side]
     // Outward grows away from centre; inward (padding) drags the opposite way
-    // (Webflow flips the resize cursors to match).
+    // (the host flips the resize cursors to match).
     // eslint-disable-next-line local/no-unvalidated-assertion
     const sign = (inward ? -a.sign : a.sign) as 1 | -1
     drag.current = {

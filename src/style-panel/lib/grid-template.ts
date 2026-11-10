@@ -1,7 +1,7 @@
 // Model for editing grid-template-columns / -rows as an ordered list of tracks, with
 // per-track sizing (a "default" single size, or a minmax(min, max) pair). Reading
 // expands `repeat(n, …)` and drops [line-name] tokens so the list is one entry per
-// visible track; writing emits an explicit space-separated list (Webflow's native
+// visible track; writing emits an explicit space-separated list (the editor's native
 // API drops some CSS functions, so we avoid repeat() on write).
 
 /** Split a track list on TOP-LEVEL whitespace (parens / brackets protect commas,
@@ -158,7 +158,7 @@ export function isFixedSizeTrack(track: string): boolean {
   return isFixedBreadth(size.min) || (isInflexibleBreadth(size.min) && isFixedBreadth(size.max))
 }
 
-/** Short human label for a track row (Webflow-style). */
+/** Short human label for a track row (classic). */
 export function trackLabel(track: string): string {
   const s = parseTrackSize(track)
   if (s.mode === 'minmax') return `Min/Max: ${s.min} / ${s.max}`
@@ -168,7 +168,7 @@ export function trackLabel(track: string): string {
 
 // ── grid-template-areas ──
 // A named area addressed by its 1-based, inclusive cell span (start/end column and
-// start/end row) — the shape Webflow's Areas editor exposes.
+// start/end row) — the shape the editor's Areas editor exposes.
 export type GridArea = { name: string; colStart: number; colEnd: number; rowStart: number; rowEnd: number }
 
 /** Parse a `grid-template-areas` value into its named areas (in first-appearance
@@ -209,7 +209,7 @@ export function serializeAreas(areas: GridArea[]): string {
   return grid.map((row) => `"${row.join(' ')}"`).join(' ')
 }
 
-/** The list-row label: `{name} Row {rowStart} / Col {colStart}` (Webflow-style). */
+/** The list-row label: `{name} Row {rowStart} / Col {colStart}` (classic). */
 export function areaLabel(a: GridArea): string {
   return `${a.name} Row ${a.rowStart} / Col ${a.colStart}`
 }

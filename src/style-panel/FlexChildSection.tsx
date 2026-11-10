@@ -32,7 +32,7 @@ import {
 // is a child of a flex (or grid) container: its sizing (the `flex` shorthand), its
 // cross-axis alignment (`align-self`), and its `order`. Sits above Layout. Like the
 // other sections it is always rendered and driven by the resolved model; writes
-// target the picked selector. Icons mirror Webflow's own Flex Child panel.
+// target the picked selector. Icons mirror the editor's own Flex Child panel.
 
 const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -51,7 +51,7 @@ function MenuItem({ label, onClick }: { label: string; onClick: () => void }) {
 
 // ─────────────────────────── Segment definitions ───────────────────────────
 
-// Sizing writes the `flex` shorthand — the three presets mirror Webflow's own
+// Sizing writes the `flex` shorthand — the three presets mirror the editor's own
 // Flex Child sizing (Shrink if needed / Grow if possible / Don't shrink or grow).
 // Used only by SizingControl (internal — not SegmentedControl options).
 type FlexSeg = { value: string; icon: React.ReactNode; label: string };
@@ -146,7 +146,7 @@ const ORDER_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
 ];
 
 // Canonicalize a flex-basis token so a zero in ANY unit (0 / 0px / 0%) compares equal
-// — Webflow may normalize the basis we write (`0%`) to a different zero on read-back.
+// — the host may normalize the basis we write (`0%`) to a different zero on read-back.
 function canonBasis(basis: string): string {
   return /^0(?:px|%|r?em|vw|vh|vmin|vmax|ch|ex|cm|mm|in|pt|pc)?$/.test(basis)
     ? "0%"
@@ -217,7 +217,7 @@ function orderCurrent(read: Props["read"]): string {
 // ─────────────────────────── Sizing (flex) ───────────────────────────
 
 // The Sizing control: the three flex presets, a "…" that seeds `1 0 auto` and reveals
-// the Grow / Shrink / Basis longhand inputs below (Webflow's "Customize grow and shrink
+// the Grow / Shrink / Basis longhand inputs below (the editor's "Customize grow and shrink
 // behavior"), and a dropdown arrow to switch the whole `flex` to a single custom value
 // (`unset`, `var(…)`) that can't be split into longhands.
 const FLEX_SEG_VALUES = new Set(FLEX_SEGS.map((s) => s.value));
@@ -473,7 +473,7 @@ function splitSlash(value: string): [string, string] {
 }
 
 // Build the grid-column / grid-row shorthand from a start & end line ('' when both auto).
-// `auto / span 2`, or just `2` when the end is auto. Webflow's grid-child placement reads
+// `auto / span 2`, or just `2` when the end is auto. the editor's grid-child placement reads
 // this shorthand — the *-start / *-end longhands land in Custom properties instead.
 function buildLine(start: string, end: string): string {
   const s = start.trim() || "auto";
@@ -521,7 +521,7 @@ function AxisRow({
       : "";
   const endVal = shortD.present ? shEnd : endD.present ? rawOf(endD) : "";
 
-  // Clear THIS axis's placement. Webflow keeps grid-column & grid-row together as one grid
+  // Clear THIS axis's placement. the control keeps grid-column & grid-row together as one grid
   // placement, so clearing one also drops the other in the native panel — re-assert the
   // sibling axis afterwards so only this axis is cleared.
   const clearAxis = () => {
@@ -532,7 +532,7 @@ function AxisRow({
   };
 
   // Write the grid-column / grid-row SHORTHAND, combining this edit with the other axis end.
-  // Webflow's grid-child placement reads the shorthand; the *-start / *-end longhands park in
+  // the editor's grid-child placement reads the shorthand; the *-start / *-end longhands park in
   // Custom properties instead. Live updates as you type (the shorthand replaces itself cleanly).
   const commit = (
     which: "start" | "end",

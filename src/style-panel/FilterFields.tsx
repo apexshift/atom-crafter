@@ -3,7 +3,7 @@ import { ShadowColorRow, ShadowNum } from './ShadowFields'
 import { AngleControl } from './GradientEditor'
 import { FILTER_GROUPS, FILTER_META, retypeFilter, type Filter, type FilterType } from './lib/filter'
 
-// The per-filter editor (Webflow's Filters): a grouped Filter-type dropdown, then the
+// The per-filter editor (the editor's Filters): a grouped Filter-type dropdown, then the
 // controls for that type — Amount (%/px/…, any unit), Hue rotate's Angle dial, or Drop
 // shadow's X / Y / Blur / Color. Reuses the shadow number/color rows (value + unit shown
 // inline, any unit accepted) and the gradient angle control.

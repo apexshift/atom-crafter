@@ -12,7 +12,7 @@ import { commitInPlace } from './lib/commit-in-place'
 import { isInTextField } from '../shortcuts/focus-context'
 import { PositionGrid, NumField } from './components/PositionGrid'
 
-// Webflow-style visual gradient editor: a position grid + size presets (radial),
+// classic visual gradient editor: a position grid + size presets (radial),
 // an angle dial (linear/conic), a draggable stops bar, a repeat toggle, and the
 // selected stop's color + position. Edits the gradient's INTERNAL structure and
 // re-serializes it to the layer's background-image (see BackgroundSection).
@@ -41,7 +41,7 @@ const RADIAL_SIZE_ICONS: Record<string, ReactElement> = {
   'farthest-corner': <RadialFarthestCornerIcon size={16} />,
 }
 
-// Radial extent presets with Webflow's icons + delayed description tooltips.
+// Radial extent presets with the editor's icons + delayed description tooltips.
 function RadialSizeControl({ value, busy, onChange }: { value: string; busy: boolean; onChange: (v: string) => void }) {
   return (
     <div className="embed-editor_grad-sizes" role="group" aria-label="Gradient size">
@@ -68,7 +68,7 @@ function RadialSizeControl({ value, busy, onChange }: { value: string; busy: boo
 
 
 // The angle dial (linear): drag the dot around the circle to set the gradient's
-// direction (0° = up, 90° = right — CSS convention), matching Webflow's control.
+// direction (0° = up, 90° = right — CSS convention), matching the editor's control.
 function AngleDial({ deg, busy, onChange }: { deg: number; busy: boolean; onChange: (deg: number, live: boolean) => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const dragging = useRef(false)

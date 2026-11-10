@@ -1,23 +1,10 @@
 // consumer: style-panel host adapter; non-UI module with no visual catalogue entry.
-// Project-backed replacement for the Webflow Designer integration.
+// Atom Crafter host adapter for the Styles Panel: answers selection, breakpoint,
+// and Style surface questions against the open Astro project (stylesheets and
+// `<style>` regions), not a third-party designer API.
 //
-// The panel above this module is unchanged from moden: it asks for "embeds"
-// that contribute page-global CSS, for the selected element's identity, and
-// for the element tree around it. Only the answers differ.
-//
-//   Webflow                          Astro project
-//   ─────────────────────────────    ────────────────────────────────────────
-//   HtmlEmbed containing <style>  →  a stylesheet in the project, or a
-//                                    <style> block on the page / in a chunk
-//   Designer element              →  a node in the page model
-//   element.getStyles() classes   →  the node's class attribute
-//   native (class) styles         →  none: here every style IS css text
-//   Designer variables            →  CSS custom properties found in the css
-//
-// The StyleSource/StyleDoc shapes are kept exactly, so css.ts, cascade.ts,
-// resolved.ts and every section component work untouched: an embed's code is
-// just text with CSS regions in it, and a stylesheet is that with one region
-// covering the whole file.
+// StyleSource / StyleDoc shapes stay stable so css.ts, cascade.ts, resolved.ts
+// and section components can treat every region as CSS text.
 
 import { collectRules, renderEmbed, splitEmbed } from './css'
 import postcss from 'postcss'
@@ -56,7 +43,7 @@ export function serializeElementId(id: unknown): string {
   }
 }
 
-// Kept from the Webflow build so a name typed in the class field compiles the
+// Kept from the host build so a name typed in the class field compiles the
 // same way it would there — lowercased, spaces to hyphens, digits prefixed.
 export function hostClassToCss(name: string): string {
   const compiled = name
@@ -232,7 +219,7 @@ export function dedupeByKey(sources: StyleSource[]): StyleSource[] {
   })
 }
 
-// Webflow appended a suffix so two embeds couldn't scaffold the same class
+// the host appended a suffix so two embeds couldn't scaffold the same class
 // name. Sources here are files and nodes with distinct identities already.
 export function styleSourceClassSuffix(_source?: unknown): string {
   return ''
@@ -351,7 +338,7 @@ function buildTreeMaps(reader: HostReader) {
 
 // Both kinds are raw CSS: a stylesheet is a file of it, and a <style> node
 // holds only its inner text — the app keeps the tag itself in the model. So
-// each is one region spanning the whole text. (A Webflow embed was HTML with
+// each is one region spanning the whole text. (A designer embed was HTML with
 // <style> blocks inside it, which is why the original had to split it.)
 /** Is this `<style>` block global — i.e. does it style the page rather than
  *  only its own component? A block with no opening tag recorded (a stylesheet)
@@ -814,7 +801,7 @@ export type ProjectVariable = {
   type: string
 }
 
-// The panel filters the picker by variable type, and it speaks Webflow's
+// The panel filters the picker by variable type, and it speaks the editor's
 // vocabulary — notably 'Color' and 'FontFamily', which it treats specially
 // (a colour field offers only Color variables, font-family only FontFamily).
 // A custom property has no declared type, so infer one; CSS.supports is the
@@ -872,7 +859,7 @@ function resolveAlias(value: string, values: Map<string, string>, depth = 0): st
 
 
 // Custom properties declared anywhere in the project's CSS. The rule they sit
-// in is the closest thing to Webflow's collection, so it groups them.
+// in is the closest thing to the editor's collection, so it groups them.
 async function readAllProjectCss(reader: HostReader): Promise<Array<{ label: string; css: string }>> {
   const host = reader.getState()
   const out: Array<{ label: string; css: string }> = []
