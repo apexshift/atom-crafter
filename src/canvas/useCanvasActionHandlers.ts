@@ -26,7 +26,7 @@ import {
 } from '../drag/insertTarget.js';
 import type { InsertSearchItem } from '../ui/InsertSearch.tsx';
 import type { ApplyMutation, EditorPageState } from '../page/usePageModel';
-import { usesPageScope } from '../page/pageModelQueries.js';
+import { describeNode, usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
@@ -480,7 +480,7 @@ export function useCanvasActionHandlers({
           return result;
         },
         {
-          label: `Convert to component ${name}`,
+          label: `Convert ${describeNode(model, node.id)} to component ${name}`,
           immediate: true,
           extendUndo: convertUndoFor(created, { name, hostPath: pagePath, projectPath: project?.path, showToast }),
         },

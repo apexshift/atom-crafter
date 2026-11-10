@@ -19,7 +19,7 @@ import {
   type MoveTarget,
   type LayoutChoice,
 } from '../pageModel.ts';
-import { loopVarsAt } from '../pageModelQueries.ts';
+import { describeNode, loopVarsAt } from '../pageModelQueries.ts';
 import { namesUsedIn, neededFrontmatter } from '../frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../asset/astroAssets.ts';
 import { isParent, nameOf } from '../node';
@@ -371,7 +371,7 @@ export async function changeNodeKind(
   }
   deps.applyMutation(
     (m) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined),
-    { label: `Change to ${name}`, immediate: true },
+    { label: `Change ${describeNode(model, nodeId)} to ${name}`, immediate: true },
   );
   return true;
 }

@@ -338,6 +338,8 @@ The list of recorded **UndoCommand**s, opened from the third button in the title
 undo/redo group. Newest first; undone steps (the redo side) show dimmed above the current
 point. Clicking a row undoes or redoes one step at a time until that step is the last one
 applied; the bottom **Start** row undoes everything. A coalesced burst is one row.
+Rows name the element the way the Navigator does ("Edit theme on Section / hero"). A
+dropdown's hover previews are not steps: only the pick is, and its undo goes back past them.
 _Avoid_: History (that is the git timeline panel, ⌥H), undo stack (the data, not the list)
 
 ### Editor modes

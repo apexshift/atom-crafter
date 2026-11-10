@@ -30,7 +30,9 @@ import {
 import { cleanError } from '../shell/cleanError.js';
 import type { UndoCommand, UndoExtender } from './history.ts';
 import { useUndoStack } from './useUndoStack.ts';
-import { childrenOf, isParent, nodeNoun } from './node';
+import { childrenOf, isParent } from './node';
+import { describeNode } from './pageModelQueries.ts';
+import { isPreviewing } from './previewEdit.ts';
 
 /** Resolves to the source it wrote, so pageState.source stays current (#758). */
 export type PersistPage = (path: string, model: PageModel) => Promise<string>;
@@ -136,11 +138,18 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   persistSourceRef.current = persistSource;
   const insertablesRef = useRef(insertables);
   insertablesRef.current = insertables;
-  // The node an edit is about, named for its undo history row — read before the edit runs.
-  const noun = (nodeId: string) => nodeNoun(findNode(pageStateRef.current?.model?.nodes, nodeId));
+  // The node an edit is about, named for its Undo history row the way the
+  // Navigator names it ("Section / hero") — read before the edit runs.
+  const noun = (nodeId: string, editing?: readonly string[]) =>
+    describeNode(pageStateRef.current?.model, nodeId, editing);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textSlotRef = useRef<Record<string, number>>({});
+  // Where a run of dropdown previews started (`base`), and the model the last
+  // one left (`at`). The pick that follows records base → pick as its one
+  // step. Any other change to the page moves the model off `at`, which
+  // retires the base — so it can never be undone back onto the wrong page.
+  const previewRef = useRef<{ base: PageSnapshot; at: PageModel } | null>(null);
   useEffect(
     () => () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -269,15 +278,32 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
+      // A dropdown preview shows and saves like any edit but records nothing;
+      // it only remembers where the previews started (#762).
+      if (isPreviewing()) {
+        if (result.model === state.model) return;
+        const base = previewRef.current?.at === state.model ? previewRef.current.base : snapshotOf(state);
+        previewRef.current = { base, at: result.model };
+        const shown = { ...state, model: result.model, dirty: true };
+        pageStateRef.current = shown;
+        setPageState(shown);
+        scheduleSave(opts.immediate ?? false);
+        return;
+      }
+      const preview = previewRef.current?.at === state.model ? previewRef.current : null;
+      previewRef.current = null;
       // An edit that changed nothing records no undo step and saves nothing
       // (#759) — the model is immutable, so an unchanged edit returns the same
       // root. An extended edit still records: its undo covers more than the page.
-      if (result.model === state.model && !opts.extendUndo) {
+      // Picking the option already previewed changes nothing now, but is the
+      // edit the previews led up to.
+      if (result.model === state.model && !opts.extendUndo && !preview) {
         if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
         return;
       }
       const next = { ...state, model: result.model, dirty: true };
-      pushPageEdit(opts.label, snapshotOf(state), snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
+      const before = preview ? preview.base : snapshotOf(state);
+      pushPageEdit(opts.label, before, snapshotOf(next), opts.coalesceKey ?? null, opts.extendUndo);
       pageStateRef.current = next;
       setPageState(next);
       if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
@@ -316,7 +342,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       immediate: boolean | 'live' = false
     ) => {
       applyMutation((model: PageModel) => setPropModel(model, nodeId, propName, value), {
-        label: `Edit ${propName} on ${noun(nodeId)}`,
+        label: `Edit ${propName} on ${noun(nodeId, [propName])}`,
         immediate,
         coalesceKey: `prop:${nodeId}:${propName}`,
       });
@@ -327,7 +353,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const setProps = useCallback(
     (nodeId: string, patch: Record<string, PropValue | undefined>, immediate: boolean | 'live' = true) => {
       applyMutation((model: PageModel) => setPropsModel(model, nodeId, patch), {
-        label: `Edit ${Object.keys(patch).join(', ')} on ${noun(nodeId)}`,
+        label: `Edit ${Object.keys(patch).join(', ')} on ${noun(nodeId, Object.keys(patch))}`,
         immediate,
         coalesceKey: `props:${nodeId}:${Object.keys(patch).join(',')}`,
       });
@@ -338,7 +364,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const renameProp = useCallback(
     (nodeId: string, oldName: string, newName: string) => {
       applyMutation((model: PageModel) => renamePropModel(model, nodeId, oldName, newName), {
-        label: `Rename ${oldName} to ${newName} on ${noun(nodeId)}`,
+        label: `Rename ${oldName} to ${newName} on ${noun(nodeId, [oldName, newName])}`,
         immediate: true,
       });
     },

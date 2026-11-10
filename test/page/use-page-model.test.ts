@@ -10,6 +10,7 @@ import type { PageModel, Node, PropValue, Insertable } from '../../src/page/page
 import { propsOf, type Props } from '../../src/page/node';
 import { page } from '../helpers/pageModel.ts';
 import { pasteNode } from '../../src/page/use-cases/structureEdits.ts';
+import { asPreview } from '../../src/page/previewEdit.ts';
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 
@@ -979,6 +980,68 @@ describe('usePageModel — setSource', () => {
     });
     expect(persistSource).toHaveBeenCalledTimes(1);
     expect(persistSource).toHaveBeenCalledWith(PAGE_PATH, '<h1>New</h1>');
+    unmount();
+  });
+});
+
+describe('usePageModel — dropdown previews are not undo steps (#762)', () => {
+  // A dropdown previews each option it hovers by writing it; only the pick is
+  // an edit. The pick's one step undoes back past every preview.
+  async function seeded() {
+    const view = mount();
+    act(() => {
+      view.result.current.setPageState(editable(page([element('s', 'Section', { theme: str('light') })])));
+    });
+    return view;
+  }
+  const theme = (r: ReturnType<typeof mount>['result']) => propsOf(r.current.pageState?.model?.nodes[0])?.theme;
+
+  test('hovering options writes them but records nothing', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('brand'), true)));
+    expect(theme(result)).toEqual(str('brand'));
+    expect(result.current.historySteps.past).toEqual([]);
+    unmount();
+  });
+
+  test('the pick is one step, and undo goes back to before the previews', async () => {
+    vi.useFakeTimers();
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => vi.advanceTimersByTime(2000));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('brand'), true)));
+    act(() => vi.advanceTimersByTime(2000));
+    act(() => result.current.setProp('s', 'theme', str('brand'), true));
+    expect(result.current.historySteps.past).toEqual(['Edit theme on Section']);
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(theme(result)).toEqual(str('light'));
+    unmount();
+    vi.useRealTimers();
+  });
+
+  test('a preview reverted on dismiss leaves no step behind', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('light'), true)));
+    expect(theme(result)).toEqual(str('light'));
+    expect(result.current.historySteps.past).toEqual([]);
+    unmount();
+  });
+
+  test('a preview base never leaks past another change of the page', async () => {
+    const { result, unmount } = await seeded();
+    act(() => asPreview(() => result.current.setProp('s', 'theme', str('dark'), true)));
+    act(() => {
+      result.current.setPageState(editable(page([element('s', 'Section', { theme: str('other') })])));
+    });
+    act(() => result.current.setProp('s', 'theme', str('brand'), true));
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(theme(result)).toEqual(str('other'));
     unmount();
   });
 });
