@@ -127,9 +127,35 @@ export function insertTargetFor(
     if (sel && accepts(sel)) {
       return { parentId: sel.id, index: childrenOf(sel)?.length ?? 0 };
     }
-    // Otherwise drop in as a sibling — climbing out of any ancestor that
-    // can't legally hold it either (a <div> next to a <span> inside a <p>
-    // still isn't valid, so it lands after the <p>).
+  }
+  return siblingSlotAfter(model, selId, accepts);
+}
+
+/**
+ * The tag a node in the tree renders as: an element's own, or what a
+ * component renders as for this instance. Null when it can't be told
+ * (text, expressions, unknown components) — and unknown means allowed.
+ */
+export function tagOfNode(n: Node, insertables: Insertable[] | null | undefined): string | null {
+  if (n.kind === 'element') return String(n.name).toLowerCase();
+  if (n.kind === 'component') {
+    return tagOfComponent((insertables || []).find((c) => c.name === n.name), n);
+  }
+  return null;
+}
+
+/**
+ * Where a node goes when it can't go inside `selId`: just after it, climbing
+ * out of any ancestor that can't legally hold it either (a <div> next to a
+ * <span> inside a <p> still isn't valid, so it lands after the <p>). The end
+ * of the page when there's no selection.
+ */
+export function siblingSlotAfter(
+  model: Pick<PageModel, 'nodes'>,
+  selId: string | null | undefined,
+  accepts: (parent: Node) => boolean
+): InsertPosition {
+  if (selId && selId !== 'frontmatter') {
     let childId = selId;
     for (let depth = 0; depth < 50; depth++) {
       const fp = findParentOf(model.nodes, childId);
