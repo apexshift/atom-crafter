@@ -773,6 +773,44 @@ describe('usePageModel — canUndo / canRedo', () => {
   });
 });
 
+describe('usePageModel — historyDepth (#761)', () => {
+  // The title bar greys its buttons out from this, so it has to re-render the
+  // consumer — the canUndo()/canRedo() reads above are only good inside a handler.
+  test('tracks past and future through record, undo, redo and a page switch', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    expect(result.current.historyDepth).toEqual({ past: 0, future: 0 });
+    act(() => {
+      result.current.setProp('h', 'id', str('hero'));
+    });
+    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.historyDepth).toEqual({ past: 0, future: 1 });
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    act(() => {
+      result.current.dropPageHistory();
+    });
+    expect(result.current.historyDepth).toEqual({ past: 0, future: 0 });
+    unmount();
+  });
+
+  test('an external command counts too', () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.pushCommand({ undo: () => {}, redo: () => {} });
+    });
+    expect(result.current.historyDepth).toEqual({ past: 1, future: 0 });
+    unmount();
+  });
+});
+
 describe('usePageModel — duplicateNode selection', () => {
   test('selects the inserted clone', () => {
     const { result, unmount } = mount();

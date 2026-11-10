@@ -24,7 +24,7 @@ import { GitModalsHost } from "./GitModalsHost.tsx";
 import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../ide/ideModeController.ts";
 import type { EditorPageState } from "../page/usePageModel";
-import type { UndoCommand } from "../page/history";
+import type { HistoryControls, UndoCommand } from "../page/history";
 import type { ProjectRef, PageStore } from "../page/usePageStore";
 import type { Insertable, Node } from "../page/pageModel";
 
@@ -48,6 +48,7 @@ export type EditorLayoutProps = {
   // Page
   selectPage: (page: Parameters<PageStore["selectPage"]>[0]) => Promise<void>;
   pushCommand: (cmd: UndoCommand) => void;
+  history: HistoryControls;
   /** Code-dock Apply (#723). */
   applyDockSource: (src: string) => void;
   setNodeInline: (nodeId: string, nodes: Node[]) => void;
@@ -90,6 +91,7 @@ export function EditorLayout(props: EditorLayoutProps) {
           showToast={showToast}
           flushSave={flushSave}
           reloadFromDisk={reloadFromDisk}
+          history={props.history}
         />
 
         {ideMode ? (

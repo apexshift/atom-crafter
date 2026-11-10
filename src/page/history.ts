@@ -13,3 +13,13 @@ export type UndoCommand = {
 
 /** Wraps a page edit so its one history step covers more (convert's file, #724). */
 export type UndoExtender = (edit: UndoCommand) => UndoCommand;
+
+/** How many steps sit on each side of the undo stack — enough to grey out a button (#761). */
+export type HistoryDepth = { past: number; future: number };
+
+/** What a pointer surface needs to drive the undo stack: the depth to grey out by, and the two moves. */
+export type HistoryControls = {
+  depth: HistoryDepth;
+  undo: () => Promise<void>;
+  redo: () => Promise<void>;
+};

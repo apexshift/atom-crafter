@@ -28,7 +28,7 @@ import {
   type LayoutChoice,
 } from './pageModel';
 import { cleanError } from '../shell/cleanError.js';
-import type { UndoCommand, UndoExtender } from './history.ts';
+import type { HistoryDepth, UndoCommand, UndoExtender } from './history.ts';
 import { childrenOf, isParent } from './node';
 
 /** Resolves to the source it wrote, so pageState.source stays current (#758). */
@@ -60,6 +60,7 @@ export type UsePageModelArgs = {
 const SAVE_DELAY = { true: 0, live: 120, false: 300 } as const;
 const HISTORY_CAP = 100;
 const COALESCE_MS = 800;
+const EMPTY_DEPTH: HistoryDepth = { past: 0, future: 0 };
 
 // What a page edit's command restores: the tree when editable, else the raw
 // source. A closure value only — the stack itself holds UndoCommands.
@@ -132,6 +133,17 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     lastPush: number;
     lastKey: string | null;
   }>({ past: [], future: [], lastPush: 0, lastKey: null });
+  // The stack lives in a ref so handlers read it without a re-render; this
+  // mirrors its depth into state for whatever greys a button out (#761).
+  const [historyDepth, setHistoryDepth] = useState<HistoryDepth>(EMPTY_DEPTH);
+  const syncHistoryDepth = useCallback(() => {
+    const { past, future } = historyRef.current;
+    setHistoryDepth((d) =>
+      d.past === past.length && d.future === future.length
+        ? d
+        : { past: past.length, future: future.length }
+    );
+  }, []);
 
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textSlotRef = useRef<Record<string, number>>({});
@@ -228,6 +240,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.lastPush = 0;
     const entry = h.past.pop()!;
     h.future.push(entry);
+    syncHistoryDepth();
     try {
       await entry.undo();
     } catch (err: unknown) {
@@ -236,7 +249,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         'error'
       );
     }
-  }, [bumpHistoryTick]);
+  }, [bumpHistoryTick, syncHistoryDepth]);
 
   const redo = useCallback(async () => {
     bumpHistoryTick();
@@ -246,6 +259,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.lastPush = 0;
     const entry = h.future.pop()!;
     h.past.push(entry);
+    syncHistoryDepth();
     try {
       await entry.redo();
     } catch (err: unknown) {
@@ -254,7 +268,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
         'error'
       );
     }
-  }, [bumpHistoryTick]);
+  }, [bumpHistoryTick, syncHistoryDepth]);
 
   // Records an already-performed change from outside the page model. `undo`
   // and `redo` are async and do the work themselves (rewrite the file, restore
@@ -284,10 +298,11 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.future = [];
     h.lastKey = cmd.coalesceKey ?? null;
     h.lastPush = now;
+    syncHistoryDepth();
     // The stored entry (a copy, or `prev` when coalesced) — not `cmd`.
     // dropPageHistory identifies page edits by this object's identity.
     return h.past[h.past.length - 1];
-  }, []);
+  }, [syncHistoryDepth]);
 
   const pushCommand = useCallback(
     (cmd: UndoCommand) => {
@@ -368,7 +383,8 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     h.future = h.future.filter((e) => !page.has(e));
     h.lastKey = null;
     h.lastPush = 0;
-  }, []);
+    syncHistoryDepth();
+  }, [syncHistoryDepth]);
 
   const canUndo = useCallback(() => historyRef.current.past.length > 0, []);
   const canRedo = useCallback(() => historyRef.current.future.length > 0, []);
@@ -573,6 +589,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     applyMutation,
     canUndo,
     canRedo,
+    historyDepth,
     setSource,
   };
 }

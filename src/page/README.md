@@ -25,7 +25,9 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   accidental in-place write throws instead of silently corrupting state);
   both off in production to skip the Proxy/freeze cost on large trees.
 - **[history.ts](./history.ts)** — the one `UndoCommand` type every undo
-  stack caller records (`{ undo, redo }` + optional label / coalesce key).
+  stack caller records (`{ undo, redo }` + optional label / coalesce key), plus
+  `HistoryDepth` (past/future counts) and `HistoryControls` (depth + undo/redo,
+  what the title bar's Undo/Redo buttons take, #761).
 - **[usePageModel.ts](./usePageModel.ts)** — the React hook. Owns
   `pageState` (the current model or raw source + `editable`/`dirty` flags),
   `selectedId`, undo/redo history, and debounced save scheduling. Wraps each
@@ -34,7 +36,9 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   and schedules a save. A mutation that returns the same model root (no
   change) records no step and saves nothing (#759). Also exposes `pushCommand`/`undo`/`redo` for edits
   made *outside* the model (e.g. code-dock writes). The stack holds only
-  `UndoCommand`s, so undo and redo follow one path.
+  `UndoCommand`s, so undo and redo follow one path. `historyDepth` mirrors
+  the stack's past/future counts into state so a button can grey out (#761);
+  `canUndo()`/`canRedo()` read the ref and are for handlers, not rendering.
 - **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
   (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
   `applyMutation`, page repository, etc.) as explicit call-time arguments — no
