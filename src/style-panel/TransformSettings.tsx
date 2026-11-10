@@ -58,6 +58,7 @@ function Heading({ title, props, note, busy, onClear, cleared }: {
         onReset={onClear}
         resetLabel="Clear"
         tooltip={<PropertyLabelTip props={props} />}
+        responsiveProps={props}
       >
         {title}
       </FieldLabel>

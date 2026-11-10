@@ -348,6 +348,7 @@ function RowLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
       onReset={() => clearProp(prop)}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
+      responsiveProps={[prop]}
       menuNote={contributors.length ? (close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /> : undefined}
     >
       {label}

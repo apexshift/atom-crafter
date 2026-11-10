@@ -41,7 +41,7 @@ describe('StyleHonestyLegend (#800)', () => {
     expect(text).toMatch(/Orange/)
     expect(text).toMatch(/inherited from a wider breakpoint/i)
     expect(text).toMatch(/Magenta/)
-    expect(text).toMatch(/Canvas breakpoint dots/i)
+    expect(text).toMatch(/Canvas or property-row dots/i)
     expect(el.querySelector('.embed-editor_honesty-swatch.is-blue')).toBeTruthy()
     expect(el.querySelector('.embed-editor_honesty-swatch.is-orange')).toBeTruthy()
     expect(el.querySelector('.embed-editor_honesty-swatch.is-magenta')).toBeTruthy()

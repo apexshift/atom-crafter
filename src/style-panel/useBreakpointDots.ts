@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { resolveStyle } from './lib/resolved'
 import { baseBreakpoint, breakpointTier, nativeContribsFor, styleContextForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
-import { differingBreakpointIds } from './lib/responsive-indicator'
+import { differingBreakpointIds, differingPropertyNames } from './lib/responsive-indicator'
 import { findBreakpointId } from '../../shared/breakpoints'
 import { useStyleStore } from './useStyleStore'
 import type { HostReader } from './lib/host-reader'
@@ -62,7 +62,9 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
     const viewedId = findBreakpointId(defs, activeBreakpoint) ?? baseBreakpoint(defs).id
     const pausedIds = defs.filter((bp) => bp.paused).map((bp) => bp.id)
     const ids = differingBreakpointIds(viewedId, breakpointResolved, { pausedIds })
+    const props = differingPropertyNames(viewedId, breakpointResolved, { pausedIds })
     // The store ignores a write that names the same set.
     useStyleStore.getState().setDifferingBreakpoints(ids)
+    useStyleStore.getState().setDifferingProperties(props)
   }, [defs, breakpointResolved, activeBreakpoint])
 }

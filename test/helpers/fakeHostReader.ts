@@ -17,6 +17,7 @@ const EMPTY: HostSnapshot = {
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
+  differingProperties: [],
   writeStyleNode: null,
   selectNode: null,
   addClass: null,

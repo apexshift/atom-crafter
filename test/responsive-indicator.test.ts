@@ -3,7 +3,7 @@
 // differ from the active canvas breakpoint — not when it merely inherits.
 
 import { describe, expect, test } from 'vitest'
-import { differingBreakpointIds, displayedOf } from '../src/style-panel/lib/responsive-indicator'
+import { differingBreakpointIds, differingPropertyNames, displayedOf } from '../src/style-panel/lib/responsive-indicator'
 import type { Contributor, ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -115,6 +115,43 @@ describe('differingBreakpointIds — own authored values only, not cascade inher
       { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
       { id: bp('mobile-portrait'), style: ownStyle({ width: '100px' }) },
     ], { pausedIds: new Set([bp('tablet')]) })).toEqual(['mobile-portrait'])
+  })
+})
+
+describe('differingPropertyNames — property-row magenta dots (#801)', () => {
+  test('lists props whose own authored value differs at another breakpoint', () => {
+    expect(differingPropertyNames(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px', color: 'red' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px', color: 'red' }) },
+    ]).sort()).toEqual(['width'])
+  })
+
+  test('does not list props that only inherit at narrower breakpoints', () => {
+    expect(differingPropertyNames(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+      { id: bp('mobile-portrait'), style: inheritedStyle({ width: '200px' }) },
+    ]).sort()).toEqual(['width'])
+  })
+
+  test('omits paused breakpoints from property-row dots', () => {
+    expect(differingPropertyNames(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px', color: 'red' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+      { id: bp('mobile-portrait'), style: ownStyle({ color: 'blue' }) },
+    ], { pausedIds: [bp('tablet')] }).sort()).toEqual(['color'])
+
+    expect(differingPropertyNames(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '200px' }) },
+    ], { pausedIds: new Set([bp('tablet')]) })).toEqual([])
+  })
+
+  test('a prop matching everywhere with own values is not listed', () => {
+    expect(differingPropertyNames(bp('desktop'), [
+      { id: bp('desktop'), style: ownStyle({ width: '400px' }) },
+      { id: bp('tablet'), style: ownStyle({ width: '400px' }) },
+    ])).toEqual([])
   })
 })
 

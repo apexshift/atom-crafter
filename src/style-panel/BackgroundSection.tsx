@@ -91,6 +91,7 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
     >

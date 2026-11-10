@@ -87,6 +87,7 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={tip} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={tip}
       menuNote={(close) => (
         <>
           {d.overridden ? <OverrideNote selector={d.winnerSelector} onSelect={() => { onSelectSelector(d.winnerSelector, prop); close() }} /> : null}

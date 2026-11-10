@@ -4,6 +4,7 @@ import { panelBounds } from '../lib/panel-box'
 import Tooltip from '../../ui/Tooltip'
 import type { ScrubHandlers } from './useScrub'
 import { ResetLabelIcon } from '../../icons/index.ts'
+import { ResponsivePropDot } from './ResponsivePropDot'
 
 type Props = {
   children: ReactNode
@@ -34,6 +35,8 @@ type Props = {
    *  the panel uses it to name the CSS property this label writes. When given, it
    *  replaces the native `title`, which becomes a note line inside the tooltip. */
   tooltip?: ReactNode
+  /** CSS properties this label covers — magenta responsive dot when any differs (#801). */
+  responsiveProps?: readonly string[]
 }
 
 /**
@@ -42,7 +45,7 @@ type Props = {
  * to reset the field; Option/Alt-clicking it resets immediately. Reusable across
  * tools for any "clearable" input.
  */
-export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip }: Props) {
+export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProps }: Props) {
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
@@ -52,6 +55,12 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   // caption's span or the active pill's wrapper) and swallows the native `title`.
   const tipContent = tooltip ? <>{tooltip}{title ? <div className="u-prop-tip-note">{title}</div> : null}</> : null
   const nativeTitle = tooltip ? undefined : title
+  const labelBody = (
+    <>
+      {children}
+      {responsiveProps?.length ? <ResponsivePropDot props={responsiveProps} /> : null}
+    </>
+  )
 
   // Close on outside click / Escape while open.
   useEffect(() => {
@@ -119,7 +128,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
           onMouseDown={onMouseDown}
           {...scrubProps}
         >
-          {children}
+          {labelBody}
         </span>
       </Tooltip>
     )
@@ -159,7 +168,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
         {...scrubProps}
         onClick={onLabelClick}
       >
-        {children}
+        {labelBody}
       </button>
       {open ? (
         <div

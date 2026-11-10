@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Tooltip from '../../ui/Tooltip'
 import type { Contributor } from '../lib/resolved'
+import { ResponsivePropDot } from './ResponsivePropDot'
 
 // The style panel's labels are friendly names ("Align", "Gap", "Y") for CSS
 // properties. Hovering one for a beat shows which property (or properties) it
@@ -70,6 +71,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
         onClick={(event) => onProvenance(anchorProp ?? props[0], event.currentTarget.getBoundingClientRect())}
       >
         {label}
+        <ResponsivePropDot props={props} />
       </button>
     </Tooltip>
   )

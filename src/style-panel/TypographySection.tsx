@@ -111,6 +111,7 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={tip} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={tip}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >
       {label}
@@ -661,6 +662,7 @@ function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
       menuNote={(close) => <ProvenanceList contributors={resolved?.contributors ?? []} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >
       {label}

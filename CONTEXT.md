@@ -259,7 +259,9 @@ Breakpoint Manager). Distinct from the style panel's blue/orange property-label
 coloring, which answers a different question (does the *picked selector* set this
 here, versus another selector or a value inherited from a wider breakpoint / Base).
 Orange tip copy distinguishes those two cases; the panel’s Style signals legend
-names blue / orange / magenta together (#800).
+names blue / orange / magenta together (#800). Magenta also appears on property
+labels when that property differs at another authored breakpoint (#801), with
+paused tiers omitted — same rule as the canvas buttons.
 _Avoid_: style-panel control dot, responsive badge
 
 **CommandRegistry**:

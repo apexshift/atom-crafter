@@ -18,7 +18,7 @@ const ENTRIES = [
     key: 'magenta',
     swatchClass: 'is-magenta',
     label: 'Magenta',
-    desc: 'Canvas breakpoint dots: that breakpoint has its own authored values that differ from here (paused tiers omitted).',
+    desc: 'Canvas or property-row dots: that breakpoint (or this property) has authored values that would render differently from here (paused tiers omitted).',
   },
 ] as const
 

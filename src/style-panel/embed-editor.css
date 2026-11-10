@@ -355,6 +355,20 @@
 .section-block-dot.is-own {
   background: var(--color-info);
 }
+/* Property-row magenta responsive cue (#801) — same token as canvas dots. */
+.u-field-label .section-block-dot.is-responsive,
+.u-field-label.is-active .section-block-dot.is-responsive,
+.embed-editor_prop-orange .section-block-dot.is-responsive,
+.embed-editor_size-label.embed-editor_prop-orange .section-block-dot.is-responsive {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  background: var(--color-tag-bg);
+  box-shadow: none;
+  flex: none;
+}
 
 .embed-editor_flex-custom {
   margin-left: 0;
