@@ -77,7 +77,7 @@ export type ParsedDeclaration = {
 
 /** A breakpoint's own id — the project's branded `ProjectBreakpointId`. Cascade
  *  position is not encoded in the type — it's derived from where the id sits in
- *  an ordered breakpoint list (see BREAKPOINTS in native-styles.ts). */
+ *  an ordered breakpoint list (see breakpointDefsFrom in native-styles.ts). */
 export type BreakpointId = ProjectBreakpointId
 
 /** One property value read off a native Webflow class style. */

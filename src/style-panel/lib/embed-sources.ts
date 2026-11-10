@@ -36,6 +36,7 @@ import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
 import { editingBreakpointFor } from '../../canvas/activeBreakpoint'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
+import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../repos/styleRepo'
 import { assetRepo } from '../../repos/assetRepo'
 
@@ -749,7 +750,8 @@ export async function resolveTarget(
 // table to keep in sync. Breakpoint view-modes (All, a custom width) are not
 // breakpoints, so editing falls back to the base breakpoint while one shows.
 export async function getEditingBreakpoint(reader: HostReader): Promise<BreakpointId> {
-  return editingBreakpointFor(reader.getState().activeBreakpoint, baseBreakpoint().id)
+  const state = reader.getState()
+  return editingBreakpointFor(state.activeBreakpoint, baseBreakpoint(hostBreakpointDefs(state)).id)
 }
 
 // ───────────────────────── Native styles: not applicable ─────────────────────

@@ -7,6 +7,7 @@ import type { Declaration } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
 import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
@@ -16,8 +17,8 @@ import type { EditTarget } from './useEditTarget'
 import type { EmbedScanState } from './useEmbedScan'
 
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
-const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string): boolean =>
-  ctx != null && getModelValue(readModelFromRoot(ctx.root), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
+const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
+  ctx != null && getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
@@ -121,11 +122,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
   const onSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
-      const ctx = modelEditContext(editRule)
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(editRule, defs)
       // A side a hand-authored box shorthand decides (`padding: a b`) is edited
       // inside the shorthand — the model only knows longhands.
-      if (!modelOwns(ctx, prop) && setBoxSide(editRule.node, prop, value, important)) return
-      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }); return }
+      if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return
+      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs); return }
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
       return addDeclaration(editRule, prop, value, important)
@@ -135,11 +137,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
     const props = Array.isArray(prop) ? prop : [prop]
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
-      const ctx = modelEditContext(editRule)
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(editRule, defs)
       // Sides a box shorthand decides: the shorthand splits into the sides left over.
-      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p)))
+      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
       if (ctx) {
-        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props) && !viaShorthand.length) return false
+        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) && !viaShorthand.length) return false
         return
       }
       const targets: Declaration[] = []

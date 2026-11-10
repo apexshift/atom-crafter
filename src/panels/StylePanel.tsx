@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
 import { useStyleStore, type HostData } from '../style-panel/useStyleStore';
 import type { HostNode, SpacingHover, UndoCommand } from '../style-panel/lib/host.ts';
-import { setBreakpoints } from '../style-panel/lib/native-styles.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import '../style-panel/utilities.css';
 import '../style-panel/embed-editor.css';
 import './StylePanel.css';
@@ -114,6 +114,8 @@ export default function StylePanel({
     nodes: model?.nodes || [],
     selectedId: node?.id || null,
     activeBreakpoint,
+    // Single host bind for panel/model breakpoint math (#791).
+    breakpoints: breakpoints?.length ? breakpoints : DEFAULT_BREAKPOINTS,
     files,
     astroFiles,
     openFilePath: openFilePath || null,
@@ -129,9 +131,6 @@ export default function StylePanel({
     addClass: onAddClass || null,
     onSpacingHover: onSpacingHover || null,
   });
-  // Same render-not-effect reasoning as above: EmbedEditor's cascade math reads
-  // the store synchronously on mount, before its own effects run.
-  if (breakpoints) setBreakpoints(breakpoints);
 
   // The panel's popups (clip path, transitions, background, grid) are portaled
   // to <body> and were written for moden, where the panel filled the window —

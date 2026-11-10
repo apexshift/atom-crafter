@@ -12,8 +12,10 @@ import {
   readModelFromRoot,
   setModelValue,
 } from '../src/style-panel/lib/style-model';
-import { setBreakpoints } from '../src/style-panel/lib/native-styles';
+import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
 import { deleteBreakpoint, setBaseBreakpoint } from '../src/breakpoints/breakpointEditing.ts';
 import { bp } from './helpers/breakpoints'
 
@@ -59,7 +61,6 @@ const fakeStyleRepo = makeStyleRepo({
 afterEach(() => {
   files.clear();
   writes.length = 0;
-  setBreakpoints(DEFAULT_BREAKPOINTS);
 });
 
 function seedCss(): string {
@@ -67,7 +68,7 @@ function seedCss(): string {
   setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false });
   setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
   const root = postcss.parse('');
-  applyModelToRoot(root, model);
+  applyModelToRoot(root, model, DEFAULT_DEFS);
   return root.toString();
 }
 
@@ -80,11 +81,11 @@ describe('runDeleteBreakpoint — grouped undo', () => {
     const next = deleteBreakpoint(current, TABLET);
     const result = await runDeleteBreakpoint(current, next, TABLET, { styleRepo: fakeStyleRepo });
     expect(result.command).not.toBeNull();
-    expect(getModelValue(readModelFromRoot(postcss.parse(files.get(path)!)), '.hero', TABLET, '', 'color')).toBeUndefined();
+    expect(getModelValue(readModelFromRoot(postcss.parse(files.get(path)!), DEFAULT_DEFS), '.hero', TABLET, '', 'color')).toBeUndefined();
 
     await result.command!.undo();
     expect(files.get(path)).toBe(original);
-    expect(getModelValue(readModelFromRoot(postcss.parse(files.get(path)!)), '.hero', TABLET, '', 'color')).toEqual({
+    expect(getModelValue(readModelFromRoot(postcss.parse(files.get(path)!), DEFAULT_DEFS), '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',
       important: false,
     });

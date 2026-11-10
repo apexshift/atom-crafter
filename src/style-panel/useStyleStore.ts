@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
 import type { ActiveBreakpoint } from '../canvas/activeBreakpoint'
-import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts'
+import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../shared/breakpoints.ts'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,6 +25,9 @@ export type HostData = {
   /** The canvas's active breakpoint: a project breakpoint id, or a
    *  canvas-only breakpoint view-mode (see canvas/activeBreakpoint.ts). */
   activeBreakpoint: ActiveBreakpoint
+  /** Project breakpoint list (#210) — single host bind for panel/model math.
+   *  Pure helpers take defs derived from this; there is no module-global list. */
+  breakpoints: Breakpoint[]
   /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
   /** Component files holding a `<style is:global>` block, from
@@ -122,6 +125,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   nodes: [],
   selectedId: null,
   activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
+  breakpoints: DEFAULT_BREAKPOINTS,
   files: [],
   astroFiles: [],
   openFilePath: null,

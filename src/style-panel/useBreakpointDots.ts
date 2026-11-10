@@ -3,7 +3,8 @@
 // store (setDifferingBreakpoints); PreviewPane draws the magenta dots from it.
 import { useEffect, useMemo } from 'react'
 import { resolveStyle } from './lib/resolved'
-import { BREAKPOINTS, baseBreakpoint, breakpointTier, nativeContribsFor, styleContextForBreakpoint } from './lib/native-styles'
+import { baseBreakpoint, breakpointTier, nativeContribsFor, styleContextForBreakpoint } from './lib/native-styles'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { differingBreakpointIds } from './lib/responsive-indicator'
 import { findBreakpointId } from '../../shared/breakpoints'
 import { useStyleStore } from './useStyleStore'
@@ -34,10 +35,12 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
   // Canvas breakpoint buttons (#213): which other project breakpoints would
   // render this element differently than the active canvas breakpoint.
   const activeBreakpoint = reader.getState().activeBreakpoint
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   const breakpointResolved = useMemo(() => (
-    BREAKPOINTS.map((bp) => {
-      const ctx = styleContextForBreakpoint(bp, allContextKeys)
-      const contribs = nativeContribsFor(nativeModel, ctx, stateKey)
+    defs.map((bp) => {
+      const ctx = styleContextForBreakpoint(bp, defs, allContextKeys)
+      const contribs = nativeContribsFor(nativeModel, ctx, stateKey, defs)
       return {
         id: bp.id,
         style: resolveStyle(
@@ -49,16 +52,16 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
             contribs,
             selectedIndex: selectedNativeIndex,
             selectedEmbedKey,
-            currentTier: breakpointTier(bp.id),
+            currentTier: breakpointTier(bp.id, defs),
           },
         ),
       }
     })
-  ), [model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
+  ), [defs, model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
   useEffect(() => {
-    const viewedId = findBreakpointId(BREAKPOINTS, activeBreakpoint) ?? baseBreakpoint().id
+    const viewedId = findBreakpointId(defs, activeBreakpoint) ?? baseBreakpoint(defs).id
     const ids = differingBreakpointIds(viewedId, breakpointResolved)
     // The store ignores a write that names the same set.
     useStyleStore.getState().setDifferingBreakpoints(ids)
-  }, [breakpointResolved, activeBreakpoint])
+  }, [defs, breakpointResolved, activeBreakpoint])
 }

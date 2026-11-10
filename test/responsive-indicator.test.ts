@@ -2,19 +2,13 @@
 // breakpoint button when that breakpoint has its OWN authored values that
 // differ from the active canvas breakpoint — not when it merely inherits.
 
-import { afterEach, describe, expect, test } from 'vitest'
-import { setBreakpoints } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+import { describe, expect, test } from 'vitest'
 import { differingBreakpointIds, displayedOf } from '../src/style-panel/lib/responsive-indicator'
 import type { Contributor, ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { bp } from './helpers/breakpoints'
-
-afterEach(() => {
-  setBreakpoints(DEFAULT_BREAKPOINTS)
-})
 
 const contributor = (value: string, inherited = false): Contributor => ({
   selectorText: '.card',
@@ -104,10 +98,6 @@ describe('differingBreakpointIds — own authored values only, not cascade inher
   })
 
   test('an arbitrary project-owned list is compared the same way as the defaults', () => {
-    setBreakpoints([
-      { id: bp('wide'), label: 'Wide', maxWidth: null, base: true },
-      { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
-    ])
     expect(differingBreakpointIds(bp('wide'), [
       { id: bp('wide'), style: ownStyle({ width: '400px' }) },
       { id: bp('narrow'), style: ownStyle({ width: '120px' }) },

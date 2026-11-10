@@ -7,10 +7,12 @@ import { act } from 'react';
 import { vi } from 'vitest';
 import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '../src/style-panel/lib/css.ts';
 import type { StyleRegion } from '../src/style-panel/lib/types.ts';
-import { buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
+import { breakpointDefsFrom, buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
 import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
 
 const SHEET = `.card {
   color: red;
@@ -72,12 +74,12 @@ describe('query-list — the query dropdown, and editing a query from it', () =>
     const keys = ['', '@media (prefers-contrast: more)', '@container (width > 40em)', '@media (width > 90em)'];
     const styled = new Set(keys.slice(1));
     const own = new Set(['@container (width > 40em)', '@media (width > 90em)']);
-    const labels = buildStyleContexts(keys, null, null, styled, own).map((c) => c.label);
+    const labels = buildStyleContexts(DEFAULT_DEFS, keys, null, null, styled, own).map((c) => c.label);
     const idx = (re: RegExp) => labels.findIndex((l) => re.test(l));
     expect(labels[0] === 'Base', ['Base leads the list', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(idx(/width > 40em/) < idx(/prefers-contrast/) && idx(/width > 90em/) < idx(/prefers-contrast/), ["the component's own queries come first", labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(idx(/width > 40em/) < idx(/width > 90em/), ['and among its own, the order the file has them is kept', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const plain = buildStyleContexts(keys, null, null, styled, new Set()).map((c) => c.label);
+    const plain = buildStyleContexts(DEFAULT_DEFS, keys, null, null, styled, new Set()).map((c) => c.label);
     expect(plain.join('|') === ['Base', '@media (prefers-contrast: more)', '@container (width > 40em)', '@media (width > 90em)'].join('|'), ['with no component queries at all, order is left alone', plain.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

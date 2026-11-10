@@ -6,6 +6,7 @@ import { hslaToRgba } from './lib/color'
 import { clampNonNegative } from './lib/css-properties'
 import { contextKeyOf, type SourceKey } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, optionsFor } from './lib/native-styles'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { applyNativePropertyAt, applyNativeToNewBaseClass, removeNativePropertyAt, writeEmbedDoc } from './lib/embed-sources'
 import type { BreakpointId, ParsedRule } from './lib/types'
@@ -59,6 +60,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
   const { currentContext } = contexts
   const { resolved, nativeContextOk, canNative, selectedNativeIndex, creatableClass } = style
   const { selectedEmbedKey } = source
+  const defs = () => hostBreakpointDefs(reader.getState())
   // Writes target the picked selector's rule in the current context/state, and
   // create that rule on the first edit when it doesn't exist yet.
   const selectedRule = resolved?.selectedRule ?? null
@@ -66,8 +68,8 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
     // A Webflow-breakpoint context with no equivalent embed query yet writes into a
     // synthesized @media block; otherwise the embed's base or existing query block.
     const embedCtx = currentContext.embedAtContext
-    const bpMedia = embedCtx == null && currentContext.breakpoint && currentContext.breakpoint !== baseBreakpoint().id
-      ? mediaParamsForBreakpoint(currentContext.breakpoint)
+    const bpMedia = embedCtx == null && currentContext.breakpoint && currentContext.breakpoint !== baseBreakpoint(defs()).id
+      ? mediaParamsForBreakpoint(currentContext.breakpoint, defs())
       : null
     // Write into the chosen embed when one is selected; otherwise the embed of a
     // matching rule in this context (or the first embed). The region is the anchor
@@ -172,8 +174,8 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
   }
   // Breakpoint a rule already lives in (base when unwrapped; null for custom queries).
   const ruleBreakpoint = (rule: ParsedRule): BreakpointId | null => {
-    if (rule.atContext.length === 0) return baseBreakpoint().id
-    return breakpointForAtContext(rule.atContext[rule.atContext.length - 1] ?? '')
+    if (rule.atContext.length === 0) return baseBreakpoint(defs()).id
+    return breakpointForAtContext(rule.atContext[rule.atContext.length - 1] ?? '', defs())
   }
   // Write a property to the embed for the picked selector — its existing rule, or a
   // new one. Also the fallback target when a native value won't apply.
@@ -225,7 +227,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       try {
         setBusyBoth(true)
         setStatus('Saving…')
-        const res = await applyNativePropertyAt(selectedRef.current, nativeWriteTargetAt(index), prop, value, optionsFor(currentContext, stateKey))
+        const res = await applyNativePropertyAt(selectedRef.current, nativeWriteTargetAt(index), prop, value, optionsFor(currentContext, stateKey, defs()))
         applied = res.applied
         reason = res.error ?? ''
       } catch (error) {
@@ -243,7 +245,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       // stored nothing (the common drop case).
       try {
         setBusyBoth(true)
-        await removeNativePropertyAt(selectedRef.current, nativeWriteTargetAt(index), [prop], optionsFor(currentContext, stateKey))
+        await removeNativePropertyAt(selectedRef.current, nativeWriteTargetAt(index), [prop], optionsFor(currentContext, stateKey, defs()))
       } catch { /* best-effort cleanup */ } finally {
         setBusyBoth(false)
       }
@@ -267,7 +269,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       try {
         setBusyBoth(true)
         setStatus('Creating Webflow class…')
-        const res = await applyNativeToNewBaseClass(selectedRef.current, className, prop, value, optionsFor(currentContext, stateKey))
+        const res = await applyNativeToNewBaseClass(selectedRef.current, className, prop, value, optionsFor(currentContext, stateKey, defs()))
         applied = res.applied
         created = res.applied
         reason = res.error ?? ''
@@ -280,7 +282,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
           const idx = nativeModelRef.current?.styles.findIndex(
             (s) => !s.isCombo && s.namePath.length === 1 && s.className === className) ?? -1
           if (idx >= 0) {
-            const retry = await applyNativePropertyAt(selectedRef.current, nativeWriteTargetAt(idx), prop, value, optionsFor(currentContext, stateKey))
+            const retry = await applyNativePropertyAt(selectedRef.current, nativeWriteTargetAt(idx), prop, value, optionsFor(currentContext, stateKey, defs()))
             applied = retry.applied
             created = false
             reason = retry.error ?? ''
@@ -347,7 +349,7 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
     const nativeProps = props.filter((p) => propLayer(p) === 'native')
     const embedProps = props.filter((p) => propLayer(p) === 'embed')
     if (nativeProps.length && selectedNativeIndex != null) {
-      void nativeClearAt(selectedNativeIndex, nativeProps, optionsFor(currentContext, stateKey))
+      void nativeClearAt(selectedNativeIndex, nativeProps, optionsFor(currentContext, stateKey, defs()))
     }
     if (embedProps.length && selectedRule) onClearProp(selectedRule, embedProps)
   }
@@ -373,13 +375,13 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       const route = autoSelectForEdit()
       if (route && 'native' in route) {
         const handle = nativeModelRef.current?.styles[route.native]?.style
-        if (handle) nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey))
+        if (handle) nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey, defs()))
       }
       return
     }
     if (propLayer(prop) === 'native') {
       const handle = nativeHandle()
-      if (handle) { nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey)); return }
+      if (handle) { nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey, defs())); return }
     }
     // Don't live-mutate a Base rule while editing at Tablet — the blur commit
     // creates the breakpoint override; previewing into Base would change every width.

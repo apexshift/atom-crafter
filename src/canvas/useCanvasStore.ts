@@ -155,7 +155,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     try {
       const result = await runSetBase(breakpoints, next, label);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
       if (result.toast) _deps.showToast(result.toast.msg, result.toast.kind);
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
@@ -170,7 +179,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     try {
       const result = await runPauseToggle(breakpoints, next);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
     }
@@ -201,7 +219,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       }
       const result = await runDeleteBreakpoint(breakpoints, next, id);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
       if (activeBreakpoint === id) {
         const baseId = baseIdOf(result.breakpoints);
         if (baseId) set({ activeBreakpoint: baseId });

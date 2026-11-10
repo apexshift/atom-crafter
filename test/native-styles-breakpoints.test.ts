@@ -1,98 +1,86 @@
-// The project-owned breakpoint list, as native-styles.ts consumes it (#210).
+// The project-owned breakpoint list, as native-styles.ts consumes it (#210 / #791).
 //
-// setBreakpoints replaces the module's live BREAKPOINTS binding wholesale, so
-// the cascade math (baseBreakpoint, breakpointTier, breakpointCascade) and
-// the media-query lookup (mediaParamsForBreakpoint) track whatever list a
-// project loaded from atomcrafter.breakpoints.json — the same list the canvas
-// buttons render from — rather than a second, hardcoded scale.
+// Pure helpers take an explicit BreakpointDef[] — there is no module-global live
+// list. Injecting a different list changes media attribution and cascade without
+// mutating ambient state.
 
-import { afterEach, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest'
 import {
-  BREAKPOINTS,
   baseBreakpoint,
   breakpointCascade,
+  breakpointDefsFrom,
   breakpointLabel,
   breakpointTier,
   mediaParamsForBreakpoint,
-  setBreakpoints,
 } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../shared/breakpoints.ts'
 import { bp } from './helpers/breakpoints'
 
-afterEach(() => {
-  // Every test starts from the Bricks-matched defaults, whatever the
-  // previous test replaced the list with.
-  setBreakpoints(DEFAULT_BREAKPOINTS)
-})
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
 
-describe('setBreakpoints — the shared list, live', () => {
-  test('BREAKPOINTS starts out as the Bricks-matched defaults', () => {
-    expect(BREAKPOINTS.map((bp) => bp.id)).toEqual(['desktop', 'tablet', 'mobile-landscape', 'mobile-portrait'])
+describe('breakpointDefsFrom — explicit list, no ambient binding', () => {
+  test('defaults match the Bricks-matched seed list', () => {
+    expect(DEFAULT_DEFS.map((d) => d.id)).toEqual(['desktop', 'tablet', 'mobile-landscape', 'mobile-portrait'])
   })
 
   test('a canvas breakpoint\'s maxWidth becomes its (max-width) media query', () => {
-    expect(mediaParamsForBreakpoint(bp('tablet'))).toBe('(max-width: 991px)')
-    expect(mediaParamsForBreakpoint(bp('mobile-landscape'))).toBe('(max-width: 767px)')
-    expect(mediaParamsForBreakpoint(bp('mobile-portrait'))).toBe('(max-width: 479px)')
-    // Desktop fills (maxWidth: null) — no media query, same as Base always had.
-    expect(mediaParamsForBreakpoint(bp('desktop'))).toBeNull()
+    expect(mediaParamsForBreakpoint(bp('tablet'), DEFAULT_DEFS)).toBe('(max-width: 991px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-landscape'), DEFAULT_DEFS)).toBe('(max-width: 767px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-portrait'), DEFAULT_DEFS)).toBe('(max-width: 479px)')
+    expect(mediaParamsForBreakpoint(bp('desktop'), DEFAULT_DEFS)).toBeNull()
   })
 
-  test('reassigning the list is a live binding — every reader sees the new list', () => {
-    setBreakpoints([
+  test('injecting a list changes attribution without a global mutate', () => {
+    const defs = breakpointDefsFrom([
       { id: bp('wide'), label: 'Wide', maxWidth: null, base: true },
       { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
     ])
-    expect(BREAKPOINTS.map((bp) => bp.id)).toEqual(['wide', 'narrow'])
-    expect(baseBreakpoint().id).toBe('wide')
-    expect(mediaParamsForBreakpoint(bp('narrow'))).toBe('(max-width: 600px)')
+    expect(defs.map((d) => d.id)).toEqual(['wide', 'narrow'])
+    expect(baseBreakpoint(defs).id).toBe('wide')
+    expect(mediaParamsForBreakpoint(bp('narrow'), defs)).toBe('(max-width: 600px)')
+    // Defaults are untouched — callers pass their own list.
+    expect(mediaParamsForBreakpoint(bp('tablet'), DEFAULT_DEFS)).toBe('(max-width: 991px)')
   })
 
   test('base can be any entry, not only the widest', () => {
-    setBreakpoints([
+    const defs = breakpointDefsFrom([
       { id: bp('a'), label: 'A', maxWidth: 900 },
       { id: bp('b'), label: 'B', maxWidth: 600, base: true },
       { id: bp('c'), label: 'C', maxWidth: 300 },
     ])
-    expect(baseBreakpoint().id).toBe('b')
-    // Position-based cascade (#209): tiers count outward from base in the
-    // list's own order, not from a hardcoded "widest is base" assumption.
-    expect(breakpointCascade(bp('a'))).toEqual(['b', 'a'])
-    expect(breakpointCascade(bp('c'))).toEqual(['b', 'c'])
-    expect(breakpointTier(bp('a'))).toBe(1)
-    expect(breakpointTier(bp('b'))).toBe(0)
+    expect(baseBreakpoint(defs).id).toBe('b')
+    expect(breakpointCascade(bp('a'), defs)).toEqual(['b', 'a'])
+    expect(breakpointCascade(bp('c'), defs)).toEqual(['b', 'c'])
+    expect(breakpointTier(bp('a'), defs)).toBe(1)
+    expect(breakpointTier(bp('b'), defs)).toBe(0)
   })
 
-  test('breakpointLabel reads off the current list', () => {
-    setBreakpoints([{ id: bp('solo'), label: 'Solo', maxWidth: null, base: true }])
-    expect(breakpointLabel(bp('solo'))).toBe('Solo')
-    // Falls back to the raw id for one not in the list.
-    expect(breakpointLabel(bp('missing'))).toBe('missing')
+  test('breakpointLabel reads off the injected list', () => {
+    const defs = breakpointDefsFrom([{ id: bp('solo'), label: 'Solo', maxWidth: null, base: true }])
+    expect(breakpointLabel(bp('solo'), defs)).toBe('Solo')
+    expect(breakpointLabel(bp('missing'), defs)).toBe('missing')
   })
 
   test('flipping base reverses cascade direction: wider tiers become min-width', () => {
-    // Mobile portrait as base — everything to its left is wider and compiles
-    // with min-width (next-narrower sibling's maxWidth + 1); narrower tiers
-    // keep max-width. Base itself stays unqualified.
-    setBreakpoints([
+    const defs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
       { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
       { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ])
-    expect(mediaParamsForBreakpoint(bp('mobile-portrait'))).toBeNull()
-    expect(mediaParamsForBreakpoint(bp('mobile-landscape'))).toBe('(min-width: 480px)')
-    expect(mediaParamsForBreakpoint(bp('tablet'))).toBe('(min-width: 768px)')
-    expect(mediaParamsForBreakpoint(bp('desktop'))).toBe('(min-width: 992px)')
+    expect(mediaParamsForBreakpoint(bp('mobile-portrait'), defs)).toBeNull()
+    expect(mediaParamsForBreakpoint(bp('mobile-landscape'), defs)).toBe('(min-width: 480px)')
+    expect(mediaParamsForBreakpoint(bp('tablet'), defs)).toBe('(min-width: 768px)')
+    expect(mediaParamsForBreakpoint(bp('desktop'), defs)).toBe('(min-width: 992px)')
   })
 
   test('paused is carried onto BreakpointDef so the compiler can skip the tier', () => {
-    setBreakpoints([
+    const defs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
-    expect(BREAKPOINTS.find((bp) => bp.id === 'tablet')!.paused).toBe(true)
-    expect(BREAKPOINTS.find((bp) => bp.id === 'desktop')!.paused).toBeUndefined()
+    expect(defs.find((d) => d.id === 'tablet')!.paused).toBe(true)
+    expect(defs.find((d) => d.id === 'desktop')!.paused).toBeUndefined()
   })
 })
 

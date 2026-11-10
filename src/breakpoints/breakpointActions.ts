@@ -12,13 +12,14 @@ import {
   recompileModelInRoot,
   type StyleModel,
 } from '../style-panel/lib/style-model';
+import type { BreakpointDef } from '../style-panel/lib/native-styles';
 import { extractStyleRegions, parseRegion, renderEmbed, splitEmbed } from '../style-panel/lib/css';
 import type { BreakpointId } from '../style-panel/lib/types';
 
 const MODEL_MARKER = 'atomcrafter:model';
 
 export type BreakpointAction =
-  | { type: 'recompile' } // base flip / pause: media params already updated on BREAKPOINTS
+  | { type: 'recompile' } // base flip / pause: media params already updated on the passed defs
   | { type: 'recompileWithModel'; model: StyleModel } // base flip: model read under the OLD base
   | { type: 'strip'; breakpointId: BreakpointId };
 
@@ -29,7 +30,11 @@ export function cssHasStyleModel(css: string): boolean {
 
 /** Apply an action to one CSS region. Returns null when the region has no model
  *  (or the action changes nothing). */
-export function transformModelCss(css: string, action: BreakpointAction): string | null {
+export function transformModelCss(
+  css: string,
+  action: BreakpointAction,
+  defs: readonly BreakpointDef[],
+): string | null {
   if (!cssHasStyleModel(css)) return null;
   let root;
   try {
@@ -38,38 +43,42 @@ export function transformModelCss(css: string, action: BreakpointAction): string
     return null;
   }
   if (action.type === 'strip') {
-    stripAndApply(root, action.breakpointId);
+    stripAndApply(root, action.breakpointId, defs);
   } else if (action.type === 'recompileWithModel') {
-    applyModelToRoot(root, action.model);
+    applyModelToRoot(root, action.model, defs);
   } else {
-    recompileModelInRoot(root);
+    recompileModelInRoot(root, defs);
   }
   const next = root.toString();
   return next === css ? null : next;
 }
 
-function stripAndApply(root: postcss.Root, breakpointId: BreakpointId): void {
-  const model = readModelFromRoot(root);
+function stripAndApply(root: postcss.Root, breakpointId: BreakpointId, defs: readonly BreakpointDef[]): void {
+  const model = readModelFromRoot(root, defs);
   clearBreakpointFromModel(model, breakpointId);
-  applyModelToRoot(root, model);
+  applyModelToRoot(root, model, defs);
 }
 
 /** How many model rules a CSS region holds for `breakpointId`. */
-export function countRulesInCss(css: string, breakpointId: BreakpointId): number {
+export function countRulesInCss(
+  css: string,
+  breakpointId: BreakpointId,
+  defs: readonly BreakpointDef[],
+): number {
   if (!cssHasStyleModel(css)) return 0;
   try {
-    return countModelRulesForBreakpoint(readModelFromRoot(postcss.parse(css)), breakpointId);
+    return countModelRulesForBreakpoint(readModelFromRoot(postcss.parse(css), defs), breakpointId);
   } catch {
     return 0;
   }
 }
 
-/** Read the model from CSS under the *current* BREAKPOINTS binding — call
- *  before flipping base so root-level rules keep their old base id. */
-export function readModelFromCss(css: string): StyleModel | null {
+/** Read the model from CSS under the given defs — call before flipping base so
+ *  root-level rules keep their old base id. */
+export function readModelFromCss(css: string, defs: readonly BreakpointDef[]): StyleModel | null {
   if (!cssHasStyleModel(css)) return null;
   try {
-    return readModelFromRoot(postcss.parse(css));
+    return readModelFromRoot(postcss.parse(css), defs);
   } catch {
     return null;
   }
@@ -87,8 +96,9 @@ export function transformFileText(
   text: string,
   kind: 'css' | 'astro',
   action: Exclude<BreakpointAction, { type: 'recompileWithModel' }>,
+  defs: readonly BreakpointDef[],
 ): string | null {
-  if (kind === 'css') return transformModelCss(text, action);
+  if (kind === 'css') return transformModelCss(text, action, defs);
   if (!cssHasStyleModel(text)) return null;
   const { segments, regions } = splitEmbed(text);
   let changed = false;
@@ -97,9 +107,9 @@ export function transformFileText(
     if (!region.root || !cssHasStyleModel(region.css)) continue;
     const before = region.root.toString();
     if (action.type === 'strip') {
-      stripAndApply(region.root, action.breakpointId);
+      stripAndApply(region.root, action.breakpointId, defs);
     } else {
-      recompileModelInRoot(region.root);
+      recompileModelInRoot(region.root, defs);
     }
     if (region.root.toString() !== before) changed = true;
   }
@@ -108,10 +118,11 @@ export function transformFileText(
 }
 
 /** Astro base-flip path: each style region keeps its own model, read before
- *  BREAKPOINTS changed. */
+ *  the breakpoint list changed. */
 export function transformAstroWithModels(
   text: string,
   modelsByRegion: Array<StyleModel | null>,
+  defs: readonly BreakpointDef[],
 ): string | null {
   if (!cssHasStyleModel(text)) return null;
   const { segments, regions } = splitEmbed(text);
@@ -122,7 +133,7 @@ export function transformAstroWithModels(
     const model = modelsByRegion[i];
     if (!model) return;
     const before = region.root.toString();
-    applyModelToRoot(region.root, model);
+    applyModelToRoot(region.root, model, defs);
     if (region.root.toString() !== before) changed = true;
   });
   if (!changed) return null;
@@ -130,27 +141,33 @@ export function transformAstroWithModels(
 }
 
 /** Read per-region models from an Astro file (null where a region has none). */
-export function readAstroModels(text: string): Array<StyleModel | null> {
+export function readAstroModels(text: string, defs: readonly BreakpointDef[]): Array<StyleModel | null> {
   return extractStyleRegions(text).map((region) => {
     parseRegion(region);
     if (!region.root || !cssHasStyleModel(region.css)) return null;
-    return readModelFromRoot(region.root);
+    return readModelFromRoot(region.root, defs);
   });
 }
 
 /** Count model rules for `breakpointId` across every style region in a file. */
-export function countRulesInFile(text: string, kind: 'css' | 'astro', breakpointId: BreakpointId): number {
-  if (kind === 'css') return countRulesInCss(text, breakpointId);
-  return extractStyleRegions(text).reduce((sum, region) => sum + countRulesInCss(region.css, breakpointId), 0);
+export function countRulesInFile(
+  text: string,
+  kind: 'css' | 'astro',
+  breakpointId: BreakpointId,
+  defs: readonly BreakpointDef[],
+): number {
+  if (kind === 'css') return countRulesInCss(text, breakpointId, defs);
+  return extractStyleRegions(text).reduce(
+    (sum, region) => sum + countRulesInCss(region.css, breakpointId, defs),
+    0,
+  );
 }
 
 export type FileImpact = { path: string; rules: number };
 
 /** Aggregate delete-confirmation scope: total rules + files that carry any. */
 export function summarizeDeleteImpact(impacts: FileImpact[]): { rules: number; files: number } {
-  const withRules = impacts.filter((i) => i.rules > 0);
-  return {
-    rules: withRules.reduce((sum, i) => sum + i.rules, 0),
-    files: withRules.length,
-  };
+  const rules = impacts.reduce((sum, f) => sum + f.rules, 0);
+  const files = impacts.filter((f) => f.rules > 0).length;
+  return { rules, files };
 }

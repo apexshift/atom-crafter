@@ -8,7 +8,7 @@
 import { ipc } from '../ipc/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';
 import { describeBreakpointChange, type Breakpoint } from './breakpointEditing';
-import type { ProjectBreakpointId } from '../../shared/breakpoints';
+import { DEFAULT_BREAKPOINTS, type ProjectBreakpointId } from '../../shared/breakpoints';
 import {
   countRulesInFile,
   readAstroModels,
@@ -19,7 +19,7 @@ import {
   transformModelCss,
   type FileImpact,
 } from './breakpointActions';
-import { setBreakpoints } from '../style-panel/lib/native-styles';
+import { breakpointDefsFrom } from '../style-panel/lib/native-styles';
 import type { StyleModel } from '../style-panel/lib/style-model';
 import type { UndoCommand } from '../page/history.ts';
 
@@ -55,7 +55,6 @@ async function writeFiles(texts: Record<string, string>, deps: Deps): Promise<vo
 }
 
 async function persistBreakpoints(list: Breakpoint[]): Promise<Breakpoint[]> {
-  setBreakpoints(list);
   await ipc.breakpoints.write({ breakpoints: list });
   return list;
 }
@@ -69,9 +68,15 @@ function platformUndoHint(): string {
 /** Scope the delete confirmation quotes ("affects N rules across M files"). */
 export async function measureDeleteImpact(breakpointId: ProjectBreakpointId): Promise<{ rules: number; files: number }> {
   const files = await loadModelFiles(realDeps);
+  // Prefer the on-disk list so counts match the project under edit.
+  const listed = await ipc.breakpoints.read();
+  const list = listed.ok && Array.isArray(listed.value) && listed.value.length
+    ? listed.value
+    : DEFAULT_BREAKPOINTS;
+  const defs = breakpointDefsFrom(list);
   const impacts: FileImpact[] = files.map((f) => ({
     path: f.path,
-    rules: countRulesInFile(f.text, f.kind, breakpointId),
+    rules: countRulesInFile(f.text, f.kind, breakpointId, defs),
   }));
   return summarizeDeleteImpact(impacts);
 }
@@ -84,12 +89,10 @@ function commandFromPatch(label: string, patch: Patch, deps: Deps): UndoCommand 
   return {
     label,
     undo: async () => {
-      setBreakpoints(patch.beforeBreakpoints);
       await ipc.breakpoints.write({ breakpoints: patch.beforeBreakpoints });
       if (Object.keys(patch.before).length) await writeFiles(patch.before, deps);
     },
     redo: async () => {
-      setBreakpoints(patch.afterBreakpoints);
       await ipc.breakpoints.write({ breakpoints: patch.afterBreakpoints });
       if (Object.keys(patch.after).length) await writeFiles(patch.after, deps);
     },
@@ -104,15 +107,17 @@ export async function runSetBase(
   deps: Deps = realDeps,
 ): Promise<BreakpointActionResult> {
   const files = await loadModelFiles(deps);
-  // Capture models BEFORE flipping BREAKPOINTS so root-level rules keep their
-  // old base id (see style-model base-flip tests).
+  const oldDefs = breakpointDefsFrom(current);
+  const newDefs = breakpointDefsFrom(next);
+  // Capture models BEFORE flipping so root-level rules keep their old base id
+  // (see style-model base-flip tests).
   const preserved = new Map<string, { kind: 'css' | 'astro'; text: string; model?: StyleModel; models?: Array<StyleModel | null> }>();
   for (const f of files) {
     if (f.kind === 'css') {
-      const model = readModelFromCss(f.text);
+      const model = readModelFromCss(f.text, oldDefs);
       if (model) preserved.set(f.path, { kind: 'css', text: f.text, model });
     } else {
-      preserved.set(f.path, { kind: 'astro', text: f.text, models: readAstroModels(f.text) });
+      preserved.set(f.path, { kind: 'astro', text: f.text, models: readAstroModels(f.text, oldDefs) });
     }
   }
 
@@ -124,9 +129,9 @@ export async function runSetBase(
   for (const [filePath, entry] of preserved) {
     let nextText: string | null = null;
     if (entry.kind === 'css' && entry.model) {
-      nextText = transformModelCss(entry.text, { type: 'recompileWithModel', model: entry.model });
+      nextText = transformModelCss(entry.text, { type: 'recompileWithModel', model: entry.model }, newDefs);
     } else if (entry.kind === 'astro' && entry.models) {
-      nextText = transformAstroWithModels(entry.text, entry.models);
+      nextText = transformAstroWithModels(entry.text, entry.models, newDefs);
     }
     if (nextText == null) continue;
     before[filePath] = entry.text;
@@ -154,12 +159,13 @@ export async function runPauseToggle(
 ): Promise<BreakpointActionResult> {
   const files = await loadModelFiles(deps);
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+  const newDefs = breakpointDefsFrom(next);
   await persistBreakpoints(next);
 
   const before: Record<string, string> = {};
   const after: Record<string, string> = {};
   for (const f of files) {
-    const nextText = transformFileText(f.text, f.kind, { type: 'recompile' });
+    const nextText = transformFileText(f.text, f.kind, { type: 'recompile' }, newDefs);
     if (nextText == null) continue;
     before[f.path] = f.text;
     after[f.path] = nextText;
@@ -186,11 +192,12 @@ export async function runDeleteBreakpoint(
 ): Promise<BreakpointActionResult> {
   const files = await loadModelFiles(deps);
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
+  const oldDefs = breakpointDefsFrom(current);
 
   const before: Record<string, string> = {};
   const after: Record<string, string> = {};
   for (const f of files) {
-    const nextText = transformFileText(f.text, f.kind, { type: 'strip', breakpointId });
+    const nextText = transformFileText(f.text, f.kind, { type: 'strip', breakpointId }, oldDefs);
     if (nextText == null) continue;
     before[f.path] = f.text;
     after[f.path] = nextText;

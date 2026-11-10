@@ -3,7 +3,8 @@
 // and following the canvas's breakpoint buttons.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { indexContexts, selectorsMatch, type ContextInfo, type ContextKey, type StyleContext } from './lib/resolved'
-import { BREAKPOINTS, baseBreakpoint, buildStyleContexts, nativeHasValues, panelContextKeyForBreakpoint } from './lib/native-styles'
+import { baseBreakpoint, buildStyleContexts, nativeHasValues, panelContextKeyForBreakpoint } from './lib/native-styles'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { listAtRuleBlocks } from './lib/css'
 import { getEditingBreakpoint, webflowApi, type EmbedDoc } from './lib/embed-sources'
 import type { BreakpointId } from './lib/types'
@@ -17,28 +18,32 @@ import type { SelectorChoice } from './useSelectorChoice'
 import { styledSelectorsFor } from './useSelectorChips'
 import type { EmbedSource } from './useEmbedSource'
 import type { Dispatch, SetStateAction } from 'react'
+import { useStyleStore } from './useStyleStore'
 
 // The editing breakpoint: the canvas's active breakpoint, or base while a
 // breakpoint view-mode shows. Canvas breakpoint buttons are the editing
 // context, so the panel follows them.
 export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<SetStateAction<ContextKey>>): BreakpointId {
-  const [editingBreakpoint, setEditingBreakpoint] = useState<BreakpointId>(baseBreakpoint().id)
+  const defs = hostBreakpointDefs(reader.getState())
+  const [editingBreakpoint, setEditingBreakpoint] = useState<BreakpointId>(() => baseBreakpoint(defs).id)
   useEffect(() => {
     const api = webflowApi(reader)
     if (!api?.getSelectedElement) return
     void getEditingBreakpoint(reader).then(setEditingBreakpoint)
-    const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) =>
-      setEditingBreakpoint(findBreakpointId(BREAKPOINTS, bp) ?? baseBreakpoint().id),
-    )
+    const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) => {
+      const nextDefs = hostBreakpointDefs(reader.getState())
+      setEditingBreakpoint(findBreakpointId(nextDefs, bp) ?? baseBreakpoint(nextDefs).id)
+    })
     return () => { unsubBreakpoint?.() }
   }, [reader])
   // Canvas breakpoint buttons are the editing context. Without this, clicking
   // Tablet on the canvas left the panel on Base — every edit landed at every width.
   useEffect(() => {
-    if (!BREAKPOINTS.some((bp) => bp.id === editingBreakpoint)) return
-    const nextKey = panelContextKeyForBreakpoint(editingBreakpoint)
+    const nextDefs = hostBreakpointDefs(reader.getState())
+    if (!nextDefs.some((bp) => bp.id === editingBreakpoint)) return
+    const nextKey = panelContextKeyForBreakpoint(editingBreakpoint, nextDefs)
     setContext((prev) => (prev === nextKey ? prev : nextKey))
-  }, [editingBreakpoint])
+  }, [editingBreakpoint, reader, setContext])
   return editingBreakpoint
 }
 
@@ -55,6 +60,8 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
   const { model, activeSelector, selectActiveSelector } = choice
   const { nativeModel } = native
   const { sourceDoc } = source
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   // Every embed query the picked element could switch to: Base + each
   // @media/@container block in the embeds whose rules match this element.
   const allContextKeys = useMemo<ContextKey[]>(() => {
@@ -114,19 +121,19 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
   // breakpoints/queries the element uses. Drives the dropdown and which breakpoint
   // native reads/writes target.
   const styleContexts = useMemo<StyleContext[]>(() => {
-    const list = buildStyleContexts(allContextKeys, nativeModel, editingBreakpoint, styledEmbedContexts, sourceContexts)
+    const list = buildStyleContexts(defs, allContextKeys, nativeModel, editingBreakpoint, styledEmbedContexts, sourceContexts)
     // Keep the manually-selected query available on any element — even one with no
     // styles there yet — so switching elements stays on it and you can add a style.
     // Only needed for custom @media/@container (breakpoints are always built).
     const sticky = stickyContextRef.current
     if (context && sticky && sticky.key === context && !list.some((c) => c.key === context)) list.push(sticky)
     return list
-  }, [allContextKeys, nativeModel, editingBreakpoint, styledEmbedContexts, sourceContexts, context])
+  }, [defs, allContextKeys, nativeModel, editingBreakpoint, styledEmbedContexts, sourceContexts, context])
   const currentContext = useMemo<StyleContext>(
     () => styleContexts.find((entry) => entry.key === context)
       ?? styleContexts[0]
-      ?? { key: '', label: 'Base', breakpoint: baseBreakpoint().id, embedAtContext: '' },
-    [styleContexts, context],
+      ?? { key: '', label: 'Base', breakpoint: baseBreakpoint(defs).id, embedAtContext: '' },
+    [styleContexts, context, defs],
   )
   // Remember the selected context object so it survives an element switch (the list
   // rebuilds per element; a custom query the new element lacks gets re-injected above).
@@ -141,7 +148,7 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
     const embedByKey = new Map(indexContexts(projectedModel, embedKeys).map((info) => [info.key, info]))
     return styleContexts.map((sc) => {
       const embed = sc.embedAtContext != null ? embedByKey.get(sc.embedAtContext) : undefined
-      const nativeHas = sc.breakpoint ? nativeHasValues(nativeModel, sc.breakpoint) : false
+      const nativeHas = sc.breakpoint ? nativeHasValues(nativeModel, sc.breakpoint, defs) : false
       return {
         key: sc.key,
         hasStyles: (embed?.hasStyles ?? false) || nativeHas,
@@ -149,7 +156,7 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
         bestTokens: embed?.bestTokens ?? null,
       }
     })
-  }, [model, styleContexts, nativeModel])
+  }, [model, styleContexts, nativeModel, defs])
   // Switching context auto-selects a selector that has styles in the new query:
   // keep the current pick if it's styled there, otherwise jump to the strongest.
   const onContextChange = useCallback((next: ContextKey) => {
@@ -160,12 +167,12 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
     // Only selectors with styles IN this context (drop the dimmed other-context ones).
     // Never jump to a global selector (`:focus-visible`, `*`): editing one edits
     // most of the site, and it isn't about this element.
-    const styled = styledSelectorsFor(model, nativeModel, nextContext)
+    const styled = styledSelectorsFor(model, nativeModel, nextContext, defs)
       .filter((s) => s.inContext !== false && !isGlobalSelector(s.text))
     if (!styled.length) return
     if (activeSelector && styled.some((s) => selectorsMatch(s.text, activeSelector))) return
     selectActiveSelector(styled[styled.length - 1].text)
-  }, [styleContexts, model, nativeModel, activeSelector, selectActiveSelector])
+  }, [defs, styleContexts, model, nativeModel, activeSelector, selectActiveSelector])
 
   return { allContextKeys, styleContexts, currentContext, contextInfos, onContextChange }
 }

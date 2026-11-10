@@ -1,6 +1,6 @@
 // The canvas's active breakpoint: a project breakpoint id or a breakpoint
 // view-mode, and the one rule that maps it to the breakpoint editing writes to.
-import { afterEach, describe, expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
@@ -10,8 +10,6 @@ import {
   type ProjectBreakpointId,
 } from '../src/canvas/activeBreakpoint'
 import { getEditingBreakpoint } from '../src/style-panel/lib/embed-sources'
-import { setBreakpoints } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints'
 import { fakeHostReader } from './helpers/fakeHostReader'
 import { bp } from './helpers/breakpoints'
 
@@ -20,8 +18,6 @@ const WIDE_BASE = [
   { id: bp('wide'), label: 'Wide', maxWidth: null, base: true },
   { id: bp('narrow'), label: 'Narrow', maxWidth: 600 },
 ]
-
-afterEach(() => setBreakpoints(DEFAULT_BREAKPOINTS))
 
 describe('isViewMode', () => {
   test('the All and custom-width views are view-modes', () => {
@@ -66,13 +62,11 @@ describe('editingBreakpointFor', () => {
 
 describe('getEditingBreakpoint (style panel)', () => {
   test('a view-mode resolves to the project base, not "desktop"', async () => {
-    setBreakpoints(WIDE_BASE)
-    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: ALL_VIEW_MODE }))).toBe('wide')
-    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: CUSTOM_VIEW_MODE }))).toBe('wide')
+    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: ALL_VIEW_MODE, breakpoints: WIDE_BASE }))).toBe('wide')
+    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: CUSTOM_VIEW_MODE, breakpoints: WIDE_BASE }))).toBe('wide')
   })
 
   test('a project breakpoint resolves to itself', async () => {
-    setBreakpoints(WIDE_BASE)
-    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: bp('narrow') }))).toBe('narrow')
+    expect(await getEditingBreakpoint(fakeHostReader({ activeBreakpoint: bp('narrow'), breakpoints: WIDE_BASE }))).toBe('narrow')
   })
 })

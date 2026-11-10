@@ -11,8 +11,8 @@ import { StyleSectionRegistry } from './StyleSectionRegistry'
 import SectionBlock from '../ui/SectionBlock'
 import { groupProps } from './lib/sections'
 import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey, StyleContext } from './lib/resolved'
-import { BREAKPOINTS } from './lib/native-styles'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
+import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
 import type { EmbedDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
@@ -28,7 +28,7 @@ import { ProvenancePopover } from './ProvenancePopover'
 // its own icon here too — the same catalog id the canvas button resolves.
 function breakpointIcon(id: BreakpointId | null): ReactNode {
   if (id == null) return undefined
-  const bp = BREAKPOINTS.find((b) => b.id === id)
+  const bp = useStyleStore.getState().breakpoints.find((b) => b.id === id)
   if (!bp) return undefined
   const Icon = breakpointIconComponentFor(bp)
   return <Icon />
