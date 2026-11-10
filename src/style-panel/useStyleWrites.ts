@@ -9,6 +9,8 @@ import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, optio
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { applyNativePropertyAt, applyNativeToNewBaseClass, removeNativePropertyAt, writeEmbedDoc } from './lib/embed-sources'
+import { writeModelValue } from './lib/style-model'
+import { routeCreateWrite } from './lib/style-write'
 import type { BreakpointId, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -96,7 +98,27 @@ export function useStyleWrites({ reader, save, scan, target, native, nativeStyle
       try {
       let ok: boolean
       const typed = typedPathRef.current
-      if (typed && typed.selector === fullSelector && typed.ctx === (embedCtx ?? '')) {
+      const typedNested = !!(typed && typed.selector === fullSelector && typed.ctx === (embedCtx ?? ''))
+      // In-scope ordinary create (simple selector at a project breakpoint, including
+      // base) goes through the compiled style model so the first override is not a
+      // long-lived hand-authored twin the engine ignores (#794).
+      const createRoute = routeCreateWrite({
+        selector: fullSelector,
+        breakpoint: currentContext.breakpoint,
+        typedNested,
+      })
+      if (createRoute.path === 'model' && region.root) {
+        writeModelValue(
+          region.root,
+          createRoute.selector,
+          createRoute.breakpoint,
+          createRoute.state,
+          prop,
+          { value, important },
+          defs(),
+        )
+        ok = true
+      } else if (typedNested && typed) {
         // Typed nested syntax → write real nested source into the embed.
         ok = createNestedRule(region, typed.path, prop, value, important)
         typedPathRef.current = null

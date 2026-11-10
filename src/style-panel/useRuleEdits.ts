@@ -7,6 +7,7 @@ import type { Declaration } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
 import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
+import { routeCommitWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
@@ -127,7 +128,11 @@ export function useRuleEdits({ reader, save, scan, target }: {
       // A side a hand-authored box shorthand decides (`padding: a b`) is edited
       // inside the shorthand — the model only knows longhands.
       if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return
-      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs); return }
+      // Ordinary in-scope commit goes through the style-write façade → model (#794).
+      if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
+        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+        return
+      }
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
       return addDeclaration(editRule, prop, value, important)

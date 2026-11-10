@@ -38,7 +38,9 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 - [`useBreakpointDots.ts`](./useBreakpointDots.ts) — writes the breakpoints that
   differ to the style store for the canvas's magenta dots.
 - [`useStyleWrites.ts`](./useStyleWrites.ts) — where `setProp` / `clearProp` /
-  `liveSetProp` send an edit.
+  `liveSetProp` send an edit. Routing for create / commit / clear / live is
+  documented in [`lib/style-write.ts`](./lib/style-write.ts) (style-write façade);
+  sections must not invent a fourth write path.
 - [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
 
 StyleCard lays out the panel and renders every section below, using:
