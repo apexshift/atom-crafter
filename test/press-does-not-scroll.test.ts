@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import { afterAll, describe, beforeAll, expect, test } from 'vitest';
-import { designHash, iframeWindow, loadPreload, CANVAS_ENGINE, type CanvasCommand } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasCommand } from './loadPreload.ts';
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const PAGE = `
@@ -107,7 +107,7 @@ describe('press-does-not-scroll — a press selects, it does not travel', () => 
   });
 
   test('source checks', () => {
-    const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+    const source = canvasEngineSource();
     expect(/addEventListener\(\s*'mousedown'[\s\S]{0,200}preventDefault\(\)/.test(source), ['the press is refused where the click already was', 'nothing stops the focus that comes with a press'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/preventDefault\(\);\s*\n\s*window\.focus\(\);/.test(source), ['and the frame still takes focus itself, so the modifiers keep arriving', 'the frame stops hearing the keyboard'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

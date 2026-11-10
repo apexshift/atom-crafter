@@ -1,6 +1,7 @@
 // Load electron/preload.ts against a Window from Vitest's jsdom environment.
 // Used by canvas tests that used to construct a private JSDOM.
 
+import fs from 'fs';
 import { createRequire } from 'module';
 import Module from 'module';
 import path from 'path';
@@ -12,11 +13,19 @@ const require = createRequire(import.meta.url);
 // program — `require()` can't parse TypeScript on its own.
 const tsLoader: { install(): void; restore(): void } = require('./loadElectronTs.cjs');
 export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.ts');
-export const CANVAS_ENGINE = path.join(
-  path.dirname(PRELOAD),
-  'canvas',
-  'canvasDomEngine.ts',
-);
+// The canvas engine is many modules (electron/canvas/*), each holding its own
+// state — every one has to be evicted for a load to start fresh.
+export const CANVAS_DIR = path.join(path.dirname(PRELOAD), 'canvas');
+
+/** Every canvas engine module's source, concatenated — for "the engine says / never says X" checks. */
+export function canvasEngineSource(): string {
+  return fs
+    .readdirSync(CANVAS_DIR)
+    .filter((f) => f.endsWith('.ts'))
+    .sort()
+    .map((f) => fs.readFileSync(path.join(CANVAS_DIR, f), 'utf8'))
+    .join('\n');
+}
 
 const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
 
@@ -178,10 +187,8 @@ export function loadPreload(win: Window = window) {
   Object.defineProperty(process, 'isMainFrame', { value: false, configurable: true });
 
   delete require.cache[require.resolve(PRELOAD)];
-  try {
-    delete require.cache[require.resolve(CANVAS_ENGINE)];
-  } catch {
-    /* engine not loaded yet */
+  for (const id of Object.keys(require.cache)) {
+    if (id.startsWith(CANVAS_DIR + path.sep)) delete require.cache[id];
   }
   tsLoader.install();
   try {

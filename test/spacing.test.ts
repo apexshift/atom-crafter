@@ -379,7 +379,7 @@ describe('spacing — dragging a side of the spacing box', () => {
   });
 
   test('the canvas draws what it is told', () => {
-    const frame = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'), 'utf8');
+    const frame = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'frameMode.ts'), 'utf8');
     expect(/type: 'avb:modifiers'/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/avb:modifiers'[\s\S]{0,400}setModifiers\(/.test(
         fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.tsx'), 'utf8')
@@ -394,7 +394,7 @@ describe('spacing — dragging a side of the spacing box', () => {
     const styleBody = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'inspector-bodies', 'style.tsx'), 'utf8');
     const layout = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'EditorCanvas.tsx'), 'utf8');
     expect(/onSpacingHover=\{setSpacingHover\}/.test(styleBody) && /spacingHover=\{spacingHover\}/.test(layout), ['the panel is wired to the canvas', 'the style panel reports a hover nothing is listening to'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const engine = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'canvasDomEngine.ts'), 'utf8');
+    const engine = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'pageReports.ts'), 'utf8');
     expect(/spacing\[p\] = spacingForPath\(p\)/.test(engine), 'and the page reports its spacing').toBe(true);
   });
 

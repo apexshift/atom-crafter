@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { designHash, iframeWindow, loadPreload, CANVAS_ENGINE, type CanvasMessage } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, CANVAS_DIR, type CanvasMessage } from './loadPreload.ts';
 const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
 
 const BODY = `
@@ -156,17 +156,17 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
   describe('source checks', () => {
     test('classes named in one place and filtered', () => {
       const tags = fs.readFileSync(
-        path.join(path.dirname(CANVAS_ENGINE), '..', '..', 'shared', 'inlineEditTags.ts'),
+        path.join(CANVAS_DIR, '..', '..', 'shared', 'inlineEditTags.ts'),
         'utf8',
       );
       expect(/export const ATOMCRAFTER_CLASSES = new Set\(\[/.test(tags), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+      const source = canvasEngineSource();
       const raw = source.split('\n').filter((l) => /\[\.\.\.\w+\.classList\]/.test(l));
       expect(raw.length === 1 && /ownClasses/.test(raw[0]), ['and every reported class list is filtered through it', raw.join('\n    ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('marked instance uses the same narrowing logic', () => {
-      const source = fs.readFileSync(CANVAS_ENGINE, 'utf8');
+      const source = canvasEngineSource();
       const roots = source.slice(source.indexOf('const openedRoots'), source.indexOf('let openedEls'));
       expect(/focusRoots\(\)/.test(roots), ['the marked instance is the one the rest of the canvas narrows to', 'openedRoots works the instance out for itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const focus = source.slice(source.indexOf('const focusRoots'), source.indexOf('const inFocus'));
