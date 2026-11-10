@@ -1,9 +1,6 @@
-import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
-
 // ── Inline text editing ──────────────────────────────────────────────────
 // The edit session (one element at a time), the app's answer to "may this
-// be edited?", and the styles and tooltip the session paints with.
-// Tags whose elements can be double-clicked to enter in-place edit mode.
+// be edited?", and the edit ring and tooltip the session paints with.
 
 // State for the active inline edit session.
 let pendingEditCheck: { path: string; resolve: (editable: boolean, reason?: string) => void } | null = null;
@@ -39,29 +36,6 @@ export const inActiveEdit = (e: Event, released = false): boolean => {
   if (!released) return false;
   const sel = window.getSelection();
   return !!sel && !sel.isCollapsed && !!sel.anchorNode && activeEditEl.contains(sel.anchorNode);
-};
-
-// Formatting that can sit inside editable text without making it a layout
-// wrapper — mirrors the inline tags the commit path keeps (RichContent).
-
-// Inject the design-mode stylesheet once, on first use.
-// A text cursor over elements that look inline-editable: an allowlisted tag
-// with nothing but inline formatting inside. A link wrapping a whole card is
-// an <a> too, but holds a <div> — no text cursor there. The rest of the page
-// is left alone, so nothing reads as unclickable. Pure CSS on purpose: a
-// class toggled on hover would mutate the page, and every mutation re-walks
-// it (remeasure). Expression content can't be seen from the DOM; double-
-// clicking one still explains why it isn't editable.
-export const ensureDesignStyle = () => {
-  if (document.getElementById('avb-design-style')) return;
-  const style = document.createElement('style');
-  style.id = 'avb-design-style';
-  style.textContent = `
-    .atomcrafter-designer :is(${[...INLINE_EDIT_TAGS].join(', ')}):not(:has(:not(${INLINE_FORMAT_TAGS.join(', ')}))) {
-      cursor: text !important;
-    }
-  `;
-  (document.head || document.documentElement).appendChild(style);
 };
 
 // Show a transient tooltip near an element for 2.5 seconds.

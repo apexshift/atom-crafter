@@ -4,9 +4,6 @@ import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
 import { addNode, isElement, toRect, withoutHollow, type Box, type Rect } from './nodeBoxes.js';
 import { elementsWithPath, PATH_ATTR, pathsOf, regions, runsOf, taggedPlaces } from './pageModel.js';
 
-// One rect per marker-pair occurrence (a loop child renders once per
-// item — each instance gets its own box), unioned across the nodes
-// inside each occurrence.
 // The box of the nearest descendants that DO have regions, unioned. Used for
 // a node whose own markers could not survive the HTML parser: a layout wraps
 // <html>, so its start marker is hoisted into <head> and its end into <body>
@@ -34,6 +31,9 @@ const rectsFromDescendants = (p: string): Rect[] | null => {
   return acc ? [toRect(acc)] : null;
 };
 
+// One rect per marker-pair occurrence (a loop child renders once per
+// item — each instance gets its own box), unioned across the nodes
+// inside each occurrence.
 export const rectsForPath = (p: string): Rect[] | null => {
   const runs = runsOf(p);
   if (!runs) {
@@ -80,17 +80,17 @@ export const rectsForPath = (p: string): Rect[] | null => {
   return rectsFromDescendants(p);
 };
 
-// The classes actually on the page for a node, one entry per occurrence (a
-// node inside a loop renders once per item). The model can't answer this:
-// `class:list={[...]}` and `class={expr}` are expressions, so the authored
-// source has no class text to read — only the rendered element knows what
-// the expression evaluated to for THIS instance.
 // The classes this file puts on the page itself, which the app must never see
 // among the element's own: they would show up in the class picker, in the
 // selector well, and in the navigator's labels as if the project had written
 // them.
 export const ownClasses = (el: Element): string[] => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 
+// The classes actually on the page for a node, one entry per occurrence (a
+// node inside a loop renders once per item). The model can't answer this:
+// `class:list={[...]}` and `class={expr}` are expressions, so the authored
+// source has no class text to read — only the rendered element knows what
+// the expression evaluated to for THIS instance.
 export const classesForPath = (p: string): string[][] => {
   const out: string[][] = [];
   for (const run of runsOf(p) || []) {
@@ -105,7 +105,8 @@ export const classesForPath = (p: string): string[][] => {
   return out;
 };
 
-// --- Asking the page itself ------------------------------------------------
+// The elements a node is on the page — what the style panel's questions and
+// inline editing ask about.
 //
 // The style panel used to answer "does this selector target this element?"
 // by walking the app's source tree, which stops at a component's edge: a

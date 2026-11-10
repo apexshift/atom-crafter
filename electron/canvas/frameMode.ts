@@ -1,5 +1,7 @@
 // The frame's mode, and what design mode does to input: navigation and
-// focus are blocked, and keys are relayed out to the app.
+// focus are blocked, keys are relayed out to the app, and the design-mode
+// stylesheet marks what can be edited in place.
+import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
 import { blurActiveEdit, inActiveEdit } from './inlineEdit.js';
 
 // Which frame the page is in, as a class on <html>, so a project can style
@@ -129,4 +131,27 @@ export const installDesignInput = () => {
     },
     true,
   );
+};
+
+/** The design-mode stylesheet's id — pageQuery lifts it to read the page's own cursor. */
+export const DESIGN_STYLE_ID = 'avb-design-style';
+
+// Inject the design-mode stylesheet once, on first use.
+// A text cursor over elements that look inline-editable: an allowlisted tag
+// with nothing but inline formatting inside. A link wrapping a whole card is
+// an <a> too, but holds a <div> — no text cursor there. The rest of the page
+// is left alone, so nothing reads as unclickable. Pure CSS on purpose: a
+// class toggled on hover would mutate the page, and every mutation re-walks
+// it (remeasure). Expression content can't be seen from the DOM; double-
+// clicking one still explains why it isn't editable.
+export const ensureDesignStyle = () => {
+  if (document.getElementById(DESIGN_STYLE_ID)) return;
+  const style = document.createElement('style');
+  style.id = DESIGN_STYLE_ID;
+  style.textContent = `
+    .atomcrafter-designer :is(${[...INLINE_EDIT_TAGS].join(', ')}):not(:has(:not(${INLINE_FORMAT_TAGS.join(', ')}))) {
+      cursor: text !important;
+    }
+  `;
+  (document.head || document.documentElement).appendChild(style);
 };

@@ -1,5 +1,6 @@
 // --- Asking the page itself ------------------------------------------------
 // The style panel's questions about a node, answered by the rendered page.
+import { DESIGN_STYLE_ID } from './frameMode.js';
 import { elementsForPath, ownClasses } from './nodeMeasures.js';
 import { isMapped, PATH_ATTR } from './pageModel.js';
 
@@ -59,11 +60,11 @@ export const answerQuery = (d: { id: number; path?: string; compute?: unknown[];
   const props: unknown[] = Array.isArray(d.props) ? d.props : [];
   const firstEl = els[0];
   if (props.length && firstEl) {
-    // Design mode paints `cursor: default !important` over everything (see the
-    // top of this file), so the page's own cursor is hidden behind it. Lift that
+    // Design mode paints its own `cursor` over the page (ensureDesignStyle, in
+    // frameMode.ts), so the page's own cursor is hidden behind it. Lift that
     // sheet for the read and put it straight back — nothing paints in between,
-    // and otherwise every element would report `default`.
-    const designStyle = document.getElementById('avb-design-style');
+    // and otherwise those elements would report design mode's cursor.
+    const designStyle = document.getElementById(DESIGN_STYLE_ID);
     try {
       if (designStyle instanceof HTMLStyleElement) designStyle.disabled = true;
       const cs = getComputedStyle(firstEl);

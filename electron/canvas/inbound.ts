@@ -1,8 +1,9 @@
 // Messages from the app, dispatched to the module that answers each one.
 import { freezeVh } from './frameHeight.js';
 import { forgetThinTargets } from './hitTest.js';
-import { answerEditCheck, ensureDesignStyle } from './inlineEdit.js';
-import { address } from './pageModel.js';
+import { ensureDesignStyle } from './frameMode.js';
+import { answerEditCheck } from './inlineEdit.js';
+import { addressFrame } from './pageModel.js';
 import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
@@ -39,7 +40,7 @@ export const listenForApp = () => {
       return;
     }
     if (d.type === 'avb:track' && Array.isArray(d.paths)) {
-      const question = address({
+      const question = addressFrame({
         paths: d.paths,
         scope: typeof d.scope === 'string' ? d.scope : '',
         focus: typeof d.focus === 'string' ? d.focus : '',

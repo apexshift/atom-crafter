@@ -5,7 +5,7 @@
 // so once the frame is stretched it can never report a smaller page — a
 // one-way ratchet. Measure the body's own content height instead; the
 // frozen-mode override un-stretches html/body so this reflects content.
-export const report = () => {
+export const reportHeight = () => {
   try {
     const body = document.body;
     let height: number;
@@ -153,7 +153,7 @@ const scheduleRewrite = () => {
   clearTimeout(rewriteTimer);
   rewriteTimer = setTimeout(() => {
     rewriteSheets();
-    report();
+    reportHeight();
   }, 100);
 };
 
@@ -175,5 +175,5 @@ export const freezeVh = (px: number) => {
       subtree: true,
     });
   }
-  report();
+  reportHeight();
 };

@@ -13,13 +13,12 @@
 //   pageQuery       the style panel's questions about a node
 //   scrollIntoView  bringing a node onto the screen
 //   frameHeight     the page height report and the vh freeze
-//   frameMode       the mode class and design-mode input
+//   frameMode       the mode class, design-mode input and stylesheet
 //   inbound         messages from the app
 //
 // Electron's sandboxed preload can't require() local files: these are bundled
 // into one dist/electron/preload.js (vite.preload.config.mjs).
-import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
-import { report } from './frameHeight.js';
+import { reportHeight } from './frameHeight.js';
 import { installDesignInput, markFrameMode } from './frameMode.js';
 import { listenForApp } from './inbound.js';
 import { startOutlines } from './outlines.js';
@@ -33,7 +32,7 @@ installDesignInput();
 listenForApp();
 
 const start = () => {
-  report();
+  reportHeight();
   startOutlines();
   // Tell the app which route this frame is on (used by interactive
   // preview mode to follow link navigation).
@@ -43,13 +42,13 @@ const start = () => {
     /* ignore */
   }
   try {
-    const ro = new ResizeObserver(report);
+    const ro = new ResizeObserver(reportHeight);
     ro.observe(document.documentElement);
     if (document.body) ro.observe(document.body);
   } catch {
     /* old engines: load event still reports */
   }
-  window.addEventListener('load', report);
+  window.addEventListener('load', reportHeight);
 };
 
-export { start, ATOMCRAFTER_CLASSES };
+export { start };

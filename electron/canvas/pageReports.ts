@@ -27,7 +27,7 @@ export const sendRects = () => {
 
 // --- a page that moves by itself ------------------------------------------
 //
-// Every measurement above is triggered by something that HAPPENED: a scroll,
+// Every measurement is triggered by something that HAPPENED: a scroll,
 // a mutation, a resize, an element changing size. A CSS animation is none of
 // those. A marquee translates its track sixty times a second with the DOM
 // untouched, the elements the same size and the page not scrolled — so a box
@@ -97,13 +97,6 @@ export const watchMotion = () => {
   requestAnimationFrame(followMotion);
 };
 
-// Nodes that put nothing on the page: a component that returns null for the
-// props it was given (an <Img> with no src, a grid with no children) still
-// has its marker pair, with nothing between them. Structural only — no
-// measuring — so this can cover every node in the file rather than the two
-// or three whose rects are tracked. A node that renders only whitespace
-// counts as empty; one that renders a zero-size element does not, because
-// something IS there.
 // What actually reached the page. Reported the positive way round, because
 // a node can put nothing on screen in two ways: its markers are there with
 // nothing between them (a component that returned null), or its markers
@@ -111,7 +104,10 @@ export const watchMotion = () => {
 // nothing, whose slot content was never evaluated. Only the app knows the
 // full node list, so it takes this set and treats the rest as unrendered.
 //
-// Structural only, no measuring, so it can cover every node in the file.
+// Structural only, no measuring, so it can cover every node in the file. A
+// node that renders only whitespace counts as empty; one that renders a
+// zero-size element does not, because something IS there.
+//
 // The scope and instance the page-wide answers were last worked out for.
 // `undefined` until the first track, so the first one always answers.
 let lastQuestion: string | undefined;

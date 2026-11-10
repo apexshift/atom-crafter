@@ -4,7 +4,6 @@
 // keep a copy that drifts — it asks.
 import { addNode, isComment, isElement, toRect, type Rect, type Run } from './nodeBoxes.js';
 
-// --- Node outlines --------------------------------------------------------
 // Pages served through the app's marker plugin wrap every model node in
 // <!--avb-s:path--> / <!--avb-e:path--> comment pairs. Record each pair's
 // run of sibling DOM nodes, then take the markers out.
@@ -16,9 +15,7 @@ import { addNode, isComment, isElement, toRect, type Rect, type Run } from './no
 // recorded. A comment is invisible to all of those. The exception is a
 // slotted node, whose markers must carry its `slot` attribute to travel
 // with it: an attribute needs an element, so those stay <template>s and are
-// read here too. The app tracks paths; their rects are pushed back on
-// scroll/resize/DOM changes, and hovering the page reports the deepest node
-// under the cursor.
+// read here too.
 const regionMap = new Map<string, Run[]>(); // path -> [ [node, ...], ... ]
 /** Every recorded path's runs, as last collected — read-only outside this module. */
 export const regions: ReadonlyMap<string, Run[]> = regionMap;
@@ -412,11 +409,11 @@ let designMode = false;
 export const isDesignMode = () => designMode;
 
 /**
- * The app's question for this frame: which paths to measure, in which file,
+ * Address this frame with the app's question: which paths to measure, in which file,
  * narrowed to which instance. Returns a key for the page-wide part of it —
  * the scope and instance, which decide which nodes are asked about at all.
  */
-export const address = (q: { paths: string[]; scope: string; focus: string; focusOcc: number }): string => {
+export const addressFrame = (q: { paths: string[]; scope: string; focus: string; focusOcc: number }): string => {
   designMode = true;
   trackedPaths = q.paths;
   activeScope = q.scope;
