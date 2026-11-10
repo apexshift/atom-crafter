@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
-import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
@@ -116,8 +116,22 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
     const { breakpoints: before, _deps } = get();
+    // Refuse invalid lists before touching memory or disk (#792) — duplicate
+    // maxWidth / missing base / reserved ids never become the live list.
+    if (!isValidBreakpointList(next)) {
+      _deps?.showToast(
+        'Breakpoint list not saved — each width must be unique, with exactly one base.',
+        'error',
+      );
+      return;
+    }
     set({ breakpoints: next });
-    ipc.breakpoints.write({ breakpoints: next });
+    void ipc.breakpoints.write({ breakpoints: next }).then((res) => {
+      if (!res.ok) {
+        useCanvasStore.setState({ breakpoints: before });
+        _deps?.showToast(res.error.message || 'Could not save breakpoints.', 'error');
+      }
+    });
     if (_deps && before !== next) {
       // The stack folds a burst into one row under the newest label, so name
       // the burst from where it started — what that row's undo goes back to.
@@ -205,8 +219,8 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       const impact = await measureDeleteImpact(id);
       const scope =
         impact.files === 0
-          ? 'No compiled styles reference this breakpoint.'
-          : `Affects ${impact.rules} rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}.`;
+          ? 'No compiled Atom Crafter styles reference this breakpoint. Hand-authored @media is left alone.'
+          : `Affects ${impact.rules} compiled Atom Crafter style rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}. Hand-authored @media is left alone.`;
       if (
         !(await confirmDialog({
           title: `Delete ${target.label}?`,

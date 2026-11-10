@@ -204,6 +204,38 @@ describe('breakpoints:write', () => {
     await callHandle('breakpoints:write', { breakpoints: custom });
     expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(custom);
   });
+
+  test('rejects a list with no base flag', async () => {
+    await expect(
+      callHandle('breakpoints:write', {
+        breakpoints: [{ id: 'desktop', label: 'Desktop', maxWidth: null }],
+      }),
+    ).rejects.toThrow(/base/i);
+    expect(fs.existsSync(jsonPath())).toBe(false);
+  });
+
+  test('rejects a reserved view-mode id', async () => {
+    await expect(
+      callHandle('breakpoints:write', {
+        breakpoints: [
+          { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+          { id: 'canvas', label: 'All', maxWidth: 1200 },
+        ],
+      }),
+    ).rejects.toThrow(/reserved|canvas|view-mode/i);
+  });
+
+  test('rejects duplicate maxWidth values', async () => {
+    await expect(
+      callHandle('breakpoints:write', {
+        breakpoints: [
+          { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
+          { id: 'a', label: 'A', maxWidth: 600 },
+          { id: 'b', label: 'B', maxWidth: 600 },
+        ],
+      }),
+    ).rejects.toThrow(/maxWidth|width|duplicate/i);
+  });
 });
 
 // --- breakpoints:remove ------------------------------------------------------

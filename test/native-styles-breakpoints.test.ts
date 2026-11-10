@@ -116,4 +116,19 @@ describe('isValidBreakpointList — guards baseBreakpoint() against a bad file',
       { id: 'c', label: 'C', maxWidth: 300 },
     ])).toBe(true)
   })
+
+  test('rejects duplicate maxWidth values (refuse — shared media attribution)', () => {
+    expect(isValidBreakpointList([
+      { id: 'a', label: 'A', maxWidth: null, base: true },
+      { id: 'b', label: 'B', maxWidth: 600 },
+      { id: 'c', label: 'C', maxWidth: 600 },
+    ])).toBe(false)
+  })
+
+  test('rejects two entries that both fill the canvas (duplicate null maxWidth)', () => {
+    expect(isValidBreakpointList([
+      { id: 'a', label: 'A', maxWidth: null, base: true },
+      { id: 'b', label: 'B', maxWidth: null },
+    ])).toBe(false)
+  })
 })

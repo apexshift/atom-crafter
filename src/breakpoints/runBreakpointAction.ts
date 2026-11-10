@@ -4,6 +4,9 @@
 // transforms from breakpointActions.ts, persists atomcrafter.breakpoints.json, and
 // returns one grouped { undo, redo } plus optional toast copy — the same shape
 // usePageModel.pushCommand already records for multi-file CSS edits.
+//
+// Fail closed (#792): list/read/write errors throw (no success toast upstream);
+// the breakpoint list is persisted only after model CSS writes succeed.
 
 import { ipc } from '../ipc/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';
@@ -36,12 +39,19 @@ const realDeps: Deps = { styleRepo };
 
 async function loadModelFiles(deps: Deps): Promise<ModelFile[]> {
   const listed = await ipc.breakpoints.listModelFiles();
-  if (!listed.ok) return [];
-  const files = listed.value?.files ?? [];
+  if (!listed.ok) {
+    throw new Error(listed.error.message || 'Could not list compiled style model files.');
+  }
+  const listedFiles = listed.value?.files ?? [];
   const out: ModelFile[] = [];
-  for (const f of files) {
+  for (const f of listedFiles) {
     const read = await deps.styleRepo.readFile(f.path);
-    if (!read.ok || typeof read.value?.css !== 'string') continue;
+    if (!read.ok) {
+      throw new Error(read.error.message || `Could not read ${f.path}.`);
+    }
+    if (typeof read.value?.css !== 'string') {
+      throw new Error(`Could not read ${f.path}.`);
+    }
     out.push({ path: f.path, kind: f.kind, text: read.value.css });
   }
   return out;
@@ -55,8 +65,34 @@ async function writeFiles(texts: Record<string, string>, deps: Deps): Promise<vo
 }
 
 async function persistBreakpoints(list: Breakpoint[]): Promise<Breakpoint[]> {
-  await ipc.breakpoints.write({ breakpoints: list });
+  const res = await ipc.breakpoints.write({ breakpoints: list });
+  if (!res.ok) throw new Error(res.error.message || 'Could not save breakpoints.');
   return list;
+}
+
+/** Write model CSS first; on failure restore prior texts. Persist JSON only after. */
+async function commitModelWrites(
+  before: Record<string, string>,
+  after: Record<string, string>,
+  next: Breakpoint[],
+  deps: Deps,
+): Promise<void> {
+  const paths = Object.keys(after);
+  if (paths.length) {
+    try {
+      await writeFiles(after, deps);
+    } catch (err) {
+      if (Object.keys(before).length) {
+        try {
+          await writeFiles(before, deps);
+        } catch {
+          /* best-effort restore */
+        }
+      }
+      throw err;
+    }
+  }
+  await persistBreakpoints(next);
 }
 
 function platformUndoHint(): string {
@@ -122,8 +158,6 @@ export async function runSetBase(
   }
 
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
-  await persistBreakpoints(next);
-
   const before: Record<string, string> = {};
   const after: Record<string, string> = {};
   for (const [filePath, entry] of preserved) {
@@ -137,7 +171,7 @@ export async function runSetBase(
     before[filePath] = entry.text;
     after[filePath] = nextText;
   }
-  if (Object.keys(after).length) await writeFiles(after, deps);
+  await commitModelWrites(before, after, next, deps);
 
   return {
     breakpoints: next,
@@ -160,7 +194,6 @@ export async function runPauseToggle(
   const files = await loadModelFiles(deps);
   const beforeBreakpoints = current.map((bp) => ({ ...bp }));
   const newDefs = breakpointDefsFrom(next);
-  await persistBreakpoints(next);
 
   const before: Record<string, string> = {};
   const after: Record<string, string> = {};
@@ -170,7 +203,7 @@ export async function runPauseToggle(
     before[f.path] = f.text;
     after[f.path] = nextText;
   }
-  if (Object.keys(after).length) await writeFiles(after, deps);
+  await commitModelWrites(before, after, next, deps);
 
   return {
     breakpoints: next,
@@ -203,8 +236,7 @@ export async function runDeleteBreakpoint(
     after[f.path] = nextText;
   }
 
-  await persistBreakpoints(next);
-  if (Object.keys(after).length) await writeFiles(after, deps);
+  await commitModelWrites(before, after, next, deps);
 
   return {
     breakpoints: next,

@@ -93,6 +93,7 @@ export function findBreakpointId(
 export function isValidBreakpointList(value: unknown): value is Breakpoint[] {
   if (!Array.isArray(value) || value.length === 0) return false;
   let baseCount = 0;
+  const seenWidths = new Set<string>();
   for (const entry of value) {
     if (typeof entry !== 'object') return false;
     if (entry === null) return false;
@@ -102,6 +103,11 @@ export function isValidBreakpointList(value: unknown): value is Breakpoint[] {
     if (bp['maxWidth'] !== null && typeof bp['maxWidth'] !== 'number') return false;
     if (bp['icon'] !== undefined && typeof bp['icon'] !== 'string') return false;
     if (bp['paused'] !== undefined && typeof bp['paused'] !== 'boolean') return false;
+    // Refuse duplicate maxWidth (including two "fills" / null) so two breakpoints
+    // cannot silently share one media attribution (#792 / Spec #790).
+    const widthKey = bp['maxWidth'] === null ? 'null' : String(bp['maxWidth']);
+    if (seenWidths.has(widthKey)) return false;
+    seenWidths.add(widthKey);
     if (bp['base']) baseCount += 1;
   }
   return baseCount === 1;
