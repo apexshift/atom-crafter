@@ -293,23 +293,20 @@ export async function pasteNode(
     carriedImports.push({ name: imp.name, path: nextPath || imp.path || '' });
   }
   const clone = cloneWithNewIds(clip.node);
+  // One mutation, so the paste and the bindings it lost undo as one step (#759).
   deps.applyMutation(
-    (m) =>
-      pasteSubtree(m, {
+    (m) => {
+      const pasted = pasteSubtree(m, {
         node: clone,
         selectedId,
         resolvedImports: resolved,
         carriedImports,
         statements: carried.statements,
         insertables: [...insertables],
-      }),
-    { immediate: true },
-  );
-  deps.applyMutation(
-    (m) => {
-      const inScope = loopVarsAt(m.nodes, clone.id);
+      }).model;
+      const inScope = loopVarsAt(pasted.nodes, clone.id);
       const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
-      return stripBindingsAt(m, clone.id, lost);
+      return stripBindingsAt(pasted, clone.id, lost);
     },
     { immediate: true },
   );
