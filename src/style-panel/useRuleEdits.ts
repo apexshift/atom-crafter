@@ -4,8 +4,9 @@
 import { useCallback, useRef } from 'react'
 import { selectorsMatch } from './lib/resolved'
 import type { Declaration } from 'postcss'
+import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
-import { clearProps as clearModelProps, modelEditContext, writeModelValue } from './lib/style-model'
+import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
@@ -13,6 +14,10 @@ import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import type { EmbedScanState } from './useEmbedScan'
+
+// Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
+const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string): boolean =>
+  ctx != null && getModelValue(readModelFromRoot(ctx.root), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
@@ -117,6 +122,9 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
       const ctx = modelEditContext(editRule)
+      // A side a hand-authored box shorthand decides (`padding: a b`) is edited
+      // inside the shorthand — the model only knows longhands.
+      if (!modelOwns(ctx, prop) && setBoxSide(editRule.node, prop, value, important)) return
       if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }); return }
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
@@ -128,13 +136,15 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
       const ctx = modelEditContext(editRule)
+      // Sides a box shorthand decides: the shorthand splits into the sides left over.
+      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p)))
       if (ctx) {
-        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props)) return false
+        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props) && !viaShorthand.length) return false
         return
       }
       const targets: Declaration[] = []
       directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
-      if (!targets.length) return false
+      if (!targets.length && !viaShorthand.length) return false
       targets.forEach((decl) => decl.remove())
       removeRuleIfEmpty(editRule)
     })
@@ -157,10 +167,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!doc) return
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
+    const fromShorthand = boxSideValue(rule.node, prop)
     if (!liveOriginRef.current.has(prop)) {
-      liveOriginRef.current.set(prop, target ? { value: target.value, important: !!target.important } : null)
+      liveOriginRef.current.set(prop, fromShorthand ?? (target ? { value: target.value, important: !!target.important } : null))
     }
-    if (target) { target.value = value; target.important = important }
+    if (setBoxSide(rule.node, prop, value, important)) { /* written inside the shorthand */ }
+    else if (target) { target.value = value; target.important = important }
     else appendDecl(rule.node, prop, value, important)
     void writeEmbedDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
@@ -178,7 +190,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     if (origin) {
-      if (target) { target.value = origin.value; target.important = origin.important }
+      if (setBoxSide(rule.node, prop, origin.value, origin.important)) { /* restored inside the shorthand */ }
+      else if (target) { target.value = origin.value; target.important = origin.important }
       else appendDecl(rule.node, prop, origin.value, origin.important)
     } else if (target) {
       target.remove()

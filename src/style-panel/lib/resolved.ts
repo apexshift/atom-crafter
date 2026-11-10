@@ -5,6 +5,7 @@
 // (orange), which selectors contribute, and which one wins. Pure + synchronous
 // so switching selector/context/state just re-derives — no re-scan.
 
+import { withBoxSides } from './box-shorthand'
 import { compareCascade } from './cascade'
 import type { RuleModel } from './cascade'
 import { canonicalCompound, compareSpecificity, normalizePseudoElement } from './selectors'
@@ -389,9 +390,13 @@ export function resolveStyle(
         selectorsMatch(sel.text, activeSelector)))
     if (isSelected && !selectedRule) selectedRule = matched.rule
 
-    // One contributor per (rule, prop) — the last decl wins within a rule.
+    // One contributor per (rule, prop) — the last decl wins within a rule. Box
+    // shorthands (`padding: a b`) count as their four sides, so the side controls
+    // read them and a later longhand still overrides its side.
     const lastByProp = new Map<string, { value: string; important: boolean }>()
-    for (const decl of matched.rule.declarations) {
+    for (const decl of withBoxSides(matched.rule.declarations)) {
+      // …except a normal declaration never beats an `!important` one in the same rule.
+      if (lastByProp.get(decl.prop)?.important && !decl.important) continue
       lastByProp.set(decl.prop, { value: decl.value, important: decl.important })
     }
     lastByProp.forEach((decl, prop) => {
