@@ -114,10 +114,10 @@ describe('review follow-ups', () => {
     expect(setBoxSide(rule, 'padding-top', '5px', true)).toBe(false)
   })
 
-  it('keeps the number of values the author wrote', () => {
-    const rule = ruleOf('.a { padding: 1px 1px 1px 1px; }')
-    setBoxSide(rule, 'padding-top', '2px', false)
-    expect(body(rule)).toBe('padding: 2px 1px 1px 1px')
+  it('setting every side in turn to one value collapses to that value (Shift-drag)', () => {
+    const rule = ruleOf('.a { padding: var(--space-2) var(--space-4); }')
+    for (const side of ['top', 'right', 'bottom', 'left']) setBoxSide(rule, `padding-${side}`, '1.13rem', false)
+    expect(body(rule)).toBe('padding: 1.13rem')
   })
 
   it('keeps !important on the longhands a clear leaves behind', () => {

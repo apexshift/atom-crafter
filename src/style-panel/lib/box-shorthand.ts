@@ -63,13 +63,14 @@ export function splitBoxValue(value: string): [string, string, string, string] |
   }
 }
 
-/** Four sides back to a shorthand value: the shortest that means the same, but
- *  never fewer values than `minCount` — so an edit doesn't reflow the author's
- *  `1px 1px 1px 1px` down to `1px`. */
-export function joinBoxValue([top, right, bottom, left]: readonly string[], minCount = 1): string {
+/** Four sides back to the shortest shorthand value that means the same. Always
+ *  the shortest: the panel writes several sides one after another (Shift-drag
+ *  sets all four), so keeping "at least as many values as before" ratcheted
+ *  `padding: a b` up to `x x x x`. */
+export function joinBoxValue([top, right, bottom, left]: readonly string[]): string {
   let count = 4
   if (right === left) count = top === bottom ? (top === right ? 1 : 2) : 3
-  return [top, right, bottom, left].slice(0, Math.max(count, Math.min(minCount, 4))).join(' ')
+  return [top, right, bottom, left].slice(0, count).join(' ')
 }
 
 /**
@@ -140,7 +141,7 @@ export function setBoxSide(rule: Rule, prop: string, value: string, important: b
   if (!found || !!found.decl.important !== important) return false
   const sides = [...found.sides]
   sides[found.index] = value.trim()
-  found.decl.value = joinBoxValue(sides, topLevelTokens(found.decl.value).length)
+  found.decl.value = joinBoxValue(sides)
   rule.raws.semicolon = true
   return true
 }
