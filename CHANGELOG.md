@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-11
+
 The headline of this release is **style/breakpoint honesty** and a clearer undo
 story: Viewing·Editing chrome, Style Signals, and property-row responsive dots
 make cascade ownership visible, while title-bar Undo/Redo and an Undo history
