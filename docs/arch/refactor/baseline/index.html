@@ -157,14 +157,14 @@
 <p class="meta">Dist mtime on main JS: 2026-11-06. Re-run <code>pnpm build</code> then this census after a phase if you need a fresh chunk table.</p>
 
 <h2>Chrome hitch (unmeasured)</h2>
-<p>Static census cannot prove Phase A. Protocol:</p>
+<p>Static census cannot prove hitch isolation alone. Protocol:</p>
 <ol>
 <li>Open a normal project page (not an empty file).</li>
 <li>DEV-only: wrap the compositor in React Profiler (or a render counter).</li>
 <li>Actions: show a toast; hover a navigator row; canvas class report; scrub a style value.</li>
 <li>Record compositor render count per action. After Phase A, toast/hover/class-report must not re-render the compositor on unrelated fields. Preview morph and project open stay the same.</li>
 </ol>
-<p class="meta">Counts: not captured in this snapshot.</p>
+<p class="meta">Counts: not captured in this snapshot. Drop measured values in <code>baseline/hitch-counts.json</code>.</p>
 
 <footer>
   JSON: <code>c758788.json</code> in this folder. Maps: <a href="../index.html">outcomes</a>. Compare: <a href="compare.html">phase vs pin</a>.

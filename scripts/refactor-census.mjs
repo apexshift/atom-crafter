@@ -422,7 +422,7 @@ function buildCensus() {
       gsapImportFiles: gsapImports.files.map((f) => f.file),
     },
     dist,
-    chromeHitch: {
+    chromeHitch: mergeChromeHitch({
       status: 'unmeasured',
       protocol: [
         'Open a normal project page (not an empty file).',
@@ -431,8 +431,31 @@ function buildCensus() {
         'Record compositor render count per action. After Phase A, toast/hover/class-report must not re-render the compositor on unrelated fields. Preview morph and project open stay the same.',
       ],
       counts: null,
-    },
+    }),
   };
+}
+
+/** Optional measured hitch counts: docs/arch/refactor/baseline/hitch-counts.json */
+function mergeChromeHitch(fallback) {
+  const hitchPath = path.join(
+    ROOT,
+    'docs',
+    'arch',
+    'refactor',
+    'baseline',
+    'hitch-counts.json',
+  );
+  if (!existsSync(hitchPath)) return fallback;
+  try {
+    const measured = JSON.parse(readFileSync(hitchPath, 'utf8'));
+    return {
+      ...fallback,
+      ...measured,
+      protocol: measured.protocol ?? fallback.protocol,
+    };
+  } catch {
+    return fallback;
+  }
 }
 
 function fmtBytes(n) {
@@ -662,12 +685,28 @@ ${widgetRows}
 <h2>Dist chunks</h2>
 ${distBlock}
 
-<h2>Chrome hitch (unmeasured)</h2>
-<p>Static census cannot prove Phase A. Protocol:</p>
+<h2>Chrome hitch (${escapeHtml(c.chromeHitch.status)})</h2>
+${
+  c.chromeHitch.status === 'measured' && c.chromeHitch.counts
+    ? `<p>Automated compositor stand-in (see <code>test/compositor-hitch.test.tsx</code>). Extra compositor renders per action (0 = isolated):</p>
+<table>
+<thead><tr><th>Action</th><th>Extra renders</th></tr></thead>
+<tbody>
+${Object.entries(c.chromeHitch.counts)
+  .map(
+    ([k, v]) =>
+      `<tr><td>${escapeHtml(k)}</td><td class="num">${escapeHtml(String(v))}</td></tr>`,
+  )
+  .join('\n')}
+</tbody>
+</table>
+${c.chromeHitch.note ? `<p class="meta">${escapeHtml(c.chromeHitch.note)}</p>` : ''}`
+    : `<p>Static census cannot prove hitch isolation alone. Protocol:</p>
 <ol>
 ${c.chromeHitch.protocol.map((step) => `<li>${escapeHtml(step)}</li>`).join('\n')}
 </ol>
-<p class="meta">Counts: not captured in this snapshot.</p>
+<p class="meta">Counts: not captured in this snapshot. Drop measured values in <code>baseline/hitch-counts.json</code>.</p>`
+}
 
 <footer>
   JSON: <code>${escapeHtml(short)}.json</code> in this folder. Maps: <a href="../index.html">outcomes</a>. Compare: <a href="compare.html">phase vs pin</a>.
@@ -791,9 +830,9 @@ function renderCompare(before, after) {
 <body>
 <div class="wrap">
 <header>
-  <div class="kicker">Editor-hubs · Phase A vs pin</div>
+  <div class="kicker">Editor-hubs · programme vs pin</div>
   <h1>Census compare</h1>
-  <p class="lede">Static benchmark of spec #685 (Phase A — stop the bleeding) against the pinned before snapshot. Judge compositor wiring and leftovers, not installer size or total LOC.</p>
+  <p class="lede">Static benchmark of the editor-hubs programme (A–F, plus mop-up on main) against the pinned before snapshot. Judge hub size, compositor wiring, types, and hitch isolation — not installer size or total LOC.</p>
   <p class="meta"><code>${escapeHtml(bShort)}</code> ${escapeHtml(before.git.subject ?? '')} → <code>${escapeHtml(aShort)}</code> ${escapeHtml(after.git.subject ?? '')} · ${escapeHtml(after.git.branch ?? '')} · captured ${escapeHtml(after.capturedAt)}</p>
   <nav class="bar">
     <a href="../index.html">Outcomes</a>
@@ -802,8 +841,8 @@ function renderCompare(before, after) {
 </header>
 
 <div class="callout good">
-  <strong>Phase A static scoreboard</strong>
-  Full-store compositor destructures and the two leftover lies (page→selection import, prototype import) are the census proof. Chrome hitch still needs a DEV Profiler pass.
+  <strong>Programme static scoreboard</strong>
+  Full-store compositor destructures and the two leftover lies (page→selection import, prototype import) are the Phase A census proof. Hub sizes and hitch counts track later phases / mop-up.
 </div>
 <div class="callout info">
   <strong>How to re-run</strong>
@@ -820,7 +859,13 @@ function renderCompare(before, after) {
 <tr><td>Page store imports selection store (ADR-0009)</td><td>${yn(before.leftovers.pageStoreImportsSelection)}</td><td>${yn(after.leftovers.pageStoreImportsSelection)}</td><td class="verdict ${after.leftovers.pageStoreImportsSelection ? 'wait' : 'landed'}">${after.leftovers.pageStoreImportsSelection ? 'still imports' : 'landed'}</td></tr>
 <tr><td><code>StylePanel</code> still in host leftover list</td><td>${hostBefore.includes('src/panels/StylePanel.tsx') ? 'yes' : 'no'}</td><td>${hostAfter.includes('src/panels/StylePanel.tsx') ? 'yes' : 'no'}</td><td class="verdict ${a6DroppedStylePanel ? 'landed' : 'wait'}">${a6DroppedStylePanel ? 'dropped (setHostCallbacks)' : 'unchanged'}</td></tr>
 <tr><td>Host pub/sub leftovers (Phase C)</td><td class="num">${hostBefore.length} files</td><td class="num">${hostAfter.length} files</td><td class="verdict out">out of A</td></tr>
-<tr><td>Chrome hitch counts</td><td>${before.chromeHitch.status}</td><td>${after.chromeHitch.status}</td><td class="verdict wait">not in this census</td></tr>
+<tr><td>Chrome hitch counts</td><td>${before.chromeHitch.status}</td><td>${after.chromeHitch.status}${
+  after.chromeHitch.status === 'measured' && after.chromeHitch.counts
+    ? `<br><span class="meta">${Object.entries(after.chromeHitch.counts)
+        .map(([k, v]) => `${escapeHtml(k)}=${escapeHtml(String(v))}`)
+        .join(', ')}</span>`
+    : ''
+}</td><td class="verdict ${after.chromeHitch.status === 'measured' ? 'landed' : 'wait'}">${after.chromeHitch.status === 'measured' ? 'measured' : 'not in this census'}</td></tr>
   </tbody>
 </table>
 ${
