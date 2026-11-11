@@ -11,10 +11,10 @@ import type { HostReader } from './lib/host-reader'
 /**
  * The style store as a HostReader.
  *
- * subscribe() notifies on a microtask, coalesced per listener: StylePanel writes
- * host data during its own render, and a listener that sets React state must
- * not run while another component is rendering. One render that patches many
- * fields still wakes each listener once.
+ * subscribe() notifies on a microtask, coalesced per listener: host writes can
+ * still land while React is flushing layout work, and a listener that sets
+ * React state must not run mid-render. One patch that touches many fields still
+ * wakes each listener once.
  */
 export const styleStoreReader: HostReader = {
   getState: () => useStyleStore.getState(),
