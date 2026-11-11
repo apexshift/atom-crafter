@@ -1,12 +1,12 @@
 {
   "kind": "atom-crafter-refactor-census",
   "version": 1,
-  "capturedAt": "2026-11-06T21:18:55.447Z",
+  "capturedAt": "2026-11-11T04:22:28.622Z",
   "git": {
-    "sha": "c1c8ec82ab0b67a6e93beb28186c0d5b6038579d",
-    "short": "c1c8ec8",
-    "subject": "feat(style): split host callbacks from host data",
-    "branch": "refactor/a-stop-bleeding",
+    "sha": "047d5d59d55fa52c7f0185ac186387df7fe6d029",
+    "short": "047d5d5",
+    "subject": "Merge pull request #810 from apexshift/feature/767-canvas-protocol-atom",
+    "branch": "docs/refactor-census-post-programme",
     "dirty": true
   },
   "product": {
@@ -34,122 +34,114 @@
     {
       "file": "src/App.tsx",
       "present": true,
-      "lines": 5103
+      "lines": 442
     },
     {
       "file": "src/style-panel/EmbedEditor.tsx",
       "present": true,
-      "lines": 4289
+      "lines": 186
     },
     {
       "file": "src/style-panel/clip-path/ClipPath.tsx",
       "present": true,
-      "lines": 8802
+      "lines": 4470
     },
     {
       "file": "src/style-panel/embed-editor.css",
       "present": true,
-      "lines": 5153
+      "lines": 5341
     },
     {
       "file": "src/panels/manager-views.css",
       "present": true,
-      "lines": 4056
+      "lines": 4015
     },
     {
       "file": "src/styles.css",
       "present": true,
-      "lines": 2417
+      "lines": 2465
     },
     {
       "file": "src/page/pageModel.ts",
       "present": true,
-      "lines": 1364
+      "lines": 1379
     },
     {
       "file": "src/page/usePageStore.ts",
       "present": true,
-      "lines": 553
+      "lines": 563
     },
     {
       "file": "src/page/usePageModel.ts",
       "present": true,
-      "lines": 549
+      "lines": 560
     },
     {
       "file": "src/canvas/useCanvasStore.ts",
       "present": true,
-      "lines": 220
+      "lines": 322
     },
     {
       "file": "src/workspace/useWorkspaceStore.ts",
       "present": true,
-      "lines": 310
+      "lines": 314
     },
     {
       "file": "src/style-panel/useStyleStore.ts",
       "present": true,
-      "lines": 153
+      "lines": 177
     }
   ],
   "src": {
-    "fileCount": 422,
-    "lineCount": 118384,
+    "fileCount": 544,
+    "lineCount": 121275,
     "over400": 68,
-    "over600": 41,
-    "over1000": 21,
+    "over600": 37,
+    "over1000": 19,
     "largest": [
       {
-        "file": "src/style-panel/clip-path/ClipPath.tsx",
-        "lines": 8802
-      },
-      {
         "file": "src/style-panel/embed-editor.css",
-        "lines": 5153
+        "lines": 5341
       },
       {
-        "file": "src/App.tsx",
-        "lines": 5103
-      },
-      {
-        "file": "src/style-panel/EmbedEditor.tsx",
-        "lines": 4289
+        "file": "src/style-panel/clip-path/ClipPath.tsx",
+        "lines": 4470
       },
       {
         "file": "src/panels/manager-views.css",
-        "lines": 4056
+        "lines": 4015
       },
       {
         "file": "src/styles.css",
-        "lines": 2417
+        "lines": 2465
       },
       {
         "file": "src/panels/VariablesView.tsx",
-        "lines": 1718
-      },
-      {
-        "file": "src/style-panel/TypographySection.tsx",
-        "lines": 1504
+        "lines": 1663
       },
       {
         "file": "src/panels/ContentView.tsx",
-        "lines": 1445
+        "lines": 1439
       },
       {
         "file": "src/panels/PropsPanel.tsx",
-        "lines": 1406
+        "lines": 1404
       },
       {
         "file": "src/page/pageModel.ts",
-        "lines": 1364
+        "lines": 1379
       },
       {
-        "file": "src/panels/CmsView.tsx",
+        "file": "src/style-panel/TypographySection.tsx",
         "lines": 1350
       },
       {
+        "file": "src/panels/CmsView.tsx",
+        "lines": 1344
+      },
+      {
         "file": "src/panels/PreviewPane.tsx",
-        "lines": 1277
+        "lines": 1310
       },
       {
         "file": "src/panels/PropsPanel.css",
@@ -157,7 +149,7 @@
       },
       {
         "file": "src/style-panel/EffectsSection.tsx",
-        "lines": 1163
+        "lines": 1174
       },
       {
         "file": "src/page/dataSuggest.ts",
@@ -168,16 +160,24 @@
         "lines": 1121
       },
       {
-        "file": "src/style-panel/lib/embed-sources.ts",
-        "lines": 1090
-      },
-      {
         "file": "src/style-panel/utilities.css",
         "lines": 1089
       },
       {
+        "file": "src/style-panel/lib/embed-sources.ts",
+        "lines": 1088
+      },
+      {
         "file": "src/style-panel/VariableConnect.tsx",
-        "lines": 1071
+        "lines": 1065
+      },
+      {
+        "file": "src/style-panel/SpacingBox.tsx",
+        "lines": 1062
+      },
+      {
+        "file": "src/panels/StructurePanel.tsx",
+        "lines": 978
       }
     ]
   },
@@ -186,23 +186,23 @@
     "selectors": [
       {
         "hook": "useSelectionStore",
-        "calls": 4
+        "calls": 1
       },
       {
         "hook": "useCanvasStore",
-        "calls": 8
+        "calls": 1
       },
       {
         "hook": "useWorkspaceStore",
-        "calls": 28
+        "calls": 3
       },
       {
         "hook": "usePageStore",
-        "calls": 13
+        "calls": 7
       },
       {
         "hook": "useGitStore",
-        "calls": 7
+        "calls": 1
       }
     ],
     "prototypeImport": false,
@@ -214,45 +214,43 @@
         "id": "Node",
         "file": "src/page/pageModel.ts",
         "exportName": "Node",
-        "hasIndexSignature": true
+        "hasIndexSignature": null
       },
       {
         "id": "PropValue",
         "file": "src/page/pageModel.ts",
         "exportName": "PropValue",
-        "hasIndexSignature": true
+        "hasIndexSignature": false
       },
       {
         "id": "EditStackEntry",
         "file": "src/page/usePageStore.ts",
         "exportName": "EditStackEntry",
-        "hasIndexSignature": true
+        "hasIndexSignature": false
       },
       {
         "id": "ProjectScan",
         "file": "src/page/usePageStore.ts",
         "exportName": "ProjectScan",
-        "hasIndexSignature": true
+        "hasIndexSignature": false
       },
       {
         "id": "CodeWin",
         "file": "src/workspace/useWorkspaceStore.ts",
         "exportName": "CodeWin",
-        "hasIndexSignature": true
+        "hasIndexSignature": false
       }
     ],
-    "indexSignaturesInSrc": 60,
+    "indexSignaturesInSrc": 47,
     "undoCommandDecls": [
-      "src/page/usePageModel.ts",
-      "src/panels/CmsView.tsx",
-      "src/panels/ContentView.tsx",
-      "src/panels/VariablesView.tsx",
-      "src/style-panel/lib/host.ts"
+      "src/canvas/useCanvasStore.ts",
+      "src/page/history.ts",
+      "src/page/useUndoStack.ts"
     ]
   },
   "words": {
     "windowAvb": {
-      "count": 17,
+      "count": 12,
       "files": [
         {
           "file": "docs/research/registry-feasibility.md",
@@ -261,89 +259,30 @@
         {
           "file": "docs/research/redundant-test-inventory.md",
           "count": 4
-        },
-        {
-          "file": "electron/README.md",
-          "count": 2
-        },
-        {
-          "file": "src/README.md",
-          "count": 1
-        },
-        {
-          "file": "src/panels/README.md",
-          "count": 1
-        },
-        {
-          "file": "shared/README.md",
-          "count": 1
         }
       ]
     },
     "windowBridge": {
-      "count": 172
+      "count": 176
     },
     "deviceInSrc": {
-      "count": 57,
+      "count": 4,
       "topFiles": [
         {
           "file": "src/panels/PreviewPane.tsx",
-          "count": 24
-        },
-        {
-          "file": "src/canvas/useCanvasStore.ts",
-          "count": 11
-        },
-        {
-          "file": "src/style-panel/lib/embed-sources.ts",
-          "count": 7
-        },
-        {
-          "file": "src/App.tsx",
-          "count": 5
-        },
-        {
-          "file": "src/panels/StylePanel.tsx",
           "count": 4
-        },
-        {
-          "file": "src/panels/CanvasView.tsx",
-          "count": 2
-        },
-        {
-          "file": "src/style-panel/useStyleStore.ts",
-          "count": 2
-        },
-        {
-          "file": "src/panels/BreakpointManagerPopover.tsx",
-          "count": 1
-        },
-        {
-          "file": "src/style-panel/EmbedEditor.tsx",
-          "count": 1
         }
       ]
     },
     "breakpointInSrc": {
-      "count": 290
+      "count": 328
     }
   },
   "leftovers": {
-    "hostPubSub": [
-      "src/style-panel/lib/embed-sources.ts",
-      "src/style-panel/EmbedEditor.tsx",
-      "src/style-panel/lib/host.ts",
-      "src/panels/PreviewPane.tsx",
-      "src/style-panel/lib/computed-style.ts",
-      "src/style-panel/useStyleStore.ts",
-      "src/style-panel/SpacingBox.tsx",
-      "src/style-panel/lib/computed-color.ts",
-      "src/style-panel/lib/gap-hover.ts",
-      "src/style-panel/BackgroundSection.tsx"
-    ],
+    "hostPubSub": [],
     "clipPathPreset": {
       "file": "src/style-panel/clip-path/ClipPath.tsx",
-      "privatePresetMenu": true
+      "privatePresetMenu": false
     },
     "animationsPrototypeImportedByCompositor": false,
     "pageStoreImportsSelection": false
@@ -352,7 +291,7 @@
     {
       "file": "src/ui/Select.tsx",
       "present": true,
-      "importerCount": 23,
+      "importerCount": 26,
       "importers": [
         "src/panels/FrameworkScaleEditor.tsx",
         "src/panels/PagesPanel.tsx",
@@ -362,20 +301,23 @@
         "src/panels/TerminalDock.tsx",
         "src/panels/VariablesView.tsx",
         "src/property-editor/propertyTypeCatalogue.ts",
+        "src/shell/UndoRedoGroup.tsx",
         "src/style-panel/AlignControl.tsx",
         "src/style-panel/BackgroundSection.tsx",
         "src/style-panel/EffectsSection.tsx",
-        "src/style-panel/EmbedEditor.tsx",
         "src/style-panel/FilterFields.tsx",
         "src/style-panel/GridControls.tsx",
         "src/style-panel/LayoutSection.tsx",
         "src/style-panel/PositionSection.tsx",
         "src/style-panel/SizeSection.tsx",
+        "src/style-panel/StyleCard.tsx",
         "src/style-panel/TypographySection.tsx",
+        "src/style-panel/clip-path/ClipPath.tsx",
         "src/ui/CustomValueEditor.tsx",
         "src/ui/DynamicPicker.tsx",
         "src/ui/LinkField.tsx",
         "src/ui/MoreMenu.tsx",
+        "src/ui/SegmentedControl.tsx",
         "src/ui/Select.examples.tsx"
       ]
     },
@@ -387,12 +329,6 @@
     },
     {
       "file": "src/ui/SegmentedControl.tsx",
-      "present": false,
-      "importerCount": 0,
-      "importers": []
-    },
-    {
-      "file": "src/style-panel/components/SegmentedControl.tsx",
       "present": true,
       "importerCount": 17,
       "importers": [
@@ -402,25 +338,30 @@
         "src/style-panel/DirectionControl.tsx",
         "src/style-panel/DisplayControl.tsx",
         "src/style-panel/EffectsSection.tsx",
-        "src/style-panel/EmbedEditor.tsx",
         "src/style-panel/FlexChildSection.tsx",
         "src/style-panel/GridControls.tsx",
         "src/style-panel/GridSettings.tsx",
         "src/style-panel/LayoutSection.tsx",
         "src/style-panel/PositionSection.tsx",
+        "src/style-panel/QueryForms.tsx",
         "src/style-panel/SizeSection.tsx",
         "src/style-panel/TransformSettings.tsx",
         "src/style-panel/TypographySection.tsx",
         "src/style-panel/clip-path/ClipPath.tsx",
-        "src/style-panel/components/SegmentedControl.examples.tsx"
+        "src/ui/SegmentedControl.examples.tsx"
       ]
+    },
+    {
+      "file": "src/style-panel/components/SegmentedControl.tsx",
+      "present": false,
+      "importerCount": 0,
+      "importers": []
     },
     {
       "file": "src/ui/Tooltip.tsx",
       "present": true,
-      "importerCount": 22,
+      "importerCount": 23,
       "importers": [
-        "src/App.tsx",
         "src/ide/IdeFileTree.tsx",
         "src/panels/CodeDock.tsx",
         "src/panels/FrameworkColorsTab.tsx",
@@ -428,28 +369,29 @@
         "src/panels/PalettePanel.tsx",
         "src/panels/PreviewPane.tsx",
         "src/panels/StructurePanel.tsx",
+        "src/shell/EditorTitlebar.tsx",
+        "src/shell/UndoRedoGroup.tsx",
         "src/shortcuts/ShortcutTooltip.tsx",
-        "src/style-panel/EmbedEditor.tsx",
         "src/style-panel/GradientEditor.tsx",
         "src/style-panel/GridControls.tsx",
+        "src/style-panel/SaveIndicator.tsx",
         "src/style-panel/SizeSection.tsx",
         "src/style-panel/SpacingBox.tsx",
         "src/style-panel/TransformSettings.tsx",
         "src/style-panel/components/FieldLabel.tsx",
         "src/style-panel/components/PropertyLabelTip.tsx",
-        "src/style-panel/components/SegmentedControl.tsx",
         "src/ui/FluidBadge.tsx",
         "src/ui/PropDocHint.tsx",
         "src/ui/Rail.tsx",
+        "src/ui/SegmentedControl.tsx",
         "src/ui/Tooltip.examples.tsx"
       ]
     },
     {
       "file": "src/shortcuts/ShortcutTooltip.tsx",
       "present": true,
-      "importerCount": 9,
+      "importerCount": 12,
       "importers": [
-        "src/App.tsx",
         "src/ide/IdeStatusBar.tsx",
         "src/panels/CodeDock.tsx",
         "src/panels/GitChip.tsx",
@@ -457,6 +399,10 @@
         "src/panels/PreviewPane.tsx",
         "src/panels/StructurePanel.tsx",
         "src/panels/TerminalDock.tsx",
+        "src/shell/EditorLayout.tsx",
+        "src/shell/EditorTitlebar.tsx",
+        "src/shell/Titlebar.tsx",
+        "src/shell/UndoRedoGroup.tsx",
         "src/ui/Rail.tsx"
       ]
     },
@@ -472,17 +418,14 @@
     {
       "file": "src/ui/CodeEditor.tsx",
       "present": true,
-      "importerCount": 9,
+      "importerCount": 6,
       "importers": [
         "src/panels/CodeDock.tsx",
         "src/panels/ContentView.tsx",
-        "src/style-panel/EmbedEditor.tsx",
+        "src/style-panel/StyleCard.tsx",
         "src/style-panel/clip-path/ClipPath.tsx",
-        "src/ui/Code.tsx",
         "src/ui/CodeEditor.examples.tsx",
-        "src/ui/CodeWindow.tsx",
-        "src/ui/ExprInput.tsx",
-        "src/ui/StyleEditor.tsx"
+        "src/ui/CodeWindow.tsx"
       ]
     },
     {
@@ -514,10 +457,11 @@
     "src/ui/CodeEditor.tsx",
     "src/ui/Code.tsx",
     "src/ui/ExprInput.tsx",
-    "src/ui/StyleEditor.tsx"
+    "src/ui/StyleEditor.tsx",
+    "src/ui/codeTheme.ts"
   ],
   "deps": {
-    "gsapInPackageJson": true,
+    "gsapInPackageJson": false,
     "gsapProductionImports": 0,
     "gsapImportFiles": []
   },
@@ -681,13 +625,17 @@
     }
   },
   "chromeHitch": {
-    "status": "unmeasured",
+    "status": "measured",
     "protocol": [
-      "Open a normal project page (not an empty file).",
-      "DEV-only: wrap the compositor in React Profiler (or a render counter).",
-      "Actions: show a toast; hover a navigator row; canvas class report; scrub a style value.",
-      "Record compositor render count per action. After Phase A, toast/hover/class-report must not re-render the compositor on unrelated fields. Preview morph and project open stay the same."
+      "Automated: test/compositor-hitch.test.tsx mounts a compositor stand-in with App's store selectors plus Toast and StaleClassesGuard hitch islands.",
+      "Actions: setToast; receiveClasses (classesTick); setHoverNodeId.",
+      "Success: zero extra compositor stand-in renders for each action; App.tsx must not subscribe to toast, classesTick, or hoverNodeId."
     ],
-    "counts": null
+    "counts": {
+      "toast": 0,
+      "classReport": 0,
+      "navigatorHover": 0
+    },
+    "note": "Measured via Vitest render counter on a compositor stand-in matching App's selector subscriptions (2026-11-11 mop-up). Scrub-style still out of band — Style panel islands cover that path separately."
   }
 }
