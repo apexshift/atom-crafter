@@ -21,7 +21,7 @@
 // ambient `ImportMeta.hot` typing from `vite/client` — which also declares a
 // module for every asset extension Vite handles — is not pulled in here.
 // This augmentation adds just the one property this file reads.
-import { COMMENT, EVENT, MSG, RELOAD_QUERY, TEMPLATE_MARKERS_SELECTOR } from '../shared/canvasProtocol.ts';
+import { COMMENT, EVENT, MSG, RELOAD_QUERY, TEMPLATE_MARKERS_SELECTOR } from '../shared/canvasProtocol.js';
 interface ViteHotContext {
   on(event: string, cb: (payload: unknown) => void): void;
 }

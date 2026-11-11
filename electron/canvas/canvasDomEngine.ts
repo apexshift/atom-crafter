@@ -18,7 +18,7 @@
 //
 // Electron's sandboxed preload can't require() local files: these are bundled
 // into one dist/electron/preload.js (vite.preload.config.mjs).
-import { MSG } from '../../shared/canvasProtocol.ts';
+import { MSG } from '../../shared/canvasProtocol.js';
 import { reportHeight } from './frameHeight.js';
 import { installDesignInput, markFrameMode } from './frameMode.js';
 import { listenForApp } from './inbound.js';

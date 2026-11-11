@@ -2,7 +2,7 @@
 // them the app is addressing right now. Every other canvas module reads it;
 // only this one writes it. The state is module-private, so a reader can't
 // keep a copy that drifts — it asks.
-import { ATTR, COMMENT, MSG } from '../../shared/canvasProtocol.ts';
+import { ATTR, COMMENT, MSG } from '../../shared/canvasProtocol.js';
 import { addNode, isComment, isElement, toRect, type Rect, type Run } from './nodeBoxes.js';
 
 // Pages served through the app's marker plugin wrap every model node in

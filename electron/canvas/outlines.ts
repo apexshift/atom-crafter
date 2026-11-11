@@ -1,6 +1,6 @@
 // The canvas's listeners: collecting the markers, re-measuring when anything
 // moves, and turning hover, click and double-click into node messages.
-import { EVENT, MSG } from '../../shared/canvasProtocol.ts';
+import { EVENT, MSG } from '../../shared/canvasProtocol.js';
 import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
 import { nodeAtEvent, targetAt } from './hitTest.js';
 import { awaitEditCheck, enterEditMode, inActiveEdit, showEditTooltip } from './inlineEdit.js';

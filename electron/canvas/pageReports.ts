@@ -1,7 +1,7 @@
 // What the canvas tells the app, and when: the tracked boxes (per frame,
 // following a page that moves by itself) and the page-wide answers (which
 // nodes rendered, are hidden, and what their classes came out as).
-import { MSG } from '../../shared/canvasProtocol.ts';
+import { MSG } from '../../shared/canvasProtocol.js';
 import { forgetThinTargets } from './hitTest.js';
 import { isElement, isText, type Rect } from './nodeBoxes.js';
 import { classesForPath, firstElementFor, ownClasses, rectsForPath } from './nodeMeasures.js';

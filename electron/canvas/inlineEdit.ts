@@ -3,7 +3,7 @@
 // be edited?", and the edit ring and tooltip the session paints with.
 
 // State for the active inline edit session.
-import { CSS, DOM_ID, MSG } from '../../shared/canvasProtocol.ts';
+import { CSS, DOM_ID, MSG } from '../../shared/canvasProtocol.js';
 let pendingEditCheck: { path: string; resolve: (editable: boolean, reason?: string) => void } | null = null;
 let activeEditEl: HTMLElement | null = null;
 let activeEditPath: string | null = null;

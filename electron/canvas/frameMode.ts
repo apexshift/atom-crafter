@@ -1,7 +1,7 @@
 // The frame's mode, and what design mode does to input: navigation and
 // focus are blocked, keys are relayed out to the app, and the design-mode
 // stylesheet marks what can be edited in place.
-import { DOM_ID, HASH, MSG } from '../../shared/canvasProtocol.ts';
+import { DOM_ID, HASH, MSG } from '../../shared/canvasProtocol.js';
 import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
 import { blurActiveEdit, inActiveEdit } from './inlineEdit.js';
 
