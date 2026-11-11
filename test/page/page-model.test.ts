@@ -850,6 +850,85 @@ describe('pageModel — pasteSubtree', () => {
     });
     expect(next.nodes.map((n) => n.id)).toEqual(['h', 'copy']);
   });
+
+  // #772: a loop/condition wrapper has no tag of its own — check what it
+  // renders, or a map of <h2> still nests inside a heading.
+  test('pastes a loop of headings beside a heading, not inside it', () => {
+    const model = page([element('h', 'h2', {}, [])]);
+    const loop: Node = {
+      id: 'copy',
+      kind: 'map',
+      head: 'items.map((i) => (',
+      children: [element('inner', 'h2', {}, [])],
+    };
+    const { model: next } = pasteSubtree(model, {
+      node: loop,
+      selectedId: 'h',
+      insertables: [],
+    });
+    expect(next.nodes.map((n) => n.id)).toEqual(['h', 'copy']);
+    expect(childrenOf(next.nodes[0])).toEqual([]);
+  });
+
+  test('pastes a condition whose then-branch is a block beside a paragraph', () => {
+    const model = page([element('p', 'p', {}, [])]);
+    const cond: Node = {
+      id: 'copy',
+      kind: 'cond',
+      op: '&&',
+      test: 'show',
+      children: [
+        {
+          id: 'then',
+          kind: 'branch',
+          name: 'then',
+          children: [element('block', 'div', {}, [])],
+        },
+      ],
+    };
+    const { model: next } = pasteSubtree(model, {
+      node: cond,
+      selectedId: 'p',
+      insertables: [],
+    });
+    expect(next.nodes.map((n) => n.id)).toEqual(['p', 'copy']);
+  });
+
+  test('still pastes a loop of phrasing content into a heading', () => {
+    const model = page([element('h', 'h2', {}, [])]);
+    const loop: Node = {
+      id: 'copy',
+      kind: 'map',
+      head: 'items.map((i) => (',
+      children: [element('inner', 'span', {}, [])],
+    };
+    const { model: next } = pasteSubtree(model, {
+      node: loop,
+      selectedId: 'h',
+      insertables: [],
+    });
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['copy']);
+  });
+
+  test('pastes a nested wrapper of blocks out past an inline selection inside a heading', () => {
+    const model = page([
+      element('wrap', 'section', {}, [element('h', 'h2', {}, [element('b', 'strong', {}, [])])]),
+    ]);
+    const loop: Node = {
+      id: 'copy',
+      kind: 'map',
+      head: 'items.map((i) => (',
+      children: [element('inner', 'div', {}, [])],
+    };
+    const { model: next } = pasteSubtree(model, {
+      node: loop,
+      selectedId: 'b',
+      insertables: [],
+    });
+    const kids = childrenOf(next.nodes[0])!;
+    expect(kids.map((n) => n.id)).toEqual(['h', 'copy']);
+    expect(childrenOf(kids[0])!.map((n) => n.id)).toEqual(['b']);
+  });
 });
 
 describe('pageModel — stripBindingsAt', () => {
