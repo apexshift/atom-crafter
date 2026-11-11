@@ -307,8 +307,10 @@ export default function PagesPanel({
             </span>
           )}
           <button
+            type="button"
             className="row-action"
             title="Delete folder"
+            aria-label={`Delete folder ${name}`}
             onClick={(e) => {
               e.stopPropagation();
               onDeleteFolder(rel, count);
