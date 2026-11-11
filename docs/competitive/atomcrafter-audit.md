@@ -300,7 +300,7 @@ rebuild.
 |---|---|---|
 | Platforms | macOS (signed, notarized, universal binary DMG/ZIP) and Windows (signed NSIS x64) | `package.json` electron-builder config |
 | Distribution | GitHub Releases (`apexshift/atom-crafter-releases`); auto-updater on both platforms | docs/release-housekeeping.md |
-| Licence | MIT (open source, per `LICENSE`) | `package.json` |
+| Licence | Proprietary / UNLICENSED (Apex Shift Ltd and Aaron Smyth, per `LICENSE`) | `package.json` |
 
 **Not yet present:**
 - Linux support — Phase 8.5
@@ -469,7 +469,7 @@ The following are confirmed gaps or partial features, cross-referenced with `doc
 |---|---|---|
 | Linux support | Not shipped | Roadmap Phase 8.5 |
 | CLI/browser mode (`npx atom-crafter`) | Not shipped | Roadmap Phase 8.6 |
-| Pricing model | Not present (MIT open-source) | Roadmap Phase 8.7 |
+| Pricing model | Not present (proprietary; commercial terms TBD) | Roadmap Phase 8.7 |
 | Hosted Studio | Not shipped | Roadmap Phase 8.4 |
 
 ### 5.8 Collaboration

@@ -4,7 +4,7 @@ Visual Builder for Astro.
 
 A Mac & Windows desktop app for editing [Astro](https://astro.build) projects visually.
 
-MIT licensed — fork it, build on it, ship your own version.
+Proprietary software © 2026 Apex Shift Ltd and Aaron Smyth. See [LICENSE](LICENSE).
 
 See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 

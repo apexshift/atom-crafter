@@ -1,21 +1,28 @@
-MIT License
+Copyright (c) 2026 Apex Shift Ltd and Aaron Smyth
+All rights reserved.
 
-Copyright (c) 2026 Timothy Ricks
+Atom Crafter is proprietary software. Ownership rests with Apex Shift Ltd
+(company number 14633356, a private limited company registered in England
+and Wales) and its founder, Aaron Smyth.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Registered office: 16 Upton Hill, Torquay, England, TQ1 3EW.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+No licence is granted to any person to use, copy, modify, merge, publish,
+distribute, sublicense, sell, or otherwise exploit this software or its
+associated documentation, in whole or in part, except as expressly agreed
+in writing by Apex Shift Ltd.
+
+Unauthorised distribution, redistribution, or public disclosure of the
+source code or binaries is prohibited.
+
+This licence is governed by the laws of England and Wales. The courts of
+England and Wales have exclusive jurisdiction over any dispute arising
+from it.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
+OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.

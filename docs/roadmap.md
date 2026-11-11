@@ -172,7 +172,7 @@
 | Linux | ❌ | ✅ | ✅ AppImage + .deb | ✅ Docker/Railway |
 | Auto-updater | ✅ electron-updater | ✅ | ✅ electron-updater | — |
 | CLI/browser mode (npx) | ❌ | ✅ npx sitereal | ✅ npm create stacki | ✅ Bun CLI |
-| Pricing model (trial/yearly/lifetime) | ❌ MIT open-source | ✅ €69/yr · €199 lifetime | ❌ MIT open-source | ❌ MIT open-source |
+| Pricing model (trial/yearly/lifetime) | ❌ proprietary; commercial terms TBD | ✅ €69/yr · €199 lifetime | ❌ MIT open-source | ❌ MIT open-source |
 | Plugin system (sandboxed, SDK + CLI) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ QuickJS-WASM |
 | Hosted Studio (cloud-hosted builder) | ❌ | ❌ unconfirmed | ✅ Cloudflare Workers | — self-hosted |
 
