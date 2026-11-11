@@ -68,9 +68,18 @@ const trackedMoved = (): boolean => {
   return false;
 };
 
+/** Suites load this file under jsdom; the look interval can outlive the
+ *  environment when Vitest moves on. Touching `document` then throws and
+ *  fails the shard as an unhandled error even when every test passed. */
+const pageAlive = (): boolean => typeof document !== 'undefined';
+
 let following = false;
 let stillFor = 0;
 const followMotion = () => {
+  if (!pageAlive()) {
+    following = false;
+    return;
+  }
   if (!tracked().length) {
     following = false;
     return;
@@ -91,6 +100,7 @@ const followMotion = () => {
 };
 
 export const watchMotion = () => {
+  if (!pageAlive()) return;
   if (following || !tracked().length || !trackedMoved()) return;
   following = true;
   stillFor = 0;
