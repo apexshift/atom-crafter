@@ -1,19 +1,20 @@
 # AtomCrafter — Competitive Parity Roadmap
 
-**Updated:** 2026-11-05
+**Updated:** 2026-11-11  
 **Reference competitors:**
-- [SiteReal v1.0.1](https://sitereal.app/) → `docs/competitive/sitereal-audit.md`
-- [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/competitive/stacki-audit.md`
-- [Instatic v0.0.21](https://github.com/corebunch/instatic) → `docs/competitive/instatic-audit.md`
-- **AtomCrafter v0.2.8** (this product) → `docs/competitive/atomcrafter-audit.md`
+- [SiteReal v1.0.1](https://sitereal.app/) → `docs/app/competitive-benchmarks/sitereal-audit.md`
+- [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/app/competitive-benchmarks/stacki-audit.md`
+- [Instatic v0.0.21](https://github.com/corebunch/instatic) → `docs/app/competitive-benchmarks/instatic-audit.md`
+- **Atom Crafter v0.2.9** (this product) → `docs/app/competitive-benchmarks/atomcrafter-audit.md`
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
-> **Self-audit corrections:** Several items listed as gaps in an earlier draft were confirmed
-> already shipped in the self-audit. Phase 2.2 (grid/easing/clip-path visual editors) has been
-> removed — `GridControls.tsx`, `EasingEditor.tsx`, and `clip-path/` are confirmed in the
-> source tree. The variables panel exists as a left-rail matrix view but is not yet a
-> dockable/floating window (Phase 2.1 remains).
+> **Release note (0.2.9):** Canvas inline text editing (Phase 1.1) and responsive indicator
+> dots on style properties (Phase 2.2) shipped. Grid / easing / clip-path editors remain
+> confirmed in-tree (not open gaps). The variables panel is still a left-rail matrix view —
+> dockable/floating is Phase 2.1. Site Map and Integrations panels were removed; Pages +
+> Data Sources cover those jobs. Refresh this file as part of release prep whenever an
+> Unreleased changelog item closes a roadmap row.
 
 ---
 
@@ -28,7 +29,7 @@
 | Project-owned breakpoint definitions | ✅ add/rename/reorder/pause | ⚠️ unconfirmed | ⚠️ unconfirmed | ⚠️ unconfirmed |
 | Dual-mode visual ↔ code | ✅ ⌘\ Monaco toggle | ✅ split-screen tile | ✅ CodeMirror fallback | ✅ live/design modes |
 | External editor bidirectional sync | ⚠️ detects saves, no live canvas update | ✅ live reflection | ⚠️ apply-on-exit | ⚠️ unconfirmed |
-| Canvas inline text editing (double-click) | ❌ | ❌ unconfirmed | ✅ v0.1.94 | ✅ v0.0.4 |
+| Canvas inline text editing (double-click) | ✅ 0.2.9; Shift+Enter → `<br />`; dynamic `{expr}` blocked | ❌ unconfirmed | ✅ v0.1.94 | ✅ v0.0.4 |
 | Canvas interaction toggle (click links freely) | ❌ | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
 | Column guides overlay | ❌ | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
 | Pseudo-element layers (::before/::after in navigator) | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
@@ -51,7 +52,7 @@
 | Fuzzy class suggestions across `src/` | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Nested selector authoring | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
 | Undo while typing in style fields | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
-| Responsive indicator dots on style properties | ❌ | ❌ unconfirmed | ✅ | ❌ unconfirmed |
+| Responsive indicator dots on style properties | ✅ magenta property-row dots + Style Signals legend | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Dockable / floating variables panel | ❌ (left-rail matrix view exists) | ❌ unconfirmed | ✅ v0.1.84 dockable window | ❌ unconfirmed |
 
 ### Components and props
@@ -102,7 +103,7 @@
 
 | Capability | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|
-| Three-tier token spec (primitive/semantic/component) | ✅ 115 tokens, semver-tracked | ❌ unconfirmed | ❌ unconfirmed | ⚠️ Core Framework |
+| Three-tier token spec (primitive/semantic/component) | ✅ ~202 component tokens (`pnpm tokens:docs`), semver-tracked | ❌ unconfirmed | ❌ unconfirmed | ⚠️ Core Framework |
 | Framework panel (colour, typography, spacing) | ✅ FrameworkPanel.tsx | ✅ opinionated starter | ⚠️ Lumos starter only | ✅ built-in |
 | Switchable token modules (8+ categories) | ⚠️ architecture ready, no module UI | ✅ 18 modules | ❌ unconfirmed | ⚠️ CSS class system |
 | Motion/effects/overlay/button/form/nav modules | ❌ | ✅ | ❌ unconfirmed | ⚠️ partial via Core Framework |
@@ -113,7 +114,7 @@
 
 | Capability | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|
-| Pages panel (browse, create, delete, nested routes) | ✅ incl. injected routes, Site Map | ✅ | ✅ | ✅ |
+| Pages panel (browse, create, delete, nested routes) | ✅ incl. injected routes | ✅ | ✅ | ✅ |
 | Dynamic route preview | ✅ [slug].astro resolves | ❌ unconfirmed | ❌ unconfirmed | — |
 | Markdown page editing | ✅ .md/.mdx | ❌ unconfirmed | ❌ unconfirmed | — |
 | Page rename with link updates | ❌ | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
@@ -196,15 +197,12 @@
 **Goal:** The core editing loop reaches the standard set by Stacki and Instatic. These are
 high-visibility, daily-use gaps that users notice immediately.
 
-### 1.1 Canvas inline text editing
+### 1.1 Canvas inline text editing — ✅ shipped (0.2.9)
 
-Stacki (v0.1.94) and Instatic both ship double-click-to-edit. Single-click selects; double-click
-enters inline text edit on the canvas. The most visible daily-use gap vs. all three competitors.
-
-- Inject a contenteditable surface on the canvas iframe when the user double-clicks a text node.
-- Write back to the `.astro` source text node on blur or Enter.
-- Skip inline edit for dynamic expressions (`{variable}`) — fall back to the Settings panel.
-- Exit on Escape (restores original); commit on Enter or click-away.
+Double-click headings, paragraphs, spans, links, buttons, list items, or labels on the canvas
+to edit text in place. Enter / click-away commits to `.astro` source; Escape cancels;
+Shift+Enter inserts `<br />`. Dynamic `{expression}` text stays source-only with an
+“edit in source” affordance. Preview toolbar and outline show editing feedback.
 
 ### 1.2 External editor bidirectional sync
 
@@ -290,9 +288,9 @@ order. Persisted in `.atom-crafter/pages.json`.
 
 ### 1.10 Complete the Command Palette (Waves 2–3)
 
-The Command Palette (⌘K) shipped in 0.2.0 with Wave 1 (15 store-backed commands). Waves 2
-and 3 (dock/preview and canvas editing commands) are the remaining wiring work already planned
-in `docs/follow-ups.md`.
+The Command Palette (⌘K) shipped in 0.2.0 with Wave 1 store-backed handlers
+(`waveOneHandlers.ts`). Shortcut registry lists ~54 commands; Waves 2–3 still need to wire
+remaining dock/preview and canvas editing commands into the palette where handlers are missing.
 
 ---
 
@@ -311,11 +309,11 @@ dockable, resizable window independent of the main style panel.
 - Click to insert a `var(--name)` reference into the focused value field.
 - Dockable to left or right; remembers last size/position per project.
 
-### 2.2 Responsive indicator dots on style properties
+### 2.2 Responsive indicator dots on style properties — ✅ shipped
 
-Extend the existing breakpoint-button responsive indicator to individual style property rows in
-the style panel (a magenta dot on the row label when the property has a value at a different
-breakpoint). Deferred in `docs/follow-ups.md`; Stacki ships it.
+Magenta dots on style property rows when a breakpoint owns a differing value; Style Signals
+legend in the title-header drop-down explains provenance (local vs inherited) and responsive
+ownership in plain language. Breakpoint-button dots remain as before.
 
 ### 2.3 Designer vocabulary for props
 
@@ -608,7 +606,7 @@ system module gap vs SiteReal.
 ### 6.2 Token modules
 
 Extend the Framework panel to match SiteReal's 18-module approach. The three-tier architecture
-is already designed for this (see `docs/follow-ups.md` VSCode-style theming). Each module is a
+is already designed for this (see `docs/design-system.md`). Each module is a
 `.css` file in `src/tokens/`; individually enable/disable in the Framework panel.
 
 New modules to add alongside the existing colour/typography/spacing/radius foundation:
@@ -790,8 +788,8 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | Inline text edit, external editor sync, interaction toggle, column guides, pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
-| **2** | Style panel & props maturity | Dockable variables panel, responsive property dots, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); remaining: external editor sync, interaction toggle, column guides, pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
+| **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
 | **5** | CMS & content tools | Loop builder, Sanity, rich text editor, data workspace, forms, REST source, SEO fields, Super Import, HTML paste, version history | XL |
@@ -810,7 +808,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 | Per-hunk merge conflict resolution | The merge conflict modal resolves at hunk granularity | Instatic has site-level branch merge; Stacki has merge review; none match per-hunk |
 | Embedded terminal | Full `node-pty` + `xterm.js` terminal inside the app | Stacki Desktop only; SiteReal/Instatic absent |
 | Astro Zod schema introspection | `$ref` dereferencing, discriminated unions, cycle detection, minimal write-back | No competitor documented at this depth |
-| Three-tier token spec + public theme API | Primitive → semantic → component with 115 tokens, semver-tracked, auto-generated docs | SiteReal has 18 switchable modules; Stacki/Instatic thinner |
+| Three-tier token spec + public theme API | Primitive → semantic → component (~202 component tokens via `pnpm tokens:docs`), semver-tracked | SiteReal has 18 switchable modules; Stacki/Instatic thinner |
 | Formal shortcut registry with lint | Collision detection, scope terms, declaration lint, canvas key relay, `⌘/` panel + `⌘K` palette | No competitor has an equivalent formal system |
 | Multi-breakpoint simultaneous "All" view | All breakpoints visible side by side in a pannable/zoomable canvas | SiteReal ships this; Stacki/Instatic are one-at-a-time |
 | Patch-based DOM update | Diffs and patches the preview DOM in place for most edits | No competitor documents the same mechanism |
@@ -836,8 +834,8 @@ documented-evidence floor, not a true capability ceiling.
 
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
-| Canvas & editing | 14 | 5.5 | 5.0 | 8.5 | 9.0 |
-| Style panel | 11 | 4.0 | 2.0 | 8.0 | 2.0 |
+| Canvas & editing | 14 | 6.5 | 5.0 | 8.5 | 9.0 |
+| Style panel | 11 | 5.0 | 2.0 | 8.0 | 2.0 |
 | Components & props | 11 | 4.5 | 2.0 | 9.0 | 3.0 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 4.0 | 4.0 |
 | CMS & content | 13 | 3.0 | 5.0 | 3.0 | 11.0 |
@@ -848,8 +846,8 @@ documented-evidence floor, not a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 3.5 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 5.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 1.0 | 3.5 | 2.5 |
-| **Total** | **110** | **44.0** | **34.0** | **61.5** | **52.0** |
-| **Score** | | **40%** | **31%** ⚑ | **56%** | **47%** |
+| **Total** | **110** | **46.0** | **34.0** | **61.5** | **52.0** |
+| **Score** | | **42%** | **31%** ⚑ | **56%** | **47%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -861,26 +859,25 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **56%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **47%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.2.8 | **40%** | Strongest UX/shortcut system, deepest WordPress integration, only product with a formal three-tier token spec and public theme API; major gaps in deploy, collaboration, CMS breadth, and several daily-use canvas features |
+| **AtomCrafter** | v0.2.9 | **42%** | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec; inline canvas text and style responsive dots now shipped; major gaps remain in deploy, collaboration, CMS breadth, and several canvas/style depth items |
 | **SiteReal** | v1.0.1 | **31%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 40% represents a solid foundation: the highest-quality UX infrastructure
-(shortcut system, token architecture, accessibility), the deepest external data source integration
-(WordPress), and the most architecturally deliberate codebase of the four — but with the roadmap
-ahead of it in deploy, CMS, collaboration, and several daily-use canvas features that users will
-notice immediately.
+polish. AtomCrafter's 42% (v0.2.9) is a solid foundation: UX infrastructure (shortcuts, tokens,
+accessibility), deep WordPress integration, and architecturally deliberate editing — with
+Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots). Deploy, CMS
+breadth, collaboration, and remaining canvas/style depth items still dominate the open roadmap.
 
-The 8-phase roadmap above closes the gap. Phases 1–3 alone would bring AtomCrafter to roughly
+The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
 55–60% — peer with or ahead of Stacki across the full capability set.
 
 ---
 
 *Competitive audit sources:*
-- `docs/competitive/atomcrafter-audit.md`
-- `docs/competitive/sitereal-audit.md`
-- `docs/competitive/stacki-audit.md`
-- `docs/competitive/instatic-audit.md`
+- `docs/app/competitive-benchmarks/atomcrafter-audit.md`
+- `docs/app/competitive-benchmarks/sitereal-audit.md`
+- `docs/app/competitive-benchmarks/stacki-audit.md`
+- `docs/app/competitive-benchmarks/instatic-audit.md`

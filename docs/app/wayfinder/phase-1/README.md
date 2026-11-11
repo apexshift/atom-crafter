@@ -6,7 +6,7 @@ Canvas fidelity and editing UX. Run each prompt with `/wayfinder` before opening
 
 | Status | Roadmap item | Wayfinder prompt |
 |---|---|---|
-| pending | 1.1 Canvas inline text editing | [1.1-canvas-inline-text-editing.md](1.1-canvas-inline-text-editing.md) |
+| complete | 1.1 Canvas inline text editing | [1.1-canvas-inline-text-editing.md](1.1-canvas-inline-text-editing.md) |
 | pending | 1.2 External editor bidirectional sync | [1.2-external-editor-bidirectional-sync.md](1.2-external-editor-bidirectional-sync.md) |
 | pending | 1.3 Canvas interaction toggle | [1.3-canvas-interaction-toggle.md](1.3-canvas-interaction-toggle.md) |
 | pending | 1.4 Column guides overlay | [1.4-column-guides-overlay.md](1.4-column-guides-overlay.md) |

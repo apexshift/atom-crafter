@@ -76,6 +76,9 @@ const nextHeading = unreleasedContent.indexOf('\n## ');
 const body = (nextHeading === -1 ? unreleasedContent : unreleasedContent.slice(0, nextHeading)).trim();
 if (!body) die('CHANGELOG.md [Unreleased] section is empty — document what changed before releasing');
 
+// Soft reminder — roadmap status is not auto-edited here (see docs/release-housekeeping.md).
+console.log('  reminder: if Unreleased closed a roadmap row, docs/roadmap.md should already be updated');
+
 const updatedChangelog = changelog.replace(
   '## [Unreleased]',
   `## [Unreleased]\n\n## [${newVersion}] - ${today}`,

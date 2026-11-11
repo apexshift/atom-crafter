@@ -4,6 +4,16 @@ Quick reference for diagnosing and recovering from failed or partial releases.
 
 ---
 
+## Before `pnpm release`
+
+1. Fill `CHANGELOG.md` `[Unreleased]` with what this version ships.
+2. Update `docs/roadmap.md` for anything that Unreleased closes: flip baseline-table cells / phase sections to ✅, bump the header **Updated** date and Atom Crafter version, adjust area scores if caps changed. Leave competitor columns alone unless you re-audited them.
+3. Working tree otherwise clean; on `main` and up to date with `origin/main` (the release script enforces this).
+
+Do roadmap **before** the release tag so the tagged tree matches the parity doc. A follow-up commit after the tag is recovery, not the normal path.
+
+---
+
 ## Architecture summary
 
 | Repo | Role |
