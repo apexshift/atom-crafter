@@ -12,6 +12,9 @@ src/catalogue/widget-usage.json
 # Local agent / verification scratch — screenshots, DOM dumps, never commit
 .tmp/
 
+# Investor PDF layout check crops — regenerate locally, never commit
+docs/investor-assets/_verify/
+
 # Editor workspace settings — local to each developer's machine
 .vscode/
 
