@@ -12,7 +12,7 @@ Research for [#507](https://github.com/apexshift/atom-crafter/issues/507), part 
 | **UndoCommand** | Mutation history object `{ label?, coalesceKey?, undo, redo }`. | `src/page/usePageModel.ts` (`UndoCommand`); mirrored in `src/style-panel/lib/host.ts` |
 | **CommandRegistry** | Thin invoke wiring over `SHORTCUTS` for the palette — not a registry of UndoCommands. | map `#504` |
 
-`docs/arch/rearchitecture.html` § Phase 4 still says “Command” for the mutation object; treat that as pre-glossary wording. This note always means **UndoCommand** for undo entries.
+Older programme notes (retired `docs/arch/rearchitecture.html` § Phase 4) said “Command” for the mutation object; treat that as pre-glossary wording. This note always means **UndoCommand** for undo entries.
 
 ## How undo works today
 

@@ -27,7 +27,7 @@ Which IPC channels on the renderer `ipc` object / `AvbBridge` still lack concret
 | Callback / subscription | **14** | 4 already concrete (`menu.on`, `assets.onChanged`, `cms.onChanged`, `css.onChanged`); 10 still loose-callback |
 | **Total `ipc` callables** | **146** | `AvbBridge` declares 143 methods; ipc adds `dev.canProbe` + duplicates `copySelection` under both `src` and `selection` |
 
-The rearchitecture doc's “~40 total” figure (`docs/arch/rearchitecture.html` Phase 4 task) is outdated relative to the live surface.
+An older programme estimate of “~40 total” channels (from the retired `docs/arch/rearchitecture.html` Phase 4 task) is outdated relative to the live surface.
 
 ### Already tightened in Phase 1 (#483) — do not re-type
 

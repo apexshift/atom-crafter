@@ -10,7 +10,6 @@
     "tokens:proto": "open src/prototypes/token-stack/index.html",
     "tokens:docs": "node scripts/tokens-docs.mjs",
     "roundtrip:report": "node scripts/roundtrip-report.js",
-    "census:refactor": "node scripts/refactor-census.mjs",
     "postinstall": "node scripts/fix-node-pty-permissions.js",
     "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 node scripts/dev-electron.mjs\"",
     "dev:inspect": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 node scripts/dev-electron.mjs --remote-debugging-port=9222\"",

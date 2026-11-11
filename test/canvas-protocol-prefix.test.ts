@@ -24,11 +24,10 @@ const skipDirs = new Set([
   'coverage',
 ]);
 
-/** Files allowed to mention the retired prefix (ratchets, census, history). */
+/** Files allowed to mention the retired prefix (ratchets, history). */
 const allowFiles = new Set([
   path.join('test', 'canvas-protocol-prefix.test.ts'),
   path.join('test', 'readme-bridge-name.test.ts'),
-  path.join('scripts', 'refactor-census.mjs'),
   'CHANGELOG.md',
 ]);
 
