@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import EmbedEditor from '../style-panel/EmbedEditor.tsx';
 import { useStyleStore, type HostData } from '../style-panel/useStyleStore';
 import type { HostNode, SpacingHover, UndoCommand } from '../style-panel/lib/host.ts';
@@ -21,8 +21,13 @@ import type { ActiveBreakpoint } from '../canvas/activeBreakpoint';
 
 type StyleHostFile = HostData['files'][number];
 
+/** Stable empties so `|| []` does not invent a new identity every render. */
+const EMPTY_NODES: HostNode[] = [];
+const EMPTY_CLASSES: string[] = [];
+const EMPTY_FILES: StyleHostFile[] = [];
+
 function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; size?: number }> | undefined): StyleHostFile[] {
-  if (!files) return [];
+  if (!files?.length) return EMPTY_FILES;
   return files.map((f) => ({
     rel: f.rel ?? '',
     name: f.name ?? '',
@@ -100,32 +105,54 @@ export default function StylePanel({
     };
   }, [project?.path, openFilePath]);
 
-  // Set during render, not in an effect: React runs a child's effects before
-  // its parent's, so EmbedEditor would read an empty bridge on mount and
-  // settle on "No element selected". Data patches only notify on real changes;
-  // callback identities go through setHostCallbacks and are not data.
-  useStyleStore.getState().setHostData({
-    projectPath: project?.path || null,
-    nodes: model?.nodes || [],
-    selectedId: node?.id || null,
+  // Layout effect, not render: a render-phase setHostData notifies store
+  // subscribers (PreviewPane's differingBreakpoints hook) while StylePanel is
+  // still rendering (#764). useLayoutEffect still runs before paint; Zustand
+  // then wakes EmbedEditor before the browser draws, so the first paint is not
+  // the empty "No element selected" bridge the old comment feared from
+  // useEffect ordering. Callback identities stay on setHostCallbacks (no notify).
+  useLayoutEffect(() => {
+    useStyleStore.getState().setHostData({
+      projectPath: project?.path || null,
+      nodes: model?.nodes?.length ? model.nodes : EMPTY_NODES,
+      selectedId: node?.id || null,
+      activeBreakpoint,
+      // Single host bind for panel/model breakpoint math (#791).
+      breakpoints: breakpoints?.length ? breakpoints : DEFAULT_BREAKPOINTS,
+      files,
+      astroFiles,
+      openFilePath: openFilePath || null,
+      renderedClasses: liveRenderedClasses?.length ? liveRenderedClasses : EMPTY_CLASSES,
+      projectClasses: projectClasses?.length ? projectClasses : EMPTY_CLASSES,
+      historyTick: historyTick || 0,
+    });
+    useStyleStore.getState().setHostCallbacks({
+      pathOf: pathOf || null,
+      writeStyleNode: onWriteStyleNode || null,
+      selectNode: onSelectNode || null,
+      recordUndo: onRecordUndo || null,
+      addClass: onAddClass || null,
+      onSpacingHover: onSpacingHover || null,
+    });
+  }, [
+    project?.path,
+    model?.nodes,
+    node?.id,
     activeBreakpoint,
-    // Single host bind for panel/model breakpoint math (#791).
-    breakpoints: breakpoints?.length ? breakpoints : DEFAULT_BREAKPOINTS,
+    breakpoints,
     files,
     astroFiles,
-    openFilePath: openFilePath || null,
-    renderedClasses: liveRenderedClasses || [],
-    projectClasses: projectClasses || [],
-    historyTick: historyTick || 0,
-  });
-  useStyleStore.getState().setHostCallbacks({
-    pathOf: pathOf || null,
-    writeStyleNode: onWriteStyleNode || null,
-    selectNode: onSelectNode || null,
-    recordUndo: onRecordUndo || null,
-    addClass: onAddClass || null,
-    onSpacingHover: onSpacingHover || null,
-  });
+    openFilePath,
+    liveRenderedClasses,
+    projectClasses,
+    historyTick,
+    pathOf,
+    onWriteStyleNode,
+    onSelectNode,
+    onRecordUndo,
+    onAddClass,
+    onSpacingHover,
+  ]);
 
   // The panel's popups (clip path, transitions, background, grid) are portaled
   // to <body> and were written for predecessor, where the panel filled the window —
