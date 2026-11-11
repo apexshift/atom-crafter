@@ -1,3 +1,4 @@
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
 
 // Closing a popup when the user goes somewhere else.
@@ -53,7 +54,7 @@ export default function useDismiss(
     const onMessage = (e: MessageEvent) => {
       const data = e.data;
       const t = data && typeof data === 'object' && 'type' in data ? data.type : undefined;
-      if (typeof t === 'string' && (t === 'avb:click-node' || t === 'avb:open-node')) onDismiss();
+      if (typeof t === 'string' && (t === MSG.clickNode || t === MSG.openNode)) onDismiss();
     };
 
     document.addEventListener('mousedown', onDown);

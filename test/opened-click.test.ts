@@ -6,10 +6,10 @@ import { canvasClickAction, type CanvasClickResult } from '../src/canvas/canvasC
 import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;
-const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 const instance = (page: string, label: string) =>
-  `<button data-avb-p="${ROOT_PATH} ${page}" class="button">${label}</button>`;
+  `<button data-atom-p="${ROOT_PATH} ${page}" class="button">${label}</button>`;
 
 describe('opened-click — the tag the markup came with', () => {
   let sent: CanvasMessage[];
@@ -50,13 +50,13 @@ describe('opened-click — the tag the markup came with', () => {
   });
 
   const open = (focus: string, occ = 0) => {
-    post({ type: 'avb:track', paths: [focus], scope: SCOPE, focus, focusOcc: occ });
+    post({ type: 'atom:track', paths: [focus], scope: SCOPE, focus, focusOcc: occ });
   };
 
   const clickOn = (el: Element) => {
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    return sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
+    return sent.filter((m: CanvasMessage) => m.type === 'atom:click-node').pop();
   };
 
   const actionFor = (msg: CanvasMessage | undefined, focusPath = '0.2'): CanvasClickResult['kind'] | '(nothing reported)' =>
@@ -88,16 +88,16 @@ describe('opened-click — the tag the markup came with', () => {
   });
 
   test('every instance still carries the component path', () => {
-    expect(buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), ['every instance still carries the component\'s own path', buttons.map((b) => b.getAttribute('data-avb-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(buttons.every((b) => (b.getAttribute('data-atom-p') || '').split(' ').includes(ROOT_PATH)), ['every instance still carries the component\'s own path', buttons.map((b) => b.getAttribute('data-atom-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('collector tags are withdrawn when the region moves', () => {
     const row = document.querySelector('.row');
     const OTHER = `${SCOPE}9`;
     const wrap = (el: Element) => {
-      el.parentNode!.insertBefore(document.createComment(`avb-s:${OTHER}`), el);
-      el.parentNode!.insertBefore(document.createComment(`avb-e:${OTHER}`), el.nextSibling);
-      document.dispatchEvent(new CustomEvent('avb:morphed'));
+      el.parentNode!.insertBefore(document.createComment(`atom-s:${OTHER}`), el);
+      el.parentNode!.insertBefore(document.createComment(`atom-e:${OTHER}`), el.nextSibling);
+      document.dispatchEvent(new CustomEvent('atom:morphed'));
     };
     const first = document.createElement('span');
     first.textContent = 'first';
@@ -106,11 +106,11 @@ describe('opened-click — the tag the markup came with', () => {
     row!.append(first, second);
 
     wrap(first);
-    expect((first.getAttribute('data-avb-p') || '').includes(OTHER), ['a node inside a region is tagged for it', String(first.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((first.getAttribute('data-atom-p') || '').includes(OTHER), ['a node inside a region is tagged for it', String(first.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     wrap(second);
-    expect(!(first.getAttribute('data-avb-p') || '').includes(OTHER), ['and loses the tag once the region holds something else', String(first.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((second.getAttribute('data-avb-p') || '').includes(OTHER), ['which the node it moved to now carries', String(second.getAttribute('data-avb-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(buttons.every((b) => (b.getAttribute('data-avb-p') || '').split(' ').includes(ROOT_PATH)), ['while the markup\'s own tags are left alone', buttons.map((b) => b.getAttribute('data-avb-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(first.getAttribute('data-atom-p') || '').includes(OTHER), ['and loses the tag once the region holds something else', String(first.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((second.getAttribute('data-atom-p') || '').includes(OTHER), ['which the node it moved to now carries', String(second.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(buttons.every((b) => (b.getAttribute('data-atom-p') || '').split(' ').includes(ROOT_PATH)), ['while the markup\'s own tags are left alone', buttons.map((b) => b.getAttribute('data-atom-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

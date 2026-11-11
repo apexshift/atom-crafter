@@ -13,7 +13,7 @@ import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { bp } from './helpers/breakpoints'
 import type { ActiveBreakpoint } from '../src/canvas/activeBreakpoint.ts'
 
-function makeAvbProxy() {
+function makeBridgeProxy() {
   const base: Record<string, unknown> = { platform: 'darwin' };
   return new Proxy(base, {
     get(t, p) {
@@ -94,7 +94,7 @@ describe('preview toolbar — W/H numeric fields', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('bridge', makeAvbProxy())
+    vi.stubGlobal('bridge', makeBridgeProxy())
     useStyleStore.getState().setDifferingBreakpoints([])
   })
 
@@ -272,7 +272,7 @@ describe('preview toolbar — width lock (#218)', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('bridge', makeAvbProxy())
+    vi.stubGlobal('bridge', makeBridgeProxy())
     useStyleStore.getState().setDifferingBreakpoints([])
   })
   afterEach(() => {
@@ -387,7 +387,7 @@ describe('preview toolbar — "-" hard reset', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('bridge', makeAvbProxy())
+    vi.stubGlobal('bridge', makeBridgeProxy())
     useStyleStore.getState().setDifferingBreakpoints([])
   })
   afterEach(() => {

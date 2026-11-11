@@ -4,7 +4,7 @@
 // past a component's edge — `.section > *` misses an element whose `.section`
 // parent is what a component renders, and a class added by a script or by
 // `class:list` at runtime doesn't exist there at all. The canvas iframe has
-// the real DOM, with `data-avb-p` mapping each rendered element back to its
+// the real DOM, with ATTR.path mapping each rendered element back to its
 // node, so the answers can come from Chromium's own selector engine instead.
 //
 // PreviewPane registers its frame here; the style panel's host adapter asks
@@ -12,6 +12,7 @@
 // preview isn't up (no dev server, an errored page, a frame still loading).
 
 /** What the page said about one element: what it renders as. */
+import { ATTR, MSG } from '../../shared/canvasProtocol.ts';;
 export interface CanvasIdentity {
   tag: string;
   id?: string | null;
@@ -95,7 +96,7 @@ let frameworkPreviewCss: string | null = null;
 
 export function tellFrameworkPreview(css: string): boolean {
   frameworkPreviewCss = css;
-  return tellCanvas({ type: 'avb:framework-preview', css });
+  return tellCanvas({ type: MSG.frameworkPreview, css });
 }
 
 // Ask the page about one node: what it renders as, which of `selectors` target
@@ -118,7 +119,7 @@ export function queryCanvas(
     const entry = {
       resolve,
       timer,
-      message: { type: 'avb:query', id, path, selectors, compute, props },
+      message: { type: MSG.query, id, path, selectors, compute, props },
       held: false,
     };
     pending.set(id, entry);
@@ -137,7 +138,7 @@ export function queryCanvas(
 // resolved finds no pending entry and is ignored.
 export function noteCanvasReady(): void {
   for (const entry of pending.values()) send(entry);
-  if (frameworkPreviewCss != null) tellCanvas({ type: 'avb:framework-preview', css: frameworkPreviewCss });
+  if (frameworkPreviewCss != null) tellCanvas({ type: MSG.frameworkPreview, css: frameworkPreviewCss });
 }
 
 // PreviewPane hands replies over; it already owns the message listener and

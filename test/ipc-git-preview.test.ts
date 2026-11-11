@@ -4,16 +4,16 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc/ipc';
 import { ipcFake, makeGitFakes, makePreviewFakes } from '../src/ipc/ipcFake';
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { BridgeApi } from '../shared/bridgeApi';
 
-function avb(): AvbBridge {
+function bridge(): BridgeApi {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
   const a: unknown = (w as Record<string, unknown>).bridge;
   if (typeof a !== 'object') throw new Error("no bridge");
   if (a === null) throw new Error("null bridge");
-  return a as AvbBridge;
+  return a as BridgeApi;
 }
 
 beforeEach(() => {
@@ -26,13 +26,13 @@ afterEach(() => {
 
 describe('ipc.git — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    avb().gitInfo = () => Promise.resolve({ isRepo: true, branch: 'main', ahead: 0 });
+    bridge().gitInfo = () => Promise.resolve({ isRepo: true, branch: 'main', ahead: 0 });
     const result = await ipc.git.info('/tmp/proj');
     expect(result).toEqual({ ok: true, value: { isRepo: true, branch: 'main', ahead: 0 } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().gitInfo = () => Promise.reject(new Error('not a git repo'));
+    bridge().gitInfo = () => Promise.reject(new Error('not a git repo'));
     const result = await ipc.git.info('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'not a git repo' } });
   });
@@ -40,7 +40,7 @@ describe('ipc.git — invoke normalisation', () => {
 
 describe('ipc.git — checkout error normalisation', () => {
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().gitCheckout = () => Promise.reject(new Error('checkout failed'));
+    bridge().gitCheckout = () => Promise.reject(new Error('checkout failed'));
     const result = await ipc.git.checkout({ projectPath: '/tmp/proj', branch: 'main' });
     expect(result).toEqual({ ok: false, error: { code: 'git/unknown', message: 'checkout failed' } });
   });
@@ -48,13 +48,13 @@ describe('ipc.git — checkout error normalisation', () => {
 
 describe('ipc.preview — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    avb().previewAtCommit = () => Promise.resolve({ url: 'http://localhost:4322' });
+    bridge().previewAtCommit = () => Promise.resolve({ url: 'http://localhost:4322' });
     const result = await ipc.preview.atCommit(undefined);
     expect(result).toEqual({ ok: true, value: { url: 'http://localhost:4322' } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().previewAtCommit = () => Promise.reject(new Error('worktree failed'));
+    bridge().previewAtCommit = () => Promise.reject(new Error('worktree failed'));
     const result = await ipc.preview.atCommit(undefined);
     expect(result).toEqual({ ok: false, error: { code: 'preview/unknown', message: 'worktree failed' } });
   });

@@ -3,6 +3,7 @@
 // child that reads src/content.config.ts and the entries it describes, not
 // every collection format the editor can touch.
 
+import { ROUTE } from '../../shared/canvasProtocol.ts';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { ipcMain, shell } from 'electron';
@@ -229,7 +230,7 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
       if (!devUrl || !name) return { entry: null };
       try {
         const q = `c=${encodeURIComponent(name)}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
-        const res = await fetch(`${devUrl}/__avb/data?${q}`);
+        const res = await fetch(`${devUrl}${ROUTE.data}?${q}`);
         if (!res.ok) return { entry: null, error: `Dev server returned ${res.status}` };
         return await res.json();
       } catch (err) {

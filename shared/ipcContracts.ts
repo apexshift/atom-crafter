@@ -437,7 +437,7 @@ export type PageRebaseImportResult = { path: string };
 /**
  * Channel name → wire shapes for invoke channels that are typed end to end
  * (#688 D6a). Main's handler (`electron/ipcHandle.ts`), preload's relay and
- * the `AvbBridge` method all key off this map, so a handler cannot accept a
+ * the `BridgeApi` method all key off this map, so a handler cannot accept a
  * looser bag than the bridge sends, and preload cannot wire a method to the
  * wrong channel. Channels join it a group at a time; the rest still go
  * through the untyped relay.

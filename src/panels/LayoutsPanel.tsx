@@ -1,3 +1,4 @@
+import { DND } from '../../shared/canvasProtocol.ts';
 import React from 'react';
 import { LayoutIcon } from '../icons/index.ts';
 import SectionBlock from '../ui/SectionBlock.tsx';
@@ -66,7 +67,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: Layouts
                 draggable
                 title="Drag into the Navigator, or double-click to add to the page"
                 onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
-                  e.dataTransfer.setData('avb/component', layout.name);
+                  e.dataTransfer.setData(DND.component, layout.name);
                   e.dataTransfer.effectAllowed = 'copy';
                   // DragInfo's public fields omit `name`; keep the runtime payload
                   // PalettePanel writes so consumers that still read it stay fed.

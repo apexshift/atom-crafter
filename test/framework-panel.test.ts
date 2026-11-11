@@ -236,7 +236,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.textContent).toContain('Load Atom Framework defaults');
     expect(host.textContent).toContain('Start from scratch');
     expect(host.querySelector('[aria-label="Save"]')).toBeNull();
-    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
+    const previews = posted.filter((m) => m?.type === 'atom:framework-preview');
     expect(previews.at(-1)?.css).toBe('');
   });
 
@@ -258,9 +258,9 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       spacing: [],
     };
     await render();
-    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
+    const previews = posted.filter((m) => m?.type === 'atom:framework-preview');
     expect(previews).toHaveLength(1);
-    expect(previews[0]).toMatchObject({ type: 'avb:framework-preview' });
+    expect(previews[0]).toMatchObject({ type: 'atom:framework-preview' });
     expect(previews[0]?.css).toContain('--brand');
   });
 
@@ -295,7 +295,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
   };
 
   const lastPreview = () => {
-    const previews = posted.filter((m) => m?.type === 'avb:framework-preview');
+    const previews = posted.filter((m) => m?.type === 'atom:framework-preview');
     return previews[previews.length - 1]?.css ?? '';
   };
 

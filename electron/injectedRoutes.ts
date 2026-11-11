@@ -14,6 +14,7 @@
 // is undone by the next install and renaming or deleting is not the editor's
 // business — so these never join the page list the editor writes through.
 
+import { CACHE_DIR, ROUTE } from '../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -47,7 +48,7 @@ export function readInjectedRoutes(projectPath: string): InjectedRoute[] {
   let routes: unknown;
   try {
     routes = JSON.parse(
-      fs.readFileSync(path.join(projectPath, 'node_modules', '.avb', 'routes.json'), 'utf8')
+      fs.readFileSync(path.join(projectPath, 'node_modules', CACHE_DIR, 'routes.json'), 'utf8')
     );
   } catch {
     return [];
@@ -57,7 +58,7 @@ export function readInjectedRoutes(projectPath: string): InjectedRoute[] {
     .filter((r): r is Record<string, unknown> & { pattern: string } => {
       if (!isRecord(r)) return false;
       const pattern = r['pattern'];
-      return typeof pattern === 'string' && !pattern.startsWith('/__avb');
+      return typeof pattern === 'string' && !pattern.startsWith(ROUTE.prefix);
     })
     .filter((r) => {
       const origin = r['origin'];

@@ -1,3 +1,4 @@
+import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
@@ -536,7 +537,7 @@ export default function PreviewPane({
     const onMsg = (e: MessageEvent) => {
       if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       const d = e.data;
-      if (d?.type === 'avb:rects') {
+      if (d?.type === MSG.rects) {
         setRects(asOutlineBoxMap(d.rects));
         setSpacing(asSpacingMap(d.spacing));
         // The rendered classes of the selected instance, for the style panel:
@@ -556,26 +557,26 @@ export default function PreviewPane({
             onSelectedClassesRef.current?.(list);
           }
         }
-      } else if (d?.type === 'avb:node-classes') {
+      } else if (d?.type === MSG.nodeClasses) {
         // What each node's classes resolved to — the navigator labels rows
         // with them when the source only has an expression.
         onNodeClassesRef.current?.(d.classes || {});
-      } else if (d?.type === 'avb:rendered-nodes') {
+      } else if (d?.type === MSG.renderedNodes) {
         // Which nodes actually reached the page — the navigator marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);
-      } else if (d?.type === 'avb:node-states') {
+      } else if (d?.type === MSG.nodeStates) {
         // On the page but not taking part in it: display:none, pointer-events:
         // none. The navigator marks those rows — see StructurePanel.
         onNodeStatesRef.current?.({ hidden: d.hidden || [], inert: d.inert || [] });
-      } else if (d?.type === 'avb:modifiers') {
+      } else if (d?.type === MSG.modifiers) {
         // Keys pressed while the canvas has focus never reach the app's own
         // listeners — the frame forwards them so the panels can still read
         // what is being held.
         setModifiers(!!d.shiftKey, !!d.altKey);
-      } else if (d?.type === 'avb:hover-node') {
+      } else if (d?.type === MSG.hoverNode) {
         setCanvasHover(d.path || null);
         setHoverOcc(d.occurrence || 0);
-      } else if (d?.type === 'avb:click-node' && onSelectPath) {
+      } else if (d?.type === MSG.clickNode && onSelectPath) {
         clickedPathRef.current = d.path || null;
         // Which instance was clicked: a node inside a loop renders once per
         // item and only that one should light up. Set now, not from the
@@ -586,42 +587,42 @@ export default function PreviewPane({
         // `outside` distinguishes a click the canvas could place somewhere this
         // file doesn't own from one it couldn't place at all — see canvasClick.
         onSelectPath(d.path || null, { outside: !!d.outside });
-      } else if (d?.type === 'avb:canvas-ready') {
+      } else if (d?.type === MSG.canvasReady) {
         // The page has walked its markers — anything asked too early can be
         // asked again now (see canvasQuery.js). It has also just re-rendered,
         // so what a variable resolves to may have moved with it.
         noteCanvasReady();
         forgetComputedColors();
         forgetComputedStyles();
-      } else if (d?.type === 'avb:query-result') {
+      } else if (d?.type === MSG.queryResult) {
         // An answer from the page about what it really renders — see
         // canvasQuery.js. Routed here because this is the component that
         // knows which frame the message came from.
         receiveCanvasReply(d);
-      } else if (d?.type === 'avb:open-node' && onOpenPath) {
+      } else if (d?.type === MSG.openNode && onOpenPath) {
         // A null path means the double-click landed on markup the open file
         // doesn't address — the layout's own chrome. App decides what that opens.
         // The occurrence says which instance was opened: a component rendered
         // inside a loop is many boxes on the page, and only the one that was
         // double-clicked should be the one being edited.
         onOpenPath(d.path || null, d.occurrence || 0);
-      } else if (d?.type === 'avb:check-editable' && typeof d.path === 'string') {
+      } else if (d?.type === MSG.checkEditable && typeof d.path === 'string') {
         const result = onCheckEditable ? onCheckEditable(d.path) : { editable: false };
         iframeRef.current?.contentWindow?.postMessage(
-          { type: 'avb:check-editable-result', path: d.path, editable: result.editable, reason: result.reason },
+          { type: MSG.checkEditableResult, path: d.path, editable: result.editable, reason: result.reason },
           '*',
         );
-      } else if (d?.type === 'avb:text-edit-commit' && typeof d.path === 'string') {
+      } else if (d?.type === MSG.textEditCommit && typeof d.path === 'string') {
         // A commit for anything but the edit in progress belongs to a page
         // that's gone — its path could name a different node here. Drop it.
         const current = editingPathRef.current;
         setEditingPath(null);
         if (current !== d.path) return;
         onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
-      } else if (d?.type === 'avb:text-edit-start' && typeof d.path === 'string') {
+      } else if (d?.type === MSG.textEditStart && typeof d.path === 'string') {
         setEditingPath(d.path);
         onTextEditStart?.(d.path);
-      } else if (d?.type === 'avb:text-edit-cancel' && typeof d.path === 'string') {
+      } else if (d?.type === MSG.textEditCancel && typeof d.path === 'string') {
         setEditingPath(null);
         onTextEditCancel?.(d.path);
       }
@@ -655,7 +656,7 @@ export default function PreviewPane({
     if (!w) return;
     w.postMessage(
       {
-        type: 'avb:track',
+        type: MSG.track,
         paths: trackKey ? trackKey.split(String.fromCharCode(10)) : [],
         scope: pathScope || '',
         // The instance being edited. Everything the page reports back — boxes,
@@ -692,7 +693,7 @@ export default function PreviewPane({
     // Scrolling here would jump to whichever instance the new path resolves to.
     if (focusChanged) return;
     // Repeated nodes: aim at the instance in play, not the first on the page.
-    w.postMessage({ type: 'avb:scroll-to', path: selPath, occ: selOccRef.current }, '*');
+    w.postMessage({ type: MSG.scrollTo, path: selPath, occ: selOccRef.current }, '*');
   }, [selPath, focusPath]);
 
   // A reload wipes iframe state — clear stale boxes until fresh rects arrive.
@@ -1108,7 +1109,7 @@ export default function PreviewPane({
               <iframe
                 key={`${url}-${refreshKey}`}
                 ref={iframeRef}
-                src={`${url}#avb-design`}
+                src={`${url}#${HASH.design}`}
                 title="Site preview"
                 onLoad={() => {
                   registerFrame();

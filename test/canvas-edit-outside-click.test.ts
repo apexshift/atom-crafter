@@ -6,7 +6,7 @@
 import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from './loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 describe('canvas — clicking outside an inline edit', () => {
   let post: (data: CanvasCommand) => void;
@@ -29,11 +29,11 @@ describe('canvas — clicking outside an inline edit', () => {
     post = loaded.post;
     sent = loaded.sent;
     await settle();
-    post({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: [], scope: '', focus: '', focusOcc: 0 });
     await settle();
     fire('head', 'dblclick');
-    const asked = sent.find((m) => m.type === 'avb:check-editable');
-    post({ type: 'avb:check-editable-result', path: asked!.path!, editable: true });
+    const asked = sent.find((m) => m.type === 'atom:check-editable');
+    post({ type: 'atom:check-editable-result', path: asked!.path!, editable: true });
     await settle();
   });
 
@@ -42,13 +42,13 @@ describe('canvas — clicking outside an inline edit', () => {
     el('head').textContent = 'Hello there';
     fire('other', 'mousedown');
     expect(el('head').hasAttribute('contenteditable')).toBe(false);
-    const commit = sent.find((m) => m.type === 'avb:text-edit-commit');
+    const commit = sent.find((m) => m.type === 'atom:text-edit-commit');
     expect(commit?.innerHTML).toBe('Hello there');
   });
 
   test('and the click that follows still selects what was clicked', () => {
     sent.length = 0;
     fire('other', 'click');
-    expect(sent.filter((m) => m.type === 'avb:click-node')).toHaveLength(1);
+    expect(sent.filter((m) => m.type === 'atom:click-node')).toHaveLength(1);
   });
 });

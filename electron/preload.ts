@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { start } from './canvas/canvasDomEngine.js';
-import type { AvbBridge } from '../shared/bridgeApi.js';
+import type { BridgeApi } from '../shared/bridgeApi.js';
 import type { Invoke, IpcChannel, IpcResponse } from '../shared/ipcContracts.js';
 
 // Preview iframes (nodeIntegrationInSubFrames runs this preload in them too):
@@ -17,7 +17,7 @@ if (!process.isMainFrame) {
 if (process.isMainFrame) {
   // OS drag-and-drop file objects and IPC replies alike are shaped by their
   // channel, not by this file — every payload/result type is described once in
-  // shared/bridgeApi.ts (AvbBridge) and shared/ipcContracts.ts. `invoke` is the
+  // shared/bridgeApi.ts (BridgeApi) and shared/ipcContracts.ts. `invoke` is the
   // dumb relay every simple channel goes through; the few methods with their
   // own shape (getFilePath, the terminal, the template codec) are written out
   // below it.
@@ -45,7 +45,7 @@ if (process.isMainFrame) {
     renamePageFolder: relay('pagefolder:rename'),
     deletePageFolder: relay('pagefolder:delete'),
   } satisfies Pick<
-    AvbBridge,
+    BridgeApi,
     | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
     | 'movePage' | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
   >;
@@ -61,7 +61,7 @@ if (process.isMainFrame) {
     addCssSection: relay('css:addSection'),
     moveCssHeading: relay('css:moveHeading'),
   } satisfies Pick<
-    AvbBridge,
+    BridgeApi,
     | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
     | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
     | 'addCssSection' | 'moveCssHeading'

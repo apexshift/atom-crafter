@@ -113,7 +113,7 @@ import type { FrameworkSettings } from './frameworkSettings';
 import type { ComponentProperties, PropertyChange } from './componentProperties';
 import type { Result as SharedResult } from './result';
 
-export interface AvbBridge {
+export interface BridgeApi {
   platform: string;
 
   // Project

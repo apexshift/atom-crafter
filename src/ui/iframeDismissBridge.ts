@@ -1,13 +1,14 @@
 // A click inside the canvas (or preview) iframe raises its events in THAT
 // document, so the app's outside-click listeners on `document` never hear it
 // and every popover left open over the panels stays put. The canvas posts
-// avb:click-node / avb:open-node for each click (electron/preload.js), and
+// atom:click-node / atom:open-node for each click (electron/preload.js), and
 // focus moving into an iframe covers frames that don't post. Either way, replay
 // the press on the app's own document as a pointerdown + mousedown on <body>,
-// the same way avb:keydown is replayed, so every existing outside-press
+// the same way atom:keydown is replayed, so every existing outside-press
 // listener closes its popover without knowing about iframes.
 
-const PRESS_MESSAGES = new Set(['avb:click-node', 'avb:open-node']);
+import { MSG } from '../../shared/canvasProtocol.ts';
+const PRESS_MESSAGES: ReadonlySet<string> = new Set([MSG.clickNode, MSG.openNode]);
 
 export function replayOutsidePress(doc: Document = document): void {
   const target = doc.body;

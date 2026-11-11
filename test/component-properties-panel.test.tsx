@@ -4,7 +4,7 @@
 //
 // Seam: ComponentPropertiesPanel's props. IO (readProperties/readSource/
 // editProperties/onFilesChanged) is injected, so these tests never touch
-// window.avb.
+// window.atom.
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -1428,7 +1428,7 @@ describe('ComponentPropertiesPanel', () => {
     });
     await act(async () => {
       window.dispatchEvent(
-        new MessageEvent('message', { data: { type: 'avb:click-node', path: '0' } })
+        new MessageEvent('message', { data: { type: 'atom:click-node', path: '0' } })
       );
     });
     expect(host.querySelector('.prop-editor')).toBeFalsy();
@@ -1438,7 +1438,7 @@ describe('ComponentPropertiesPanel', () => {
     });
     await act(async () => {
       window.dispatchEvent(
-        new MessageEvent('message', { data: { type: 'avb:open-node', path: '0' } })
+        new MessageEvent('message', { data: { type: 'atom:open-node', path: '0' } })
       );
     });
     expect(host.querySelector('.prop-editor')).toBeFalsy();

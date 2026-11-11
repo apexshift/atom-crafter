@@ -1,5 +1,6 @@
 // --- Asking the page itself ------------------------------------------------
 // The style panel's questions about a node, answered by the rendered page.
+import { MSG } from '../../shared/canvasProtocol.js';
 import { DESIGN_STYLE_ID } from './frameMode.js';
 import { elementsForPath, ownClasses } from './nodeMeasures.js';
 import { isMapped, PATH_ATTR } from './pageModel.js';
@@ -13,7 +14,7 @@ const identityOf = (el: Element) => ({
   ),
 });
 
-/** Answer the app's `avb:query` about one node (or, with no node, the page). */
+/** Answer the app's MSG.query about one node (or, with no node, the page). */
 export const answerQuery = (d: { id: number; path?: string; compute?: unknown[]; props?: unknown[]; selectors?: string[] }) => {
   const els = typeof d.path === 'string' ? elementsForPath(d.path) : [];
   const matched: Record<string, boolean | null> = {};
@@ -90,7 +91,7 @@ export const answerQuery = (d: { id: number; path?: string; compute?: unknown[];
   }
   window.parent.postMessage(
     {
-      type: 'avb:query-result',
+      type: MSG.queryResult,
       id: d.id,
       ready: isMapped(),
       found: els.length > 0,

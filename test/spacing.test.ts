@@ -380,8 +380,8 @@ describe('spacing — dragging a side of the spacing box', () => {
 
   test('the canvas draws what it is told', () => {
     const frame = fs.readFileSync(path.join(ROOT, 'electron', 'canvas', 'frameMode.ts'), 'utf8');
-    expect(/type: 'avb:modifiers'/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/avb:modifiers'[\s\S]{0,400}setModifiers\(/.test(
+    expect(/type:\s*MSG\.modifiers/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/MSG\.modifiers[\s\S]{0,400}setModifiers\(/.test(
         fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.tsx'), 'utf8')
       ), ['and the app passes them to the panel', 'the message arrives and goes nowhere'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const pane = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'PreviewPane.tsx'), 'utf8');

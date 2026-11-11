@@ -1,5 +1,6 @@
 // The canvas's listeners: collecting the markers, re-measuring when anything
 // moves, and turning hover, click and double-click into node messages.
+import { EVENT, MSG } from '../../shared/canvasProtocol.js';
 import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
 import { nodeAtEvent, targetAt } from './hitTest.js';
 import { awaitEditCheck, enterEditMode, inActiveEdit, showEditTooltip } from './inlineEdit.js';
@@ -15,7 +16,7 @@ export const startOutlines = () => {
   // Registered before the early return: the first collection can come up
   // empty (a page whose markup arrives with the first patch), and this is
   // what gets it a second chance.
-  document.addEventListener('avb:morphed', () => {
+  document.addEventListener(EVENT.morphed, () => {
     collectRegions();
     announceMapped();
     queueRects(true);
@@ -68,13 +69,13 @@ export const startOutlines = () => {
     if (p !== lastHoverPath || occurrence !== lastHoverOcc) {
       lastHoverPath = p;
       lastHoverOcc = occurrence;
-      window.parent.postMessage({ type: 'avb:hover-node', path: p, occurrence }, '*');
+      window.parent.postMessage({ type: MSG.hoverNode, path: p, occurrence }, '*');
     }
   });
   document.documentElement.addEventListener('mouseleave', () => {
     if (lastHoverPath !== null) {
       lastHoverPath = null;
-      window.parent.postMessage({ type: 'avb:hover-node', path: null }, '*');
+      window.parent.postMessage({ type: MSG.hoverNode, path: null }, '*');
     }
   });
   // Double-clicking a component opens it for editing, the way classic panels
@@ -96,7 +97,7 @@ export const startOutlines = () => {
       const tagName = target instanceof Element ? target.tagName.toLowerCase() : '';
       if (p && INLINE_EDIT_TAGS.has(tagName)) {
         // Ask the app whether this node is editable (allowlist + expression check).
-        // The app responds via avb:check-editable-result.
+        // The app responds via atom:check-editable-result.
         const targetEl = target instanceof Element ? target : null;
         awaitEditCheck(p, (editable, reason) => {
           if (!editable) {
@@ -107,7 +108,7 @@ export const startOutlines = () => {
             // Not editable text — most often a link or heading inside a
             // layout or component, which resolves to that node. Double-
             // click keeps its older meaning there: drill in.
-            window.parent.postMessage({ type: 'avb:open-node', path: p, occurrence }, '*');
+            window.parent.postMessage({ type: MSG.openNode, path: p, occurrence }, '*');
             return;
           }
           const els = elementsForPath(p);
@@ -115,9 +116,9 @@ export const startOutlines = () => {
           // Inline editing is for HTML text (INLINE_EDIT_TAGS); an SVG <a>/<text> isn't.
           if (first instanceof HTMLElement) enterEditMode(first, p);
         });
-        window.parent.postMessage({ type: 'avb:check-editable', path: p }, '*');
+        window.parent.postMessage({ type: MSG.checkEditable, path: p }, '*');
       } else {
-        window.parent.postMessage({ type: 'avb:open-node', path: p || null, occurrence }, '*');
+        window.parent.postMessage({ type: MSG.openNode, path: p || null, occurrence }, '*');
       }
     },
     true,
@@ -125,7 +126,7 @@ export const startOutlines = () => {
 
   // In the design canvas (any frame the app tracks paths in), clicking
   // selects the node in the app instead of activating links/buttons.
-  // Interactive preview frames never receive avb:track, so they keep
+  // Interactive preview frames never receive atom:track, so they keep
   // normal page behavior.
   document.addEventListener(
     'click',
@@ -140,7 +141,7 @@ export const startOutlines = () => {
       const { path: p, occurrence, outside } = nodeAtEvent(e);
       window.parent.postMessage(
         {
-          type: 'avb:click-node',
+          type: MSG.clickNode,
           path: p || null,
           occurrence,
           outside: !!outside,

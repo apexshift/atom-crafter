@@ -12,18 +12,18 @@ describe('hover-within — what lights up contains the pointer', () => {
   beforeAll(async () => {
     designHash();
     document.body.innerHTML = `
-        <!--avb-s:0-->
-        <section data-avb-p="0" data-box="section">
-          <!--avb-s:0.0-->
-          <p data-avb-p="0.0" data-box="eyebrow">Beginnings</p>
-          <!--avb-e:0.0-->
-          <!--avb-s:0.1-->
-          <div data-avb-p="0.1" data-box="wrap">
+        <!--atom-s:0-->
+        <section data-atom-p="0" data-box="section">
+          <!--atom-s:0.0-->
+          <p data-atom-p="0.0" data-box="eyebrow">Beginnings</p>
+          <!--atom-e:0.0-->
+          <!--atom-s:0.1-->
+          <div data-atom-p="0.1" data-box="wrap">
             <h2 data-box="text"><span class="word" data-box="word">Every</span></h2>
           </div>
-          <!--avb-e:0.1-->
+          <!--atom-e:0.1-->
         </section>
-        <!--avb-e:0-->
+        <!--atom-e:0-->
       `;
     stubRects(window, {
       section: [0, 0, 1000, 800],
@@ -48,8 +48,8 @@ describe('hover-within — what lights up contains the pointer', () => {
     const loaded = loadPreload(window);
     sent = loaded.sent;
     await settle(60);
-    loaded.post({ type: 'avb:design', on: true });
-    loaded.post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
+    loaded.post({ type: 'atom:design', on: true });
+    loaded.post({ type: 'atom:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(40);
   });
 
@@ -57,7 +57,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     const el = document.querySelector(`[data-box="${box}"]`)!;
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 100, clientY: y }));
-    return sent.filter((m) => m.type === 'avb:hover-node').pop();
+    return sent.filter((m) => m.type === 'atom:hover-node').pop();
   };
 
   test('the gap above a component is not the component', () => {
@@ -76,7 +76,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: 100, clientY: 290 }));
-    const msg = sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m: CanvasMessage) => m.type === 'atom:click-node').pop();
     expect(msg?.path === '0', ['and a click in that gap selects what a hover showed', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -84,7 +84,7 @@ describe('hover-within — what lights up contains the pointer', () => {
     const el = document.querySelector('[data-box="word"]')!;
     sent.length = 0;
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    const msg = sent.filter((m: CanvasMessage) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m: CanvasMessage) => m.type === 'atom:click-node').pop();
     expect(msg?.path === '0.1', ['a click with nowhere to be still resolves', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

@@ -3,6 +3,7 @@
 // cannot be rewritten after identity is cleared. Scan-to-be can call
 // routeForPage; Pages itself never asks Dev for injected routes.
 
+import { ROUTE } from '../shared/canvasProtocol.ts';
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -367,7 +368,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     if (!pattern.includes('[') || !devUrl) return { entries: [] };
     const rel = toPosix(path.relative(root, abs));
     try {
-      const res = await fetch(`${String(devUrl)}/__avb/paths?p=${encodeURIComponent(rel)}`);
+      const res = await fetch(`${String(devUrl)}${ROUTE.paths}?p=${encodeURIComponent(rel)}`);
       if (!res.ok) return { entries: [], error: `Dev server returned ${res.status}` };
       const data: unknown = await res.json();
       const record = isRecord(data) ? data : {};

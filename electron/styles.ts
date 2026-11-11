@@ -5,6 +5,7 @@
 // Global <style> in .astro files stays here too — Pages owns the page, not
 // its stylesheet.
 
+import { CACHE_DIR } from '../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
@@ -40,7 +41,7 @@ function toPosix(p: string): string {
 // (added on the renderer side) the <style> blocks on the current page and in
 // its components. Anything under node_modules, dist or the app's own generated
 // config is skipped — those aren't the author's to edit.
-const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
+const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', CACHE_DIR]);
 
 interface StyleFile {
   rel: string;

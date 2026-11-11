@@ -4,16 +4,16 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc/ipc';
 import { ipcFake, makeCmsFakes, makeContentFakes } from '../src/ipc/ipcFake';
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { BridgeApi } from '../shared/bridgeApi';
 
-function avb(): AvbBridge {
+function bridge(): BridgeApi {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
   const a: unknown = (w as Record<string, unknown>).bridge;
   if (typeof a !== 'object') throw new Error("no bridge");
   if (a === null) throw new Error("null bridge");
-  return a as AvbBridge;
+  return a as BridgeApi;
 }
 
 beforeEach(() => {
@@ -26,19 +26,19 @@ afterEach(() => {
 
 describe('ipc.cms — invoke normalisation', () => {
   test('successful list returns { ok: true, value }', async () => {
-    avb().listCms = () => Promise.resolve({ files: [{ rel: 'data/posts.json' }] });
+    bridge().listCms = () => Promise.resolve({ files: [{ rel: 'data/posts.json' }] });
     const result = await ipc.cms.list('/tmp/proj');
     expect(result).toEqual({ ok: true, value: { files: [{ rel: 'data/posts.json' }] } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().listCms = () => Promise.reject(new Error('no cms'));
+    bridge().listCms = () => Promise.reject(new Error('no cms'));
     const result = await ipc.cms.list('/tmp/proj');
     expect(result).toEqual({ ok: false, error: { code: 'cms/unknown', message: 'no cms' } });
   });
 
   test('setMeta successful invoke returns { ok: true, value }', async () => {
-    avb().setCmsMeta = () => Promise.resolve({ ok: true });
+    bridge().setCmsMeta = () => Promise.resolve({ ok: true });
     const result = await ipc.cms.setMeta({ projectPath: '/tmp/proj', rel: 'data/posts.json', fields: {} });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
@@ -48,7 +48,7 @@ describe('ipc.cms — onChanged subscription', () => {
   test('onChanged returns a callable unsubscribe function', () => {
     let subscribed = false;
     let unsubscribed = false;
-    avb().onCmsChanged = (cb: () => void) => {
+    bridge().onCmsChanged = (cb: () => void) => {
       subscribed = true;
       return () => { unsubscribed = true; };
     };
@@ -63,26 +63,26 @@ describe('ipc.cms — onChanged subscription', () => {
 describe('ipc.content — invoke normalisation', () => {
   test('successful collections returns { ok: true, value }', async () => {
     const data = { collections: [{ name: 'blog' }] };
-    avb().contentCollections = () => Promise.resolve(data);
+    bridge().contentCollections = () => Promise.resolve(data);
     const result = await ipc.content.collections('/project');
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().contentCollections = () => Promise.reject(new Error('not found'));
+    bridge().contentCollections = () => Promise.reject(new Error('not found'));
     const result = await ipc.content.collections('/project');
     expect(result).toEqual({ ok: false, error: { code: 'content/unknown', message: 'not found' } });
   });
 
   test('sampleEntry successful invoke returns { ok: true, value }', async () => {
     const entry = { title: 'Hello' };
-    avb().sampleEntry = () => Promise.resolve({ entry });
+    bridge().sampleEntry = () => Promise.resolve({ entry });
     const result = await ipc.content.sampleEntry({ devUrl: 'http://localhost:4321', name: 'blog' });
     expect(result).toEqual({ ok: true, value: { entry } });
   });
 
   test('sampleEntry thrown error returns { ok: false, error }', async () => {
-    avb().sampleEntry = () => Promise.reject(new Error('dev server offline'));
+    bridge().sampleEntry = () => Promise.reject(new Error('dev server offline'));
     const result = await ipc.content.sampleEntry({ devUrl: 'http://localhost:4321', name: 'blog' });
     expect(result).toEqual({ ok: false, error: { code: 'content/unknown', message: 'dev server offline' } });
   });

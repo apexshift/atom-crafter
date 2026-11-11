@@ -1,6 +1,7 @@
 // The frame's mode, and what design mode does to input: navigation and
 // focus are blocked, keys are relayed out to the app, and the design-mode
 // stylesheet marks what can be edited in place.
+import { DOM_ID, HASH, MSG } from '../../shared/canvasProtocol.js';
 import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
 import { blurActiveEdit, inActiveEdit } from './inlineEdit.js';
 
@@ -12,7 +13,7 @@ import { blurActiveEdit, inActiveEdit } from './inlineEdit.js';
 //
 // The patcher leaves it alone: it applies the classes the SERVER's two
 // renderings disagree about, and neither of them has ever heard of these.
-const atomcrafterMode = location.hash.includes('avb-design')
+const atomcrafterMode = location.hash.includes(HASH.design)
   ? 'atomcrafter-designer'
   : 'atomcrafter-preview';
 const markMode = () => document.documentElement?.classList.add(atomcrafterMode);
@@ -24,11 +25,11 @@ export const markFrameMode = () => {
   window.addEventListener('DOMContentLoaded', markMode);
 };
 
-// Design-mode frames (canvas + editor preview) are marked with #avb-design.
+// Design-mode frames (canvas + editor preview) are marked with #atom-design.
 // They get an editor cursor (no I-beam over text) and links/forms are
 // inert — navigation only happens in the interactive preview mode.
 export const installDesignInput = () => {
-  if (!location.hash.includes('avb-design')) return;
+  if (!location.hash.includes(HASH.design)) return;
   // Block navigation and submits at capture so page handlers never fire.
   window.addEventListener(
     'click',
@@ -82,7 +83,7 @@ export const installDesignInput = () => {
     if (next.shiftKey === held.shiftKey && next.altKey === held.altKey) return;
     held = next;
     try {
-      window.parent.postMessage({ type: 'avb:modifiers', ...held }, '*');
+      window.parent.postMessage({ type: MSG.modifiers, ...held }, '*');
     } catch {
       /* no parent to tell */
     }
@@ -115,7 +116,7 @@ export const installDesignInput = () => {
       try {
         window.parent.postMessage(
           {
-            type: 'avb:keydown',
+            type: MSG.keydown,
             key: e.key,
             code: e.code,
             metaKey: e.metaKey,
@@ -134,7 +135,7 @@ export const installDesignInput = () => {
 };
 
 /** The design-mode stylesheet's id — pageQuery lifts it to read the page's own cursor. */
-export const DESIGN_STYLE_ID = 'avb-design-style';
+export const DESIGN_STYLE_ID = DOM_ID.designStyle;
 
 // Inject the design-mode stylesheet once, on first use.
 // A text cursor over elements that look inline-editable: an allowlisted tag

@@ -15,7 +15,7 @@ way: panels → canvas.
   the app and the canvas iframe. The style panel's source-based selector
   matcher can't see past a component boundary, and runtime-added classes
   (`class:list`, scripted adds) don't appear in the AST at all. `queryCanvas`
-  solves this: it posts an `avb:query` to the iframe, asking for a node's live
+  solves this: it posts an `atom:query` to the iframe, asking for a node's live
   identity (tag, id, classes, attributes), which of a given list of CSS
   selectors actually match it in the real DOM, and what its computed CSS
   values are — all answered by Chromium's own engine, not a re-implementation.
@@ -71,14 +71,14 @@ way: panels → canvas.
 ## Conventions / gotchas
 
 - **The canvas is a real iframe boundary.** Clicks inside it do not bubble to
-  the parent document; message passing via `postMessage`/`avb:*` is the only
+  the parent document; message passing via `postMessage`/`atom:*` is the only
   channel. `iframeDismissBridge.ts` in `src/ui` handles the side effect of that
   for popup dismissal — nothing in this directory does.
 - **`queryCanvas` is best-effort, not a guarantee.** It resolves `null` on
   timeout (1500 ms), on a missing frame, or when the page reports it hasn't
-  mapped its markers yet (held and re-sent on `avb:ready`). Every caller must
+  mapped its markers yet (held and re-sent on `atom:canvas-ready`). Every caller must
   have a fallback — typically the source-based style-panel matcher.
-- **`data-avb-p` attributes are the node-identity protocol.** The preload script
+- **`data-atom-p` attributes are the node-identity protocol.** The preload script
   injects them at render time; `canvasQuery.ts` and `canvasClick.ts` both rely
   on the canvas having those markers present. A page that errors before the
   markers are injected results in null from all queries.

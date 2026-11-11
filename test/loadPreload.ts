@@ -47,7 +47,7 @@ function toDomRect(b: { x: number; y: number; width: number; height: number }): 
 }
 
 export function designHash() {
-  if (!String(location.hash).includes('avb-design')) location.hash = 'avb-design';
+  if (!String(location.hash).includes('atom-design')) location.hash = 'atom-design';
 }
 
 export function stubRects(
@@ -111,11 +111,11 @@ export interface CanvasMessage {
   computedProps?: unknown;
   identity?: unknown;
   matched?: unknown;
-  /** avb:text-edit-commit: the edited element's markup. */
+  /** atom:text-edit-commit: the edited element's markup. */
   innerHTML?: string;
 }
 
-/** A message a test posts down into a loaded electron/preload.ts, mirroring its own `AvbInboundMessage`. */
+/** A message a test posts down into a loaded electron/preload.ts, mirroring its own inbound message shape. */
 export interface CanvasCommand {
   type: string;
   on?: boolean;
@@ -125,7 +125,7 @@ export interface CanvasCommand {
   focus?: string;
   focusOcc?: number;
   occ?: number;
-  /** avb:check-editable-result: the app's answer, and why not when it's no. */
+  /** atom:check-editable-result: the app's answer, and why not when it's no. */
   editable?: boolean;
   reason?: string;
 }

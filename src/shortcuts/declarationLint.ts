@@ -141,9 +141,14 @@ function isCommentedOut(before: string): boolean {
 function eventNameAt(source: string, from: number): string | null {
   const ahead = source.slice(from, from + ARGUMENT_WINDOW).replace(/\/\/[^\n]*/g, '');
   const found = /^\s*(['"`])([^'"`\n]*)\1/.exec(ahead);
-  if (!found) return null;
-  // An interpolated name is a name the census cannot follow either.
-  return found[2].includes('${') ? null : found[2];
+  if (found) {
+    // An interpolated name is a name the census cannot follow either.
+    return found[2].includes('${') ? null : found[2];
+  }
+  // shared/canvasProtocol EVENT.* — custom page events, never keydown (#767).
+  const protocol = /^\s*(EVENT\.\w+)/.exec(ahead);
+  if (protocol) return protocol[1];
+  return null;
 }
 
 /**

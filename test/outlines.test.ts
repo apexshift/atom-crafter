@@ -132,28 +132,28 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
   });
 
   test('what the page reports', async () => {
-    const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
     designHash();
     document.body.innerHTML = `
       ${marked('0.1', '<section data-box="section"><h1 data-box="heading">Hi</h1></section>')}
       ${marked('0.2', '<article data-box="one">one</article>')}
       ${marked('0.2', '<article data-box="two">two</article>')}
       <h2 data-box="head">
-        <div class="split-line"><strong data-avb-p="0.3" data-box="hollow"></strong> Human-centric</div>
-        <div class="split-line"><strong data-avb-p="0.3" data-box="word">strategies</strong> to cut</div>
+        <div class="split-line"><strong data-atom-p="0.3" data-box="hollow"></strong> Human-centric</div>
+        <div class="split-line"><strong data-atom-p="0.3" data-box="word">strategies</strong> to cut</div>
       </h2>
       <div>
-        <article data-avb-p="src/components/Card.astro|0.0.0 0.6.0" data-box="card-one">
-          <span data-avb-p="src/components/Card.astro|0.0.0.1" data-box="card-one-text">a</span>
+        <article data-atom-p="src/components/Card.astro|0.0.0 0.6.0" data-box="card-one">
+          <span data-atom-p="src/components/Card.astro|0.0.0.1" data-box="card-one-text">a</span>
         </article>
-        <article data-avb-p="src/components/Card.astro|0.0.0 0.6.1" data-box="card-two">
-          <span data-avb-p="src/components/Card.astro|0.0.0.1" data-box="card-two-text">b</span>
+        <article data-atom-p="src/components/Card.astro|0.0.0 0.6.1" data-box="card-two">
+          <span data-atom-p="src/components/Card.astro|0.0.0.1" data-box="card-two-text">b</span>
         </article>
       </div>
       <ul data-box="links">
-        ${marked('0.4.0', '<li data-box="li-one"><a data-avb-p="0.4.0.0" data-box="link-one">Instagram</a></li>')}
-        ${marked('0.4.0', '<li data-box="li-two"><a data-avb-p="0.4.0.0" data-box="link-two">YouTube</a></li>')}
-        ${marked('0.4.0', '<li data-box="li-three"><a data-avb-p="0.4.0.0" data-box="link-three">LinkedIn</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-one"><a data-atom-p="0.4.0.0" data-box="link-one">Instagram</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-two"><a data-atom-p="0.4.0.0" data-box="link-two">YouTube</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-three"><a data-atom-p="0.4.0.0" data-box="link-three">LinkedIn</a></li>')}
       </ul>
     `;
     const boxes: Record<string, [number, number, number, number]> = {
@@ -183,8 +183,8 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     const boxesFor = (p: string) => {
-      loaded.post({ type: 'avb:track', paths: [p] });
-      const last = sent.filter((m) => m.type === 'avb:rects').pop();
+      loaded.post({ type: 'atom:track', paths: [p] });
+      const last = sent.filter((m) => m.type === 'atom:rects').pop();
       return (last?.rects || {})[p] || [];
     };
 
@@ -203,9 +203,9 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
         const el = document.querySelector(`[data-box="${name}"]`);
         sent.length = 0;
         el!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-        return sent.filter((m) => m.type === 'avb:click-node').pop();
+        return sent.filter((m) => m.type === 'atom:click-node').pop();
       };
-      loaded.post({ type: 'avb:design', on: true });
+      loaded.post({ type: 'atom:design', on: true });
 
       expect(clickOn('link-one')?.occurrence === 0, ['clicking the first link says so', JSON.stringify(clickOn('link-one'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(clickOn('link-two')?.occurrence === 1, ['clicking the second says the second', JSON.stringify(clickOn('link-two'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -215,9 +215,9 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
     const patch = (p: string) => {
       const el = document.querySelector(p === '0.1' ? 'section' : 'article')!;
-      el.parentNode!.insertBefore(document.createComment(`avb-s:${p}`), el);
-      el.parentNode!.insertBefore(document.createComment(`avb-e:${p}`), el.nextSibling);
-      document.dispatchEvent(new Event('avb:morphed'));
+      el.parentNode!.insertBefore(document.createComment(`atom-s:${p}`), el);
+      el.parentNode!.insertBefore(document.createComment(`atom-e:${p}`), el.nextSibling);
+      document.dispatchEvent(new Event('atom:morphed'));
     };
 
     expect(boxesFor('0.1').length === 1, ['a section is one box', JSON.stringify(boxesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -237,18 +237,18 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
       const fresh = document.createElement('section');
       boxes.moved = [0, 300, 1200, 500];
       fresh.setAttribute('data-box', 'moved');
-      old.parentNode!.insertBefore(document.createComment('avb-s:0.1'), old);
+      old.parentNode!.insertBefore(document.createComment('atom-s:0.1'), old);
       old.parentNode!.insertBefore(fresh, old);
-      old.parentNode!.insertBefore(document.createComment('avb-e:0.1'), fresh.nextSibling);
+      old.parentNode!.insertBefore(document.createComment('atom-e:0.1'), fresh.nextSibling);
       old.remove();
-      document.dispatchEvent(new Event('avb:morphed'));
+      document.dispatchEvent(new Event('atom:morphed'));
       const drawn = boxesFor('0.1');
       expect(drawn.length === 1, ['a node the page replaced is one box', JSON.stringify(drawn)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(drawn[0]?.y === 300, ['at the place it is now', JSON.stringify(drawn)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     {
-      const heard = () => sent.filter((m) => m.type === 'avb:modifiers');
+      const heard = () => sent.filter((m) => m.type === 'atom:modifiers');
       sent.length = 0;
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true }));
       expect(heard().length === 1, ['shift on the page is forwarded', JSON.stringify(sent)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -270,7 +270,7 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
     {
       const lastSent = () => {
-        const last = sent.filter((m) => m.type === 'avb:rects').pop();
+        const last = sent.filter((m) => m.type === 'atom:rects').pop();
         return (last?.rects || {})['0.1']?.[0] || null;
       };
       boxesFor('0.1');
@@ -281,7 +281,7 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
       style.textContent = '.section { padding-bottom: 2rem }';
       document.head.appendChild(style);
       await new Promise((resolve) => setTimeout(resolve, 60));
-      expect(sent.some((m) => m.type === 'avb:rects'), ['a stylesheet arriving re-measures the page', 'nothing was measured'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(sent.some((m) => m.type === 'atom:rects'), ['a stylesheet arriving re-measures the page', 'nothing was measured'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(lastSent()?.h === 640, ['and the box it reports is the new one', JSON.stringify(lastSent())].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       boxes[key] = [0, 100, 1200, 700];
@@ -301,13 +301,13 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     {
       const inside = (p: string, focus: string, occ = 0) => {
         loaded.post({
-          type: 'avb:track',
+          type: 'atom:track',
           paths: [p],
           scope: 'src/components/Card.astro|',
           focus,
           focusOcc: occ,
         });
-        const last = sent.filter((m) => m.type === 'avb:rects').pop();
+        const last = sent.filter((m) => m.type === 'atom:rects').pop();
         return (last?.rects || {})[p] || [];
       };
       const TEXT = 'src/components/Card.astro|0.0.0.1';

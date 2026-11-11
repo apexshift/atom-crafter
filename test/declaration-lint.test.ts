@@ -153,7 +153,15 @@ describe('declaration lint — app-wide listeners must declare their binding', (
   test('a custom event name is read, not mistaken for something unreadable', () => {
     const problems = scanDeclarations(
       'electron/preload.ts',
-      src(`document.addEventListener('avb:morphed', () => collectRegions());`)
+      src(`document.addEventListener('atom:morphed', () => collectRegions());`)
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('an EVENT.* protocol constant is readable and not a key listener', () => {
+    const problems = scanDeclarations(
+      'electron/canvas/outlines.ts',
+      src(`document.addEventListener(EVENT.morphed, () => collectRegions());`)
     );
     expect(problems).toEqual([]);
   });

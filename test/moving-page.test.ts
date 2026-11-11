@@ -14,8 +14,8 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 describe('moving-page — an outline on a page that moves', () => {
   const panel = (which: string) => `
     <div data-box="panel-${which}"${which === 'two' ? ' aria-hidden="true" inert' : ''}>
-      <p data-avb-p="src/components/Typography/Paragraph.astro|0.0.0 0.1.0" data-box="text-${which}">Design</p>
-      <svg data-avb-p="src/components/Media/Icon.astro|0.0.0 0.1.1" data-box="icon-${which}"></svg>
+      <p data-atom-p="src/components/Typography/Paragraph.astro|0.0.0 0.1.0" data-box="text-${which}">Design</p>
+      <svg data-atom-p="src/components/Media/Icon.astro|0.0.0 0.1.1" data-box="icon-${which}"></svg>
     </div>`;
 
   const boxes: Record<string, [number, number, number, number]> = {
@@ -38,12 +38,12 @@ describe('moving-page — an outline on a page that moves', () => {
   let sent: CanvasMessage[];
   let post: (data: CanvasCommand) => void;
   const ICON = '0.1.1';
-  const lastRects = () => (sent.filter((m) => m.type === 'avb:rects').pop()?.rects || {})[ICON] || [];
+  const lastRects = () => (sent.filter((m) => m.type === 'atom:rects').pop()?.rects || {})[ICON] || [];
 
   beforeAll(async () => {
     designHash();
     document.body.innerHTML = `
-      <!--avb-s:0.1--><div data-box="wrap"><div data-box="track">${panel('one')}${panel('two')}</div></div><!--avb-e:0.1-->
+      <!--atom-s:0.1--><div data-box="wrap"><div data-box="track">${panel('one')}${panel('two')}</div></div><!--atom-e:0.1-->
     `;
     Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
       configurable: true,
@@ -65,8 +65,8 @@ describe('moving-page — an outline on a page that moves', () => {
     post = loaded.post;
     await wait(50);
 
-    post({ type: 'avb:design', on: true });
-    post({ type: 'avb:track', paths: [ICON] });
+    post({ type: 'atom:design', on: true });
+    post({ type: 'atom:track', paths: [ICON] });
     await wait(30);
   });
 
@@ -78,14 +78,14 @@ describe('moving-page — an outline on a page that moves', () => {
       const el = document.querySelector(`[data-box="${name}"]`)!;
       sent.length = 0;
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-      return sent.filter((m) => m.type === 'avb:click-node').pop();
+      return sent.filter((m) => m.type === 'atom:click-node').pop();
     };
     expect(clickOn('icon-one')?.occurrence === 0, ['clicking the first copy says the first', JSON.stringify(clickOn('icon-one'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(clickOn('icon-two')?.occurrence === 1, ['clicking the copy in the second panel says the second', JSON.stringify(clickOn('icon-two'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('and the boxes follow the strip', async () => {
-    post({ type: 'avb:track', paths: [ICON] });
+    post({ type: 'atom:track', paths: [ICON] });
     await wait(60);
     const before = lastRects();
     let mutations = 0;

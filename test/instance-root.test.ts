@@ -16,29 +16,29 @@ describe('instance-root — where a component instance is named on the page', ()
   beforeAll(async () => {
     designHash();
     document.body.className = 'page';
-    document.body.setAttribute('data-avb-p', `${LAYOUT}1.1`);
+    document.body.setAttribute('data-atom-p', `${LAYOUT}1.1`);
     document.body.innerHTML = `
-      <main data-avb-p="${LAYOUT}1.1.2">
-        <!--avb-s:0.1-->
-        <section class="section" data-avb-p="${LAYOUT}1.1.2.0 ${SECTION}0 ${SECTION}0.0.0 0.1">
-          <div class="container" data-avb-p="${SECTION}0.0.0.1.0.0 0.1">
-            <label class="field" data-avb-p="${SELECT}0.0.0">
-              <span class="field_label" data-avb-p="${SELECT}0.0.0.0">State</span>
-              <span class="control" data-avb-p="${SELECT}0.0.0.1">
-                <select class="field_control" data-avb-p="${SELECT}0.0.0.1.0 0.1.0.0"></select>
+      <main data-atom-p="${LAYOUT}1.1.2">
+        <!--atom-s:0.1-->
+        <section class="section" data-atom-p="${LAYOUT}1.1.2.0 ${SECTION}0 ${SECTION}0.0.0 0.1">
+          <div class="container" data-atom-p="${SECTION}0.0.0.1.0.0 0.1">
+            <label class="field" data-atom-p="${SELECT}0.0.0">
+              <span class="field_label" data-atom-p="${SELECT}0.0.0.0">State</span>
+              <span class="control" data-atom-p="${SELECT}0.0.0.1">
+                <select class="field_control" data-atom-p="${SELECT}0.0.0.1.0 0.1.0.0"></select>
               </span>
             </label>
-            <button class="button" data-avb-p="${BUTTON}0.0.0 0.1.0.1">Go</button>
+            <button class="button" data-atom-p="${BUTTON}0.0.0 0.1.0.1">Go</button>
           </div>
         </section>
-        <!--avb-e:0.1-->
-        <!--avb-s:${LAYOUT}1.1.3-->
-        <!--avb-s:0.2-->
-        <section class="plain" data-avb-p="0.2">
-          <p class="plain_text" data-avb-p="0.2.0">Making a difference</p>
+        <!--atom-e:0.1-->
+        <!--atom-s:${LAYOUT}1.1.3-->
+        <!--atom-s:0.2-->
+        <section class="plain" data-atom-p="0.2">
+          <p class="plain_text" data-atom-p="0.2.0">Making a difference</p>
         </section>
-        <!--avb-e:0.2-->
-        <!--avb-e:${LAYOUT}1.1.3-->
+        <!--atom-e:0.2-->
+        <!--atom-e:${LAYOUT}1.1.3-->
       </main>
     `;
     stubRects(window, {
@@ -61,16 +61,16 @@ describe('instance-root — where a component instance is named on the page', ()
   });
 
   const q = (sel: string) => { const el = document.querySelector(sel); if (!el) throw new Error(`no element: ${sel}`); return el; };
-  const carries = (el: Element, p: string) => (el.getAttribute('data-avb-p') || '').split(' ').includes(p);
+  const carries = (el: Element, p: string) => (el.getAttribute('data-atom-p') || '').split(' ').includes(p);
   const boxFor = (p: string) => {
-    post({ type: 'avb:track', paths: [p], scope: '', focus: '', focusOcc: 0 });
-    const rects = sent.filter((m) => m.type === 'avb:rects').pop();
+    post({ type: 'atom:track', paths: [p], scope: '', focus: '', focusOcc: 0 });
+    const rects = sent.filter((m) => m.type === 'atom:rects').pop();
     return ((rects?.rects || {})[p] || [])[0];
   };
 
   test('the field answers to the instance and outlines as the whole field', () => {
-    expect(carries(q('label.field'), '0.1.0.0'), ['the field answers to the instance', q('label.field').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(carries(q('select.field_control'), '0.1.0.0'), ['and so does the control it came in on', q('select.field_control').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('label.field'), '0.1.0.0'), ['the field answers to the instance', q('label.field').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('select.field_control'), '0.1.0.0'), ['and so does the control it came in on', q('select.field_control').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.1.0.0');
     expect(box && box.h === 80 && box.y === 100, ['the outline is the whole field', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!(box && box.h === 30), ['not just the control inside it', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -79,14 +79,14 @@ describe('instance-root — where a component instance is named on the page', ()
   test("a click on the field's own label reaches the component", () => {
     sent.length = 0;
     q('span.field_label').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    const msg = sent.filter((m) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m) => m.type === 'atom:click-node').pop();
     expect(msg?.path === '0.1.0.0', ['a click on the label reaches the component', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a slotted section is not renamed onto the layout', () => {
-    expect(!carries(q('body'), '0.1'), ['the layout body is not given the page path', q('body').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!carries(q('main'), '0.1'), ['nor is <main>', q('main').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(carries(q('section'), '0.1'), ['the section still has it', q('section').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('body'), '0.1'), ['the layout body is not given the page path', q('body').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('main'), '0.1'), ['nor is <main>', q('main').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('section'), '0.1'), ['the section still has it', q('section').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.1');
     expect(box && box.h === 500, ['and it measures as the section, not the page', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
@@ -98,16 +98,16 @@ describe('instance-root — where a component instance is named on the page', ()
   });
 
   test("a page with no components does not climb a section onto the layout", () => {
-    expect(!carries(q('body'), '0.2'), ["the layout is not given the page's name for a section", q('body').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!carries(q('main'), '0.2'), ['and neither is anything else on the way up', q('main').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((q('section.plain').getAttribute('data-avb-p') || '').includes(LAYOUT), ["the section did pick up the layout's namespace, which is what tempted it", q('section.plain').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(carries(q('section.plain'), '0.2'), ['the section it belongs to still has it', q('section.plain').getAttribute('data-avb-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('body'), '0.2'), ["the layout is not given the page's name for a section", q('body').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!carries(q('main'), '0.2'), ['and neither is anything else on the way up', q('main').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((q('section.plain').getAttribute('data-atom-p') || '').includes(LAYOUT), ["the section did pick up the layout's namespace, which is what tempted it", q('section.plain').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(carries(q('section.plain'), '0.2'), ['the section it belongs to still has it', q('section.plain').getAttribute('data-atom-p')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const box = boxFor('0.2');
     expect(box && box.y === 600 && box.h === 300, ['so the outline hugs the section', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!(box && box.h >= 4000), ['rather than the page around it', JSON.stringify(box)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     sent.length = 0;
     q('p.plain_text').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-    const msg = sent.filter((m) => m.type === 'avb:click-node').pop();
+    const msg = sent.filter((m) => m.type === 'atom:click-node').pop();
     expect(msg?.path === '0.2.0', ['and a click inside it reaches what is inside it', JSON.stringify(msg)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

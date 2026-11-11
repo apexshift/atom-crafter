@@ -5,6 +5,7 @@
 // the single source of truth.
 
 /** Tags whose elements can be double-clicked to enter in-place edit mode. */
+import { CSS } from './canvasProtocol.js';
 export const INLINE_EDIT_TAGS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'p', 'span', 'a', 'button', 'li', 'label',
@@ -21,5 +22,5 @@ export const ATOMCRAFTER_CLASSES = new Set([
   'atomcrafter-opened',
   'atomcrafter-designer',
   'atomcrafter-preview',
-  'avb-edit-active',
+  CSS.editActive,
 ]);

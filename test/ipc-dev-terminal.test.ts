@@ -4,16 +4,16 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc/ipc';
 import { ipcFake, makeDevFakes, makeTerminalFakes } from '../src/ipc/ipcFake';
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { BridgeApi } from '../shared/bridgeApi';
 
-function avb(): AvbBridge {
+function bridge(): BridgeApi {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
   const a: unknown = (w as Record<string, unknown>).bridge;
   if (typeof a !== 'object') throw new Error("no bridge");
   if (a === null) throw new Error("null bridge");
-  return a as AvbBridge;
+  return a as BridgeApi;
 }
 
 beforeEach(() => {
@@ -27,33 +27,33 @@ afterEach(() => {
 describe('ipc.dev — invoke normalisation', () => {
   test('startServer success returns { ok: true, value }', async () => {
     const data = { url: 'http://localhost:4321', external: false };
-    avb().startDevServer = () => Promise.resolve(data);
+    bridge().startDevServer = () => Promise.resolve(data);
     const result = await ipc.dev.startServer('/path/to/project');
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('startServer thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().startDevServer = () => Promise.reject(new Error('port in use'));
+    bridge().startDevServer = () => Promise.reject(new Error('port in use'));
     const result = await ipc.dev.startServer('/path/to/project');
     expect(result).toEqual({ ok: false, error: { code: 'dev/unknown', message: 'port in use' } });
   });
 
   test('diagnose success returns { ok: true, value }', async () => {
     const data = { nodeOk: true, depsOk: false };
-    avb().diagnoseDev = () => Promise.resolve(data);
+    bridge().diagnoseDev = () => Promise.resolve(data);
     const result = await ipc.dev.diagnose('/path/to/project');
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('probePage success returns { ok: true, value }', async () => {
     const data = { ok: true };
-    avb().probeDevPage = () => Promise.resolve(data);
+    bridge().probeDevPage = () => Promise.resolve(data);
     const result = await ipc.dev.probePage('http://localhost:4321/');
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('probePage error returns { ok: false, error }', async () => {
-    avb().probeDevPage = () => Promise.reject(new Error('unreachable'));
+    bridge().probeDevPage = () => Promise.reject(new Error('unreachable'));
     const result = await ipc.dev.probePage('http://localhost:4321/');
     expect(result).toEqual({ ok: false, error: { code: 'dev/unknown', message: 'unreachable' } });
   });
@@ -61,20 +61,20 @@ describe('ipc.dev — invoke normalisation', () => {
 
 describe('ipc.dev — canProbe', () => {
   test('returns true when both bridge methods are functions', () => {
-    avb().probeDevPage = () => Promise.resolve({ ok: true });
-    avb().onPageMaybeChanged = (cb: () => void) => () => {};
+    bridge().probeDevPage = () => Promise.resolve({ ok: true });
+    bridge().onPageMaybeChanged = (cb: () => void) => () => {};
     expect(ipc.dev.canProbe()).toBe(true);
   });
 
   test('returns false when probeDevPage is missing', () => {
-    Reflect.deleteProperty(avb(), 'probeDevPage');
-    avb().onPageMaybeChanged = (cb: () => void) => () => {};
+    Reflect.deleteProperty(bridge(), 'probeDevPage');
+    bridge().onPageMaybeChanged = (cb: () => void) => () => {};
     expect(ipc.dev.canProbe()).toBe(false);
   });
 
   test('returns false when onPageMaybeChanged is missing', () => {
-    avb().probeDevPage = () => Promise.resolve({ ok: true });
-    Reflect.deleteProperty(avb(), 'onPageMaybeChanged');
+    bridge().probeDevPage = () => Promise.resolve({ ok: true });
+    Reflect.deleteProperty(bridge(), 'onPageMaybeChanged');
     expect(ipc.dev.canProbe()).toBe(false);
   });
 
@@ -87,7 +87,7 @@ describe('ipc.dev — canProbe', () => {
 describe('ipc.dev — subscriptions', () => {
   test('onLog returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onDevLog = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onDevLog = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.dev.onLog(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -96,7 +96,7 @@ describe('ipc.dev — subscriptions', () => {
 
   test('onExit returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onDevExit = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onDevExit = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.dev.onExit(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -105,7 +105,7 @@ describe('ipc.dev — subscriptions', () => {
 
   test('onProgress returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onProgress = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onProgress = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.dev.onProgress(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -114,7 +114,7 @@ describe('ipc.dev — subscriptions', () => {
 
   test('onCreateLog returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onCreateLog = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onCreateLog = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.dev.onCreateLog(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -140,20 +140,20 @@ describe('ipc.dev — subscriptions', () => {
 
 describe('ipc.terminal — invoke normalisation', () => {
   test('start success returns { ok: true, value }', async () => {
-    avb().startTerminal = () => Promise.resolve({ ok: true });
+    bridge().startTerminal = () => Promise.resolve({ ok: true });
     const result = await ipc.terminal.start({ id: 'term-1', cwd: '/path' });
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 
   test('start thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().startTerminal = () => Promise.reject(new Error('pty failed'));
+    bridge().startTerminal = () => Promise.reject(new Error('pty failed'));
     const result = await ipc.terminal.start({ id: 'term-1', cwd: '/path' });
     expect(result).toEqual({ ok: false, error: { code: 'terminal/unknown', message: 'pty failed' } });
   });
 
   test('clipboardImage success returns { ok: true, value }', async () => {
     const data = { ok: true, path: '/tmp/img.png' };
-    avb().terminalClipboardImage = () => Promise.resolve(data);
+    bridge().terminalClipboardImage = () => Promise.resolve(data);
     const result = await ipc.terminal.clipboardImage(new Uint8Array([1]), 'image/png');
     expect(result).toEqual({ ok: true, value: data });
   });
@@ -162,7 +162,7 @@ describe('ipc.terminal — invoke normalisation', () => {
 describe('ipc.terminal — fire-and-forget', () => {
   test('input returns void and calls bridge', () => {
     let called = false;
-    avb().terminalInput = (_id: unknown, _data: unknown) => { called = true; };
+    bridge().terminalInput = (_id: unknown, _data: unknown) => { called = true; };
     const result = ipc.terminal.input('term-1', 'hello');
     expect(result).toBeUndefined();
     expect(called).toBe(true);
@@ -170,7 +170,7 @@ describe('ipc.terminal — fire-and-forget', () => {
 
   test('ack returns void and calls bridge', () => {
     let called = false;
-    avb().terminalAck = (_id: unknown, _count: unknown) => { called = true; };
+    bridge().terminalAck = (_id: unknown, _count: unknown) => { called = true; };
     const result = ipc.terminal.ack('term-1', 42);
     expect(result).toBeUndefined();
     expect(called).toBe(true);
@@ -180,7 +180,7 @@ describe('ipc.terminal — fire-and-forget', () => {
 describe('ipc.terminal — subscriptions', () => {
   test('onData returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onTerminalData = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onTerminalData = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.terminal.onData(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -189,7 +189,7 @@ describe('ipc.terminal — subscriptions', () => {
 
   test('onExit returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onTerminalExit = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onTerminalExit = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.terminal.onExit(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -198,7 +198,7 @@ describe('ipc.terminal — subscriptions', () => {
 
   test('onProcess returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onTerminalProcess = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onTerminalProcess = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.terminal.onProcess(() => {});
     expect(typeof off).toBe('function');
     off();

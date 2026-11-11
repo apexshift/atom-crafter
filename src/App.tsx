@@ -1,3 +1,4 @@
+import { MSG } from '../shared/canvasProtocol.ts';
 import React, {
   useCallback,
   useEffect,
@@ -189,7 +190,7 @@ export default function App() {
     cancelPendingSave,
     pushCommand,
     bumpHistoryTick,
-    patchCanvas: () => { tellCanvas({ type: 'avb:patch-now' }); },
+    patchCanvas: () => { tellCanvas({ type: MSG.patchNow }); },
     showToast,
   };
   const applyDockSourceDepsRef = useRef(applyDockSourceDeps);

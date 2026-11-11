@@ -66,7 +66,7 @@ describe('cond-branches — a conditional whose other side is a value', () => {
   test('what the canvas is given', async () => {
     const marked = serializePageMarked(parsePage(LINK).model);
     expect(/<Fragment>[\s\S]*\{heading\}[\s\S]*<\/Fragment>/.test(marked), ['the canvas form keeps the braces', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/avb-s:0\.0\.0/.test(marked) && /avb-s:0\.0\.1/.test(marked), ['and both branches are marked, so both can be selected', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/atom-s:0\.0\.0/.test(marked) && /atom-s:0\.0\.1/.test(marked), ['and both branches are marked, so both can be selected', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const [label, mod] of [
       ['@astrojs/compiler-rs (Astro 7+)', '@astrojs/compiler-rs'],

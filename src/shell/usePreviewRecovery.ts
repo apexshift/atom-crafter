@@ -1,4 +1,5 @@
 // consumer: compositor hook — recover the canvas after a compile error (#699)
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
 import { tellCanvas } from '../canvas/canvasQuery.js';
 import { useCanvasStore } from '../canvas/useCanvasStore.ts';
@@ -23,8 +24,8 @@ export function usePreviewRecovery(livePathRef: RefObject<string | null>): void 
       probePage: (url) => ipc.dev.probePage(url),
       onRecover: () => useCanvasStore.getState().setRefreshKey((k) => k + 1),
       onMaybeChanged: (cb) => pageRepo.onMaybeChanged(cb),
-      onExternalWrite: () => tellCanvas({ type: 'avb:patch-now' }),
-      onStylesWrite: () => tellCanvas({ type: 'avb:reload-styles' }),
+      onExternalWrite: () => tellCanvas({ type: MSG.patchNow }),
+      onStylesWrite: () => tellCanvas({ type: MSG.reloadStyles }),
     });
   }, [devUrl, livePathRef]);
 }
