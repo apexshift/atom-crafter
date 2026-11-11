@@ -4,6 +4,78 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+The headline of this release is **style/breakpoint honesty** and a clearer undo
+story: Viewing·Editing chrome, Style Signals, and property-row responsive dots
+make cascade ownership visible, while title-bar Undo/Redo and an Undo history
+list name every recorded edit. Paste, spacing, and code-dock fixes land
+alongside, plus the canvas↔app protocol rename (`avb` → `atom`) and a
+proprietary licence under Apex Shift Ltd.
+
+### Added
+
+- **Title-bar Undo / Redo (#761).** Dedicated Undo and Redo controls in the
+  editor title bar; Command Palette Undo/Redo stay wired to the same stack.
+- **Undo history list (#762).** A title-bar history menu lists every recorded
+  edit (newest first), names the element the way the Navigator does, and jumps
+  the stack to that step. Dropdown picks collapse to one history row.
+- **Style Signals (#800, #803).** Provenance and responsive ownership explained
+  in plain-language cards from a title-header drop-down; inherited values show
+  orange provenance on property rows.
+- **Responsive dots on style properties (#801).** Magenta dots on property-row
+  labels when a breakpoint owns a value that differs from the cascade you are
+  viewing (alongside the existing breakpoint-button dots).
+- **Viewing · Editing chrome (#796).** The preview toolbar shows which
+  breakpoint you are viewing and which one receives style writes; paused
+  breakpoints stay honest in the strip.
+- **Model-first style writes (#794, #795).** Ordinary creates and live scrub go
+  through a style-write façade with cancel-on-stale so scrubbing and creates
+  stay aligned with the CSS model.
+- **Box shorthand side editing (#763).** Padding, margin, and inset sides can
+  be read and edited from CSS shorthands; writes prefer the shortest form.
+- **Clip-path editor modal (#717).** The clip-path editor opens in a
+  window-sized modal.
+
+### Changed
+
+- **Canvas protocol prefix `avb` → `atom` (#767).** The iframe↔app protocol
+  (attributes, messages, events) and host bridge API are centralised under
+  `shared/canvasProtocol` / `BridgeApi`. Old `avb` / `AvbBridge` spellings are
+  banned from live code.
+- **Preference keys → `atomcrafter.*` (#799).** Style-surface prefs migrate off
+  legacy product-prefixed keys.
+- **Licence.** Atom Crafter is proprietary software © Apex Shift Ltd and Aaron
+  Smyth (`LICENSE`, `package.json` `UNLICENSED`).
+- **Removed Integrations and Site Map panels (#766).** Data Sources and the
+  Pages panel cover those jobs; leftover wiring is gone.
+- **Breakpoint engine (#791–#793).** Breakpoint list is pass-explicit into
+  media/cascade/model math; list writes validate fail-closed; model CSS
+  recompiles when breakpoint media changes.
+- **Style surface copy (#797).** User-facing style chrome language cleaned up;
+  dead native write path retired.
+
+### Fixed
+
+- **Paste into headings and invalid wrappers (#759, #760, #772).** Paste onto a
+  heading lands beside it; paste climbs out of ancestors that cannot hold the
+  fragment; wrapper tags are judged by what they render. Paste + lost-binding
+  strip is one undo step; no-op edits no longer pollute history.
+- **Code dock after canvas edits (#757, #758).** Apply / undo / redo patch the
+  canvas in place; the dock keeps its source current when the page changes
+  under you.
+- **Spacing side drags from `var()` (#777).** Side scrub seeds from a `var()`
+  length or measured px instead of stalling.
+- **Style panel host sync (#764).** Host data updates in `useLayoutEffect` so
+  the panel does not render one frame behind.
+- **VariableConnect empty picker / project cache (#798, #804).** Picker cache
+  is scoped to `projectPath`; empty-state regressions after the style programme
+  are fixed.
+- **Folder delete accessibility (#765).** Folder delete control has an
+  accessible name.
+- **Canvas teardown races.** Motion watchers and remeasure settle timers no-op
+  when the page document is gone.
+- **Markdown `lineAt` recursion (#729).** Line lookup reads the line instead of
+  calling itself.
+
 ## [0.2.9] - 2026-11-05
 
 ### Added
