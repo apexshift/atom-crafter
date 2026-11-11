@@ -12,6 +12,8 @@ import type { ProjectVariable } from './lib/embed-sources'
 import { selectorsMatch, type ResolvedProp } from './lib/resolved'
 import { getModifiers, onModifiers, setModifiers } from './lib/modifiers'
 import { useHostReader } from './styleStoreReader'
+import { useComputedValue } from './lib/computed-style'
+import { dragSeedFromSide, pxPerUnit } from './lib/spacing-drag-seed'
 
 // Shared "spacing box" primitives: the editor's masked-SVG frame with draggable side
 // handles, click-to-edit value labels, and a popover editor. Used by SpacingSection
@@ -101,28 +103,22 @@ function siblingProps(prop: string, side: Side, sides: Side[]): string[] {
 // CSS px of value change per screen px dragged. 0.5 ≈ half-speed for fine control.
 const DRAG_SENSITIVITY = 0.5
 
-/** Split a length into its number and unit (unit '' when absent / non-numeric). */
-function parseNumUnit(value: string): { num: number; unit: string } {
-  const match = value.trim().match(/^(-?\d*\.?\d+)\s*([a-z%]*)$/i)
-  if (!match) return { num: 0, unit: '' }
-  return { num: parseFloat(match[1]), unit: match[2].toLowerCase() }
-}
-
-/** How many CSS px one unit spans, so a drag in screen px maps to a value delta. */
-function pxPerUnit(unit: string): number {
-  switch (unit) {
-    case 'px': return 1
-    case 'rem':
-    case 'em': return 16
-    case 'pt': return 96 / 72
-    default: return 16 // %, vw, … — approximate so the drag still feels reasonable
-  }
-}
-
 /** Round to a sensible precision for the unit and re-attach it. */
 function formatLength(num: number, unit: string): string {
   const rounded = unit === 'px' || unit === '%' ? Math.round(num) : Math.round(num * 100) / 100
   return `${rounded}${unit}`
+}
+
+function measuredPxFromComputed(raw: string): number | null {
+  const match = raw.trim().match(/^(-?\d*\.?\d+)\s*px$/i)
+  if (!match) return null
+  const n = parseFloat(match[1])
+  return Number.isFinite(n) ? n : null
+}
+
+function variableValueFor(authored: string, variables: ProjectVariable[]): string | null {
+  const variable = variableFor(authored, variables)
+  return variable?.value?.trim() || null
 }
 
 // The frame band, drawn exactly like the editor's spacing control: four shaded
@@ -207,6 +203,10 @@ type SideDragOptions = {
   onLive: (props: string[], display: string) => void
   onLiveEnd: () => void
   threshold?: number
+  /** Project variables — used to seed a drag that starts on a var() side (#777). */
+  variables?: ProjectVariable[]
+  /** Measured CSS px for a prop (computed style), when the page has answered. */
+  measuredPxFor?: (prop: string) => number | null
 }
 
 function useSideDrag({
@@ -219,6 +219,8 @@ function useSideDrag({
   onLive,
   onLiveEnd,
   threshold = 0,
+  variables = [],
+  measuredPxFor,
 }: SideDragOptions) {
   const drag = useRef<
     | null
@@ -326,8 +328,14 @@ function useSideDrag({
     // A band has nothing else to be, so it takes the press outright. A number is
     // a button: leave it its focus and its click until the pointer moves.
     if (threshold === 0) event.preventDefault()
-    const shown = displayOf(read(propFor(side)))
-    const { num, unit } = parseNumUnit(shown.value)
+    const prop = propFor(side)
+    const shown = displayOf(read(prop))
+    // var() / non-numeric sides seed from the variable's length or measured px
+    // so the drag does not start at 0 (#777).
+    const { num, unit } = dragSeedFromSide(shown.value, {
+      variableValue: variableValueFor(shown.value, variables),
+      measuredPx: measuredPxFor?.(prop) ?? null,
+    })
     const a = SIDE_AXIS[side]
     // Outward grows away from centre; inward (padding) drags the opposite way
     // (the host flips the resize cursors to match).
@@ -495,9 +503,26 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
 
 // Each trapezoid is also a drag handle: hovering brightens it (CSS), and dragging
 // along its axis grows/shrinks that side's value.
+/** Computed px for the four sides of a spacing/inset frame (#777 drag seed). */
+function useMeasuredSidePx(propFor: (side: Side) => string): (prop: string) => number | null {
+  const top = useComputedValue(propFor('top'))
+  const right = useComputedValue(propFor('right'))
+  const bottom = useComputedValue(propFor('bottom'))
+  const left = useComputedValue(propFor('left'))
+  const byProp: Record<string, string> = {
+    [propFor('top')]: top,
+    [propFor('right')]: right,
+    [propFor('bottom')]: bottom,
+    [propFor('left')]: left,
+  }
+  return (prop) => measuredPxFromComputed(byProp[prop] ?? '')
+}
+
 export function SpacingFill({ frame, propFor, inward = false, read, busy, setProp, liveSetProp, onLive, onLiveEnd }: FillProps) {
   const f = FRAMES[frame]
   const maskId = 'sp-' + useId().replace(/:/g, '')
+  const { vars } = useSharedVars(true)
+  const measuredPxFor = useMeasuredSidePx(propFor)
   const { onPointerDown, onPointerMove, onPointerUp } = useSideDrag({
     propFor,
     inward,
@@ -507,6 +532,8 @@ export function SpacingFill({ frame, propFor, inward = false, read, busy, setPro
     liveSetProp,
     onLive,
     onLiveEnd,
+    variables: vars,
+    measuredPxFor,
   })
   const hover = useSideHover({ propFor, kind: inward ? 'padding' : 'margin', read })
 
@@ -634,6 +661,7 @@ export function SpacingLabel({
   // and friends, so Shift and Alt reach the other sides from here too. A few
   // pixels of travel separate a drag from the click that opens the editor.
   const propForSide = (s: Side) => siblingProps(prop, side, [s])[0]
+  const measuredPxFor = useMeasuredSidePx(propForSide)
   const { onPointerDown, onPointerMove, onPointerUp, wasDrag } = useSideDrag({
     propFor: propForSide,
     inward: prop.startsWith('padding'),
@@ -644,6 +672,8 @@ export function SpacingLabel({
     onLive,
     onLiveEnd,
     threshold: 3,
+    variables,
+    measuredPxFor,
   })
   // `padding-top` → padding, `margin-top` → margin, a bare inset (`top`) → the
   // box it is drawn in, which is the margin frame.
