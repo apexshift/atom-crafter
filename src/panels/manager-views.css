@@ -3815,18 +3815,6 @@
   grid-column: 2 / 3;
 }
 
-/* Integrations panel */
-.integrations-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.integrations-row {
-  cursor: default;
-  user-select: none;
-}
-
 /* Site map panel */
 .sitemap-row {
   cursor: default;

@@ -82,13 +82,13 @@ describe('Prop Schema rail (#393)', () => {
       'layouts',
       'components',
       'framework',
-      'integrations',
       'variables',
       'assets',
       'cms',
       'data-sources',
       'history',
     ]);
+    expect(tabs).not.toContain('integrations');
     expect(tabs).not.toContain('prop-schema');
     expect(tabs).not.toContain('templates');
 
@@ -115,13 +115,13 @@ describe('Prop Schema rail (#393)', () => {
       'layouts',
       'components',
       'framework',
-      'integrations',
       'variables',
       'assets',
       'cms',
       'data-sources',
       'history',
     ]);
+    expect(tabs).not.toContain('integrations');
     // Prop Schema is the first group, followed by Nav and the rest — 6 groups → 5 inter-group dividers.
     expect(host.querySelectorAll('.rail-divider').length).toBe(5);
     const propBtn = host.querySelector<HTMLElement>('[data-tab="prop-schema"]')!;

@@ -45,7 +45,7 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Assets panel** — browse and manage media under both `public/` and `src/assets`. Assets can be deleted (moved to trash with confirmation) from their tile.
 - **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
 - **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
-- **Integrations panel** — browse and manage Astro integrations configured in `astro.config.mjs`.
+- **Data Sources panel** — connect and browse content sources for the project.
 - **Site Map panel** — a top-level view of every page and route in the project.
 
 ### Git & Collaboration
