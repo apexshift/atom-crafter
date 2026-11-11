@@ -14,7 +14,6 @@ const tv = (panel: 'manager' | 'inspector', view: string) => () =>
 export function registerWaveOneHandlers(): void {
   // Left rail — manager panel toggles
   register('togglePagesPanel',        tv('manager', 'pages'));
-  register('toggleSiteMapPanel',      tv('manager', 'sitemap'));
   register('toggleNavigatorPanel',    tv('manager', 'navigator'));
   register('togglePropSchemaPanel',   tv('manager', 'prop-schema'));
   register('toggleLayoutsPanel',      tv('manager', 'layouts'));

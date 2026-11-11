@@ -46,7 +46,6 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
 - **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
 - **Data Sources panel** — connect and browse content sources for the project.
-- **Site Map panel** — a top-level view of every page and route in the project.
 
 ### Git & Collaboration
 
