@@ -1,26 +1,29 @@
-# AtomCrafter
+# Atom Crafter
 
 Visual Builder for Astro.
 
-A Mac & Windows desktop app for editing [Astro](https://astro.build) projects visually.
+A Mac & Windows desktop app for editing [Astro](https://astro.build) projects visually. Every edit writes ordinary, commit-ready `.astro`, CSS, and content files in the project you opened — no builder runtime ships with the site.
 
 Proprietary software © 2026 Apex Shift Ltd and Aaron Smyth. See [LICENSE](LICENSE).
 
-See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+Current release: **0.2.9**. See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ## Features
 
 ### Editing
 
-- **Pages** — browse every page in `src/pages`, create new ones (including nested routes like `blog/post-1`), and delete them.
+- **Pages** — browse every page in `src/pages`, create new ones (including nested routes like `blog/post-1`), and delete them. Dynamic routes resolve real paths for preview; routes injected by Astro integrations appear in the Pages list.
 - **Layouts** — choose which layout from `src/layouts` wraps each page and edit its props.
-- **Components** — every component in `src/components` appears in the palette. Drag to insert or reorder, double-click to append, click ✕ to remove. New Component creates a file from scratch; "Convert to component" wraps any selection and renames the new file.
+- **Components** — every component in `src/components` appears in the palette. Drag to insert or reorder, double-click to append, click ✕ to remove. New Component creates a file from scratch; "Convert to component" wraps any selection and renames the new file. Insert respects the current selection (including into a layout wrapper).
+- **Inline text** — double-click a heading, paragraph, span, link, button, list item, or label on the canvas to edit its text in place. Enter (or clicking elsewhere) saves to source; Escape cancels. Shift+Enter inserts a line break (`<br />`). Text that contains a `{dynamic expression}` stays source-only.
 - **Props** — the props panel reads each component's `interface Props` / `Astro.props` destructure and generates typed fields (text, number, checkbox, enum dropdowns, boolean toggles, array lists). Defaults are shown as placeholders.
 - **Prop schema editor** — while a component definition is open, a dedicated Prop Schema rail tab lets you rename props (every call site across the project updates automatically), change their type from a curated catalogue, add/remove/reorder literal-union options, and mark props as restricted or advanced.
-- **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables.
-- **Code dock** — a workspace for editing a component's frontmatter, CSS, JS, and HTML as live, bound panes. Edits apply immediately and invalidate the affected modules in the preview.
+- **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables. Spacing, sizing, and inset sides can be read and edited from CSS shorthands.
+- **Style signals** — property rows show provenance (local vs inherited) and magenta Responsive dots when a breakpoint owns a value. A Style Signals drop-down in the title header explains the legend in plain language.
+- **Code dock** — edit the selected file's source in a staged dock editor with an explicit Apply (and undo/redo that patches the canvas in place). The dock keeps current after canvas edits and warns if the page moved under you.
 - **Code fallback** — pages with markup too complex for the visual model open in a built-in code editor, still with live preview.
 - **Astro Islands & Slots** — the canvas identifies client directive islands (`client:load`, `client:idle`, etc.) and named slots, so the visual structure stays accurate for component-heavy pages.
+- **Undo / Redo** — title-bar Undo and Redo, Command Palette / keyboard bindings, and an Undo history list that names each recorded edit (with the element named the way the Navigator does).
 
 ### Code editor
 
@@ -36,16 +39,20 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 ### Preview & Responsive
 
 - **Live preview** — the app runs `astro dev` for the opened project and embeds it. Edits are auto-saved (300 ms debounce), so Astro's hot reload updates the preview as you type.
-- **Breakpoints** — a breakpoint manager lets you add, rename, reorder, and assign icons to breakpoints. The preview toolbar has W/H/% numeric fields, a width-lock toggle, and auto-fit zoom for over-wide frames. Style-panel fields show a responsive indicator when a breakpoint owns a value.
+- **Breakpoints** — a breakpoint manager lets you add, rename, reorder, pause, and assign icons to breakpoints. The preview toolbar has W/H/% numeric fields, a width-lock toggle, and auto-fit zoom for over-wide frames.
+- **Viewing · Editing** — the toolbar shows which breakpoint you are viewing and which one receives style writes; paused breakpoints stay honest in the strip and cannot be edited into by accident.
+- **All breakpoints** — an All mode lays out every breakpoint side by side on a pannable canvas.
+- **Responsive indicators** — magenta dots mark breakpoint chips and style-panel property rows when a breakpoint owns a value that differs from the cascade you are looking at.
 - **Patch-based preview updates** — most edits diff and patch the live DOM in place rather than reloading the iframe, preserving scroll position, open dropdowns, and running animations.
 
 ### Content & Assets
 
-- **CMS panel** — browse, create, and delete entries in JSON collections, with reference tracking to keep bindings pointed at the right entries.
+- **CMS panel** — browse, create, and delete entries in Astro content collections (including glob JSON collections), with schema-driven fields from `content.config.ts` and reference tracking to keep bindings pointed at the right entries.
+- **WordPress headless** — connect a public WordPress REST API as a content source: setup wizard, CPT discovery, soft-disconnect/re-enable, field inference (including ACF namespaces), Fields-tab mapping, and Zod schema generation for the Astro loader. At most one WP source per project in v1.
+- **Data Sources panel** — manage connected sources (add, edit, remove, refresh CPT list, browse entries) from Project Settings.
 - **Assets panel** — browse and manage media under both `public/` and `src/assets`. Assets can be deleted (moved to trash with confirmation) from their tile.
 - **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
 - **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
-- **Data Sources panel** — connect and browse content sources for the project.
 
 ### Git & Collaboration
 
@@ -57,8 +64,9 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 
 - **Terminal** — an embedded terminal (**⌘J**) powered by node-pty and xterm, so you can run Astro CLI commands, install packages, or run scripts without leaving the app.
 - **Command Palette** — **⌘K** opens a searchable list of every registered command.
-- **Keyboard shortcuts** — every bound command is listed in a Shortcuts panel and the Help menu, with accelerator chips and scope labels.
-- **New project** — "New Project…" scaffolds a minimal Astro starter (layout + 5 components + home page) and runs `npm install` for you.
+- **Keyboard shortcuts** — every bound command is listed in a Shortcuts panel (**⌘/**) and the Help menu, with accelerator chips and scope labels.
+- **Tours** — coach-mark walkthroughs from the Tours menu; Getting Started auto-opens on first launch.
+- **New project** — "New Project…" scaffolds a minimal Astro starter (or runs the `npm create astro` wizard / Lumos starter) and installs dependencies for you.
 
 ## Requirements
 
@@ -84,8 +92,7 @@ pnpm start
 
 ## Packaging installers
 
-If you're building for yourself or from a fork, use the unsigned build — it
-needs no Apple Developer account and no certificates:
+For local or unsigned builds (no Apple Developer account required):
 
 ```bash
 pnpm dist:mac:unsigned   # .dmg + .zip, no signing (build on macOS)
@@ -108,10 +115,10 @@ pnpm dist:mac   # requires a Developer ID cert + notarization credentials
 One command handles the version bump, commit, tag, and push:
 
 ```bash
-pnpm release patch   # 0.1.24 → 0.1.25  (bug fixes)
-pnpm release minor   # 0.1.24 → 0.2.0   (new features, backwards-compatible)
-pnpm release major   # 0.1.24 → 1.0.0   (breaking changes)
-pnpm release 0.2.1   # explicit version
+pnpm release patch   # 0.2.9 → 0.2.10  (bug fixes)
+pnpm release minor   # 0.2.9 → 0.3.0   (new features, backwards-compatible)
+pnpm release major   # 0.2.9 → 1.0.0   (breaking changes)
+pnpm release 0.2.10  # explicit version
 ```
 
 The script guards against common mistakes before touching anything — it
@@ -168,28 +175,29 @@ To enable signing, add these secrets to the repository:
 | `WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` | Windows code signing (optional) |
 
 Signing and notarization credentials are never stored in this repository.
-GitHub does not expose them to workflows triggered from forks — so a fork
-can build and run everything here, but cannot produce a build signed with
-the official identity. That's intended.
+GitHub does not expose them to workflows triggered from outside the
+trusted maintainers path — so only the official release identity can produce
+signed builds. That's intended.
 
-If you fork this and publish your own builds, change `build.appId` and
-`build.publish` in `package.json` to your own identifiers so your releases
+If you publish alternate builds from this codebase, change `build.appId` and
+`build.publish` in `package.json` to your own identifiers so those releases
 don't collide with the official update feed.
 
 ## Contributing
 
-Issues and pull requests are welcome. A few notes:
+This is private, proprietary software. Internal contributors:
 
 - `pnpm dev` is all you need for day-to-day work — no credentials required.
 - Please don't add workflows that use `pull_request_target`, or any workflow
-  that exposes secrets to code from a fork.
+  that exposes secrets to untrusted code.
 - Report security issues privately to the maintainer rather than opening a
   public issue.
 
 ## How editing works
 
-Pages are parsed into a simple model: optional layout wrapper + a flat list of
-self-closing component instances with props. The editor writes that model back
-as clean `.astro` source. Pages containing arbitrary HTML, expressions, or
-nested children fall back to the built-in code editor — nothing is ever
-rewritten destructively.
+The visual canvas maps Astro markup into a typed node model (components, HTML
+elements, text, expressions, slots, and islands). Simple pages round-trip as
+clean `.astro` source; richer trees stay editable where the model understands
+them. Inline text and style writes go straight back to the project files.
+Markup the visual model cannot own opens in the code editor or code dock —
+nothing is rewritten destructively just to fit the canvas.
