@@ -13,10 +13,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 const ROOT = path.join(__dirname, '..');
 
 describe('sandboxed preload bundle', () => {
-  test('dev supervisor tsc-watches main and morphClient, not preload', () => {
+  test('dev supervisor tsc-watches main and Vite-watches preload, not tsc preload', () => {
     const src = fs.readFileSync(path.join(ROOT, 'scripts', 'dev-electron.mjs'), 'utf8');
     expect(src).toContain('tsconfig.main.json');
-    expect(src).toContain('tsconfig.morphClient.json');
     expect(src).toContain('vite.preload.config.mjs');
     expect(src).not.toContain('tsconfig.preload.json');
   });
@@ -30,12 +29,14 @@ describe('sandboxed preload bundle', () => {
     expect(fs.existsSync(viteJs)).toBe(true);
   });
 
-  test('production build bundles preload with Vite, then tsc main/morphClient only', () => {
+  test('production build bundles preload and morph with Vite, then tsc main only', () => {
     const pkg: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     const build = isRecord(pkg) && isRecord(pkg['scripts']) ? pkg['scripts']['build'] : undefined;
     expect(typeof build).toBe('string');
     expect(build).toContain('vite.preload.config.mjs');
+    expect(build).toContain('vite.morph.config.mjs');
     expect(build).not.toContain('tsconfig.preload.json');
+    expect(build).not.toMatch(/tsc -b tsconfig\.main\.json.*tsconfig\.morphClient/);
   });
 
   test('tsconfig.preload.json typechecks without emitting over the Vite bundle', () => {

@@ -58,12 +58,13 @@ export function preloadPath(): string {
 }
 
 /**
- * The morph client's compiled output — the page patcher handed to every
- * previewed page as a module (see electron/dev.ts). tsconfig.morphClient.json
- * emits it into dist/electron/ next to the Vite preload bundle, so it
- * resolves the same way preloadPath() does: next to the dist emit in a real
- * run, and relative to the app root (on the assumption a build has run)
- * under the tests' transpile hook.
+ * The morph client's Vite-bundled ESM output — the page patcher handed to
+ * every previewed page as a virtual module (see electron/dev.ts and
+ * vite.morph.config.mjs). Must be the bundle (canvasProtocol inlined), not a
+ * tsc emit: the project's Vite cannot resolve relative imports into
+ * AtomCrafter (#767). Resolves the same way preloadPath() does: next to the
+ * dist emit in a real run, and under the app root when tests assume a build
+ * has run.
  */
 export function morphClientPath(): string {
   return MODULE_EXT === '.js'

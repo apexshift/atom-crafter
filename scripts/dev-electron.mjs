@@ -10,10 +10,10 @@
 // "start me again", and Vite never notices. Any other exit code is a real
 // quit and ends the supervisor too, so Ctrl+C still tears everything down.
 //
-// Two watchers run in parallel before Electron starts:
+// Three watchers run in parallel before Electron starts:
 //
-//   1. tsc -b --watch  (tsconfig.main.json + tsconfig.morphClient.json)
-//      Keeps the main process and morph client emits current.
+//   1. tsc -b --watch  (tsconfig.main.json)
+//      Keeps the main process emit current.
 //
 //   2. vite build --config vite.preload.config.mjs --watch
 //      Bundles electron/preload.ts + the electron/canvas/ engine into a single
@@ -21,9 +21,17 @@
 //      sandbox: true, and a sandboxed preload cannot require() relative local
 //      files — the preload must be a self-contained bundle.
 //
-// Both watchers must finish their first pass before Electron is spawned.
+//   3. vite build --config vite.morph.config.mjs --watch
+//      Bundles electron/morphClient.ts + shared/canvasProtocol into one ESM
+//      file so the preview iframe's virtual module has no relative imports
+//      into AtomCrafter (#767). A tsc emit of morphClient would leave
+//      `import … from '../shared/canvasProtocol.js'`, which Vite cannot
+//      resolve from the Astro project root.
+//
+// All watchers must finish their first pass before Electron is spawned.
 // After that, rebuilds happen incrementally; "Reload All Code" / window
-// reload are still the only ways to pick up new code.
+// reload are still the only ways to pick up new main/preload code. Morph
+// is re-read from disk on each virtual-module request.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import electron from 'electron';
@@ -38,7 +46,8 @@ const tscBin = join(dirname(_require.resolve('typescript/package.json')), 'bin',
 const viteBin = join(dirname(_require.resolve('vite/package.json')), 'bin', 'vite.js');
 let child = null;
 let tscWatcher = null;
-let viteWatcher = null;
+/** @type {import('node:child_process').ChildProcess[]} */
+let viteWatchers = [];
 
 // Resolves once tsc reports the end of its first compile (errors or not —
 // tsc still emits past type errors, and the terminal shows them).
@@ -46,7 +55,7 @@ function startTscWatcher() {
   return new Promise((resolve) => {
     const w = spawn(
       process.execPath,
-      [tscBin, '-b', 'tsconfig.main.json', 'tsconfig.morphClient.json', '--watch', '--preserveWatchOutput'],
+      [tscBin, '-b', 'tsconfig.main.json', '--watch', '--preserveWatchOutput'],
       { stdio: ['ignore', 'pipe', 'inherit'] }
     );
     tscWatcher = w;
@@ -71,16 +80,16 @@ function startTscWatcher() {
   });
 }
 
-// Resolves once vite reports its first preload build is done.
+// Resolves once vite reports its first build pass is done.
 // Vite prints "✓ built in" at the end of each build pass.
-function startVitePreloadWatcher() {
+function startViteWatcher(configName, label) {
   return new Promise((resolve) => {
     const w = spawn(
       process.execPath,
-      [viteBin, 'build', '--config', 'vite.preload.config.mjs', '--watch'],
+      [viteBin, 'build', '--config', configName, '--watch'],
       { stdio: ['ignore', 'pipe', 'pipe'] }
     );
-    viteWatcher = w;
+    viteWatchers.push(w);
     let resolved = false;
     const onData = (chunk) => {
       process.stdout.write(chunk);
@@ -100,17 +109,13 @@ function startVitePreloadWatcher() {
       }
     });
     w.on('error', (err) => {
-      if (viteWatcher === w) {
-        viteWatcher = null;
-        console.error(`[dev] vite preload watcher failed to start: ${err.message}`);
-      }
+      viteWatchers = viteWatchers.filter((x) => x !== w);
+      console.error(`[dev] vite ${label} watcher failed to start: ${err.message}`);
       resolve();
     });
     w.on('exit', (code) => {
-      if (viteWatcher === w) {
-        viteWatcher = null;
-        console.error(`[dev] vite preload watcher exited (${code}); preload will not recompile.`);
-      }
+      viteWatchers = viteWatchers.filter((x) => x !== w);
+      console.error(`[dev] vite ${label} watcher exited (${code}); ${label} will not recompile.`);
       resolve();
     });
   });
@@ -118,7 +123,8 @@ function startVitePreloadWatcher() {
 
 function stopWatchers() {
   const t = tscWatcher; tscWatcher = null; t?.kill();
-  const v = viteWatcher; viteWatcher = null; v?.kill();
+  const vs = viteWatchers; viteWatchers = [];
+  for (const w of vs) w.kill();
 }
 
 function run() {
@@ -146,4 +152,8 @@ for (const sig of ['SIGINT', 'SIGTERM']) {
   });
 }
 
-Promise.all([startTscWatcher(), startVitePreloadWatcher()]).then(run);
+Promise.all([
+  startTscWatcher(),
+  startViteWatcher('vite.preload.config.mjs', 'preload'),
+  startViteWatcher('vite.morph.config.mjs', 'morph'),
+]).then(run);
