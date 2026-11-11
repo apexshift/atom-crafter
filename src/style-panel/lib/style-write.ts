@@ -1,4 +1,5 @@
-// Style-write façade (#794) — ordinary panel property edits.
+// consumer: useStyleWrites / StylePanelContext — style-write façade (#794) for
+// ordinary panel property edits.
 //
 // Sections only call `setProp` / `clearProp` / `liveSetProp` (via StylePanelContext).
 // Those land in `useStyleWrites`, which routes through this module's table so

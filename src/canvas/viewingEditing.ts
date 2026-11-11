@@ -1,6 +1,7 @@
-// Viewing · Editing chrome (#796) — when the canvas highlight width and the
-// breakpoint style edits write to diverge (All / custom view-modes, or
-// drag/squeeze so the highlighted band ≠ the editing breakpoint).
+// consumer: PreviewPane Viewing · Editing chrome (#796) — when the canvas
+// highlight width and the breakpoint style edits write to diverge (All /
+// custom view-modes, or drag/squeeze so the highlighted band ≠ the editing
+// breakpoint).
 
 import {
   isAllView,

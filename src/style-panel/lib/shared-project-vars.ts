@@ -1,4 +1,4 @@
-// Project-scoped VariableConnect cache (#798).
+// consumer: VariableConnect — project-scoped variable cache (#798).
 //
 // Chips and the picker list must never show another project's variables after a
 // switch. State is namespaced by `projectPath`; a different path clears the
@@ -56,12 +56,10 @@ export function ensureSharedProjectVars(
     notify()
   }
   if (state.done || state.loading) return
-  if (!projectPath) {
-    state = { projectPath, vars: [], done: true, loading: false }
-    notify()
-    return
-  }
 
+  // Null projectPath still streams: production returns [] until a project is
+  // open; tests mock the stream. Do not short-circuit to empty/`done` or the
+  // picker stays blank under the default store reader.
   state = { ...state, loading: true }
   const pathAtStart = projectPath
   const seen = new Set<string>()

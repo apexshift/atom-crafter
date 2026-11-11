@@ -225,7 +225,8 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     expect(!/hslaToRgba/.test(editor.slice(setPropAt, setPropAt + 700)), ['a committed write is not converted on its way out', 'setProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const liveAt = editor.indexOf('const liveSetProp = (prop: string');
     expect(!/value = hslaToRgba/.test(editor.slice(liveAt, liveAt + 700)), ['nor is a live one', 'liveSetProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/const nativeSetOrFallback[\s\S]{0,200}hslaToRgba/.test(editor), 'but a native write still is, where the API demands it').toBe(true);
+    // Native write path retired (#797) — no nativeSetOrFallback conversion seam.
+    expect(!/nativeSetOrFallback/.test(editor), 'native write path stays retired (no hsla conversion seam)').toBe(true);
   });
 
   test('the hex field has room and the app paints no hover over it', () => {

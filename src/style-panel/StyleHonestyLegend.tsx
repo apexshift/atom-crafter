@@ -107,6 +107,7 @@ export function StyleHonestyLegend({ open, onToggle }: { open: boolean; onToggle
     // Defer so the opening click cannot immediately dismiss.
     const timer = window.setTimeout(() => {
       window.addEventListener('pointerdown', onDown, true)
+      // widget-local: Escape closes the Style Signals honesty drop-down.
       window.addEventListener('keydown', onKey, true)
     }, 0)
     return () => {
