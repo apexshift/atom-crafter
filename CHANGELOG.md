@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- **PreviewPane breakpoint chrome vocabulary (#812).** Renamed leftover
+  `device-*` CSS class hooks (`device-btns`, `device-indicator`, `device-divider`,
+  `device-manage-btn`) to `breakpoint-*` so pane chrome matches the Phase E
+  glossary; visual styling unchanged.
+
 ## [0.3.1] - 2026-11-11
 
 ### Fixed
