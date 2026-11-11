@@ -295,11 +295,15 @@ export const queueRects = (pageToo = false) => {
 // never catches up.
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
 export const remeasure = () => {
+  if (!pageAlive()) return;
   // Something changed the document — which nodes rendered, and what their
   // classes resolved to, are both back in question.
   queueRects(true);
   clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => queueRects(true), 120);
+  settleTimer = setTimeout(() => {
+    if (!pageAlive()) return;
+    queueRects(true);
+  }, 120);
 };
 
 // Answers the page-wide questions, but only when the QUESTION changed.
