@@ -2,11 +2,15 @@
 // Vite server (#767). A tsc emit that still `import`s ../shared/canvasProtocol.js
 // fails there — that relative path is not inside the Astro project. The morph
 // client must be the Vite-bundled ESM file (vite.morph.config.mjs), same as prod.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
+const require = createRequire(import.meta.url);
 const ROOT = path.join(__dirname, '..');
+const viteBin = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
 
 describe('morph client bundle', () => {
   test('dev supervisor Vite-watches morph, and tsc no longer emits it', () => {
@@ -29,9 +33,15 @@ describe('morph client bundle', () => {
     expect(opts['noEmit']).toBe(true);
   });
 
-  test('dist morphClient has no relative canvasProtocol import', () => {
+  test('vite morph bundle has no relative canvasProtocol import', () => {
     const morphPath = path.join(ROOT, 'dist', 'electron', 'morphClient.js');
-    expect(fs.existsSync(morphPath), 'run vite build --config vite.morph.config.mjs first').toBe(true);
+    const built = spawnSync(
+      process.execPath,
+      [viteBin, 'build', '--config', 'vite.morph.config.mjs'],
+      { cwd: ROOT, encoding: 'utf8' },
+    );
+    expect(built.status, built.stderr || built.stdout).toBe(0);
+    expect(fs.existsSync(morphPath)).toBe(true);
     const src = fs.readFileSync(morphPath, 'utf8');
     expect(src).not.toMatch(/from\s+['"]\.\.\/shared\/canvasProtocol\.js['"]/);
     expect(src).toMatch(/\bCOMMENT\b/);
