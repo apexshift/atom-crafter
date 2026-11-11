@@ -85,8 +85,8 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
   test('buttons are wrapped in ShortcutTooltip and FloatingDelayGroup', () => {
     expect(PREVIEW_PANE).toContain('ShortcutTooltip');
     expect(PREVIEW_PANE).toContain('FloatingDelayGroup');
-    // Both must appear inside the device-btns render, not just as imports.
-    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
+    // Both must appear inside the breakpoint-btns render, not just as imports.
+    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('breakpoint-btns'));
     expect(buttonsBlock).toContain('ShortcutTooltip');
     expect(buttonsBlock).toContain('FloatingDelayGroup');
   });
@@ -94,7 +94,7 @@ describe('breakpoint buttons — generated from the shared breakpoint list', () 
   test('tooltips open below the buttons (horizontal toolbar layout)', () => {
     // The breakpoint buttons are a horizontal row — tooltips must not open to
     // the right (the left-rail default) but below, where there is space.
-    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('device-btns'));
+    const buttonsBlock = PREVIEW_PANE.slice(PREVIEW_PANE.indexOf('breakpoint-btns'));
     expect(buttonsBlock).toContain('side="bottom"');
   });
 

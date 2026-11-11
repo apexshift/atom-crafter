@@ -182,7 +182,7 @@ describe('the magenta overlay lives on the canvas breakpoint buttons', () => {
 
   test('the overlay uses --color-tag-bg, not blue or orange', () => {
     const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../src/panels/PreviewPane.css'), 'utf8')
-    const rule = css.match(/\.device-btns[\s\S]*?\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
+    const rule = css.match(/\.breakpoint-btns[\s\S]*?\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
     expect(rule).toContain('--color-tag-bg')
     expect(rule).not.toContain('--color-info')
     expect(rule).not.toContain('--color-prop-orange')
