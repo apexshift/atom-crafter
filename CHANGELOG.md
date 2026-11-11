@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-11
+
 ### Fixed
 
 - **Preview morph client 500 (#815).** Dev now Vite-bundles `morphClient` (same
