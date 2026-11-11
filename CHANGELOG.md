@@ -4,6 +4,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Preview morph client 500 (#815).** Dev now Vite-bundles `morphClient` (same
+  as production) so `virtual:atom-morph` no longer fails resolving a relative
+  `canvasProtocol` import from the Astro project root.
+
 ## [0.3.0] - 2026-11-11
 
 The headline of this release is **style/breakpoint honesty** and a clearer undo
