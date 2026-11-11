@@ -944,8 +944,8 @@ export default function PreviewPane({
             );
           })}
         </div>
-        <div className="device-btns">
-          {indicator && <span className="device-indicator" style={indicator} />}
+        <div className="breakpoint-btns">
+          {indicator && <span className="breakpoint-indicator" style={indicator} />}
           <FloatingDelayGroup
             delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
             timeoutMs={TOOLTIP_WARMUP_MS}
@@ -998,7 +998,7 @@ export default function PreviewPane({
               // the per-breakpoint width buttons, so it sits behind a divider.
               return key === ALL_BREAKPOINTS_BUTTON.key ? (
                 <React.Fragment key={key}>
-                  <span className="device-divider" role="separator" aria-orientation="vertical" />
+                  <span className="breakpoint-divider" role="separator" aria-orientation="vertical" />
                   {tip}
                 </React.Fragment>
               ) : tip;
@@ -1006,7 +1006,7 @@ export default function PreviewPane({
           </FloatingDelayGroup>
           <button
             ref={manageBtnRef}
-            className="device-manage-btn"
+            className="breakpoint-manage-btn"
             aria-label="Manage breakpoints"
             title="Manage breakpoints"
             onClick={() => setManagerOpen((open) => !open)}

@@ -83,9 +83,9 @@ describe('responsive indicator — canvas breakpoint buttons', () => {
       await settle(50)
     })
 
-    const dots = host.querySelectorAll('.device-btns .section-block-dot.is-responsive')
+    const dots = host.querySelectorAll('.breakpoint-btns .section-block-dot.is-responsive')
     expect(dots.length, 'exactly one overlay for the tablet button').toBe(1)
-    const tabletBtn = [...host.querySelectorAll('.device-btns button')].find((b) =>
+    const tabletBtn = [...host.querySelectorAll('.breakpoint-btns button')].find((b) =>
       (b.getAttribute('aria-label') || '').toLowerCase().includes('tablet'),
     )
     expect(tabletBtn, 'the tablet breakpoint button is rendered').toBeTruthy()

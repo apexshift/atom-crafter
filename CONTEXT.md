@@ -200,12 +200,13 @@ defaults, the same as for a list with no base. (Rejected rather than renamed: re
 would silently orphan the styles compiled under the old id.)
 
 The code says *breakpoint* too (`activeBreakpoint`, `setActiveBreakpoint`,
-`selectActiveBreakpoint`); only the legacy CSS class `.device-btns` still says *device*,
-and that word is **not** the one to use. Showing every width at once is not a device, so
-the "all" choice has to be described as something other than what the others are;
-*breakpoint* covers all of them, and matches the CSS bands the choices actually are.
-Distinct from the **active breakpoint**, the canvas's own state, and from the
-**canvas**, the region of the UI, whatever breakpoint it's showing. See
+`selectActiveBreakpoint`), including PreviewPane chrome class hooks
+(`.breakpoint-btns` and friends). *Device* is **not** the word to use. Showing
+every width at once is not a device, so the "all" choice has to be described as
+something other than what the others are; *breakpoint* covers all of them, and
+matches the CSS bands the choices actually are. Distinct from the **active
+breakpoint**, the canvas's own state, and from the **canvas**, the region of the
+UI, whatever breakpoint it's showing. See
 [Breakpoint versatility](https://github.com/apexshift/atom-crafter/issues/193).
 _Avoid_: device, viewport, screen size, canvas (the region, not the width)
 
