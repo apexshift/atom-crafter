@@ -190,23 +190,6 @@ function isTrailingSlashMode(value: unknown): value is TrailingSlashMode {
 // process. Whole-line comments go first so a commented-out setting doesn't
 // count; a trailing `//` is left alone because it can't be told from the one
 // in a URL without really parsing.
-/**
- * Extracts integration names from Astro's resolved config.integrations array.
- * Each entry may be an object with a `name` string property (standard Astro
- * integration shape). Non-conforming entries are skipped rather than throwing.
- */
-export function extractIntegrationNames(integrations: unknown): string[] {
-  if (!Array.isArray(integrations)) return [];
-  const names: string[] = [];
-  for (const entry of integrations) {
-    if (entry && typeof entry === 'object' && typeof (entry as Record<string, unknown>)['name'] === 'string') {
-      const name = (entry as Record<string, unknown>)['name'] as string;
-      if (name) names.push(name); // skip anonymous integrations (name === '')
-    }
-  }
-  return names;
-}
-
 function trailingSlashFromSource(text: string): TrailingSlashMode | null {
   const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
   const m = code.match(/(^|[\s,{])trailingSlash\s*:\s*['"`](always|never|ignore)['"`]/);
@@ -801,7 +784,6 @@ const avbPreviewRoute = {
           JSON.stringify({
             trailingSlash: config.trailingSlash,
             base: config.base,
-            integrations: extractIntegrationNames(config.integrations),
           })
         );
       } catch {
@@ -1313,21 +1295,6 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
   });
 
   ipcMain.handle('project:injectedRoutes', async () => ({ routes: injectedRoutes() }));
-
-  ipcMain.handle('project:integrations', async () => {
-    const root = requireRoot();
-    try {
-      const resolved: unknown = JSON.parse(
-        fs.readFileSync(path.join(root, 'node_modules', '.avb', 'resolved.json'), 'utf8')
-      );
-      if (isRecord(resolved)) {
-        return { integrations: extractIntegrationNames(resolved['integrations']), devServerRequired: false };
-      }
-    } catch {
-      /* resolved.json missing or unreadable — dev server has not run yet */
-    }
-    return { integrations: [], devServerRequired: true };
-  });
 }
 
 /**

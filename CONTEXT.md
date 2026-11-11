@@ -556,7 +556,7 @@ _Avoid_: type blocklist, hidden types, excluded types
 
 **Data Sources panel**:
 The "Data Sources" tab in Project Settings where external data sources are added, edited, and removed. In v1, WordPress is the only source type. Also provides a read-only entry browser — the management surface that complements the **CMS panel**, which surfaces the same WP collections for day-to-day content browsing. See [ADR-0015](docs/adr/0015-wp-rest-over-graphql-for-v1.md) (REST vs GraphQL) and [ADR-0016](docs/adr/0016-wp-loader-inline-fetch-for-v1.md) (inline-fetch vs npm package) for the connector's key design decisions.
-_Avoid_: integrations panel, sources panel, CMS settings
+_Avoid_: integrations panel, site map panel, sources panel, CMS settings
 _Avoid_: built-in collection, programmatic collection
 
 **WP Field Mapping**:

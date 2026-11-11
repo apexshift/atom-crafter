@@ -3815,47 +3815,6 @@
   grid-column: 2 / 3;
 }
 
-/* Integrations panel */
-.integrations-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.integrations-row {
-  cursor: default;
-  user-select: none;
-}
-
-/* Site map panel */
-.sitemap-row {
-  cursor: default;
-}
-
-.sitemap-leaf {
-  cursor: pointer;
-}
-
-.sitemap-branch {
-  color: var(--color-text-secondary);
-}
-
-.sitemap-dynamic {
-  font-style: italic;
-  color: var(--color-text-tertiary);
-}
-
-.sitemap-toggle {
-  margin-left: auto;
-  padding: 0 var(--space-1);
-  background: none;
-  border: none;
-  color: var(--color-text-tertiary);
-  font-size: var(--font-size-2xs);
-  cursor: pointer;
-  line-height: 1;
-}
-
 /* ── WP Fields tab UI ─────────────────────────────────────────── */
 .wp-tab-bar {
   display: flex;
