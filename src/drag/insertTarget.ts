@@ -144,6 +144,37 @@ export function tagOfNode(n: Node, insertables: Insertable[] | null | undefined)
   return null;
 }
 
+/** Kinds that hold other nodes but render no tag of their own (#772). */
+const TRANSPARENT_WRAPPER_KINDS = new Set(['map', 'cond', 'branch', 'chunk-group']);
+
+/**
+ * Tags a paste would put inside a host: the node's own tag, or — for a
+ * loop/condition/chunk wrapper — every element/component tag found by
+ * walking through nested wrappers. Empty when nothing tagged is known
+ * (text-only body, unknown component): callers treat that like a null tag.
+ */
+export function renderedTagsOf(n: Node, insertables: Insertable[] | null | undefined): string[] {
+  const own = tagOfNode(n, insertables);
+  if (own) return [own];
+  if (!TRANSPARENT_WRAPPER_KINDS.has(n.kind)) return [];
+  const out: string[] = [];
+  for (const child of childrenOf(n) || []) {
+    out.push(...renderedTagsOf(child, insertables));
+  }
+  return out;
+}
+
+/** Whether `host` may take `pasted` inside it under the HTML content model. */
+export function acceptsPastedNode(
+  host: Node,
+  pasted: Node,
+  insertables: Insertable[] | null | undefined
+): boolean {
+  const tags = renderedTagsOf(pasted, insertables);
+  if (tags.length === 0) return acceptsChildren(host, null, insertables);
+  return tags.every((tag) => acceptsChildren(host, tag, insertables));
+}
+
 /**
  * Where a node goes when it can't go inside `selId`: just after it, climbing
  * out of any ancestor that can't legally hold it either (a <div> next to a

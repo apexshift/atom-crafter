@@ -8,7 +8,7 @@
 // use structuredClone.
 
 import { noteIndexAbove, noteValue, selectionAfterDelete } from '../drag/treeSelection.js';
-import { acceptsChildren, siblingSlotAfter, tagOfNode } from '../drag/insertTarget.js';
+import { acceptsPastedNode, siblingSlotAfter } from '../drag/insertTarget.js';
 import { keepsSlot } from '../component-model/slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
 import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
@@ -1090,11 +1090,12 @@ export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayo
 // Whether a paste onto `host` lands inside it. Same content-model rule as
 // inserting: an <h2> pasted onto an <h2> goes beside it, since the browser
 // would split the nested heading and the canvas would stop matching the
-// model (#760). Unlike inserting, a condition or loop selection takes the
-// paste as a sibling.
-function pasteLandsInside(host: Node, pastedTag: string | null, insertables: Insertable[]): boolean {
+// model (#760). A loop/condition wrapper has no tag of its own — what it
+// *renders* is checked instead (#772). Unlike inserting, a condition or loop
+// selection takes the paste as a sibling.
+function pasteLandsInside(host: Node, pasted: Node, insertables: Insertable[]): boolean {
   if (host.kind !== 'element' && host.kind !== 'component' && host.id !== 'layout') return false;
-  return acceptsChildren(host, pastedTag, insertables);
+  return acceptsPastedNode(host, pasted, insertables);
 }
 
 export function insertNode(model: PageModel, node: Node, target: MoveTarget): InsertNodeResult {
@@ -1230,18 +1231,19 @@ export function pasteSubtree(model: PageModel, options: PasteSubtreeOptions): Pa
         draft.extraFrontmatter = withStatements(draft.extraFrontmatter, options.statements);
       }
       const selId = options.selectedId;
-      const pastedTag = tagOfNode(options.node, insertables);
+      const pasted = options.node;
       if (selId) {
         const sel = findNodeById(draft.nodes, selId);
-        if (sel && isParent(sel) && pasteLandsInside(sel, pastedTag, insertables)) {
+        if (sel && isParent(sel) && pasteLandsInside(sel, pasted, insertables)) {
           if (!Array.isArray(sel.children)) sel.children = [];
-          sel.children.push(options.node);
+          sel.children.push(pasted);
           return;
         }
       }
-      // Beside the selection — out past any ancestor that can't hold it.
-      const slot = siblingSlotAfter(draft, selId, (p) => acceptsChildren(p, pastedTag, insertables));
-      insertIntoModel(draft, options.node, slot);
+      // Beside the selection — out past any ancestor that can't hold what the
+      // paste renders (wrappers included).
+      const slot = siblingSlotAfter(draft, selId, (p) => acceptsPastedNode(p, pasted, insertables));
+      insertIntoModel(draft, pasted, slot);
     }),
     nodeId,
   };

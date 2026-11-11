@@ -5,7 +5,13 @@
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import { insertTargetFor, acceptsChildren, tagOfComponent } from '../src/drag/insertTarget.js';
+import {
+  insertTargetFor,
+  acceptsChildren,
+  acceptsPastedNode,
+  tagOfComponent,
+  renderedTagsOf,
+} from '../src/drag/insertTarget.js';
 import type { Node } from '../src/page/node';
 
 const require = createRequire(import.meta.url);
@@ -116,5 +122,42 @@ describe('insert-target — inside, or beside', () => {
         expect((rootTag(src) || {}).tag === tag, [`and renders a <${tag}>`, JSON.stringify(rootTag(src))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     }
+  });
+});
+
+describe('renderedTagsOf — wrappers (#772)', () => {
+  test('collects element tags through nested map/branch wrappers', () => {
+    const loop: Node = {
+      id: 'loop',
+      kind: 'map',
+      head: 'items.map((i) => (',
+      children: [
+        {
+          id: 'then',
+          kind: 'branch',
+          name: 'then',
+          children: [{ id: 'h', kind: 'element', name: 'h2', props: {}, children: [] }],
+        },
+      ],
+    };
+    expect(renderedTagsOf(loop, [])).toEqual(['h2']);
+  });
+
+  test('acceptsPastedNode lets a span-loop into a heading but not an h2-loop', () => {
+    const heading: Node = { id: 'h', kind: 'element', name: 'h2', props: {}, children: [] };
+    const spans: Node = {
+      id: 'a',
+      kind: 'map',
+      head: 'xs.map((x) => (',
+      children: [{ id: 's', kind: 'element', name: 'span', props: {}, children: [] }],
+    };
+    const heads: Node = {
+      id: 'b',
+      kind: 'map',
+      head: 'xs.map((x) => (',
+      children: [{ id: 'i', kind: 'element', name: 'h2', props: {}, children: [] }],
+    };
+    expect(acceptsPastedNode(heading, spans, [])).toBe(true);
+    expect(acceptsPastedNode(heading, heads, [])).toBe(false);
   });
 });
