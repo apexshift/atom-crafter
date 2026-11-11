@@ -499,24 +499,19 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
 
 // The page patcher, handed to every page as a module. It lives in its own
 // file rather than as a string in here because it is real code that has to
-// stay readable — and it is read rather than required, since it runs in the
-// browser and not in this process. Its own program (tsconfig.morphClient.json)
-// emits it to dist/electron/, so this reads the compiled output the same way
-// preloadPath() resolves preload.js — a virtual Vite module served straight
-// to the browser is never itself transformed from TypeScript. If it cannot be
-// read (no build has run yet, in source/test mode), pages simply reload the
-// way they always did.
-let MORPH_CLIENT = '';
-try {
-  MORPH_CLIENT = fs.readFileSync(morphClientPath(), 'utf8');
-} catch {
-  MORPH_CLIENT = '';
-}
+// stay readable — and it runs in the browser, not in this process.
+// vite.morph.config.mjs bundles it (with shared/canvasProtocol inlined) into
+// dist/electron/morphClient.js so the project's Vite can serve it as a
+// virtual module without resolving relative imports into AtomCrafter (#767).
+// The virtual module's `load` reads that file from disk on each request so a
+// morph rebuild is picked up without rewriting this generated config.
+const MORPH_CLIENT_PATH = morphClientPath();
+const MORPH_CLIENT_READY = fs.existsSync(MORPH_CLIENT_PATH);
 
 // `is:inline` so Astro leaves it exactly as written and the browser asks the
 // dev server for it — which is what puts it in the module graph, and what
 // gives it an import.meta.hot to listen on.
-const MORPH_TAG_HTML = MORPH_CLIENT
+const MORPH_TAG_HTML = MORPH_CLIENT_READY
   ? `<script type="module" src="/@id/__x00__${VIRTUAL.morphId}" is:inline></script>`
   : '';
 
@@ -629,7 +624,12 @@ const atomMorph = {
     return null;
   },
   load(id) {
-    return id === ${JSON.stringify(VIRTUAL.morphResolved)} ? ${JSON.stringify(MORPH_CLIENT)} : null;
+    if (id !== ${JSON.stringify(VIRTUAL.morphResolved)}) return null;
+    try {
+      return readFileSync(${JSON.stringify(MORPH_CLIENT_PATH)}, 'utf8');
+    } catch {
+      return null;
+    }
   },
   // Vite reapplies a page's extracted stylesheet whenever its .astro file
   // changes, whether or not a single character of that CSS is different. The

@@ -145,17 +145,19 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 ## Gotchas
 
-- **Main and morphClient are tsc programs; preload is a Vite CJS bundle.**
-  `tsconfig.main.json` and `tsconfig.morphClient.json` emit into
-  `dist/electron/`. Preload (`electron/preload.ts` plus
-  the `electron/canvas/` engine modules, entry `canvasDomEngine.ts`, which run
-  in the canvas iframe) is
-  bundled by `vite.preload.config.mjs` into a single
-  `dist/electron/preload.js` — Electron 44 sandboxes preload and cannot
-  `require()` relative local files. `tsconfig.preload.json` typechecks that
-  tree (`noEmit`) because the canvas engine needs DOM lib, which main does
-  not have. `appPaths.ts`'s `MODULE_EXT` is how code tells whether it's
-  running from source (`.ts`, tests) or the dist emit (`.js`, real Electron).
+- **Main is a tsc program; preload and morphClient are Vite bundles.**
+  `tsconfig.main.json` emits into `dist/electron/`. Preload
+  (`electron/preload.ts` plus the `electron/canvas/` engine modules, entry
+  `canvasDomEngine.ts`, which run in the canvas iframe) is bundled by
+  `vite.preload.config.mjs` into a single `dist/electron/preload.js` —
+  Electron 44 sandboxes preload and cannot `require()` relative local files.
+  Morph (`electron/morphClient.ts` plus `shared/canvasProtocol`) is bundled by
+  `vite.morph.config.mjs` into `dist/electron/morphClient.js` so the project's
+  Vite can serve it as a virtual module without resolving relative imports
+  into AtomCrafter. `tsconfig.preload.json` and `tsconfig.morphClient.json`
+  typecheck those trees (`noEmit`). `appPaths.ts`'s `MODULE_EXT` is how code
+  tells whether it's running from source (`.ts`, tests) or the dist emit
+  (`.js`, real Electron).
 - **`@ts-nocheck` is ratcheted, not banned outright.** See
   [../scripts/README.md](../scripts/README.md) (ts-nocheck-ratchet.mjs) — new
   suppressions anywhere under `electron/` fail `pnpm lint`.
