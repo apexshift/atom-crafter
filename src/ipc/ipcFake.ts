@@ -1,12 +1,12 @@
-import type { AvbBridge } from '../../shared/bridgeApi';
+import type { BridgeApi } from '../../shared/bridgeApi';
 
 const noop = () => {};
-/** Default stub: resolves undefined for any AvbBridge return type. */
+/** Default stub: resolves undefined for any BridgeApi return type. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const resolve = (..._args: unknown[]): Promise<any> => Promise.resolve(undefined);
 const unsub = () => noop;
 
-type ProjectChannels = Pick<AvbBridge,
+type ProjectChannels = Pick<BridgeApi,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
   | 'parentDialog' | 'createStarter' | 'hasNodeModules' | 'installDeps'
   | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
@@ -24,7 +24,7 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
   };
 }
 
-type PageChannels = Pick<AvbBridge,
+type PageChannels = Pick<BridgeApi,
   | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
   | 'movePage' | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
   | 'onPageMaybeChanged' | 'createPageFolder' | 'renamePageFolder'
@@ -43,7 +43,7 @@ export function makePageFakes(overrides: Partial<PageChannels> = {}): PageChanne
   };
 }
 
-type AssetsChannels = Pick<AvbBridge,
+type AssetsChannels = Pick<BridgeApi,
   | 'listAssets' | 'pickUploadAssets' | 'uploadAssets' | 'moveAsset' | 'renameAsset'
   | 'deleteAsset' | 'mkdirAssets' | 'readAssetText' | 'writeAssetText' | 'assetDimensions'
   | 'getFilePath' | 'onAssetsChanged'
@@ -59,7 +59,7 @@ export function makeAssetsFakes(overrides: Partial<AssetsChannels> = {}): Assets
   };
 }
 
-type SrcChannels = Pick<AvbBridge,
+type SrcChannels = Pick<BridgeApi,
   | 'readSymbolSource' | 'resolveSourcePath' | 'readSourceText' | 'writeSourceText'
   | 'mkdirSource' | 'renameSource' | 'removeSource' | 'copySelection'
 >;
@@ -73,7 +73,7 @@ export function makeSrcFakes(overrides: Partial<SrcChannels> = {}): SrcChannels 
   };
 }
 
-type StyleChannels = Pick<AvbBridge,
+type StyleChannels = Pick<BridgeApi,
   | 'listStyleFiles' | 'listAstroStyleFiles' | 'readStyleFile' | 'writeStyleFile'
 >;
 
@@ -85,7 +85,7 @@ export function makeStyleFakes(overrides: Partial<StyleChannels> = {}): StyleCha
   };
 }
 
-type GitChannels = Pick<AvbBridge,
+type GitChannels = Pick<BridgeApi,
   | 'gitInfo' | 'ghStatus' | 'gitInit' | 'gitCheckout' | 'gitLog' | 'gitCommitFiles'
   | 'gitAllFiles' | 'gitStatus' | 'gitFileAt' | 'gitWorktrees' | 'gitPark' | 'gitUnpark'
   | 'gitMerge' | 'gitResolveMerge' | 'gitDeleteBranch' | 'gitCommit' | 'gitRestoreFile'
@@ -103,7 +103,7 @@ export function makeGitFakes(overrides: Partial<GitChannels> = {}): GitChannels 
   };
 }
 
-type PreviewChannels = Pick<AvbBridge, 'previewAtCommit' | 'previewStop'>;
+type PreviewChannels = Pick<BridgeApi, 'previewAtCommit' | 'previewStop'>;
 
 export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): PreviewChannels {
   return {
@@ -112,7 +112,7 @@ export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): Prev
   };
 }
 
-type CssChannels = Pick<AvbBridge,
+type CssChannels = Pick<BridgeApi,
   | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
   | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
   | 'addCssSection' | 'moveCssHeading' | 'onCssChanged'
@@ -128,7 +128,7 @@ export function makeCssFakes(overrides: Partial<CssChannels> = {}): CssChannels 
   };
 }
 
-type CmsChannels = Pick<AvbBridge,
+type CmsChannels = Pick<BridgeApi,
   | 'listCms' | 'readCms' | 'writeCms' | 'createCms' | 'deleteCms'
   | 'cmsUsage' | 'cmsMeta' | 'setCmsMeta' | 'onCmsChanged'
 >;
@@ -142,7 +142,7 @@ export function makeCmsFakes(overrides: Partial<CmsChannels> = {}): CmsChannels 
   };
 }
 
-type ContentChannels = Pick<AvbBridge,
+type ContentChannels = Pick<BridgeApi,
   | 'contentConfig' | 'contentCollections' | 'contentEntries' | 'writeContentEntry'
   | 'validateContentEntry' | 'contentTargets' | 'contentRenamePlan' | 'renameContentEntry'
   | 'sampleEntry'
@@ -157,7 +157,7 @@ export function makeContentFakes(overrides: Partial<ContentChannels> = {}): Cont
   };
 }
 
-type DevChannels = Pick<AvbBridge,
+type DevChannels = Pick<BridgeApi,
   | 'startDevServer' | 'stopDevServer' | 'diagnoseDev' | 'probeDevPage'
   | 'onDevLog' | 'onDevExit' | 'onProgress' | 'onCreateLog'
 >;
@@ -170,7 +170,7 @@ export function makeDevFakes(overrides: Partial<DevChannels> = {}): DevChannels 
   };
 }
 
-type TerminalChannels = Pick<AvbBridge,
+type TerminalChannels = Pick<BridgeApi,
   | 'startTerminal' | 'resizeTerminal' | 'closeTerminal'
   | 'terminalInput' | 'terminalAck' | 'terminalClipboardImage'
   | 'onTerminalData' | 'onTerminalExit' | 'onTerminalProcess'
@@ -185,7 +185,7 @@ export function makeTerminalFakes(overrides: Partial<TerminalChannels> = {}): Te
   };
 }
 
-type RecentsChannels = Pick<AvbBridge,
+type RecentsChannels = Pick<BridgeApi,
   | 'listRecents' | 'addRecent' | 'removeRecent' | 'refreshThumb' | 'onThumbUpdated'
 >;
 
@@ -197,31 +197,31 @@ export function makeRecentsFakes(overrides: Partial<RecentsChannels> = {}): Rece
   };
 }
 
-type ShellChannels = Pick<AvbBridge, 'openExternal'>;
+type ShellChannels = Pick<BridgeApi, 'openExternal'>;
 
 export function makeShellFakes(overrides: Partial<ShellChannels> = {}): ShellChannels {
   return { openExternal: resolve, ...overrides };
 }
 
-type NativeChannels = Pick<AvbBridge, 'nativeCopy' | 'nativePaste' | 'nativeUndo' | 'nativeRedo'>;
+type NativeChannels = Pick<BridgeApi, 'nativeCopy' | 'nativePaste' | 'nativeUndo' | 'nativeRedo'>;
 
 export function makeNativeFakes(overrides: Partial<NativeChannels> = {}): NativeChannels {
   return { nativeCopy: resolve, nativePaste: resolve, nativeUndo: resolve, nativeRedo: resolve, ...overrides };
 }
 
-type SettingsChannels = Pick<AvbBridge, 'settings'>;
+type SettingsChannels = Pick<BridgeApi, 'settings'>;
 
 export function makeSettingsFakes(overrides: Partial<SettingsChannels> = {}): SettingsChannels {
   return { settings: resolve, ...overrides };
 }
 
-type FrameworkChannels = Pick<AvbBridge, 'frameworkRead' | 'frameworkWrite' | 'frameworkRemove'>;
+type FrameworkChannels = Pick<BridgeApi, 'frameworkRead' | 'frameworkWrite' | 'frameworkRemove'>;
 
 export function makeFrameworkFakes(overrides: Partial<FrameworkChannels> = {}): FrameworkChannels {
   return { frameworkRead: resolve, frameworkWrite: resolve, frameworkRemove: resolve, ...overrides };
 }
 
-type BreakpointsChannels = Pick<AvbBridge, 'breakpointsRead' | 'breakpointsWrite' | 'breakpointsRemove' | 'breakpointsListModelFiles'>;
+type BreakpointsChannels = Pick<BridgeApi, 'breakpointsRead' | 'breakpointsWrite' | 'breakpointsRemove' | 'breakpointsListModelFiles'>;
 
 export function makeBreakpointsFakes(overrides: Partial<BreakpointsChannels> = {}): BreakpointsChannels {
   return {
@@ -233,25 +233,25 @@ export function makeBreakpointsFakes(overrides: Partial<BreakpointsChannels> = {
   };
 }
 
-type SelectionChannels = Pick<AvbBridge, 'copySelection'>;
+type SelectionChannels = Pick<BridgeApi, 'copySelection'>;
 
 export function makeSelectionFakes(overrides: Partial<SelectionChannels> = {}): SelectionChannels {
   return { copySelection: resolve, ...overrides };
 }
 
-type MenuChannels = Pick<AvbBridge, 'onMenu'>;
+type MenuChannels = Pick<BridgeApi, 'onMenu'>;
 
 export function makeMenuFakes(overrides: Partial<MenuChannels> = {}): MenuChannels {
   return { onMenu: () => noop, ...overrides };
 }
 
-type FsChannels = Pick<AvbBridge, 'onFsChanged'>;
+type FsChannels = Pick<BridgeApi, 'onFsChanged'>;
 
 export function makeFsFakes(overrides: Partial<FsChannels> = {}): FsChannels {
   return { onFsChanged: unsub, ...overrides };
 }
 
-type WordpressChannels = Pick<AvbBridge,
+type WordpressChannels = Pick<BridgeApi,
   | 'wordpressInit' | 'wordpressReadSources' | 'wordpressTest' | 'wordpressSave' | 'wordpressDisable' | 'wordpressEnable'
   | 'wordpressRemove' | 'wordpressSync' | 'wordpressCollections' | 'wordpressScaffoldProject'
   | 'wordpressInferSchema' | 'wordpressSaveSchema' | 'onWpChanged'
@@ -276,7 +276,7 @@ export function makeWordpressFakes(overrides: Partial<WordpressChannels> = {}): 
   };
 }
 
-export const ipcFake: AvbBridge = {
+export const ipcFake: BridgeApi = {
   platform: 'darwin',
 
   // Project

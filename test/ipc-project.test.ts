@@ -4,16 +4,16 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { ipc } from '../src/ipc/ipc';
 import { ipcFake, makeProjectFakes } from '../src/ipc/ipcFake';
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { BridgeApi } from '../shared/bridgeApi';
 
-function avb(): AvbBridge {
+function bridge(): BridgeApi {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
   const a: unknown = (w as Record<string, unknown>).bridge;
   if (typeof a !== 'object') throw new Error("no bridge");
   if (a === null) throw new Error("null bridge");
-  return a as AvbBridge;
+  return a as BridgeApi;
 }
 
 beforeEach(() => {
@@ -26,43 +26,43 @@ afterEach(() => {
 
 describe('ipc.project — invoke normalisation', () => {
   test('successful invoke returns { ok: true, value }', async () => {
-    avb().scanProject = () => Promise.resolve({ pages: [], components: [] });
+    bridge().scanProject = () => Promise.resolve({ pages: [], components: [] });
     const result = await ipc.project.scan('/home/user/my-site');
     expect(result).toEqual({ ok: true, value: { pages: [], components: [] } });
   });
 
   test('thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().scanProject = () => Promise.reject(new Error('not found'));
+    bridge().scanProject = () => Promise.reject(new Error('not found'));
     const result = await ipc.project.scan('/home/user/missing');
     expect(result).toEqual({ ok: false, error: { code: 'project/unknown', message: 'not found' } });
   });
 
   test('hasNodeModules returns boolean value', async () => {
-    avb().hasNodeModules = () => Promise.resolve(true);
+    bridge().hasNodeModules = () => Promise.resolve(true);
     const result = await ipc.project.hasNodeModules('/home/user/my-site');
     expect(result).toEqual({ ok: true, value: true });
   });
 
   test('installDeps error is normalised', async () => {
-    avb().installDeps = () => Promise.reject(new Error('npm not found'));
+    bridge().installDeps = () => Promise.reject(new Error('npm not found'));
     const result = await ipc.project.installDeps('/home/user/my-site');
     expect(result).toEqual({ ok: false, error: { code: 'project/unknown', message: 'npm not found' } });
   });
 
   test('watch resolves without error', async () => {
-    avb().watchProject = () => Promise.resolve(undefined);
+    bridge().watchProject = () => Promise.resolve(undefined);
     const result = await ipc.project.watch('/home/user/my-site');
     expect(result).toEqual({ ok: true, value: undefined });
   });
 
   test('pending returns project path on success', async () => {
-    avb().pendingProject = () => Promise.resolve('/home/user/my-site');
+    bridge().pendingProject = () => Promise.resolve('/home/user/my-site');
     const result = await ipc.project.pending();
     expect(result).toEqual({ ok: true, value: '/home/user/my-site' });
   });
 
   test('close resolves without error', async () => {
-    avb().closeProject = () => Promise.resolve(undefined);
+    bridge().closeProject = () => Promise.resolve(undefined);
     const result = await ipc.project.close(null);
     expect(result).toEqual({ ok: true, value: undefined });
   });

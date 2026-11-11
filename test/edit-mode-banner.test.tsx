@@ -17,7 +17,7 @@ const HINT = 'Enter to save · Esc to cancel'
 // The canvas label source: node "0" is an <h1>.
 const overlayInfo = (p: string) => (p === '0' ? { label: 'h1', kind: 'element', tag: 'h1', nodeKind: 'element' } : null)
 
-function makeAvbProxy() {
+function makeBridgeProxy() {
   const base: Record<string, unknown> = { platform: 'darwin' };
   return new Proxy(base, {
     get(t, p) {
@@ -94,7 +94,7 @@ describe('preview toolbar — inline edit-mode banner', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    vi.stubGlobal('bridge', makeAvbProxy())
+    vi.stubGlobal('bridge', makeBridgeProxy())
     useStyleStore.getState().setDifferingBreakpoints([])
   })
 

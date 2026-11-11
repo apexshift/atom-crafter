@@ -33,7 +33,7 @@ before touching any renderer-supplied path.
 The renderer never talks to Node directly. The path is:
 
 `src/panels/*` → `src/ipc/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
-`Result`) → `window.bridge.*` (the `AvbBridge` contract in
+`Result`) → `window.bridge.*` (the `BridgeApi` contract in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts), implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
 `ipcMain.handle(channel, …)` registered by one of the capability modules
 below. Payload/result types for every channel live in one inventory,
@@ -44,7 +44,7 @@ Channels listed in `IpcChannels` (in that file — read it for which channels ar
 typed today) are typed by channel name on both sides of the door:
 main registers them with `handle(channel, fn)` from
 [ipcHandle.ts](./ipcHandle.ts) instead of `ipcMain.handle`, and preload wires
-them with a typed `relay(channel)` checked against `AvbBridge`. New channels
+them with a typed `relay(channel)` checked against `BridgeApi`. New channels
 should join the map rather than declare a payload bag in their handler.
 
 Events flow the other way unprompted (file watchers, dev server logs,

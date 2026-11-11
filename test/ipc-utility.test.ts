@@ -13,16 +13,16 @@ import {
   makeMenuFakes,
   makeFsFakes,
 } from '../src/ipc/ipcFake';
-import type { AvbBridge } from '../shared/bridgeApi';
+import type { BridgeApi } from '../shared/bridgeApi';
 
-function avb(): AvbBridge {
+function bridge(): BridgeApi {
   const w: unknown = globalThis.window;
   if (typeof w !== 'object') throw new Error('no window');
   if (w === null) throw new Error('null window');
   const a: unknown = (w as Record<string, unknown>).bridge;
   if (typeof a !== 'object') throw new Error('no bridge');
   if (a === null) throw new Error('null bridge');
-  return a as AvbBridge;
+  return a as BridgeApi;
 }
 
 beforeEach(() => {
@@ -36,31 +36,31 @@ afterEach(() => {
 describe('ipc.recents — invoke normalisation', () => {
   test('list success returns { ok: true, value }', async () => {
     const data = [{ path: '/projects/site', name: 'site' }];
-    avb().listRecents = () => Promise.resolve(data);
+    bridge().listRecents = () => Promise.resolve(data);
     const result = await ipc.recents.list();
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('list thrown error returns { ok: false, error: { code, message } }', async () => {
-    avb().listRecents = () => Promise.reject(new Error('disk error'));
+    bridge().listRecents = () => Promise.reject(new Error('disk error'));
     const result = await ipc.recents.list();
     expect(result).toEqual({ ok: false, error: { code: 'recents/unknown', message: 'disk error' } });
   });
 
   test('add success returns { ok: true, value }', async () => {
-    avb().addRecent = () => Promise.resolve(undefined);
+    bridge().addRecent = () => Promise.resolve(undefined);
     const result = await ipc.recents.add('/projects/site');
     expect(result).toEqual({ ok: true, value: undefined });
   });
 
   test('remove thrown error returns { ok: false, error }', async () => {
-    avb().removeRecent = () => Promise.reject(new Error('not found'));
+    bridge().removeRecent = () => Promise.reject(new Error('not found'));
     const result = await ipc.recents.remove('/projects/site');
     expect(result).toEqual({ ok: false, error: { code: 'recents/unknown', message: 'not found' } });
   });
 
   test('refreshThumb success returns { ok: true, value }', async () => {
-    avb().refreshThumb = () => Promise.resolve({ ok: true });
+    bridge().refreshThumb = () => Promise.resolve({ ok: true });
     const result = await ipc.recents.refreshThumb('/projects/site');
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
@@ -69,7 +69,7 @@ describe('ipc.recents — invoke normalisation', () => {
 describe('ipc.recents — subscriptions', () => {
   test('onThumbUpdated returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onThumbUpdated = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onThumbUpdated = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.recents.onThumbUpdated(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -79,13 +79,13 @@ describe('ipc.recents — subscriptions', () => {
 
 describe('ipc.shell — invoke normalisation', () => {
   test('openExternal success returns { ok: true, value }', async () => {
-    avb().openExternal = () => Promise.resolve({ ok: true });
+    bridge().openExternal = () => Promise.resolve({ ok: true });
     const result = await ipc.shell.openExternal('https://example.com');
     expect(result).toEqual({ ok: true, value: { ok: true } });
   });
 
   test('openExternal thrown error returns { ok: false, error }', async () => {
-    avb().openExternal = () => Promise.reject(new Error('blocked'));
+    bridge().openExternal = () => Promise.reject(new Error('blocked'));
     const result = await ipc.shell.openExternal('https://example.com');
     expect(result).toEqual({ ok: false, error: { code: 'shell/unknown', message: 'blocked' } });
   });
@@ -93,31 +93,31 @@ describe('ipc.shell — invoke normalisation', () => {
 
 describe('ipc.native — invoke normalisation', () => {
   test('copy success returns { ok: true, value }', async () => {
-    avb().nativeCopy = () => Promise.resolve(undefined);
+    bridge().nativeCopy = () => Promise.resolve(undefined);
     const result = await ipc.native.copy();
     expect(result).toEqual({ ok: true, value: undefined });
   });
 
   test('copy thrown error returns { ok: false, error }', async () => {
-    avb().nativeCopy = () => Promise.reject(new Error('clipboard denied'));
+    bridge().nativeCopy = () => Promise.reject(new Error('clipboard denied'));
     const result = await ipc.native.copy();
     expect(result).toEqual({ ok: false, error: { code: 'native/unknown', message: 'clipboard denied' } });
   });
 
   test('paste success returns { ok: true, value }', async () => {
-    avb().nativePaste = () => Promise.resolve(undefined);
+    bridge().nativePaste = () => Promise.resolve(undefined);
     const result = await ipc.native.paste();
     expect(result).toEqual({ ok: true, value: undefined });
   });
 
   test('undo success returns { ok: true, value }', async () => {
-    avb().nativeUndo = () => Promise.resolve(undefined);
+    bridge().nativeUndo = () => Promise.resolve(undefined);
     const result = await ipc.native.undo();
     expect(result).toEqual({ ok: true, value: undefined });
   });
 
   test('redo success returns { ok: true, value }', async () => {
-    avb().nativeRedo = () => Promise.resolve(undefined);
+    bridge().nativeRedo = () => Promise.resolve(undefined);
     const result = await ipc.native.redo();
     expect(result).toEqual({ ok: true, value: undefined });
   });
@@ -126,13 +126,13 @@ describe('ipc.native — invoke normalisation', () => {
 describe('ipc.settings — invoke normalisation', () => {
   test('get success returns { ok: true, value }', async () => {
     const data = { sound: true, theme: 'dark' };
-    avb().settings = () => Promise.resolve(data);
+    bridge().settings = () => Promise.resolve(data);
     const result = await ipc.settings.get();
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('get thrown error returns { ok: false, error }', async () => {
-    avb().settings = () => Promise.reject(new Error('prefs unavailable'));
+    bridge().settings = () => Promise.reject(new Error('prefs unavailable'));
     const result = await ipc.settings.get();
     expect(result).toEqual({ ok: false, error: { code: 'settings/unknown', message: 'prefs unavailable' } });
   });
@@ -141,13 +141,13 @@ describe('ipc.settings — invoke normalisation', () => {
 describe('ipc.selection — invoke normalisation', () => {
   test('copy success returns { ok: true, value }', async () => {
     const data = { ok: true, text: 'src/pages/index.astro:10' };
-    avb().copySelection = () => Promise.resolve(data);
+    bridge().copySelection = () => Promise.resolve(data);
     const result = await ipc.selection.copy({ projectPath: '/p', keys: [] });
     expect(result).toEqual({ ok: true, value: data });
   });
 
   test('copy thrown error returns { ok: false, error }', async () => {
-    avb().copySelection = () => Promise.reject(new Error('no selection'));
+    bridge().copySelection = () => Promise.reject(new Error('no selection'));
     const result = await ipc.selection.copy({});
     expect(result).toEqual({ ok: false, error: { code: 'selection/unknown', message: 'no selection' } });
   });
@@ -156,7 +156,7 @@ describe('ipc.selection — invoke normalisation', () => {
 describe('ipc.menu — subscriptions', () => {
   test('on returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onMenu = (_ch: string, _cb: () => void) => () => { fired = true; };
+    bridge().onMenu = (_ch: string, _cb: () => void) => () => { fired = true; };
     const off = ipc.menu.on('undo', () => {});
     expect(typeof off).toBe('function');
     off();
@@ -166,10 +166,10 @@ describe('ipc.menu — subscriptions', () => {
   test('on forwards callback invocations', () => {
     let received: unknown;
     // eslint-disable-next-line local/no-unvalidated-assertion
-    avb().onMenu = ((_ch: string, cb: (d: unknown) => void) => {
+    bridge().onMenu = ((_ch: string, cb: (d: unknown) => void) => {
       cb('payload');
       return () => {};
-    }) as unknown as AvbBridge['onMenu'];
+    }) as unknown as BridgeApi['onMenu'];
     ipc.menu.on('sound', (data) => { received = data; });
     expect(received).toBe('payload');
   });
@@ -178,7 +178,7 @@ describe('ipc.menu — subscriptions', () => {
 describe('ipc.fs — subscriptions', () => {
   test('onChanged returns a callable unsubscribe function', () => {
     let fired = false;
-    avb().onFsChanged = (cb: (d: unknown) => void) => () => { fired = true; };
+    bridge().onFsChanged = (cb: (d: unknown) => void) => () => { fired = true; };
     const off = ipc.fs.onChanged(() => {});
     expect(typeof off).toBe('function');
     off();
@@ -188,12 +188,12 @@ describe('ipc.fs — subscriptions', () => {
 
 describe('ipc.platform — typed constant', () => {
   test('reads window.bridge.platform as a typed string', () => {
-    avb().platform = 'darwin';
+    bridge().platform = 'darwin';
     expect(ipc.platform).toBe('darwin');
   });
 
   test('reflects the current bridge value', () => {
-    avb().platform = 'win32';
+    bridge().platform = 'win32';
     expect(ipc.platform).toBe('win32');
   });
 });

@@ -13,7 +13,7 @@ import { scrollPathIntoView } from './scrollIntoView.js';
 // is optional and re-checked at the point of use — the parent is another
 // frame in the same process, not a hostile one, but the wire is still just
 // `postMessage`, so nothing here is trusted further than it's verified.
-interface AvbInboundMessage {
+interface CanvasInboundMessage {
   type?: string;
   id?: number;
   path?: string;
@@ -35,7 +35,7 @@ export const listenForApp = () => {
     if (e.source !== window.parent) return;
     if (typeof e.data !== 'object') return;
     if (e.data === null) return;
-    const d = e.data as AvbInboundMessage;
+    const d = e.data as CanvasInboundMessage;
     if (d.type === MSG.query && typeof d.id === 'number') {
       answerQuery({ ...d, id: d.id });
       return;

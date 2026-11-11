@@ -47,7 +47,7 @@ generated-feeling stylesheet, not hand-authored component CSS).
 
 [ipc/ipc.ts](./ipc/ipc.ts) is how the renderer talks to the main process. It re-exports the
 shared request/response types from `../shared/ipcContracts` and wraps every call to
-`window.bridge` (the `contextBridge`-exposed API, typed by `AvbBridge` in
+`window.bridge` (the `contextBridge`-exposed API, typed by `BridgeApi` in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts)) in an
 `invoke()` helper that turns a throwing async call into a `Result<T, IpcError>` —
 callers get `{ ok: true, value }` or `{ ok: false, error: { code, message } }` rather
@@ -56,7 +56,7 @@ than a try/catch. Channels are grouped by domain; the shared bridge contract
 are the list — read them rather than a copy here.
 
 [ipc/ipcFake.ts](./ipc/ipcFake.ts) provides no-op/stub implementations of the same
-`AvbBridge` surface (`makeProjectFakes`, `makePageFakes`, `makeAssetsFakes`, …), each
+`BridgeApi` surface (`makeProjectFakes`, `makePageFakes`, `makeAssetsFakes`, …), each
 overridable per-field. It's for running the renderer outside a real Electron
 `window.bridge` — tests and any dev/preview mode that doesn't have the main process
 wired up. If you're adding a new IPC channel, it needs an entry in

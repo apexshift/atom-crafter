@@ -1,9 +1,11 @@
 // @vitest-environment node
-// Ratchet (#767): the canvas↔app protocol prefix is `atom`, owned by
-// shared/canvasProtocol.ts. The retired `avb:` / `data-avb` / `avb-` spellings
-// must not creep back into live code — a partial rename desyncs the iframe
-// with no failing behaviour test. Historical docs (docs/adr, docs/research,
-// CHANGELOG) keep the old words as history and are not scanned.
+// Ratchet (#767): eradicate the ambiguous `avb` brand from live code.
+//
+// Covers the canvas protocol spellings (`avb:`, `data-avb`, `avb-`), the old
+// host-bridge type name (`AvbBridge`), and any remaining whole-word `avb` /
+// `AVB` token. Historical docs (docs/adr, docs/research, CHANGELOG) keep the
+// old words as history and are not scanned. This file and the #726 README
+// ratchet may name the retired forms so they can ban them.
 
 import fs from 'fs';
 import path from 'path';
@@ -22,13 +24,22 @@ const skipDirs = new Set([
   'coverage',
 ]);
 
-/** Files allowed to mention the retired prefix (this ratchet, the #726 bridge ratchet). */
+/** Files allowed to mention the retired prefix (ratchets, census, history). */
 const allowFiles = new Set([
   path.join('test', 'canvas-protocol-prefix.test.ts'),
   path.join('test', 'readme-bridge-name.test.ts'),
+  path.join('scripts', 'refactor-census.mjs'),
+  'CHANGELOG.md',
 ]);
 
-const banned = [/avb:/, /data-avb/, /avb-/];
+const banned = [
+  /avb:/i,
+  /data-avb/i,
+  /avb-/i,
+  /\bAvbBridge\b/,
+  /\bavb\b/i,
+  /__AVB__/,
+];
 
 const scanExt = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.md']);
 
@@ -47,13 +58,13 @@ function collect(dir: string, out: string[] = []): string[] {
 
 const files = collect(root);
 
-describe('canvas protocol uses atom, not avb', () => {
+describe('live code has no avb brand', () => {
   it('scans the live tree', () => {
     expect(files.some((f) => f.endsWith(`${path.sep}shared${path.sep}canvasProtocol.ts`))).toBe(true);
-    expect(files.some((f) => f.endsWith(`${path.sep}electron${path.sep}morphClient.ts`))).toBe(true);
+    expect(files.some((f) => f.endsWith(`${path.sep}shared${path.sep}bridgeApi.ts`))).toBe(true);
   });
 
-  it('no live file says avb:, data-avb, or avb-', () => {
+  it('no live file says avb, AvbBridge, or the retired protocol spellings', () => {
     const hits: string[] = [];
     for (const file of files) {
       const rel = path.relative(root, file);

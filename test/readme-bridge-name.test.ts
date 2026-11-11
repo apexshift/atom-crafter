@@ -26,7 +26,7 @@ const readmes = (dir: string, out: string[] = []): string[] => {
 
 const files = readmes(root);
 
-const retired = [/\bwindow\.avb\b/, /\bavbBridge(\.ts)?\b/, /\bavb\.on/];
+const retired = [/\bwindow\.avb\b/, /\bavbBridge(\.ts)?\b/, /\bavb\.on/, /\bAvbBridge\b/];
 
 describe('live READMEs name the live bridge', () => {
   it('finds the READMEs it guards', () => {
@@ -35,7 +35,7 @@ describe('live READMEs name the live bridge', () => {
     );
   });
 
-  it('no live README says window.avb or avbBridge', () => {
+  it('no live README says window.avb, avbBridge, or AvbBridge', () => {
     const hits: string[] = [];
     for (const file of files) {
       fs.readFileSync(file, 'utf8')

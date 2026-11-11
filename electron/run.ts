@@ -35,7 +35,7 @@ function shellPathDirs(): string[] {
   }
   if (!shell) return [];
   try {
-    const out = execFileSync(shell, ['-ilc', 'printf "__AVB__%s__AVB__" "$PATH"'], {
+    const out = execFileSync(shell, ['-ilc', 'printf "__ATOM__%s__ATOM__" "$PATH"'], {
       encoding: 'utf8',
       timeout: 5000,
       killSignal: 'SIGKILL',
@@ -43,7 +43,7 @@ function shellPathDirs(): string[] {
       // Quieter rc files: no pagers, no update prompts, no color codes.
       env: { ...process.env, TERM: 'dumb', DISABLE_AUTO_UPDATE: 'true' },
     });
-    const m = /__AVB__([\s\S]*?)__AVB__/.exec(out);
+    const m = /__ATOM__([\s\S]*?)__ATOM__/.exec(out);
     return m?.[1] ? m[1].split(path.delimiter).filter(Boolean) : [];
   } catch {
     return []; // no shell, hung rc file, exotic setup — fall through to the guesses

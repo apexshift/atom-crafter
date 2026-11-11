@@ -186,13 +186,13 @@ async function invoke<T>(fn: () => Promise<T>, code: IpcErrorCode = 'ipc/unknown
   }
 }
 
-import type { AvbBridge } from '../../shared/bridgeApi';
+import type { BridgeApi } from '../../shared/bridgeApi';
 
-export type { AvbBridge } from '../../shared/bridgeApi';
+export type { BridgeApi } from '../../shared/bridgeApi';
 
 declare global {
   interface Window {
-    bridge: AvbBridge;
+    bridge: BridgeApi;
   }
 }
 
@@ -237,9 +237,9 @@ export const ipc = {
   component: {
     create: (payload: ComponentCreateRequest) => invoke<ComponentCreateResult>(() => window.bridge.createComponent(payload), 'page/unknown'),
     usage:  (payload: ComponentUsageRequest) => invoke<ComponentUsageResult>(() => window.bridge.componentUsage(payload), 'page/unknown'),
-    readProperties: (payload: Parameters<AvbBridge['readComponentProperties']>[0]) => window.bridge.readComponentProperties(payload),
-    editProperties: (payload: Parameters<AvbBridge['editComponentProperties']>[0]) => window.bridge.editComponentProperties(payload),
-    renameProperty: (payload: Parameters<AvbBridge['renameComponentProperty']>[0]) => window.bridge.renameComponentProperty(payload),
+    readProperties: (payload: Parameters<BridgeApi['readComponentProperties']>[0]) => window.bridge.readComponentProperties(payload),
+    editProperties: (payload: Parameters<BridgeApi['editComponentProperties']>[0]) => window.bridge.editComponentProperties(payload),
+    renameProperty: (payload: Parameters<BridgeApi['renameComponentProperty']>[0]) => window.bridge.renameComponentProperty(payload),
   },
   assets: {
     list:        (projectPath?: string) => invoke(() => window.bridge.listAssets(projectPath), 'assets/unknown'),

@@ -27,14 +27,14 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   Error-code unions and the `Result`/`IpcError` wrapper are *not* here — they
   describe how the renderer wraps a call, and live in `src/ipc/ipc.ts`.
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
-  preload's `relay` and `AvbBridge`'s `Invoke<C>` methods all key off it.
+  preload's `relay` and `BridgeApi`'s `Invoke<C>` methods all key off it.
   Channel families too big to sit inline live in
   [ipcContracts/](./ipcContracts/) — [css.ts](./ipcContracts/css.ts)
   (`css:*` variables and edit envelopes) and
   [wordpress.ts](./ipcContracts/wordpress.ts) (`wp:*` connector) — and are
   re-exported from `ipcContracts.ts`. Always import from `ipcContracts.ts`;
   the domain files are where a type is *declared*, not where it's consumed.
-- [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`AvbBridge`) the preload
+- [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`BridgeApi`) the preload
   script implements (`electron/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
   `Result` stay in `src/ipc/ipc.ts` — that's the consumption point, not the
@@ -53,7 +53,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   module ids, preview CSS hooks, drag MIME types). Main, preload, renderer,
   and the morph client all import from here so a rename cannot desync the
   iframe (#767). Values live only in this file; a ratchet test bans the
-  retired `avb:` / `data-avb` / `avb-` spellings from creeping back.
+  retired historical prefix from creeping back.
 - [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
   node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
   the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
