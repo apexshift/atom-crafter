@@ -8,7 +8,7 @@ export function useSaveState() {
   const [busy, setBusy] = useState(false)
   // Last save failure (surfaced by the header save indicator, not as body text).
   const [saveError, setSaveError] = useState<string | null>(null)
-  // When a native (Webflow class) write can't apply and we fall back to an embed,
+  // When a native (native class) write can't apply and we fall back to an embed,
   // the reason — surfaced inline so the fallback isn't silent.
   const [nativeFallback, setNativeFallback] = useState<string | null>(null)
   const pendingKeysRef = useRef<Set<string>>(new Set())

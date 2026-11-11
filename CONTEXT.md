@@ -232,15 +232,36 @@ breakpoint while a breakpoint view-mode is showing (`editingBreakpointFor`,
 `getEditingBreakpoint`). Always a project breakpoint, never a view-mode.
 _Avoid_: current breakpoint
 
+**Style surface**:
+Where ordinary Styles Panel edits are written — a project stylesheet or a `<style>`
+block (the product term for the CSS authoring target). There is no second, non-CSS
+class-style system; `nativeStylingAvailable()` is forever false (#797). Prefer this
+phrase in user-facing copy over “embed” / “HTML embed” when speaking to authors.
+_Avoid_: HTML embed (product voice), third-party designer class style
+
+**Viewing · Editing**:
+Canvas chrome when the width band the highlight implies and the **editing breakpoint**
+disagree — All / custom **breakpoint view-modes** (edits still go to base), or after
+drag/squeeze so the sliding highlight lands on a different project breakpoint than the
+one last chosen. Shown as `Viewing X · Editing Y` (`viewingEditingChrome`). When they
+agree, the chrome is omitted.
+_Avoid_: current breakpoint, device mode label
+
 **Responsive control indicator**:
 The magenta overlay on a canvas **breakpoint** button — those buttons are icon-only, so
 the dot sits over the control rather than beside a text label — marking that this
 breakpoint has its **own authored** values that differ from the **active breakpoint**
 ("differs from here"). Narrower breakpoints that only inherit via the cascade do not
-get a dot. A convenience cue, not a value: clicking the button still switches the
-canvas to that breakpoint. Distinct from the style panel's blue/orange property-label
-coloring, which answers a different question (does the *picked selector* set this,
-versus the cascade winner).
+get a dot. **Paused** breakpoints are omitted — their media never matches, so a
+“would render differently” cue would lie. A convenience cue, not a value: clicking the
+button still switches the canvas to that breakpoint (pause/unpause stays in the
+Breakpoint Manager). Distinct from the style panel's blue/orange property-label
+coloring, which answers a different question (does the *picked selector* set this
+here, versus another selector or a value inherited from a wider breakpoint / Base).
+Orange tip copy distinguishes those two cases; the panel’s Style signals legend
+names blue / orange / magenta together (#800). Magenta also appears on property
+labels when that property differs at another authored breakpoint (#801), with
+paused tiers omitted — same rule as the canvas buttons.
 _Avoid_: style-panel control dot, responsive badge
 
 **CommandRegistry**:

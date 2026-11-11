@@ -1,15 +1,20 @@
 import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { streamProjectVariables, type ProjectVariable } from './lib/embed-sources'
+import type { ProjectVariable } from './lib/embed-sources'
 import { panelBox, panelSpan } from './lib/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
 import { insertBinding } from './lib/insert-binding'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
+import {
+  ensureSharedProjectVars,
+  peekSharedVars,
+  subscribeSharedVars,
+} from './lib/shared-project-vars'
 import './embed-editor.css'
 import { useHostReader } from './styleStoreReader'
-import type { HostReader } from './lib/host-reader'
+import { useStyleStore } from './useStyleStore'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
@@ -41,7 +46,7 @@ function bindingName(binding: string): string {
   return parts[parts.length - 1] ?? inner
 }
 
-// Webflow can append a resolved value to size-variable names on either side of the
+// the host can append a resolved value to size-variable names on either side of the
 // bridge (`space/2 (12px)`). Keep both forms because some projects include that text
 // in the variable's actual name while others add it only to the property readback.
 function nativeVariableNames(value: string): string[] {
@@ -50,7 +55,7 @@ function nativeVariableNames(value: string): string[] {
   return withoutResolved && withoutResolved !== exact ? [exact, withoutResolved] : [exact]
 }
 
-// Per-type variable glyphs (Webflow's), keyed by the variable's `type`; any other type
+// Per-type variable glyphs (the editor's), keyed by the variable's `type`; any other type
 // (Size included) uses the Size glyph.
 function VariableTypeIcon({ type }: { type: string }) {
   switch (type) {
@@ -116,41 +121,27 @@ function byCollection(vars: ProjectVariable[]): VarCollection[] {
   }))
 }
 
-// Project variables are shared across every VariableConnect instance: a native binding
-// reads back as the variable's NAME (not var(…)), so to show a chip we match the field
-// value against a variable's name OR its var(…) binding. Loaded once, streamed
-// progressively; instances subscribe to re-render as entries (and the chip) resolve.
-let sharedVars: ProjectVariable[] = []
-let sharedDone = false
-let sharedLoading = false
-const sharedListeners = new Set<() => void>()
-function ensureSharedVars(reader: HostReader) {
-  if (sharedDone || sharedLoading) return
-  sharedLoading = true
-  const seen = new Set<string>()
-  void streamProjectVariables(reader, (v) => {
-    if (seen.has(v.binding)) return
-    seen.add(v.binding)
-    sharedVars = [...sharedVars, v]
-    sharedListeners.forEach((fn) => fn())
-  }, () => false).then(() => { sharedDone = true; sharedLoading = false; sharedListeners.forEach((fn) => fn()) })
-}
+// Project variables are shared across VariableConnect instances for the open
+// project only (#798): keyed by `projectPath`, invalidated on switch. A binding
+// may read back as the variable's NAME (not var(…)), so chips match name OR
+// var(…) binding. Streamed progressively; instances subscribe as entries resolve.
 export function useSharedVars(active: boolean): { vars: ProjectVariable[]; loading: boolean } {
   const [, force] = useState(0)
   const reader = useHostReader()
+  const projectPath = useStyleStore((s) => s.projectPath)
   useEffect(() => {
     if (!active) return
-    ensureSharedVars(reader)
-    const fn = () => force((n) => n + 1)
-    sharedListeners.add(fn)
-    return () => { sharedListeners.delete(fn) }
-  }, [active])
-  return { vars: sharedVars, loading: !sharedDone }
+    ensureSharedProjectVars(reader)
+    return subscribeSharedVars(() => force((n) => n + 1))
+  }, [active, reader, projectPath])
+  const snap = peekSharedVars()
+  const scoped = snap.projectPath === (projectPath ?? null) ? snap.vars : []
+  return { vars: scoped, loading: snap.projectPath === (projectPath ?? null) ? !snap.done : true }
 }
 
 // Where the picker sits horizontally.
 //
-// Inside the style panel it spans the panel, flush with both edges — Webflow's shape,
+// Inside the style panel it spans the panel, flush with both edges — the editor's shape,
 // and what the panel's own fields are drawn around. It's portaled to <body>, so it has
 // to measure the panel itself (panelSpan, in lib/panel-box).
 //
@@ -481,7 +472,7 @@ function paint(root: HTMLElement, text: string, at: number | null, chips: Chip[]
 // contentEditable → value string. The chip serializes to `bare` when it stands alone and
 // to `varForm` once wrapped in text. Callers pass the var(--…) binding for both, so the
 // variable stays linked whether it's lone (`var(--x)`) or wrapped (`calc(var(--x) + 10px)`)
-// — writing the plain variable NAME instead would make Webflow store a custom value and
+// — writing the plain variable NAME instead would make the host store a custom value and
 // unlink it. The two params stay distinct for callers that want a different lone form.
 export function serializeTokens(root: HTMLElement, bare: string, varForm: string): string {
   let out = ''
@@ -567,7 +558,7 @@ function TokenField({
   onFocusField: () => void
   /** Serialized value on blur — pushed to the field and committed there. No live writes
    *  fire while typing: a partial expression (`calc(var(…)`, or `cvar(…)` mid-keystroke)
-   *  is invalid CSS and Webflow coerces it to 0 on the canvas. The finished value applies
+   *  is invalid CSS and the host coerces it to 0 on the canvas. The finished value applies
    *  on blur instead. */
   onCommit: (value: string) => void
   /** The value as it is being typed. Nothing is written — this is for whatever

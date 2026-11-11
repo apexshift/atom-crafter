@@ -272,7 +272,7 @@ function InsetPresets({ read, busy, setProp, clearProp }: Props) {
   )
 }
 
-// The inset box: Webflow's position frame (a single band, no nesting) driven by the
+// The inset box: the editor's position frame (a single band, no nesting) driven by the
 // shared SpacingBox — draggable side handles, click-to-edit labels, and a popover
 // editor, exactly like the margin/padding box. Each side maps to the plain
 // top/right/bottom/left property; unset reads "Auto".
@@ -335,7 +335,7 @@ function RowLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
   // Set by ANOTHER selector → orange, click opens the provenance popover.
   if (resolved && !isSelected) {
     return (
-      <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+      <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
     )
   }
   // Blue (picked selector sets it) or dim (unset). The clear menu also lists every
@@ -348,6 +348,7 @@ function RowLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
       onReset={() => clearProp(prop)}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
+      responsiveProps={[prop]}
       menuNote={contributors.length ? (close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /> : undefined}
     >
       {label}

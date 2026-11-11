@@ -1,12 +1,14 @@
-// Native Webflow class styles — the responsive/breakpoint model + the pure
-// helpers that project a NativeModel (read in webflow.ts) into the resolved
-// style panel. Class styles are read/written through the Designer Style API
-// (getProperties/setProperty), keyed by (breakpoint, pseudo). Tag styles have no
-// Designer API, so they never appear here — those edits fall back to an embed.
+// Retired native class-style model helpers: breakpoint/pseudo projection of a
+// NativeModel into the resolved style panel. Ordinary Atom Crafter edits use CSS
+// Style surfaces instead (`nativeStylingAvailable` is forever false).
+//
+// Breakpoint media/cascade math takes an explicit list (`BreakpointDef[]`) —
+// there is no process-global live binding. The host (StylePanel → useStyleStore)
+// supplies the project list; pure helpers never read ambient state.
 
 import { STATES, type NativeContribution, type StateKey, type StyleContext } from './resolved'
 import type { BreakpointId, NativeModel } from './types'
-import { DEFAULT_BREAKPOINTS, findBreakpointId, type Breakpoint } from '../../../shared/breakpoints.ts'
+import { findBreakpointId, type Breakpoint } from '../../../shared/breakpoints.ts'
 
 // ─────────────────────────── Breakpoints + states ───────────────────────────
 
@@ -52,7 +54,8 @@ function mediaForBreakpoint(list: ReadonlyArray<BreakpointInput>, index: number)
   return `(min-width: ${narrower.maxWidth + 1}px)`
 }
 
-function toBreakpointDefs(list: ReadonlyArray<BreakpointInput>): BreakpointDef[] {
+/** Project breakpoint list → cascade/media defs the style panel and model use. */
+export function breakpointDefsFrom(list: ReadonlyArray<BreakpointInput>): BreakpointDef[] {
   return list.map((bp, index) => {
     const def: BreakpointDef = {
       id: bp.id,
@@ -66,23 +69,28 @@ function toBreakpointDefs(list: ReadonlyArray<BreakpointInput>): BreakpointDef[]
   })
 }
 
-// The project's breakpoint list (#210), widest → narrowest (the order the
-// panel lists them after Base). A live binding — setBreakpoints reassigns it,
-// and every reader here sees the new list without a second lookup. Starts out
-// as the Bricks-matched defaults so a module that reads it before the first
-// project load (e.g. a test) still sees a sane, ordered list.
-export let BREAKPOINTS: readonly BreakpointDef[] = toBreakpointDefs(DEFAULT_BREAKPOINTS)
-
-/** Replace the breakpoint list wholesale — called once per project load (and
- *  whenever atomcrafter.breakpoints.json changes on disk) so the panel's cascade
- *  math and context list track the same list the canvas buttons render from. */
-export function setBreakpoints(list: ReadonlyArray<BreakpointInput>): void {
-  BREAKPOINTS = toBreakpointDefs(list)
+/**
+ * True when any shared breakpoint id would compile to a different `@media`
+ * string after the list edit (maxWidth, reorder, neighbor-dependent min-width).
+ * Ids only in `after` (adds) or only in `before` (deletes) do not count — those
+ * paths do not need a media recompile of existing model CSS (#793).
+ */
+export function mediaAttributionChanged(
+  before: ReadonlyArray<BreakpointInput>,
+  after: ReadonlyArray<BreakpointInput>,
+): boolean {
+  const prev = new Map(breakpointDefsFrom(before).map((d) => [d.id, d.media]))
+  const next = new Map(breakpointDefsFrom(after).map((d) => [d.id, d.media]))
+  for (const [id, media] of prev) {
+    if (!next.has(id)) continue
+    if (next.get(id) !== media) return true
+  }
+  return false
 }
 
 /** The entry flagged `base` in an ordered breakpoint list — the cascade's root
  *  tier (0). Any list shape works as long as exactly one entry carries it. */
-export function baseBreakpoint(defs: readonly BreakpointDef[] = BREAKPOINTS): BreakpointDef {
+export function baseBreakpoint(defs: readonly BreakpointDef[]): BreakpointDef {
   const found = defs.find((bp) => bp.base)
   if (!found) throw new Error('breakpoint list has no entry flagged base')
   return found
@@ -95,7 +103,7 @@ export function baseBreakpoint(defs: readonly BreakpointDef[] = BREAKPOINTS): Br
 // that does use one still sees it, and one that doesn't isn't asked to
 // scroll past it.
 
-// The panel's interaction state → Webflow pseudo (null = base / noPseudo).
+// The panel's interaction state → interaction pseudo (null = base / noPseudo).
 const PSEUDO_FOR_STATE: Record<StateKey, string | null> = {
   '': null,
   ':hover': 'hover',
@@ -103,15 +111,15 @@ const PSEUDO_FOR_STATE: Record<StateKey, string | null> = {
   ':active': 'active',
 }
 
-export const breakpointLabel = (id: BreakpointId): string =>
-  BREAKPOINTS.find((bp) => bp.id === id)?.label ?? id
+export const breakpointLabel = (id: BreakpointId, defs: readonly BreakpointDef[]): string =>
+  defs.find((bp) => bp.id === id)?.label ?? id
 
 /** The `@media` condition for a breakpoint (e.g. `(max-width: 767px)`), or null for main/base. */
-export const mediaParamsForBreakpoint = (id: BreakpointId): string | null =>
-  BREAKPOINTS.find((bp) => bp.id === id)?.media ?? null
+export const mediaParamsForBreakpoint = (id: BreakpointId, defs: readonly BreakpointDef[]): string | null =>
+  defs.find((bp) => bp.id === id)?.media ?? null
 
-// Same compilation Webflow applies to a class display name → CSS class name.
-// Duplicated (not imported from webflow.ts) to keep this module free of the
+// Same compilation the host applies to a class display name → CSS class name.
+// Duplicated (not imported from embed-sources.ts) to keep this module free of the
 // Designer bridge and avoid an import cycle.
 function compileClass(name: string): string {
   return name
@@ -137,24 +145,25 @@ export function nativeContextKey(breakpoint: BreakpointId, state: StateKey): str
  *  element has one. */
 export function styleContextForBreakpoint(
   bp: BreakpointDef,
+  defs: readonly BreakpointDef[],
   embedContextKeys: readonly string[] = [],
 ): StyleContext {
   if (bp.base) {
     return { key: '', label: 'Base', breakpoint: bp.id, embedAtContext: '' }
   }
-  const embedAtContext = embedContextKeys.find((key) => breakpointForAtContext(key) === bp.id) ?? null
+  const embedAtContext = embedContextKeys.find((key) => breakpointForAtContext(key, defs) === bp.id) ?? null
   return { key: `bp:${bp.id}`, label: bp.label, breakpoint: bp.id, embedAtContext }
 }
 
 /** Panel context key for a canvas breakpoint id — Base is `''`, others `bp:<id>`. */
-export function panelContextKeyForBreakpoint(breakpointId: BreakpointId): string {
-  return breakpointId === baseBreakpoint().id ? '' : `bp:${breakpointId}`
+export function panelContextKeyForBreakpoint(breakpointId: BreakpointId, defs: readonly BreakpointDef[]): string {
+  return breakpointId === baseBreakpoint(defs).id ? '' : `bp:${breakpointId}`
 }
 
-/** The Webflow breakpoint an embed at-context is equivalent to, if any. */
-export function breakpointForAtContext(atContext: string): BreakpointId | null {
+/** The host breakpoint an embed at-context is equivalent to, if any. */
+export function breakpointForAtContext(atContext: string, defs: readonly BreakpointDef[]): BreakpointId | null {
   const norm = normalizeMedia(atContext)
-  for (const bp of BREAKPOINTS) {
+  for (const bp of defs) {
     if (bp.media && normalizeMedia(bp.media) === norm) return bp.id
   }
   return null
@@ -163,14 +172,18 @@ export function breakpointForAtContext(atContext: string): BreakpointId | null {
 /**
  * Style options for a native read at a raw breakpoint + state. Returns `undefined`
  * for the base/main breakpoint with no pseudo, so the caller invokes
- * `getProperties()` with no argument — Webflow's documented way to read base. An
+ * `getProperties()` with no argument — the editor's documented way to read base. An
  * empty-object argument (`{}`) is truthy and can hit the API's "a breakpoint was
  * specified" path, which reads the Designer's *current* breakpoint instead of
  * base — hiding desktop/base styles whenever the Designer isn't on desktop.
  */
-export function readOptionsFor(breakpoint: BreakpointId, state: StateKey): NativeStyleOptions | undefined {
+export function readOptionsFor(
+  breakpoint: BreakpointId,
+  state: StateKey,
+  defs: readonly BreakpointDef[],
+): NativeStyleOptions | undefined {
   const options: NativeStyleOptions = {}
-  if (breakpoint !== baseBreakpoint().id) options.breakpoint = breakpoint
+  if (breakpoint !== baseBreakpoint(defs).id) options.breakpoint = breakpoint
   const pseudo = PSEUDO_FOR_STATE[state]
   if (pseudo) options.pseudo = pseudo
   return Object.keys(options).length ? options : undefined
@@ -182,9 +195,13 @@ export function readOptionsFor(breakpoint: BreakpointId, state: StateKey): Nativ
  * no-argument form (see readOptionsFor — an empty `{}` can be treated as the
  * editing breakpoint instead of base).
  */
-export function optionsFor(context: StyleContext, state: StateKey): NativeStyleOptions | undefined {
+export function optionsFor(
+  context: StyleContext,
+  state: StateKey,
+  defs: readonly BreakpointDef[],
+): NativeStyleOptions | undefined {
   const options: NativeStyleOptions = {}
-  if (context.breakpoint && context.breakpoint !== baseBreakpoint().id) options.breakpoint = context.breakpoint
+  if (context.breakpoint && context.breakpoint !== baseBreakpoint(defs).id) options.breakpoint = context.breakpoint
   const pseudo = PSEUDO_FOR_STATE[state]
   if (pseudo) options.pseudo = pseudo
   return Object.keys(options).length ? options : undefined
@@ -193,12 +210,15 @@ export function optionsFor(context: StyleContext, state: StateKey): NativeStyleO
 // ─────────────────────────── Projection into the panel ───────────────────────────
 
 /** Breakpoints where any applied style has native values (across read states). */
-export function nativeBreakpointsWithValues(model: NativeModel | null): Set<BreakpointId> {
+export function nativeBreakpointsWithValues(
+  model: NativeModel | null,
+  defs: readonly BreakpointDef[],
+): Set<BreakpointId> {
   const out = new Set<BreakpointId>()
   if (!model) return out
   for (const style of model.styles) {
     for (const [key, props] of style.propsByContext) {
-      const id = props.size ? findBreakpointId(BREAKPOINTS, key.split('|')[0]) : null
+      const id = props.size ? findBreakpointId(defs, key.split('|')[0]) : null
       if (id) out.add(id)
     }
   }
@@ -206,18 +226,23 @@ export function nativeBreakpointsWithValues(model: NativeModel | null): Set<Brea
 }
 
 /** True when a breakpoint has any native value (drives the dropdown dot). */
-export function nativeHasValues(model: NativeModel | null, breakpoint: BreakpointId): boolean {
-  return nativeBreakpointsWithValues(model).has(breakpoint)
+export function nativeHasValues(
+  model: NativeModel | null,
+  breakpoint: BreakpointId,
+  defs: readonly BreakpointDef[],
+): boolean {
+  return nativeBreakpointsWithValues(model, defs).has(breakpoint)
 }
 
 /**
  * Build the panel's ordered context list: Base + embed `@media`/`@container`
- * contexts (tagging any that equal a Webflow breakpoint) + native-only Webflow
+ * contexts (tagging any that equal a designer breakpoint) + native-only the host
  * breakpoints that carry values (plus the editing breakpoint so you
- * can always add there). Ordering: Base, then the Webflow scale, then other
+ * can always add there). Ordering: Base, then the host scale, then other
  * embed queries.
  */
 export function buildStyleContexts(
+  defs: readonly BreakpointDef[],
   embedContextKeys: string[],
   model: NativeModel | null,
   editingBreakpoint: BreakpointId | null,
@@ -231,9 +256,9 @@ export function buildStyleContexts(
 ): StyleContext[] {
   const list: StyleContext[] = []
   const usedBp = new Set<BreakpointId>()
-  const base = baseBreakpoint()
+  const base = baseBreakpoint(defs)
 
-  const nativeBps = nativeBreakpointsWithValues(model)
+  const nativeBps = nativeBreakpointsWithValues(model, defs)
   if (editingBreakpoint && editingBreakpoint !== base.id) nativeBps.add(editingBreakpoint)
 
   embedContextKeys.forEach((key) => {
@@ -242,7 +267,7 @@ export function buildStyleContexts(
       usedBp.add(base.id)
       return
     }
-    const bp = breakpointForAtContext(key)
+    const bp = breakpointForAtContext(key, defs)
     if (bp) {
       // A breakpoint query, listed when it carries values — native, or the
       // element has styles here. Key it by `bp:<id>` (NOT the embed @media
@@ -252,7 +277,7 @@ export function buildStyleContexts(
       if (usedBp.has(bp)) return
       if (!nativeBps.has(bp) && !styledEmbedContexts.has(key)) return
       usedBp.add(bp)
-      list.push({ key: `bp:${bp}`, label: breakpointLabel(bp), breakpoint: bp, embedAtContext: key })
+      list.push({ key: `bp:${bp}`, label: breakpointLabel(bp, defs), breakpoint: bp, embedAtContext: key })
     } else {
       // A custom @media/@container: show only when the element has styles there,
       // so it doesn't clutter the list for every page-wide query in an embed.
@@ -263,7 +288,7 @@ export function buildStyleContexts(
 
   // Any breakpoint the loop above did not reach, on the same terms: it is
   // listed because something is written there, not because it exists.
-  for (const def of BREAKPOINTS) {
+  for (const def of defs) {
     if (def.id === base.id || usedBp.has(def.id)) continue
     if (!nativeBps.has(def.id)) continue
     usedBp.add(def.id)
@@ -272,13 +297,17 @@ export function buildStyleContexts(
 
   return list
     .map((context, index) => ({ context, index }))
-    .sort((a, b) => rank(a.context, ownContexts) - rank(b.context, ownContexts) || a.index - b.index)
+    .sort((a, b) => rank(a.context, ownContexts, defs) - rank(b.context, ownContexts, defs) || a.index - b.index)
     .map((entry) => entry.context)
 }
 
-function rank(context: StyleContext, ownContexts: ReadonlySet<string>): number {
+function rank(
+  context: StyleContext,
+  ownContexts: ReadonlySet<string>,
+  defs: readonly BreakpointDef[],
+): number {
   if (context.key === '') return -1
-  if (context.breakpoint) return BREAKPOINTS.findIndex((bp) => bp.id === context.breakpoint)
+  if (context.breakpoint) return defs.findIndex((bp) => bp.id === context.breakpoint)
   // Non-breakpoint embed contexts (@container, custom @media) come last — and
   // among those, the open component's own queries come first. They're the ones
   // being worked on; a query reaching this element from a project-wide stylesheet
@@ -288,26 +317,26 @@ function rank(context: StyleContext, ownContexts: ReadonlySet<string>): number {
 
 /**
  * The breakpoints whose native values apply at `target`, weakest (base) first →
- * `target` last. Webflow's max-width breakpoints (Tablet/Mobile) inherit down
+ * `target` last. the editor's max-width breakpoints (Tablet/Mobile) inherit down
  * from base; the min-width desktop ones inherit up from base. Reading only the
  * exact bucket would hide inherited base styles when viewing a breakpoint.
  * Purely positional — works for any ordered list with one entry flagged `base`.
  */
-export function breakpointCascade(target: BreakpointId): BreakpointId[] {
-  const base = baseBreakpoint()
-  const t = BREAKPOINTS.findIndex((bp) => bp.id === target)
-  const m = BREAKPOINTS.findIndex((bp) => bp.id === base.id)
+export function breakpointCascade(target: BreakpointId, defs: readonly BreakpointDef[]): BreakpointId[] {
+  const base = baseBreakpoint(defs)
+  const t = defs.findIndex((bp) => bp.id === target)
+  const m = defs.findIndex((bp) => bp.id === base.id)
   if (t < 0 || t === m) return [base.id]
   const chain: BreakpointId[] = [base.id]
   const step = t > m ? 1 : -1
-  for (let i = m + step; i !== t + step; i += step) chain.push(BREAKPOINTS[i].id)
+  for (let i = m + step; i !== t + step; i += step) chain.push(defs[i].id)
   return chain
 }
 
 /** The cascade tier of a breakpoint (0 = base/main; higher = narrower). A value
  *  read at this tier is "set here"; a lower tier is inherited from a wider one. */
-export function breakpointTier(target: BreakpointId): number {
-  return breakpointCascade(target).length - 1
+export function breakpointTier(target: BreakpointId, defs: readonly BreakpointDef[]): number {
+  return breakpointCascade(target, defs).length - 1
 }
 
 /**
@@ -321,13 +350,14 @@ export function nativeContribsFor(
   model: NativeModel | null,
   context: StyleContext,
   state: StateKey,
+  defs: readonly BreakpointDef[],
 ): NativeContribution[] {
   if (!model) return []
-  // An embed-only query context (@media/@container that isn't a Webflow breakpoint) has
+  // An embed-only query context (@media/@container that isn't a designer breakpoint) has
   // no breakpoint of its own, but the element's native class styles still apply inside it
   // — fall back to the base (main) native cascade so they fold in (as inherited/orange),
   // rather than vanishing when you view a query.
-  const chain = breakpointCascade(context.breakpoint || baseBreakpoint().id)
+  const chain = breakpointCascade(context.breakpoint || baseBreakpoint(defs).id, defs)
   // In an interaction-state view (:hover/…), base-state values still apply and are
   // overridden by the state's own — fold both (base first). The state's values get a
   // pseudo-class specificity bump so they win, and `atState` marks them "set here"
@@ -357,7 +387,7 @@ export function nativeContribsFor(
   return out
 }
 
-/** A native Webflow class-style selector for the picker (combo chain + any state). */
+/** A native designer class-style selector for the picker (combo chain + any state). */
 export type NativeSelectorChip = { text: string; classDepth: number; state: StateKey; inContext: boolean }
 
 /**
@@ -368,14 +398,18 @@ export type NativeSelectorChip = { text: string; classDepth: number; state: Stat
  * than hide) selectors styled only in other breakpoints — matching how embed
  * selectors from every query are listed.
  */
-export function nativeSelectorChips(model: NativeModel | null, breakpoint: BreakpointId): NativeSelectorChip[] {
+export function nativeSelectorChips(
+  model: NativeModel | null,
+  breakpoint: BreakpointId,
+  defs: readonly BreakpointDef[],
+): NativeSelectorChip[] {
   if (!model) return []
   const out: NativeSelectorChip[] = []
   for (const style of model.styles) {
     const classDepth = style.applied ? style.index + 1 : 1
     const base = `.${style.namePath.map(compileClass).join('.')}`
     for (const state of STATES) {
-      const hasAnywhere = BREAKPOINTS.some((bp) => {
+      const hasAnywhere = defs.some((bp) => {
         const p = style.propsByContext.get(nativeContextKey(bp.id, state))
         return !!(p && p.size)
       })
@@ -404,7 +438,7 @@ function pickedClassNames(selectedTokens: string[]): string[] | null {
  * offered when the pick equals that whole prefix set. A single picked class also
  * matches a standalone (attribute-only) project style of the same name — the case
  * where the element carries the class via its `class` attribute, not the Styles
- * panel, yet a Webflow class of that name exists and is editable.
+ * panel, yet a designer class of that name exists and is editable.
  */
 export function selectedNativeIndexFor(model: NativeModel | null, selectedTokens: string[]): number | null {
   if (!model) return null
@@ -423,7 +457,7 @@ export function selectedNativeIndexFor(model: NativeModel | null, selectedTokens
   }
 
   // Standalone match: one class the element carries via its `class` attribute whose
-  // project-level Webflow style we resolved by name.
+  // project-level the host style we resolved by name.
   if (pickedSet.size === 1) {
     const [name] = [...pickedSet]
     const standalone = model.styles.find((style) => !style.applied && style.className === name)

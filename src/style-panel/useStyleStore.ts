@@ -1,6 +1,6 @@
 // consumer: style-panel Zustand store — the one home of style-panel host state.
 // Holds all state the host (App/StylePanel) pushes into the style panel, plus
-// the one field the panel writes back (differingBreakpoints).
+// the fields the panel writes back (differingBreakpoints / differingProperties).
 //
 // Panel code reads it through the host reader (styleStoreReader.ts); lib code
 // takes that reader as an argument.
@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
 import type { ActiveBreakpoint } from '../canvas/activeBreakpoint'
-import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts'
+import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../shared/breakpoints.ts'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -25,6 +25,9 @@ export type HostData = {
   /** The canvas's active breakpoint: a project breakpoint id, or a
    *  canvas-only breakpoint view-mode (see canvas/activeBreakpoint.ts). */
   activeBreakpoint: ActiveBreakpoint
+  /** Project breakpoint list (#210) — single host bind for panel/model math.
+   *  Pure helpers take defs derived from this; there is no module-global list. */
+  breakpoints: Breakpoint[]
   /** Stylesheets in the project, from style:listFiles. */
   files: StyleFile[]
   /** Component files holding a `<style is:global>` block, from
@@ -48,6 +51,9 @@ export type HostData = {
    *  differ from the active breakpoint — drives the magenta overlay on the
    *  canvas breakpoint buttons. Written by EmbedEditor; read by PreviewPane. */
   differingBreakpoints: string[]
+  /** CSS properties whose displayed value differs at another authored
+   *  breakpoint — drives magenta dots on Styles Panel property labels (#801). */
+  differingProperties: string[]
 }
 
 /** Host functions stored beside data; a new identity is not a data change. */
@@ -111,6 +117,8 @@ export type StyleStoreState = HostData & HostCallbacks & {
   setHostCallbacks: (patch: Partial<HostCallbacks>) => void
   /** Written by EmbedEditor; read by PreviewPane for the canvas overlay. */
   setDifferingBreakpoints: (ids: string[]) => void
+  /** Written by EmbedEditor; read by property-row labels for magenta dots. */
+  setDifferingProperties: (props: string[]) => void
 }
 
 // ---------------------------------------------------------------------------
@@ -122,6 +130,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   nodes: [],
   selectedId: null,
   activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
+  breakpoints: DEFAULT_BREAKPOINTS,
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -129,6 +138,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
+  differingProperties: [],
   ...NULL_HOST_CALLBACKS,
 
   setHostData: (patch) =>
@@ -156,5 +166,12 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
       const prevSet = new Set(prev.differingBreakpoints)
       if (ids.length === prevSet.size && ids.every((id) => prevSet.has(id))) return prev
       return { ...prev, differingBreakpoints: ids }
+    }),
+
+  setDifferingProperties: (props) =>
+    set((prev) => {
+      const prevSet = new Set(prev.differingProperties)
+      if (props.length === prevSet.size && props.every((name) => prevSet.has(name))) return prev
+      return { ...prev, differingProperties: props }
     }),
 }))

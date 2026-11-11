@@ -59,9 +59,9 @@ interface Window {
   MonacoEnvironment?: MonacoEnvironment;
 }
 
-// The Webflow designer API — present only in the Webflow editor context.
+// Optional host layout API surface (present only in some editor hosts).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-declare const webflow: any;
+declare const Layout: any;
 
 // Dev-only virtual module served by cataloguePropsPlugin in vite.config.mjs.
 declare module 'virtual:props/*' {

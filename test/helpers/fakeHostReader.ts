@@ -1,6 +1,7 @@
 // A host reader for tests: the same { getState, subscribe } shape the style
 // store adapter gives production, holding plain state the test controls.
 import type { HostReader, HostSnapshot } from '../../src/style-panel/lib/host-reader'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from './breakpoints'
 
 const EMPTY: HostSnapshot = {
@@ -8,6 +9,7 @@ const EMPTY: HostSnapshot = {
   nodes: [],
   selectedId: null,
   activeBreakpoint: bp('desktop'),
+  breakpoints: DEFAULT_BREAKPOINTS,
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -15,6 +17,7 @@ const EMPTY: HostSnapshot = {
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
+  differingProperties: [],
   writeStyleNode: null,
   selectNode: null,
   addClass: null,

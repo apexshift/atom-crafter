@@ -32,21 +32,40 @@ export function hasOwnAuthoredValues(style: ResolvedStyle): boolean {
   return false
 }
 
+/** True when this property has a contributor authored at this context (not inherited). */
+export function hasOwnAuthoredProp(style: ResolvedStyle, prop: string): boolean {
+  const resolved = style.props.get(prop)
+  if (!resolved) return false
+  return resolved.contributors.some((contributor) => contributor.inherited !== true)
+}
+
+function pausedSet(
+  pausedIds?: ReadonlySet<BreakpointId> | ReadonlyArray<BreakpointId>,
+): ReadonlySet<BreakpointId> | null {
+  if (!pausedIds) return null
+  return pausedIds instanceof Set ? pausedIds : new Set(pausedIds)
+}
+
 /**
  * Breakpoint ids (other than the viewed one) that both (a) author their own
  * values and (b) would render differently than the viewed breakpoint.
  * Narrower breakpoints that only inherit are excluded. Pass the base id as
  * `viewedId` for the canvas "All" / custom modes.
+ * Paused tiers are omitted (#796) — their media never matches, so a magenta
+ * “would render differently” cue would lie.
  */
 export function differingBreakpointIds(
   viewedId: BreakpointId,
   resolvedByBreakpoint: ReadonlyArray<{ id: BreakpointId; style: ResolvedStyle }>,
+  options?: { pausedIds?: ReadonlySet<BreakpointId> | ReadonlyArray<BreakpointId> },
 ): BreakpointId[] {
+  const paused = pausedSet(options?.pausedIds)
   const viewed = resolvedByBreakpoint.find((entry) => entry.id === viewedId)
   const viewedProps = viewed?.style.props
   const ids: BreakpointId[] = []
   for (const entry of resolvedByBreakpoint) {
     if (entry.id === viewedId) continue
+    if (paused?.has(entry.id)) continue
     if (!hasOwnAuthoredValues(entry.style)) continue
     const props = new Set([...entry.style.props.keys(), ...(viewedProps?.keys() ?? [])])
     let differs = false
@@ -59,4 +78,32 @@ export function differingBreakpointIds(
     if (differs) ids.push(entry.id)
   }
   return ids
+}
+
+/**
+ * CSS property names whose displayed value would render differently at another
+ * breakpoint that authors its own value for that property (#801). Same “differs
+ * from here” meaning as canvas magenta dots; paused tiers are omitted.
+ */
+export function differingPropertyNames(
+  viewedId: BreakpointId,
+  resolvedByBreakpoint: ReadonlyArray<{ id: BreakpointId; style: ResolvedStyle }>,
+  options?: { pausedIds?: ReadonlySet<BreakpointId> | ReadonlyArray<BreakpointId> },
+): string[] {
+  const paused = pausedSet(options?.pausedIds)
+  const viewed = resolvedByBreakpoint.find((entry) => entry.id === viewedId)
+  const viewedProps = viewed?.style.props
+  const names = new Set<string>()
+  for (const entry of resolvedByBreakpoint) {
+    if (entry.id === viewedId) continue
+    if (paused?.has(entry.id)) continue
+    const props = new Set([...entry.style.props.keys(), ...(viewedProps?.keys() ?? [])])
+    for (const prop of props) {
+      if (!hasOwnAuthoredProp(entry.style, prop)) continue
+      if (!sameDisplayed(displayedOf(entry.style.props.get(prop)), displayedOf(viewedProps?.get(prop)))) {
+        names.add(prop)
+      }
+    }
+  }
+  return [...names]
 }

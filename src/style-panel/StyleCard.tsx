@@ -11,10 +11,10 @@ import { StyleSectionRegistry } from './StyleSectionRegistry'
 import SectionBlock from '../ui/SectionBlock'
 import { groupProps } from './lib/sections'
 import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey, StyleContext } from './lib/resolved'
-import { BREAKPOINTS } from './lib/native-styles'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
+import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
-import type { EmbedDoc } from './lib/embed-sources'
+import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
 import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
 import { StylePanelContext } from './StylePanelContext'
@@ -28,13 +28,13 @@ import { ProvenancePopover } from './ProvenancePopover'
 // its own icon here too — the same catalog id the canvas button resolves.
 function breakpointIcon(id: BreakpointId | null): ReactNode {
   if (id == null) return undefined
-  const bp = BREAKPOINTS.find((b) => b.id === id)
+  const bp = useStyleStore.getState().breakpoints.find((b) => b.id === id)
   if (!bp) return undefined
   const Icon = breakpointIconComponentFor(bp)
   return <Icon />
 }
 
-// One entry in the source dropdown: the Webflow class layer, or a specific embed.
+// One entry in the Style surface source dropdown (stylesheet / style block).
 // `value` is 'native' or the embed's key; `marked` dots embeds that already carry
 // a rule for this element; `fromComponent` flags a component-shared embed.
 export type SourceOption = {
@@ -143,7 +143,7 @@ export function StyleCard({
   sourceSel: string | null
   editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
-  embedList: EmbedDoc[]
+  embedList: StyleDoc[]
 }) {
   const selectedRule = resolved.selectedRule
   // Whether the "Add query" form is open (below the context dropdown).
@@ -272,19 +272,16 @@ export function StyleCard({
         onDeselect={onDeselect}
         onAdd={onAddSelector}
       />
-      {/* Where edits go, as a compact text link: the Webflow class style or a
-          specific embed (page embeds listed in cascade order). Sits under the
-          selector input, mirroring the reference layout. */}
+      {/* Where edits go: Style surface picker (stylesheet / style block). */}
       <div className="embed-editor_selector-head">
         <div className="embed-editor_source-picker">
-          <span className="embed-editor_source-prefix">Add custom styles in:</span>
-          {/* Always rendered so it's openable while embeds are still fetching — it
-              lists whatever's loaded so far (Webflow + page embeds); component
-              embeds fill in as they arrive, flagged by the spinner beside it. */}
+          <span className="embed-editor_source-prefix">Add styles in:</span>
+          {/* Always rendered so it's openable while sources are still fetching —
+              page sources load first; component style blocks fill in as they arrive. */}
           <Select
             variant="link"
             searchable
-            searchPlaceholder="Search embeds…"
+            searchPlaceholder="Search style sources…"
             className="embed-editor_source-link"
             value={sourceValue}
             options={sourceOptions.map((opt) => ({
@@ -295,13 +292,13 @@ export function StyleCard({
               indent: opt.indent,
               triggerLabel: opt.triggerLabel,
               icon: opt.heading ? <ComponentIcon /> : <EmbedCodeIcon />,
-              // Trigger tag: component embeds show the component icon in green,
-              // page-level embeds the embed icon in blue.
+              // Trigger tag: component sources show the component icon in green,
+              // page-level sources the code icon in blue.
               triggerIcon: opt.fromComponent ? <ComponentIcon /> : <EmbedCodeIcon />,
               tone: opt.fromComponent ? 'component' : 'embed',
             }))}
             onChange={(next) => onSourceChange(next)}
-            ariaLabel="Style source — the Webflow class or embed edits go to"
+            ariaLabel="Style surface — stylesheet or style block edits go to"
           />
           {loading ? (
             <span className="embed-editor_source-loading" title="Fetching embeds…" aria-live="polite">

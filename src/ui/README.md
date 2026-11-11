@@ -138,7 +138,7 @@ diagnostic source. There is no third engine.
   siblings in the same naming "family" (`gap-2`, `gap-4`, ... — same prefix up
   to the last `-`/`_`) opens a small live-preview picker to swap within that
   family.
-- [RichContent.tsx](./RichContent.tsx) (26K, largest file here) — Webflow-style rich inline
+- [RichContent.tsx](./RichContent.tsx) (26K, largest file here) — classic rich inline
   editor for a node's text children (`<strong>`/`<em>`/etc.), with a floating
   bubble toolbar on selection and the same data-binding chip machinery as
   `BindInput`. Emits plain `{kind, ...}` node lists (no ids — the app assigns

@@ -5,9 +5,11 @@ import { useEffect, useMemo } from 'react'
 import type { RuleModel } from './lib/cascade'
 import { tokensToSelector } from './lib/element-tokens'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
-import { baseBreakpoint, nativeSelectorChips } from './lib/native-styles'
+import { baseBreakpoint, nativeSelectorChips, type BreakpointDef } from './lib/native-styles'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, compareSpecificity } from './lib/selectors'
 import type { NativeModel, Specificity } from './lib/types'
+import { useStyleStore } from './useStyleStore'
 import { isGlobalSelector } from './SelectorPicker'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
@@ -67,6 +69,7 @@ export function styledSelectorsFor(
   model: RuleModel | undefined,
   nativeModel: NativeModel | null,
   context: StyleContext,
+  defs: readonly BreakpointDef[],
 ): MatchedSelector[] {
   const byKey = new Map<string, MatchedSelector>()
   const add = (chip: MatchedSelector) => { if (!byKey.has(chip.key)) byKey.set(chip.key, chip) }
@@ -77,7 +80,7 @@ export function styledSelectorsFor(
   // EVERY context (dimmed when the current one is a query they can't target — e.g. a
   // container query — or a breakpoint they aren't styled at). inContext holds only
   // when the context IS a breakpoint the selector is actually styled at.
-  for (const ns of nativeSelectorChips(nativeModel, context.breakpoint ?? baseBreakpoint().id)) {
+  for (const ns of nativeSelectorChips(nativeModel, context.breakpoint ?? baseBreakpoint(defs).id, defs)) {
     const key = selectorKey(ns.text)
     const inContext = context.breakpoint ? ns.inContext : false
     const existing = byKey.get(key)
@@ -101,6 +104,8 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   const { selectedSelectorText } = target
   const { nativeModel } = native
   const { currentContext } = contexts
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   // Every selector (with styles) that targets this element in the current context —
   // the element's own classes, stateful, and complex/ancestor selectors — for the
   // chip picker. Include the active selector even when it has no rule yet (a fresh
@@ -115,7 +120,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // element no longer has doesn't any more — drop it now instead of leaving it in
     // the well until the next resolve. Complex selectors are left to that resolve:
     // the class may be an ancestor's, which this can't tell apart.
-    const list = styledSelectorsFor(model, nativeModel, currentContext).filter((sel) => {
+    const list = styledSelectorsFor(model, nativeModel, currentContext, defs).filter((sel) => {
       if (!removedClasses.size) return true
       const canon = canonicalCompound(sel.text)
       return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)))
@@ -152,7 +157,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [model, nativeModel, currentContext, activeSelector, selectedSelectorText, tokens, snapshot, removedClasses])
+  }, [defs, model, nativeModel, currentContext, activeSelector, selectedSelectorText, tokens, snapshot, removedClasses])
   return selectorChips
 }
 
@@ -166,6 +171,8 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
   const { pendingDefaultRef, defaultTokensRef, context } = target
   const { nativeModel, nativeIdentityRef } = native
   const { styleContexts } = contexts
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   // On selecting a new element, upgrade the raw all-classes default to the strongest
   // selector actually STYLED in the current context — so if `.media_card_title` is
   // styled in `@container (…)` but the full combo isn't, we land on `.media_card_title`.
@@ -179,7 +186,7 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
     if (nativeIdentityRef.current !== elementIdentity) return
     const cur = styleContexts.find((entry) => entry.key === context)
     if (!cur) return
-    const styled = styledSelectorsFor(model, nativeModel, cur).filter((s) => s.inContext !== false)
+    const styled = styledSelectorsFor(model, nativeModel, cur, defs).filter((s) => s.inContext !== false)
     // Nothing styled yet — likely mid-scan (embeds still streaming). Leave the default
     // armed so we retry as they arrive, instead of committing to the unstyled combo.
     if (!styled.length) return
@@ -221,5 +228,5 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
       .map((e) => e.s)
     const firstAfterTag = inChipOrder.find((s) => selectorOrder(s.text, classList)[0] > 0)
     selectActiveSelector((primaryStyled ?? firstAfterTag ?? inChipOrder[0] ?? local[local.length - 1]).text)
-  }, [model, nativeModel, context, styleContexts, tokens, elementIdentity, snapshot, selectActiveSelector])
+  }, [defs, model, nativeModel, context, styleContexts, tokens, elementIdentity, snapshot, selectActiveSelector])
 }

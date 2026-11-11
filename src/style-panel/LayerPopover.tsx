@@ -8,7 +8,7 @@ import { inOwnedPopup } from './lib/popup-layer'
 // room to drop down), spanning the panel's full width — measured, since the panel is a
 // column of the window here rather than the whole of it. Portaled to <body> so it
 // overlays everything, and rendered at the panel's own scale: it used to re-apply
-// moden's compact 0.75 `zoom`, a wrapper this app doesn't render, which left every
+// the predecessor's compact 0.75 `zoom`, a wrapper this app doesn't render, which left every
 // control in here a quarter smaller than the same control in the panel behind it.
 // Closes on outside click / Escape / scroll; the anchor row is excluded from the
 // outside-click so clicking it toggles the popover shut instead of instantly reopening.

@@ -34,7 +34,7 @@ import FilterEditor from './FilterFields'
 import { commitInPlace } from './lib/commit-in-place'
 import { PlusIcon, MoreIcon, FilterIcon, ClockIcon, CloseIcon, PencilIcon, ClipNoneIcon, ClipPolygonIcon, ClipInsetIcon, ClipCircleIcon, ClipEllipseIcon, ClipShapeIcon, ClipCustomIcon } from '../icons/index.ts'
 
-// The Effects section (Webflow parity): blending, opacity, outline, box shadows,
+// The Effects section (classic panel): blending, opacity, outline, box shadows,
 // transforms, transitions, filters, backdrop filters, cursor, and pointer-events.
 // Each control is driven by the resolved model (blue when the picked selector sets
 // it, orange via another selector, a clear menu on the label). The list-style
@@ -77,7 +77,7 @@ function EffLabel({ label, prop, props }: { label: string; prop: string; props: 
   const d = displayOf(read(prop))
   const contributors: Contributor[] = read(prop)?.contributors ?? []
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
@@ -88,6 +88,7 @@ function EffLabel({ label, prop, props }: { label: string; prop: string; props: 
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
     >
       {label}
@@ -186,8 +187,8 @@ const BLEND_MODES: SelectOption<string>[] = [
   'soft-light', 'hard-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity',
 ].map((v) => ({ value: v, label: v === 'color-burn' ? 'Color burn' : v === 'color-dodge' ? 'Color dodge' : v === 'soft-light' ? 'Soft light' : v === 'hard-light' ? 'Hard light' : v[0].toUpperCase() + v.slice(1) }))
 
-// Grouped like Webflow's cursor menu: a non-selectable heading per group, each
-// cursor indented and shown with its Webflow glyph.
+// Grouped like the editor's cursor menu: a non-selectable heading per group, each
+// cursor indented and shown with its glyph.
 const CURSOR_GROUPS: ReadonlyArray<{ heading: string; values: string[] }> = [
   { heading: 'General', values: ['auto', 'default', 'none'] },
   { heading: 'Links & Status', values: ['pointer', 'not-allowed', 'wait', 'progress', 'help', 'context-menu'] },
@@ -278,7 +279,7 @@ function PresetSelectRow({ prop, label, options, presets, fallback, placeholder,
   placeholder: string
   props: Props
   /** Offer a "Custom…" free-value option. Off for enumerated props (e.g. cursor)
-   *  where Webflow won't store arbitrary/CSS-wide values anyway. */
+   *  where the host won't store arbitrary/CSS-wide values anyway. */
   allowCustom?: boolean
 }) {
   const { read, busy, setProp, liveSetProp, clearProp } = props
@@ -575,7 +576,7 @@ function AxisInput({ type, label, value, placeholder, busy, onPreview, onLive, o
 // hidden for Skew, which is 2D). Switching Type resets the axes to that type's identity.
 function TransformEditor({ layer, busy, onChange }: { layer: Transform; busy: boolean; onChange: (patch: Partial<Transform>, live: boolean) => void }) {
   const id = IDENTITY[layer.type]
-  // Scale defaults to linked X & Y (uniform scale, like Webflow); the lock toggles it.
+  // Scale defaults to linked X & Y (uniform scale, like a classic panel); the lock toggles it.
   const [locked, setLocked] = useState(true)
   const linkXY = layer.type === 'scale' && locked
   // Optimistic axis values so a LINKED drag moves BOTH sliders together, every frame. A
@@ -997,7 +998,7 @@ function clipPathType(value: string): string {
 }
 
 // The editor in a window-sized modal, portaled to <body> and rendered at the panel's
-// own scale (it used to re-apply moden's compact zoom — see embed-editor.css). The
+// own scale (it used to re-apply the predecessor's compact zoom — see embed-editor.css). The
 // editor's clip-path writes are routed to the panel's selected selector via
 // setProp/clearProp, and it opens on the value the panel reads for that selector.
 function ClipPathModal({ props, value, onClose }: { props: Props; value: string; onClose: () => void }) {

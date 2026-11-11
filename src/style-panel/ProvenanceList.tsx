@@ -3,7 +3,7 @@ import type { Contributor } from './lib/resolved'
 import { EmbedCodeIcon } from '../icons/index.ts'
 
 // Lets any ProvenanceList rendered under it name a contributor's source embed
-// (its full label, like "Global Styles #1") and select it on the Webflow canvas —
+// (its full label, like "Global Styles #1") and select it on the host canvas —
 // without threading callbacks through every property row / label menu / popover.
 export type EmbedNav = {
   open: (embedKey: string) => void
@@ -23,7 +23,7 @@ function EmbedGlyph() {
 // When `onSelect` is provided, each row is a clickable line that jumps the panel's
 // pick to that selector (and focuses `prop`'s field). A value coming from an embed
 // shows that embed as a chip (clicking it selects the embed on the canvas); a
-// native (Webflow class) value shows a plain "Webflow" tag.
+// native class value shows a plain "Native" tag.
 export default function ProvenanceList({ contributors, prop, onSelect }: {
   contributors: Contributor[]
   prop?: string
@@ -41,7 +41,7 @@ export default function ProvenanceList({ contributors, prop, onSelect }: {
         const cls = `embed-editor_provenance-item ${index === activeIdx ? 'is-active' : ''}`
         const embedName = c.embedKey && nav ? nav.labelFor(c.embedKey) : null
         const origin = c.origin === 'native'
-          ? <span className="embed-editor_provenance-origin">Webflow</span>
+          ? <span className="embed-editor_provenance-origin">Native</span>
           : c.embedKey && nav && embedName
             ? (
               // A span (not a button) so it's valid inside the clickable row button;

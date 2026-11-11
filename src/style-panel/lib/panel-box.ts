@@ -3,7 +3,7 @@
 // Popovers in this panel are absolutely positioned and right-anchored to their
 // label, so a field in the left column pushes the menu's left edge past the
 // panel edge. Every one of them clamps itself back inside — but they were
-// written against moden, where `.app_body` is both the visible panel and the
+// written against predecessor, where `.app_body` is both the visible panel and the
 // scroll container, and this app has neither: the panel is `.style-panel-host`
 // wrapping `.embed-editor_root`, and that root is the scroller (overflow-y:
 // auto, overflow-x: clip — see styles.css).
@@ -14,11 +14,14 @@
 
 /** The panel's visible box — what a popover must stay inside. */
 export function panelBox(anchor: Element): HTMLElement | null {
-  // `.app_body` first (moden), where `.embed-editor_root` is an inner box and
+  // `.app_body` first (predecessor), where `.embed-editor_root` is an inner box and
   // the wrong answer; `closest` on both at once would pick the nearer root.
   return (
     anchor.closest<HTMLElement>('.app_body') ??
     anchor.closest<HTMLElement>('.embed-editor_root') ??
+    // Title-header actions (e.g. Style Signals) sit outside embed-editor_root.
+    anchor.closest<HTMLElement>('.panel[data-panel="inspector"]') ??
+    anchor.closest<HTMLElement>('.panel') ??
     null
   )
 }
@@ -33,7 +36,7 @@ export function panelBounds(anchor: Element): DOMRect {
  * The horizontal span a body-portaled popup should occupy.
  *
  * Several of these popups were written as `left: 0; right: 0` — full window,
- * which in moden WAS the panel. Here the panel is a right-hand column, so they
+ * which in predecessor WAS the panel. Here the panel is a right-hand column, so they
  * have to measure it. An anchor inside another portal (a control in a modal)
  * has no panel ancestor to walk to; the host publishes the panel's box as CSS
  * variables for that case (see StylePanel.jsx).

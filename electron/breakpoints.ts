@@ -93,8 +93,8 @@ export function listModelFiles(root: string): BreakpointModelFile[] {
 }
 
 function isBreakpointsWriteRequest(value: unknown): value is BreakpointsWriteRequest {
-  // Mirror the pre-typed destructure: any `{ breakpoints }` payload is written
-  // through. Shape validation belongs to read, not write.
+  // Payload envelope only — list shape is checked with isValidBreakpointList
+  // before the file write (#792).
   if (!value || typeof value !== 'object') return false;
   return Array.isArray(Reflect.get(value, 'breakpoints'));
 }
@@ -152,6 +152,15 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
       throw new Error('breakpoints:write expects { breakpoints }');
     }
     const { breakpoints } = payload;
+    // Same shape gate as read (#792): refuse reserved ids, missing/duplicate base,
+    // and duplicate maxWidth so disk never holds a list that mis-attributes media.
+    if (!isValidBreakpointList(breakpoints)) {
+      throw new Error(
+        'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base, ' +
+          'unique maxWidth values (including at most one null/fills), ' +
+          `and no id spelled ${RESERVED_BREAKPOINT_IDS.map((id) => `"${id}"`).join(' or ')} (reserved for canvas view-modes)`,
+      );
+    }
     const root = requireRoot();
     const jsonPath = path.join(root, BREAKPOINTS_JSON);
     writeBreakpoints(jsonPath, breakpoints);

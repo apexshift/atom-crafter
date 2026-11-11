@@ -12,7 +12,7 @@ import {
   CursorSwResizeIcon, CursorSeResizeIcon,
 } from '../icons/index.ts'
 
-// Webflow's cursor glyphs, keyed by the CSS `cursor` keyword — shown next to each
+// the editor's cursor glyphs, keyed by the CSS `cursor` keyword — shown next to each
 // option in the Cursor dropdown (EffectsSection). Rendered at 16px.
 
 export const CURSOR_ICONS: Record<string, ReactNode> = {

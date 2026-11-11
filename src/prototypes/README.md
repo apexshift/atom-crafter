@@ -37,10 +37,10 @@ narrow, deliberate exception (see `animations/` below), not the norm.
   commit that resolved this one says the files are being **kept intentionally**
   as an implementation reference, not slated for deletion.
 
-- **[`props-gate/`](./props-gate)** — answers #385 (Stacki-parity props gate
+- **[`props-gate/`](./props-gate)** — answers #385 (props-parity props gate
   in Atom Crafter chrome: no Props|Content toggle; prop schema only while
   drilled into a component/layout; instance props on Settings; nested case).
-  Four variants (A faithful Stacki, B–D improvements). Run with
+  Four variants (A faithful props-gate, B–D improvements). Run with
   `pnpm props-gate:proto` → `props-gate.html`. Excluded from TS checking;
   throws if imported in a prod build. Verdict goes in [`NOTES.md`](./props-gate/NOTES.md).
 

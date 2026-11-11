@@ -3,26 +3,30 @@
 import { useMemo } from 'react'
 import { resolveStyle, type SourceKey } from './lib/resolved'
 import { breakpointTier, nativeContribsFor, selectedNativeIndexFor } from './lib/native-styles'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { nativeStylingAvailable } from './lib/embed-sources'
+import { useStyleStore } from './useStyleStore'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
 import { EMPTY_RULE_MODEL } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
-import type { EmbedSource } from './useEmbedSource'
+import type { StyleSourceState } from './useEmbedSource'
 
 export function useResolvedStyle({ choice, target, native, contexts, source }: {
   choice: SelectorChoice
   target: EditTarget
   native: NativeModelState
   contexts: StyleContexts
-  source: EmbedSource
+  source: StyleSourceState
 }) {
   const { model, activeSelector } = choice
   const { selectedTokens, stateKey } = target
   const { nativeModel } = native
   const { currentContext } = contexts
   const { selectedEmbedKey } = source
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   // Which native class style the picked class tokens map to (if any), whether the
   // Native layer is available, and the layer actually in effect (Native falls back
   // to Embed for the tag / attributes / complex selectors that have no class Style).
@@ -41,7 +45,7 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
   // first edit on an unstyled class would route to a native write that cannot
   // happen and fail silently.
   const canNative = nativeStylingAvailable() && (nativeAvailable || creatableClass != null)
-  // Webflow's native style system only supports its own breakpoints (Base/Tablet/…)
+  // the editor's native style system only supports its own breakpoints (Base/Tablet/…)
   // and interaction states — NOT a custom `@media`/`@container` the user added (those
   // have no `breakpoint`). Editing in a custom query must go to the embed, or the
   // native write silently lands on Base instead of the query.
@@ -53,8 +57,8 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
   const selectedNativeIndex = canNative && nativeContextOk ? nativeIndex : null
   // Native contributions for the current context + state, folded into the model.
   const nativeContribs = useMemo(
-    () => nativeContribsFor(nativeModel, currentContext, stateKey),
-    [nativeModel, currentContext, stateKey],
+    () => nativeContribsFor(nativeModel, currentContext, stateKey, defs),
+    [nativeModel, currentContext, stateKey, defs],
   )
   const resolved = useMemo(
     () => resolveStyle(
@@ -66,10 +70,10 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
         contribs: nativeContribs,
         selectedIndex: selectedNativeIndex,
         selectedEmbedKey,
-        currentTier: currentContext.breakpoint ? breakpointTier(currentContext.breakpoint) : undefined,
+        currentTier: currentContext.breakpoint ? breakpointTier(currentContext.breakpoint, defs) : undefined,
       },
     ),
-    [model, currentContext, activeSelector, effectiveSource, nativeContribs, selectedNativeIndex, selectedEmbedKey],
+    [model, currentContext, activeSelector, effectiveSource, nativeContribs, selectedNativeIndex, selectedEmbedKey, defs],
   )
 
   return { resolved, effectiveSource, selectedNativeIndex, nativeContextOk, canNative, creatableClass }

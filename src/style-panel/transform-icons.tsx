@@ -19,7 +19,7 @@ const ROTATE: Record<'x' | 'y' | 'z', ReactNode> = {
   z: createElement(RotateZIcon),
 }
 
-/** The Webflow glyph for a transform axis, chosen by type (Rotate is curved). */
+/** The host glyph for a transform axis, chosen by type (Rotate is curved). */
 export function transformAxisIcon(type: TransformType, axis: 'x' | 'y' | 'z'): ReactNode {
   return type === 'rotate' ? ROTATE[axis] : TRANSLATE[axis]
 }
@@ -31,7 +31,7 @@ const TYPE_ICONS: Record<TransformType, ReactNode> = {
   skew: createElement(TransformSkewIcon),
 }
 
-/** The Webflow glyph for a transform layer type (collapsed row preview). */
+/** The host glyph for a transform layer type (collapsed row preview). */
 export function transformTypeIcon(type: TransformType): ReactNode {
   return TYPE_ICONS[type]
 }

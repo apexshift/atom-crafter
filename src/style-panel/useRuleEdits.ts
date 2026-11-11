@@ -7,22 +7,24 @@ import type { Declaration } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
 import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
+import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
+import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
-import { navigateToEmbed, writeEmbedDoc } from './lib/embed-sources'
+import { navigateToStyleSource, writeStyleDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
-const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string): boolean =>
-  ctx != null && getModelValue(readModelFromRoot(ctx.root), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
+const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
+  ctx != null && getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
@@ -88,7 +90,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
       // between the click and the canvas, so the edit showed up seconds late.
-      const res = await writeEmbedDoc(reader, doc)
+      const res = await writeStyleDoc(reader, doc)
       await refreshDerived()
       if (!res.ok) {
         // A page-level embed can't be written while a component is open. Keep the
@@ -103,8 +105,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
       }
       clearPending(doc.source.key)
       setStatus(rule.fromComponent
-        ? `Saved. This embed is shared by every instance of ${rule.componentName ?? 'the component'}.`
-        : 'Saved to embed.')
+        ? `Saved. This style block is shared by every instance of ${rule.componentName ?? 'the component'}.`
+        : 'Saved to Style surface.')
     } finally {
       setBusyBoth(false)
     }
@@ -121,11 +123,16 @@ export function useRuleEdits({ reader, save, scan, target }: {
   const onSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
-      const ctx = modelEditContext(editRule)
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(editRule, defs)
       // A side a hand-authored box shorthand decides (`padding: a b`) is edited
       // inside the shorthand — the model only knows longhands.
-      if (!modelOwns(ctx, prop) && setBoxSide(editRule.node, prop, value, important)) return
-      if (ctx) { writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }); return }
+      if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return
+      // Ordinary in-scope commit goes through the style-write façade → model (#794).
+      if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
+        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+        return
+      }
       const target = lastDeclFor(editRule, prop)
       if (target) { target.value = value; target.important = important; return }
       return addDeclaration(editRule, prop, value, important)
@@ -135,11 +142,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
     const props = Array.isArray(prop) ? prop : [prop]
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
-      const ctx = modelEditContext(editRule)
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(editRule, defs)
       // Sides a box shorthand decides: the shorthand splits into the sides left over.
-      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p)))
+      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
       if (ctx) {
-        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props) && !viaShorthand.length) return false
+        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) && !viaShorthand.length) return false
         return
       }
       const targets: Declaration[] = []
@@ -153,18 +161,53 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // the last commit, so onRevertProp can put it back if the edit is abandoned (scrubbing
   // out of a dropdown without picking). `null` records "the property wasn't there".
   const liveOriginRef = useRef(new Map<string, { value: string; important: boolean } | null>())
+  // Props whose live preview went through the compiled model — revert must too (#795).
+  const liveModelPropsRef = useRef(new Set<string>())
   const declsFor = (rule: ParsedRule, prop: string): Declaration[] => {
     const key = prop.toLowerCase()
     return directDecls(rule.node).filter((d) => d.prop.trim().toLowerCase() === key)
   }
-  // Live set while typing: mutate (or append) the AST node and write straight to
-  // the embed so the canvas updates in real time — no busy flag, no model rebuild
-  // (blur runs the authoritative onSetProp).
-  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
-    // Defer grouped-splittable edits to the blur commit (onSetProp splits first).
-    if (isGroupedSplittable(rule)) return
+  // Live set while typing: same ownership as blur commit for in-scope rules
+  // (model when eligible — #795); otherwise AST. No busy flag; blur still runs
+  // the authoritative onSetProp. Returns whether the write applied or was
+  // suppressed so the panel can surface feedback.
+  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean): 'applied' | 'suppress-grouped' => {
+    const defs = hostBreakpointDefs(reader.getState())
+    const ctx = modelEditContext(rule, defs)
+    const liveRoute = routeLiveWrite({
+      modelEligible: ctx != null,
+      breakpointMismatch: false, // caller gates mismatch before invoking
+      groupedSplittable: isGroupedSplittable(rule),
+    })
+    if (liveRoute.path === 'suppress') return 'suppress-grouped'
     const doc = docByKey.get(rule.embedKey)
-    if (!doc) return
+    if (!doc) return 'applied'
+
+    if (liveRoute.path === 'model' && ctx) {
+      // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
+      // until claimed — same gate as commit.
+      if (!modelOwns(ctx, prop, defs)) {
+        const fromShorthand = boxSideValue(rule.node, prop)
+        if (setBoxSide(rule.node, prop, value, important)) {
+          if (!liveOriginRef.current.has(prop)) liveOriginRef.current.set(prop, fromShorthand)
+          void writeStyleDoc(reader, doc, true).then((res) => {
+            if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+          })
+          return 'applied'
+        }
+      }
+      const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop)
+      if (!liveOriginRef.current.has(prop)) {
+        liveOriginRef.current.set(prop, prior ? { value: prior.value, important: prior.important } : null)
+      }
+      liveModelPropsRef.current.add(prop)
+      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+      void writeStyleDoc(reader, doc, true).then((res) => {
+        if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+      })
+      return 'applied'
+    }
+
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     const fromShorthand = boxSideValue(rule.node, prop)
@@ -174,10 +217,11 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (setBoxSide(rule.node, prop, value, important)) { /* written inside the shorthand */ }
     else if (target) { target.value = value; target.important = important }
     else appendDecl(rule.node, prop, value, important)
-    void writeEmbedDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
-  }, [docByKey, markPending, isGroupedSplittable])
+    return 'applied'
+  }, [docByKey, markPending, isGroupedSplittable, reader])
   // Undo the live writes for `prop` — restore the value they overwrote, or remove the
   // declaration again if there wasn't one. The rule itself is left alone even if that
   // empties it: an abandoned preview must not delete anything the user had.
@@ -185,8 +229,22 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!liveOriginRef.current.has(prop)) return
     const origin = liveOriginRef.current.get(prop) ?? null
     liveOriginRef.current.delete(prop)
+    const viaModel = liveModelPropsRef.current.has(prop)
+    liveModelPropsRef.current.delete(prop)
     const doc = docByKey.get(rule.embedKey)
     if (!doc) return
+    if (viaModel) {
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(rule, defs)
+      if (ctx) {
+        if (origin) writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, origin, defs)
+        else clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, [prop], defs)
+        void writeStyleDoc(reader, doc, true).then((res) => {
+          if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+        })
+        return
+      }
+    }
     const matches = declsFor(rule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     if (origin) {
@@ -196,10 +254,10 @@ export function useRuleEdits({ reader, save, scan, target }: {
     } else if (target) {
       target.remove()
     }
-    void writeEmbedDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
-  }, [docByKey, markPending])
+  }, [docByKey, markPending, reader])
   const onRemoveRule = useCallback((rule: ParsedRule) => {
     void applyEdit(rule, () => removeRule(splitForEdit(rule).rule))
   }, [applyEdit, splitForEdit])
@@ -211,13 +269,13 @@ export function useRuleEdits({ reader, save, scan, target }: {
       return true
     })
   }, [applyEdit])
-  // Select the source embed on the Webflow canvas (from a provenance embed chip).
+  // Select the source embed on the host canvas (from a provenance embed chip).
   // Component embeds carry no page instance, so pass the current page's instances
-  // for navigateToEmbed to find one to enter.
+  // for navigateToStyleSource to find one to enter.
   const openEmbedByKey = useCallback((embedKey: string) => {
     const doc = docByKey.get(embedKey)
     if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return }
-    void navigateToEmbed(reader, doc.source, pageInstancesRef.current).then((res) => {
+    void navigateToStyleSource(reader, doc.source, pageInstancesRef.current).then((res) => {
       if (!res.ok) setStatus(`Couldn't open it on the canvas: ${res.error}`)
     })
   }, [docByKey])

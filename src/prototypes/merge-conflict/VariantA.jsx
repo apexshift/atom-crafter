@@ -1,4 +1,4 @@
-// PROTOTYPE (throwaway) — Variant A: Scrollable split modal, faithful to Stacki baseline.
+// PROTOTYPE (throwaway) — Variant A: Scrollable split modal, faithful to props-gate baseline.
 import React, { useState } from 'react';
 import { MOCK, clashesOf, contestedIn, defaultPick, contextAround, clashLabel, initialPicks } from './model.js';
 

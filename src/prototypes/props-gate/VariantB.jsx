@@ -1,4 +1,4 @@
-// Variant B — Stacki surfaces, but drill-in auto-opens Properties.
+// Variant B — props-gate surfaces, but drill-in auto-opens Properties.
 // Same rail gate as A; entering a component/layout selects Properties and
 // restores the previous left tab when you leave the definition.
 import React, { useEffect, useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import {
 
 export const NAME = 'Auto-open Properties on drill-in';
 export const PITCH =
-  'Same gate as Stacki, less hunting: drill-in lands you on Properties; leave restores prior tab.';
+  'Same props gate, less hunting: drill-in lands you on Properties; leave restores prior tab.';
 
 export default function VariantB({ model }) {
   const { scenario, schema, instance, gateOpen, setScenario } = model;

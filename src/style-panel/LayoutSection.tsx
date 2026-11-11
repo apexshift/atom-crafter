@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '../icons/index.ts'
 import FieldLabel from './components/FieldLabel'
-import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
+import { PropertyLabelTip, ProvenanceLabel, orangeProvenanceNote } from './components/PropertyLabelTip'
 import Select, { type SelectOption } from '../ui/Select'
 import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import DisplayControl from './DisplayControl'
@@ -116,7 +116,7 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
       title={dimmed ? 'Align Y applies when Display is inline or table-cell' : undefined}
     >
       {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={[prop]} />}>Align Y</FieldLabel>
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={[prop]} />} responsiveProps={[prop]}>Align Y</FieldLabel>
       ) : isSelected ? (
         <FieldLabel
           className={`embed-editor_size-label ${overridden ? 'is-overridden' : ''}`}
@@ -126,6 +126,7 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
           resetLabel="Remove property"
           tooltip={<PropertyLabelTip props={[prop]} />}
           title={overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
+          responsiveProps={[prop]}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
         >
           Align Y
@@ -136,7 +137,11 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
           props={[prop]}
           busy={busy}
           onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+          contributors={resolved.contributors}
+          note={orangeProvenanceNote(
+            resolved.contributors,
+            `Set by ${resolved.winner.selectorText} — click to see all selectors`,
+          )}
         />
       )}
       <Select
@@ -166,7 +171,7 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
   return (
     <div className="embed-editor_size-row">
       {!resolved ? (
-        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['display']} />}>Display</FieldLabel>
+        <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['display']} />} responsiveProps={['display']}>Display</FieldLabel>
       ) : isSelected ? (
         <FieldLabel
           className="embed-editor_size-label"
@@ -175,6 +180,7 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
           onReset={() => clearProp('display')}
           resetLabel="Remove property"
           tooltip={<PropertyLabelTip props={['display']} />}
+          responsiveProps={['display']}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop="display" onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
         >
           Display
@@ -185,7 +191,11 @@ function DisplayRow({ resolved, busy, setProp, clearProp, onProvenance, onSelect
           props={['display']}
           busy={busy}
           onProvenance={onProvenance}
-          note={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
+          contributors={resolved.contributors}
+          note={orangeProvenanceNote(
+            resolved.contributors,
+            `Set by ${resolved.winner.selectorText} — click to see all selectors`,
+          )}
         />
       )}
       <DisplayControl value={current.value} important={current.important} busy={busy} onCommit={(value, important) => setProp('display', value, important)} />
@@ -269,7 +279,7 @@ function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, o
   const column = flexDirValue.includes('column')
   return (
     <div className="embed-editor_size-row embed-editor_align-row">
-      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['justify-content', 'align-items']} />}>Align</FieldLabel>
+      <FieldLabel className="embed-editor_size-label" active={false} disabled={busy} onReset={() => {}} tooltip={<PropertyLabelTip props={['justify-content', 'align-items']} />} responsiveProps={['justify-content', 'align-items']}>Align</FieldLabel>
       <AlignControl
         justify={effectiveValue(read('justify-content'))}
         align={effectiveValue(read('align-items'))}

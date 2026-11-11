@@ -1,23 +1,10 @@
 // consumer: style-panel host adapter; non-UI module with no visual catalogue entry.
-// Project-backed replacement for the Webflow Designer integration.
+// Atom Crafter host adapter for the Styles Panel: answers selection, breakpoint,
+// and Style surface questions against the open Astro project (stylesheets and
+// `<style>` regions), not a third-party designer API.
 //
-// The panel above this module is unchanged from moden: it asks for "embeds"
-// that contribute page-global CSS, for the selected element's identity, and
-// for the element tree around it. Only the answers differ.
-//
-//   Webflow                          Astro project
-//   ─────────────────────────────    ────────────────────────────────────────
-//   HtmlEmbed containing <style>  →  a stylesheet in the project, or a
-//                                    <style> block on the page / in a chunk
-//   Designer element              →  a node in the page model
-//   element.getStyles() classes   →  the node's class attribute
-//   native (class) styles         →  none: here every style IS css text
-//   Designer variables            →  CSS custom properties found in the css
-//
-// The EmbedSource/EmbedDoc shapes are kept exactly, so css.ts, cascade.ts,
-// resolved.ts and every section component work untouched: an embed's code is
-// just text with CSS regions in it, and a stylesheet is that with one region
-// covering the whole file.
+// StyleSource / StyleDoc shapes stay stable so css.ts, cascade.ts, resolved.ts
+// and section components can treat every region as CSS text.
 
 import { collectRules, renderEmbed, splitEmbed } from './css'
 import postcss from 'postcss'
@@ -36,6 +23,7 @@ import type { MatchTarget, TreeView } from './selectors'
 import { hasCanvas, queryCanvas } from '../../canvas/canvasQuery.js'
 import { editingBreakpointFor } from '../../canvas/activeBreakpoint'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
+import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../repos/styleRepo'
 import { assetRepo } from '../../repos/assetRepo'
 
@@ -55,9 +43,9 @@ export function serializeElementId(id: unknown): string {
   }
 }
 
-// Kept from the Webflow build so a name typed in the class field compiles the
+// Kept from the host build so a name typed in the class field compiles the
 // same way it would there — lowercased, spaces to hyphens, digits prefixed.
-export function webflowClassToCss(name: string): string {
+export function hostClassToCss(name: string): string {
   const compiled = name
     .trim()
     .toLowerCase()
@@ -72,7 +60,7 @@ export function webflowClassToCss(name: string): string {
 // present (native styling still reports unavailable further down).
 type Unsub = () => void
 
-export function webflowApi(reader: HostReader) {
+export function hostCanvasApi(reader: HostReader) {
   return {
     getSelectedElement: async (): Promise<AnyEl | null> => nodeById(reader, reader.getState().selectedId),
     subscribe: (event: string, cb: (value: unknown) => void): Unsub => {
@@ -167,7 +155,7 @@ export async function buildSnapshot(reader: HostReader, el: AnyEl): Promise<Elem
     // A component instance renders markup we can't see from here, so it has
     // no tag of its own — selectors match it by class only.
     tag: node?.kind === 'element' ? String(node.name || '').toLowerCase() : null,
-    webflowType: node?.kind === 'component' ? 'Component' : node?.kind || 'Element',
+    hostKind: node?.kind === 'component' ? 'Component' : node?.kind || 'Element',
     id: id || null,
     classes,
     classList: classes,
@@ -181,7 +169,7 @@ export async function resolveIdentityElement(selected: AnyEl): Promise<AnyEl> {
 
 // ───────────────────────────── Style sources ─────────────────────────────
 
-export type EmbedSource = {
+export type StyleSource = {
   key: string
   label: string
   classNames: string[]
@@ -198,18 +186,18 @@ export type EmbedSource = {
     | { kind: 'astro'; path: string }
 }
 
-export type EmbedDoc = {
-  source: EmbedSource
+export type StyleDoc = {
+  source: StyleSource
   code: string
   segments: string[]
   regions: StyleRegion[]
 }
 
-export type EmbedScan = {
+export type StyleScan = {
   parentByKey: Map<string, string>
   childrenByKey: Map<string, string[]>
   elementByKey: Map<string, AnyEl>
-  embeds: EmbedSource[]
+  embeds: StyleSource[]
   inComponentContext: boolean
 }
 
@@ -217,12 +205,12 @@ export type PageScan = {
   parentByKey: Map<string, string>
   childrenByKey: Map<string, string[]>
   elementByKey: Map<string, AnyEl>
-  pageEmbeds: EmbedSource[]
+  pageEmbeds: StyleSource[]
   instances: AnyEl[]
   inComponentContext: boolean
 }
 
-export function dedupeByKey(sources: EmbedSource[]): EmbedSource[] {
+export function dedupeByKey(sources: StyleSource[]): StyleSource[] {
   const seen = new Set<string>()
   return sources.filter((s) => {
     if (seen.has(s.key)) return false
@@ -231,18 +219,18 @@ export function dedupeByKey(sources: EmbedSource[]): EmbedSource[] {
   })
 }
 
-// Webflow appended a suffix so two embeds couldn't scaffold the same class
+// the host appended a suffix so two embeds couldn't scaffold the same class
 // name. Sources here are files and nodes with distinct identities already.
-export function embedSourceClassSuffix(_source?: unknown): string {
+export function styleSourceClassSuffix(_source?: unknown): string {
   return ''
 }
 
 // Every source of CSS that reaches this page, in cascade order: stylesheets
 // first (they're linked in <head>), then the page's own <style> blocks, which
 // come later in the document and so win ties.
-function styleSources(reader: HostReader): EmbedSource[] {
+function styleSources(reader: HostReader): StyleSource[] {
   const host = reader.getState()
-  const out: EmbedSource[] = []
+  const out: StyleSource[] = []
   let order = 0
 
   for (const f of host.files) {
@@ -313,14 +301,14 @@ export async function scanPage(reader: HostReader): Promise<PageScan> {
 
 export async function scanAllComponents(
   reader: HostReader,
-  onEmbeds?: (embeds: EmbedSource[]) => void | Promise<void>,
-): Promise<EmbedSource[]> {
+  onEmbeds?: (embeds: StyleSource[]) => void | Promise<void>,
+): Promise<StyleSource[]> {
   const embeds = styleSources(reader)
   if (onEmbeds) await onEmbeds(embeds)
   return embeds
 }
 
-export function scanHasElement(scan: EmbedScan, selected: AnyEl): boolean {
+export function scanHasElement(scan: StyleScan, selected: AnyEl): boolean {
   return scan.elementByKey.has(serializeElementId(selected))
 }
 
@@ -350,7 +338,7 @@ function buildTreeMaps(reader: HostReader) {
 
 // Both kinds are raw CSS: a stylesheet is a file of it, and a <style> node
 // holds only its inner text — the app keeps the tag itself in the model. So
-// each is one region spanning the whole text. (A Webflow embed was HTML with
+// each is one region spanning the whole text. (A designer embed was HTML with
 // <style> blocks inside it, which is why the original had to split it.)
 /** Is this `<style>` block global — i.e. does it style the page rather than
  *  only its own component? A block with no opening tag recorded (a stylesheet)
@@ -359,7 +347,7 @@ function isGlobalRegion(region: StyleRegion): boolean {
   return region.openTag == null || /\bis:global\b/.test(region.openTag)
 }
 
-function docForSource(source: EmbedSource, code: string): EmbedDoc {
+function docForSource(source: StyleSource, code: string): StyleDoc {
   // A component file is markup with <style> blocks in it — the shape the embed
   // model was built for. Only its global blocks are parsed; a scoped block is
   // left as untouched text, so renderEmbed writes it back verbatim and
@@ -388,7 +376,7 @@ function docForSource(source: EmbedSource, code: string): EmbedDoc {
   return { source, code, segments: ['', ''], regions: [region] }
 }
 
-async function readSource(reader: HostReader, source: EmbedSource): Promise<string> {
+async function readSource(reader: HostReader, source: StyleSource): Promise<string> {
   if (source.origin.kind === 'file' || source.origin.kind === 'astro') {
     const res = await styleRepo.readFile(source.origin.path)
     if (!res.ok) return ''
@@ -401,7 +389,7 @@ async function readSource(reader: HostReader, source: EmbedSource): Promise<stri
 /** The text this doc's source file should now hold. A stylesheet or a <style>
  *  node is all CSS; a component file is its markup with only the edited
  *  regions re-stringified. */
-function serializeDoc(doc: EmbedDoc): string {
+function serializeDoc(doc: StyleDoc): string {
   if (doc.source.origin.kind === 'astro') return renderEmbed(doc.segments, doc.regions)
   return doc.regions[0]?.root?.toString() ?? doc.regions[0]?.css ?? ''
 }
@@ -414,11 +402,11 @@ function serializeDoc(doc: EmbedDoc): string {
  * each lands so callers can stream; the returned arrays stay in source order,
  * which is cascade order.
  */
-export async function loadEmbedDocs(
+export async function loadStyleDocs(
   reader: HostReader,
-  sources: EmbedSource[],
-  onDoc?: (doc: EmbedDoc) => void,
-): Promise<{ docs: EmbedDoc[]; errors: Array<{ label: string; message: string }> }> {
+  sources: StyleSource[],
+  onDoc?: (doc: StyleDoc) => void,
+): Promise<{ docs: StyleDoc[]; errors: Array<{ label: string; message: string }> }> {
   const loaded = await Promise.all(
     sources.map(async (source) => {
       try {
@@ -431,7 +419,7 @@ export async function loadEmbedDocs(
       }
     }),
   )
-  const docs: EmbedDoc[] = []
+  const docs: StyleDoc[] = []
   const errors: Array<{ label: string; message: string }> = []
   for (const entry of loaded) {
     if (entry.doc) docs.push(entry.doc)
@@ -440,9 +428,9 @@ export async function loadEmbedDocs(
   return { docs, errors }
 }
 
-export async function writeEmbedDoc(
+export async function writeStyleDoc(
   reader: HostReader,
-  doc: EmbedDoc,
+  doc: StyleDoc,
   /** A live (scrubbing / mid-typing) write — for a <style> node it coalesces with the
    *  ones around it instead of saving the page per tick. A committed edit saves at once,
    *  so the canvas doesn't wait out a typing debounce for a single click. */
@@ -498,7 +486,7 @@ export function onDocsReloaded(fn: () => void): () => void {
   return () => { docsReloaded.delete(fn) }
 }
 
-async function writeStyleFileAndReload(doc: EmbedDoc, path: string, text: string): Promise<void> {
+async function writeStyleFileAndReload(doc: StyleDoc, path: string, text: string): Promise<void> {
   {
     const writeResult = await styleRepo.writeFile({ filePath: path, css: text })
     if (!writeResult.ok) throw new Error(writeResult.error.message)
@@ -513,7 +501,7 @@ async function writeStyleFileAndReload(doc: EmbedDoc, path: string, text: string
   for (const fn of docsReloaded) fn()
 }
 
-export function rebuildRules(docs: EmbedDoc[]): ParsedRule[] {
+export function rebuildRules(docs: StyleDoc[]): ParsedRule[] {
   const rules: ParsedRule[] = []
   // One running counter across every source, so document order — and with it
   // the cascade — is comparable between a stylesheet and a <style> block.
@@ -542,9 +530,9 @@ export function rebuildRules(docs: EmbedDoc[]): ParsedRule[] {
 
 // Selecting the <style> node a rule lives in; a stylesheet isn't in the tree,
 // so there is nothing to navigate to.
-export async function navigateToEmbed(
+export async function navigateToStyleSource(
   reader: HostReader,
-  source: EmbedSource,
+  source: StyleSource,
   _instances?: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   if (source.origin.kind === 'astro') {
@@ -671,7 +659,7 @@ function* matchedTexts(ask: CanvasAsk): Generator<[string, boolean]> {
 export async function resolveTarget(
   reader: HostReader,
   selected: AnyEl,
-  scan: EmbedScan,
+  scan: StyleScan,
   /** An answer already in hand (see askCanvasAbout) — including null, which
    *  means "there was nothing to ask". Omit it and this asks the page itself. */
   asked?: CanvasAsk | null,
@@ -749,19 +737,19 @@ export async function resolveTarget(
 // table to keep in sync. Breakpoint view-modes (All, a custom width) are not
 // breakpoints, so editing falls back to the base breakpoint while one shows.
 export async function getEditingBreakpoint(reader: HostReader): Promise<BreakpointId> {
-  return editingBreakpointFor(reader.getState().activeBreakpoint, baseBreakpoint().id)
+  const state = reader.getState()
+  return editingBreakpointFor(state.activeBreakpoint, baseBreakpoint(hostBreakpointDefs(state)).id)
 }
 
 // ───────────────────────── Native styles: not applicable ─────────────────────
 //
-// Webflow's class styles are a second styling system alongside CSS. Here there
-// is only CSS, so the panel is told there are none — every value it shows and
-// writes comes from a stylesheet or a <style> block.
+// Atom Crafter has one Style surface: project CSS (stylesheets and `<style>`
+// blocks). There is no second, non-CSS class-style system to write into.
+// `nativeStylingAvailable` stays forever false so the write router cannot
+// revive a dead path (#797 / styles-panel-breakpoint-reliability audit W4.1 /
+// W6.3). Do not flip this without a product decision and a migration plan.
 
-// Whether a second, non-CSS styling system exists to write into. In the
-// Designer that is Webflow's class styles; here there is none, so every
-// property must be authored as CSS. The panel consults this before routing an
-// edit away from the stylesheet.
+/** Whether a second, non-CSS styling system exists. Always false here. */
 export function nativeStylingAvailable(): boolean {
   return false
 }
@@ -813,7 +801,7 @@ export type ProjectVariable = {
   type: string
 }
 
-// The panel filters the picker by variable type, and it speaks Webflow's
+// The panel filters the picker by variable type, and it speaks the editor's
 // vocabulary — notably 'Color' and 'FontFamily', which it treats specially
 // (a colour field offers only Color variables, font-family only FontFamily).
 // A custom property has no declared type, so infer one; CSS.supports is the
@@ -871,7 +859,7 @@ function resolveAlias(value: string, values: Map<string, string>, depth = 0): st
 
 
 // Custom properties declared anywhere in the project's CSS. The rule they sit
-// in is the closest thing to Webflow's collection, so it groups them.
+// in is the closest thing to the editor's collection, so it groups them.
 async function readAllProjectCss(reader: HostReader): Promise<Array<{ label: string; css: string }>> {
   const host = reader.getState()
   const out: Array<{ label: string; css: string }> = []

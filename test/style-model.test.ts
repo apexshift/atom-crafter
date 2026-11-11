@@ -24,14 +24,13 @@ import {
   stripBreakpointFromRoot,
   writeModelValue,
 } from '../src/style-panel/lib/style-model'
-import { setBreakpoints } from '../src/style-panel/lib/native-styles'
+import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
 import type { ParsedRule } from '../src/style-panel/lib/types'
 import { bp } from './helpers/breakpoints'
 
-afterEach(() => {
-  setBreakpoints(DEFAULT_BREAKPOINTS)
-})
 
 const BASE = bp('desktop')
 const TABLET = bp('tablet')
@@ -67,14 +66,14 @@ function ruleAt(root: ReturnType<typeof postcss.parse>, css: string): ParsedRule
 
 describe('style-model — compiler', () => {
   test('empty model compiles to nothing', () => {
-    expect(compileStyleModel(emptyStyleModel())).toBe('')
+    expect(compileStyleModel(emptyStyleModel(), DEFAULT_DEFS)).toBe('')
   })
 
   test('same model in, same CSS text out, every time', () => {
     const model = emptyStyleModel()
     setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
-    const a = compileStyleModel(model)
-    const b = compileStyleModel(model)
+    const a = compileStyleModel(model, DEFAULT_DEFS)
+    const b = compileStyleModel(model, DEFAULT_DEFS)
     expect(a).toBe(b)
     expect(a).toContain('.hero {')
     expect(a).toContain('color: red;')
@@ -84,7 +83,7 @@ describe('style-model — compiler', () => {
     const model = emptyStyleModel()
     setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
-    const css = compileStyleModel(model)
+    const css = compileStyleModel(model, DEFAULT_DEFS)
     const root = postcss.parse(css)
     const top: string[] = []
     root.each((n) => { top.push(n.type) })
@@ -97,7 +96,7 @@ describe('style-model — compiler', () => {
   test('state suffixes the selector, important survives', () => {
     const model = emptyStyleModel()
     setModelValue(model, '.btn', BASE, ':hover', 'color', { value: 'blue', important: true })
-    const css = compileStyleModel(model)
+    const css = compileStyleModel(model, DEFAULT_DEFS)
     expect(css).toContain('.btn:hover {')
     expect(css).toContain('color: blue !important;')
   })
@@ -112,8 +111,8 @@ describe('style-model — round trip', () => {
     setModelValue(model, '.title', BASE, '', 'margin', { value: '0 auto', important: true })
 
     const root = postcss.parse('')
-    applyModelToRoot(root, model)
-    const decoded = readModelFromRoot(root)
+    applyModelToRoot(root, model, DEFAULT_DEFS)
+    const decoded = readModelFromRoot(root, DEFAULT_DEFS)
 
     expect(getModelValue(decoded, '.hero', BASE, '', 'color')).toEqual({ value: 'red', important: false })
     expect(getModelValue(decoded, '.hero', BASE, ':hover', 'color')).toEqual({ value: 'darkred', important: false })
@@ -126,15 +125,15 @@ describe('style-model — round trip', () => {
     setModelValue(model, '.a', BASE, '', 'color', { value: 'red', important: false })
     setModelValue(model, '.b', TABLET, ':focus', 'outline', { value: 'none', important: false })
     const root = postcss.parse('')
-    applyModelToRoot(root, model)
+    applyModelToRoot(root, model, DEFAULT_DEFS)
     const first = root.toString()
-    applyModelToRoot(root, readModelFromRoot(root))
+    applyModelToRoot(root, readModelFromRoot(root, DEFAULT_DEFS), DEFAULT_DEFS)
     expect(root.toString()).toBe(first)
   })
 
   test('an empty model leaves no marker behind', () => {
     const root = postcss.parse('.untouched { color: green }')
-    applyModelToRoot(root, emptyStyleModel())
+    applyModelToRoot(root, emptyStyleModel(), DEFAULT_DEFS)
     expect(root.toString()).toBe('.untouched { color: green }')
   })
 })
@@ -142,7 +141,7 @@ describe('style-model — round trip', () => {
 describe('style-model — claiming', () => {
   test('claims only the target property, leaves the rest of the rule untouched', () => {
     const root = postcss.parse('.hero {\n  color: red;\n  font-size: 12px;\n}')
-    const claimed = claimDeclaration(root, '.hero', BASE, 'color')
+    const claimed = claimDeclaration(root, '.hero', BASE, 'color', DEFAULT_DEFS)
     expect(claimed).toEqual({ value: 'red', important: false })
     expect(root.toString()).toBe('.hero {\n  font-size: 12px;\n}')
   })
@@ -151,33 +150,33 @@ describe('style-model — claiming', () => {
     const root = postcss.parse('.Hero.is-Active , .other {\n  color: red;\n  font-size: 12px;\n}')
     // Not a "simple" grouped rule the engine would route through — claiming still
     // matches by selectorKey and leaves the group's exact text untouched.
-    const claimed = claimDeclaration(root, '.Hero.is-Active , .other', BASE, 'color')
+    const claimed = claimDeclaration(root, '.Hero.is-Active , .other', BASE, 'color', DEFAULT_DEFS)
     expect(claimed).toEqual({ value: 'red', important: false })
     expect(root.toString()).toBe('.Hero.is-Active , .other {\n  font-size: 12px;\n}')
   })
 
   test('removes the rule once its last declaration is claimed', () => {
     const root = postcss.parse('.hero {\n  color: red;\n}\n.other { margin: 0 }')
-    claimDeclaration(root, '.hero', BASE, 'color')
+    claimDeclaration(root, '.hero', BASE, 'color', DEFAULT_DEFS)
     expect(root.toString().replace(/\s+/g, ' ').trim()).toBe('.other { margin: 0 }')
   })
 
   test('claims from inside the matching breakpoint @media only', () => {
     const root = postcss.parse('.hero { color: red }\n@media (max-width: 991px) {\n  .hero { color: blue; }\n}')
-    expect(claimDeclaration(root, '.hero', TABLET, 'color')).toEqual({ value: 'blue', important: false })
+    expect(claimDeclaration(root, '.hero', TABLET, 'color', DEFAULT_DEFS)).toEqual({ value: 'blue', important: false })
     expect(root.toString()).toContain('.hero { color: red }')
     expect(root.toString()).not.toContain('color: blue')
   })
 
   test('nothing to claim → null, nothing removed', () => {
     const root = postcss.parse('.hero { color: red }')
-    expect(claimDeclaration(root, '.hero', BASE, 'margin')).toBeNull()
+    expect(claimDeclaration(root, '.hero', BASE, 'margin', DEFAULT_DEFS)).toBeNull()
     expect(root.toString()).toBe('.hero { color: red }')
   })
 
   test('claims the LAST matching rule, matching the panel\'s cascade-winner convention', () => {
     const root = postcss.parse('.foo { color: red }\n.foo { color: blue }')
-    const claimed = claimDeclaration(root, '.foo', BASE, 'color')
+    const claimed = claimDeclaration(root, '.foo', BASE, 'color', DEFAULT_DEFS)
     expect(claimed).toEqual({ value: 'blue', important: false })
     // The earlier, now-orphaned duplicate is untouched (out of scope for this claim).
     expect(root.toString()).toContain('.foo { color: red }')
@@ -185,55 +184,55 @@ describe('style-model — claiming', () => {
 
   test('never claims from inside the compiled model block', () => {
     const root = postcss.parse('.hero { color: red }')
-    writeModelValue(root, '.hero', BASE, '', 'margin', { value: '1rem', important: false })
+    writeModelValue(root, '.hero', BASE, '', 'margin', { value: '1rem', important: false }, DEFAULT_DEFS)
     // A second, unrelated hand-authored declaration appears identical to the
     // model's own compiled rule in isolation — claiming must not reach past the
     // marker to find it.
-    expect(claimDeclaration(root, '.hero', BASE, 'margin')).toBeNull()
+    expect(claimDeclaration(root, '.hero', BASE, 'margin', DEFAULT_DEFS)).toBeNull()
   })
 })
 
 describe('style-model — write path', () => {
   test('first edit claims the hand-authored declaration into the model', () => {
     const root = postcss.parse('.hero {\n  color: red;\n  font-size: 12px;\n}')
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false })
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false }, DEFAULT_DEFS)
     // The hand-authored rule keeps its untouched property...
     expect(root.toString()).toContain('font-size: 12px;')
     // ...and no longer claims `color` — the model owns it now, at the new value.
-    const model = readModelFromRoot(root)
+    const model = readModelFromRoot(root, DEFAULT_DEFS)
     expect(getModelValue(model, '.hero', BASE, '', 'color')).toEqual({ value: 'blue', important: false })
     expect(root.toString().split('color:').length - 1).toBe(1) // color appears exactly once
   })
 
   test('a second edit to the same property updates the model without re-claiming', () => {
     const root = postcss.parse('.hero { color: red }')
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false })
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'green', important: false })
-    const model = readModelFromRoot(root)
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false }, DEFAULT_DEFS)
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'green', important: false }, DEFAULT_DEFS)
+    const model = readModelFromRoot(root, DEFAULT_DEFS)
     expect(getModelValue(model, '.hero', BASE, '', 'color')).toEqual({ value: 'green', important: false })
     expect(root.toString().split('green').length - 1).toBe(1)
   })
 
   test('CSS the panel has never touched is never modified', () => {
     const root = postcss.parse('.untouched { color: green; margin: 0 }\n.hero { color: red }')
-    writeModelValue(root, '.hero', BASE, '', 'font-size', { value: '20px', important: false })
+    writeModelValue(root, '.hero', BASE, '', 'font-size', { value: '20px', important: false }, DEFAULT_DEFS)
     expect(root.toString()).toContain('.untouched { color: green; margin: 0 }')
     expect(root.toString()).toContain('.hero { color: red }')
   })
 
   test('clearProp removes a hand-authored property directly, with no model entry left behind', () => {
     const root = postcss.parse('.hero { color: red; margin: 0 }')
-    expect(clearProp(root, '.hero', BASE, '', 'color')).toBe(true)
+    expect(clearProp(root, '.hero', BASE, '', 'color', DEFAULT_DEFS)).toBe(true)
     expect(root.toString().replace(/\s+/g, ' ').trim()).toBe('.hero { margin: 0 }')
-    expect(clearModelValue(readModelFromRoot(root), '.hero', BASE, '', 'color')).toBe(false)
+    expect(clearModelValue(readModelFromRoot(root, DEFAULT_DEFS), '.hero', BASE, '', 'color')).toBe(false)
   })
 
   test('clearModelValueFromRoot removes an already-claimed property', () => {
     const root = postcss.parse('.hero { color: red }')
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false })
-    clearModelValueFromRoot(root, '.hero', BASE, '', 'color')
-    expect(readModelFromRoot(root).size).toBe(0)
-    expect(compileStyleModel(readModelFromRoot(root))).toBe('')
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false }, DEFAULT_DEFS)
+    clearModelValueFromRoot(root, '.hero', BASE, '', 'color', DEFAULT_DEFS)
+    expect(readModelFromRoot(root, DEFAULT_DEFS).size).toBe(0)
+    expect(compileStyleModel(readModelFromRoot(root, DEFAULT_DEFS), DEFAULT_DEFS)).toBe('')
   })
 })
 
@@ -241,7 +240,7 @@ describe('style-model — grouped claim/write recorded as one document change', 
   test('claim + model write happen inside a single root mutation (one text diff)', () => {
     const root = postcss.parse('.hero { color: red; font-size: 12px }')
     const before = root.toString()
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false })
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'blue', important: false }, DEFAULT_DEFS)
     const after = root.toString()
     expect(after).not.toBe(before)
     // One call produced the whole change — nothing left half-applied to diff again.
@@ -254,7 +253,7 @@ describe('style-model — modelEditContext eligibility', () => {
   test('a simple base-level rule is eligible', () => {
     const root = postcss.parse('.hero { color: red }')
     const rule = ruleAt(root, '.hero { color: red }')
-    const ctx = modelEditContext(rule)
+    const ctx = modelEditContext(rule, DEFAULT_DEFS)
     expect(ctx).not.toBeNull()
     expect(ctx?.selector).toBe('.hero')
     expect(ctx?.breakpoint).toBe(BASE)
@@ -264,14 +263,14 @@ describe('style-model — modelEditContext eligibility', () => {
   test('a rule inside a recognized breakpoint @media is eligible', () => {
     const root = postcss.parse('@media (max-width: 991px) { .hero { color: red } }')
     const rule = ruleAt(root, '.hero { color: red }')
-    const ctx = modelEditContext(rule)
+    const ctx = modelEditContext(rule, DEFAULT_DEFS)
     expect(ctx?.breakpoint).toBe(TABLET)
   })
 
   test('a state pseudo selector resolves state and strips it from the model selector', () => {
     const root = postcss.parse('.hero:hover { color: red }')
     const rule = ruleAt(root, '.hero:hover { color: red }')
-    const ctx = modelEditContext(rule)
+    const ctx = modelEditContext(rule, DEFAULT_DEFS)
     expect(ctx?.selector).toBe('.hero')
     expect(ctx?.state).toBe(':hover')
   })
@@ -279,25 +278,25 @@ describe('style-model — modelEditContext eligibility', () => {
   test('a nested rule is ineligible (falls back to the old AST path)', () => {
     const root = postcss.parse('.hero { .title { color: red } }')
     const rule = ruleAt(root, '.title { color: red }')
-    expect(modelEditContext(rule)).toBeNull()
+    expect(modelEditContext(rule, DEFAULT_DEFS)).toBeNull()
   })
 
   test('a custom (non-breakpoint) query is ineligible', () => {
     const root = postcss.parse('@media (prefers-color-scheme: dark) { .hero { color: red } }')
     const rule = ruleAt(root, '.hero { color: red }')
-    expect(modelEditContext(rule)).toBeNull()
+    expect(modelEditContext(rule, DEFAULT_DEFS)).toBeNull()
   })
 
   test('a complex/grouped selector is ineligible', () => {
     const root = postcss.parse('.hero .title { color: red }')
     const rule = ruleAt(root, '.hero .title { color: red }')
-    expect(modelEditContext(rule)).toBeNull()
+    expect(modelEditContext(rule, DEFAULT_DEFS)).toBeNull()
   })
 
   test('a selector chaining more than one state pseudo is ineligible (not a single StateKey)', () => {
     const root = postcss.parse('.card:active:hover { color: red }')
     const rule = ruleAt(root, '.card:active:hover { color: red }')
-    expect(modelEditContext(rule)).toBeNull()
+    expect(modelEditContext(rule, DEFAULT_DEFS)).toBeNull()
   })
 })
 
@@ -314,7 +313,7 @@ describe('style-model — value safety', () => {
     writeModelValue(root, '.hero', BASE, '', 'content', {
       value: '"x"; } .injected { color: red',
       important: false,
-    })
+    }, DEFAULT_DEFS)
     const selectors: string[] = []
     root.walkRules((r) => { selectors.push(r.selector) })
     expect(selectors).toEqual(['.hero'])
@@ -324,7 +323,7 @@ describe('style-model — value safety', () => {
 describe('style-model — isModelOwned', () => {
   test('distinguishes hand-authored from compiled-model nodes', () => {
     const root = postcss.parse('.hand { color: red }')
-    writeModelValue(root, '.hero', BASE, '', 'margin', { value: '1rem', important: false })
+    writeModelValue(root, '.hero', BASE, '', 'margin', { value: '1rem', important: false }, DEFAULT_DEFS)
     let handNode: Rule | null = null
     let modelNode: Rule | null = null
     root.walkRules((r) => {
@@ -345,18 +344,17 @@ describe('style-model — base flip recompile (#214)', () => {
     setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
     const root = postcss.parse('')
-    applyModelToRoot(root, model)
+    applyModelToRoot(root, model, DEFAULT_DEFS)
 
-    // Read BEFORE flipping base — root-level rules belong to the current base
-    // id, so reading after setBreakpoints would mis-attribute them.
-    const preserved = readModelFromRoot(root)
-    setBreakpoints([
+    // Read under the OLD list — root-level rules belong to the current base id.
+    const preserved = readModelFromRoot(root, DEFAULT_DEFS)
+    const flipped = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
       { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
       { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ])
-    applyModelToRoot(root, preserved)
+    applyModelToRoot(root, preserved, flipped)
 
     const media: string[] = []
     root.walkAtRules('media', (at) => { media.push(at.params) })
@@ -376,21 +374,21 @@ describe('style-model — base flip recompile (#214)', () => {
 
 describe('style-model — pause (#214)', () => {
   test('a paused tier is not emitted as an applying @media, but round-trips its values', () => {
-    setBreakpoints([
+    const pausedDefs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
     const model = emptyStyleModel()
     setModelValue(model, '.hero', BASE, '', 'color', { value: 'red', important: false })
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
-    const css = compileStyleModel(model)
+    const css = compileStyleModel(model, pausedDefs)
     // Active max-width query must not appear — paused storage uses a never-matching form.
     expect(css).not.toContain('(max-width: 991px)')
     expect(css).toContain('atomcrafter-paused')
 
     const root = postcss.parse('')
-    applyModelToRoot(root, model)
-    const decoded = readModelFromRoot(root)
+    applyModelToRoot(root, model, pausedDefs)
+    const decoded = readModelFromRoot(root, pausedDefs)
     expect(getModelValue(decoded, '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',
       important: false,
@@ -400,22 +398,22 @@ describe('style-model — pause (#214)', () => {
   test('unpausing restores the applying @media exactly', () => {
     const model = emptyStyleModel()
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
-    setBreakpoints([
+    const pausedDefs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ])
     const root = postcss.parse('')
-    applyModelToRoot(root, model)
+    applyModelToRoot(root, model, pausedDefs)
 
-    setBreakpoints([
+    const activeDefs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
     ])
-    recompileModelInRoot(root)
+    recompileModelInRoot(root, activeDefs)
     const media: string[] = []
     root.walkAtRules('media', (at) => { media.push(at.params) })
     expect(media).toEqual(['(max-width: 991px)'])
-    expect(getModelValue(readModelFromRoot(root), '.hero', TABLET, '', 'color')).toEqual({
+    expect(getModelValue(readModelFromRoot(root, activeDefs), '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',
       important: false,
     })
@@ -439,12 +437,12 @@ describe('style-model — delete breakpoint (#214)', () => {
 
   test('stripBreakpointFromRoot removes the tier from the compiled block and leaves hand-authored CSS alone', () => {
     const root = postcss.parse('.hand { color: green }')
-    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'red', important: false })
-    writeModelValue(root, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
-    expect(countModelRulesForBreakpoint(readModelFromRoot(root), TABLET)).toBe(1)
-    stripBreakpointFromRoot(root, TABLET)
-    expect(getModelValue(readModelFromRoot(root), '.hero', TABLET, '', 'color')).toBeUndefined()
-    expect(getModelValue(readModelFromRoot(root), '.hero', BASE, '', 'color')).toEqual({
+    writeModelValue(root, '.hero', BASE, '', 'color', { value: 'red', important: false }, DEFAULT_DEFS)
+    writeModelValue(root, '.hero', TABLET, '', 'color', { value: 'blue', important: false }, DEFAULT_DEFS)
+    expect(countModelRulesForBreakpoint(readModelFromRoot(root, DEFAULT_DEFS), TABLET)).toBe(1)
+    stripBreakpointFromRoot(root, TABLET, DEFAULT_DEFS)
+    expect(getModelValue(readModelFromRoot(root, DEFAULT_DEFS), '.hero', TABLET, '', 'color')).toBeUndefined()
+    expect(getModelValue(readModelFromRoot(root, DEFAULT_DEFS), '.hero', BASE, '', 'color')).toEqual({
       value: 'red',
       important: false,
     })

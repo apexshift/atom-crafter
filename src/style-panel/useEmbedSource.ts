@@ -2,27 +2,27 @@
 // rules land in, following an open component's own embed and the file the selector
 // already lives in, and the options and labels the picker shows.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { loadEmbedSource } from './shared/tool-prefs'
+import { loadStyleSource } from './shared/tool-prefs'
 import { contextKeyOf } from './lib/resolved'
-import { embedSourceClassSuffix, type EmbedDoc } from './lib/embed-sources'
+import { styleSourceClassSuffix, type StyleDoc } from './lib/embed-sources'
 import type { SourceOption } from './StyleCard'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import type { RuleEdits } from './useRuleEdits'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 import type { ResolvedStyleState } from './useResolvedStyle'
 
-export function useEmbedSource({ scan }: { scan: EmbedScanState }) {
+export function useEmbedSource({ scan }: { scan: StyleScanState }) {
   const { docByKey } = scan
   // null = follow the smart default (Native when the class already has native
   // values, else Embed so pre-existing embed CSS stays editable); a value = the
   // user's explicit choice, kept until the selected element changes.
-  // The chosen style source: 'native' (Webflow class) or a specific embed's key.
-  // null = follow the default (Webflow when a class Style exists, else the first
+  // The chosen style source: 'native' (native class) or a specific embed's key.
+  // null = follow the default (native when a class Style exists, else the first
   // embed). Reset when the selected element changes.
   // Restore the last-targeted embed so a chosen source (e.g. a global-CSS embed)
   // persists across reloads; effectiveSourceSel still falls back if it's unavailable.
-  const [sourceSel, setSourceSel] = useState<string | null>(() => loadEmbedSource())
+  const [sourceSel, setSourceSel] = useState<string | null>(() => loadStyleSource())
   // Auto-switch the "create styles in" source to the open component's embed while
   // inside a component, and restore the page pick on exit. Refs so the transition
   // effect reads live values without re-running on every source change.
@@ -34,17 +34,17 @@ export function useEmbedSource({ scan }: { scan: EmbedScanState }) {
   // The stylesheet a new rule would land in: the user's pick, or the first embed
   // in page order — the same default `effectiveSourceSel` settles on below, worked
   // out here because the queries dropdown needs it before that line runs.
-  const sourceDoc = useMemo<EmbedDoc | null>(() => {
+  const sourceDoc = useMemo<StyleDoc | null>(() => {
     if (sourceSel && docByKey.has(sourceSel)) return docByKey.get(sourceSel) ?? null
     return [...docByKey.values()].sort((a, b) => a.source.order - b.source.order)[0] ?? null
   }, [sourceSel, docByKey])
   // Every embed that could style this element, in page/cascade order — later embeds
-  // win (their CSS is injected after Webflow's stylesheet and after earlier embeds).
+  // win (their CSS is injected after the editor's stylesheet and after earlier embeds).
   const embedList = useMemo(
     () => [...docByKey.values()].sort((a, b) => a.source.order - b.source.order),
     [docByKey],
   )
-  // The dropdown picks the fallback embed only — Webflow is never a choice. Styles
+  // The dropdown picks the fallback embed only — native class styles are never a choice. Styles
   // always try to apply natively first; whatever the class can't take natively
   // lands in the selected embed. The user's pick (sourceSel) overrides the default
   // (first embed in page order) and persists across element switches.
@@ -83,10 +83,10 @@ export function useEmbedSource({ scan }: { scan: EmbedScanState }) {
   return { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel, selectedEmbedKey, inComponentContext }
 }
 
-export type EmbedSource = ReturnType<typeof useEmbedSource>
+export type StyleSourceState = ReturnType<typeof useEmbedSource>
 
 export function useFollowHomeEmbed({ source, choice, style }: {
-  source: EmbedSource
+  source: StyleSourceState
   choice: SelectorChoice
   style: ResolvedStyleState
 }) {
@@ -110,7 +110,7 @@ export function useFollowHomeEmbed({ source, choice, style }: {
 }
 
 export function useSourceOptions({ source, choice, contexts, edits }: {
-  source: EmbedSource
+  source: StyleSourceState
   choice: SelectorChoice
   contexts: StyleContexts
   edits: RuleEdits
@@ -129,12 +129,12 @@ export function useSourceOptions({ source, choice, contexts, edits }: {
     return set
   }, [model, currentContext])
   // The source dropdown: every embed in page order (later embeds win the cascade).
-  // Webflow isn't a choice — styles apply natively first and fall back to the
+  // the host isn't a choice — styles apply natively first and fall back to the
   // picked embed. This just chooses which embed catches that fallback. Page-level
   // embeds lead; component embeds are grouped under a component subheader so it's
   // clear which embeds belong to which component.
   const sourceOptions = useMemo<SourceOption[]>(() => {
-    const embedOpt = (doc: EmbedDoc, indent = false): SourceOption => ({
+    const embedOpt = (doc: StyleDoc, indent = false): SourceOption => ({
       value: doc.source.key,
       label: doc.source.label,
       marked: embedsWithRules.has(doc.source.key),
@@ -143,7 +143,7 @@ export function useSourceOptions({ source, choice, contexts, edits }: {
     })
     const opts: SourceOption[] = []
     for (const doc of embedList) if (!doc.source.fromComponent) opts.push(embedOpt(doc))
-    const byComponent = new Map<string, EmbedDoc[]>()
+    const byComponent = new Map<string, StyleDoc[]>()
     for (const doc of embedList) {
       if (!doc.source.fromComponent) continue
       const name = doc.source.componentName ?? 'Component'
@@ -156,7 +156,7 @@ export function useSourceOptions({ source, choice, contexts, edits }: {
         const triggerName = docs.length > 1 ? `${name} #${i + 1}` : name
         opts.push({
           ...embedOpt(doc, true),
-          triggerLabel: `${triggerName}${embedSourceClassSuffix(doc.source)}`,
+          triggerLabel: `${triggerName}${styleSourceClassSuffix(doc.source)}`,
         })
       })
     }

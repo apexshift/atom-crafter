@@ -85,6 +85,16 @@
   font-size: var(--font-size-sm);
 }
 
+.embed-editor_paused-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-inset);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.4;
+}
 .embed-editor_pending-note {
   margin: 0;
   padding: var(--space-3) var(--space-4);
@@ -95,7 +105,7 @@
   font-weight: var(--font-weight-medium);
 }
 
-/* Native (Webflow class) write couldn't apply and fell back to an embed — shown
+/* Native (native class) write couldn't apply and fell back to an embed — shown
    inline (the status line was retired for the header indicator) so it isn't silent. */
 .embed-editor_fallback-note {
   display: flex;
@@ -345,6 +355,20 @@
 .section-block-dot.is-own {
   background: var(--color-info);
 }
+/* Property-row magenta responsive cue (#801) — same token as canvas dots. */
+.u-field-label .section-block-dot.is-responsive,
+.u-field-label.is-active .section-block-dot.is-responsive,
+.embed-editor_prop-orange .section-block-dot.is-responsive,
+.embed-editor_size-label.embed-editor_prop-orange .section-block-dot.is-responsive {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-1);
+  vertical-align: middle;
+  background: var(--color-tag-bg);
+  box-shadow: none;
+  flex: none;
+}
 
 .embed-editor_flex-custom {
   margin-left: 0;
@@ -358,17 +382,17 @@
   gap: var(--space-2);
 }
 
-/* ── Spacing section (Webflow-style nested margin / padding box) ── */
+/* ── Spacing section (classic nested margin / padding box) ── */
 
 .embed-editor_spacing {
   position: relative; /* anchor for the editor popover */
   padding-top: var(--space-2);
 }
 
-/* Both frames match Webflow's exact geometry: fixed aspect ratio with a 36×24
+/* Both frames match the editor's exact geometry: fixed aspect ratio with a 36×24
    band, drawn by SpacingFill as a masked SVG (see -fill). The band tracks are
    percentages of the same proportions so the value inputs land centred over each
-   SVG band at any width. Capped at Webflow's 224px but free to shrink on a narrow
+   SVG band at any width. Capped at the editor's 224px but free to shrink on a narrow
    panel. overflow-hidden + the mask round the outer corners. */
 .embed-editor_spacing-margin {
   position: relative;
@@ -408,7 +432,7 @@
 }
 
 /* The four trapezoids, drawn + masked in SpacingFill so the frame band has rounded
-   inner corners. Fills the frame; the SVG keeps Webflow's viewBox and the frame
+   inner corners. Fills the frame; the SVG keeps the editor's viewBox and the frame
    keeps its aspect ratio, so preserveAspectRatio="none" scales without distortion. */
 .embed-editor_spacing-fill {
   position: absolute;
@@ -931,7 +955,7 @@
   margin: 0;
   padding: 0;
   border-radius: var(--radius-md);
-  /* Blend with the panel and outline the whole group with a border (Webflow's native
+  /* Blend with the panel and outline the whole group with a border (the editor's native
      look) instead of a dark inset fill. */
   border: var(--border-width-thin) solid var(--color-border-strong);
   background: transparent;
@@ -1071,7 +1095,7 @@
 
 /* Per-layer editor body (Type / value / size / position / tile / fixed). Lives
    inside the full-width popup: each row runs edge to edge with its own padding
-   and a divider between rows (Webflow parity) — no gap, no outer inset. */
+   and a divider between rows (classic panel) — no gap, no outer inset. */
 .embed-editor_bg-editor {
   display: flex;
   flex-direction: column;
@@ -1085,7 +1109,7 @@
   border-bottom: var(--border-width-thin) solid var(--color-border-default);
 }
 
-/* ── Visual gradient editor (Webflow parity) ── */
+/* ── Visual gradient editor (classic panel) ── */
 .embed-editor_grad {
   display: flex;
   flex-direction: column;
@@ -1449,13 +1473,13 @@
 }
 .embed-editor_bg-modal {
   /* Full width, flush left/right (no side border or rounding); rows own their
-     padding so the divider borders run edge to edge like Webflow's panel. The
+     padding so the divider borders run edge to edge like the editor's panel. The
      label-column var is re-declared here because the portal escapes the panel
      where it's defined — without it the row grid collapses to a single column.
      Narrower than the Size section (64px): these labels top out at "Position"
      (~41px at 11px), so a tight column keeps the control close to the label. */
   --embed-editor_size-label-w: 42px;
-  /* No zoom. This carried `zoom: 0.75` to re-apply the compact scale of moden's
+  /* No zoom. This carried `zoom: 0.75` to re-apply the compact scale of the predecessor's
      `.app_body`, which a body-portaled element escapes — but this app has no
      such wrapper and its panel renders at 1, so the zoom was not matching a
      scale, it was shrinking the popup to three quarters of everything around
@@ -1485,7 +1509,7 @@
 .embed-editor_layer-popover-box {
   --embed-editor_size-label-w: 42px;
   /* The wrapper is sized to the panel (LayerPopover measures it), and this box
-     fills it. It used to carry `zoom: 0.75` to match moden's compact panel
+     fills it. It used to carry `zoom: 0.75` to match the predecessor's compact panel
      wrapper — which this app doesn't render — so every label, field and control
      in here came out a quarter smaller than the same control in the panel
      behind it. */
@@ -1999,7 +2023,7 @@
 .embed-editor_grid-track-action-danger:hover:not(:disabled) {
   color: var(--color-danger);
 }
-/* Grip + actions reveal on row hover / when the track is open (Webflow). The grip is
+/* Grip + actions reveal on row hover / when the track is open . The grip is
    still draggable while hidden — hover just fades it in so the row stays clean. */
 .embed-editor_grid-track-row .embed-editor_bg-grip,
 .embed-editor_grid-track-actions {
@@ -2259,7 +2283,7 @@
 }
 /* Grid item-alignment preview inside the shared align box: a single item laid out by
    the real justify-items (X) / align-items (Y), so it slides to the cell corner and
-   fills the axis on Stretch — mirroring Webflow's grid Align widget. */
+   fills the axis on Stretch — mirroring the editor's grid Align widget. */
 .embed-editor_grid-align-preview {
   position: absolute;
   inset: 0;
@@ -2267,7 +2291,7 @@
   padding: 7px;
   pointer-events: none;
 }
-/* A softly-filled, rounded item card with a defined edge (Webflow's look) — reads as a
+/* A softly-filled, rounded item card with a defined edge (the editor's look) — reads as a
    child block rather than a solid white square. */
 .embed-editor_grid-align-item {
   min-width: 5px;
@@ -2331,7 +2355,7 @@
 .embed-editor_align-dot:disabled {
   cursor: not-allowed;
 }
-/* Small, subtle rounded-square dots (Webflow's grid glyph) — a dim, even 3×3. */
+/* Small, subtle rounded-square dots (the editor's grid glyph) — a dim, even 3×3. */
 .embed-editor_align-dot > span {
   width: 2px;
   height: 2px;
@@ -2869,7 +2893,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 
 /* Inset box — top / right / bottom / left. Shares the spacing box's fill / label /
-   popover pieces (SpacingBox), so it only needs its own frame grid: Webflow's
+   popover pieces (SpacingBox), so it only needs its own frame grid: the editor's
    172×56 position control proportions (36/172 side band, 24/56 top-bottom band,
    leaving the 100×8 centre hole). Full width like the margin box, just shorter. */
 .embed-editor_position-inset {
@@ -3239,6 +3263,165 @@ textarea.embed-editor_value-input.is-expanded {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+/* Style panel title-header action (#800 / #803): visible “Signals” control;
+   open state is a body-portaled drop-down (PopupSurface) so panel overflow
+   cannot clip it, and the context switchers row stays clean. */
+.embed-editor_honesty {
+  position: relative;
+  flex: 0 0 auto;
+}
+.embed-editor_honesty-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--space-7);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--font-size-1);
+  line-height: 1;
+}
+.embed-editor_honesty-toggle-label {
+  font-weight: 600;
+}
+.embed-editor_honesty-toggle:hover,
+.embed-editor_honesty-toggle.is-on {
+  color: var(--color-text);
+  background: var(--color-bg-hover);
+}
+/* Card-legend popover: PopupSurface default padding is --space-2 (4px); override. */
+.popup-surface.embed-editor_honesty-legend {
+  z-index: calc(var(--z-modal) + 3);
+  box-sizing: border-box;
+  width: min(260px, calc(100vw - var(--space-8)));
+  max-width: 260px;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.embed-editor_honesty-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-1);
+}
+.embed-editor_honesty-title {
+  margin: 0;
+  font-size: var(--font-size-2);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text);
+}
+.embed-editor_honesty-lede {
+  margin: 0;
+  font-size: var(--font-size-1);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+.embed-editor_honesty-body {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.embed-editor_honesty-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: var(--border-width-default) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-elevated, var(--color-bg-hover));
+  overflow: hidden;
+}
+.embed-editor_honesty-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+.embed-editor_honesty-card-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.embed-editor_honesty-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.embed-editor_honesty-swatch.is-blue {
+  /* Same blue as “set here” field labels (.u-field-label.is-active) — not
+     --color-accent, which is near-white in dark mode. */
+  background: var(--color-info);
+}
+.embed-editor_honesty-swatch.is-orange {
+  background: var(--color-prop-orange);
+}
+.embed-editor_honesty-swatch.is-magenta {
+  background: var(--color-tag-bg);
+}
+.embed-editor_honesty-label {
+  font-size: var(--font-size-1);
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+.embed-editor_honesty-desc {
+  margin: 0;
+  font-size: var(--font-size-1);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+.embed-editor_honesty-example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-top: var(--border-width-default) solid var(--color-border-default);
+  background: color-mix(in srgb, var(--color-bg-surface) 55%, transparent);
+}
+.embed-editor_honesty-example-caption {
+  font-size: var(--font-size-sm, var(--font-size-1));
+  line-height: 1.2;
+  color: var(--color-text-tertiary, var(--color-text-muted));
+  font-weight: 500;
+}
+.embed-editor_honesty-example-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  pointer-events: none;
+}
+.embed-editor_honesty-example-value {
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-active, var(--color-bg-hover));
+  color: var(--color-text-secondary, var(--color-text-muted));
+  font-family: var(--font-family-mono, ui-monospace, monospace);
+  font-size: var(--font-size-sm, var(--font-size-1));
+  line-height: var(--line-height-tight, 1.2);
+}
+/* Legend samples reuse real label classes; keep the responsive dot visible here. */
+.embed-editor_honesty-example .u-field-label .section-block-dot.is-responsive {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+  background: var(--color-tag-bg);
+}
 .embed-editor_context-select {
   flex: 1 1 auto;
   min-width: 0;
@@ -3372,7 +3555,7 @@ textarea.embed-editor_value-input.is-expanded {
   cursor: default;
 }
 
-/* Solid-blue, near-square tags with white text (Webflow class-tag styling). */
+/* Solid-blue, near-square tags with white text (the host class-tag styling). */
 .embed-editor_selector-chip {
   max-width: 100%;
   min-height: var(--embed-editor_chip-h);
@@ -3510,7 +3693,7 @@ textarea.embed-editor_value-input.is-expanded {
   color: var(--color-text-primary);
   opacity: 0.7;
 }
-/* Source dropdown (Webflow + each embed) — shares the row, shrinks before wrapping. */
+/* Source dropdown (the host + each embed) — shares the row, shrinks before wrapping. */
 .embed-editor_source-select {
   flex: 1 1 auto;
   min-width: 0;
@@ -3523,7 +3706,7 @@ textarea.embed-editor_value-input.is-expanded {
   color: var(--color-text-tertiary);
 }
 
-/* Native (Webflow class style) badge in the card foot, and its provenance tag. */
+/* Native (native class style) badge in the card foot, and its provenance tag. */
 .embed-editor_source.is-native {
   background: color-mix(in srgb, var(--color-accent) 14%, transparent);
   color: var(--color-text-primary);
@@ -3656,7 +3839,7 @@ textarea.embed-editor_value-input.is-expanded {
   gap: var(--space-2);
 }
 .embed-editor_provenance-item {
-  /* Column: the embed / Webflow tag sits on its own line ABOVE the selector +
+  /* Column: the embed / the host tag sits on its own line ABOVE the selector +
      value, so the selector gets the full row width. */
   display: flex;
   flex-direction: column;
@@ -3769,7 +3952,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 
 /* Three-up bottom row — Letter spacing / Text indent / Columns — mirroring
-   Webflow: each cell stacks its input above a centered, clickable label. Full-width
+   Layout: each cell stacks its input above a centered, clickable label. Full-width
    columns (no fixed label column) so the fields share the row evenly. */
 .embed-editor_type-triple {
   display: grid;
@@ -4003,7 +4186,7 @@ textarea.embed-editor_value-input.is-expanded {
   align-self: stretch;
 }
 
-/* ── Backgrounds: image layer controls (Webflow parity) ── */
+/* ── Backgrounds: image layer controls (classic panel) ── */
 
 /* Rows whose control is a multi-line stack. */
 .embed-editor_bg-row-top {
@@ -4018,7 +4201,7 @@ textarea.embed-editor_value-input.is-expanded {
   min-width: 0;
 }
 
-/* Position: the preset grid on the LEFT, the Left/Top fields beside it (Webflow). */
+/* Position: the preset grid on the LEFT, the Left/Top fields beside it . */
 .embed-editor_bg-position {
   display: flex;
   flex-direction: row;
@@ -4336,7 +4519,7 @@ textarea.embed-editor_value-input.is-expanded {
   margin-left: var(--space-3);
 }
 
-/* Transform axis label: the Webflow glyph (per axis, per Move/Scale/Rotate/Skew) sits
+/* Transform axis label: the host glyph (per axis, per Move/Scale/Rotate/Skew) sits
    in the fixed label column in place of the X / Y / Z text. */
 .embed-editor_transform-axis svg {
   width: 16px;
@@ -4344,7 +4527,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 
 /* Scale links X & Y by default: the two rows sit in a column with a lock button
-   bracketed to their right (Webflow parity). The bracket ties the two sliders to the
+   bracketed to their right (classic panel). The bracket ties the two sliders to the
    toggle; the lock glyph turns blue while linked. */
 .embed-editor_transform-lock-group {
   display: flex;
@@ -4415,12 +4598,12 @@ textarea.embed-editor_value-input.is-expanded {
   cursor: not-allowed;
 }
 
-/* Stroke row: a narrow Width field, Color takes the rest (Webflow parity). */
+/* Stroke row: a narrow Width field, Color takes the rest (classic panel). */
 .embed-editor_stroke-pair {
   grid-template-columns: 92px minmax(0, 1fr);
 }
 
-/* Layer rows: grip + actions (eye, trash) reveal on hover (Webflow parity). */
+/* Layer rows: grip + actions (eye, trash) reveal on hover (classic panel). */
 .embed-editor_bg-grip,
 .embed-editor_bg-layer-action {
   opacity: 0;
@@ -4724,7 +4907,7 @@ textarea.embed-editor_value-input.is-expanded {
   flex: 1 1 0;
 }
 /* The dot sits in the input's top-left corner, hidden until the input is hovered —
-   white with a purple ring. --ee-connect is Webflow's variable-connect purple. */
+   white with a purple ring. --ee-connect is the editor's variable-connect purple. */
 /* The rich field stands in for an input, so it wears the same focus ring. Left
    to itself a contentEditable draws the browser's own — which on macOS is the
    accent colour from System Settings, so the box came up orange, green or
@@ -5154,5 +5337,5 @@ textarea.embed-editor_value-input.is-expanded {
   padding-right: var(--space-3);
   font-size: var(--font-size-2xs);
   color: var(--color-text-tertiary);
-  text-transform: uppercase; /* DEG / % — Webflow shows the unit uppercase */
+  text-transform: uppercase; /* DEG / % — the host shows the unit uppercase */
 }

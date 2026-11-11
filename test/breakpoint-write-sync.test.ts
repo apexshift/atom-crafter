@@ -9,33 +9,31 @@ import { afterEach, describe, expect, test } from 'vitest'
 import postcss from 'postcss'
 import EmbedEditor from '../src/style-panel/EmbedEditor.tsx'
 import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
-import { setBreakpoints, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
+import { breakpointDefsFrom, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
 import { writeModelValue, readModelFromRoot, getModelValue } from '../src/style-panel/lib/style-model'
 import { bp } from './helpers/breakpoints'
 
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
 
-afterEach(() => {
-  setBreakpoints(DEFAULT_BREAKPOINTS)
-})
-
 describe('panelContextKeyForBreakpoint — canvas id → panel context key', () => {
   test('base maps to Base (empty key); every other id maps to bp:<id>', () => {
-    expect(panelContextKeyForBreakpoint(bp('desktop'))).toBe('')
-    expect(panelContextKeyForBreakpoint(bp('tablet'))).toBe('bp:tablet')
-    expect(panelContextKeyForBreakpoint(bp('mobile-portrait'))).toBe('bp:mobile-portrait')
+    expect(panelContextKeyForBreakpoint(bp('desktop'), DEFAULT_DEFS)).toBe('')
+    expect(panelContextKeyForBreakpoint(bp('tablet'), DEFAULT_DEFS)).toBe('bp:tablet')
+    expect(panelContextKeyForBreakpoint(bp('mobile-portrait'), DEFAULT_DEFS)).toBe('bp:mobile-portrait')
   })
 })
 
 describe('writeModelValue at a non-base breakpoint', () => {
   test('leaves the base rule and adds a tablet @media override', () => {
     const root = postcss.parse('.card { width: 400px; }')
-    writeModelValue(root, '.card', bp('tablet'), '', 'width', { value: '200px', important: false })
+    writeModelValue(root, '.card', bp('tablet'), '', 'width', { value: '200px', important: false }, DEFAULT_DEFS)
     const css = root.toString()
     expect(css).toContain('width: 400px')
-    expect(css).toContain(`@media ${mediaParamsForBreakpoint(bp('tablet'))}`)
-    expect(getModelValue(readModelFromRoot(root), '.card', bp('tablet'), '', 'width')).toEqual({
+    expect(css).toContain(`@media ${mediaParamsForBreakpoint(bp('tablet'), DEFAULT_DEFS)}`)
+    expect(getModelValue(readModelFromRoot(root, DEFAULT_DEFS), '.card', bp('tablet'), '', 'width')).toEqual({
       value: '200px',
       important: false,
     })
@@ -58,6 +56,7 @@ describe('canvas active breakpoint → panel edit context', () => {
       nodes: [{ id: 'n-bpsync', kind: 'element', name: 'div', props: { class: { type: 'string', value: 'card' } } }],
       selectedId: 'n-bpsync',
       activeBreakpoint: bp('desktop'),
+      breakpoints: DEFAULT_BREAKPOINTS,
       files: [FILE],
       astroFiles: [],
       renderedClasses: ['card'],

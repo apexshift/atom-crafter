@@ -3,11 +3,9 @@
 The dedicated UI for editing CSS on the currently-selected canvas element:
 properties, values, colors, gradients, shadows, transforms, filters,
 grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
-variants. This is the "Embed Editor" — the name is inherited from the
-project's Webflow-Designer-plugin origin, where every page-global CSS source
-was a Webflow HtmlEmbed's `<style>` block. That vocabulary (`embed`,
-`EmbedDoc`, `webflowApi`) survives even though this app has no Webflow
-integration; see the "Naming" section below before it trips you up.
+variants. Root component file is still `EmbedEditor` (hook filenames similarly);
+hot-path types/APIs use Style surface vocabulary (`StyleDoc`, `StyleSource`,
+`hostCanvasApi`). See the "Naming" section below.
 
 ## Entry point
 
@@ -38,7 +36,9 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 - [`useBreakpointDots.ts`](./useBreakpointDots.ts) — writes the breakpoints that
   differ to the style store for the canvas's magenta dots.
 - [`useStyleWrites.ts`](./useStyleWrites.ts) — where `setProp` / `clearProp` /
-  `liveSetProp` send an edit.
+  `liveSetProp` send an edit. Routing for create / commit / clear / live is
+  documented in [`lib/style-write.ts`](./lib/style-write.ts) (style-write façade);
+  sections must not invent a fourth write path.
 - [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
 
 StyleCard lays out the panel and renders every section below, using:
@@ -111,23 +111,17 @@ the *picked* selector set it (blue) or only some other selector (orange), and
 who wins. `lib/cascade.ts`'s `compareCascade` is shared by both so they never
 disagree about a winner.
 
-## Naming: "webflow", "native", "moden"
+## Naming: Style surface vs legacy file names
 
-- [`lib/embed-sources.ts`](./lib/embed-sources.ts) (once `webflow.ts`) is
-  **not** a Webflow integration. Its header comment spells out the mapping:
-  it's the "project-backed replacement for the Webflow Designer integration" —
-  it answers the same questions
-  (embeds, element identity, element tree) but against the Astro project
-  instead of the Designer API, keeping `EmbedDoc`/`EmbedSource` shapes
-  unchanged so `css.ts`, `cascade.ts`, `resolved.ts` and every section
-  component didn't need to change.
-- "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) means a
-  Webflow class style read/written via the old Designer Style API
-  (`getProperties`/`setProperty`), as opposed to an `embed` (CSS text). This
-  vocabulary is also a holdover; check whether native styling is actually
-  reachable (`nativeStylingAvailable`) before assuming it's live in this app.
-- Comments referencing "moden" (e.g. in `lib/panel-box.ts`, `lib/embed-sources.ts`)
-  mean the predecessor tool this panel was ported from.
+- Hot-path types/APIs (#799): `StyleDoc` / `StyleSource` / `StyleScan`,
+  `writeStyleDoc` / `loadStyleDocs`, `hostCanvasApi` / `hostClassToCss`,
+  `navigateToStyleSource`. Prefs keys are `atomcrafter.*` (legacy keys migrate
+  on read — see `tool-prefs.ts` / `storage.ts`).
+- File/hook names may still say Embed (`EmbedEditor`, `useEmbedScan`,
+  `lib/embed-sources.ts`) — module paths, not the public style vocabulary.
+- "Native" (`lib/native-styles.ts`, `SourceKey = 'embed' | 'native'`) is a
+  retired designer Style API path; `nativeStylingAvailable` is forever false
+  after #797.
 
 ## Breakpoints and the responsive indicator
 
@@ -151,7 +145,7 @@ the browser ever applying them (`lib/style-model.ts`).
 Each section is a self-contained control cluster reading/writing the resolved
 model for its own slice of CSS properties. Non-trivial ones:
 
-- [`SizeSection.tsx`](./SizeSection.tsx), [`SpacingBox.tsx`](./SpacingBox.tsx) / [`SpacingSection.tsx`](./SpacingSection.tsx) — width/height/overflow, and the nested margin/padding "box" (two frames, one shared editor popover, Webflow-style).
+- [`SizeSection.tsx`](./SizeSection.tsx), [`SpacingBox.tsx`](./SpacingBox.tsx) / [`SpacingSection.tsx`](./SpacingSection.tsx) — width/height/overflow, and the nested margin/padding "box" (two frames, one shared editor popover, classic).
 - [`LayoutSection.tsx`](./LayoutSection.tsx), [`GridControls.tsx`](./GridControls.tsx), [`GridSettings.tsx`](./GridSettings.tsx), [`GapControl.tsx`](./GapControl.tsx), [`FlexChildSection.tsx`](./FlexChildSection.tsx), [`DisplayControl.tsx`](./DisplayControl.tsx), [`DirectionControl.tsx`](./DirectionControl.tsx), [`AlignControl.tsx`](./AlignControl.tsx) — display/flex/grid controls. `lib/grid-template.ts` models `grid-template-columns/rows` as an ordered per-track list (expanding `repeat()`, dropping line names on read; writing back an explicit list since the native API drops some CSS functions on write).
 - [`TypographySection.tsx`](./TypographySection.tsx) — also exports shared primitives (`StackedField`, `LiveInput`, `PropLabel`, `GroupLabel`, `displayOf`) that `FlexChildSection.tsx` and `GapControl.tsx` reuse; not a clean layering, worth knowing when tracing imports.
 - [`BordersSection.tsx`](./BordersSection.tsx), [`BackgroundSection.tsx`](./BackgroundSection.tsx) (with [`GradientEditor.tsx`](./GradientEditor.tsx) and `lib/background.ts`, `lib/gradient.ts`) — background is a multi-layer model (`background-image` layers + parallel `-size`/`-position`/`-repeat`/`-attachment`), parsed/serialized by splitting only on *top-level* commas so gradients/`rgba()` survive.

@@ -1,5 +1,5 @@
 // Variant C — Dual-focus clarity for nested selections.
-// Stacki rail gate, plus explicit "definition vs placement" chrome so nested
+// props rail gate, plus explicit "definition vs placement" chrome so nested
 // cases don't feel like the schema flipped. Settings shows a trail and an
 // "Open … schema" drill affordance when the selection has its own definition.
 import React, { useEffect, useState } from 'react';

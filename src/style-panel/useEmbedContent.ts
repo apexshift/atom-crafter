@@ -3,14 +3,14 @@
 // from the last page scan while a component is open, and writing out the page-embed
 // edits held there once it closes.
 import { useCallback, useRef } from 'react'
-import { dedupeByKey, loadEmbedDocs, rebuildRules, scanAllComponents, scanPage, writeEmbedDoc, type EmbedDoc, type EmbedScan } from './lib/embed-sources'
+import { dedupeByKey, loadStyleDocs, rebuildRules, scanAllComponents, scanPage, writeStyleDoc, type StyleDoc, type StyleScan } from './lib/embed-sources'
 import type { ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 
 export type Content = {
-  scan: EmbedScan
-  docs: EmbedDoc[]
+  scan: StyleScan
+  docs: StyleDoc[]
   rules: ParsedRule[]
   errors: Array<{ label: string; message: string }>
   embedCount: number
@@ -27,8 +27,8 @@ export type Content = {
 // and scanHasElement guards against a stale page/component before reuse.
 let persistedScan: {
   content: Content
-  docs: EmbedDoc[]
-  pageDocs: EmbedDoc[]
+  docs: StyleDoc[]
+  pageDocs: StyleDoc[]
   inComponent: boolean
   scanAt: number
 } | null = null
@@ -38,16 +38,16 @@ let persistedScan: {
 // The CODE is re-read on every build, so external edits to a component embed are
 // picked up (our own edits are saved, so a fresh read reflects them too). A forced
 // Rescan re-DFSes to catch added/removed component embeds.
-let cachedComponentSources: EmbedDoc['source'][] | null = null
+let cachedComponentSources: StyleDoc['source'][] | null = null
 
 export function useEmbedContent({ reader, save }: { reader: HostReader; save: SaveState }) {
   const { setStatus, pendingKeysRef, setPendingKeys } = save
   const contentRef = useRef<Content | null>(persistedScan?.content ?? null)
-  const docsRef = useRef<EmbedDoc[]>(persistedScan?.docs ?? [])
+  const docsRef = useRef<StyleDoc[]>(persistedScan?.docs ?? [])
   // Page-level embeds from the last full page scan — kept alive across the
   // enter/exit-component boundary so their rules still match (and stay editable)
   // while a component is open, then flushed on exit.
-  const pageDocsRef = useRef<EmbedDoc[]>(persistedScan?.pageDocs ?? [])
+  const pageDocsRef = useRef<StyleDoc[]>(persistedScan?.pageDocs ?? [])
   // The current page's component instances — used to enter a component when
   // navigating to one of its (globally-read) embeds from a provenance chip.
   const pageInstancesRef = useRef<unknown[]>([])
@@ -60,11 +60,11 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
   // Two phases so results stream in: the page tree + page embeds (enough to
   // resolve ancestor chains and show page-level rules) render first via
   // onPartial, then component embeds fill in. Reads within each phase run
-  // concurrently (bounded by the read limiter in webflow.ts).
+  // concurrently (bounded by the read limiter in embed-sources.ts).
   const buildContent = useCallback(async (onPartial?: (content: Content) => void, rescanComponents = false): Promise<Content> => {
     const page = await scanPage(reader)
     pageInstancesRef.current = page.instances
-    const pageScan: EmbedScan = {
+    const pageScan: StyleScan = {
       parentByKey: page.parentByKey,
       childrenByKey: page.childrenByKey,
       elementByKey: page.elementByKey,
@@ -75,10 +75,10 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
     // rather than waiting for the whole batch. Emits are coalesced (≤ ~1/100ms)
     // so the re-resolve per partial can't thrash. Dedupe by key because a page and
     // component scan can surface the same embed.
-    const streamed: EmbedDoc[] = []
+    const streamed: StyleDoc[] = []
     const streamedKeys = new Set<string>()
     let lastEmitAt = 0
-    const onDoc = (doc: EmbedDoc) => {
+    const onDoc = (doc: StyleDoc) => {
       if (streamedKeys.has(doc.source.key)) return
       streamedKeys.add(doc.source.key)
       streamed.push(doc)
@@ -99,21 +99,21 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
 
     // Page and component embeds both re-read their CODE fresh so out-of-app edits
     // show up; only the component tree DFS (finding which embeds exist) is cached.
-    const pagePromise = loadEmbedDocs(reader, page.pageEmbeds, onDoc)
+    const pagePromise = loadStyleDocs(reader, page.pageEmbeds, onDoc)
     const componentPromise = (async () => {
       // Warm cache (and not a forced rescan): skip the DFS, just re-read the known
       // component embeds' code — that's what catches external edits.
       if (cachedComponentSources && !rescanComponents) {
-        return loadEmbedDocs(reader, cachedComponentSources, onDoc)
+        return loadStyleDocs(reader, cachedComponentSources, onDoc)
       }
       // Cold / forced: DFS every component for its embeds (streamed) and cache the
       // sources for next time.
-      const sources: EmbedDoc['source'][] = []
-      const docs: EmbedDoc[] = []
+      const sources: StyleDoc['source'][] = []
+      const docs: StyleDoc[] = []
       const errors: Content['errors'] = []
       await scanAllComponents(reader, async (embeds) => {
         sources.push(...embeds)
-        const res = await loadEmbedDocs(reader, embeds, onDoc)
+        const res = await loadStyleDocs(reader, embeds, onDoc)
         docs.push(...res.docs)
         errors.push(...res.errors)
       })
@@ -144,7 +144,7 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
   // — the page tree is out of scope (getAllElements/getRootElement are scoped to
   // the entered component). Fold in the page embeds remembered from the last full
   // page scan (dedup by key) so page rules still match.
-  const composeDocs = useCallback((content: Content): EmbedDoc[] => {
+  const composeDocs = useCallback((content: Content): StyleDoc[] => {
     if (!content.scan.inComponentContext) return content.docs
     const seen = new Set(content.docs.map((d) => d.source.key))
     const remembered = pageDocsRef.current.filter((d) => !seen.has(d.source.key))
@@ -185,7 +185,7 @@ export function useEmbedContent({ reader, save }: { reader: HostReader; save: Sa
     for (const key of keys) {
       const doc = byKey.get(key)
       if (!doc) continue
-      const res = await writeEmbedDoc(reader, doc)
+      const res = await writeStyleDoc(reader, doc)
       if (!res.ok) failed += 1
     }
     pendingKeysRef.current = new Set()

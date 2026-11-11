@@ -123,7 +123,7 @@ export type CanonicalCompound = {
   universal: boolean
 }
 
-// Pseudo-classes representable as a Webflow class STATE (a chip / native-editable
+// Pseudo-classes representable as a designer class STATE (a chip / native-editable
 // combo). Any other pseudo-class — structural (:nth-child, :first-child, :nth-of-type,
 // …) or an unsupported state — must keep the compound COMPLEX so its full text is
 // preserved (embed-editable) instead of collapsing to the bare class.
@@ -140,7 +140,7 @@ export function canonicalCompound(selectorText: string): CanonicalCompound {
   const noFunctionalPseudo =
     subject.negations.length === 0 && subject.requireAny.length === 0 && subject.hasGroups.length === 0
   // Only bare state pseudos keep a compound "simple"; a structural pseudo (:nth-child …)
-  // isn't a Webflow class state, so it must read as complex to keep its full text.
+  // isn't a designer class state, so it must read as complex to keep its full text.
   const stateOnly = pseudoClasses.every((p) => STATE_PSEUDO_CLASSES.has(p))
   const simple = oneCompound && !pseudoElement && !subject.universal && subject.id == null && noFunctionalPseudo && stateOnly
   // Like `simple`, but a pseudo-element is allowed (it's the whole point of splitting

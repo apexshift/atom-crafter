@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import Tooltip from '../../ui/Tooltip'
+import type { Contributor } from '../lib/resolved'
+import { ResponsivePropDot } from './ResponsivePropDot'
 
 // The style panel's labels are friendly names ("Align", "Gap", "Y") for CSS
 // properties. Hovering one for a beat shows which property (or properties) it
@@ -25,13 +27,27 @@ export function PropertyLabelTip({ props, note }: { props: readonly string[]; no
   )
 }
 
+/** Orange-label tip: inherited-from-wider vs set-through-another-selector (#800). */
+export function orangeProvenanceNote(
+  contributors?: readonly Contributor[],
+  /** Optional other-selector detail (e.g. `Set by .foo — click to see all selectors`). */
+  otherDetail?: string,
+): string {
+  const shown = contributors?.find((c) => c.winning) ?? contributors?.[0]
+  if (shown?.inherited) {
+    const from = shown.inheritedFrom?.trim() || 'a wider breakpoint'
+    return `Inherited from ${from} — click to see all`
+  }
+  return otherDetail ?? 'Set through another selector — click to see all'
+}
+
 /**
  * The orange label state: the property is set, but through a selector other than
  * the picked one — the button opens the provenance popover. Shared by every section
  * (Size, Typography, Borders, Background, Effects, Position, …) so they all get the
  * same hover tooltip naming the property.
  */
-export function ProvenanceLabel({ label, props, className = 'embed-editor_size-label', busy, anchorProp, onProvenance, note = 'Set through another selector — click to see all' }: {
+export function ProvenanceLabel({ label, props, className = 'embed-editor_size-label', busy, anchorProp, onProvenance, contributors, note }: {
   label: ReactNode
   /** Properties this label covers — shown in the tooltip. */
   props: readonly string[]
@@ -40,10 +56,14 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
   /** The property whose provenance the click opens (defaults to the first). */
   anchorProp?: string
   onProvenance: (prop: string, anchor: DOMRect) => void
+  /** Cascade contributors — used to pick inherited vs other-selector orange copy. */
+  contributors?: readonly Contributor[]
+  /** Override the auto note from `contributors`. */
   note?: ReactNode
 }) {
+  const tipNote = note ?? orangeProvenanceNote(contributors)
   return (
-    <Tooltip content={<PropertyLabelTip props={props} note={note} />} side="top" align="center">
+    <Tooltip content={<PropertyLabelTip props={props} note={tipNote} />} side="top" align="center">
       <button
         type="button"
         className={`${className} embed-editor_prop-orange`}
@@ -51,6 +71,7 @@ export function ProvenanceLabel({ label, props, className = 'embed-editor_size-l
         onClick={(event) => onProvenance(anchorProp ?? props[0], event.currentTarget.getBoundingClientRect())}
       >
         {label}
+        <ResponsivePropDot props={props} />
       </button>
     </Tooltip>
   )

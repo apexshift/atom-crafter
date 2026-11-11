@@ -77,7 +77,7 @@ export const startOutlines = () => {
       window.parent.postMessage({ type: 'avb:hover-node', path: null }, '*');
     }
   });
-  // Double-clicking a component opens it for editing, the way Webflow
+  // Double-clicking a component opens it for editing, the way classic panels
   // drills into one.
   document.addEventListener(
     'dblclick',

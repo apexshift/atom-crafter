@@ -9,7 +9,7 @@ export type Transition = { property: string; duration: string; timing: string; d
 
 export type TransitionProp = { value: string; label: string }
 
-// Webflow's grouped Type dropdown — label shown, CSS property written.
+// the editor's grouped Type dropdown — label shown, CSS property written.
 export const TRANSITION_GROUPS: ReadonlyArray<{ heading: string; items: ReadonlyArray<TransitionProp> }> = [
   { heading: 'Common', items: [
     { value: 'opacity', label: 'Opacity' }, { value: 'margin', label: 'Margin' }, { value: 'padding', label: 'Padding' },

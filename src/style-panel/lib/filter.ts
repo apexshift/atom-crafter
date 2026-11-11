@@ -29,7 +29,7 @@ export const FILTER_META: Record<FilterType, { label: string; unit: string; min:
   'drop-shadow': { label: 'Drop shadow', unit: 'px', min: 0, max: 100, control: 'shadow', def: '' },
 }
 
-// Grouped exactly like Webflow's filter menu.
+// Grouped exactly like the editor's filter menu.
 export const FILTER_GROUPS: ReadonlyArray<{ heading: string; types: FilterType[] }> = [
   { heading: 'General', types: ['blur', 'drop-shadow'] },
   { heading: 'Color adjustments', types: ['brightness', 'contrast', 'hue-rotate', 'saturate'] },

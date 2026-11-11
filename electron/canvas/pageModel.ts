@@ -201,7 +201,7 @@ const nsParent = (el: Element, file: string, inner: string | undefined): Element
 // Without this, a plain section slotted into a layout was promoted — it
 // carries a path in the LAYOUT's namespace, because the collector tags
 // everything inside a marker run, and it is not the root of that namespace,
-// so the climb ran all the way to <html>. A Webflow export is exactly that
+// so the climb ran all the way to <html>. A designer export is exactly that
 // shape: nine sections, all nine names ending up on <html>, and selecting
 // any one of them outlined the entire page.
 const rodeIn = (el: Element, path: string): boolean => {

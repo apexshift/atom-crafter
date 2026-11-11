@@ -11,7 +11,7 @@ import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import { standaloneNativeClass } from './useNativeModel'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import { withoutClasses, addLoneClass } from './useClassSync'
 import type { RefObject } from 'react'
 
@@ -19,7 +19,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   reader: HostReader
   rootRef: RefObject<HTMLDivElement | null>
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: EditTarget
   removedClasses: ReadonlySet<string>
 }) {
@@ -42,7 +42,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const tokens = useMemo(() => snapshotTokens(snapshot), [snapshot])
   // Autocomplete suggestions for the add-selector input: the element's tag, each
   // class, each data attribute (presence, then valued), then its combo class chains
-  // (cumulative in applied order, like Webflow combos).
+  // (cumulative in applied order, like a classic panel combos).
   const selectorSuggestions = useMemo<SelectorSuggestion[]>(() => {
     const out: SelectorSuggestion[] = []
     const tagTok = tokens.find((t) => t.kind === 'tag')
@@ -67,7 +67,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // Re-default the picked selector when the element changes: the element's FIRST
   // class → else last data attribute → else the tag. Also reset context/state.
   //
-  // It used to be every class the element has, joined — Webflow's model, where
+  // It used to be every class the element has, joined — the editor's model, where
   // a combo IS the thing being styled. Here it meant the first property written
   // created `.layout.card.theme-dark.flex-grow.theme-brand { … }`, and because
   // the combo then counted as "already styled", the upgrade below kept it and

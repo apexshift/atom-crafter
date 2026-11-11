@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStyleStore } from '../src/style-panel/useStyleStore'
 import type { HostCallbacks, HostData } from '../src/style-panel/useStyleStore'
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
 import { bp } from './helpers/breakpoints'
 
 const INITIAL_DATA: HostData = {
@@ -11,6 +12,7 @@ const INITIAL_DATA: HostData = {
   nodes: [],
   selectedId: null,
   activeBreakpoint: bp('desktop'),
+  breakpoints: DEFAULT_BREAKPOINTS,
   files: [],
   astroFiles: [],
   openFilePath: null,
@@ -18,6 +20,7 @@ const INITIAL_DATA: HostData = {
   renderedClasses: [],
   projectClasses: [],
   differingBreakpoints: [],
+  differingProperties: [],
 }
 
 const INITIAL_CALLBACKS: HostCallbacks = {
@@ -226,5 +229,20 @@ describe('setDifferingBreakpoints', () => {
     useStyleStore.getState().setDifferingBreakpoints(['mobile'])
     useStyleStore.getState().setDifferingBreakpoints([])
     expect(useStyleStore.getState().differingBreakpoints).toEqual([])
+  })
+})
+
+describe('setDifferingProperties', () => {
+  it('updates differingProperties and coalesces identical sets', () => {
+    useStyleStore.getState().setDifferingProperties(['width', 'color'])
+    expect(useStyleStore.getState().differingProperties).toEqual(['width', 'color'])
+    const listener = vi.fn()
+    const unsub = useStyleStore.subscribe(listener)
+    listener.mockClear()
+    useStyleStore.getState().setDifferingProperties(['color', 'width'])
+    expect(listener).not.toHaveBeenCalled()
+    useStyleStore.getState().setDifferingProperties(['width'])
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsub()
   })
 })

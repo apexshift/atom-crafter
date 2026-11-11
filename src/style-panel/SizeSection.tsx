@@ -18,7 +18,7 @@ import { splitTopLevelSpaces } from './lib/background'
 import { commitInPlace } from './lib/commit-in-place'
 import Tooltip from '../ui/Tooltip'
 
-// The Size section of the style panel. Every control is always rendered (Webflow
+// The Size section of the style panel. Every control is always rendered (classic panels
 // parity), driven by the resolved model: a property is blue when the picked
 // selector sets it, orange when another selector does (click the label for
 // provenance), or empty when unset. Text fields update the CSS live as you type
@@ -81,7 +81,7 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
@@ -92,6 +92,7 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
     >
@@ -699,7 +700,7 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
   const [posOpen, setPosOpen] = useState(false)
   const [forceCustom, setForceCustom] = useState(false)
   // "Custom" as the last option: seed `unset` and reveal a free-text field for any
-  // value (a var()/keyword/etc. Webflow doesn't offer in the preset list).
+  // value (a var()/keyword/etc. presets don't offer in the preset list).
   const fitValue = fit.value.trim().toLowerCase()
   const knownFit = FIT_OPTIONS.some((o) => o.value === fitValue)
   const fitCustom = forceCustom || (fit.present && fitValue !== '' && !knownFit)
@@ -772,6 +773,7 @@ function ImageFitField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
               onReset={() => clearProp('object-position')}
               resetLabel="Clear"
               tooltip={<PropertyLabelTip props={['object-position']} />}
+              responsiveProps={['object-position']}
             >
               Position
             </FieldLabel>

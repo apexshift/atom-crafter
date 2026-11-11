@@ -1,10 +1,10 @@
 // Parse / serialize a CSS gradient function into a structured model so the
-// Backgrounds panel can offer Webflow's visual gradient editor (position grid,
+// Backgrounds panel can offer the editor's visual gradient editor (position grid,
 // size presets, a draggable stops bar, a repeat toggle) instead of raw CSS text.
 //
 // Handles (repeating-)linear / radial / conic gradients. Anything it can't parse
 // stays editable as raw text (the caller falls back), so this never has to be
-// exhaustive — just faithful for the shapes Webflow emits.
+// exhaustive — just faithful for the shapes the host emits.
 
 import { splitTopLevelCommas, splitTopLevelSpaces } from './background'
 

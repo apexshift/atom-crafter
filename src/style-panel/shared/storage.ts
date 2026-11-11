@@ -1,12 +1,27 @@
 import type { AuthSession } from './auth-client'
 
-const TOKEN_KEY = 'moden.session'
+const TOKEN_KEY = 'atomcrafter.session'
+const TOKEN_KEY_LEGACY = 'moden.session'
 
 export type StoredSession = Pick<AuthSession, 'accessToken' | 'refreshToken' | 'expiresAt'> &
   Partial<Pick<AuthSession, 'user' | 'subscription'>>
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
+}
+
+function migrateSessionRaw(): string | null {
+  try {
+    const next = localStorage.getItem(TOKEN_KEY)
+    if (next != null) return next
+    const legacy = localStorage.getItem(TOKEN_KEY_LEGACY)
+    if (legacy == null) return null
+    localStorage.setItem(TOKEN_KEY, legacy)
+    localStorage.removeItem(TOKEN_KEY_LEGACY)
+    return legacy
+  } catch {
+    return null
+  }
 }
 
 export function hasStoredSessionDetails(session: StoredSession): session is AuthSession {
@@ -22,7 +37,7 @@ export function hasStoredSessionDetails(session: StoredSession): session is Auth
 
 export function loadSession(): StoredSession | null {
   try {
-    const raw = localStorage.getItem(TOKEN_KEY)
+    const raw = migrateSessionRaw()
     if (!raw) return null
     // eslint-disable-next-line local/no-unvalidated-assertion
     const parsed = JSON.parse(raw) as unknown
@@ -58,8 +73,18 @@ export function loadSession(): StoredSession | null {
 
 export function saveSession(session: AuthSession) {
   localStorage.setItem(TOKEN_KEY, JSON.stringify(session))
+  try {
+    localStorage.removeItem(TOKEN_KEY_LEGACY)
+  } catch {
+    /* noop */
+  }
 }
 
 export function clearSession() {
   localStorage.removeItem(TOKEN_KEY)
+  try {
+    localStorage.removeItem(TOKEN_KEY_LEGACY)
+  } catch {
+    /* noop */
+  }
 }

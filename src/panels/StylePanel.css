@@ -3,11 +3,11 @@
 
 /* Palette */
 /* Style-panel popups (clip path, transitions, background, grid) portal to
-   <body> and share one backdrop. moden sized them to the window because there
+   <body> and share one backdrop. predecessor sized them to the window because there
    the panel WAS the window; here the panel is a right-hand column, so bind the
    backdrop to its published box and let each sheet fill that.
 
-   The zoom matters: sheets that re-apply moden's 0.75 panel zoom render at 75%
+   The zoom matters: sheets that re-apply the predecessor's 0.75 panel zoom render at 75%
    of their layout width, so those are widened by 1/0.75 to land back at exactly
    the panel width. Sheets without zoom take the width as-is. */
 body > .embed-editor_bg-modal-backdrop {
@@ -49,14 +49,14 @@ body > .embed-editor_bg-modal-backdrop.is-framed > .embed-editor_ease-modal {
   width: auto;
   max-width: none;
 }
-/* The provenance card sizes to its content (up to 320px in moden, wider than
+/* The provenance card sizes to its content (up to 320px in predecessor, wider than
    this panel) — cap it at the panel too. Its left edge is clamped to the panel
    in ProvenancePopover. */
 body > .embed-editor_provenance {
   max-width: var(--style-panel-width, 320px);
 }
 
-/* The panel is moden's markup, styled by moden's CSS — which assumes moden's
+/* The panel is the predecessor's markup, styled by the predecessor's CSS — which assumes the predecessor's
    reset, where a button is an unstyled box. This app styles bare <button> and
    <input> globally (centred inline-flex, filled, rounded, full-width inputs),
    and those opinions land on every control inside the panel: section titles
@@ -71,7 +71,7 @@ body > .embed-editor_provenance {
    row painted a pill around the inner button instead of the row. Same defect
    the comment above describes, one portal away from the fix. */
 :where(.style-panel-host, .style-panel-surface) button {
-  /* moden's reset … */
+  /* the predecessor's reset … */
   font: inherit;
   color: inherit;
   background: none;
@@ -82,7 +82,7 @@ body > .embed-editor_provenance {
      `display: revert` is the important one: as inline-flex with
      justify-content:center every button centred its own content, which is
      what pushed the section titles to the middle. Back at the UA default a
-     button shrink-wraps, and moden's CSS sets flex where it wants it. */
+     button shrink-wraps, and the predecessor's CSS sets flex where it wants it. */
   display: revert;
   justify-content: normal;
   align-items: normal;
@@ -109,7 +109,7 @@ body > .embed-editor_provenance {
 }
 
 /* The style panel expects the shell around it to supply padding and to be the
-   single scroll container — its own root sets neither (see .app_body in moden).
+   single scroll container — its own root sets neither (see .app_body in predecessor).
    Reproduce that here: pad the sides, scroll vertically, clip horizontally so a
    long selector chip can't push the whole panel sideways. */
 /* The panel kit runs its own z-index scale (--z-modal: 1000, --z-tooltip: 10000)

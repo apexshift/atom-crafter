@@ -6,7 +6,7 @@
 //
 // The failing op is effectively a no-op on an already-gone node, so swallowing it keeps the
 // real DOM in the state React intended — instead of letting the throw take down the whole
-// extension with Webflow's fatal "Close App" screen. Each guard logs the elements involved
+// extension with the editor's fatal "Close App" screen. Each guard logs the elements involved
 // (by tag + class, which survive minification) so the root cause can still be traced.
 //
 // Scope: patches Node.prototype inside the extension's own iframe only. Install once, before
@@ -30,7 +30,7 @@ export function installDomSafetyGuards(): void {
     if (child.parentNode !== this) {
       // Already detached elsewhere — removing it here is a no-op. Log which elements were
       // involved (parent React expected vs the node's real parent) and swallow the throw.
-      console.warn('[moden] removeChild guard — node already detached:', {
+      console.warn('[predecessor] removeChild guard — node already detached:', {
         expectedParent: describe(this),
         child: describe(child),
         actualParent: describe(child.parentNode),
@@ -45,7 +45,7 @@ export function installDomSafetyGuards(): void {
   Node.prototype.insertBefore = function insertBeforeGuarded<T extends Node>(this: Node, node: T, ref: Node | null): T {
     if (ref && ref.parentNode !== this) {
       // The reference node moved — append instead of crashing on a stale reference.
-      console.warn('[moden] insertBefore guard — reference node detached:', {
+      console.warn('[predecessor] insertBefore guard — reference node detached:', {
         parent: describe(this),
         node: describe(node),
         ref: describe(ref),

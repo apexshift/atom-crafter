@@ -1,6 +1,6 @@
 // Pure transforms behind the engine-backed breakpoint actions (#214).
 
-import { describe, expect, test, afterEach } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import postcss from 'postcss';
 import {
   countRulesInCss,
@@ -19,22 +19,20 @@ import {
   getModelValue,
   setModelValue,
 } from '../src/style-panel/lib/style-model';
-import { setBreakpoints } from '../src/style-panel/lib/native-styles';
+import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+
+const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
 import { bp } from './helpers/breakpoints'
 
 const BASE = bp('desktop');
 const TABLET = bp('tablet');
 
-afterEach(() => {
-  setBreakpoints(DEFAULT_BREAKPOINTS);
-});
-
 function modelCss(setup: (model: ReturnType<typeof emptyStyleModel>) => void): string {
   const model = emptyStyleModel();
   setup(model);
   const root = postcss.parse('.hand { color: green }');
-  applyModelToRoot(root, model);
+  applyModelToRoot(root, model, DEFAULT_DEFS);
   return root.toString();
 }
 
@@ -44,11 +42,11 @@ describe('transformModelCss', () => {
       setModelValue(m, '.hero', BASE, '', 'color', { value: 'red', important: false });
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
-    expect(countRulesInCss(css, TABLET)).toBe(1);
-    const next = transformModelCss(css, { type: 'strip', breakpointId: TABLET });
+    expect(countRulesInCss(css, TABLET, DEFAULT_DEFS)).toBe(1);
+    const next = transformModelCss(css, { type: 'strip', breakpointId: TABLET }, DEFAULT_DEFS);
     expect(next).not.toBeNull();
-    expect(countRulesInCss(next!, TABLET)).toBe(0);
-    expect(getModelValue(readModelFromCss(next!)!, '.hero', BASE, '', 'color')).toEqual({
+    expect(countRulesInCss(next!, TABLET, DEFAULT_DEFS)).toBe(0);
+    expect(getModelValue(readModelFromCss(next!, DEFAULT_DEFS)!, '.hero', BASE, '', 'color')).toEqual({
       value: 'red',
       important: false,
     });
@@ -59,15 +57,15 @@ describe('transformModelCss', () => {
     const css = modelCss((m) => {
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
-    setBreakpoints([
+    const pausedDefs = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null, base: true },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991, paused: true },
     ]);
-    const next = transformModelCss(css, { type: 'recompile' });
+    const next = transformModelCss(css, { type: 'recompile' }, pausedDefs);
     expect(next).not.toBeNull();
     expect(next!).toContain('atomcrafter-paused');
     expect(next!).not.toContain('(max-width: 991px)');
-    expect(getModelValue(readModelFromCss(next!)!, '.hero', TABLET, '', 'color')).toEqual({
+    expect(getModelValue(readModelFromCss(next!, pausedDefs)!, '.hero', TABLET, '', 'color')).toEqual({
       value: 'blue',
       important: false,
     });
@@ -78,21 +76,21 @@ describe('transformModelCss', () => {
       setModelValue(m, '.hero', BASE, '', 'color', { value: 'red', important: false });
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
-    const preserved = readModelFromCss(css)!;
-    setBreakpoints([
+    const preserved = readModelFromCss(css, DEFAULT_DEFS)!;
+    const flipped = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
       { id: bp('mobile-landscape'), label: 'Mobile L', maxWidth: 767 },
       { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ]);
-    const next = transformModelCss(css, { type: 'recompileWithModel', model: preserved });
+    const next = transformModelCss(css, { type: 'recompileWithModel', model: preserved }, flipped);
     expect(next).not.toBeNull();
     expect(next!).toContain('(min-width: 768px)');
     expect(next!).toContain('(min-width: 992px)');
   });
 
   test('returns null when there is no model block', () => {
-    expect(transformModelCss('.x { color: red }', { type: 'recompile' })).toBeNull();
+    expect(transformModelCss('.x { color: red }', { type: 'recompile' }, DEFAULT_DEFS)).toBeNull();
     expect(cssHasStyleModel('.x { color: red }')).toBe(false);
   });
 });
@@ -103,10 +101,10 @@ describe('Astro file transforms', () => {
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
     const astro = `<div />\n<style>\n${region}\n</style>\n`;
-    expect(countRulesInFile(astro, 'astro', TABLET)).toBe(1);
-    const next = transformFileText(astro, 'astro', { type: 'strip', breakpointId: TABLET });
+    expect(countRulesInFile(astro, 'astro', TABLET, DEFAULT_DEFS)).toBe(1);
+    const next = transformFileText(astro, 'astro', { type: 'strip', breakpointId: TABLET }, DEFAULT_DEFS);
     expect(next).not.toBeNull();
-    expect(countRulesInFile(next!, 'astro', TABLET)).toBe(0);
+    expect(countRulesInFile(next!, 'astro', TABLET, DEFAULT_DEFS)).toBe(0);
     expect(next!).toContain('<div />');
   });
 
@@ -115,13 +113,13 @@ describe('Astro file transforms', () => {
       setModelValue(m, '.hero', TABLET, '', 'color', { value: 'blue', important: false });
     });
     const astro = `<style>${region}</style>`;
-    const models = readAstroModels(astro);
-    setBreakpoints([
+    const models = readAstroModels(astro, DEFAULT_DEFS);
+    const flipped = breakpointDefsFrom([
       { id: bp('desktop'), label: 'Desktop', maxWidth: null },
       { id: bp('tablet'), label: 'Tablet', maxWidth: 991 },
       { id: bp('mobile-portrait'), label: 'Mobile P', maxWidth: 479, base: true },
     ]);
-    const next = transformAstroWithModels(astro, models);
+    const next = transformAstroWithModels(astro, models, flipped);
     expect(next).not.toBeNull();
     expect(next!).toContain('(min-width: 480px)');
   });

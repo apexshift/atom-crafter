@@ -269,7 +269,7 @@ export function BindHandle({
 }
 
 /** Expression default editor for prop schema: ExprInput chips + bind handle
- *  scoped to the open definition's frontmatter (Stacki ExpressionBindingField). */
+ *  scoped to the open definition's frontmatter (props-gate ExpressionBindingField). */
 export function ExpressionBindingField({
   value,
   placeholder,

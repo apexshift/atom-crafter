@@ -42,7 +42,7 @@ export function serializeShadows(shadows: Shadow[]): string {
     .join(', ')
 }
 
-/** A new shadow with Webflow-like defaults. */
+/** A new shadow with the host-like defaults. */
 export function blankShadow(): Shadow {
   return { x: '0px', y: '1px', blur: '1px', color: 'rgba(0, 0, 0, 0.2)' }
 }

@@ -26,7 +26,7 @@ import type { Contributor, ResolvedProp } from './lib/resolved'
 import { commitInPlace } from './lib/commit-in-place'
 import { PlusIcon, CloseIcon, BgImageIcon, BgLinearIcon, BgRadialIcon, BgColorIcon, TileAllIcon, TileXIcon, TileYIcon } from '../icons/index.ts'
 
-// The Backgrounds section — Webflow parity. `background` is a stack of layers
+// The Backgrounds section — classic panel. `background` is a stack of layers
 // (images + gradients) painted over a single background-color. The layer list
 // reorders / adds / removes / edits layers; each layer edit re-serializes the
 // five comma-separated longhands (see lib/background). Color and Clipping are
@@ -80,7 +80,7 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
@@ -91,6 +91,7 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
       scrubProps={scrubProps}
     >
@@ -202,7 +203,7 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
 // The layer editor lives in a full-width popup over the panel (dark backdrop),
 // rather than expanding inline. Portaled to <body> so it escapes the panel's
 // clipping / stacking; closes on backdrop click or Escape. No header — the rows
-// (label left / control right, divider-separated) run edge to edge like Webflow.
+// (label left / control right, divider-separated) run edge to edge like a classic panel.
 function LayerEditorModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -289,7 +290,7 @@ function LayerLonghandField({ layers, index, field, prop, label, placeholder, bu
   )
 }
 
-// Layer-type icons (Webflow's), currentColor-driven. Gradient icons use a useId
+// Layer-type icons (the editor's), currentColor-driven. Gradient icons use a useId
 // gradient id so multiple instances never collide.
 const TYPE_OPTIONS: ReadonlyArray<SegmentedOption<LayerKind>> = [
   { value: 'image', label: <BgImageIcon />, ariaLabel: 'Image', tooltip: 'Image' },
@@ -373,7 +374,7 @@ function LayerSizeField({ layers, index, busy, setProp, clearProp, liveSetProp }
     if (list) setProp('background-size', list, false); else clearProp('background-size')
   }
   // Cover / Contain size the image for you, so the Width/Height fields stay visible
-  // but disabled (Webflow parity) — showing "Auto" since neither axis is authored.
+  // but disabled (classic panel) — showing "Auto" since neither axis is authored.
   const isCustom = parsed.mode === 'custom'
   return (
     <div className="embed-editor_bg-stack">
@@ -672,7 +673,7 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
     )
   }
 
-  // A gradient layer gets Webflow's visual editor (position grid, size presets,
+  // A gradient layer gets the editor's visual editor (position grid, size presets,
   // stops bar, repeat) — its Size/Position edit the gradient's INTERNAL geometry,
   // not the background-size/position longhands. A gradient we can't parse falls
   // back to the raw text fields below.
@@ -708,7 +709,7 @@ function LayerEditor({ layers, index, busy, setProp, clearProp, liveSetProp, app
         </>
       )}
       {/* Tile (background-repeat) + Fixed (background-attachment) apply to image
-          layers only — Webflow omits them for gradients (which have their own
+          layers only — the host omits them for gradients (which have their own
           repeat toggle inside the gradient editor). */}
       {!isGradient ? (
         <>
@@ -747,7 +748,7 @@ export default function BackgroundSection() {
   const val = (prop: string) => displayOf(read(prop)).value
 
   // Prefer the individual longhands; if the background is set via the `background`
-  // SHORTHAND (Webflow emits it that way after adding a colour-overlay layer), fall
+  // SHORTHAND (the host emits it that way after adding a colour-overlay layer), fall
   // back to parsing that so the layers still load. Editing then migrates to
   // longhands (the shorthand is cleared) so writes are unambiguous.
   const rawImage = val('background-image').trim()
@@ -768,8 +769,8 @@ export default function BackgroundSection() {
   // The value the PICKED selector itself sets for `prop` (null when it doesn't set
   // it — a value inherited from another selector doesn't count). Used to skip writes
   // that wouldn't change anything: each setProp/clearProp is a separate native op
-  // that toggles busy + re-reads from Webflow, so rewriting all five longhands on
-  // every change flashes the panel and echoes unchanged values back to Webflow.
+  // that toggles busy + re-reads from the host, so rewriting all five longhands on
+  // every change flashes the panel and echoes unchanged values back to the host.
   const ownValue = (prop: string): string | null => {
     const d = displayOf(read(prop))
     return d.present && d.isSelected ? d.value.trim() : null
@@ -799,7 +800,7 @@ export default function BackgroundSection() {
   const [openLayer, setOpenLayer] = useState<number | null>(null)
 
   const addLayer = () => {
-    // Default a new layer to an image (Webflow parity) — switch to a gradient via Type.
+    // Default a new layer to an image (classic panel) — switch to a gradient via Type.
     applyLayers([blankLayer('image'), ...layers])
     setOpenLayer(0)
   }

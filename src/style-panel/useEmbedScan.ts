@@ -10,7 +10,7 @@ import type { AtRule } from 'postcss'
 import { listAtRuleBlocks } from './lib/css'
 import type { MatchTarget } from './lib/selectors'
 import type { HostSnapshot } from './lib/host-reader'
-import { buildSnapshot, readNativeStyles, onDocsReloaded, rebuildRules, resolveIdentityElement, askCanvasAbout, primeDomMatches, resolveTarget, scanHasElement, serializeElementId, webflowApi, type EmbedDoc } from './lib/embed-sources'
+import { buildSnapshot, readNativeStyles, onDocsReloaded, rebuildRules, resolveIdentityElement, askCanvasAbout, primeDomMatches, resolveTarget, scanHasElement, serializeElementId, hostCanvasApi, type StyleDoc } from './lib/embed-sources'
 import type { ElementSnapshot, NativeModel, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -52,7 +52,7 @@ function normalizeSelector(selector: string): string {
 // For each conditional query in the given (writable, current-context) embeds,
 // offer a scaffold for the element's primary class and full combo chain —
 // skipping any the query already contains.
-function computePlaceholders(docs: EmbedDoc[], classList: string[]): Placeholder[] {
+function computePlaceholders(docs: StyleDoc[], classList: string[]): Placeholder[] {
   if (!classList.length) return []
   const primary = `.${classList[0]}`
   const full = `.${classList.join('.')}`
@@ -103,7 +103,7 @@ function snapshotSignature(snap: ElementSnapshot): string {
   return JSON.stringify([snap.tag, snap.id, snap.classes, snap.attributes])
 }
 
-// A fingerprint of the element's native Webflow class styles — changes when a
+// A fingerprint of the element's native designer class styles — changes when a
 // style value is edited on a class (even without touching the element's classes).
 function nativeSignature(model: NativeModel | null): string {
   if (!model) return ''
@@ -172,7 +172,7 @@ export function useEmbedScan({ reader, save, target, native }: {
   const [scanningMore, setScanningMore] = useState(false)
   const [rawRuleId, setRawRuleId] = useState<string | null>(null)
   const docByKey = useMemo(() => {
-    const map = new Map<string, EmbedDoc>()
+    const map = new Map<string, StyleDoc>()
     docsRef.current.forEach((doc) => map.set(doc.source.key, doc))
     return map
   }, [scan])
@@ -221,14 +221,14 @@ export function useEmbedScan({ reader, save, target, native }: {
       if (content.partial) {
         setStatus(model.matchedRuleCount > 0
           ? `${model.matchedRuleCount} matching rule${model.matchedRuleCount === 1 ? '' : 's'} so far — scanning components…`
-          : 'Scanning component embeds…')
+          : 'Scanning component style sources…')
       } else {
         setStatus(
           model.matchedRuleCount > 0
             ? `${model.matchedRuleCount} matching rule${model.matchedRuleCount === 1 ? '' : 's'}.`
             : content.embedCount
-              ? 'No embed styles target this element.'
-              : 'No HTML embeds with <style> blocks found.',
+              ? 'No styles target this element.'
+              : 'No stylesheets or style blocks found.',
         )
       }
     }
@@ -458,10 +458,10 @@ export function useEmbedScan({ reader, save, target, native }: {
     [reader, refresh]
   )
   useEffect(() => {
-    const api = webflowApi(reader)
+    const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) {
       setPhase('unsupported')
-      setStatus('The Webflow selection API is unavailable. Open this inside the Designer.')
+      setStatus('Canvas selection is unavailable — open a page to style elements.')
       return
     }
     void api.getSelectedElement().then((el) => refresh(el))
@@ -551,4 +551,4 @@ export function useEmbedScan({ reader, save, target, native }: {
   }
 }
 
-export type EmbedScanState = ReturnType<typeof useEmbedScan>
+export type StyleScanState = ReturnType<typeof useEmbedScan>

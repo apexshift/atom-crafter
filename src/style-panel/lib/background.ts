@@ -53,7 +53,7 @@ export function splitTopLevelCommas(value: string): string[] {
 }
 
 /** A "color overlay" is a solid-fill layer, expressed in CSS as a linear-gradient
- *  whose stops are all the SAME colour (Webflow's Color-overlay layer type). Returns
+ *  whose stops are all the SAME colour (the editor's Color-overlay layer type). Returns
  *  that colour, or null when the value isn't a solid-colour gradient. */
 export function colorOverlayOf(image: string): string | null {
   const match = image.trim().match(/^linear-gradient\((.*)\)$/is)
@@ -69,9 +69,9 @@ export function colorOverlayOf(image: string): string | null {
   return first && colours.every((c) => c === first) ? first : null
 }
 
-/** Build a color-overlay layer image from a single colour. Matches Webflow's
+/** Build a color-overlay layer image from a single colour. Matches the editor's
  *  canonical solid-overlay serialization (explicit 180deg + duplicated stop) so
- *  Webflow's own panel has the best chance of categorizing it as a Color layer. */
+ *  the editor's own panel has the best chance of categorizing it as a Color layer. */
 export function colorOverlayImage(color: string): string {
   const c = color.trim() || '#000000'
   return `linear-gradient(180deg, ${c}, ${c})`
@@ -185,7 +185,7 @@ export function urlFileName(image: string): string | null {
   return file || path
 }
 
-/** A short human label for a layer (Webflow-style). */
+/** A short human label for a layer (classic). */
 export function layerLabel(image: string): string {
   switch (layerKind(image)) {
     case 'image': return urlFileName(image) ?? 'Image'

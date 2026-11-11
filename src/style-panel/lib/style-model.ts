@@ -25,7 +25,7 @@
 // declaration for that selector, "claiming" moves only that property into the
 // model — every other property on the rule, and the selector's exact text, is left
 // untouched. Because the claim (AST removal) and the model update both happen
-// before the single subsequent `writeEmbedDoc` call, the file changes once and the
+// before the single subsequent `writeStyleDoc` call, the file changes once and the
 // existing undo/coalescing path already records it as one step.
 //
 // Scope: only rules that are DIRECT children of the region root, or of one
@@ -40,7 +40,7 @@ import postcss, { type AtRule, type ChildNode, type Comment, type Declaration, t
 import { directDecls } from './css'
 import { canonicalCompound } from './selectors'
 import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved'
-import { BREAKPOINTS, baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, nativeContextKey, normalizeMedia } from './native-styles'
+import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, nativeContextKey, normalizeMedia, type BreakpointDef } from './native-styles'
 import type { BreakpointId, ParsedRule } from './types'
 import { findBreakpointId } from '../../../shared/breakpoints'
 
@@ -134,10 +134,10 @@ export function countModelRulesForBreakpoint(model: StyleModel, breakpoint: Brea
 
 // ─────────────────────────── Compiling (pure) ───────────────────────────
 
-/** Breakpoints in cascade order: base first, then BREAKPOINTS' own (widest → narrowest) order. */
-function orderedBreakpoints() {
-  const base = baseBreakpoint()
-  return [base, ...BREAKPOINTS.filter((bp) => bp.id !== base.id)]
+/** Breakpoints in cascade order: base first, then the list's own (widest → narrowest) order. */
+function orderedBreakpoints(defs: readonly BreakpointDef[]) {
+  const base = baseBreakpoint(defs)
+  return [base, ...defs.filter((bp) => bp.id !== base.id)]
 }
 
 /** Never-matching media params that still encode a paused breakpoint's id so
@@ -147,9 +147,9 @@ function pausedMediaParams(id: BreakpointId): string {
   return `(atomcrafter-paused: ${id})`
 }
 
-function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
+function breakpointIdFromPausedMedia(params: string, defs: readonly BreakpointDef[]): BreakpointId | null {
   const m = /^\(atomcrafter-paused:\s*([^)]+)\)$/i.exec(params.trim())
-  return m ? findBreakpointId(BREAKPOINTS, m[1].trim()) : null
+  return m ? findBreakpointId(defs, m[1].trim()) : null
 }
 
 /**
@@ -162,9 +162,9 @@ function breakpointIdFromPausedMedia(params: string): BreakpointId | null {
  * under a never-matching `(atomcrafter-paused: <id>)` query instead of their real
  * `@media`, so the browser never sees them.
  */
-function buildModelRoot(model: StyleModel): Root {
+function buildModelRoot(model: StyleModel, defs: readonly BreakpointDef[]): Root {
   const root = postcss.root()
-  for (const bp of orderedBreakpoints()) {
+  for (const bp of orderedBreakpoints(defs)) {
     const media = bp.base ? null : bp.paused ? pausedMediaParams(bp.id) : bp.media
     const container = bp.base ? root : media ? postcss.atRule({ name: 'media', params: media }) : null
     if (!container) continue
@@ -189,8 +189,8 @@ function buildModelRoot(model: StyleModel): Root {
  * The JSON style model compiled into deterministic CSS text — same model in, same
  * text out, every time. No knowledge of any existing AST; pure function of the map.
  */
-export function compileStyleModel(model: StyleModel): string {
-  return buildModelRoot(model).toString()
+export function compileStyleModel(model: StyleModel, defs: readonly BreakpointDef[]): string {
+  return buildModelRoot(model, defs).toString()
 }
 
 // ─────────────────────────── Splicing the compiled block into a Root ───────────────────────────
@@ -232,7 +232,7 @@ function splitStateSuffix(selector: string): { selector: string; state: StateKey
 
 /** Read the model currently compiled into `root` (empty if the marker isn't
  *  there yet — a file the engine has never written into). */
-export function readModelFromRoot(root: Root): StyleModel {
+export function readModelFromRoot(root: Root, defs: readonly BreakpointDef[]): StyleModel {
   const model = emptyStyleModel()
   let inModel = false
   const ingest = (node: ChildNode, breakpoint: BreakpointId): void => {
@@ -255,14 +255,14 @@ export function readModelFromRoot(root: Root): StyleModel {
     if (node.type === 'atrule' && (node as AtRule).name.toLowerCase() === 'media') {
       // eslint-disable-next-line local/no-unvalidated-assertion
       const params = (node as AtRule).params
-      const pausedId = breakpointIdFromPausedMedia(params)
-      const bp = pausedId ?? breakpointForAtContext(`@media ${params}`)
+      const pausedId = breakpointIdFromPausedMedia(params, defs)
+      const bp = pausedId ?? breakpointForAtContext(`@media ${params}`, defs)
       if (!bp) return
       // eslint-disable-next-line local/no-unvalidated-assertion
       ;(node as AtRule).each((child) => ingest(child, bp))
       return
     }
-    ingest(node, baseBreakpoint().id)
+    ingest(node, baseBreakpoint(defs).id)
   })
   return model
 }
@@ -270,9 +270,9 @@ export function readModelFromRoot(root: Root): StyleModel {
 /** Regenerate the model block from `model` and splice it into `root`, replacing
  *  whatever compiled block was there. Leaves no marker behind when the model is
  *  empty, so a file the engine has never populated stays untouched. */
-export function applyModelToRoot(root: Root, model: StyleModel): void {
+export function applyModelToRoot(root: Root, model: StyleModel, defs: readonly BreakpointDef[]): void {
   removeModelNodes(root)
-  const built = buildModelRoot(model)
+  const built = buildModelRoot(model, defs)
   if (!built.nodes.length) return
   root.append(postcss.comment({ text: MODEL_MARKER_START }))
   built.each((node) => { root.append(node) })
@@ -281,18 +281,18 @@ export function applyModelToRoot(root: Root, model: StyleModel): void {
 
 
 /** Read the model out of `root` and write it back — used after a base flip or
- *  pause toggle changes BREAKPOINTS' media params, so cascade direction /
+ *  pause toggle changes the list's media params, so cascade direction /
  *  paused encoding updates without touching hand-authored CSS (#214). */
-export function recompileModelInRoot(root: Root): void {
-  applyModelToRoot(root, readModelFromRoot(root))
+export function recompileModelInRoot(root: Root, defs: readonly BreakpointDef[]): void {
+  applyModelToRoot(root, readModelFromRoot(root, defs), defs)
 }
 
 /** Plain destructive delete of one breakpoint's model values in `root`, then
  *  recompile. Hand-authored CSS outside the markers is never touched. */
-export function stripBreakpointFromRoot(root: Root, breakpoint: BreakpointId): void {
-  const model = readModelFromRoot(root)
+export function stripBreakpointFromRoot(root: Root, breakpoint: BreakpointId, defs: readonly BreakpointDef[]): void {
+  const model = readModelFromRoot(root, defs)
   clearBreakpointFromModel(model, breakpoint)
-  applyModelToRoot(root, model)
+  applyModelToRoot(root, model, defs)
 }
 
 
@@ -338,17 +338,18 @@ export function claimDeclaration(
   selectorText: string,
   breakpoint: BreakpointId,
   prop: string,
+  defs: readonly BreakpointDef[],
 ): StyleValue | null {
   const key = selectorKey(selectorText)
   const hand = handAuthoredChildren(root)
   let target: Rule | null = null
-  if (breakpoint === baseBreakpoint().id) {
+  if (breakpoint === baseBreakpoint(defs).id) {
     for (const node of hand) {
       // eslint-disable-next-line local/no-unvalidated-assertion
       if (node.type === 'rule' && selectorKey((node as Rule).selector) === key) target = node as Rule
     }
   } else {
-    const media = mediaParamsForBreakpoint(breakpoint)
+    const media = mediaParamsForBreakpoint(breakpoint, defs)
     if (!media) return null
     for (const node of hand) {
       // eslint-disable-next-line local/no-unvalidated-assertion
@@ -384,18 +385,19 @@ export function claimDeclaration(
  *  old AST-patch path. */
 export function modelEditContext(
   rule: ParsedRule,
+  defs: readonly BreakpointDef[],
 ): { root: Root; selector: string; breakpoint: BreakpointId; state: StateKey } | null {
   const node = rule.node
   const parent = node.parent
   if (!parent) return null
   let breakpoint: BreakpointId
   if (parent.type === 'root') {
-    breakpoint = baseBreakpoint().id
+    breakpoint = baseBreakpoint(defs).id
   // eslint-disable-next-line local/no-unvalidated-assertion
   } else if (parent.type === 'atrule' && (parent as AtRule).name.toLowerCase() === 'media') {
     if (parent.parent?.type !== 'root') return null
     // eslint-disable-next-line local/no-unvalidated-assertion
-    const bp = breakpointForAtContext(`@media ${(parent as AtRule).params}`)
+    const bp = breakpointForAtContext(`@media ${(parent as AtRule).params}`, defs)
     if (!bp) return null
     breakpoint = bp
   } else {
@@ -419,14 +421,15 @@ export function writeModelValue(
   state: StateKey,
   prop: string,
   value: StyleValue,
+  defs: readonly BreakpointDef[],
 ): void {
-  const model = readModelFromRoot(root)
+  const model = readModelFromRoot(root, defs)
   const propKey = prop.trim().toLowerCase()
   if (getModelValue(model, selector, breakpoint, state, propKey) === undefined) {
-    claimDeclaration(root, `${selector}${state}`, breakpoint, propKey)
+    claimDeclaration(root, `${selector}${state}`, breakpoint, propKey, defs)
   }
   setModelValue(model, selector, breakpoint, state, propKey, value)
-  applyModelToRoot(root, model)
+  applyModelToRoot(root, model, defs)
 }
 
 /**
@@ -440,20 +443,21 @@ export function clearProps(
   breakpoint: BreakpointId,
   state: StateKey,
   props: string[],
+  defs: readonly BreakpointDef[],
 ): boolean {
-  const model = readModelFromRoot(root)
+  const model = readModelFromRoot(root, defs)
   let changed = false
   const stillHandAuthored: string[] = []
   for (const prop of props) {
     if (clearModelValue(model, selector, breakpoint, state, prop)) changed = true
     else stillHandAuthored.push(prop)
   }
-  if (changed) applyModelToRoot(root, model)
+  if (changed) applyModelToRoot(root, model, defs)
   // Only properties the model didn't have could still be sitting in the
   // hand-authored zone (claiming keeps the two disjoint) — no need to re-scan
   // the ones just cleared from the model.
   for (const prop of stillHandAuthored) {
-    if (claimDeclaration(root, `${selector}${state}`, breakpoint, prop) != null) changed = true
+    if (claimDeclaration(root, `${selector}${state}`, breakpoint, prop, defs) != null) changed = true
   }
   return changed
 }
@@ -464,8 +468,9 @@ export function clearProp(
   breakpoint: BreakpointId,
   state: StateKey,
   prop: string,
+  defs: readonly BreakpointDef[],
 ): boolean {
-  return clearProps(root, selector, breakpoint, state, [prop])
+  return clearProps(root, selector, breakpoint, state, [prop], defs)
 }
 
 /** Remove exactly one property from the model, given it's already known to live
@@ -477,8 +482,9 @@ export function clearModelValueFromRoot(
   breakpoint: BreakpointId,
   state: StateKey,
   prop: string,
+  defs: readonly BreakpointDef[],
 ): void {
-  const model = readModelFromRoot(root)
+  const model = readModelFromRoot(root, defs)
   clearModelValue(model, selector, breakpoint, state, prop)
-  applyModelToRoot(root, model)
+  applyModelToRoot(root, model, defs)
 }

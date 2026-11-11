@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
-import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
@@ -16,7 +16,10 @@ import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { cleanError } from '../shell/cleanError.js';
 import {
   measureDeleteImpact,
+  measureRecompileImpact,
+  mediaAttributionChanged,
   runDeleteBreakpoint,
+  runMediaAffectingUpdate,
   runPauseToggle,
   runSetBase,
 } from '../breakpoints/runBreakpointAction.ts';
@@ -116,8 +119,55 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   setBreakpoints(breakpoints) { set({ breakpoints }); },
   updateBreakpoints(next) {
     const { breakpoints: before, _deps } = get();
+    // Refuse invalid lists before touching memory or disk (#792) — duplicate
+    // maxWidth / missing base / reserved ids never become the live list.
+    if (!isValidBreakpointList(next)) {
+      _deps?.showToast(
+        'Breakpoint list not saved — each width must be unique, with exactly one base.',
+        'error',
+      );
+      return;
+    }
+    // Width / reorder / neighbor media changes recompile model CSS (#793).
+    if (_deps && mediaAttributionChanged(before, next)) {
+      void (async () => {
+        try {
+          const impact = await measureRecompileImpact();
+          if (impact.files > 0) {
+            const ok = await confirmDialog({
+              title: 'Update compiled styles?',
+              body:
+                `This change updates @media queries in ${impact.files} compiled Atom Crafter style file${impact.files === 1 ? '' : 's'}. ` +
+                'Hand-authored @media is left alone.',
+              confirmLabel: 'Update',
+            });
+            if (!ok) return;
+          }
+          const result = await runMediaAffectingUpdate(before, next);
+          set({ breakpoints: result.breakpoints });
+          if (result.command) {
+            const cmd = result.command;
+            const after = result.breakpoints;
+            _deps.pushCommand({
+              ...cmd,
+              undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+              redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+            });
+          }
+          if (result.toast) _deps.showToast(result.toast.msg, result.toast.kind);
+        } catch (err) {
+          _deps.showToast(cleanError(err), 'error');
+        }
+      })();
+      return;
+    }
     set({ breakpoints: next });
-    ipc.breakpoints.write({ breakpoints: next });
+    void ipc.breakpoints.write({ breakpoints: next }).then((res) => {
+      if (!res.ok) {
+        useCanvasStore.setState({ breakpoints: before });
+        _deps?.showToast(res.error.message || 'Could not save breakpoints.', 'error');
+      }
+    });
     if (_deps && before !== next) {
       // The stack folds a burst into one row under the newest label, so name
       // the burst from where it started — what that row's undo goes back to.
@@ -155,7 +205,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     try {
       const result = await runSetBase(breakpoints, next, label);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
       if (result.toast) _deps.showToast(result.toast.msg, result.toast.kind);
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
@@ -170,7 +229,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
     try {
       const result = await runPauseToggle(breakpoints, next);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
     } catch (err) {
       _deps.showToast(cleanError(err), 'error');
     }
@@ -187,8 +255,8 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       const impact = await measureDeleteImpact(id);
       const scope =
         impact.files === 0
-          ? 'No compiled styles reference this breakpoint.'
-          : `Affects ${impact.rules} rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}.`;
+          ? 'No compiled Atom Crafter styles reference this breakpoint. Hand-authored @media is left alone.'
+          : `Affects ${impact.rules} compiled Atom Crafter style rule${impact.rules === 1 ? '' : 's'} across ${impact.files} file${impact.files === 1 ? '' : 's'}. Hand-authored @media is left alone.`;
       if (
         !(await confirmDialog({
           title: `Delete ${target.label}?`,
@@ -201,7 +269,16 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
       }
       const result = await runDeleteBreakpoint(breakpoints, next, id);
       set({ breakpoints: result.breakpoints });
-      if (result.command) _deps.pushCommand(result.command);
+      if (result.command) {
+        const before = breakpoints;
+        const after = result.breakpoints;
+        const cmd = result.command;
+        _deps.pushCommand({
+          ...cmd,
+          undo: async () => { await cmd.undo(); set({ breakpoints: before }); },
+          redo: async () => { await cmd.redo(); set({ breakpoints: after }); },
+        });
+      }
       if (activeBreakpoint === id) {
         const baseId = baseIdOf(result.breakpoints);
         if (baseId) set({ activeBreakpoint: baseId });

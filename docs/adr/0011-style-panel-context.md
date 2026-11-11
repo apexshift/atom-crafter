@@ -39,7 +39,7 @@ Extract EmbedEditor's ephemeral UI-local state into a React context:
 | `sourceSel` | `string \| null` | User's chosen embed key (null = default) |
 | `currentBreakpoint` | `BreakpointId` | Active breakpoint |
 | `effectiveSource` | `SourceKey` | `'native'` or `'embed'` |
-| `embedList` | `EmbedDoc[]` | All loaded embed documents |
+| `embedList` | `StyleDoc[]` | All loaded style documents (stylesheet / style-block regions) |
 
 **Provider:** `StyleCard` (inside EmbedEditor) provides the context after computing `read`
 from `resolved.props` and `openProvenance` from local state. `StyleCard` also receives the

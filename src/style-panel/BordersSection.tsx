@@ -76,7 +76,7 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
   // writes in its tooltip; a single-property one just names its own.
   const tip = clearProps ?? [prop]
   if (d.present && !d.isSelected) {
-    return <ProvenanceLabel label={label} props={tip} className={`embed-editor_size-label ${className}`} anchorProp={prop} busy={busy} onProvenance={onProvenance} />
+    return <ProvenanceLabel label={label} props={tip} className={`embed-editor_size-label ${className}`} anchorProp={prop} busy={busy} onProvenance={onProvenance} contributors={contributors} />
   }
   return (
     <FieldLabel
@@ -87,6 +87,7 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={tip} />}
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={tip}
       menuNote={(close) => (
         <>
           {d.overridden ? <OverrideNote selector={d.winnerSelector} onSelect={() => { onSelectSelector(d.winnerSelector, prop); close() }} /> : null}
@@ -238,7 +239,7 @@ function facetWrite(facet: Facet, side: Side, props: Props) {
     const set = live ? props.liveSetProp : props.setProp
     if (side === 'all') {
       // Write the SINGLE `border-<facet>` shorthand — not the four edge longhands.
-      // Webflow groups the sides, so setting them one at a time makes it drop/flash
+      // the host groups the sides, so setting them one at a time makes it drop/flash
       // the others (the read/write thrash the radius control avoids by writing one
       // `border-radius`). One property → one native write → no flicker.
       set(`border-${facet}`, value, important)

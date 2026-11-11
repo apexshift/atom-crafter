@@ -158,7 +158,7 @@ export function Shell({
   banner,
 }) {
   const tabs = [...RAIL_CORE];
-  if (railExtra) tabs.splice(2, 0, railExtra); // after navigator, like Stacki Properties placement
+  if (railExtra) tabs.splice(2, 0, railExtra); // after navigator, like the parity gate Properties placement
 
   return (
     <div className="pgate-shell">

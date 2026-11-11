@@ -196,6 +196,24 @@
   background: transparent;
   color: var(--color-component-tag);
 }
+.device-btns button.is-paused {
+  opacity: 0.45;
+}
+.device-btns button.is-paused.on {
+  opacity: 0.75;
+}
+.bp-view-edit {
+  margin-left: 8px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-text-tertiary);
+  align-self: center;
+  flex-shrink: 1;
+}
 .device-btns .section-block-dot.is-responsive {
   position: absolute;
   top: 1px;

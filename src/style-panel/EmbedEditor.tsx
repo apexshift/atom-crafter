@@ -1,11 +1,13 @@
-import { useRef } from 'react'
-import { saveEmbedSource } from './shared/tool-prefs'
+import { useMemo, useRef } from 'react'
+import { saveStyleSource } from './shared/tool-prefs'
 import { ProvenanceEmbedNav } from './ProvenanceList'
 import { STATES, type ResolvedStyle } from './lib/resolved'
 import { StyleCard } from './StyleCard'
 import './embed-editor.css'
+import { pausedEditingBanner } from '../canvas/viewingEditing.ts'
 import { useHostReader } from './styleStoreReader'
 import { useSaveState } from './useSaveState'
+import { useStyleStore } from './useStyleStore'
 import { useEditTarget } from './useEditTarget'
 import { useNativeModelState, useNativeStyles } from './useNativeModel'
 import { useEmbedScan } from './useEmbedScan'
@@ -63,6 +65,11 @@ export default function EmbedEditor() {
   const { toggleRaw, onSaveRaw, onRemoveRule } = edits
   const { selectedRule, setProp, clearProp, liveSetProp } = writes
   const { onAddQuery, queryUses, onRenameQuery, querySuggestions } = queries
+  const breakpoints = useStyleStore((s) => s.breakpoints)
+  const pausedEditingLabel = useMemo(() => {
+    const hit = breakpoints.find((bp) => bp.id === editingBreakpoint && bp.paused)
+    return hit?.label ?? null
+  }, [breakpoints, editingBreakpoint])
 
   // The name to badge when editing a native class style.
   const nativeStyleName = effectiveSource === 'native'
@@ -104,8 +111,14 @@ export default function EmbedEditor() {
         </p>
       ) : null}
 
-      {/* The panel is always usable once Webflow responds, including when no canvas
-          element is selected. Embeds and native class values fill in as they load. */}
+      {pausedEditingLabel ? (
+        <p className="embed-editor_paused-note" role="status">
+          {pausedEditingBanner(pausedEditingLabel)}
+        </p>
+      ) : null}
+
+      {/* The panel is always usable once the host responds, including when no canvas
+          element is selected. Style surfaces fill in as they load. */}
       {phase === 'scanning' || phase === 'ready' || phase === 'no-selection' ? (
         <section className="embed-editor_section">
           <div className="embed-editor_list">
@@ -135,7 +148,7 @@ export default function EmbedEditor() {
               onAddSelector={addTypedSelector}
               sourceValue={effectiveSourceSel}
               sourceOptions={sourceOptions}
-              onSourceChange={(value) => { setSourceSel(value); saveEmbedSource(value) }}
+              onSourceChange={(value) => { setSourceSel(value); saveStyleSource(value) }}
               sourceNote={sourceNote}
               nativeStyleName={nativeStyleName}
               loading={phase === 'scanning' || scanningMore}
@@ -163,8 +176,8 @@ export default function EmbedEditor() {
       {phase === 'ready' && !scanningMore && model && model.matchedRuleCount === 0 && !nativeHasAny ? (
         <div className="embed-editor_empty">
           {scanState?.embedCount
-            ? `Scanned ${scanState.embedCount} embed${scanState.embedCount === 1 ? '' : 's'}${scanState.componentEmbedCount ? ` (${scanState.componentEmbedCount} in components)` : ''}, but none target this element.`
-            : 'No HTML embeds with <style> blocks were found on this page.'}
+            ? `Scanned ${scanState.embedCount} style source${scanState.embedCount === 1 ? '' : 's'}${scanState.componentEmbedCount ? ` (${scanState.componentEmbedCount} in components)` : ''}, but none target this element.`
+            : 'No stylesheets or style blocks were found on this page.'}
         </div>
       ) : null}
     </div>

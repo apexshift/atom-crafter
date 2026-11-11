@@ -5,6 +5,7 @@ import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { createPortal } from 'react-dom'
 import type { CSSProperties } from 'react'
 import FieldLabel from './components/FieldLabel'
+import { ProvenanceLabel, orangeProvenanceNote } from './components/PropertyLabelTip'
 import useScrub from './components/useScrub'
 import DisplayControl from './DisplayControl'
 import { handleArrowStep } from './lib/number-step'
@@ -330,20 +331,24 @@ export function ResolvedRow({ prop, resolved, busy, setProp, clearProp, liveSetP
           onReset={() => clearProp(prop)}
           resetLabel="Remove property"
           title={resolved.overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
+          responsiveProps={[prop]}
           menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
         >
           {prop}
         </FieldLabel>
       ) : (
-        <button
-          type="button"
-          className="embed-editor_prop-label embed-editor_prop-orange"
-          disabled={busy}
-          title={`Set by ${resolved.winner.selectorText} — click to see all selectors`}
-          onClick={(event) => onProvenance(prop, event.currentTarget.getBoundingClientRect())}
-        >
-          {prop}
-        </button>
+        <ProvenanceLabel
+          label={prop}
+          props={[prop]}
+          className="embed-editor_prop-label"
+          busy={busy}
+          onProvenance={onProvenance}
+          contributors={resolved.contributors}
+          note={orangeProvenanceNote(
+            resolved.contributors,
+            `Set by ${resolved.winner.selectorText} — click to see all selectors`,
+          )}
+        />
       )}
       {isDisplay ? (
         <DisplayControl value={display.value} important={display.important} busy={busy} onCommit={(value, important) => setProp(prop, value, important)} />

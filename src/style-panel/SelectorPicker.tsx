@@ -80,7 +80,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
   // if no new selector was added (cleared once one is, or a chip is clicked instead).
   const restoreRef = useRef<string | null>(null)
 
-  // The add input stays hidden until you click into the well (like Webflow's Style
+  // The add input stays hidden until you click into the well (like the editor's Style
   // selector) — including while selectors are still loading, so the empty box shows
   // as just the black well (with its min-height) rather than an add-selector field.
   const showInput = inputOpen

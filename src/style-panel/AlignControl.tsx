@@ -11,7 +11,7 @@ import type { ResolvedProp } from './lib/resolved'
 import { useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
 
-// Webflow's flex-alignment control: a live preview grid on the left (3×3 click
+// the editor's flex-alignment control: a live preview grid on the left (3×3 click
 // targets under a real-flex bar preview) plus the X / Y axis dropdowns. The X axis
 // is the horizontal screen direction, Y the vertical — each maps to justify-content
 // or align-items depending on the flex-direction (main axis). All writes target the
@@ -53,7 +53,7 @@ const ALIGN_ICONS: Record<string, ComponentType<{ style?: CSSProperties }>> = {
 // The icon for a value on a given SCREEN axis. Glyphs are authored for their natural
 // orientation (justify = horizontal, align = vertical). A column layout swaps which
 // property drives each screen axis, so when a value set lands on the opposite axis we
-// rotate the glyph 90° — it always reads along the axis it controls, like Webflow.
+// rotate the glyph 90° — it always reads along the axis it controls, like a classic panel.
 function iconFor(value: string, prop: string, axis: 'x' | 'y'): ReactNode {
   const isJustify = prop === 'justify-content'
   const Icon = (isJustify ? JUSTIFY_ICONS : ALIGN_ICONS)[value]
@@ -65,7 +65,7 @@ function iconFor(value: string, prop: string, axis: 'x' | 'y'): ReactNode {
 
 // Baseline has no spatial cross-axis layout, so the box shows two markers sitting on
 // a baseline — a letter "A" and a down arrow, each with an underline tick — instead of
-// item bars, matching Webflow. They're distributed by the OTHER axis (justify-content),
+// item bars, matching classic panels. They're distributed by the OTHER axis (justify-content),
 // so Space-between pushes them to the edges, Center sits them together, etc.
 const BASELINE_A = <BaselineLetterIcon />
 const BASELINE_ARROW = <BaselineArrowIcon />
@@ -223,12 +223,12 @@ function AlignBox({ justify, align, column, busy, onSet }: Pick<Props, 'justify'
   const a = norm(align) || 'stretch'
   const isBaseline = a === 'baseline'
   // Stretch → let the real align-items fill the cross axis (omit the size); every
-  // other value → a short fixed-length bar that align-items then positions (Webflow
+  // other value → a short fixed-length bar that align-items then positions (the host
   // shows the children as small ticks unless they're stretched).
   const cross = a === 'stretch' ? undefined : '28%'
   const barStyle: CSSProperties = column ? { height: 2, width: cross } : { width: 2, height: cross }
   // Baseline aligns items to the first text baseline — i.e. the cross-axis start (the
-  // top of a row) — so pin the A↓ glyph there (like Webflow), while the other axis
+  // top of a row) — so pin the A↓ glyph there (like a classic panel), while the other axis
   // (justify-content) still positions it left/center/right.
   const previewStyle: CSSProperties = { flexDirection: column ? 'column' : 'row', justifyContent: j, alignItems: isBaseline ? 'flex-start' : a }
   const positions = ['flex-start', 'center', 'flex-end']

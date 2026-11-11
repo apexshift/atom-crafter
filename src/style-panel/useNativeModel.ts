@@ -4,20 +4,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { STATES } from './lib/resolved'
 import type { NativeStyleOptions } from './lib/native-styles'
-import { readNativeStyleByName, readNativeStyles, removeNativePropertyAt, resolveIdentityElement, liveSetNativeProperty, webflowApi, webflowClassToCss, type NativeWriteTarget } from './lib/embed-sources'
+import { readNativeStyleByName, readNativeStyles, removeNativePropertyAt, resolveIdentityElement, liveSetNativeProperty, hostCanvasApi, hostClassToCss, type NativeWriteTarget } from './lib/embed-sources'
 import type { NativeModel } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
-import type { EmbedScanState } from './useEmbedScan'
+import type { StyleScanState } from './useEmbedScan'
 import type { SelectorChoice } from './useSelectorChoice'
 
-// A selector Webflow can represent as one base class without an element carrying it.
+// A selector a host can represent as one base class without an element carrying it.
 // Interaction states remain native-capable; complex selectors and other pseudos need
 // an embed because the Style API has no standalone selector object for them.
 export function standaloneNativeClass(selector: string): string | null {
   const match = selector.trim().match(/^\.([_a-z-][\w-]*)(?::(?:hover|focus|active))?$/i)
-  return match ? webflowClassToCss(match[1]) : null
+  return match ? hostClassToCss(match[1]) : null
 }
 
 // Native class styles are determined by an element's class signature, so cache the
@@ -27,7 +27,7 @@ export function standaloneNativeClass(selector: string): string | null {
 const nativeModelCache = new Map<string, NativeModel>()
 
 export function useNativeModelState() {
-  // Native Webflow class styles on the selected element (read via the Style API),
+  // Native designer class styles on the selected element (read via the Style API),
   // the layer being edited (Native/Embed), and the editing breakpoint
   // (which defaults the context on load).
   const [nativeModel, setNativeModel] = useState<NativeModel | null>(null)
@@ -52,7 +52,7 @@ export type NativeModelState = ReturnType<typeof useNativeModelState>
 export function useNativeStyles({ reader, save, scan, target, native, choice }: {
   reader: HostReader
   save: SaveState
-  scan: EmbedScanState
+  scan: StyleScanState
   target: Pick<EditTarget, 'activeSelectorRef'>
   native: NativeModelState
   choice: Pick<SelectorChoice, 'activeSelector' | 'elementIdentity'>
@@ -62,7 +62,7 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
   const { setNativeModel, nativeModelRef, nativeIdentityRef } = native
   const { activeSelectorRef } = target
   const { activeSelector, elementIdentity } = choice
-  // Read the selected element's native class styles across every Webflow breakpoint
+  // Read the selected element's native class styles across every project breakpoint
   // AND every interaction state — the selector-chip picker lists stateful selectors
   // (`.test:hover`) regardless of the current view, so all states must be read.
   // Re-reads only on element / class change (not on state, which is now derived).
@@ -136,7 +136,7 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
     })
     return () => { cancelled = true }
   }, [phase, standaloneClass])
-  // ── Native (Webflow class style) writes ──
+  // ── Native (native class style) writes ──
   const refreshNative = useCallback(async () => {
     const el = selectedRef.current
     if (!el) {
@@ -156,14 +156,14 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
     setNativeModel(model)
   }, [])
   // Sync back edits made in the Designer itself — adding/removing a class, changing
-  // a value in Webflow's native style panel, or editing another embed. Webflow fires
+  // a value in the editor's native style panel, or editing another embed. the host fires
   // no event for these, so re-read the current selection whenever the panel regains
   // focus (the user returns to it after acting on the canvas / native panel). refresh
   // re-reads the element's classes + embeds (class changes flow through to the native
   // read via elementIdentity); refreshNative catches native value edits that leave the
   // class set unchanged.
   useEffect(() => {
-    const api = webflowApi(reader)
+    const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) return
     let timer: number | null = null
     const resync = () => {
@@ -220,14 +220,14 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
         setBusyBoth(false)
       }
       await refreshNative()
-      setStatus(ok ? 'Removed from the Webflow class style.' : 'Couldn’t remove from the Webflow class style.')
+      setStatus(ok ? 'Removed from Style surface.' : 'Couldn’t remove from Style surface.')
     }), [refreshNative, setBusyBoth, nativeWriteTargetAt, runNativeOp])
-  // Live scrub: Webflow updates the canvas itself; skip the model refresh (blur commits).
+  // Live scrub: the host updates the canvas itself; skip the model refresh (blur commits).
   const nativeLiveSet = useCallback((handle: unknown, prop: string, value: string, options?: NativeStyleOptions) => {
     // Serialize live writes through the native op chain (like commits do). Firing
     // several setProperty calls on one style in a single tick — the four linked
     // border-radius corners, or linked gap's row/column longhands — races inside
-    // Webflow's API and only the last sticks; chaining applies each in order.
+    // the editor's API and only the last sticks; chaining applies each in order.
     void runNativeOp(async () => { await liveSetNativeProperty(handle, prop, value, options) })
   }, [runNativeOp])
   return { refreshNative, runNativeOp, nativeWriteTargetAt, nativeClearAt, nativeLiveSet }

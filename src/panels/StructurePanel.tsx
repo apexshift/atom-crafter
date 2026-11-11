@@ -741,7 +741,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           onSelect(node.id);
         }}
         onDoubleClick={(e) => {
-          // Drill into a component's own file, the way Webflow opens one.
+          // Drill into a component's own file, the way classic panels opens one.
           // astro:assets components live in Astro, not the project — there is
           // no file to open, so a double-click does nothing rather than
           // hunting for one that can't be found.
@@ -915,7 +915,7 @@ function describeNode(node: Node, live: string[] | undefined): NodeDescription {
     case 'raw-line':
       return { icon: <CodeIcon size={12} />, label: truncate(node.value, 30) };
     case 'element': {
-      // Webflow-style label: the first class name when the element has
+      // classic label: the first class name when the element has
       // classes, the bare tag name otherwise (and a named slot's name — see
       // elementLabel). Covers `class:list={[...]}`, where the classes live in
       // an expression rather than a string.
