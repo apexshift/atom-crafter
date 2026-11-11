@@ -7,6 +7,18 @@
 // project:injectedRoutes adapter does. Cleanup kills the preview process and
 // the canvas, and leaves leftover worktree checkouts to Git, in any order.
 
+import {
+  ATTR,
+  CACHE_DIR,
+  CSS,
+  DOM_ID,
+  EVENT,
+  HASH,
+  RAW_QUERY,
+  ROUTE,
+  TEMPLATE_MARKERS_SELECTOR,
+  VIRTUAL,
+} from '../shared/canvasProtocol.ts';
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -212,7 +224,7 @@ export function trailingSlash(): TrailingSlashMode {
   try {
     if (!ours) throw new Error('no server of ours');
     const resolved: unknown = JSON.parse(
-      fs.readFileSync(path.join(root, 'node_modules', '.avb', 'resolved.json'), 'utf8')
+      fs.readFileSync(path.join(root, 'node_modules', CACHE_DIR, 'resolved.json'), 'utf8')
     );
     if (isRecord(resolved) && isTrailingSlashMode(resolved['trailingSlash'])) {
       return resolved['trailingSlash'];
@@ -414,14 +426,14 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
     <meta charset="utf-8" />
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #f2f2f2; }
-      #avb-stage {
+      #${DOM_ID.stage} {
         position: absolute;
         top: 0;
         left: 0;
         width: 100%;
         visibility: hidden;
       }
-      #avb-empty {
+      #${DOM_ID.empty} {
         position: absolute;
         inset: 0;
         display: none;
@@ -432,15 +444,15 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
         font: 12px/1.5 -apple-system, system-ui, sans-serif;
         color: #8a8a8a;
       }
-      body.avb-is-empty #avb-empty { display: flex; }
+      body.${CSS.isEmpty} #${DOM_ID.empty} { display: flex; }
     </style>
   </head>
   <body>
-    <div id="avb-stage">{C ? <C>{name}</C> : null}</div>
-    <div id="avb-empty">Nothing to preview — this component needs props or slot content.</div>
+    <div id="${DOM_ID.stage}">{C ? <C>{name}</C> : null}</div>
+    <div id="${DOM_ID.empty}">Nothing to preview — this component needs props or slot content.</div>
     <script is:inline>
       (function () {
-        var stage = document.getElementById('avb-stage');
+        var stage = document.getElementById(${JSON.stringify(DOM_ID.stage)});
         function hasBox(el) {
           for (var i = 0; i < el.children.length; i++) {
             var q = el.children[i].getBoundingClientRect();
@@ -452,10 +464,10 @@ if (/^[A-Za-z][\\w-]*$/.test(name)) {
         function fit() {
           scheduled = false;
           if (!hasBox(stage)) {
-            document.body.classList.add('avb-is-empty');
+            document.body.classList.add(${JSON.stringify(CSS.isEmpty)});
             return;
           }
-          document.body.classList.remove('avb-is-empty');
+          document.body.classList.remove(${JSON.stringify(CSS.isEmpty)});
           stage.style.visibility = 'visible';
         }
         function refit() {
@@ -505,7 +517,7 @@ try {
 // dev server for it — which is what puts it in the module graph, and what
 // gives it an import.meta.hot to listen on.
 const MORPH_TAG_HTML = MORPH_CLIENT
-  ? '<script type="module" src="/@id/__x00__virtual:avb-morph" is:inline></script>'
+  ? `<script type="module" src="/@id/__x00__${VIRTUAL.morphId}" is:inline></script>`
   : '';
 
 // Node's own parser, asked the same question it will be asked at startup.
@@ -525,7 +537,7 @@ function parsesAsModule(file: string): boolean {
 
 function writeMarkerConfig(projectPath: string): string | null {
   try {
-    const dir = path.join(projectPath, 'node_modules', '.avb');
+    const dir = path.join(projectPath, 'node_modules', CACHE_DIR);
     fs.mkdirSync(dir, { recursive: true });
     // Stale until this run's astro:config:done writes it again; until then the
     // config's own text is the better answer.
@@ -571,8 +583,8 @@ const PROJECT_DIR = ${JSON.stringify(projectDirPosix)};
 // rebuilding an element that was only meant to change its text.
 const AVB_CLEANUP = [
   '<script is:inline>',
-  "if (!location.hash.includes('avb-design')) {",
-  "  for (const t of document.querySelectorAll('template[data-avb-s],template[data-avb-e]')) t.remove();",
+  ${JSON.stringify(`if (!location.hash.includes(${JSON.stringify(HASH.design)})) {`)},
+  ${JSON.stringify(`  for (const t of document.querySelectorAll(${JSON.stringify(TEMPLATE_MARKERS_SELECTOR)})) t.remove();`)},
   '}',
   '</script>',
 ].join('\\n');
@@ -611,13 +623,13 @@ const avbIsStyleModule = (m) => {
 };
 
 const avbMorph = {
-  name: 'avb-morph',
+  name: ${JSON.stringify(VIRTUAL.morphPlugin)},
   resolveId(id) {
-    if (id === 'virtual:avb-morph') return '\0virtual:avb-morph';
+    if (id === ${JSON.stringify(VIRTUAL.morphId)}) return ${JSON.stringify(VIRTUAL.morphResolved)};
     return null;
   },
   load(id) {
-    return id === '\0virtual:avb-morph' ? ${JSON.stringify(MORPH_CLIENT)} : null;
+    return id === ${JSON.stringify(VIRTUAL.morphResolved)} ? ${JSON.stringify(MORPH_CLIENT)} : null;
   },
   // Vite reapplies a page's extracted stylesheet whenever its .astro file
   // changes, whether or not a single character of that CSS is different. The
@@ -639,8 +651,8 @@ const avbMorph = {
     avbStyleText.set(ctx.file, now);
     if (before === undefined) return;
     if (before !== now) {
-      try { ctx.server.hot.send({ type: 'custom', event: 'avb:styles-changed' }); } catch (_) {}
-      try { ctx.server.ws.send({ type: 'custom', event: 'avb:styles-changed' }); } catch (_) {}
+      try { ctx.server.hot.send({ type: 'custom', event: ${JSON.stringify(EVENT.stylesChanged)} }); } catch (_) {}
+      try { ctx.server.ws.send({ type: 'custom', event: ${JSON.stringify(EVENT.stylesChanged)} }); } catch (_) {}
       return ctx.modules;
     }
     const rest = ctx.modules.filter((m) => !avbIsStyleModule(m));
@@ -657,7 +669,7 @@ const avbMorph = {
       ch.send = (...args) => {
         const payload = args[0];
         if (payload && payload.type === 'full-reload') {
-          return send({ type: 'custom', event: 'avb:page-changed' });
+          return send({ type: 'custom', event: ${JSON.stringify(EVENT.pageChanged)} });
         }
         return send(...args);
       };
@@ -668,7 +680,7 @@ const avbMorph = {
 const AVB_MORPH_TAG = ${JSON.stringify(MORPH_TAG_HTML)};
 
 const avbMarkers = {
-  name: 'avb-node-markers',
+  name: ${JSON.stringify(VIRTUAL.markersPlugin)},
   enforce: 'pre',
   load(id) {
     const qi = id.indexOf('?');
@@ -679,13 +691,13 @@ const avbMarkers = {
     // the ?raw import with the Fragment's key; mark the chunk here so its
     // nodes outline like any other. Runs before vite:asset's own ?raw load.
     if (query) {
-      const m = /(?:^|&)avb=([^&]+)/.exec(query);
+      const m = new RegExp(${JSON.stringify(`(?:^|&)${RAW_QUERY.mark}=([^&]+)`)}).exec(query);
       if (!m) return null;
       try {
         const marked = markChunkHtml(
           readFileSync(file, 'utf8'),
           decodeURIComponent(m[1]),
-          /(?:^|&)avbg=1(?:&|$)/.test(query)
+          new RegExp(${JSON.stringify(`(?:^|&)${RAW_QUERY.group}=1(?:&|$)`)}).test(query)
         );
         return marked == null ? null : 'export default ' + JSON.stringify(marked) + ';';
       } catch {
@@ -734,7 +746,7 @@ const AVB_BLOCK_TYPES = [
   'leafDirective', 'mdxJsxFlowElement', 'mdxFlowExpression',
 ];
 const avbSatteriMarkers = () => {
-  const plugin = { name: 'avb-node-markers' };
+  const plugin = { name: ${JSON.stringify(VIRTUAL.markersPlugin)} };
   const visit = (node, ctx) => {
     const parent = ctx.parent(node);
     if (!parent || parent.type !== 'root') return;
@@ -748,8 +760,8 @@ const avbSatteriMarkers = () => {
       if (children[i] && (children[i].type === 'yaml' || children[i].type === 'toml')) offset++;
     }
     const path = String(raw - offset);
-    ctx.insertBefore(node, { type: 'html', value: '<template data-avb-s="' + path + '"></template>' });
-    ctx.insertAfter(node, { type: 'html', value: '<template data-avb-e="' + path + '"></template>' });
+    ctx.insertBefore(node, { type: 'html', value: '<template ' + ${JSON.stringify(ATTR.markerStart)} + '="' + path + '"></template>' });
+    ctx.insertAfter(node, { type: 'html', value: '<template ' + ${JSON.stringify(ATTR.markerEnd)} + '="' + path + '"></template>' });
   };
   for (const type of AVB_BLOCK_TYPES) plugin[type] = visit;
   return plugin;
@@ -771,7 +783,7 @@ try {
 
 // Isolated component previews for the palette hover cards.
 const avbPreviewRoute = {
-  name: 'avb-preview-route',
+  name: ${JSON.stringify(VIRTUAL.previewRoute)},
   hooks: {
     // The app builds canvas URLs from page file paths, and \`trailingSlash\`
     // decides whether this server answers /de/hotel or /de/hotel/. Hand back
@@ -802,7 +814,7 @@ const avbPreviewRoute = {
           new URL('./routes.json', import.meta.url),
           JSON.stringify(
             (routes || [])
-              .filter((r) => r && r.pattern && !String(r.pattern).startsWith('/__avb'))
+              .filter((r) => r && r.pattern && !String(r.pattern).startsWith(${JSON.stringify(ROUTE.prefix)}))
               .map((r) => ({
                 pattern: r.pattern,
                 // 'project' is a file under src/pages, 'external' came from an
@@ -818,13 +830,13 @@ const avbPreviewRoute = {
       }
     },
     'astro:config:setup': ({ injectRoute }) => {
-      injectRoute({ pattern: '/__avb/preview', entrypoint: ${JSON.stringify(
+      injectRoute({ pattern: ${JSON.stringify(ROUTE.preview)}, entrypoint: ${JSON.stringify(
         toPosix(path.join(dir, 'preview.astro'))
       )} });
-      injectRoute({ pattern: '/__avb/paths', entrypoint: ${JSON.stringify(
+      injectRoute({ pattern: ${JSON.stringify(ROUTE.paths)}, entrypoint: ${JSON.stringify(
         toPosix(path.join(dir, 'paths.js'))
       )} });
-      injectRoute({ pattern: '/__avb/data', entrypoint: ${JSON.stringify(
+      injectRoute({ pattern: ${JSON.stringify(ROUTE.data)}, entrypoint: ${JSON.stringify(
         toPosix(path.join(dir, 'data.js'))
       )} });
     },

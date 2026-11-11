@@ -1,3 +1,4 @@
+import { DND } from '../../shared/canvasProtocol.ts';
 import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import {
@@ -154,7 +155,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   // --- Drag handling ---------------------------------------------------
 
   const dropPayload = (e: DragEvent): DropPayload | null => {
-    const rel = e.dataTransfer.getData('avb/asset');
+    const rel = e.dataTransfer.getData(DND.asset);
     if (rel) return { kind: 'asset', rel };
     if (e.dataTransfer.files?.length) {
       const paths = [...e.dataTransfer.files]
@@ -166,7 +167,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   };
 
   const acceptsDrop = (e: DragEvent) =>
-    e.dataTransfer.types.includes('avb/asset') || e.dataTransfer.types.includes('Files');
+    e.dataTransfer.types.includes(DND.asset) || e.dataTransfer.types.includes('Files');
 
   const dropInto = (destRel: string) => (e: DragEvent) => {
     e.preventDefault();
@@ -410,7 +411,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
             aria-label={`${folder.name} folder`}
             draggable={renaming !== folder.rel}
             onDragStart={(e) => {
-              e.dataTransfer.setData('avb/asset', folder.rel);
+              e.dataTransfer.setData(DND.asset, folder.rel);
               e.dataTransfer.effectAllowed = 'move';
             }}
             onDragOver={dragOverInto(folder.rel)}
@@ -446,7 +447,7 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
               }`}
               draggable={renaming !== file.rel}
               onDragStart={(e) => {
-                e.dataTransfer.setData('avb/asset', file.rel);
+                e.dataTransfer.setData(DND.asset, file.rel);
                 e.dataTransfer.effectAllowed = 'move';
               }}
               title={

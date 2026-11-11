@@ -1,3 +1,4 @@
+import { DND } from '../../shared/canvasProtocol.ts';
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
@@ -160,13 +161,13 @@ export default function PagesPanel({
   const tree = buildTree(scan.pages, scan.pageFolders || []);
   const q = query.trim().toLowerCase();
 
-  const isPagePayload = (e: DragEvent) => e.dataTransfer.types.includes('avb/page');
+  const isPagePayload = (e: DragEvent) => e.dataTransfer.types.includes(DND.page);
 
   const dropInto = (e: DragEvent, dirRel: string) => {
     e.preventDefault();
     e.stopPropagation();
     setDropDir(null);
-    const payload = parsePageDragPayload(e.dataTransfer.getData('avb/page'));
+    const payload = parsePageDragPayload(e.dataTransfer.getData(DND.page));
     if (!payload?.name) return;
     if (dirOf(payload.name) === dirRel) return; // already there
     const base = payload.name.split('/').pop() ?? '';
@@ -216,7 +217,7 @@ export default function PagesPanel({
         draggable={!isEditing}
         onDragStart={(e) => {
           e.dataTransfer.setData(
-            'avb/page',
+            DND.page,
             JSON.stringify({ path: page.path, name: page.name })
           );
           e.dataTransfer.effectAllowed = 'move';

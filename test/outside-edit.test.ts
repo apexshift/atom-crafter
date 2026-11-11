@@ -76,8 +76,8 @@ describe('outside-edit — an edit the app did not make', () => {
 
     const recovery = fs.readFileSync(path.join(__dirname, '..', 'src', 'shell', 'previewRecovery.ts'), 'utf8');
     const recoveryHook = fs.readFileSync(path.join(__dirname, '..', 'src', 'shell', 'usePreviewRecovery.ts'), 'utf8');
-    expect(/if \(isRecord\(d\) && d\.external\) onExternalWrite\?\.\(\)/.test(recovery) && /onExternalWrite: \(\) => tellCanvas\(\{ type: ['"]avb:patch-now['"] \}\)/.test(recoveryHook), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/if \(isRecord\(d\) && d\.external\) onExternalWrite\?\.\(\)/.test(recovery) && /onExternalWrite: \(\) => tellCanvas\(\{ type: MSG\.patchNow \}\)/.test(recoveryHook), ['the app tells the canvas about an outside edit', 'nothing reaches the canvas when the socket is quiet'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const morph = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
-    expect(/import\.meta\.hot\.on\('avb:page-changed', update\)/.test(morph), ['and the client still listens to the socket as well', 'the fast path is gone'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/import\.meta\.hot\.on\(EVENT\.pageChanged, update\)/.test(morph), ['and the client still listens to the socket as well', 'the fast path is gone'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

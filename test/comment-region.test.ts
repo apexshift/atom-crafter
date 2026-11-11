@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
+import { COMMENT } from '../shared/canvasProtocol.ts';
 import { designHash, loadPreload } from './loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -28,7 +29,10 @@ describe('comment-region — a click that reported the comment above the thing c
     const { outputText } = ts.transpileModule(source.slice(start, end), {
       compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 },
     });
-    const syncAnchors = new Function('document', `${outputText}\nreturn syncAnchors;`)(document);
+    const syncAnchors = new Function('document', 'COMMENT', `${outputText}\nreturn syncAnchors;`)(
+      document,
+      COMMENT,
+    );
 
     const server = document.createElement('div');
     server.innerHTML = FOOTER;

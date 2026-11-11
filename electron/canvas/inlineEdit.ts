@@ -3,6 +3,7 @@
 // be edited?", and the edit ring and tooltip the session paints with.
 
 // State for the active inline edit session.
+import { CSS, DOM_ID, MSG } from '../../shared/canvasProtocol.ts';
 let pendingEditCheck: { path: string; resolve: (editable: boolean, reason?: string) => void } | null = null;
 let activeEditEl: HTMLElement | null = null;
 let activeEditPath: string | null = null;
@@ -40,11 +41,11 @@ export const inActiveEdit = (e: Event, released = false): boolean => {
 
 // Show a transient tooltip near an element for 2.5 seconds.
 export const showEditTooltip = (el: Element, message: string) => {
-  const existing = document.getElementById('avb-edit-tooltip');
+  const existing = document.getElementById(DOM_ID.editTooltip);
   if (existing) existing.remove();
   const rect = el.getBoundingClientRect();
   const tip = document.createElement('div');
-  tip.id = 'avb-edit-tooltip';
+  tip.id = DOM_ID.editTooltip;
   tip.textContent = message;
   tip.setAttribute(
     'style',
@@ -60,14 +61,14 @@ export const showEditTooltip = (el: Element, message: string) => {
 
 // Inject the edit-ring stylesheet once, on first use.
 const ensureEditStyle = () => {
-  if (document.getElementById('avb-edit-style')) return;
+  if (document.getElementById(DOM_ID.editStyle)) return;
   const style = document.createElement('style');
-  style.id = 'avb-edit-style';
+  style.id = DOM_ID.editStyle;
   // Orange — the complement of the blue selection ring, so edit mode is
   // unambiguous. Mirrors --color-editing-outline (primitive-orange-600); the
   // page can't read the app's tokens, so the value is spelled out here.
   style.textContent = `
-    .avb-edit-active {
+    .${CSS.editActive} {
       outline: 2px solid #df640c !important;
       outline-offset: 1px !important;
       cursor: text !important;
@@ -85,12 +86,12 @@ const exitEditMode = (commit: boolean) => {
   activeEditPath = null;
   activeEditOriginal = null;
   el.removeAttribute('contenteditable');
-  el.classList.remove('avb-edit-active');
+  el.classList.remove(CSS.editActive);
   if (commit) {
-    window.parent.postMessage({ type: 'avb:text-edit-commit', path, innerHTML: el.innerHTML }, '*');
+    window.parent.postMessage({ type: MSG.textEditCommit, path, innerHTML: el.innerHTML }, '*');
   } else {
     if (original !== null) el.innerHTML = original;
-    window.parent.postMessage({ type: 'avb:text-edit-cancel', path }, '*');
+    window.parent.postMessage({ type: MSG.textEditCancel, path }, '*');
   }
 };
 
@@ -101,7 +102,7 @@ export const enterEditMode = (el: HTMLElement, path: string) => {
   activeEditPath = path;
   activeEditOriginal = el.innerHTML;
   el.setAttribute('contenteditable', 'true');
-  el.classList.add('avb-edit-active');
+  el.classList.add(CSS.editActive);
   el.focus();
   // Place cursor at end of content.
   const range = document.createRange();
@@ -110,7 +111,7 @@ export const enterEditMode = (el: HTMLElement, path: string) => {
   const sel = window.getSelection();
   sel?.removeAllRanges();
   sel?.addRange(range);
-  window.parent.postMessage({ type: 'avb:text-edit-start', path }, '*');
+  window.parent.postMessage({ type: MSG.textEditStart, path }, '*');
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {

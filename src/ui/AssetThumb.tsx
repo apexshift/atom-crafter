@@ -1,3 +1,4 @@
+import { CSS } from '../../shared/canvasProtocol.ts';
 import React, { useRef, useState } from 'react';
 import { FileIcon, CodeIcon } from '../icons/index.ts';
 
@@ -55,7 +56,7 @@ export const FONT_EXT = /\.(woff2?|ttf|otf)$/i;
 const familyFor = (abs: string) => {
   let h = 0;
   for (let i = 0; i < abs.length; i++) h = (h * 31 + abs.charCodeAt(i)) | 0;
-  return `avb-font-${(h >>> 0).toString(36)}`;
+  return `${CSS.fontPrefix}${(h >>> 0).toString(36)}`;
 };
 
 // Registers a font file so a tile can render "Aa" in it. Loaded fonts stay

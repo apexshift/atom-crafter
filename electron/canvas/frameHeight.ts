@@ -5,6 +5,7 @@
 // so once the frame is stretched it can never report a smaller page — a
 // one-way ratchet. Measure the body's own content height instead; the
 // frozen-mode override un-stretches html/body so this reflects content.
+import { CSS, DOM_ID, MSG } from '../../shared/canvasProtocol.ts';
 export const reportHeight = () => {
   try {
     const body = document.body;
@@ -15,7 +16,7 @@ export const reportHeight = () => {
     } else {
       height = document.documentElement.scrollHeight;
     }
-    window.parent.postMessage({ type: 'avb:page-height', height: Math.ceil(height) }, '*');
+    window.parent.postMessage({ type: MSG.pageHeight, height: Math.ceil(height) }, '*');
   } catch {
     /* ignore */
   }
@@ -25,9 +26,9 @@ export const reportHeight = () => {
 // (viewport = iframe) track the frame instead of a screen — a 100vh hero
 // would fill the whole frame and the measured height would chase its own
 // tail (every breakpoint converging to the same height). The app posts
-// `avb:set-vh` with the breakpoint's real viewport height; we freeze vh by
+// MSG.setVh with the breakpoint's real viewport height; we freeze vh by
 // copying every rule that uses vh units into an override stylesheet with
-// `Xvh` → `calc(X * var(--avb-vh))`, where --avb-vh is 1% of that height.
+// `Xvh` → `calc(X * var(CSS.vhVar))`, where --avb-vh is 1% of that height.
 const VH_RE = /(-?\d*\.?\d+)(vh|svh|lvh|dvh)\b/g;
 let overrideEl: HTMLStyleElement | null = null;
 let rewriteTimer: ReturnType<typeof setTimeout> | undefined;
@@ -108,7 +109,7 @@ const filterRule = (rule: LooseRule): string => {
     // position:fixed anchors to the stretched frame, so it becomes
     // absolute — headers/overlays sit at their page position instead of
     // floating mid-frame.
-    const newVal = isFixed ? 'absolute' : val.replace(VH_RE, 'calc($1 * var(--avb-vh, 1$2))');
+    const newVal = isFixed ? 'absolute' : val.replace(VH_RE, `calc($1 * var(${CSS.vhVar}, 1$2))`);
     decls += `${prop}: ${newVal}${prio ? ' !important' : ''}; `;
   }
   // Nested matches are re-emitted inside their parent, keeping the nesting
@@ -136,7 +137,7 @@ const rewriteSheets = () => {
   }
   if (!overrideEl) {
     overrideEl = document.createElement('style');
-    overrideEl.id = 'avb-vh-override';
+    overrideEl.id = DOM_ID.vhOverride;
   }
   if (overrideEl.textContent !== css) overrideEl.textContent = css;
   if (document.head.lastElementChild !== overrideEl) document.head.appendChild(overrideEl);
@@ -157,11 +158,11 @@ const scheduleRewrite = () => {
   }, 100);
 };
 
-// The app's `avb:set-vh`: the breakpoint's real viewport height, in px. The
+// The app's MSG.setVh: the breakpoint's real viewport height, in px. The
 // first one starts the freeze and keeps it current from then on.
 let frozen = false;
 export const freezeVh = (px: number) => {
-  document.documentElement.style.setProperty('--avb-vh', px / 100 + 'px');
+  document.documentElement.style.setProperty(CSS.vhVar, px / 100 + 'px');
   if (!frozen) {
     frozen = true;
     rewriteSheets();

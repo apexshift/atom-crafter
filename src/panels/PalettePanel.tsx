@@ -1,3 +1,4 @@
+import { DND, ROUTE } from '../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
@@ -278,7 +279,7 @@ export default function PalettePanel({
                 onMouseLeave={cancelPreview}
                 onDragStart={(e) => {
                   cancelPreview();
-                  e.dataTransfer.setData('avb/component', comp.name);
+                  e.dataTransfer.setData(DND.component, comp.name);
                   e.dataTransfer.effectAllowed = 'copy';
                   // Components render unknown markup, so nothing blocks them —
                   // recorded anyway so stale state can't linger between drags.
@@ -390,7 +391,7 @@ export default function PalettePanel({
           <div className="comp-preview-title">{prettyName(preview.name)}</div>
           <div className="comp-preview-frame">
             <iframe
-              src={`${devUrl}/__avb/preview?c=${encodeURIComponent(preview.name)}`}
+              src={`${devUrl}${ROUTE.preview}?c=${encodeURIComponent(preview.name)}`}
               title={`${preview.name} preview`}
               style={{
                 width: PREVIEW_VIEWPORT.width,

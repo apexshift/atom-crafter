@@ -15,6 +15,7 @@
 // Pages whose template can't be represented (stray '<', unclosed tags,
 // fragments) are reported as not editable so the UI falls back to code view.
 
+import { ATTR, COMMENT, RAW_QUERY } from '../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodeEntities, encodeText } from './htmlText.ts';
@@ -1370,7 +1371,7 @@ function inlineString(nodes: AstroNode[]): string {
 // line, and those newlines render as spaces, which moves the words — so until
 // now nothing inside a run could be outlined or reported as rendered, and a
 // link in a sentence read as a node that wasn't on the page at all. The
-// collector already resolves a path from `data-avb-p` (it is how a slotted
+// collector already resolves a path from ATTR.path (it is how a slotted
 // element is addressed), so the attribute does the whole job and adds nothing
 // to the DOM. The stored `source` goes: it would put the run back verbatim,
 // tags and all, without them.
@@ -1381,7 +1382,7 @@ function tagInlineRun(nodes: AstroNode[], path: string): AstroNode[] {
     const tagged: AstroNode = {
       ...n,
       source: undefined,
-      props: { ...n.props, 'data-avb-p': { type: 'string', value: childPath } },
+      props: { ...n.props, [ATTR.path]: { type: 'string', value: childPath } },
     };
     if (Array.isArray(n.children) && n.children.length > 0) {
       tagged.children = tagInlineRun(n.children, childPath);
@@ -1741,7 +1742,9 @@ export function serializePageMarked(model: PageModel, prefix: string = ''): stri
   // dropped it would be missing whatever it declares.
   serializeFrontmatter(model, lines, (imp) => {
     const mark = /\.html\?raw$/i.test(imp.path) ? marks.get(imp.name) : null;
-    return mark ? `${imp.path}&avb=${mark.path}${mark.group ? '&avbg=1' : ''}` : imp.path;
+    return mark
+      ? `${imp.path}&${RAW_QUERY.mark}=${mark.path}${mark.group ? `&${RAW_QUERY.group}=1` : ''}`
+      : imp.path;
   });
   lines.push('---');
   // The file's own roots: what a caller sees of this file is whatever these
@@ -1760,10 +1763,10 @@ export function serializePageMarked(model: PageModel, prefix: string = ''): stri
 // stripped in slot content. Where a plain comment wouldn't survive, the same
 // comment goes in as raw html through a Fragment, which renders nothing of
 // its own — so what lands in the DOM is still just a comment.
-const markerFor = (path: string, kind: string, inSlotContent: boolean): string =>
+const markerFor = (path: string, kind: 's' | 'e', inSlotContent: boolean): string =>
   inSlotContent
-    ? `<Fragment set:html={${JSON.stringify(`<!--avb-${kind}:${path}-->`)}} />`
-    : `<!--avb-${kind}:${path}-->`;
+    ? `<Fragment set:html={${JSON.stringify(COMMENT.html(kind, path))}} />`
+    : COMMENT.html(kind, path);
 
 // `inSlot` says this node is a direct child of a component, i.e. slot content —
 // which decides how the marker has to be written, since Astro's compiler drops
@@ -1789,7 +1792,7 @@ const markerFor = (path: string, kind: string, inSlotContent: boolean): string =
 // inside it. <Tabs> written at the top of its own file, its markers a page
 // away from any slot, still lost every one of them for being placed inside a
 // <Section>. So the path rides on the markup everywhere — as the same
-// `data-avb-p` the collector writes at runtime, and invisible to :nth-child,
+// ATTR.path the collector writes at runtime, and invisible to :nth-child,
 // :first-child, + and ~ in a way a marker node could never be.
 //
 // On a component the attribute is a prop, and reaching the DOM is then up to
@@ -1825,7 +1828,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
   if (!tagInPlace) {
     lines.push(
       slotted
-        ? `${indent}<template${slotAttr} data-avb-s="${path}"></template>`
+        ? `${indent}<template${slotAttr} ${ATTR.markerStart}="${path}"></template>`
         : indent + markerFor(path, 's', inSlot)
     );
   }
@@ -1857,13 +1860,16 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
   // falls away, since a page has no caller.
   const carriesCaller = forwards || atRoot;
   const pathProp: PropValue = carriesCaller
-    ? { type: 'expr', value: `[${JSON.stringify(path)}, Astro.props["data-avb-p"]].filter(Boolean).join(" ")` }
+    ? {
+        type: 'expr',
+        value: `[${JSON.stringify(path)}, Astro.props[${JSON.stringify(ATTR.path)}]].filter(Boolean).join(" ")`,
+      }
     : { type: 'string', value: path };
   const markedProps: Record<string, PropValue> | undefined = !carryPath
     ? node.props
     : forwards && node.kind === 'element'
-      ? { 'data-avb-p': pathProp, ...node.props }
-      : { ...node.props, 'data-avb-p': pathProp };
+      ? { [ATTR.path]: pathProp, ...node.props }
+      : { ...node.props, [ATTR.path]: pathProp };
   if (
     (node.kind === 'component' || node.kind === 'element') &&
     !node.chunkFile &&
@@ -1977,7 +1983,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
   if (!tagInPlace) {
     lines.push(
       slotted
-        ? `${indent}<template${slotAttr} data-avb-e="${path}"></template>`
+        ? `${indent}<template${slotAttr} ${ATTR.markerEnd}="${path}"></template>`
         : indent + markerFor(path, 'e', inSlot)
     );
   }
@@ -3152,9 +3158,9 @@ export function markChunkHtml(source: string, prefix: string, group?: boolean): 
   const { nodes, clean } = parseTemplate(source);
   if (!clean) return null;
   const lines: string[] = [];
-  if (group) lines.push(`<!--avb-s:${prefix}-->`);
+  if (group) lines.push(COMMENT.htmlStart(prefix));
   nodes.forEach((node, i) => serializeNodeMarked(node, '', lines, `${prefix}.${i}`));
-  if (group) lines.push(`<!--avb-e:${prefix}-->`);
+  if (group) lines.push(COMMENT.htmlEnd(prefix));
   return lines.join('\n') + '\n';
 }
 

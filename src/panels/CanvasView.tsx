@@ -1,3 +1,4 @@
+import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import React from 'react';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 
@@ -7,8 +8,8 @@ import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 // view-only here — switch to a single-breakpoint view to interact with the page.
 //
 // Each frame is as tall as its page: the Electron preload runs inside the
-// preview iframes and posts `avb:page-height` messages, which we match to a
-// frame via the message's source window. In return we post `avb:set-vh` with
+// preview iframes and posts MSG.pageHeight messages, which we match to a
+// frame via the message's source window. In return we post MSG.setVh with
 // the breakpoint's viewport height so the page's vh units stay one "screen"
 // tall (viewportHeight) instead of tracking the stretched frame.
 //
@@ -76,7 +77,7 @@ export default function CanvasView({ url, refreshKey, breakpoints }: CanvasViewP
     const onMessage = (e: MessageEvent) => {
       const data = e.data;
       if (!data || typeof data !== 'object' || !('type' in data) || !('height' in data)) return;
-      if (data.type !== 'avb:page-height' || typeof data.height !== 'number') return;
+      if (data.type !== MSG.pageHeight || typeof data.height !== 'number') return;
       const entry = Object.entries(iframeRefs.current).find(
         ([, el]) => el && el.contentWindow === e.source
       );
@@ -203,11 +204,11 @@ export default function CanvasView({ url, refreshKey, breakpoints }: CanvasViewP
               <iframe
                 key={`${url}-${refreshKey}`}
                 ref={(el) => { iframeRefs.current[f.key] = el; }}
-                src={`${url}#avb-design`}
+                src={`${url}#${HASH.design}`}
                 title={`${f.label} preview`}
                 onLoad={(e: React.SyntheticEvent<HTMLIFrameElement>) =>
                   e.currentTarget.contentWindow?.postMessage(
-                    { type: 'avb:set-vh', px: f.viewportHeight },
+                    { type: MSG.setVh, px: f.viewportHeight },
                     '*'
                   )
                 }

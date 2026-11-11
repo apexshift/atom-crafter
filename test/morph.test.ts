@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
+import { COMMENT, RELOAD_QUERY } from '../shared/canvasProtocol.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..');
@@ -28,7 +29,11 @@ type Patcher = {
 function makePatcher(doc: Document): Patcher {
   const start = morphSource.indexOf('const isAnchor =');
   const end = morphSource.indexOf('// A script that CHANGED, or one that is GONE');
-  const result: unknown = new Function('document', `${transpile(morphSource.slice(start, end))}\nreturn { patchChildren, findLive };`)(doc);
+  const result: unknown = new Function(
+    'document',
+    'COMMENT',
+    `${transpile(morphSource.slice(start, end))}\nreturn { patchChildren, findLive };`,
+  )(doc, COMMENT);
   if (typeof result !== 'object') throw new Error('expected object');
   if (result === null) throw new Error('expected non-null');
   return result as Patcher;
@@ -49,8 +54,9 @@ function makeScriptHelpers(doc: Document): ScriptHelpers {
   const sigEnd = morphSource.indexOf('function fetchDoc');
   const result: unknown = new Function(
     'document',
-    `${transpile(morphSource.slice(sigStart, sigEnd))}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`
-  )(doc);
+    'RELOAD_QUERY',
+    `${transpile(morphSource.slice(sigStart, sigEnd))}\nreturn { scriptSignature, isStyleModule, loadStyles, cssFromViteStyleModule, applyCompiledCss, addedScripts, runScripts };`,
+  )(doc, RELOAD_QUERY);
   if (typeof result !== 'object') throw new Error('expected object');
   if (result === null) throw new Error('expected non-null');
   return result as ScriptHelpers;

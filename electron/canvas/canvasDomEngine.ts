@@ -18,6 +18,7 @@
 //
 // Electron's sandboxed preload can't require() local files: these are bundled
 // into one dist/electron/preload.js (vite.preload.config.mjs).
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { reportHeight } from './frameHeight.js';
 import { installDesignInput, markFrameMode } from './frameMode.js';
 import { listenForApp } from './inbound.js';
@@ -37,7 +38,7 @@ const start = () => {
   // Tell the app which route this frame is on (used by interactive
   // preview mode to follow link navigation).
   try {
-    window.parent.postMessage({ type: 'avb:navigated', path: location.pathname + location.search }, '*');
+    window.parent.postMessage({ type: MSG.navigated, path: location.pathname + location.search }, '*');
   } catch {
     /* ignore */
   }

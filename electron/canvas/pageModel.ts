@@ -2,6 +2,7 @@
 // them the app is addressing right now. Every other canvas module reads it;
 // only this one writes it. The state is module-private, so a reader can't
 // keep a copy that drifts — it asks.
+import { ATTR, COMMENT, MSG } from '../../shared/canvasProtocol.ts';
 import { addNode, isComment, isElement, toRect, type Rect, type Run } from './nodeBoxes.js';
 
 // Pages served through the app's marker plugin wrap every model node in
@@ -111,7 +112,7 @@ export const isMapped = () => mapped;
 export const announceMapped = () => {
   mapped = true;
   try {
-    window.parent.postMessage({ type: 'avb:canvas-ready' }, '*');
+    window.parent.postMessage({ type: MSG.canvasReady }, '*');
   } catch {
     /* no parent to tell */
   }
@@ -125,7 +126,7 @@ export const announceMapped = () => {
 // along on clones, so the path can be re-resolved live. It has to be an
 // attribute rather than leaving the <template> markers in the DOM: marker
 // *nodes* would change what :first-child/:nth-child match.
-export const PATH_ATTR = 'data-avb-p';
+export const PATH_ATTR = ATTR.path;
 
 // An element can carry more than one path, space separated. The page
 // addresses a slotted element by its page path (written into the markup by
@@ -268,10 +269,10 @@ export const elementsWithPath = (p: string): Element[] => {
 const markerPath = (n: Node | null, kind: 's' | 'e'): string | null => {
   if (!n) return null;
   if (isComment(n)) {
-    const tag = `avb-${kind}:`;
+    const tag = COMMENT.prefix(kind);
     return n.data.startsWith(tag) ? n.data.slice(tag.length) : null;
   }
-  if (isElement(n) && n.tagName === 'TEMPLATE') return n.getAttribute(`data-avb-${kind}`);
+  if (isElement(n) && n.tagName === 'TEMPLATE') return n.getAttribute(ATTR.marker(kind));
   return null;
 };
 

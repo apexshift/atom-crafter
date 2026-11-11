@@ -21,6 +21,7 @@
 // ambient `ImportMeta.hot` typing from `vite/client` — which also declares a
 // module for every asset extension Vite handles — is not pulled in here.
 // This augmentation adds just the one property this file reads.
+import { COMMENT, EVENT, MSG, RELOAD_QUERY, TEMPLATE_MARKERS_SELECTOR } from '../shared/canvasProtocol.ts';
 interface ViteHotContext {
   on(event: string, cb: (payload: unknown) => void): void;
 }
@@ -41,11 +42,11 @@ export {};
 // from one to the next, so it can never drift onto the wrong element the way
 // guessing from tag names does.
 function stripTemplateMarkers(root: ParentNode): void {
-  const gone = root.querySelectorAll('template[data-avb-s],template[data-avb-e]');
+  const gone = root.querySelectorAll(TEMPLATE_MARKERS_SELECTOR);
   for (let i = 0; i < gone.length; i++) gone[i]!.remove();
 }
 
-const isAnchor = (n: Node | null): n is Comment => n instanceof Comment && /^avb-[se]:/.test(n.data);
+const isAnchor = (n: Node | null): n is Comment => n instanceof Comment && COMMENT.isAnchorData(n.data);
 
 // Markers take no part in the comparison. Their path is an index, so removing
 // one node renumbers every marker after it, and a diff that reads them as
@@ -136,7 +137,7 @@ const pinned = (n: Node): boolean =>
     (n.tagName === 'STYLE' && n.hasAttribute('data-vite-dev-id')) ||
     (n.tagName === 'STYLE' && n.id === 'atomcrafter-framework-preview'));
 
-// An id, and deliberately nothing else. `data-avb-p` looks like a better key —
+// An id, and deliberately nothing else. ATTR.path looks like a better key —
 // it is the editor's own node path — but the canvas stamps it onto live
 // elements as it records them, while the server's HTML mostly has no such
 // attribute. Reading it here compared a stamped path against an id, decided
@@ -444,7 +445,7 @@ function runScripts(added: AddedScript[]): void {
 // switched back.
 const loadedStyles = new Set<string>();
 function styleModuleBase(src: string | null | undefined): string {
-  return String(src || '').replace(/([?&])avbReload=\d+/g, '').replace(/[?&]$/, '');
+  return String(src || '').replace(new RegExp(`([?&])${RELOAD_QUERY}=\\d+`, 'g'), '').replace(/[?&]$/, '');
 }
 function noteStyles(doc: Document): void {
   const list = doc.getElementsByTagName('script');
@@ -616,7 +617,7 @@ async function update(): Promise<void> {
     loadStyles(next.clean);
     runScripts(added);
     syncAnchors(document.body, next.withAnchors.body);
-    document.dispatchEvent(new CustomEvent('avb:morphed'));
+    document.dispatchEvent(new CustomEvent(EVENT.morphed));
   } catch (err) {
     // Whatever went wrong, the page must still end up showing what the file
     // says. Falling back to the reload this replaced is always safe.
@@ -647,15 +648,15 @@ interface AvbIncomingMessage {
 // about every change either way — and it can say so straight to this frame.
 // Patching twice for one edit costs a fetch and a diff that finds nothing.
 if (import.meta.hot) {
-  import.meta.hot.on('avb:page-changed', update);
-  import.meta.hot.on('avb:styles-changed', reloadStyleModules);
+  import.meta.hot.on(EVENT.pageChanged, update);
+  import.meta.hot.on(EVENT.stylesChanged, reloadStyleModules);
 }
 window.addEventListener('message', (e) => {
   const data: unknown = e.data;
   if (!data) return;
   if (typeof data !== 'object') return;
   const msg = data as AvbIncomingMessage;
-  if (msg.type === 'avb:patch-now') void update();
-  if (msg.type === 'avb:reload-styles') reloadStyleModules();
-  if (msg.type === 'avb:framework-preview') applyFrameworkPreview(msg.css);
+  if (msg.type === MSG.patchNow) void update();
+  if (msg.type === MSG.reloadStyles) reloadStyleModules();
+  if (msg.type === MSG.frameworkPreview) applyFrameworkPreview(msg.css);
 });

@@ -1,6 +1,7 @@
 // What the canvas tells the app, and when: the tracked boxes (per frame,
 // following a page that moves by itself) and the page-wide answers (which
 // nodes rendered, are hidden, and what their classes came out as).
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { forgetThinTargets } from './hitTest.js';
 import { isElement, isText, type Rect } from './nodeBoxes.js';
 import { classesForPath, firstElementFor, ownClasses, rectsForPath } from './nodeMeasures.js';
@@ -22,7 +23,7 @@ export const sendRects = () => {
     spacing[p] = spacingForPath(p);
   }
   lastSentRects = rects;
-  window.parent.postMessage({ type: 'avb:rects', rects, classes, spacing }, '*');
+  window.parent.postMessage({ type: MSG.rects, rects, classes, spacing }, '*');
 };
 
 // --- a page that moves by itself ------------------------------------------
@@ -152,7 +153,7 @@ export const sendRendered = () => {
   const key = rendered.join('\n');
   if (key === lastRenderedKey) return;
   lastRenderedKey = key;
-  window.parent.postMessage({ type: 'avb:rendered-nodes', paths: rendered }, '*');
+  window.parent.postMessage({ type: MSG.renderedNodes, paths: rendered }, '*');
 };
 
 // Nodes that are on the page but not taking part in it: `display: none` (there
@@ -183,7 +184,7 @@ const sendStates = (rendered: string[]) => {
   const key = `${hidden.join(' ')}|${inert.join(' ')}`;
   if (key === lastStatesKey) return;
   lastStatesKey = key;
-  window.parent.postMessage({ type: 'avb:node-states', hidden, inert }, '*');
+  window.parent.postMessage({ type: MSG.nodeStates, hidden, inert }, '*');
 };
 
 // The classes each node actually ended up with. `class:list={[...]}` and
@@ -211,7 +212,7 @@ export const sendClasses = () => {
   const key = JSON.stringify(out);
   if (key === lastClassKey) return;
   lastClassKey = key;
-  window.parent.postMessage({ type: 'avb:node-classes', classes: out }, '*');
+  window.parent.postMessage({ type: MSG.nodeClasses, classes: out }, '*');
 };
 
 // `atomcrafter-opened` on the instance being edited — the one that was actually

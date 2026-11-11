@@ -5,6 +5,7 @@
 // first time it's read, the same way a project has a page tree whether or
 // not Framework is on.
 
+import { CACHE_DIR } from '../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
@@ -31,7 +32,7 @@ export const BREAKPOINTS_JSON = 'atomcrafter.breakpoints.json';
 
 // Same skip set styles.ts uses for stylesheet walks — keep the model-file
 // scan off node_modules / build output / the app's own generated config.
-const MODEL_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', '.avb']);
+const MODEL_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', CACHE_DIR]);
 const MODEL_MARKER = 'atomcrafter:model';
 const ASTRO_SCAN_LIMIT = 512 * 1024;
 

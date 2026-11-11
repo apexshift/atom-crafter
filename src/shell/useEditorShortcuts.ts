@@ -5,6 +5,7 @@
 // selection commands live in useUndoShortcuts; this hook owns the chrome:
 // IDE mode, docks, overlays, preview, and drill-out.
 
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
@@ -161,7 +162,7 @@ export function useEditorShortcuts({
     };
     const offMenu = ipc.menu.on("insert", openViaScope);
     const onMsg = (e: MessageEvent) => {
-      if (e.data?.type !== "avb:keydown") return;
+      if (e.data?.type !== MSG.keydown) return;
       const d = e.data;
       document.dispatchEvent(
         new KeyboardEvent("keydown", {

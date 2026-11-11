@@ -7,7 +7,8 @@
 // the same way avb:keydown is replayed, so every existing outside-press
 // listener closes its popover without knowing about iframes.
 
-const PRESS_MESSAGES = new Set(['avb:click-node', 'avb:open-node']);
+import { MSG } from '../../shared/canvasProtocol.ts';
+const PRESS_MESSAGES: ReadonlySet<string> = new Set([MSG.clickNode, MSG.openNode]);
 
 export function replayOutsidePress(doc: Document = document): void {
   const target = doc.body;

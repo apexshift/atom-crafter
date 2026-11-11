@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import { fileURLToPath } from 'node:url';
 import { writeWidgetUsage } from './scripts/widget-usage.mjs';
+import { HASH } from './shared/canvasProtocol.ts';
 
 // Compile-time only — SVGO output is never written back to the files in
 // src/icons. Keep currentColor, view box, opacity, and evenodd fills.
@@ -121,7 +122,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./test/setup.ts'],
     environmentOptions: {
-      jsdom: { pretendToBeVisual: true, url: 'http://localhost:4321/#avb-design' },
+      jsdom: { pretendToBeVisual: true, url: `http://localhost:4321/#${HASH.design}` },
     },
     exclude: ['**/node_modules/**', '**/dist/**'],
     coverage: {

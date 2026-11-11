@@ -44,7 +44,7 @@ describe('framework-preview — canvas style tag', () => {
   });
 
   test('the canvas hears avb:framework-preview', () => {
-    expect(morphSource).toContain("msg.type === 'avb:framework-preview'");
+    expect(morphSource).toContain('msg.type === MSG.frameworkPreview');
   });
 });
 

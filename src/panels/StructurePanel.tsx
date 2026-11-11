@@ -1,3 +1,4 @@
+import { DND } from '../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 import { canContainTag } from '../schema/elementSchemas.js';
@@ -320,14 +321,14 @@ export default function StructurePanel({
   const clearDrop = () => setDropTarget(null);
 
   const isDndPayload = (e: React.DragEvent) =>
-    e.dataTransfer.types.includes('avb/component') || e.dataTransfer.types.includes('avb/node');
+    e.dataTransfer.types.includes(DND.component) || e.dataTransfer.types.includes(DND.node);
 
   const performDrop = (e: React.DragEvent, target: MoveTarget) => {
     e.preventDefault();
     e.stopPropagation();
     clearDrop();
-    const compName = e.dataTransfer.getData('avb/component');
-    const nodeId = e.dataTransfer.getData('avb/node');
+    const compName = e.dataTransfer.getData(DND.component);
+    const nodeId = e.dataTransfer.getData(DND.node);
     if (compName) onDropComponent(compName, target);
     else if (nodeId) onMoveNode(nodeId, target);
   };
@@ -719,7 +720,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         draggable={node.kind !== 'chunk-group' && node.kind !== 'branch'}
         onDragStart={(e) => {
           e.stopPropagation();
-          e.dataTransfer.setData('avb/node', node.id);
+          e.dataTransfer.setData(DND.node, node.id);
           e.dataTransfer.effectAllowed = 'move';
           setDrag({ kind: 'node', id: node.id, nodeKind: node.kind, tag: nameOf(node) });
         }}

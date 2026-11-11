@@ -1,4 +1,5 @@
 // Messages from the app, dispatched to the module that answers each one.
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { freezeVh } from './frameHeight.js';
 import { forgetThinTargets } from './hitTest.js';
 import { ensureDesignStyle } from './frameMode.js';
@@ -35,11 +36,11 @@ export const listenForApp = () => {
     if (typeof e.data !== 'object') return;
     if (e.data === null) return;
     const d = e.data as AvbInboundMessage;
-    if (d.type === 'avb:query' && typeof d.id === 'number') {
+    if (d.type === MSG.query && typeof d.id === 'number') {
       answerQuery({ ...d, id: d.id });
       return;
     }
-    if (d.type === 'avb:track' && Array.isArray(d.paths)) {
+    if (d.type === MSG.track && Array.isArray(d.paths)) {
       const question = addressFrame({
         paths: d.paths,
         scope: typeof d.scope === 'string' ? d.scope : '',
@@ -52,13 +53,13 @@ export const listenForApp = () => {
       sendRects();
       answerPageWide(question);
     }
-    if (d.type === 'avb:check-editable-result' && typeof d.path === 'string') {
+    if (d.type === MSG.checkEditableResult && typeof d.path === 'string') {
       answerEditCheck(d.path, !!d.editable, typeof d.reason === 'string' ? d.reason : undefined);
     }
-    if (d.type === 'avb:scroll-to' && typeof d.path === 'string') {
+    if (d.type === MSG.scrollTo && typeof d.path === 'string') {
       scrollPathIntoView(d.path, typeof d.occ === 'number' ? d.occ : 0);
     }
-    if (d.type === 'avb:set-vh' && typeof d.px === 'number') {
+    if (d.type === MSG.setVh && typeof d.px === 'number') {
       freezeVh(d.px);
     }
   });

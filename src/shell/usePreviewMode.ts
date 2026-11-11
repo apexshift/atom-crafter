@@ -4,6 +4,7 @@
 // opens the URL the canvas is on; exiting follows wherever the user browsed
 // to, selecting that page if the project has one for it.
 
+import { MSG } from '../../shared/canvasProtocol.ts';
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { usePageStore, filePathOf, routeOf, type CurrentPage } from "../page/usePageStore";
@@ -60,7 +61,7 @@ export function usePreviewMode({ livePathRef, pageStateRef, selectPage }: Previe
   // The preview iframe reports where the user browsed to.
   useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (e.data?.type !== "avb:navigated" || !inPreviewRef.current) return;
+      if (e.data?.type !== MSG.navigated || !inPreviewRef.current) return;
       const ifr = previewIframeRef.current;
       if (ifr && e.source === ifr.contentWindow) {
         previewPathRef.current = e.data.path;

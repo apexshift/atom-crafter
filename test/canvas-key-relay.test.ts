@@ -114,7 +114,7 @@ describe('canvas-key-relay', () => {
 
   test('source: one message shape carries key, code, and the four modifier flags', () => {
     const source = canvasEngineSource();
-    expect(source).toMatch(/type:\s*['"]avb:keydown['"]/);
+    expect(source).toMatch(/type:\s*MSG\.keydown/);
     expect(source).toMatch(/code:\s*e\.code/);
     expect(source).toMatch(/metaKey:\s*e\.metaKey/);
     expect(source).toMatch(/ctrlKey:\s*e\.ctrlKey/);
