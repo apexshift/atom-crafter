@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-11
+
 ### Changed
 
 - **PreviewPane breakpoint chrome vocabulary (#812).** Renamed leftover
