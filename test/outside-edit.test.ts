@@ -45,11 +45,11 @@ describe('outside-edit — an edit the app did not make', () => {
       };
 
       served = PAGE('two');
-      await say({ type: 'avb:patch-now' });
+      await say({ type: 'atom:patch-now' });
       expect(document.getElementById('probe')?.textContent === 'probe two', ['a page told to patch shows what the file says now', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(fetches === 2, ['without reloading anything', `${fetches} fetches`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      await say({ type: 'avb:patch-now' });
+      await say({ type: 'atom:patch-now' });
       expect(document.getElementById('probe')?.textContent === 'probe two', ['asking again when nothing changed leaves the page alone', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       served = PAGE('three');
@@ -62,10 +62,10 @@ describe('outside-edit — an edit the app did not make', () => {
     const posted: Record<string, unknown>[] = [];
     const stub: CanvasFrame = { postMessage: (m: unknown) => { if (typeof m === 'object' && m !== null) posted.push(m as Record<string, unknown>); } };
     setCanvasFrame(stub);
-    expect(tellCanvas({ type: 'avb:patch-now' }) === true, 'what the app says reaches the frame').toBe(true);
-    expect(posted[0]?.type === 'avb:patch-now', ['as the message the client is listening for', JSON.stringify(posted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(tellCanvas({ type: 'atom:patch-now' }) === true, 'what the app says reaches the frame').toBe(true);
+    expect(posted[0]?.type === 'atom:patch-now', ['as the message the client is listening for', JSON.stringify(posted)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     setCanvasFrame(null);
-    expect(tellCanvas({ type: 'avb:patch-now' }) === false, 'and with no frame it says so rather than throwing').toBe(true);
+    expect(tellCanvas({ type: 'atom:patch-now' }) === false, 'and with no frame it says so rather than throwing').toBe(true);
   });
 
   test('who says it, and when', () => {

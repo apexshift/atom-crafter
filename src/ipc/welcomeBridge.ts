@@ -1,5 +1,5 @@
 // Typed renderer-side wrappers for welcome-screen project creation.
-// Keeps NewProjectWizard / StarterWizard off the raw avb channel names and
+// Keeps NewProjectWizard / StarterWizard off the raw IPC channel names and
 // maps the wizard option shape (directory) onto the host payload (dir).
 
 export type CreateAstroProjectOptions = {

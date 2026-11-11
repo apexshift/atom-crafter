@@ -44,8 +44,8 @@ const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc', 'ipc.ts'), 'utf8')
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
-const avbCalls = new Set<string>();
-for (const m of ipcObj.matchAll(/(?<!typeof )window\.bridge\??\.([A-Za-z_$][\w$]*)/g)) avbCalls.add(m[1]);
+const bridgeCalls = new Set<string>();
+for (const m of ipcObj.matchAll(/(?<!typeof )window\.bridge\??\.([A-Za-z_$][\w$]*)/g)) bridgeCalls.add(m[1]);
 
 // Namespaced seam keys the renderer is allowed to call (`page.write`, `platform`).
 const seamKeys = new Set<string>();
@@ -165,15 +165,15 @@ describe('bridge — everything the app asks for, against everything that answer
   });
 
   test('every method on the preload has a wrapper in ipc.ts', () => {
-    expect(avbCalls.size > 20, ['ipc.ts wraps something', `${avbCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(bridgeCalls.size > 20, ['ipc.ts wraps something', `${bridgeCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const method of [...exposed].sort()) {
-      expect(avbCalls.has(method), [`window.bridge.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(bridgeCalls.has(method), [`window.bridge.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('every window.bridge call in ipc.ts is exposed on the preload', () => {
-    for (const method of [...avbCalls].sort()) {
+    for (const method of [...bridgeCalls].sort()) {
       expect(exposed.has(method), [`window.bridge.${method} is on the preload`, `src/ipc.ts calls window.bridge.${method}, which electron/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });

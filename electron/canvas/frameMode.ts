@@ -25,7 +25,7 @@ export const markFrameMode = () => {
   window.addEventListener('DOMContentLoaded', markMode);
 };
 
-// Design-mode frames (canvas + editor preview) are marked with #avb-design.
+// Design-mode frames (canvas + editor preview) are marked with #atom-design.
 // They get an editor cursor (no I-beam over text) and links/forms are
 // inert — navigation only happens in the interactive preview mode.
 export const installDesignInput = () => {

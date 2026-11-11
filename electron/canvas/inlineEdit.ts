@@ -9,7 +9,7 @@ let activeEditEl: HTMLElement | null = null;
 let activeEditPath: string | null = null;
 let activeEditOriginal: string | null = null;
 
-/** Wait for the app's avb:check-editable-result for `path`. */
+/** Wait for the app's atom:check-editable-result for `path`. */
 export const awaitEditCheck = (path: string, resolve: (editable: boolean, reason?: string) => void) => {
   pendingEditCheck = { path, resolve };
 };

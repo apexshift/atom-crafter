@@ -7,7 +7,7 @@
 import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from './loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 describe('canvas — mouse inside an inline edit', () => {
   let post: (data: CanvasCommand) => void;
@@ -32,7 +32,7 @@ describe('canvas — mouse inside an inline edit', () => {
     post = loaded.post;
     sent = loaded.sent;
     await settle();
-    post({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: [], scope: '', focus: '', focusOcc: 0 });
     await settle();
   });
 
@@ -43,9 +43,9 @@ describe('canvas — mouse inside an inline edit', () => {
     if (el('head').getAttribute('contenteditable') !== 'true') {
       sent.length = 0;
       fire('head', 'dblclick');
-      const asked = sent.find((m) => m.type === 'avb:check-editable');
+      const asked = sent.find((m) => m.type === 'atom:check-editable');
       if (!asked?.path) throw new Error('preload never asked whether the heading is editable');
-      post({ type: 'avb:check-editable-result', path: asked.path, editable: true });
+      post({ type: 'atom:check-editable-result', path: asked.path, editable: true });
       await settle();
       if (el('head').getAttribute('contenteditable') !== 'true') throw new Error('edit mode not entered');
     }
@@ -63,13 +63,13 @@ describe('canvas — mouse inside an inline edit', () => {
   test('a click inside the edit does not select a node', () => {
     const e = fire('head', 'click');
     expect(e.defaultPrevented).toBe(false);
-    expect(count('avb:click-node')).toBe(0);
+    expect(count('atom:click-node')).toBe(0);
   });
 
   test('a double-click inside the edit selects a word, not re-enters edit mode', () => {
     const e = fire('head', 'dblclick');
     expect(e.defaultPrevented).toBe(false);
-    expect(count('avb:check-editable')).toBe(0);
+    expect(count('atom:check-editable')).toBe(0);
   });
 
   test('a drag-select that ends outside the edit does not select a node', () => {
@@ -79,11 +79,11 @@ describe('canvas — mouse inside an inline edit', () => {
     range.setEnd(text, 5);
     window.getSelection()!.addRange(range);
     fire('hero', 'click');
-    expect(count('avb:click-node')).toBe(0);
+    expect(count('atom:click-node')).toBe(0);
   });
 
   test('an ordinary click outside the edit still selects', () => {
     fire('hero', 'click');
-    expect(count('avb:click-node')).toBe(1);
+    expect(count('atom:click-node')).toBe(1);
   });
 });

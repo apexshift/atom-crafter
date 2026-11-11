@@ -1,7 +1,6 @@
 // @vitest-environment node
-// #767 commit 1: canvas protocol strings stay on the historical `avb` spelling
-// until the rename commit. Senders and receivers must import from
-// shared/canvasProtocol.ts rather than inventing their own literals.
+// #767: canvas protocol strings live in shared/canvasProtocol.ts. Tests that
+// speak the protocol should use MSG/ATTR/… (or the atom:* literals below).
 
 import {
   ATTR,
@@ -21,30 +20,31 @@ import {
   VIRTUAL,
 } from '../shared/canvasProtocol.ts';
 
-describe('canvas protocol (centralised, pre-rename)', () => {
-  test('prefix and message types keep the historical avb spelling', () => {
-    expect(PROTOCOL_PREFIX).toBe('avb');
-    expect(MSG.keydown).toBe('avb:keydown');
-    expect(MSG.query).toBe('avb:query');
-    expect(MSG.patchNow).toBe('avb:patch-now');
-    expect(EVENT.morphed).toBe('avb:morphed');
-    expect(EVENT.pageChanged).toBe('avb:page-changed');
+describe('canvas protocol', () => {
+  test('prefix and message types use atom', () => {
+    expect(PROTOCOL_PREFIX).toBe('atom');
+    expect(MSG.keydown).toBe('atom:keydown');
+    expect(MSG.query).toBe('atom:query');
+    expect(MSG.patchNow).toBe('atom:patch-now');
+    expect(EVENT.morphed).toBe('atom:morphed');
+    expect(EVENT.pageChanged).toBe('atom:page-changed');
   });
 
-  test('markers, hash, CSS hooks, and routes stay avb-shaped', () => {
-    expect(ATTR.path).toBe('data-avb-p');
-    expect(ATTR.marker('s')).toBe('data-avb-s');
-    expect(COMMENT.htmlStart('0.1')).toBe('<!--avb-s:0.1-->');
-    expect(COMMENT.isAnchorData('avb-s:0')).toBe(true);
-    expect(HASH.design).toBe('avb-design');
-    expect(CSS.vhVar).toBe('--avb-vh');
-    expect(DOM_ID.stage).toBe('avb-stage');
-    expect(VIRTUAL.morphId).toBe('virtual:avb-morph');
-    expect(CACHE_DIR).toBe('.avb');
-    expect(RAW_QUERY.mark).toBe('avb');
-    expect(RELOAD_QUERY).toBe('avbReload');
-    expect(ROUTE.preview).toBe('/__avb/preview');
-    expect(DND.component).toBe('avb/component');
-    expect(TEMPLATE_MARKERS_SELECTOR).toBe('template[data-avb-s],template[data-avb-e]');
+  test('markers, hash, CSS hooks, and routes use atom', () => {
+    expect(ATTR.path).toBe('data-atom-p');
+    expect(ATTR.marker('s')).toBe('data-atom-s');
+    expect(COMMENT.htmlStart('0.1')).toBe('<!--atom-s:0.1-->');
+    expect(COMMENT.isAnchorData('atom-s:0')).toBe(true);
+    expect(COMMENT.isAnchorData('legacy-s:0')).toBe(false);
+    expect(HASH.design).toBe('atom-design');
+    expect(CSS.vhVar).toBe('--atom-vh');
+    expect(DOM_ID.stage).toBe('atom-stage');
+    expect(VIRTUAL.morphId).toBe('virtual:atom-morph');
+    expect(CACHE_DIR).toBe('.atom');
+    expect(RAW_QUERY.mark).toBe('atom');
+    expect(RELOAD_QUERY).toBe('atomReload');
+    expect(ROUTE.preview).toBe('/__atom/preview');
+    expect(DND.component).toBe('atom/component');
+    expect(TEMPLATE_MARKERS_SELECTOR).toBe('template[data-atom-s],template[data-atom-e]');
   });
 });

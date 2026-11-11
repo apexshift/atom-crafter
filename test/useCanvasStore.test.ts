@@ -154,12 +154,12 @@ describe('postMessage protocol (canvasQuery.ts)', () => {
       postMessage: (msg) => messages.push(msg),
     };
     setCanvasFrame(stub);
-    tellCanvas({ type: 'avb:patch-now', payload: 'x' });
+    tellCanvas({ type: 'atom:patch-now', payload: 'x' });
     expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({ type: 'avb:patch-now', payload: 'x' });
+    expect(messages[0]).toMatchObject({ type: 'atom:patch-now', payload: 'x' });
   });
 
-  test('queryCanvas sends avb:query with id and path, resolves null when no response', async () => {
+  test('queryCanvas sends atom:query with id and path, resolves null when no response', async () => {
     const messages: unknown[] = [];
     const stub: CanvasFrame = {
       postMessage: (msg) => messages.push(msg),
@@ -169,7 +169,7 @@ describe('postMessage protocol (canvasQuery.ts)', () => {
     const promise = queryCanvas('0.1', ['div'], [], []);
     expect(messages).toHaveLength(1);
     expect(messages[0]).toMatchObject({
-      type: 'avb:query',
+      type: 'atom:query',
       path: '0.1',
       selectors: ['div'],
       id: expect.any(Number),

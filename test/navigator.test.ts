@@ -167,8 +167,8 @@ describe('navigator — the rows for a condition', () => {
     {
       const row = rowFor('if-and')!;
       const dataTransfer = {
-        types: ['avb/component'],
-        getData: (type: string) => (type === 'avb/component' ? 'Button' : ''),
+        types: ['atom/component'],
+        getData: (type: string) => (type === 'atom/component' ? 'Button' : ''),
         dropEffect: 'move',
         effectAllowed: 'move',
       };

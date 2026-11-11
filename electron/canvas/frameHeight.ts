@@ -28,7 +28,7 @@ export const reportHeight = () => {
 // tail (every breakpoint converging to the same height). The app posts
 // MSG.setVh with the breakpoint's real viewport height; we freeze vh by
 // copying every rule that uses vh units into an override stylesheet with
-// `Xvh` → `calc(X * var(CSS.vhVar))`, where --avb-vh is 1% of that height.
+// `Xvh` → `calc(X * var(CSS.vhVar))`, where --atom-vh is 1% of that height.
 const VH_RE = /(-?\d*\.?\d+)(vh|svh|lvh|dvh)\b/g;
 let overrideEl: HTMLStyleElement | null = null;
 let rewriteTimer: ReturnType<typeof setTimeout> | undefined;

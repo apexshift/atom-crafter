@@ -7,7 +7,7 @@
 import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from './loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 describe('canvas — double-click on non-editable text drills in', () => {
   let post: (data: CanvasCommand) => void;
@@ -16,9 +16,9 @@ describe('canvas — double-click on non-editable text drills in', () => {
   const dblclick = (box: string) =>
     el(box).dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, button: 0 }));
   const answer = async (editable: boolean, reason?: string) => {
-    const asked = sent.find((m) => m.type === 'avb:check-editable');
+    const asked = sent.find((m) => m.type === 'atom:check-editable');
     if (!asked?.path) throw new Error('preload never asked whether the text is editable');
-    post({ type: 'avb:check-editable-result', path: asked.path, editable, reason });
+    post({ type: 'atom:check-editable-result', path: asked.path, editable, reason });
     await settle();
     return asked.path;
   };
@@ -33,7 +33,7 @@ describe('canvas — double-click on non-editable text drills in', () => {
     post = loaded.post;
     sent = loaded.sent;
     await settle();
-    post({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: [], scope: '', focus: '', focusOcc: 0 });
     await settle();
   });
 
@@ -44,7 +44,7 @@ describe('canvas — double-click on non-editable text drills in', () => {
   test('not editable (a component / layout) — opens the node instead', async () => {
     dblclick('link');
     const path = await answer(false, 'disallowed-type');
-    const open = sent.find((m) => m.type === 'avb:open-node');
+    const open = sent.find((m) => m.type === 'atom:open-node');
     expect(open).toMatchObject({ path, occurrence: 0 });
     expect(el('link').hasAttribute('contenteditable')).toBe(false);
   });
@@ -52,6 +52,6 @@ describe('canvas — double-click on non-editable text drills in', () => {
   test('an expression is explained, not opened', async () => {
     dblclick('link');
     await answer(false, 'expression');
-    expect(sent.filter((m) => m.type === 'avb:open-node')).toHaveLength(0);
+    expect(sent.filter((m) => m.type === 'atom:open-node')).toHaveLength(0);
   });
 });

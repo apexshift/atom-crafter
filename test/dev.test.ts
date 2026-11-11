@@ -116,10 +116,10 @@ describe('dev server — canvas and history preview, as a capability', () => {
     const dir = tmpDir();
     registerDev(bag({ projectRoot: () => dir }));
     expect(injectedRoutes(), 'a project that has never run a dev server has no injected routes').toEqual([]);
-    const avbDir = path.join(dir, 'node_modules', '.avb');
-    fs.mkdirSync(avbDir, { recursive: true });
+    const cacheDir = path.join(dir, 'node_modules', '.atom');
+    fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(
-      path.join(avbDir, 'routes.json'),
+      path.join(cacheDir, 'routes.json'),
       JSON.stringify([{ pattern: '/from-a-package', origin: 'external', entrypoint: 'node_modules/thing/src/p.astro', params: [] }])
     );
     expect(injectedRoutes().map((r) => r.route)).toEqual(['/from-a-package']);
@@ -163,7 +163,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
       expect(new RegExp(`ipcMain\\.handle\\('${channel}'`).test(devSrc), `Dev binds ${channel}`).toBe(true);
     }
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
-    expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .avb is not a watch root').toBe(true);
+    expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .atom is not a watch root').toBe(true);
     expect(
       /from '\.\/nodeBin\.ts'/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc),
       'Dev imports the host PATH surface rather than patching PATH itself'

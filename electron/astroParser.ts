@@ -1715,7 +1715,7 @@ function serializeNode(node: AstroNode, indent: string, lines: string[]): void {
 }
 
 // Dev-preview variant used by the marker Vite plugin: wraps every node in
-// <!--avb-s:path--> / <!--avb-e:path--> boundary comments (path = index trail,
+// <!--atom-s:path--> / <!--atom-e:path--> boundary comments (path = index trail,
 // e.g. "0.2.1") so the preview iframe can map rendered DOM back to model nodes.
 //
 // Comments, not elements. A <template> is an element like any other as far as
@@ -1845,7 +1845,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
   // Astro.props — and then has to be the one that survives.
   //
   // Which side of the spread that is depends on what the spread is. An
-  // element's attributes are text: two `data-avb-p=` land in the tag and an
+  // element's attributes are text: two `data-atom-p=` land in the tag and an
   // html parser keeps the FIRST, so this one goes before the spread. A
   // component's are an object: the later key overwrites, so this one goes
   // after it. Getting that backwards is silent — the tag is there, holding

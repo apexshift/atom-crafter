@@ -12,7 +12,7 @@ function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') thro
 
 describe('node-states — hidden and inert on the page and in the tree', () => {
   test('the page reports what it computed', async () => {
-    const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
     designHash();
     const sheet = document.createElement('style');
     sheet.textContent = `
@@ -36,10 +36,10 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     const sent = loaded.sent;
     await settle(60);
 
-    loaded.post({ type: 'avb:track', paths: ['0'] });
+    loaded.post({ type: 'atom:track', paths: ['0'] });
     await settle(20);
 
-    const states = sent.filter((m) => m.type === 'avb:node-states').pop();
+    const states = sent.filter((m) => m.type === 'atom:node-states').pop();
     expect(!!states, ['the page reports what it computed', JSON.stringify(sent.map((m) => m.type))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((states?.hidden || []).includes('1'), ['a display:none element is hidden', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect((states?.inert || []).includes('2'), ['a pointer-events:none element is inert', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -50,9 +50,9 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     const style = document.createElement('style');
     style.textContent = '#plain { pointer-events: none }';
     document.head.appendChild(style);
-    loaded.post({ type: 'avb:track', paths: ['0'] });
+    loaded.post({ type: 'atom:track', paths: ['0'] });
     await settle(160);
-    const after = sent.filter((m) => m.type === 'avb:node-states').pop();
+    const after = sent.filter((m) => m.type === 'atom:node-states').pop();
     expect((after?.inert || []).includes('0'), ['a rule added later is picked up', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

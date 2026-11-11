@@ -6,7 +6,7 @@ import { ATTR, COMMENT, MSG } from '../../shared/canvasProtocol.ts';
 import { addNode, isComment, isElement, toRect, type Rect, type Run } from './nodeBoxes.js';
 
 // Pages served through the app's marker plugin wrap every model node in
-// <!--avb-s:path--> / <!--avb-e:path--> comment pairs. Record each pair's
+// <!--atom-s:path--> / <!--atom-e:path--> comment pairs. Record each pair's
 // run of sibling DOM nodes, then take the markers out.
 //
 // Comments, not elements: a <template> counts for :nth-child, :first-child,

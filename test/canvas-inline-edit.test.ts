@@ -135,6 +135,6 @@ describe('overlay label while editing', () => {
   });
 
   test('the edit-ring class is filtered from reported classes, so it never becomes the name', () => {
-    expect(ATOMCRAFTER_CLASSES.has('avb-edit-active')).toBe(true);
+    expect(ATOMCRAFTER_CLASSES.has('atom-edit-active')).toBe(true);
   });
 });

@@ -17,7 +17,7 @@
 // where the other two disagree.
 
 // This file is served straight to the browser as its own ES module (see
-// electron/dev.ts's avb-morph virtual module) rather than bundled, so the
+// electron/dev.ts's atom-morph virtual module) rather than bundled, so the
 // ambient `ImportMeta.hot` typing from `vite/client` — which also declares a
 // module for every asset extension Vite handles — is not pulled in here.
 // This augmentation adds just the one property this file reads.
@@ -527,7 +527,7 @@ function applyCompiledCss(id: string, css: string | null): void {
   tag.textContent = css;
 }
 
-// full-reload is rewritten to avb:page-changed (see avb-morph). That path
+// full-reload is rewritten to atom:page-changed (see atom-morph). That path
 // patches markup but leaves already-loaded `?astro&type=style` modules in
 // place — so CSS dock / styles-panel edits updated the in-memory model
 // while the canvas kept the previous background until a hard refresh.
@@ -630,7 +630,7 @@ async function update(): Promise<void> {
   if (again) { again = false; void update(); }
 }
 
-interface AvbIncomingMessage {
+interface CanvasIncomingMessage {
   type?: string;
   css?: string;
 }
@@ -655,7 +655,7 @@ window.addEventListener('message', (e) => {
   const data: unknown = e.data;
   if (!data) return;
   if (typeof data !== 'object') return;
-  const msg = data as AvbIncomingMessage;
+  const msg = data as CanvasIncomingMessage;
   if (msg.type === MSG.patchNow) void update();
   if (msg.type === MSG.reloadStyles) reloadStyleModules();
   if (msg.type === MSG.frameworkPreview) applyFrameworkPreview(msg.css);

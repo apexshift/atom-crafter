@@ -9,7 +9,7 @@
 // or a container query, so there is no static answer to look up.
 //
 // So the page is asked. The canvas resolves the value against the selected
-// element (see the `compute` half of avb:query) and hands back the computed
+// element (see the `compute` half of atom:query) and hands back the computed
 // colour, which is what the swatch paints.
 
 import { useEffect, useState } from 'react'

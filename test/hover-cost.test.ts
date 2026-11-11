@@ -9,7 +9,7 @@ describe('hover-cost — the pointer does not pay for the page', () => {
   let post: (data: CanvasCommand) => void;
 
   beforeAll(async () => {
-    const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
     designHash();
     document.body.innerHTML = `
         ${marked('0', '<section class="hero" data-box="hero"><h1 data-box="head">Hi</h1></section>')}
@@ -29,25 +29,25 @@ describe('hover-cost — the pointer does not pay for the page', () => {
   });
 
   const count = (type: string) => sent.filter((m) => m.type === type).length;
-  const pageAnswers = () => count('avb:rendered-nodes') + count('avb:node-classes');
+  const pageAnswers = () => count('atom:rendered-nodes') + count('atom:node-classes');
 
   test('the first track is answered in full', async () => {
-    post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    expect(count('avb:rects') >= 1, ['the canvas says where the tracked node is', `${count('avb:rects')} rect answers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(count('atom:rects') >= 1, ['the canvas says where the tracked node is', `${count('atom:rects')} rect answers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(pageAnswers() > 0, ['and what the page holds', 'the page was never described'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('hovering does not re-walk the page', async () => {
     const afterFirst = pageAnswers();
-    const rectsAfterFirst = count('avb:rects');
-    post({ type: 'avb:track', paths: ['1'], scope: '', focus: '', focusOcc: 0 });
+    const rectsAfterFirst = count('atom:rects');
+    post({ type: 'atom:track', paths: ['1'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    post({ type: 'avb:track', paths: ['0.0'], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: ['0.0'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    post({ type: 'avb:track', paths: ['1.0'], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: ['1.0'], scope: '', focus: '', focusOcc: 0 });
     await settle(120);
-    expect(count('avb:rects') >= rectsAfterFirst + 3, ['every node hovered gets its boxes measured', `${count('avb:rects') - rectsAfterFirst} rect answers for 3 hovers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(count('atom:rects') >= rectsAfterFirst + 3, ['every node hovered gets its boxes measured', `${count('atom:rects') - rectsAfterFirst} rect answers for 3 hovers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(pageAnswers() === afterFirst, ['and none of them re-walks the page', `${pageAnswers() - afterFirst} extra page answers for three hovers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
@@ -60,17 +60,17 @@ describe('hover-cost — the pointer does not pay for the page', () => {
 
   test('stepping into a component asks again', async () => {
     const beforeScope = pageAnswers();
-    post({ type: 'avb:track', paths: ['0.0'], scope: 'src/components/Card.astro|', focus: 'src/components/Card.astro|0', focusOcc: 0 });
+    post({ type: 'atom:track', paths: ['0.0'], scope: 'src/components/Card.astro|', focus: 'src/components/Card.astro|0', focusOcc: 0 });
     await settle(120);
     expect(pageAnswers() > beforeScope, ['stepping into a component asks again', 'the page-wide answers are stale inside a component'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('a scroll re-measures boxes but not the page', async () => {
     const beforeScroll = pageAnswers();
-    const rectsBeforeScroll = count('avb:rects');
+    const rectsBeforeScroll = count('atom:rects');
     window.dispatchEvent(new Event('scroll'));
     await settle(60);
-    expect(count('avb:rects') > rectsBeforeScroll, ['scrolling re-measures the boxes', 'the outline would stay behind'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(count('atom:rects') > rectsBeforeScroll, ['scrolling re-measures the boxes', 'the outline would stay behind'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(pageAnswers() === beforeScroll, ['and nothing else', `${pageAnswers() - beforeScroll} page answers for a scroll`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const asksOf = async (what: () => Promise<void>) => {
@@ -87,7 +87,7 @@ describe('hover-cost — the pointer does not pay for the page', () => {
       await settle(60);
     });
     const forTrack = await asksOf(async () => {
-      post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
+      post({ type: 'atom:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
       await settle(250); // long enough for the 200ms watchMotion interval to fire once
     });
     const forEdit = await asksOf(async () => {

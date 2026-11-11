@@ -26,7 +26,7 @@ function indented(text: string) {
 }
 
 function markersIn(text: string) {
-  return new Set([...text.matchAll(/avb-[se]:([\w|./-]+?)-->/g)].map((m) => m[0]));
+  return new Set([...text.matchAll(/atom-[se]:([\w|./-]+?)-->/g)].map((m) => m[0]));
 }
 
 const CASES: Record<string, string> = {
@@ -73,7 +73,7 @@ describe('markers — compile gate for the marked source the dev server serves',
     expect(parsed.editable, ['inline run tags', '    page did not parse'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const marked = serializePageMarked(parsed.model);
     for (const path of ['0.0', '0.2', '0.4']) {
-      expect(marked.includes(`data-avb-p="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(marked.includes(`data-atom-p="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     expect(/>Docs<\/a> <span[^>]*>\/<\/span> <span/.test(marked), ['the run keeps its spacing', indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

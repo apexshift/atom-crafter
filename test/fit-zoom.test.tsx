@@ -34,8 +34,8 @@ describe('preview frame auto-fit', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
-    const avbBase: Record<string, unknown> = { platform: 'darwin' };
-    vi.stubGlobal('bridge', new Proxy(avbBase, {
+    const bridgeBase: Record<string, unknown> = { platform: 'darwin' };
+    vi.stubGlobal('bridge', new Proxy(bridgeBase, {
       get: (t, p) => (typeof p === 'symbol' ? undefined : p in t ? t[p] : typeof p === 'string' && p.startsWith('on') ? () => () => {} : async () => null),
     }))
     useStyleStore.getState().setDifferingBreakpoints([])

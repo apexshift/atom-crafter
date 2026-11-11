@@ -97,7 +97,7 @@ export const startOutlines = () => {
       const tagName = target instanceof Element ? target.tagName.toLowerCase() : '';
       if (p && INLINE_EDIT_TAGS.has(tagName)) {
         // Ask the app whether this node is editable (allowlist + expression check).
-        // The app responds via avb:check-editable-result.
+        // The app responds via atom:check-editable-result.
         const targetEl = target instanceof Element ? target : null;
         awaitEditCheck(p, (editable, reason) => {
           if (!editable) {
@@ -126,7 +126,7 @@ export const startOutlines = () => {
 
   // In the design canvas (any frame the app tracks paths in), clicking
   // selects the node in the app instead of activating links/buttons.
-  // Interactive preview frames never receive avb:track, so they keep
+  // Interactive preview frames never receive atom:track, so they keep
   // normal page behavior.
   document.addEventListener(
     'click',

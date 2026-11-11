@@ -11,7 +11,8 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `componentProperties.ts`, `cmsFieldType.ts`, `result.ts`) — imported for their
   types on both sides; nothing at runtime depends on them crossing the process
   boundary.
-- **Data-only** modules (`breakpoints.ts`, `nodeKinds.ts`, `shortcuts/registry.ts`) — actually
+- **Data-only** modules (`breakpoints.ts`, `nodeKinds.ts`, `canvasProtocol.ts`,
+  `shortcuts/registry.ts`) — actually
   `require()`d (main, CommonJS) and `import`ed (renderer, Vite) as the *same
   file*, deliberately placed in a top-level `shared/` rather than under
   `src/`: `src/` is not in electron-builder's `build.files`, so a shared data
@@ -47,6 +48,12 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   and the style panel (native styles at that width). See CONTEXT.md's
   **Breakpoint** entry for the vocabulary (it is not called a "device" in
   this codebase, deliberately).
+- [canvasProtocol.ts](./canvasProtocol.ts) — every canvas↔app protocol name
+  (`atom:*` postMessage types, `data-atom-*` markers, HMR events, virtual
+  module ids, preview CSS hooks, drag MIME types). Main, preload, renderer,
+  and the morph client all import from here so a rename cannot desync the
+  iframe (#767). Values live only in this file; a ratchet test bans the
+  retired `avb:` / `data-avb` / `avb-` spellings from creeping back.
 - [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
   node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
   the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its

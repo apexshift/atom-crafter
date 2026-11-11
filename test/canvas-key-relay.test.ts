@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The canvas preload is a key relay: every keydown that is not into a text
-// field is carried out as avb:keydown, with the physical key and all four
+// field is carried out as atom:keydown, with the physical key and all four
 // modifier flags, so the app can replay it through its own listeners.
 
 import fs from 'fs';
@@ -32,11 +32,11 @@ describe('canvas-key-relay', () => {
     sent.length = 0;
   });
 
-  test('a bare key is relayed as avb:keydown with key, code, and all four modifier flags', () => {
+  test('a bare key is relayed as atom:keydown with key, code, and all four modifier flags', () => {
     fire(window, { key: 'ArrowDown', code: 'ArrowDown' });
-    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(1);
-    expect(sent.find((m) => m.type === 'avb:keydown')).toMatchObject({
-      type: 'avb:keydown',
+    expect(sent.filter((m) => m.type === 'atom:keydown')).toHaveLength(1);
+    expect(sent.find((m) => m.type === 'atom:keydown')).toMatchObject({
+      type: 'atom:keydown',
       key: 'ArrowDown',
       code: 'ArrowDown',
       metaKey: false,
@@ -53,9 +53,9 @@ describe('canvas-key-relay', () => {
 
   test('a modifier combination is relayed without suppressing browser handling', () => {
     const e = fire(window, { key: 'f', code: 'KeyF', metaKey: true });
-    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(1);
-    expect(sent.find((m) => m.type === 'avb:keydown')).toMatchObject({
-      type: 'avb:keydown',
+    expect(sent.filter((m) => m.type === 'atom:keydown')).toHaveLength(1);
+    expect(sent.find((m) => m.type === 'atom:keydown')).toMatchObject({
+      type: 'atom:keydown',
       key: 'f',
       code: 'KeyF',
       metaKey: true,
@@ -68,7 +68,7 @@ describe('canvas-key-relay', () => {
 
   test('an Alt key carries its physical key (code) so Alt-bound accelerators resolve', () => {
     fire(window, { key: '√', code: 'KeyV', altKey: true });
-    const msg = sent.find((m) => m.type === 'avb:keydown');
+    const msg = sent.find((m) => m.type === 'atom:keydown');
     expect(msg).toBeDefined();
     if (!msg) throw new Error('msg not found');
     expect(msg.code).toBe('KeyV');
@@ -81,7 +81,7 @@ describe('canvas-key-relay', () => {
     document.body.appendChild(input);
     const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     input.dispatchEvent(e);
-    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(sent.filter((m) => m.type === 'atom:keydown')).toHaveLength(0);
     input.remove();
   });
 
@@ -90,7 +90,7 @@ describe('canvas-key-relay', () => {
     document.body.appendChild(ta);
     const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'a', code: 'KeyA' });
     ta.dispatchEvent(e);
-    expect(sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(sent.filter((m) => m.type === 'atom:keydown')).toHaveLength(0);
     ta.remove();
   });
 
@@ -100,13 +100,13 @@ describe('canvas-key-relay', () => {
     const KE = getKeyboardEventCtor(win);
     const e = new KE('keydown', { bubbles: true, cancelable: true, key: 'ArrowDown', code: 'ArrowDown' });
     win.dispatchEvent(e);
-    expect(preview.sent.filter((m) => m.type === 'avb:keydown')).toHaveLength(0);
+    expect(preview.sent.filter((m) => m.type === 'atom:keydown')).toHaveLength(0);
     preview.restore();
   });
 
   test('source: no command name and no accelerator literal in the relay', () => {
     const source = canvasEngineSource();
-    expect(source).not.toMatch(/avb:shortcut/);
+    expect(source).not.toMatch(/atom:shortcut/);
     expect(source).not.toMatch(/name:\s*['"]insert['"]/);
     expect(source).not.toMatch(/name:\s*['"]arrow['"]/);
     expect(source).not.toMatch(/name:\s*['"]key['"]/);

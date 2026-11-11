@@ -6,7 +6,7 @@
 import { designHash, loadPreload, stubRects, type CanvasCommand } from './loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const marked = (p: string, html: string) => `<!--avb-s:${p}-->${html}<!--avb-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 describe('canvas — inline-edit cursor', () => {
   let post: (data: CanvasCommand) => void;
@@ -21,12 +21,12 @@ describe('canvas — inline-edit cursor', () => {
     const loaded = loadPreload(window);
     post = loaded.post;
     await settle();
-    post({ type: 'avb:track', paths: [], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: [], scope: '', focus: '', focusOcc: 0 });
     await settle();
   });
 
   const el = (box: string) => document.querySelector(`[data-box="${box}"]`)!;
-  const designCss = () => document.getElementById('avb-design-style')?.textContent ?? '';
+  const designCss = () => document.getElementById('atom-design-style')?.textContent ?? '';
   // The elements the text-cursor rule applies to, as the browser would match it.
   const textCursorSelector = () => designCss().match(/^\s*([^{]+?)\s*\{[^}]*cursor:\s*text/m)?.[1] ?? '';
   const hasTextCursor = (box: string) => el(box).matches(textCursorSelector());

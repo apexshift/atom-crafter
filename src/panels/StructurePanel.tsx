@@ -112,9 +112,9 @@ interface TreeCtx {
 
 // The page structure tree: layout wrapper + nested nodes (components,
 // elements, text, comments). Supports:
-//  - dropping palette items (avb/component) on gaps (sibling insert) or
+//  - dropping palette items (atom/component) on gaps (sibling insert) or
 //    directly on a node row (append as child)
-//  - reordering/reparenting existing nodes (avb/node) the same way
+//  - reordering/reparenting existing nodes (atom/node) the same way
 //  - collapse/expand for nodes with children
 export default function StructurePanel({
   'data-tour': dataTour,

@@ -8,9 +8,9 @@ import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasC
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const PAGE = `
-      <!--avb-s:0--><section data-box="hero">
+      <!--atom-s:0--><section data-box="hero">
         <a href="#care" class="clickable_link" data-box="link">A card</a>
-      </section><!--avb-e:0-->
+      </section><!--atom-e:0-->
     `;
 
 function fakeDOMRect(x: number, y: number, width: number, height: number): DOMRect {
@@ -94,9 +94,9 @@ describe('press-does-not-scroll — a press selects, it does not travel', () => 
       configurable: true,
       value: () => fakeDOMRect(-900, 100, 600, 300),
     });
-    post({ type: 'avb:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
+    post({ type: 'atom:track', paths: ['0'], scope: '', focus: '', focusOcc: 0 });
     await settle(30);
-    post({ type: 'avb:scroll-to', path: '0', occ: 0 });
+    post({ type: 'atom:scroll-to', path: '0', occ: 0 });
     await settle(30);
     const last = scrolls[scrolls.length - 1];
     if (!last) throw new Error('no scroll recorded');

@@ -43,7 +43,7 @@ describe('framework-preview — canvas style tag', () => {
     expect(again[0].textContent).toContain('#00ffaa');
   });
 
-  test('the canvas hears avb:framework-preview', () => {
+  test('the canvas hears atom:framework-preview', () => {
     expect(morphSource).toContain('msg.type === MSG.frameworkPreview');
   });
 });
@@ -57,7 +57,7 @@ describe('framework-preview — replay when the canvas is ready', () => {
     const stub: CanvasFrame = { postMessage: (m: unknown) => { posted.push(m); } };
     setCanvasFrame(stub);
     noteCanvasReady();
-    expect(posted).toEqual([{ type: 'avb:framework-preview', css: ':root { --brand: red; }' }]);
+    expect(posted).toEqual([{ type: 'atom:framework-preview', css: ':root { --brand: red; }' }]);
     setCanvasFrame(null);
   });
 });
