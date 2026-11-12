@@ -183,7 +183,7 @@ _Avoid_: forwarder, bridge, proxy listener, canvas shortcut handler
 A project-owned width band (label, width, icon) editing responds to — Desktop, Tablet
 portrait, Mobile landscape and Mobile portrait by default, or as many as a project
 defines. A property of the project, not the canvas: it's written to disk
-(`atomcrafter.breakpoints.json`), same as any other project setting. Exactly one breakpoint
+(`.atomcrafter/breakpoints.json`), same as any other project setting. Exactly one breakpoint
 is flagged **base** — unqualified, no media query — and every other breakpoint
 cascades from it; any breakpoint can be base, not only the widest. A non-base
 breakpoint may be **paused**: its authored values stay in the compiled style model,
@@ -545,11 +545,17 @@ Headless — it does not replace them. Surfaced as **Atom Design System**.
 _Avoid_: framework starter, atom starter
 
 **Project meta**:
-A project-root Atom Crafter file (e.g. `atomcrafter.project.json`) that records
-durable project provenance such as which starter created the site and whether
-it has **Design System entitlement**. Separate from Design System settings so
+`.atomcrafter/project.json` — durable project provenance such as which starter
+created the site and whether it has **Design System entitlement**
+(`version`, `starter`, `designSystem`). Separate from Design System settings so
 resetting tokens does not erase provenance.
-_Avoid_: project config, starter marker (prefer naming the file's role)
+_Avoid_: project config, starter marker, root `atomcrafter.project.json`
+
+**Design System settings**:
+`.atomcrafter/design-system.json` — the editable Design System token document.
+Emitted CSS lives at `src/styles/design-system.css` (layout `@import`), not under
+`.atomcrafter/`. Formerly `atomcrafter.framework.json` / `src/styles/framework.css`.
+_Avoid_: framework.json, framework.css (product sense)
 
 **Design System entitlement**:
 The condition under which the **Design System panel** may appear: the open
