@@ -1,11 +1,11 @@
 // consumer: Inspector body for the Settings view
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
 import { InstancePropsBody } from './InstancePropsBody.tsx';
 
 function SettingsBody() {
-  const { selectsComponentOrLayout } = useEditorPanel();
-  return <InstancePropsBody mode={selectsComponentOrLayout ? 'settings' : 'all'} />;
+  // Always `settings`: this tab *is* Settings, so fields render open — no
+  // nested accordion. (`all` kept the fold for a combined props+settings view.)
+  return <InstancePropsBody mode="settings" />;
 }
 
 InspectorBodyRegistry.register({
