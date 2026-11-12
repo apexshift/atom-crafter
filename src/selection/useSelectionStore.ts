@@ -18,7 +18,9 @@ export interface SelectionStore {
   // Bumped when selection originates from the canvas; tells the navigator tree
   // to scroll the row into view (same-element re-click still scrolls).
   revealTick: number;
-  // Bumped by ⌘Enter; asks the props panel's class field to take focus.
+  // Bumped by ⌘Enter; asks the Style panel selector add input to take focus.
+  selectorFocus: number;
+  // Bumped when something asks the Settings class field to take focus.
   classFocus: number;
   // Bumped on canvas double-click of inline-text; asks content field to focus.
   contentFocus: number;
@@ -28,6 +30,7 @@ export interface SelectionStore {
   setSelectedClasses: (classes: string[]) => void;
   setHoverNodeId: (id: string | null) => void;
   setRevealTick: (fn: (n: number) => number) => void;
+  setSelectorFocus: (fn: (n: number) => number) => void;
   setClassFocus: (fn: (n: number) => number) => void;
   setContentFocus: (fn: (n: number) => number) => void;
   // Canvas callback: stamps _classesForId, updates selectedClasses, bumps classesTick.
@@ -41,6 +44,7 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   classesTick: 0,
   hoverNodeId: null,
   revealTick: 0,
+  selectorFocus: 0,
   classFocus: 0,
   contentFocus: 0,
 
@@ -59,6 +63,9 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   },
   setRevealTick(fn) {
     set((s) => ({ revealTick: fn(s.revealTick) }));
+  },
+  setSelectorFocus(fn) {
+    set((s) => ({ selectorFocus: fn(s.selectorFocus) }));
   },
   setClassFocus(fn) {
     set((s) => ({ classFocus: fn(s.classFocus) }));
@@ -83,5 +90,6 @@ export const selectSelectedClasses = (s: SelectionStore) => s.selectedClasses;
 export const selectClassesTick = (s: SelectionStore) => s.classesTick;
 export const selectHoverNodeId = (s: SelectionStore) => s.hoverNodeId;
 export const selectRevealTick = (s: SelectionStore) => s.revealTick;
+export const selectSelectorFocus = (s: SelectionStore) => s.selectorFocus;
 export const selectClassFocus = (s: SelectionStore) => s.classFocus;
 export const selectContentFocus = (s: SelectionStore) => s.contentFocus;

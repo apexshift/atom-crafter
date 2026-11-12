@@ -6,6 +6,7 @@ import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolve
 import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../icons/index.ts'
 import { useHostReader } from './styleStoreReader'
+import { useSelectionStore, selectSelectorFocus } from '../selection/useSelectionStore'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo
@@ -79,6 +80,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
   // The selector that was active when the add input took focus — restored on blur
   // if no new selector was added (cleared once one is, or a chip is clicked instead).
   const restoreRef = useRef<string | null>(null)
+  // ⌘Enter bumps this; open + focus the add input (same as clicking the well).
+  const selectorFocus = useSelectionStore(selectSelectorFocus)
 
   // The add input stays hidden until you click into the well (like the editor's Style
   // selector) — including while selectors are still loading, so the empty box shows
@@ -144,6 +147,21 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
     if (showInput && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus() }
   }, [showInput])
 
+  // ⌘Enter / command palette: reveal the add field, then focus once it exists.
+  // Split across two effects so we never clear a pending focus before the input
+  // mounts (a same-tick rAF used to do that — open on first press, caret only
+  // on the second). Don't open from `showInput` alone or blur would re-open.
+  useEffect(() => {
+    if (!selectorFocus || busy) return
+    setInputOpen(true)
+  }, [selectorFocus, busy])
+  useEffect(() => {
+    if (!selectorFocus || !showInput || busy) return
+    // Gate the caret the same way a well click does (wantFocus) so this
+    // impulse never focuses unasked on mount.
+    wantFocus.current = false
+    inputRef.current?.focus()
+  }, [selectorFocus, showInput, busy])
 
   // Clicking empty space in the well reveals + focuses the add input; clicks on a
   // chip (select/deselect), the input, or the suggestion list are left alone.
