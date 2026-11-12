@@ -1,0 +1,163 @@
+/* PROTOTYPE — throwaway welcome starter layouts. */
+
+.welcome-proto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  max-width: 560px;
+}
+
+.welcome-proto-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.welcome-proto-card,
+.welcome-proto-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  color: var(--color-text-primary);
+}
+
+.welcome-proto-card-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.welcome-proto-card-promise {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+.welcome-proto-inline {
+  margin: 0;
+  font-size: 12px;
+}
+
+.welcome-proto-rail {
+  max-width: 720px;
+}
+
+.welcome-proto-rail-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.welcome-proto-state {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--color-text-tertiary);
+}
+
+.welcome-proto-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+.welcome-proto-switcher button {
+  background: transparent;
+  color: #fff;
+  border: 0;
+  padding: 4px 8px;
+}
+
+.welcome-proto-stacki {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: none;
+}
+
+.welcome-proto-split {
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+.welcome-proto-split.is-open-side {
+  padding: 0 16px;
+}
+
+.welcome-proto-split.is-accent {
+  background: var(--color-accent);
+  color: var(--color-accent-inverse);
+  border-color: transparent;
+}
+
+.welcome-proto-split-face,
+.welcome-proto-split-chevron {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+
+.welcome-proto-split-face {
+  padding: 0 14px;
+}
+
+.welcome-proto-split-chevron {
+  width: 36px;
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.welcome-proto-split-wrap {
+  position: relative;
+}
+
+.welcome-proto-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-default);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 18%);
+}
+
+.welcome-proto-menu button {
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: var(--color-text-primary);
+  padding: 8px 10px;
+}
+
+.welcome-proto-menu button.is-current {
+  background: var(--color-bg-hover);
+}

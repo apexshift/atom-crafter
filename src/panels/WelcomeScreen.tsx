@@ -6,6 +6,7 @@ import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
 import WpWizard from './WpWizard.tsx';
+import { WelcomeActionsPrototype } from './welcome-prototype/WelcomeActionsPrototype.tsx';
 
 export interface RecentProject {
   path: string;
@@ -181,6 +182,14 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
             in it; on a first run there is no rail, nothing to return to, and
             the useful thing is to start a site. Two of these make a new
             project, so the plain one has to say what makes it different. */}
+        {import.meta.env.DEV ? (
+          <WelcomeActionsPrototype
+            openExisting={openExisting}
+            startFromLumos={() => void startFromLumos()}
+            startWordpress={() => void startWordpressHeadless()}
+            createEmpty={createNew}
+          />
+        ) : (
         <div className="actions">
           <div className="actions-row">
             <button className={recents.length ? 'primary' : ''} onClick={openExisting}>
@@ -200,6 +209,7 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
             Empty Astro project…
           </button>
         </div>
+        )}
         {error && <div className="error-text">{error}</div>}
       </div>
 
