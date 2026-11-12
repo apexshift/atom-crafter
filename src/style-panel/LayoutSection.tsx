@@ -356,7 +356,7 @@ export default function LayoutSection() {
 
 StyleSectionRegistry.register({
   id: 'layout',
-  priority: 20,
+  priority: 30,
   component: LayoutSection,
   visibleFor: () => true,
   controlledProps: new Set([...LAYOUT_CONTROL_PROPS, ...ALIGN_PROPS, ...GRID_CONTROL_PROPS]),

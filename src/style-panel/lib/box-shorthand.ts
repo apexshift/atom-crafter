@@ -19,6 +19,14 @@ const BOX_SHORTHANDS: Record<string, readonly string[]> = {
   inset: SIDES,
 }
 
+/** Two-axis logical pair shorthands → start/end longhands. */
+const PAIR_SHORTHANDS: Record<string, readonly string[]> = {
+  'padding-block': ['padding-block-start', 'padding-block-end'],
+  'padding-inline': ['padding-inline-start', 'padding-inline-end'],
+  'margin-block': ['margin-block-start', 'margin-block-end'],
+  'margin-inline': ['margin-inline-start', 'margin-inline-end'],
+}
+
 const normProp = (prop: string) => prop.trim().toLowerCase()
 
 /** The shorthand a side longhand belongs to, and which side it is (0–3). */
@@ -79,16 +87,32 @@ export function joinBoxValue([top, right, bottom, left]: readonly string[]): str
  * keeps working on the result. Everything else (the shorthand included, for the
  * catch-all list) passes through.
  */
+/** A 1–2 value pair shorthand (`padding-inline: a` / `a b`) as [start, end]. */
+function splitPairValue(value: string): [string, string] | null {
+  const t = topLevelTokens(value)
+  if (t.length === 1) return [t[0], t[0]]
+  if (t.length === 2) return [t[0], t[1]]
+  return null
+}
+
 export function withBoxSides<D extends { prop: string; value: string; important: boolean }>(
   decls: readonly D[],
 ): Array<{ prop: string; value: string; important: boolean }> {
   const out: Array<{ prop: string; value: string; important: boolean }> = []
   for (const decl of decls) {
     out.push(decl)
-    const longhands = BOX_SHORTHANDS[normProp(decl.prop)]
-    const sides = longhands ? splitBoxValue(decl.value) : null
-    if (!longhands || !sides) continue
-    longhands.forEach((prop, i) => out.push({ prop, value: sides[i], important: decl.important }))
+    const key = normProp(decl.prop)
+    const boxLonghands = BOX_SHORTHANDS[key]
+    const boxSides = boxLonghands ? splitBoxValue(decl.value) : null
+    if (boxLonghands && boxSides) {
+      boxLonghands.forEach((prop, i) => out.push({ prop, value: boxSides[i], important: decl.important }))
+      continue
+    }
+    const pairLonghands = PAIR_SHORTHANDS[key]
+    const pairSides = pairLonghands ? splitPairValue(decl.value) : null
+    if (pairLonghands && pairSides) {
+      pairLonghands.forEach((prop, i) => out.push({ prop, value: pairSides[i], important: decl.important }))
+    }
   }
   return out
 }

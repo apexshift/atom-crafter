@@ -308,8 +308,10 @@
 /* Style-panel overrides — only what differs from the shared defaults.
    The shared component already matches the style panel's visual weight;
    these just swap in the token-based variable names and flip the border
-   convention (bottom here, top in the shared rule). */
-.embed-editor_decls .section-block {
+   convention (bottom here, top in the shared rule). Shared with Output so the
+   middle sandwich card matches the category accordion chrome. */
+.embed-editor_decls .section-block,
+.embed-editor_output .section-block {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -323,20 +325,24 @@
 }
 
 /* Tokens resolve to the same values as the global vars but are named differently. */
-.embed-editor_decls .section-block-title {
+.embed-editor_decls .section-block-title,
+.embed-editor_output .section-block-title {
   color: var(--color-text-primary);
 }
-.embed-editor_decls .section-block-chevron {
+.embed-editor_decls .section-block-chevron,
+.embed-editor_output .section-block-chevron {
   color: var(--color-text-tertiary);
   transition:
     transform var(--transition-fast),
     color var(--transition-fast);
 }
-.embed-editor_decls .section-block-chevron-btn:hover .section-block-chevron {
+.embed-editor_decls .section-block-chevron-btn:hover .section-block-chevron,
+.embed-editor_output .section-block-chevron-btn:hover .section-block-chevron {
   color: var(--color-text-secondary);
 }
 
-.embed-editor_decls .section-block-body {
+.embed-editor_decls .section-block-body,
+.embed-editor_output .section-block-body {
   gap: var(--space-2);
   padding-bottom: var(--space-4);
 }
@@ -382,8 +388,70 @@
   gap: var(--space-2);
 }
 
-/* ── Spacing section (classic nested margin / padding box) ── */
+/* ── Spacing section (Bricks-style margin / padding grids) ── */
 
+.embed-editor_spacing-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.embed-editor_spacing-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.embed-editor_spacing-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--size-control-md);
+}
+
+.embed-editor_spacing-group-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+}
+
+.embed-editor_spacing-links {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.embed-editor_spacing-link {
+  flex: none;
+  width: var(--button-size);
+  aspect-ratio: 1;
+  box-sizing: border-box;
+}
+
+.embed-editor_spacing-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.embed-editor_spacing-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.embed-editor_spacing-cell.is-top,
+.embed-editor_spacing-cell.is-bottom {
+  grid-column: 1 / -1;
+}
+
+.embed-editor_spacing-side-label {
+  align-self: flex-start;
+}
+
+/* Position inset still uses the classic nested spacing box + popover. */
 .embed-editor_spacing {
   position: relative; /* anchor for the editor popover */
   padding-top: var(--space-2);
@@ -502,42 +570,6 @@
   text-transform: uppercase;
   color: var(--color-text-secondary);
   pointer-events: none;
-}
-
-/* "Center horizontally" quick action — sits in the Spacing section header next to
-   the chevron; sets margin-left/right to auto (highlighted while centered). */
-.embed-editor_spacing-center {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--size-control-md);
-  height: var(--size-control-md);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-.embed-editor_spacing-center:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-.embed-editor_spacing-center.is-active {
-  background: var(--surface-control);
-  color: var(--color-text-primary);
-}
-.embed-editor_spacing-center:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-.embed-editor_spacing-center svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* The eight side value labels — clickable buttons styled like the shared
@@ -1205,7 +1237,7 @@
   align-items: center;
   justify-content: center;
   padding: 5px 0;
-  border: var(--border-width-thin) solid transparent;
+  border: var(--border-width-thin) solid var(--color-border-control);
   border-radius: var(--radius-sm);
   background: var(--surface-inset);
   color: var(--color-text-secondary);
@@ -1215,8 +1247,9 @@
   color: var(--color-text-primary);
 }
 .embed-editor_grad-size.is-active {
-  background: var(--color-info-border);
+  background: var(--color-info-bg);
   color: var(--color-info);
+  border-color: var(--color-info-border);
 }
 /* Stops bar. */
 .embed-editor_grad-bar {
@@ -2247,6 +2280,7 @@
   padding: var(--space-2);
   border-radius: var(--radius-input);
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
 }
 /* The segmented control drops its own track/padding — the bar provides them. */
 .embed-editor_grid-dir-bar .u-segmented {
@@ -2258,6 +2292,8 @@
   min-width: 0;
   padding: 0;
   background: transparent;
+  /* Bar owns the control edge — don't stack a second stroke. */
+  box-shadow: none;
 }
 .embed-editor_grid-dir-bar.is-custom:focus-within {
   box-shadow: 0 0 0 var(--border-width-default) var(--color-border-focus);
@@ -3006,12 +3042,37 @@ textarea.embed-editor_value-input.is-expanded {
   line-height: 1;
 }
 
+/* ── CSS Output (read-only selection CSS) ──
+   Own card after the category accordion stack — result of edits, not an input. */
+
+.embed-editor_output {
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+  overflow: hidden;
+}
+
+.embed-editor_output-code {
+  border-radius: var(--radius-sm);
+  border: var(--border-width-thin) solid var(--color-border-control);
+  background: var(--color-bg-page);
+  overflow: hidden;
+}
+
+.embed-editor_output-code .code-block {
+  font-size: var(--font-size-xs);
+}
+
 /* ── Raw rule editor ── */
 
 .embed-editor_rule-edit {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
 }
 
 .embed-editor_rule-code {
@@ -3190,12 +3251,14 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_source-link .u-select-link[data-tone="embed"] {
   width: 100%;
-  background: var(--color-info-border);
+  /* Soft info wash + info fg (not info-border — that token is a stroke wash
+     and went solid-on-solid after the light remapping). */
+  background: var(--color-info-bg);
   color: var(--color-info);
 }
 .embed-editor_source-link
   .u-select-link[data-tone="embed"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--color-info) 40%, transparent);
+  background: color-mix(in srgb, var(--color-info) 22%, var(--color-info-bg));
   color: var(--color-info);
 }
 
@@ -3248,7 +3311,9 @@ textarea.embed-editor_value-input.is-expanded {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 100%;
+  /* Sit fully above the top border. `bottom: 100%` is the padding edge, so the
+     pseudo painted over the 1px stroke and made the card look top-cropped. */
+  bottom: calc(100% + var(--border-width-thin));
   height: var(--space-5);
   background: var(--color-bg-surface);
 }
@@ -3497,7 +3562,8 @@ textarea.embed-editor_value-input.is-expanded {
   flex-direction: column;
   gap: var(--space-3);
   background: var(--color-bg-inset);
-  border: var(--border-width-default) solid transparent;
+  /* Same resting control edge as .u-input (transparent in dark, ≥3:1 in light). */
+  border: var(--border-width-default) solid var(--color-border-control);
   border-radius: var(--radius-md);
 }
 /* Blue border only while the add input is focused (clicking a tag focuses the chip
@@ -4068,6 +4134,7 @@ textarea.embed-editor_value-input.is-expanded {
   border: 0;
   border-radius: var(--radius-input);
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   color: var(--color-text-secondary);
   cursor: pointer;
   transition:
@@ -5316,6 +5383,7 @@ textarea.embed-editor_value-input.is-expanded {
   min-width: 0;
   border-radius: var(--radius-input);
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   transition: box-shadow var(--transition-fast);
 }
 .embed-editor_field:focus-within {
@@ -5328,6 +5396,7 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_field .u-input {
   --u-input-bg: transparent;
   min-width: 0;
+  box-shadow: none;
 }
 .embed-editor_field .u-input:focus {
   box-shadow: none;

@@ -46,7 +46,7 @@ describe('devIntelligence data layer', () => {
     it('returns usage data for Button with known count', () => {
       const usage = getWidgetUsage('Button');
       expect(usage).not.toBeNull();
-      expect(usage!.count).toBe(14);
+      expect(usage!.count).toBe(15);
       expect(Array.isArray(usage!.importers)).toBe(true);
       expect(usage!.importers.length).toBe(usage!.count);
     });

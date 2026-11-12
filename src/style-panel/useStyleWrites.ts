@@ -57,7 +57,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
   const { typedPathRef } = target
-  const { onSetProp, onClearProp, onRevertProp, onLiveSetProp, liveOriginRef } = edits
+  const { onSetProp, onClearProp, onPatchProps, onRevertProp, onLiveSetProp, liveOriginRef } = edits
   const { model, activeSelector, selectActiveSelector, snapshot } = choice
   const { currentContext } = contexts
   const { resolved } = style
@@ -66,7 +66,12 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // Writes target the picked selector's rule in the current context/state, and
   // create that rule on the first edit when it doesn't exist yet.
   const selectedRule = resolved?.selectedRule ?? null
-  const createSelectedRule = (prop: string, value: string, important: boolean, selectorOverride?: string) => {
+  // One create + one save for one or more declarations (linked sides, axis migrate).
+  const createSelectedRuleEntries = (
+    entries: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    selectorOverride?: string,
+  ) => {
+    if (!entries.length) return
     // A project-breakpoint context with no equivalent media query yet writes into a
     // synthesized @media block; otherwise the Style surface base or existing query.
     const embedCtx = currentContext.embedAtContext
@@ -102,7 +107,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       const priorCss = snapshotRegionCss(region.root)
-      let ok: boolean
+      let ok = false
       const typed = typedPathRef.current
       const typedNested = !!(typed && typed.selector === fullSelector && typed.ctx === (embedCtx ?? ''))
       // In-scope ordinary create (simple selector at a project breakpoint, including
@@ -113,31 +118,37 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         breakpoint: currentContext.breakpoint,
         typedNested,
       })
-      if (createRoute.path === 'model' && region.root) {
-        writeModelValue(
-          region.root,
-          createRoute.selector,
-          createRoute.breakpoint,
-          createRoute.state,
-          prop,
-          { value, important },
-          defs(),
-        )
-        ok = true
-      } else if (typedNested && typed) {
-        // Typed nested syntax → write real nested source into the embed.
-        ok = createNestedRule(region, typed.path, prop, value, important)
-        typedPathRef.current = null
-      } else if (bpMedia) {
-        ok = createRuleInMedia(region, bpMedia, fullSelector, prop, value, important)
-      } else if (!embedCtx) {
-        ok = createRuleAtRoot(region, fullSelector, prop, value, important)
-      } else {
-        const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx)
-        ok = block
-          ? createRuleInAtRule(block.node, fullSelector, prop, value, important)
-          : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)
+      for (const entry of entries) {
+        const { prop, important } = entry
+        const value = clampNonNegative(prop, entry.value)
+        let oneOk: boolean
+        if (createRoute.path === 'model' && region.root) {
+          writeModelValue(
+            region.root,
+            createRoute.selector,
+            createRoute.breakpoint,
+            createRoute.state,
+            prop,
+            { value, important },
+            defs(),
+          )
+          oneOk = true
+        } else if (typedNested && typed) {
+          // Typed nested syntax → write real nested source into the embed.
+          oneOk = createNestedRule(region, typed.path, prop, value, important)
+        } else if (bpMedia) {
+          oneOk = createRuleInMedia(region, bpMedia, fullSelector, prop, value, important)
+        } else if (!embedCtx) {
+          oneOk = createRuleAtRoot(region, fullSelector, prop, value, important)
+        } else {
+          const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx)
+          oneOk = block
+            ? createRuleInAtRule(block.node, fullSelector, prop, value, important)
+            : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)
+        }
+        if (oneOk) ok = true
       }
+      if (typedNested) typedPathRef.current = null
       if (!ok) { setStatus('Nothing to save.'); return }
       if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
         restoreRegionCss(region.root, priorCss, postcss.parse)
@@ -161,6 +172,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setBusyBoth(false)
       }
     })()
+  }
+  const createSelectedRule = (props: string | string[], value: string, important: boolean, selectorOverride?: string) => {
+    const propList = Array.isArray(props) ? props : [props]
+    createSelectedRuleEntries(propList.map((prop) => ({ prop, value, important })), selectorOverride)
   }
   // Add a just-typed query to the embed IMMEDIATELY as an empty block, so it persists and
   // reads back as a real context without waiting for the first property. `ctxKey` (wrap)
@@ -226,16 +241,16 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // When the panel is on Tablet but the selected rule is still Base (inherited),
   // create/update the tablet override instead of mutating Base (which would change
   // every width).
-  const writeEmbedProp = (prop: string, value: string, important: boolean) => {
+  const writeEmbedProp = (props: string | string[], value: string, important: boolean) => {
     if (selectedRule) {
       const ruleBp = ruleBreakpoint(selectedRule)
       if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
-        createSelectedRule(prop, value, important)
+        createSelectedRule(props, value, important)
         return
       }
-      onSetProp(selectedRule, prop, value, important)
+      onSetProp(selectedRule, props, value, important)
     } else {
-      createSelectedRule(prop, value, important)
+      createSelectedRule(props, value, important)
     }
   }
   // First edit with no chip selected: pick a default CSS selector — the element's
@@ -254,43 +269,82 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     }
     return null
   }
-  const setProp = (prop: string, value: string, important: boolean) => {
+  // `prop` may be a list (linked spacing sides) — one write so concurrent saves
+  // cannot race and keep only the last property.
+  const setProp = (prop: string | string[], value: string, important: boolean) => {
+    const props = Array.isArray(prop) ? prop : [prop]
     // A gap or a padding cannot go below zero. Here rather than in the fields
     // themselves: a value reaches this point from a typed edit, an arrow step, a
     // drag, a variable pick and the add-property row, and a rule enforced in one
     // field is a rule the other four ways around it don't have.
-    value = clampNonNegative(prop, value)
+    value = clampNonNegative(props[0] ?? '', value)
     // A commit is the new baseline: whatever a live write overwrote on the way here is
     // no longer what "revert" should restore.
-    liveOriginRef.current.delete(prop)
+    props.forEach((p) => liveOriginRef.current.delete(p))
     if (!activeSelector) {
       const route = autoSelectForEdit()
-      if (route) { createSelectedRule(prop, value, important, route.embedSelector); return }
+      if (route) { createSelectedRule(props, value, important, route.embedSelector); return }
       setStatus('Nothing to style here — select an element with a class or tag.')
       return
     }
-    writeEmbedProp(prop, value, important)
+    writeEmbedProp(props, value, important)
   }
   const clearProp = (prop: string | string[]) => {
     const props = Array.isArray(prop) ? prop : [prop]
     props.forEach((p) => liveOriginRef.current.delete(p)) // clearing is a commit too
     if (selectedRule) onClearProp(selectedRule, props)
   }
+  // Mixed set + clear in one save (physical ↔ logical spacing migrate).
+  const patchProps = (
+    sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    clear: readonly string[] = [],
+  ) => {
+    const writes = sets.map((entry) => ({
+      ...entry,
+      value: clampNonNegative(entry.prop, entry.value),
+    }))
+    for (const entry of writes) liveOriginRef.current.delete(entry.prop)
+    for (const prop of clear) liveOriginRef.current.delete(prop)
+    if (!writes.length && !clear.length) return
+    if (!activeSelector) {
+      const route = autoSelectForEdit()
+      if (route) { createSelectedRuleEntries(writes, route.embedSelector); return }
+      setStatus('Nothing to style here — select an element with a class or tag.')
+      return
+    }
+    if (selectedRule) {
+      const ruleBp = ruleBreakpoint(selectedRule)
+      if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
+        createSelectedRuleEntries(writes)
+        return
+      }
+      onPatchProps(selectedRule, writes, clear)
+      return
+    }
+    createSelectedRuleEntries(writes)
+  }
   // Abandon the live writes for `prop` and put back what they overwrote — the dropdown
   // hover-scrub's counterpart to liveSetProp (closing the list without picking).
-  const revertProp = (prop: string) => {
+  const revertProp = (prop: string | string[]) => {
     if (!selectedRule) return
-    onRevertProp(selectedRule, prop)
+    const props = Array.isArray(prop) ? prop : [prop]
+    props.forEach((p) => onRevertProp(selectedRule, p))
   }
-  const liveSetProp = (prop: string, value: string | null, important: boolean) => {
+  const liveSetProp = (
+    prop: string | string[],
+    value: string | null,
+    important: boolean,
+    clear: readonly string[] = [],
+  ) => {
+    const props = Array.isArray(prop) ? prop : [prop]
     // `null` = abandon this property's live writes and put back what they overwrote —
     // the hover-scrub's counterpart (a dropdown closed without picking, a field's edit
     // cancelled). Nothing to undo if no live write happened.
-    if (value === null) { revertProp(prop); return }
-    value = clampNonNegative(prop, value)
+    if (value === null) { revertProp(props); return }
+    value = clampNonNegative(props[0] ?? '', value)
     // Don't push half-typed / invalid values live. Keep the last valid value until a
     // complete valid one is typed; the blur commit still runs authoritatively.
-    if (!isSupportedCssValue(prop, value)) return
+    if (!isSupportedCssValue(props[0] ?? '', value)) return
     if (!activeSelector) {
       // Select the default target so the blur commit + later edits land on it.
       // Live preview needs an existing rule; first create happens on commit.
@@ -312,10 +366,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus(liveSuppressMessage(liveRoute.reason))
         return
       }
-      const result = onLiveSetProp(selectedRule, prop, value, important)
+      const result = onLiveSetProp(selectedRule, props, value, important, clear)
       if (result === 'suppress-grouped') setStatus(liveSuppressMessage('grouped-selector'))
     }
   }
 
-  return { selectedRule, setProp, clearProp, liveSetProp, writeEmptyContext }
+  return { selectedRule, setProp, clearProp, patchProps, liveSetProp, writeEmptyContext }
 }

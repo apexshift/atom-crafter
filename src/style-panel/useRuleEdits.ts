@@ -120,22 +120,59 @@ export function useRuleEdits({ reader, save, scan, target }: {
     const matches = directDecls(rule.node).filter((d) => d.prop.trim().toLowerCase() === key)
     return matches.length ? matches[matches.length - 1] : null
   }
-  const onSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean) => {
+  const writeOneProp = (
+    editRule: ParsedRule,
+    prop: string,
+    value: string,
+    important: boolean,
+    defs: ReturnType<typeof hostBreakpointDefs>,
+    ctx: ReturnType<typeof modelEditContext>,
+  ): boolean => {
+    // A side a hand-authored box shorthand decides (`padding: a b`) is edited
+    // inside the shorthand — the model only knows longhands.
+    if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return true
+    // Ordinary in-scope commit goes through the style-write façade → model (#794).
+    if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
+      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+      return true
+    }
+    const target = lastDeclFor(editRule, prop)
+    if (target) { target.value = value; target.important = important; return true }
+    return addDeclaration(editRule, prop, value, important)
+  }
+
+  const clearPropsInRule = (
+    editRule: ParsedRule,
+    props: string[],
+    defs: ReturnType<typeof hostBreakpointDefs>,
+    ctx: ReturnType<typeof modelEditContext>,
+  ): boolean => {
+    // Sides a box shorthand decides: the shorthand splits into the sides left over.
+    const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
+    if (ctx) {
+      return !!(clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) || viaShorthand.length)
+    }
+    const targets: Declaration[] = []
+    directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
+    if (!targets.length && !viaShorthand.length) return false
+    targets.forEach((decl) => decl.remove())
+    removeRuleIfEmpty(editRule)
+    return true
+  }
+
+  // `prop` may be a list (linked spacing sides, Shift-drag). One applyEdit so
+  // concurrent saves can't race and keep only the last property.
+  const onSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean) => {
+    const props = Array.isArray(prop) ? prop : [prop]
     void applyEdit(rule, () => {
       const { rule: editRule } = splitForEdit(rule)
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(editRule, defs)
-      // A side a hand-authored box shorthand decides (`padding: a b`) is edited
-      // inside the shorthand — the model only knows longhands.
-      if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return
-      // Ordinary in-scope commit goes through the style-write façade → model (#794).
-      if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
-        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
-        return
+      let changed = false
+      for (const one of props) {
+        if (writeOneProp(editRule, one, value, important, defs, ctx)) changed = true
       }
-      const target = lastDeclFor(editRule, prop)
-      if (target) { target.value = value; target.important = important; return }
-      return addDeclaration(editRule, prop, value, important)
+      return changed ? undefined : false
     })
   }, [applyEdit, splitForEdit])
   const onClearProp = useCallback((rule: ParsedRule, prop: string | string[]) => {
@@ -144,17 +181,25 @@ export function useRuleEdits({ reader, save, scan, target }: {
       const { rule: editRule } = splitForEdit(rule)
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(editRule, defs)
-      // Sides a box shorthand decides: the shorthand splits into the sides left over.
-      const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
-      if (ctx) {
-        if (!clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) && !viaShorthand.length) return false
-        return
+      return clearPropsInRule(editRule, props, defs, ctx) ? undefined : false
+    })
+  }, [applyEdit, splitForEdit])
+  // Mixed set + clear in one edit (e.g. physical ↔ logical spacing migrate).
+  const onPatchProps = useCallback((
+    rule: ParsedRule,
+    sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    clear: readonly string[] = [],
+  ) => {
+    void applyEdit(rule, () => {
+      const { rule: editRule } = splitForEdit(rule)
+      const defs = hostBreakpointDefs(reader.getState())
+      const ctx = modelEditContext(editRule, defs)
+      let changed = false
+      if (clear.length && clearPropsInRule(editRule, [...clear], defs, ctx)) changed = true
+      for (const entry of sets) {
+        if (writeOneProp(editRule, entry.prop, entry.value, entry.important, defs, ctx)) changed = true
       }
-      const targets: Declaration[] = []
-      directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
-      if (!targets.length && !viaShorthand.length) return false
-      targets.forEach((decl) => decl.remove())
-      removeRuleIfEmpty(editRule)
+      return changed ? undefined : false
     })
   }, [applyEdit, splitForEdit])
   // What a live write overwrote, per property — captured on the FIRST live write since
@@ -171,7 +216,11 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // (model when eligible — #795); otherwise AST. No busy flag; blur still runs
   // the authoritative onSetProp. Returns whether the write applied or was
   // suppressed so the panel can surface feedback.
-  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string, value: string, important: boolean): 'applied' | 'suppress-grouped' => {
+  // `prop` may be a list (linked sides) — mutate all, then one writeStyleDoc.
+  // `clear` drops conflicting longhands/shorthands in the same tick (linked
+  // spacing → `padding-inline` must not leave `padding-left` winning the cascade).
+  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean, clear: readonly string[] = []): 'applied' | 'suppress-grouped' => {
+    const props = Array.isArray(prop) ? prop : [prop]
     const defs = hostBreakpointDefs(reader.getState())
     const ctx = modelEditContext(rule, defs)
     const liveRoute = routeLiveWrite({
@@ -183,40 +232,38 @@ export function useRuleEdits({ reader, save, scan, target }: {
     const doc = docByKey.get(rule.embedKey)
     if (!doc) return 'applied'
 
-    if (liveRoute.path === 'model' && ctx) {
-      // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
-      // until claimed — same gate as commit.
-      if (!modelOwns(ctx, prop, defs)) {
-        const fromShorthand = boxSideValue(rule.node, prop)
-        if (setBoxSide(rule.node, prop, value, important)) {
-          if (!liveOriginRef.current.has(prop)) liveOriginRef.current.set(prop, fromShorthand)
-          void writeStyleDoc(reader, doc, true).then((res) => {
-            if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
-          })
-          return 'applied'
-        }
-      }
-      const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop)
-      if (!liveOriginRef.current.has(prop)) {
-        liveOriginRef.current.set(prop, prior ? { value: prior.value, important: prior.important } : null)
-      }
-      liveModelPropsRef.current.add(prop)
-      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
-      void writeStyleDoc(reader, doc, true).then((res) => {
-        if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
-      })
-      return 'applied'
-    }
+    if (clear.length) clearPropsInRule(rule, [...clear], defs, ctx)
 
-    const matches = declsFor(rule, prop)
-    const target = matches.length ? matches[matches.length - 1] : null
-    const fromShorthand = boxSideValue(rule.node, prop)
-    if (!liveOriginRef.current.has(prop)) {
-      liveOriginRef.current.set(prop, fromShorthand ?? (target ? { value: target.value, important: !!target.important } : null))
+    for (const one of props) {
+      if (liveRoute.path === 'model' && ctx) {
+        // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
+        // until claimed — same gate as commit.
+        if (!modelOwns(ctx, one, defs)) {
+          const fromShorthand = boxSideValue(rule.node, one)
+          if (setBoxSide(rule.node, one, value, important)) {
+            if (!liveOriginRef.current.has(one)) liveOriginRef.current.set(one, fromShorthand)
+            continue
+          }
+        }
+        const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, one)
+        if (!liveOriginRef.current.has(one)) {
+          liveOriginRef.current.set(one, prior ? { value: prior.value, important: prior.important } : null)
+        }
+        liveModelPropsRef.current.add(one)
+        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, one, { value, important }, defs)
+        continue
+      }
+
+      const matches = declsFor(rule, one)
+      const target = matches.length ? matches[matches.length - 1] : null
+      const fromShorthand = boxSideValue(rule.node, one)
+      if (!liveOriginRef.current.has(one)) {
+        liveOriginRef.current.set(one, fromShorthand ?? (target ? { value: target.value, important: !!target.important } : null))
+      }
+      if (setBoxSide(rule.node, one, value, important)) { /* written inside the shorthand */ }
+      else if (target) { target.value = value; target.important = important }
+      else appendDecl(rule.node, one, value, important)
     }
-    if (setBoxSide(rule.node, prop, value, important)) { /* written inside the shorthand */ }
-    else if (target) { target.value = value; target.important = important }
-    else appendDecl(rule.node, prop, value, important)
     void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
@@ -283,7 +330,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     setRawRuleId((cur) => (cur === ruleId ? null : ruleId))
   }, [])
 
-  return { onSetProp, onClearProp, onLiveSetProp, onRevertProp, liveOriginRef, onRemoveRule, onSaveRaw, openEmbedByKey, toggleRaw }
+  return { onSetProp, onClearProp, onPatchProps, onLiveSetProp, onRevertProp, liveOriginRef, onRemoveRule, onSaveRaw, openEmbedByKey, toggleRaw }
 }
 
 export type RuleEdits = ReturnType<typeof useRuleEdits>
