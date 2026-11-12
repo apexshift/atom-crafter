@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-12
+
 ### Added
 
 - **Atom Design System starter.** Welcome’s Start split creates an entitled
