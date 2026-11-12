@@ -91,9 +91,9 @@ describe('StyleSectionRegistry', () => {
   test('the production registry has all expected sections in priority order', () => {
     const ctx = makeTestCtx()
     const ids = StyleSectionRegistry.getSections(ctx).map(e => e.id)
-    // Matches SECTIONS taxonomy order (spacing before size).
+    // Matches SECTIONS taxonomy order (outside-in CSS write order).
     expect(ids).toEqual([
-      'flex-child', 'layout', 'spacing', 'size', 'position',
+      'flex-child', 'position', 'layout', 'size', 'spacing',
       'typography', 'backgrounds', 'borders', 'effects',
     ])
   })

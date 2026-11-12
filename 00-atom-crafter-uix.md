@@ -699,7 +699,7 @@ Opened via the bottom icon in the right rail, the `⌘/` shortcut, or the Tours 
 | Show Style Panel | `S` | Switch right panel to Style |
 | Show Settings Panel | `D` | Switch right panel to Settings |
 | Show Props Panel | `A` | Switch right panel to Props (component/layout nodes only) |
-| Focus Class Field | `⌘Enter` | Switch to Settings and focus the class input |
+| Focus Selector Field | `⌘Enter` | Switch to Style and focus the selector add input |
 
 ### LEFT RAIL
 | Action | Keys |

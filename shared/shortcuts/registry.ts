@@ -288,9 +288,9 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
   },
   {
-    id: 'focusClassField',
-    label: 'Focus Class Field',
-    description: 'Switch to the Settings panel and focus the class input.',
+    id: 'focusSelectorField',
+    label: 'Focus Selector Field',
+    description: 'Switch to the Style panel and focus the selector add input (add a class or selector).',
     keys: ['CmdOrCtrl+Enter'],
     category: 'rightPanel',
     scope: ['!cms', 'not-in-code-editor'],

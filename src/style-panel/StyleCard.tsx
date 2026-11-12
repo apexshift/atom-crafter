@@ -3,6 +3,7 @@
 // Provides StylePanelContext to the sections (ADR-0011).
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import Code from '../ui/Code'
 import CodeEditor from '../ui/CodeEditor'
 import Select from '../ui/Select'
 import ElementTokenPicker from './ElementTokenPicker'
@@ -10,6 +11,7 @@ import './loadStyleSections'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import SectionBlock from '../ui/SectionBlock'
 import { groupProps } from './lib/sections'
+import { formatSelectionOutput } from './lib/selection-output'
 import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey, StyleContext } from './lib/resolved'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import { useStyleStore } from './useStyleStore'
@@ -84,6 +86,7 @@ export function StyleCard({
   pending,
   setProp,
   clearProp,
+  patchProps,
   liveSetProp,
   onSelectSelector,
   onAdd,
@@ -131,9 +134,18 @@ export function StyleCard({
   resolving: boolean
   busy: boolean
   pending: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
+  setProp: (prop: string | string[], value: string, important: boolean) => void
   clearProp: (prop: string | string[]) => void
-  liveSetProp: (prop: string, value: string | null, important: boolean) => void
+  patchProps: (
+    sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    clear?: readonly string[],
+  ) => void
+  liveSetProp: (
+    prop: string | string[],
+    value: string | null,
+    important: boolean,
+    clear?: readonly string[],
+  ) => void
   onSelectSelector: (selector: string, prop?: string) => void
   onAdd: (prop: string, value: string, important: boolean) => void
   rawOpen: boolean
@@ -175,10 +187,10 @@ export function StyleCard({
   const read = (prop: string) => resolved.props.get(prop)
 
   const panelCtxValue = useMemo(() => ({
-    read, busy, setProp, clearProp, liveSetProp,
+    read, busy, setProp, clearProp, patchProps, liveSetProp,
     onProvenance: openProvenance, onSelectSelector,
     activeSelector, sourceSel, editingBreakpoint, effectiveSource, embedList,
-  }), [read, busy, setProp, clearProp, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, editingBreakpoint, effectiveSource, embedList])
+  }), [read, busy, setProp, clearProp, patchProps, liveSetProp, openProvenance, onSelectSelector, activeSelector, sourceSel, editingBreakpoint, effectiveSource, embedList])
 
   // Registry order + visibility drive the section list; groupProps only buckets props.
   const registrySections = StyleSectionRegistry.getSections(panelCtxValue)
@@ -187,6 +199,10 @@ export function StyleCard({
     [...registrySections.map(e => e.id), 'other'],
   )
   const groupById = new Map(groups.map(g => [g.def.id, g]))
+  const outputCss = formatSelectionOutput(resolved, activeSelector)
+  const outputMark = selectedRule || [...resolved.props.values()].some((p) => p.source === 'selected')
+    ? 'own' as const
+    : null
 
   return (
     <StylePanelContext.Provider value={panelCtxValue}>
@@ -370,6 +386,16 @@ export function StyleCard({
           })()}
         </div>
       )}
+
+      {/* Own card after the category stack — collapsed by default; inspect the
+          result of edits without sitting in the primary control path. */}
+      <div className="embed-editor_output">
+        <SectionBlock label="CSS Output" mark={outputMark}>
+          <div className="embed-editor_output-code" role="region" aria-label="CSS output for selection">
+            <Code language="css" text={outputCss} maxHeight={220} />
+          </div>
+        </SectionBlock>
+      </div>
 
       {provenance && resolved.props.get(provenance.prop) ? (
         <ProvenancePopover prop={provenance.prop} anchor={provenance.rect} resolved={resolved.props.get(provenance.prop)!} onClose={closeProvenance} onAnchorReclick={suppressProvenanceReopen} onSelectSelector={onSelectSelector} />

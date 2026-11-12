@@ -63,7 +63,7 @@ export default function EmbedEditor() {
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
   const { toggleRaw, onSaveRaw, onRemoveRule } = edits
-  const { selectedRule, setProp, clearProp, liveSetProp } = writes
+  const { selectedRule, setProp, clearProp, patchProps, liveSetProp } = writes
   const { onAddQuery, queryUses, onRenameQuery, querySuggestions } = queries
   const breakpoints = useStyleStore((s) => s.breakpoints)
   const pausedEditingLabel = useMemo(() => {
@@ -157,6 +157,7 @@ export default function EmbedEditor() {
               pending={selectedRule ? pendingKeys.has(selectedRule.embedKey) : false}
               setProp={setProp}
               clearProp={clearProp}
+              patchProps={patchProps}
               liveSetProp={liveSetProp}
               onSelectSelector={onSelectSelector}
               onAdd={setProp}

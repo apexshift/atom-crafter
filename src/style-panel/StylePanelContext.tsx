@@ -12,9 +12,19 @@ import type { StyleDoc } from './lib/embed-sources'
 export type StylePanelContextValue = {
   read: (prop: string) => ResolvedProp | undefined
   busy: boolean
-  setProp: (prop: string, value: string, important: boolean) => void
+  setProp: (prop: string | string[], value: string, important: boolean) => void
   clearProp: (prop: string | string[]) => void
-  liveSetProp: (prop: string, value: string | null, important: boolean) => void
+  /** Mixed set + clear in one save (e.g. physical ↔ logical spacing migrate). */
+  patchProps: (
+    sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    clear?: readonly string[],
+  ) => void
+  liveSetProp: (
+    prop: string | string[],
+    value: string | null,
+    important: boolean,
+    clear?: readonly string[],
+  ) => void
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
   activeSelector: string

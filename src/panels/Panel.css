@@ -254,6 +254,7 @@
   padding: 2px 9px;
   border-radius: 3px;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   color: var(--color-text-secondary);
   font-size: 10.5px;
   font-weight: 500;

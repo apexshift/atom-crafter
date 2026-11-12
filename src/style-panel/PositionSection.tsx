@@ -425,7 +425,7 @@ export default function PositionSection() {
 
 StyleSectionRegistry.register({
   id: 'position',
-  priority: 50,
+  priority: 20,
   component: PositionSection,
   visibleFor: () => true,
 })

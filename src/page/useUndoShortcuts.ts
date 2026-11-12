@@ -6,6 +6,7 @@ import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
 import { register } from '../shortcuts/commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { useSelectionStore } from '../selection/useSelectionStore.ts';
 import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from './usePageStore';
 
@@ -30,7 +31,6 @@ export type UndoShortcutsDeps = {
   canUnlinkNodeRef: React.MutableRefObject<(id: string) => boolean>;
   unlinkNodeRef: React.MutableRefObject<(id: string) => Promise<void>>;
   openCodeDockRef: React.MutableRefObject<(() => boolean) | undefined | null>;
-  setClassFocus: (fn: (n: number) => number) => void;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -59,7 +59,6 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     canUnlinkNodeRef,
     unlinkNodeRef,
     openCodeDockRef,
-    setClassFocus,
   } = deps;
 
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
@@ -98,11 +97,11 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
           void unlinkNodeRef.current(unlinkId);
           return;
         }
-        case 'focusClassField': {
+        case 'focusSelectorField': {
           if (!selectedIdRef.current) return;
           e.preventDefault();
-          useWorkspaceStore.getState().setView('inspector', 'settings');
-          setClassFocus((n) => n + 1);
+          useWorkspaceStore.getState().setView('inspector', 'style');
+          useSelectionStore.getState().setSelectorFocus((n) => n + 1);
           return;
         }
         case 'editCodeForSelection': {
@@ -129,7 +128,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }
     };
     // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
-    // makeComponent, editCodeForSelection, focusClassField — dispatched through the matcher.
+    // makeComponent, editCodeForSelection, focusSelectorField — dispatched through the matcher.
     // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);

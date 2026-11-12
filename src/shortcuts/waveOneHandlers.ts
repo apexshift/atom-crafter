@@ -29,14 +29,14 @@ export function registerWaveOneHandlers(): void {
   register('showStylePanel',    tv('inspector', 'style'));
   register('showSettingsPanel', tv('inspector', 'settings'));
   register('showPropsPanel',    tv('inspector', 'props'));
-  // Switch to Settings and focus the class field. Applicability (a node must
-  // be selected) mirrors the keyboard handler in useUndoShortcuts.ts — the
-  // handler is a no-op when nothing is selected, same as pressing ⌘Enter.
-  register('focusClassField', () => {
+  // Switch to Style and focus the selector add input. Applicability (a node
+  // must be selected) mirrors the keyboard handler in useUndoShortcuts.ts —
+  // the handler is a no-op when nothing is selected, same as pressing ⌘Enter.
+  register('focusSelectorField', () => {
     const sel = useSelectionStore.getState();
     if (!sel.selectedId) return;
-    useWorkspaceStore.getState().setView('inspector', 'settings');
-    sel.setClassFocus((n: number) => n + 1);
+    useWorkspaceStore.getState().setView('inspector', 'style');
+    sel.setSelectorFocus((n: number) => n + 1);
   });
 
   // Project

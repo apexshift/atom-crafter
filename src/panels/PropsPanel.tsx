@@ -1005,24 +1005,24 @@ function PropsPanelHostFields({
     setSettingsOpenState(settingsGroupOpen);
   };
 
-  // ⌘Enter, forwarded from App as a counter: open Settings and put the caret
-  // in the class field. Two steps, because the field doesn't exist to focus
-  // until the render that opens the group has happened.
+  // Impulse to focus the class field (Settings tab always shows it; `all`
+  // still needs the accordion open first).
   const [wantClassFocus, setWantClassFocus] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const settingsVisible = mode === 'settings' || settingsOpen;
   useEffect(() => {
     if (!focusClass) return;
-    setSettingsOpen(true);
+    if (mode !== 'settings') setSettingsOpen(true);
     setWantClassFocus(true);
   }, [focusClass]);
   useEffect(() => {
-    if (!wantClassFocus || !settingsOpen) return;
+    if (!wantClassFocus || !settingsVisible) return;
     setWantClassFocus(false);
     const input = rootRef.current?.querySelector<HTMLElement>('.class-input-field');
     if (!input) return;
     input.focus();
     input.closest('.props-field')?.scrollIntoView({ block: 'nearest' });
-  }, [wantClassFocus, settingsOpen]);
+  }, [wantClassFocus, settingsVisible]);
 
   // Double-clicking text on the canvas, forwarded the same way: caret in the
   // Content field, at the end of what's already written. No group to open
@@ -1234,11 +1234,10 @@ function PropsPanelHostFields({
             onChange={(v, immediate) => onSetProp(name, v, immediate)}
           />
         ))}
-        {/* Class, attributes, the comment and slot are the same four fields on
-            every node, and they're the ones you reach for least — folded away
-            behind one heading so a component's own props are what the panel
-            opens on. Shut by default; the choice sticks while the app is up. */}
-        {hasSettings && !hideSettings && (
+        {/* Class, attributes, comment, slot — folded under "Settings" when this
+            panel also shows schema props (`mode="all"`). On the Settings tab
+            (`mode="settings"`) the fold is skipped: you're already there. */}
+        {hasSettings && !hideSettings && mode !== 'settings' && (
           <div className={`props-group ${settingsOpen ? 'open' : ''}`}>
             <button
               type="button"
@@ -1256,7 +1255,7 @@ function PropsPanelHostFields({
             </button>
           </div>
         )}
-        {hasSettings && !hideSettings && settingsOpen && (
+        {hasSettings && !hideSettings && (mode === 'settings' || settingsOpen) && (
         <>
         {/* First in Settings, and on every node: the tag is what the node IS,
             and it's how a <div> becomes a component (or a component becomes a

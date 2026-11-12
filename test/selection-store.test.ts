@@ -17,6 +17,7 @@ beforeEach(() => {
     classesTick: 0,
     hoverNodeId: null,
     revealTick: 0,
+    selectorFocus: 0,
     classFocus: 0,
     contentFocus: 0,
   });
@@ -129,10 +130,16 @@ describe('useSelectionStore — setRevealTick', () => {
 });
 
 // ---------------------------------------------------------------------------
-// setClassFocus / setContentFocus
+// setSelectorFocus / setClassFocus / setContentFocus
 // ---------------------------------------------------------------------------
 
 describe('useSelectionStore — focus impulse counters', () => {
+  test('setSelectorFocus increments via updater', () => {
+    expect(useSelectionStore.getState().selectorFocus).toBe(0);
+    useSelectionStore.getState().setSelectorFocus((n) => n + 1);
+    expect(useSelectionStore.getState().selectorFocus).toBe(1);
+  });
+
   test('setClassFocus increments via updater', () => {
     expect(useSelectionStore.getState().classFocus).toBe(0);
     useSelectionStore.getState().setClassFocus((n) => n + 1);
@@ -145,10 +152,12 @@ describe('useSelectionStore — focus impulse counters', () => {
     expect(useSelectionStore.getState().contentFocus).toBe(1);
   });
 
-  test('setClassFocus and setContentFocus are independent', () => {
+  test('selector, class, and content focus counters are independent', () => {
+    useSelectionStore.getState().setSelectorFocus((n) => n + 1);
     useSelectionStore.getState().setClassFocus((n) => n + 1);
     useSelectionStore.getState().setClassFocus((n) => n + 1);
     useSelectionStore.getState().setContentFocus((n) => n + 1);
+    expect(useSelectionStore.getState().selectorFocus).toBe(1);
     expect(useSelectionStore.getState().classFocus).toBe(2);
     expect(useSelectionStore.getState().contentFocus).toBe(1);
   });

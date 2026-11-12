@@ -9,10 +9,10 @@ import type { ParsedDeclaration } from './types'
 
 export type SectionId =
   | 'flex-child'
+  | 'position'
   | 'layout'
   | 'size'
   | 'spacing'
-  | 'position'
   | 'typography'
   | 'backgrounds'
   | 'borders'
@@ -28,10 +28,11 @@ export type SectionDef = {
 
 // The taxonomy + canonical order. `other` has no fixed order — it keeps source
 // order (see groupDeclarations) and catches anything unclassified.
+// Outside-in CSS write order: position → layout → box → type → paint → effects.
 export const SECTIONS: readonly SectionDef[] = [
   {
     // Properties that apply when the element is a child of a flex/grid container.
-    // Sits above Layout so a selected flex item's sizing/alignment reads top-down.
+    // Sits above Position so a selected flex item's sizing/alignment reads top-down.
     id: 'flex-child',
     label: 'Flex/Grid Child',
     order: [
@@ -43,6 +44,11 @@ export const SECTIONS: readonly SectionDef[] = [
       'grid-row', 'grid-row-start', 'grid-row-end',
       'align-self', 'justify-self', 'order',
     ],
+  },
+  {
+    id: 'position',
+    label: 'Position',
+    order: ['position', 'inset', 'top', 'right', 'bottom', 'left', 'z-index', 'float', 'clear'],
   },
   {
     id: 'layout',
@@ -61,21 +67,6 @@ export const SECTIONS: readonly SectionDef[] = [
     ],
   },
   {
-    id: 'spacing',
-    label: 'Spacing',
-    // The sides only. The box edits one side at a time, so it has a field for
-    // each longhand and none for `padding: a b` — and a property listed in a
-    // section is a property routed to that section's control, which for the
-    // shorthand meant routed to nothing: it rendered in no field at all while
-    // still applying on the page. Left out, it falls through to the catch-all
-    // at the bottom, where every declaration the panel has no control for is
-    // shown and can be edited as written.
-    order: [
-      'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
-      'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
-    ],
-  },
-  {
     id: 'size',
     label: 'Size',
     order: [
@@ -89,9 +80,21 @@ export const SECTIONS: readonly SectionDef[] = [
     ],
   },
   {
-    id: 'position',
-    label: 'Position',
-    order: ['position', 'inset', 'top', 'right', 'bottom', 'left', 'z-index', 'float', 'clear'],
+    id: 'spacing',
+    label: 'Spacing',
+    // The sides only. The box edits one side at a time, so it has a field for
+    // each longhand and none for `padding: a b` — and a property listed in a
+    // section is a property routed to that section's control, which for the
+    // shorthand meant routed to nothing: it rendered in no field at all while
+    // still applying on the page. Left out, it falls through to the catch-all
+    // at the bottom, where every declaration the panel has no control for is
+    // shown and can be edited as written.
+    order: [
+      'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+      'margin-block-start', 'margin-inline-end', 'margin-block-end', 'margin-inline-start',
+      'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+      'padding-block-start', 'padding-inline-end', 'padding-block-end', 'padding-inline-start',
+    ],
   },
   {
     id: 'typography',
@@ -186,6 +189,8 @@ const NO_CONTROL: ReadonlySet<string> = new Set([
   'border-bottom-width', 'border-bottom-color', 'border-left-width', 'border-left-color',
   'grid-area', 'grid-column-start', 'grid-column-end', 'grid-row-start', 'grid-row-end',
   'columns', 'column-rule',
+  // Spacing pair shorthands — sides are edited via the grid; these are write targets only.
+  'margin-block', 'margin-inline', 'padding-block', 'padding-inline',
 ])
 
 /** The section a property belongs to, or 'other' when unclassified. */

@@ -944,6 +944,9 @@ export default function PreviewPane({
             );
           })}
         </div>
+        {/* Preview-specific segmented track (not <SegmentedControl>): needs the
+            All divider, manage gear, paused/differing chrome, and shortcut tips.
+            Visual dials come from --segmented-control-* in PreviewPane.css. */}
         <div className="breakpoint-btns">
           {indicator && <span className="breakpoint-indicator" style={indicator} />}
           <FloatingDelayGroup

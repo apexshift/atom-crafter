@@ -41,7 +41,6 @@ function deps(over: Partial<UndoShortcutsDeps> = {}): UndoShortcutsDeps {
     canUnlinkNodeRef: ref(() => false),
     unlinkNodeRef: ref(async () => {}),
     openCodeDockRef: ref(null),
-    setClassFocus: vi.fn(),
     ...over,
   };
 }

@@ -62,7 +62,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 const setSelectedId = (id: string | null) => useSelectionStore.getState().setSelectedId(id);
 const setBusy = (msg: string | null) => useWorkspaceStore.getState().setBusy(msg);
-const setClassFocus = (fn: (n: number) => number) => useSelectionStore.getState().setClassFocus(fn);
 const setInsertOpen = (open: boolean) => useWorkspaceStore.getState().setInsertOpen(open);
 
 function useWriteReloadedSelection(seq: number, id: string | null) {
@@ -383,7 +382,6 @@ export default function App() {
     canUnlinkNodeRef: { current: session.canUnlinkNode },
     unlinkNodeRef: { current: session.unlinkNode },
     openCodeDockRef: session.openCodeDockRef,
-    setClassFocus,
   });
 
   // The URL the canvas is on: the selected dynamic entry, else the page's
