@@ -41,6 +41,7 @@ import { registerContent, cleanupContent } from './content/content.ts';
 import { registerProject, cleanupProject } from './project.ts';
 import { registerDev, cleanupDev } from './dev.ts';
 import { registerFramework, cleanupFramework } from './framework.ts';
+import { migrateDesignSystemFiles } from './designSystemMigrate.ts';
 import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
 import { registerComponentProperties } from './componentPropertiesIpc.ts';
 import { registerWp, cleanupWp } from './wp/wp.ts';
@@ -699,6 +700,7 @@ function projectRoot(): string | null {
 
 function setProjectRoot(dir: string): void {
   openProjectRoot = path.resolve(dir);
+  migrateDesignSystemFiles(openProjectRoot);
 }
 
 function send(channel: string, payload?: unknown): void {

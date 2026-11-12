@@ -45,14 +45,14 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     writeError = null;
     vi.stubGlobal('bridge', {
       platform: 'darwin',
-      frameworkRead: async () => stored,
-      frameworkWrite: async (payload: { settings: unknown; css: string }) => {
+      designSystemRead: async () => stored,
+      designSystemWrite: async (payload: { settings: unknown; css: string }) => {
         if (writeError) throw writeError;
         writes.push(payload);
         stored = payload.settings;
         return writeResult;
       },
-      frameworkRemove: async () => {
+      designSystemRemove: async () => {
         removals += 1;
         stored = null;
         return { ok: true };
@@ -128,23 +128,23 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     stored = null;
     await render();
     const text = host.textContent || '';
-    expect(text).toContain('Load Atom Framework defaults');
+    expect(text).toContain('Load Atom Design System defaults');
     expect(text).toContain('Start from scratch');
     expect(host.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
   });
 
-  test('Load Atom Framework defaults populates the panel with the preset and saves both files', async () => {
+  test('Load Atom Design System defaults populates the panel with the preset and saves both files', async () => {
     stored = null;
     await render();
     const btn = [...host.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('Load Atom Framework defaults')
+      b.textContent?.includes('Load Atom Design System defaults')
     );
     await click(btn);
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
     expect(writes[0].css).toContain('--primary');
     expectIconTabs();
-    expect(host.textContent).not.toContain('Load Atom Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Design System defaults');
   });
 
   test('Start from scratch populates empty colours, typography, and spacing, then saves', async () => {
@@ -178,7 +178,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     };
     await render();
     expectIconTabs();
-    expect(host.textContent).not.toContain('Load Atom Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Design System defaults');
     expect(writes).toHaveLength(0);
   });
 
@@ -193,7 +193,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(stored);
     expect(writes[0].css).toContain('--brand');
-    expect(toasts).toEqual([['Saved the framework', 'success']]);
+    expect(toasts).toEqual([['Saved the Design System', 'success']]);
   });
 
   test('a failed Save shows an error toast', async () => {
@@ -220,7 +220,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(writes).toHaveLength(1);
     expect(writes[0].settings).toEqual(ATOM_FRAMEWORK_PRESET);
     expect(writes[0].css).toContain('--primary');
-    expect(toasts).toEqual([['Reset to Atom Framework defaults', 'success']]);
+    expect(toasts).toEqual([['Reset to Atom Design System defaults', 'success']]);
   });
 
   test('Delete removes the framework and returns to the chooser', async () => {
@@ -232,8 +232,8 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     await render();
     await click(host.querySelector('[aria-label="Delete"]'));
     expect(removals).toBe(1);
-    expect(toasts).toEqual([['Removed the framework', 'success']]);
-    expect(host.textContent).toContain('Load Atom Framework defaults');
+    expect(toasts).toEqual([['Removed the Design System', 'success']]);
+    expect(host.textContent).toContain('Load Atom Design System defaults');
     expect(host.textContent).toContain('Start from scratch');
     expect(host.querySelector('[aria-label="Save"]')).toBeNull();
     const previews = posted.filter((m) => m?.type === 'atom:framework-preview');
@@ -248,7 +248,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
       b.textContent?.includes('Start from scratch')
     );
     await click(btn);
-    expect(host.textContent).toMatch(/framework\.css/);
+    expect(host.textContent).toMatch(/design-system\.css/);
   });
 
   test('loading settings injects generated CSS into the preview as one style tag message', async () => {
@@ -268,7 +268,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     stored = { error: 'Unexpected token' };
     await render();
     expect(host.textContent).toMatch(/could not read/i);
-    expect(host.textContent).not.toContain('Load Atom Framework defaults');
+    expect(host.textContent).not.toContain('Load Atom Design System defaults');
     expect(writes).toHaveLength(0);
   });
 
@@ -965,9 +965,11 @@ describe('framework-panel — empty state, load/save, tabs', () => {
 });
 
 describe('framework-panel — left rail command', () => {
-  test('toggleFrameworkPanel is registered as a left-rail command', () => {
-    expect(BY_ID.toggleFrameworkPanel.category).toBe('leftRail');
-    expect(BY_ID.toggleFrameworkPanel.keys[0]).toBe('Alt+F');
+  test('toggleDesignSystemPanel is registered as a left-rail command', () => {
+    expect(BY_ID.toggleDesignSystemPanel.label).toBe('Design System');
+    expect(BY_ID.toggleDesignSystemPanel.category).toBe('leftRail');
+    expect(BY_ID.toggleDesignSystemPanel.keys[0]).toBe('Alt+D');
+    expect(BY_ID.toggleDataSourcesPanel.keys[0]).toBe('Alt+S');
   });
 
   test('the left rail offers a framework tab and the command selects it', async () => {
@@ -1003,7 +1005,7 @@ describe('framework-panel — left rail command', () => {
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
       'pages', 'navigator',
       'layouts', 'components',
-      'framework', 'variables',
+      'design-system', 'variables',
       'assets', 'cms', 'data-sources',
       'history',
     ]);
@@ -1011,16 +1013,16 @@ describe('framework-panel — left rail command', () => {
     expect(buttons.map((b) => b.getAttribute('data-tab'))).not.toContain('sitemap');
     // Four inter-group dividers (5 groups, no footer).
     expect(host.querySelectorAll('.rail-divider').length).toBe(4);
-    const frameworkBtn = host.querySelector<HTMLElement>('[data-tab="framework"]')!;
+    const designSystemBtn = host.querySelector<HTMLElement>('[data-tab="design-system"]')!;
     await act(async () => {
-      frameworkBtn.click();
+      designSystemBtn.click();
     });
-    expect(usePanelStore.getState().manager.view).toBe('framework');
+    expect(usePanelStore.getState().manager.view).toBe('design-system');
 
     await act(async () => {
       const e = new KeyboardEvent('keydown', {
-        key: 'f',
-        code: 'KeyF',
+        key: 'd',
+        code: 'KeyD',
         altKey: true,
         bubbles: true,
         cancelable: true,

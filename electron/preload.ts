@@ -148,10 +148,10 @@ if (process.isMainFrame) {
       return () => ipcRenderer.removeListener('css:changed', listener);
     },
 
-    // Framework (design-token settings)
-    frameworkRead: invoke('framework:read'),
-    frameworkWrite: invoke('framework:write'),
-    frameworkRemove: invoke('framework:remove'),
+    // Design System (design-token settings)
+    designSystemRead: invoke('design-system:read'),
+    designSystemWrite: invoke('design-system:write'),
+    designSystemRemove: invoke('design-system:remove'),
 
     // Breakpoints (canvas + style panel width bands)
     breakpointsRead: invoke('breakpoints:read'),

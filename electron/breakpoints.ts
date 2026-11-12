@@ -1,4 +1,4 @@
-// Breakpoints IPC (#210) — read/write/remove atomcrafter.breakpoints.json.
+// Breakpoints IPC (#210) — read/write/remove .atomcrafter/breakpoints.json.
 //
 // Independent of atomcrafter.framework.json/Framework's enabled state: every
 // project has a breakpoint list, seeded with Bricks-matched defaults the
@@ -17,6 +17,7 @@ import {
 } from '../shared/breakpoints.ts';
 import type { BreakpointModelFile, BreakpointsWriteRequest } from '../shared/ipcContracts.ts';
 import { markSelfWrite } from './watch.ts';
+import { BREAKPOINTS_JSON_REL } from './designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;
 
@@ -28,7 +29,7 @@ function requireRoot(): string {
   return root;
 }
 
-export const BREAKPOINTS_JSON = 'atomcrafter.breakpoints.json';
+export const BREAKPOINTS_JSON = BREAKPOINTS_JSON_REL;
 
 // Same skip set styles.ts uses for stylesheet walks — keep the model-file
 // scan off node_modules / build output / the app's own generated config.
@@ -37,6 +38,7 @@ const MODEL_MARKER = 'atomcrafter:model';
 const ASTRO_SCAN_LIMIT = 512 * 1024;
 
 function writeBreakpoints(jsonPath: string, breakpoints: unknown): void {
+  fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
   markSelfWrite(jsonPath);
   fs.writeFileSync(jsonPath, JSON.stringify(breakpoints, null, 2) + '\n', 'utf8');
 }
@@ -140,7 +142,7 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
       if (!isValidBreakpointList(parsed)) {
         return {
           error:
-            'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base' +
+            '.atomcrafter/breakpoints.json must be a non-empty array with exactly one entry flagged base' +
             ` and no id spelled ${RESERVED_BREAKPOINT_IDS.map((id) => `"${id}"`).join(' or ')} (reserved for canvas view-modes)`,
         };
       }
@@ -157,7 +159,7 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
     // and duplicate maxWidth so disk never holds a list that mis-attributes media.
     if (!isValidBreakpointList(breakpoints)) {
       throw new Error(
-        'atomcrafter.breakpoints.json must be a non-empty array with exactly one entry flagged base, ' +
+        '.atomcrafter/breakpoints.json must be a non-empty array with exactly one entry flagged base, ' +
           'unique maxWidth values (including at most one null/fills), ' +
           `and no id spelled ${RESERVED_BREAKPOINT_IDS.map((id) => `"${id}"`).join(' or ')} (reserved for canvas view-modes)`,
       );

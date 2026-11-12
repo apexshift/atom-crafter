@@ -215,10 +215,10 @@ export function makeSettingsFakes(overrides: Partial<SettingsChannels> = {}): Se
   return { settings: resolve, ...overrides };
 }
 
-type FrameworkChannels = Pick<BridgeApi, 'frameworkRead' | 'frameworkWrite' | 'frameworkRemove'>;
+type FrameworkChannels = Pick<BridgeApi, 'designSystemRead' | 'designSystemWrite' | 'designSystemRemove'>;
 
 export function makeFrameworkFakes(overrides: Partial<FrameworkChannels> = {}): FrameworkChannels {
-  return { frameworkRead: resolve, frameworkWrite: resolve, frameworkRemove: resolve, ...overrides };
+  return { designSystemRead: resolve, designSystemWrite: resolve, designSystemRemove: resolve, ...overrides };
 }
 
 type BreakpointsChannels = Pick<BridgeApi, 'breakpointsRead' | 'breakpointsWrite' | 'breakpointsRemove' | 'breakpointsListModelFiles'>;
@@ -419,9 +419,9 @@ export const ipcFake: BridgeApi = {
   gitPublish: resolve,
 
   // Framework
-  frameworkRead: resolve,
-  frameworkWrite: resolve,
-  frameworkRemove: resolve,
+  designSystemRead: resolve,
+  designSystemWrite: resolve,
+  designSystemRemove: resolve,
 
   // Breakpoints
   breakpointsRead: resolve,

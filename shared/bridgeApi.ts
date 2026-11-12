@@ -255,10 +255,10 @@ export interface BridgeApi {
   gitPush: (payload: GitPushRequest) => Promise<{ ok: true }>;
   gitPublish: (payload: GitPublishRequest) => Promise<GitPublishResult>;
 
-  // Framework
-  frameworkRead: () => Promise<FrameworkSettings | null>;
-  frameworkWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
-  frameworkRemove: () => Promise<{ ok: true }>;
+  // Design System
+  designSystemRead: () => Promise<FrameworkSettings | null>;
+  designSystemWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
+  designSystemRemove: () => Promise<{ ok: true }>;
 
   // Breakpoints
   breakpointsRead: () => Promise<Breakpoint[]>;

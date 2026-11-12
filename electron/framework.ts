@@ -7,6 +7,7 @@ import path from 'node:path';
 import { ipcMain } from 'electron';
 import type { FrameworkWriteRequest, FrameworkWriteResult } from '../shared/ipcContracts.ts';
 import { markSelfWrite } from './watch.ts';
+import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;
 
@@ -18,10 +19,8 @@ function requireRoot(): string {
   return root;
 }
 
-const FRAMEWORK_JSON = 'atomcrafter.framework.json';
-const FRAMEWORK_CSS_REL = path.join('src', 'styles', 'framework.css');
 const LEGACY_CSS = 'framework.css';
-const LEGACY_IMPORT = "@import '../framework.css';";
+const LEGACY_CSS_STYLES = path.join('src', 'styles', 'framework.css');
 
 // Find the base Astro layout for import injection. Prefers
 // src/layouts/Layout.astro; falls back to whichever layout file is imported
@@ -136,9 +135,9 @@ interface RegisterDeps {
 export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
 
-  ipcMain.handle('framework:read', async (): Promise<unknown> => {
+  ipcMain.handle('design-system:read', async (): Promise<unknown> => {
     const root = requireRoot();
-    const jsonPath = path.join(root, FRAMEWORK_JSON);
+    const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
     if (!fs.existsSync(jsonPath)) return null;
     try {
       const parsed: unknown = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
@@ -148,18 +147,19 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     }
   });
 
-  ipcMain.handle('framework:write', async (_e, payload: unknown): Promise<FrameworkWriteResult> => {
+  ipcMain.handle('design-system:write', async (_e, payload: unknown): Promise<FrameworkWriteResult> => {
     if (!isFrameworkWriteRequest(payload)) {
-      throw new Error('framework:write expects { settings, css }');
+      throw new Error('design-system:write expects { settings, css }');
     }
     const { settings, css } = payload;
     const root = requireRoot();
-    const jsonPath = path.join(root, FRAMEWORK_JSON);
-    const cssPath = path.join(root, FRAMEWORK_CSS_REL);
+    const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
+    const cssPath = path.join(root, DESIGN_SYSTEM_CSS);
     const legacyCssPath = path.join(root, LEGACY_CSS);
 
     const isFirstWrite = !fs.existsSync(jsonPath);
 
+    fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
     fs.mkdirSync(path.dirname(cssPath), { recursive: true });
 
     markSelfWrite(jsonPath);
@@ -168,12 +168,13 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     fs.writeFileSync(jsonPath, JSON.stringify(settings, null, 2), 'utf8');
     fs.writeFileSync(cssPath, css, 'utf8');
 
-    if (legacyCssPath !== cssPath && fs.existsSync(legacyCssPath)) {
-      markSelfWrite(legacyCssPath);
+    for (const leftover of [legacyCssPath, path.join(root, LEGACY_CSS_STYLES)]) {
+      if (leftover === cssPath || !fs.existsSync(leftover)) continue;
+      markSelfWrite(leftover);
       try {
-        fs.unlinkSync(legacyCssPath);
+        fs.unlinkSync(leftover);
       } catch {
-        /* leftover from the root-path write */
+        /* leftover from the old path */
       }
     }
 
@@ -192,8 +193,9 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     const importLine = importLineFor(layoutPath, cssPath);
     if (source.includes(importLine)) return { ok: true };
 
-    const next = source.includes(LEGACY_IMPORT)
-      ? source.replace(LEGACY_IMPORT, importLine)
+    const rewritten = rewriteDesignSystemImports(source);
+    const next = rewritten !== source
+      ? rewritten
       : isFirstWrite
         ? injectImport(source, importLine)
         : source;
@@ -204,13 +206,14 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     return { ok: true };
   });
 
-  ipcMain.handle('framework:remove', async (): Promise<{ ok: true }> => {
+  ipcMain.handle('design-system:remove', async (): Promise<{ ok: true }> => {
     const root = requireRoot();
-    const jsonPath = path.join(root, FRAMEWORK_JSON);
-    const cssPath = path.join(root, FRAMEWORK_CSS_REL);
+    const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
+    const cssPath = path.join(root, DESIGN_SYSTEM_CSS);
     const legacyCssPath = path.join(root, LEGACY_CSS);
+    const legacyStyles = path.join(root, LEGACY_CSS_STYLES);
 
-    for (const file of [jsonPath, cssPath, legacyCssPath]) {
+    for (const file of [jsonPath, cssPath, legacyCssPath, legacyStyles]) {
       if (!fs.existsSync(file)) continue;
       markSelfWrite(file);
       try {
@@ -231,7 +234,9 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     }
 
     const importLine = importLineFor(layoutPath, cssPath);
-    let next = source.split(importLine).join('').split(LEGACY_IMPORT).join('');
+    let next = rewriteDesignSystemImports(source).split(importLine).join('');
+    next = next.split("@import '../styles/design-system.css';").join('');
+    next = next.split('@import "../styles/design-system.css";').join('');
     next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');
     if (next !== source) {
       markSelfWrite(layoutPath);

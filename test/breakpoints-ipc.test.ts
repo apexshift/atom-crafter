@@ -131,6 +131,7 @@ describe('breakpoints:read', () => {
 
   test('returns parsed breakpoints when the file already exists', async () => {
     const custom = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(custom), 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toEqual(custom);
@@ -138,12 +139,14 @@ describe('breakpoints:read', () => {
 
   test('does not overwrite an existing file with defaults', async () => {
     const custom = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(custom), 'utf8');
     await callHandle('breakpoints:read');
     expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(custom);
   });
 
   test('returns an error object when the file is malformed JSON', async () => {
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), '{bad json', 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toMatchObject({ error: expect.any(String) });
@@ -151,12 +154,14 @@ describe('breakpoints:read', () => {
 
   test('returns an error object for valid JSON with no entry flagged base', async () => {
     const noBase = [{ id: 'desktop', label: 'Desktop', maxWidth: null }];
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(noBase), 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
   });
 
   test('returns an error object for an empty array', async () => {
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), '[]', 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
@@ -167,6 +172,7 @@ describe('breakpoints:read', () => {
       { id: 'desktop', label: 'Desktop', maxWidth: null, base: true },
       { id, label: 'Clash', maxWidth: 500 },
     ];
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(reserved), 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toMatchObject({ error: expect.stringContaining(id) });
@@ -177,6 +183,7 @@ describe('breakpoints:read', () => {
       { id: 'a', label: 'A', maxWidth: null, base: true },
       { id: 'b', label: 'B', maxWidth: 500, base: true },
     ];
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(twoBase), 'utf8');
     const result = await callHandle('breakpoints:read');
     expect(result).toHaveProperty('error');
@@ -242,6 +249,7 @@ describe('breakpoints:write', () => {
 
 describe('breakpoints:remove', () => {
   test('deletes atomcrafter.breakpoints.json', async () => {
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(DEFAULT_BREAKPOINTS), 'utf8');
     const result = await callHandle('breakpoints:remove');
     expect(result).toEqual({ ok: true });
