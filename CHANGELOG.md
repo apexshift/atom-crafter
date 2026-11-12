@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- **Bricks-style spacing grids with link modes.** Margin and padding use
+  top / left+right / bottom fields with opposite-side and link-all toggles,
+  a physical↔logical axis switch that migrates values (and clears leftover
+  pair shorthands), and batched shorthand writes (`padding-inline`, box
+  shorthand).
+- **CSS Output accordion.** Read-only CodeMirror output for the current
+  selection, after the category stack, collapsed by default.
+- **Style section outside-in order.** Position before Layout so accordion
+  order matches CSS write order.
+
+### Changed
+
+- **Light-mode tokens and control borders.** Primer-sourced light surfaces
+  and a dedicated `--color-border-control` stroke so inset inputs and chrome
+  meet WCAG 1.4.11 (≥3:1) without changing dark mode.
+- **⌘Enter focuses the Style selector field.** Stays on Style and opens the
+  selector add input instead of switching to Settings.
+- **Settings tab without nested accordion.** Tag, class, style, and related
+  fields render open on the Settings inspector tab.
+
 ## [0.3.2] - 2026-11-11
 
 ### Changed
