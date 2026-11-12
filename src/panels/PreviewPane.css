@@ -93,6 +93,7 @@
   font-size: 11px;
   color: var(--color-text-secondary);
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   border-radius: 4px;
   padding: 5px 12px;
   overflow: hidden;
@@ -171,30 +172,47 @@
   text-align: left;
 }
 
+/* Preview breakpoint chrome — a preview-specific segmented track.
+   Shares --segmented-control-* dials so look stays with SegmentedControl, but
+   stays custom markup: All-divider, manage gear, paused tiers, differing dots,
+   and ShortcutTooltip wiring don't fit that widget. Dense pad/gap match the
+   titlebar mode-toggle; colour/edge dials stay on the shared tokens. */
 .breakpoint-btns {
+  --segmented-control-button-height: 24px;
+  --segmented-control-pad: 2px;
+  --segmented-control-gap: 2px;
+  --segmented-control-button-padding-x: 8px;
   grid-column-start: 2;
   position: relative;
   display: flex;
-  gap: 2px;
-  background: var(--color-bg-inset);
-  border-radius: 4px;
-  padding: 2px;
+  gap: var(--segmented-control-gap);
+  background: var(--segmented-control-bg);
+  box-shadow: inset 0 0 0 var(--segmented-control-border-width)
+    var(--segmented-control-border-color);
+  border-radius: var(--segmented-control-radius);
+  padding: var(--segmented-control-pad);
 }
 .breakpoint-btns button {
   position: relative;
   z-index: 1;
-  padding: 4px 8px;
+  height: var(--segmented-control-button-height);
+  padding: 0 var(--segmented-control-button-padding-x);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
-  border-radius: 4px;
-  color: var(--color-text-tertiary);
+  border: 0;
+  border-radius: var(--segmented-control-button-radius);
+  color: var(--segmented-control-button-color);
+  transition: color var(--segmented-control-transition-fast);
 }
-.breakpoint-btns button:hover:not(:disabled) {
-  color: var(--color-text-primary);
+.breakpoint-btns button:hover:not(:disabled):not(.on) {
+  color: var(--segmented-control-button-color-hover);
   background: transparent;
 }
 .breakpoint-btns button.on {
   background: transparent;
-  color: var(--color-component-tag);
+  color: var(--segmented-control-button-color-accent);
 }
 .breakpoint-btns button.is-paused {
   opacity: 0.45;
@@ -222,7 +240,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--color-tag-bg);
-  box-shadow: 0 0 0 1.5px var(--color-bg-inset);
+  box-shadow: 0 0 0 1.5px var(--segmented-control-bg);
   pointer-events: none;
   z-index: 2;
 }
@@ -235,13 +253,13 @@
 }
 .breakpoint-indicator {
   position: absolute;
-  top: 2px;
-  bottom: 2px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.12);
+  top: var(--segmented-control-pad);
+  bottom: var(--segmented-control-pad);
+  border-radius: var(--segmented-control-indicator-radius);
+  background: var(--segmented-control-indicator-bg);
   transition:
-    left 0.25s cubic-bezier(0.3, 0.7, 0.3, 1),
-    width 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
+    left var(--segmented-control-transition),
+    width var(--segmented-control-transition);
   pointer-events: none;
 }
 .breakpoint-manage-btn {
@@ -249,7 +267,7 @@
   padding-left: 6px !important;
   padding-right: 6px !important;
   border-left: 1px solid var(--color-border-default);
-  border-radius: 0 4px 4px 0 !important;
+  border-radius: 0 var(--segmented-control-radius) var(--segmented-control-radius) 0 !important;
 }
 
 .wh-fields {
@@ -263,6 +281,7 @@
   align-items: center;
   gap: 4px;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   border-radius: 4px;
   padding: 0 6px;
   height: 26px;

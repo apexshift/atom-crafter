@@ -123,7 +123,7 @@
   --surface-control:       var(--color-bg-surface);
   --surface-control-hover: var(--color-bg-surface-raised);
   --surface-inset:         var(--color-bg-inset);
-  --surface-inset-hover:   #181818;
+  --surface-inset-hover:   var(--color-bg-inset-hover);
   --surface-overlay:       var(--color-bg-surface-raised);
 }
 .u-surface-surface {
@@ -155,11 +155,12 @@
   background: var(--surface-control);
   color: var(--color-text-primary);
   border: 0;
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-medium);
   cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
   white-space: nowrap;
   text-decoration: none;
 }
@@ -217,6 +218,8 @@
   background: var(--u-input-bg);
   color: var(--color-text-primary);
   border: 0;
+  /* Resting edge: transparent in dark; ≥3:1 control stroke in light (1.4.11). */
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-md);
   transition: background var(--transition-fast), box-shadow var(--transition-fast);
@@ -550,6 +553,8 @@ body.is-scrubbing * {
   border: 0;
   border-radius: var(--radius-input);
   background: var(--surface-control);
+  /* Edge for light mode where surface-control ≈ panel white. */
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   color: var(--color-text-primary);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-md);
@@ -578,6 +583,7 @@ body.is-scrubbing * {
   gap: var(--space-1);
   cursor: text;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
 }
 .u-select-button.is-custom:hover { background: var(--color-bg-inset); }
 .u-select-button.is-custom:focus-within {

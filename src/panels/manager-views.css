@@ -357,6 +357,7 @@
   display: flex;
   gap: 1px;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   border-radius: 4px;
   padding: 1px;
 }
@@ -368,13 +369,13 @@
   font-weight: 600;
   color: var(--color-text-tertiary);
 }
-.af-mode-btn:hover:not(:disabled) {
+.af-mode-btn:hover:not(:disabled):not(.on) {
   background: transparent;
   color: var(--color-text-secondary);
 }
 .af-mode-btn.on {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--color-text-primary);
+  background: var(--color-component-tag);
+  color: var(--color-bg-surface);
 }
 
 .af-card {
@@ -616,6 +617,7 @@
   align-items: center;
   gap: 0;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   border-radius: 4px;
   padding: 0 4px 0 8px;
 }
@@ -633,13 +635,14 @@
   font-size: 11px;
   padding: 5px 6px;
   background: var(--color-bg-inset);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   min-width: 0;
   width: 100%;
 }
 .framework-color-slug {
   background: transparent;
+  border-color: transparent;
   padding-left: 0;
 }
 .framework-color-slug:focus,
@@ -746,7 +749,7 @@
   font-size: 11px;
   font-family: var(--font-family-mono);
   background: var(--color-bg-inset);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
 }
 
@@ -880,7 +883,7 @@
   font-size: 11.5px;
   padding: 6px 8px;
   background: var(--color-bg-inset);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   min-width: 0;
   width: 100%;
@@ -896,10 +899,12 @@
   align-items: center;
   gap: 0;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
   border-radius: 4px;
 }
 .framework-scale-size .framework-scale-px {
   background: transparent;
+  border-color: transparent;
 }
 .framework-scale-unit {
   flex-shrink: 0;
@@ -2394,7 +2399,7 @@
   padding: 12px 10px;
   height: auto;
   background: var(--color-bg-inset);
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   text-align: left;
   color: var(--color-text-secondary);
@@ -2502,6 +2507,7 @@
   padding: 2px;
   border-radius: 4px;
   background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
 }
 /* Sized to one column and moved by exactly one column + the gap, so no
    measuring is needed — two equal halves is the only layout this control has. */
@@ -2513,7 +2519,7 @@
   left: 2px;
   width: calc(50% - 3px);
   border-radius: 4px;
-  background: var(--surface-control);
+  background: var(--color-component-tag);
   pointer-events: none;
   transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
@@ -2549,7 +2555,7 @@
 }
 .bool-seg button.on,
 .bool-seg button.on:hover:not(:disabled) {
-  color: var(--color-text-primary);
+  color: var(--color-bg-surface);
   background: transparent;
 }
 
@@ -2650,12 +2656,11 @@
   transform: rotate(90deg);
 }
 
-/* The URL bar is an input so it can be selected, copied and typed into — but
-   it must still read as the quiet label it was, not a form field, until you
-   reach for it. The app styles inputs globally; this puts the pill back. */
+/* The URL bar is an input so it can be selected, copied and typed into.
+   Resting control edge matches other fields; focus still uses the selection ring. */
 .titlebar input.url,
 .titlebar input.url:hover {
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   text-align: center;
   cursor: text;
 }
@@ -2748,8 +2753,8 @@
   background: var(--color-bg-inset);
 }
 .content-none.on {
-  color: var(--color-text-primary);
-  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-bg-surface);
+  background: var(--color-component-tag);
 }
 .cms-field-head .content-clear {
   margin-left: auto;
@@ -2786,7 +2791,7 @@
   gap: 5px;
   align-items: center;
   padding: 5px;
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   background: var(--color-bg-inset);
 }
@@ -2888,7 +2893,7 @@
    write in. Bordered like the fields around it so the card still reads as one
    form. */
 .content-body-editor {
-  border: 1px solid var(--color-border-default);
+  border: 1px solid var(--color-border-control);
   border-radius: 0;
   background: var(--color-bg-inset);
   min-height: 260px;

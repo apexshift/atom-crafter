@@ -1,7 +1,7 @@
 {
   "src/base.css": 1,
-  "src/panels/manager-views.css": 23,
-  "src/panels/PreviewPane.css": 9,
+  "src/panels/manager-views.css": 22,
+  "src/panels/PreviewPane.css": 8,
   "src/panels/PropsPanel.css": 5,
   "src/panels/propNodeEditors.tsx": 2,
   "src/panels/SettingsPane.css": 1,
@@ -16,7 +16,7 @@
   "src/style-panel/embed-editor.css": 35,
   "src/style-panel/SpacingBox.tsx": 2,
   "src/style-panel/TypographySection.tsx": 2,
-  "src/style-panel/utilities.css": 11,
+  "src/style-panel/utilities.css": 10,
   "src/styles.css": 61,
   "src/ui/CoachMark.css": 3,
   "src/ui/CodeEditor.tsx": 0,

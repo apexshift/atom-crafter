@@ -27,6 +27,7 @@
    *   overlay     — top of stack (popovers, dropdowns)
    */
   --color-bg-inset: var(--primitive-gray-1000);
+  --color-bg-inset-hover: var(--primitive-gray-820);
   --color-bg-page: var(--primitive-gray-855);
   --color-bg-surface: var(--primitive-gray-830);
   --color-bg-surface-raised: var(--primitive-gray-755);
@@ -45,14 +46,18 @@
   --surface-control: var(--color-bg-surface);
   --surface-control-hover: var(--color-bg-surface-raised);
   --surface-inset: var(--color-bg-inset);
-  --surface-inset-hover: var(--primitive-gray-820);
+  --surface-inset-hover: var(--color-bg-inset-hover);
   --surface-overlay: var(--color-bg-surface-raised);
 
   /* Borders — used sparingly. Default look has no border; reserve strokes for
-   * focus states, semantic accents (error/success), and explicit dividers. */
+   * focus states, semantic accents (error/success), and explicit dividers.
+   * --color-border-control outlines interactive controls (inputs, segmented
+   * tracks). Transparent in dark (fill contrast is enough); solid in light so
+   * soft inset fills still meet WCAG 1.4.11 (≥3:1 vs adjacent surface). */
   --color-border-subtle: var(--primitive-white-04);
   --color-border-default: var(--primitive-gray-720);
   --color-border-strong: var(--primitive-white-16);
+  --color-border-control: transparent;
   --color-border-focus: var(--primitive-blue-450-70);
 
   /* Text (high → low emphasis) */
@@ -312,169 +317,204 @@
 
 /* ── 3. LIGHT OVERRIDE ───────────────────────────────────────────────────────
  * Every --color-* token gets a light-mode value.
- * Shadows are included too — they need less opacity on light surfaces.
- * Values derived from the palette table in research ticket #233.         */
+ * Palette sourced from Primer (GitHub) light theme —
+ * github.com/primer/primitives `@primer/primitives` functional/themes/light.
+ * WCAG AA text pairs (≥4.5:1) on default/muted backgrounds.               */
 
 @media (prefers-color-scheme: light) {
   :root {
-    /* Surfaces */
-    --color-bg-inset: var(--primitive-gray-0);
-    --color-bg-page: var(--primitive-gray-28);
-    --color-bg-surface: var(--primitive-gray-87);
-    --color-bg-surface-raised: var(--primitive-gray-83);
-    --color-bg-surface-high: var(--primitive-gray-160);
+    /* Surfaces — muted canvas, white panels (Primer bgColor-muted / default).
+     * Raised stays white; edges come from borders + light shadows below. */
+    --color-bg-inset: var(--primitive-gray-22);
+    --color-bg-inset-hover: var(--primitive-gray-32);
+    --color-bg-page: var(--primitive-gray-22);
+    --color-bg-surface: var(--primitive-gray-0);
+    --color-bg-surface-raised: var(--primitive-gray-0);
+    --color-bg-surface-high: var(--primitive-gray-24);
     --color-bg-surface-overlay: var(--color-bg-surface-raised);
-    --color-bg-hover: var(--primitive-black-08);
-    --color-bg-active: var(--primitive-black-14);
+    --color-bg-hover: var(--primitive-gray-58-10);
+    --color-bg-active: var(--primitive-gray-58-15);
 
-    /* Borders */
-    --color-border-subtle: var(--primitive-gray-75);
-    --color-border-default: var(--primitive-gray-100);
-    --color-border-strong: var(--primitive-black-16);
-    --color-border-focus: var(--color-selection-bg);
+    /* Borders — Primer borderColor-*
+     * control uses borderColor-emphasis (#818b98): 3.45:1 on white, 3.24:1 on
+     * muted — meets WCAG 1.4.11 for input/track edges. Default stays softer
+     * for decorative dividers. */
+    --color-border-subtle: var(--primitive-gray-48-70);
+    --color-border-default: var(--primitive-gray-48);
+    --color-border-strong: var(--primitive-gray-58);
+    --color-border-control: var(--primitive-gray-58);
+    --color-border-focus: var(--primitive-blue-580);
 
-    /* Text */
-    --color-text-primary: var(--primitive-gray-808);
-    --color-text-secondary: var(--primitive-gray-420);
-    --color-text-tertiary: var(--primitive-gray-400);
-    --color-text-disabled: var(--primitive-gray-178);
-    --color-text-inverse: var(--primitive-gray-75);
+    /* Text — Primer fgColor-default / muted / disabled */
+    --color-text-primary: var(--primitive-gray-92);
+    --color-text-secondary: var(--primitive-gray-68);
+    --color-text-tertiary: var(--primitive-gray-68);
+    --color-text-disabled: var(--primitive-gray-58);
+    --color-text-inverse: var(--primitive-gray-0);
 
-    /* Accent */
-    --color-accent: var(--primitive-gray-1000);
-    --color-accent-inverse: var(--primitive-gray-50);
+    /* Accent — Primer emphasis fill (inverse CTA) */
+    --color-accent: var(--primitive-gray-88);
+    --color-accent-inverse: var(--primitive-gray-0);
 
-    /* Semantic states */
-    --color-success: var(--primitive-green-700);
-    --color-success-bg: var(--primitive-green-700-12);
-    --color-success-border: var(--primitive-green-700-35);
+    /* Semantic states — Primer success / danger / attention / accent */
+    --color-success: var(--primitive-green-620);
+    --color-success-bg: var(--primitive-green-620-muted);
+    /* Soft washes (match dark *-30 role) — used as tinted borders AND as
+       highlight fills in a few places; solid fg here made blue-on-blue tags. */
+    --color-success-border: color-mix(
+      in srgb,
+      var(--primitive-green-620) 35%,
+      transparent
+    );
 
-    --color-danger: var(--primitive-red-700);
-    --color-danger-bg: var(--primitive-red-700-12);
-    --color-danger-border: var(--primitive-red-700-35);
+    --color-danger: var(--primitive-red-580);
+    --color-danger-bg: var(--primitive-red-580-muted);
+    --color-danger-border: color-mix(
+      in srgb,
+      var(--primitive-red-580) 35%,
+      transparent
+    );
 
-    --color-warning: var(--primitive-amber-800);
-    --color-warning-bg: var(--primitive-amber-800-12);
-    --color-warning-border: var(--primitive-amber-800-35);
+    --color-warning: var(--primitive-amber-620);
+    --color-warning-bg: var(--primitive-amber-620-muted);
+    --color-warning-border: color-mix(
+      in srgb,
+      var(--primitive-amber-620) 35%,
+      transparent
+    );
 
-    --color-info: var(--primitive-blue-600);
-    --color-info-bg: var(--primitive-blue-700-12);
-    --color-info-border: var(--primitive-blue-700-35);
+    --color-info: var(--primitive-blue-580);
+    --color-info-bg: var(--primitive-blue-580-muted);
+    --color-info-border: color-mix(
+      in srgb,
+      var(--primitive-blue-580) 35%,
+      transparent
+    );
 
     /* Selection / focus */
-    --color-selection-bg: var(--primitive-blue-600);
+    --color-selection-bg: var(--primitive-blue-580);
     /* Same orange as dark — matches the in-page edit ring, which can't theme. */
     --color-editing-outline: var(--primitive-orange-600);
 
     /* Tag colours */
-    --color-class-tag-bg: var(--primitive-blue-650);
-    --color-tag-bg: var(--primitive-fuchsia-700);
+    --color-class-tag-bg: var(--primitive-blue-580);
+    --color-tag-bg: var(--primitive-fuchsia-580);
 
-    --color-component-tag: var(--primitive-green-800);
-    --color-component-tag-bg: var(--primitive-green-800-15);
-    --color-component-tag-bg-hover: var(--primitive-green-800-25);
-
-    --color-prop-orange: var(--primitive-orange-800);
-    --color-prop-orange-bg: var(--primitive-orange-800-12);
-    --color-prop-orange-bg-hover: var(--primitive-orange-800-20);
-
-    /* New role tokens */
-    --color-collection: var(--primitive-purple-700);
-    --color-loop-tag: var(--primitive-purple-700);
-    --color-loop-tag-bg: var(--primitive-purple-700-15);
-
-    /* Binding */
-    --color-binding: var(--primitive-purple-700);
-    --color-binding-text: var(--primitive-purple-700);
-    --color-binding-text-muted: var(--primitive-purple-700);
-    --color-binding-text-hover: var(--primitive-purple-700);
-    --color-binding-fill: var(--primitive-purple-700);
-    --color-binding-dark-bg: color-mix(
+    --color-component-tag: var(--primitive-green-620);
+    --color-component-tag-bg: var(--primitive-green-620-muted);
+    --color-component-tag-bg-hover: color-mix(
       in srgb,
-      var(--primitive-purple-700) 12%,
+      var(--primitive-green-620) 22%,
       transparent
     );
+
+    --color-prop-orange: var(--primitive-orange-580);
+    --color-prop-orange-bg: var(--primitive-orange-580-muted);
+    --color-prop-orange-bg-hover: color-mix(
+      in srgb,
+      var(--primitive-orange-580) 18%,
+      transparent
+    );
+
+    /* New role tokens — Primer done / purple */
+    --color-collection: var(--primitive-purple-580);
+    --color-loop-tag: var(--primitive-purple-580);
+    --color-loop-tag-bg: var(--primitive-purple-580-muted);
+
+    /* Binding */
+    --color-binding: var(--primitive-purple-580);
+    --color-binding-text: var(--primitive-purple-580);
+    --color-binding-text-muted: var(--primitive-purple-580);
+    --color-binding-text-hover: var(--primitive-purple-580);
+    --color-binding-fill: var(--primitive-purple-580);
+    --color-binding-dark-bg: var(--primitive-purple-580-muted);
     --color-binding-bg: color-mix(
       in srgb,
-      var(--primitive-purple-700) 10%,
+      var(--primitive-purple-580) 10%,
       transparent
     );
     --color-binding-bg-mid: color-mix(
       in srgb,
-      var(--primitive-purple-700) 14%,
+      var(--primitive-purple-580) 14%,
       transparent
     );
     --color-binding-bg-hover: color-mix(
       in srgb,
-      var(--primitive-purple-700) 20%,
+      var(--primitive-purple-580) 20%,
       transparent
     );
     --color-binding-bg-emphasis: color-mix(
       in srgb,
-      var(--primitive-purple-700) 30%,
+      var(--primitive-purple-580) 30%,
       transparent
     );
     --color-binding-border: color-mix(
       in srgb,
-      var(--primitive-purple-700) 30%,
+      var(--primitive-purple-580) 30%,
       transparent
     );
     --color-binding-border-strong: color-mix(
       in srgb,
-      var(--primitive-purple-700) 38%,
+      var(--primitive-purple-580) 38%,
       transparent
     );
 
     /* Varconnect */
-    --color-varconnect: var(--primitive-purple-700);
-    --color-varconnect-text: var(--primitive-purple-700);
+    --color-varconnect: var(--primitive-purple-580);
+    --color-varconnect-text: var(--primitive-purple-580);
     --color-varconnect-bg: color-mix(
       in srgb,
-      var(--primitive-purple-700) 10%,
+      var(--primitive-purple-580) 10%,
       transparent
     );
     --color-varconnect-bg-hover: color-mix(
       in srgb,
-      var(--primitive-purple-700) 20%,
+      var(--primitive-purple-580) 20%,
       transparent
     );
     --color-varconnect-bg-active: color-mix(
       in srgb,
-      var(--primitive-purple-700) 30%,
+      var(--primitive-purple-580) 30%,
       transparent
     );
 
     /* Bound outline */
-    --color-bound-outline: var(--primitive-purple-700);
-    --color-bound-tag-hover: var(--primitive-purple-700);
+    --color-bound-outline: var(--primitive-purple-580);
+    --color-bound-tag-hover: var(--primitive-purple-580);
 
-    /* Accent hover */
-    --color-accent-hover: var(--primitive-gray-900);
-    --color-accent-active: var(--primitive-gray-800);
+    /* Accent hover — step toward black on the emphasis fill */
+    --color-accent-hover: var(--primitive-gray-92);
+    --color-accent-active: var(--primitive-gray-1000);
 
     /* Danger hover */
     --color-danger-bg-hover: color-mix(
       in srgb,
-      var(--primitive-red-700) 18%,
+      var(--primitive-red-580) 18%,
       transparent
     );
 
-    /* Inline expression editor syntax — AA-compliant on light bg */
-    --color-cx-number: var(--primitive-purple-700); /* 6.0:1 on white */
-    --color-cx-unit: var(--primitive-purple-700); /* 6.0:1 on white */
-    --color-cx-function: var(--primitive-cyan-700); /* 4.9:1 on white */
-    --color-cx-string: var(--primitive-green-700); /* 4.6:1 on white */
+    /* Inline expression editor syntax — Primer ANSI / semantic on white */
+    --color-cx-number: var(--primitive-purple-580); /* 5.05:1 */
+    --color-cx-unit: var(--primitive-purple-580);
+    --color-cx-function: var(--primitive-cyan-620); /* 4.93:1 */
+    --color-cx-string: var(--primitive-green-680); /* 7.39:1 */
 
-    /* Code dock — AA-compliant overrides for light bg */
-    --color-code-keyword: var(--primitive-purple-700); /* 6.0:1 */
-    --color-code-property: var(--primitive-cyan-700); /* 4.9:1 */
-    --color-code-tag: var(--primitive-amber-800); /* 6.4:1 */
-    --color-code-string: var(--primitive-green-700); /* 4.6:1 */
-    --color-code-number: var(--primitive-orange-800); /* 6.7:1 */
-    --color-code-function: var(--primitive-blue-700); /* 6.1:1 */
-    --color-code-punctuation: var(--primitive-blue-600); /* 4.9:1 */
+    /* Code dock — Primer ANSI light */
+    --color-code-keyword: var(--primitive-purple-580);
+    --color-code-property: var(--primitive-cyan-620);
+    --color-code-tag: var(--primitive-amber-620);
+    --color-code-string: var(--primitive-green-680);
+    --color-code-number: var(--primitive-orange-580);
+    --color-code-function: var(--primitive-blue-580);
+    --color-code-punctuation: var(--primitive-cyan-620);
     --color-code-active-line: var(--primitive-black-04);
     --color-text-on-selection: var(--primitive-gray-0);
     --color-text-on-editing: var(--primitive-gray-800);
+
+    /* Shadows — Primer resting / floating (dark mode keeps none) */
+    --shadow-xs: var(--primitive-shadow-xs);
+    --shadow-sm: var(--primitive-shadow-sm);
+    --shadow-md: var(--primitive-shadow-md);
+    --shadow-lg: var(--primitive-shadow-lg);
   }
 }

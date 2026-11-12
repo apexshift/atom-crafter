@@ -166,6 +166,8 @@
   --class-input-bg: var(--color-bg-inset);
   /* Well background on hover. */
   --class-input-bg-hover: var(--color-bg-hover);
+  /* Well resting border — control outline for light-mode WCAG 1.4.11. */
+  --class-input-border-color: var(--color-border-control);
   /* Accent for the focused well border, active tag, and open-tag ring. */
   --class-input-accent: var(--color-selection-bg);
 
@@ -186,6 +188,10 @@
 
   /* Track background (recessed inset). */
   --segmented-control-bg: var(--color-bg-inset);
+  /* Track edge — WCAG 1.4.11 control outline (transparent in dark). */
+  --segmented-control-border-color: var(--color-border-control);
+  /* Track / indicator stroke width. */
+  --segmented-control-border-width: var(--border-width-default);
   /* Track corner radius. */
   --segmented-control-radius: var(--radius-input);
   /* Track inner padding (also drives indicator top/bottom offset). */
@@ -193,8 +199,9 @@
   /* Gap between segment buttons. */
   --segmented-control-gap: var(--space-1);
 
-  /* Sliding indicator background (lifted surface pill). */
-  --segmented-control-indicator-bg: var(--surface-control);
+  /* Sliding indicator — filled with the accent (was the label colour); the
+     active label uses the former pill surface so fg/bg stay a swapped pair. */
+  --segmented-control-indicator-bg: var(--color-component-tag);
   /* Indicator corner radius. */
   --segmented-control-indicator-radius: var(--radius-sm);
   /* Indicator slide animation duration. */
@@ -210,10 +217,10 @@
   --segmented-control-button-color: var(--color-text-tertiary);
   /* Segment button text color on hover. */
   --segmented-control-button-color-hover: var(--color-text-primary);
-  /* Active segment button text color. */
+  /* Active segment button text color (field variant / non-accent). */
   --segmented-control-button-color-selected: var(--color-text-primary);
-  /* Accent color for the active button label (e.g. ModeToggle). */
-  --segmented-control-button-color-accent: var(--color-component-tag);
+  /* Active label on the filled indicator (inverse of the pill fill). */
+  --segmented-control-button-color-accent: var(--surface-control);
   /* Segment button font family. */
   --segmented-control-font-family: var(--font-family-sans);
   /* Segment button font size. */

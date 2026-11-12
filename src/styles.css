@@ -564,6 +564,7 @@
   font-size: 11px;
   color: var(--color-text-secondary);
   background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-control);
   border-radius: 4px;
   padding: 5px 12px;
   overflow: hidden;
@@ -720,13 +721,24 @@
   width: 30px;
   height: 28px;
   padding: 0;
+  /* Ghost chrome — no control stroke (global buttons carry one for form fields). */
   background: transparent;
+  border: 1px solid transparent;
   color: var(--color-text-secondary);
   border-radius: 4px;
 }
-.titlebar-btn:hover:not(:disabled) {
+.titlebar-btn:hover:not(:disabled):not(.on) {
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
+}
+.titlebar-btn.on {
+  /* Same green active as rail / segmented — not selection blue. */
+  background: var(--color-component-tag-bg);
+  color: var(--color-component-tag);
+}
+.titlebar-btn.on:hover:not(:disabled) {
+  background: var(--color-component-tag-bg-hover);
+  color: var(--color-component-tag);
 }
 .titlebar-btn:disabled {
   opacity: 0.4;
@@ -779,13 +791,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.preview-btn.on {
-  background: var(--color-selection-bg);
-  color: white;
-}
-.preview-btn.on:hover:not(:disabled) {
-  background: var(--color-info);
-}
+/* Preview uses the shared .titlebar-btn.on green active (was selection blue). */
 
 /* Interactive preview mode — the site fills everything below the title bar */
 .preview-mode {
@@ -2218,7 +2224,7 @@ textarea::selection {
   height: 28px;
   margin: 0;
   padding: 0 10px;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
   /* background-COLOR, not the shorthand: the query field paints a magnifier as
      its background image, and a shorthand here (or on :focus) would wipe it. */
@@ -2249,7 +2255,7 @@ textarea::selection {
   height: 28px;
   margin: 0;
   padding: 0 10px;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   border-radius: var(--radius-sm);
   background: var(--color-bg-inset);
   background-image: none;
