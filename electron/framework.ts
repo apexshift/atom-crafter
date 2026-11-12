@@ -8,6 +8,7 @@ import { ipcMain } from 'electron';
 import type { FrameworkWriteRequest, FrameworkWriteResult } from '../shared/ipcContracts.ts';
 import { markSelfWrite } from './watch.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
+import { readDesignSystemEntitled } from './designSystemProject.ts';
 
 type ProjectRoot = () => string | null;
 
@@ -134,6 +135,11 @@ interface RegisterDeps {
  */
 export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
+
+  ipcMain.handle('design-system:entitled', async (_e, projectPath: unknown): Promise<boolean> => {
+    const root = typeof projectPath === 'string' && projectPath.length > 0 ? projectPath : requireRoot();
+    return readDesignSystemEntitled(root);
+  });
 
   ipcMain.handle('design-system:read', async (): Promise<unknown> => {
     const root = requireRoot();

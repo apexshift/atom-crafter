@@ -42,6 +42,15 @@ export type ProjectCreateStarterRequest = {
 
 export type ProjectCreateStarterResult = { projectPath: string };
 
+export type ProjectCreateAtomDesignSystemRequest = {
+  parentPath: string;
+  name: string;
+  settings: unknown;
+  css: string;
+};
+
+export type ProjectCreateAtomDesignSystemResult = { projectPath: string };
+
 export type RecentsRefreshResult = {
   thumb?: string;
   stale?: boolean;

@@ -19,4 +19,5 @@ export const AppModeContext = createContext<AppMode>({
   codeDock: false,
   codeFullscreen: false,
   drilledIn: false,
+  designSystem: false,
 });

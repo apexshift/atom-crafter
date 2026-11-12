@@ -23,6 +23,9 @@ export function pageStoreIpcMock() {
       recents: {
         add: vi.fn(),
       },
+      designSystem: {
+        entitled: vi.fn().mockResolvedValue({ ok: true, value: false }),
+      },
       content: {
         collections: vi.fn().mockResolvedValue({ ok: false }),
       },

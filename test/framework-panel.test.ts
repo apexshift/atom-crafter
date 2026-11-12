@@ -974,7 +974,11 @@ describe('framework-panel — left rail command', () => {
 
   test('the left rail offers a framework tab and the command selects it', async () => {
     vi.stubGlobal('bridge', { platform: 'darwin' });
-    usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
+    usePanelStore.setState({
+      manager: { view: 'navigator' },
+      inspector: { view: null },
+      designSystemEntitled: true,
+    });
     const host = document.createElement('div');
     document.body.appendChild(host);
     const reactRoot = createRoot(host);
@@ -989,12 +993,13 @@ describe('framework-panel — left rail command', () => {
               codeDock: false,
               codeFullscreen: false,
               drilledIn: false,
+              designSystem: true,
             },
           },
           React.createElement(
             Panel,
             { name: 'manager', available: true },
-            React.createElement(Panel.Rail, { groups: railGroups(false) }),
+            React.createElement(Panel.Rail, { groups: railGroups(false, true) }),
           ),
         )
       );

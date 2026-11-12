@@ -21,7 +21,10 @@ export function registerWaveOneHandlers(): void {
   register('toggleAssetsPanel',       tv('manager', 'assets'));
   register('toggleCmsPanel',          tv('manager', 'cms'));
   register('toggleVariablesPanel',    tv('manager', 'variables'));
-  register('toggleDesignSystemPanel', tv('manager', 'design-system'));
+  register('toggleDesignSystemPanel', () => {
+    if (!useWorkspaceStore.getState().designSystemEntitled) return;
+    tv('manager', 'design-system')();
+  });
   register('toggleDataSourcesPanel', tv('manager', 'data-sources'));
   register('toggleHistoryPanel',      tv('manager', 'history'));
 

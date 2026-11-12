@@ -287,6 +287,23 @@ describe('design-system:remove', () => {
     expect(layout).toContain('<html></html>');
   });
 
+  test('writing tokens and removing the Design System leaves entitlement', async () => {
+    const metaPath = path.join(projectDir, '.atomcrafter/project.json');
+    const meta = `${JSON.stringify({ version: 1, starter: 'atom-design-system', designSystem: true }, null, 2)}\n`;
+    fs.mkdirSync(path.dirname(metaPath), { recursive: true });
+    fs.writeFileSync(metaPath, meta, 'utf8');
+    makeLayout('<style is:global>\n</style>\n');
+
+    await callHandle('design-system:write', { settings: { colors: [] }, css: ':root {}\n' });
+    expect(fs.readFileSync(metaPath, 'utf8')).toBe(meta);
+    expect(await callHandle('design-system:entitled')).toBe(true);
+
+    await callHandle('design-system:remove');
+    expect(fs.readFileSync(metaPath, 'utf8')).toBe(meta);
+    expect(await callHandle('design-system:entitled')).toBe(true);
+    expect(await callHandle('design-system:entitled', path.join(projectDir, 'missing'))).toBe(false);
+  });
+
   test('succeeds when the files are already gone', async () => {
     const result = await callHandle('design-system:remove');
     expect(result).toEqual({ ok: true });

@@ -4,6 +4,8 @@
 
 import { ipc } from '../../ipc/ipc.ts';
 import { usePageStore } from '../usePageStore.ts';
+import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
+import { viewWithoutDesignSystem } from '../../panels/designSystemGate.ts';
 import type { ScanPage } from '../../panels/PagesPanel.tsx';
 
 export type LoadProjectDeps = {
@@ -31,7 +33,14 @@ export async function loadProject(
   usePageStore.getState().setProject({ path: projectPath, name });
   deps.setManagerView('manager', 'navigator');
   deps.showBaseBreakpoint();
-  ipc.recents.add(projectPath);
+  useWorkspaceStore.getState().setDesignSystemEntitled(false);
+  await ipc.recents.add(projectPath);
+  const entitledResult = await ipc.designSystem.entitled(projectPath);
+  const entitled = entitledResult.ok && entitledResult.value === true;
+  useWorkspaceStore.getState().setDesignSystemEntitled(entitled);
+  const managerView = useWorkspaceStore.getState().manager.view;
+  const nextView = viewWithoutDesignSystem(managerView, entitled);
+  if (nextView !== managerView) useWorkspaceStore.getState().setView('manager', nextView);
 
   const result = await usePageStore.getState().rescan(projectPath, deps.onTrailingSlash);
   if (!result) {
@@ -72,5 +81,6 @@ export async function leaveProject(
   deps: LeaveProjectDeps,
 ): Promise<void> {
   await deps.flushSave();
+  useWorkspaceStore.getState().setDesignSystemEntitled(false);
   await ipc.project.close(next);
 }

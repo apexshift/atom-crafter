@@ -1,7 +1,9 @@
 // consumer: command palette modal — mounted directly by App.tsx
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { listCommands, invoke } from './commandRegistry.ts';
+import { commandIsOffered } from './matcher.ts';
+import { AppModeContext } from './appModeContext.ts';
 import { rankInsertItems, type RankableItem } from '../drag/insertRank.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
 import KeycapChip from './KeycapChip.tsx';
@@ -35,12 +37,15 @@ export default function CommandPalette({ onClose, commands }: CommandPaletteProp
   const [highlight, setHighlight] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const platform = ipc.platform;
+  const mode = useContext(AppModeContext);
 
   const allItems = useMemo(
     // Filter self: opening the palette from inside the palette would silently
     // do nothing (no handler registered), and searching for yourself is a dead end.
-    () => (commands ?? listCommands()).filter((c) => c.id !== 'commandPalette').map(toRankable),
-    [commands],
+    () => (commands ?? listCommands())
+      .filter((c) => c.id !== 'commandPalette' && commandIsOffered(c, mode))
+      .map(toRankable),
+    [commands, mode],
   );
 
   const results = useMemo(

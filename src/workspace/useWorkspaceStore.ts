@@ -84,6 +84,8 @@ export interface WorkspaceStore extends PanelSlices {
   // Panel actions
   toggleView: (panel: PanelName, view: ViewName) => void;
   setView: (panel: PanelName, view: ViewName | null) => void;
+  designSystemEntitled: boolean;
+  setDesignSystemEntitled: (entitled: boolean) => void;
 
   // Dev-server state
   devUrl: string | null;
@@ -177,6 +179,8 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
   // Panel state
   manager: { view: 'navigator' },
   inspector: { view: 'style' },
+  designSystemEntitled: false,
+  setDesignSystemEntitled: (entitled) => set({ designSystemEntitled: entitled }),
   toggleView(panel, view) {
     const current = get()[panel].view;
     set((state) => ({ [panel]: { ...state[panel], view: current === view ? null : view } }));

@@ -371,7 +371,7 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Show or hide the Design System panel.',
     keys: ['Alt+D'],
     category: 'leftRail',
-    scope: ['not-in-text-field', 'not-in-code-editor'],
+    scope: ['not-in-text-field', 'not-in-code-editor', 'design-system'],
   },
   {
     id: 'toggleDataSourcesPanel',

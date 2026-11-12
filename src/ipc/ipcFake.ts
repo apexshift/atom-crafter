@@ -8,7 +8,7 @@ const unsub = () => noop;
 
 type ProjectChannels = Pick<BridgeApi,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
-  | 'parentDialog' | 'createStarter' | 'hasNodeModules' | 'installDeps'
+  | 'parentDialog' | 'createStarter' | 'createAtomDesignSystem' | 'hasNodeModules' | 'installDeps'
   | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
   | 'injectedRoutes' | 'pendingProject' | 'closeProject'
 >;
@@ -17,6 +17,7 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
   return {
     openProjectDialog: resolve, newProjectDialog: resolve, scaffoldProject: resolve,
     createAstroProject: resolve, parentDialog: resolve, createStarter: resolve,
+    createAtomDesignSystem: resolve,
     hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
     listProjectClasses: resolve, watchProject: resolve, resolveImport: resolve,
     injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
@@ -215,10 +216,16 @@ export function makeSettingsFakes(overrides: Partial<SettingsChannels> = {}): Se
   return { settings: resolve, ...overrides };
 }
 
-type FrameworkChannels = Pick<BridgeApi, 'designSystemRead' | 'designSystemWrite' | 'designSystemRemove'>;
+type FrameworkChannels = Pick<BridgeApi, 'designSystemRead' | 'designSystemWrite' | 'designSystemRemove' | 'designSystemEntitled'>;
 
 export function makeFrameworkFakes(overrides: Partial<FrameworkChannels> = {}): FrameworkChannels {
-  return { designSystemRead: resolve, designSystemWrite: resolve, designSystemRemove: resolve, ...overrides };
+  return {
+    designSystemRead: resolve,
+    designSystemWrite: resolve,
+    designSystemRemove: resolve,
+    designSystemEntitled: resolve,
+    ...overrides,
+  };
 }
 
 type BreakpointsChannels = Pick<BridgeApi, 'breakpointsRead' | 'breakpointsWrite' | 'breakpointsRemove' | 'breakpointsListModelFiles'>;
@@ -286,6 +293,7 @@ export const ipcFake: BridgeApi = {
   createAstroProject: resolve,
   parentDialog: resolve,
   createStarter: resolve,
+  createAtomDesignSystem: resolve,
   hasNodeModules: resolve,
   installDeps: resolve,
   scanProject: resolve,
@@ -422,6 +430,7 @@ export const ipcFake: BridgeApi = {
   designSystemRead: resolve,
   designSystemWrite: resolve,
   designSystemRemove: resolve,
+  designSystemEntitled: resolve,
 
   // Breakpoints
   breakpointsRead: resolve,

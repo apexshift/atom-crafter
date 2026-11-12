@@ -106,6 +106,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     expect(pkg.dependencies?.astro === '^7.1.4', 'and keeps everything else').toBe(true);
 
     expect(fs.existsSync(path.join(dir, '.git')), 'it is a git repository').toBe(true);
+    expect(fs.existsSync(path.join(dir, '.atomcrafter/project.json'))).toBe(false);
     const commits = git(dir, ['rev-list', '--count', 'HEAD']).trim();
     expect(commits === '1', ['starting at one commit', `${commits} commits`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/Start my-site from Lumos/.test(git(dir, ['log', '-1', '--pretty=%s'])), ['named after what it started from', git(dir, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -8,4 +8,5 @@ PanelViewRegistry.register({
   priority: 50,
   commandId: 'toggleDesignSystemPanel',
   Icon: FrameworkIcon,
+  visibleFor: (ctx) => ctx.designSystem === true,
 })

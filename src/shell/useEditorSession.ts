@@ -111,9 +111,17 @@ export function useEditorSession(deps: EditorSessionDeps) {
   const cmsOpen = leftTab === "cms" && (!!cmsRel || !!contentName || !!wpCollectionMeta);
   const cmsOpenRef = useRef(false);
   cmsOpenRef.current = cmsOpen;
+  const designSystem = useWorkspaceStore((s) => s.designSystemEntitled);
   const appMode = useMemo(
-    () => ({ preview: inPreview || !!previewRef, cms: cmsOpen, codeDock: codeOpen, codeFullscreen, drilledIn }),
-    [inPreview, previewRef, cmsOpen, codeOpen, codeFullscreen, drilledIn],
+    () => ({
+      preview: inPreview || !!previewRef,
+      cms: cmsOpen,
+      codeDock: codeOpen,
+      codeFullscreen,
+      drilledIn,
+      designSystem,
+    }),
+    [inPreview, previewRef, cmsOpen, codeOpen, codeFullscreen, drilledIn, designSystem],
   );
   const appModeRef = useRef(appMode);
   appModeRef.current = appMode;

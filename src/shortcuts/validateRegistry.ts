@@ -60,7 +60,7 @@ export type RegistryProblem = {
 const FOCUS_CONTEXT_TERMS = ['not-in-text-field', 'not-in-code-editor', 'not-on-activatable'];
 
 /** The app-mode axis: either polarity. */
-const APP_MODE_TERMS = ['preview', 'cms', 'code-dock', 'code-fullscreen', 'drilled-in', 'modal'];
+const APP_MODE_TERMS = ['preview', 'cms', 'code-dock', 'code-fullscreen', 'drilled-in', 'modal', 'design-system'];
 
 /**
  * The platforms an accelerator is compared on. `CmdOrCtrl` means a different

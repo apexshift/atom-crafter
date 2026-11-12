@@ -10,6 +10,8 @@
 import type {
   Invoke,
   ProjectDialogResult,
+  ProjectCreateAtomDesignSystemRequest,
+  ProjectCreateAtomDesignSystemResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
   ContentCreateEntryRequest,
@@ -123,6 +125,9 @@ export interface BridgeApi {
   createAstroProject: (payload?: unknown) => Promise<unknown>;
   parentDialog: (payload?: unknown) => Promise<ProjectDialogResult>;
   createStarter: (payload: ProjectCreateStarterRequest) => Promise<ProjectCreateStarterResult>;
+  createAtomDesignSystem: (
+    payload: ProjectCreateAtomDesignSystemRequest,
+  ) => Promise<ProjectCreateAtomDesignSystemResult>;
   hasNodeModules: (payload?: unknown) => Promise<unknown>;
   installDeps: (payload?: unknown) => Promise<unknown>;
   scanProject: (payload?: unknown) => Promise<unknown>;
@@ -259,6 +264,7 @@ export interface BridgeApi {
   designSystemRead: () => Promise<FrameworkSettings | null>;
   designSystemWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
   designSystemRemove: () => Promise<{ ok: true }>;
+  designSystemEntitled: (projectPath?: string) => Promise<boolean>;
 
   // Breakpoints
   breakpointsRead: () => Promise<Breakpoint[]>;

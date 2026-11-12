@@ -77,6 +77,7 @@ if (process.isMainFrame) {
     createAstroProject: invoke('project:createAstro'),
     parentDialog: invoke('project:parentDialog'),
     createStarter: invoke('project:createStarter'),
+    createAtomDesignSystem: invoke('project:createAtomDesignSystem'),
     hasNodeModules: invoke('project:hasNodeModules'),
     installDeps: invoke('project:install'),
     scanProject: invoke('project:scan'),
@@ -152,6 +153,7 @@ if (process.isMainFrame) {
     designSystemRead: invoke('design-system:read'),
     designSystemWrite: invoke('design-system:write'),
     designSystemRemove: invoke('design-system:remove'),
+    designSystemEntitled: invoke('design-system:entitled'),
 
     // Breakpoints (canvas + style panel width bands)
     breakpointsRead: invoke('breakpoints:read'),

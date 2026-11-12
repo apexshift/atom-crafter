@@ -11,6 +11,7 @@ import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFile
 import { nodeAtPath } from "./pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../workspace/useWorkspaceStore.ts";
 import { railGroups } from "../ui/managerGroups.ts";
+import { viewWithoutDesignSystem } from "../panels/designSystemGate.ts";
 import {
   PROP_SCHEMA_TAB,
   onPropSchemaGateEnter,
@@ -94,7 +95,11 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
 
   // Prop Schema rail gate
   const definitionOpen = currentPage?.kind === "component" && !!currentPage.path;
-  const managerGroups = useMemo(() => railGroups(definitionOpen), [definitionOpen]);
+  const designSystem = useWorkspaceStore((s) => s.designSystemEntitled);
+  const managerGroups = useMemo(
+    () => railGroups(definitionOpen, designSystem),
+    [definitionOpen, designSystem],
+  );
   const definitionPath = definitionOpen && currentPage?.path ? currentPage.path : null;
 
   const leftTabRef = useRef<string | null>(leftTab);
@@ -117,6 +122,12 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
       useWorkspaceStore.getState().setView("manager", onPropSchemaGateLeave(propSchemaRestoreRef.current));
     }
   }, [definitionOpen, definitionPath]);
+
+  useEffect(() => {
+    const view = useWorkspaceStore.getState().manager.view;
+    const next = viewWithoutDesignSystem(view, designSystem);
+    if (next !== view) useWorkspaceStore.getState().setView("manager", next);
+  }, [designSystem]);
 
   return { openComponent, closeComponent, definitionOpen, definitionPath, managerGroups };
 }
