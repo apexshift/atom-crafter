@@ -12,17 +12,20 @@ export type WelcomePrototypeHandlers = {
   createEmpty: () => void
 }
 
-type VariantId = 'A' | 'B' | 'C'
+type VariantId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
 
 const VARIANTS: { id: VariantId; name: string }[] = [
   { id: 'A', name: 'Peer grid' },
   { id: 'B', name: 'Two primaries' },
   { id: 'C', name: 'Starter rail' },
+  { id: 'D', name: 'Stacki, Lumos face' },
+  { id: 'E', name: 'Stacki, Design System face' },
+  { id: 'F', name: 'Stacki, no face starter' },
 ]
 
 function readVariant(): VariantId {
   const raw = new URLSearchParams(window.location.search).get('variant')
-  if (raw === 'B' || raw === 'C') return raw
+  if (raw === 'B' || raw === 'C' || raw === 'D' || raw === 'E' || raw === 'F') return raw
   return 'A'
 }
 
@@ -95,6 +98,48 @@ export function WelcomeActionsPrototype({
         />
       )}
       {variant === 'C' && <VariantStarterRail cards={cards} openExisting={openExisting} />}
+      {variant === 'D' && (
+        <VariantStackiSplit
+          tone="accent"
+          face="Start from Lumos"
+          onFace={startFromLumos}
+          openExisting={openExisting}
+          items={[
+            { label: 'Start from Lumos', onClick: startFromLumos },
+            { label: 'Atom Design System', onClick: atom },
+            { label: 'WordPress Headless', onClick: startWordpress },
+            { label: 'Empty Astro', onClick: createEmpty },
+          ]}
+        />
+      )}
+      {variant === 'E' && (
+        <VariantStackiSplit
+          tone="accent"
+          face="Atom Design System"
+          onFace={atom}
+          openExisting={openExisting}
+          items={[
+            { label: 'Atom Design System', onClick: atom },
+            { label: 'Start from Lumos', onClick: startFromLumos },
+            { label: 'WordPress Headless', onClick: startWordpress },
+            { label: 'Empty Astro', onClick: createEmpty },
+          ]}
+        />
+      )}
+      {variant === 'F' && (
+        <VariantStackiSplit
+          tone="plain"
+          face="Start a project"
+          onFace={() => setLast('Start menu only — pick a starter')}
+          openExisting={openExisting}
+          items={[
+            { label: 'Atom Design System', onClick: atom },
+            { label: 'Start from Lumos', onClick: startFromLumos },
+            { label: 'WordPress Headless', onClick: startWordpress },
+            { label: 'Empty Astro', onClick: createEmpty },
+          ]}
+        />
+      )}
       <p className="welcome-proto-state">Last pick: {last}</p>
       <div className="welcome-proto-switcher" role="toolbar" aria-label="Prototype variants">
         <button type="button" onClick={() => set(VARIANTS[(VARIANTS.findIndex((item) => item.id === variant) - 1 + VARIANTS.length) % VARIANTS.length].id)}>←</button>
@@ -144,6 +189,58 @@ function VariantTwoPrimaries({
       <p className="welcome-proto-inline">Tokens and type in the project from the first file. Lumos stays the framework start.</p>
       <button type="button" className="quiet" onClick={startWordpress}>WordPress Headless…</button>
       <button type="button" className="quiet" onClick={createEmpty}>Empty Astro project…</button>
+    </div>
+  )
+}
+
+function VariantStackiSplit({
+  tone,
+  face,
+  onFace,
+  openExisting,
+  items,
+}: {
+  tone: 'accent' | 'plain'
+  face: string
+  onFace: () => void
+  openExisting: () => void
+  items: { label: string; onClick: () => void }[]
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="welcome-proto welcome-proto-stacki">
+      <button type="button" className="welcome-proto-split is-open-side" onClick={openExisting}>
+        Open Project…
+      </button>
+      <div className="welcome-proto-split-wrap">
+        <div className={`welcome-proto-split ${tone === 'accent' ? 'is-accent' : 'is-plain'}`}>
+          <button type="button" className="welcome-proto-split-face" onClick={onFace}>{face}</button>
+          <button
+            type="button"
+            className="welcome-proto-split-chevron"
+            aria-expanded={open}
+            aria-label="Other ways to start"
+            onClick={() => setOpen((value) => !value)}
+          >
+            ▾
+          </button>
+        </div>
+        {open && (
+          <div className="welcome-proto-menu" role="menu">
+            {items.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                role="menuitem"
+                className={item.label === face ? 'is-current' : ''}
+                onClick={() => { setOpen(false); item.onClick() }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
