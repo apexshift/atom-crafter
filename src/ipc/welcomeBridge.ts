@@ -33,6 +33,21 @@ export function createAstroProject(
   });
 }
 
+/** Scaffolds an entitled Atom Design System site named `name` under `parentPath`. */
+export function createAtomDesignSystemProject(
+  parentPath: string,
+  name: string,
+  bundle: { settings: unknown; css: string },
+): Promise<CreateStarterProjectResult> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any, local/no-unvalidated-assertion
+  return (window as any).bridge.createAtomDesignSystem({
+    parentPath,
+    name,
+    settings: bundle.settings,
+    css: bundle.css,
+  });
+}
+
 /** Scaffolds a starter site named `name` under `parentPath`. */
 export function createStarterProject(
   parentPath: string,

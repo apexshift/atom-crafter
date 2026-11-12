@@ -94,6 +94,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     expect(result.projectPath === dir, ['the site lands in the folder it was named for', result.projectPath].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(fs.existsSync(path.join(dir, 'src', 'pages', 'index.astro')), 'with the starter in it').toBe(true);
     expect(fs.existsSync(path.join(dir, 'astro.config.mjs')), 'and its config').toBe(true);
+    expect(fs.readFileSync(path.join(dir, 'astro.config.mjs'), 'utf8')).toBe('export default {}\n');
+    expect(fs.existsSync(path.join(dir, 'tsconfig.json'))).toBe(false);
 
     expect(calls()[0] === 'create lumos@latest my-site --yes -- --no-install', ['it runs npm create lumos@latest, in the chosen folder, under the chosen name', calls()[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(log.join('').includes('> npm create lumos@latest my-site'), ['the log says what it ran', log.join('')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -104,6 +106,7 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     expect(pkg.dependencies?.astro === '^7.1.4', 'and keeps everything else').toBe(true);
 
     expect(fs.existsSync(path.join(dir, '.git')), 'it is a git repository').toBe(true);
+    expect(fs.existsSync(path.join(dir, '.atomcrafter/project.json'))).toBe(false);
     const commits = git(dir, ['rev-list', '--count', 'HEAD']).trim();
     expect(commits === '1', ['starting at one commit', `${commits} commits`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/Start my-site from Lumos/.test(git(dir, ['log', '-1', '--pretty=%s'])), ['named after what it started from', git(dir, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -101,7 +101,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
     setManualImport(false);
     setLoadError(null);
     (async () => {
-      const result = await ipc.framework.read();
+      const result = await ipc.designSystem.read();
       if (!live) return;
       if (!result.ok) {
         setLoadError(result.error.message);
@@ -136,7 +136,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
     success?: string
   ): Promise<Result<FrameworkWriteResult, IpcError>> => {
     const css = generateFrameworkCss(next);
-    const result = await ipc.framework.write({ settings: next, css });
+    const result = await ipc.designSystem.write({ settings: next, css });
     if (!result.ok) {
       showToast?.(result.error.message, 'error');
       return result;
@@ -150,9 +150,9 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
   const loadDefaults = () => persist(structuredClone(ATOM_FRAMEWORK_PRESET));
   const startFromScratch = () => persist(structuredClone(EMPTY_FRAMEWORK_SETTINGS));
   const resetToDefaults = () =>
-    persist(structuredClone(ATOM_FRAMEWORK_PRESET), 'Reset to Atom Framework defaults');
+    persist(structuredClone(ATOM_FRAMEWORK_PRESET), 'Reset to Atom Design System defaults');
   const removeFramework = async () => {
-    const result = await ipc.framework.remove();
+    const result = await ipc.designSystem.remove();
     if (!result.ok) {
       showToast?.(result.error.message, 'error');
       return;
@@ -160,11 +160,11 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
     setSettings(null);
     setManualImport(false);
     tellFrameworkPreview('');
-    showToast?.('Removed the framework', 'success');
+    showToast?.('Removed the Design System', 'success');
   };
 
   usePanelViewHead(
-    <h2>Framework</h2>,
+    <h2>Design System</h2>,
     settings ? (
       <div className="framework-header-actions">
         <div className="framework-header-group">
@@ -173,7 +173,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
               type="button"
               className="titlebar-btn"
               aria-label="Save"
-              onClick={() => persist(settings, 'Saved the framework')}
+              onClick={() => persist(settings, 'Saved the Design System')}
             >
               <SaveIcon size={14} />
             </button>
@@ -206,15 +206,15 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
   return (
     <div className="panel__body__view">
       {loaded && loadError && (
-        <p className="framework-import-notice">Could not read atomcrafter.framework.json. {loadError}</p>
+        <p className="framework-import-notice">Could not read .atomcrafter/design-system.json. {loadError}</p>
       )}
       {loaded && !settings && !loadError && (
         <div className="framework-chooser">
           <p className="framework-chooser-lead">
-            This project has no design-token framework yet.
+            This project has no Design System yet.
           </p>
           <button type="button" className="framework-chooser-option" onClick={loadDefaults}>
-            <strong>Load Atom Framework defaults</strong>
+            <strong>Load Atom Design System defaults</strong>
             <span>A production-ready palette with type and spacing scales.</span>
           </button>
           <button type="button" className="framework-chooser-option" onClick={startFromScratch}>
@@ -226,7 +226,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
       {manualImport && (
         <p className="framework-import-notice">
           No base layout was found. Add{' '}
-          <code>@import '../styles/framework.css';</code> to a global stylesheet.
+          <code>@import '../styles/design-system.css';</code> to a global stylesheet.
         </p>
       )}
       {settings && (

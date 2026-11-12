@@ -15,6 +15,8 @@ import type {
 export type { WpSourceEntry, WpSourcesResult };
 import type {
   ProjectDialogResult,
+  ProjectCloneGithubRequest,
+  ProjectCreateAtomDesignSystemRequest,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
   RecentsRefreshResult,
@@ -167,7 +169,7 @@ export type SettingsErrorCode = 'settings/unknown';
 
 export type SelectionErrorCode = 'selection/unknown';
 
-export type FrameworkErrorCode = 'framework/unknown';
+export type FrameworkErrorCode = 'design-system/unknown';
 
 export type BreakpointsErrorCode = 'breakpoints/unknown';
 
@@ -204,6 +206,11 @@ export const ipc = {
     createAstro:    (payload?: unknown) => invoke(() => window.bridge.createAstroProject(payload), 'project/unknown'),
     parentDialog:   (payload?: unknown) => invoke(() => window.bridge.parentDialog(payload), 'project/unknown'),
     createStarter:  (payload: ProjectCreateStarterRequest) => invoke(() => window.bridge.createStarter(payload), 'project/unknown'),
+    createAtomDesignSystem: (payload: ProjectCreateAtomDesignSystemRequest) =>
+      invoke(() => window.bridge.createAtomDesignSystem(payload), 'project/unknown'),
+    listGithubRepos: () => invoke(() => window.bridge.listGithubRepos(), 'project/unknown'),
+    cloneGithub: (payload: ProjectCloneGithubRequest) =>
+      invoke(() => window.bridge.cloneGithub(payload), 'project/unknown'),
     hasNodeModules: (payload?: unknown) => invoke(() => window.bridge.hasNodeModules(payload), 'project/unknown'),
     installDeps:    (payload?: unknown) => invoke(() => window.bridge.installDeps(payload), 'project/unknown'),
     scan:           (payload?: unknown) => invoke(() => window.bridge.scanProject(payload), 'project/unknown'),
@@ -375,10 +382,11 @@ export const ipc = {
   settings: {
     get: (payload?: unknown) => invoke(() => window.bridge.settings(payload), 'settings/unknown'),
   },
-  framework: {
-    read:  () => invoke(() => window.bridge.frameworkRead(), 'framework/unknown'),
-    write: (payload: FrameworkWriteRequest) => invoke(() => window.bridge.frameworkWrite(payload), 'framework/unknown'),
-    remove: () => invoke(() => window.bridge.frameworkRemove(), 'framework/unknown'),
+  designSystem: {
+    read:  () => invoke(() => window.bridge.designSystemRead(), 'design-system/unknown'),
+    write: (payload: FrameworkWriteRequest) => invoke(() => window.bridge.designSystemWrite(payload), 'design-system/unknown'),
+    remove: () => invoke(() => window.bridge.designSystemRemove(), 'design-system/unknown'),
+    entitled: (projectPath?: string) => invoke(() => window.bridge.designSystemEntitled(projectPath), 'design-system/unknown'),
   },
   breakpoints: {
     read:  () => invoke(() => window.bridge.breakpointsRead(), 'breakpoints/unknown'),

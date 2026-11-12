@@ -44,6 +44,8 @@ export type AppMode = {
   codeDock: boolean;
   codeFullscreen: boolean;
   drilledIn: boolean;
+  /** Design System command and shortcut. Omitted means not entitled. */
+  designSystem?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -95,6 +97,15 @@ export function commandIsActive(
  * matches the event, it asks `commandIsActive` whether the scope is satisfied
  * and returns the first id that passes both checks.
  */
+/** Whether a command is offered in the palette and the shortcuts list. */
+export function commandIsOffered(
+  command: { scope?: readonly string[] },
+  mode: AppMode,
+): boolean {
+  if (command.scope?.includes('design-system') && mode.designSystem !== true) return false;
+  return true;
+}
+
 export function matchEvent(e: KeyboardEvent, mode: AppMode): string | null {
   // Compute modal once — every scope check for this event sees the same
   // document state, and `commandIsActive` would re-query on each call.
@@ -146,6 +157,7 @@ function scopeTermSatisfied(
     case 'code-dock':      return negated ? !mode.codeDock       : mode.codeDock;
     case 'code-fullscreen':return negated ? !mode.codeFullscreen : mode.codeFullscreen;
     case 'drilled-in':     return negated ? !mode.drilledIn      : mode.drilledIn;
+    case 'design-system':  return negated ? !mode.designSystem    : mode.designSystem === true;
     case 'modal':          return negated ? !modal               : modal;
     default:               return true;
   }

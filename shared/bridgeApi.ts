@@ -8,8 +8,13 @@
 // nothing at runtime — or in the type graph — depends on src/.
 
 import type {
+  GithubRepoListResult,
   Invoke,
   ProjectDialogResult,
+  ProjectCloneGithubRequest,
+  ProjectCloneGithubResult,
+  ProjectCreateAtomDesignSystemRequest,
+  ProjectCreateAtomDesignSystemResult,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
   ContentCreateEntryRequest,
@@ -123,6 +128,11 @@ export interface BridgeApi {
   createAstroProject: (payload?: unknown) => Promise<unknown>;
   parentDialog: (payload?: unknown) => Promise<ProjectDialogResult>;
   createStarter: (payload: ProjectCreateStarterRequest) => Promise<ProjectCreateStarterResult>;
+  createAtomDesignSystem: (
+    payload: ProjectCreateAtomDesignSystemRequest,
+  ) => Promise<ProjectCreateAtomDesignSystemResult>;
+  listGithubRepos: () => Promise<GithubRepoListResult>;
+  cloneGithub: (payload: ProjectCloneGithubRequest) => Promise<ProjectCloneGithubResult>;
   hasNodeModules: (payload?: unknown) => Promise<unknown>;
   installDeps: (payload?: unknown) => Promise<unknown>;
   scanProject: (payload?: unknown) => Promise<unknown>;
@@ -255,10 +265,11 @@ export interface BridgeApi {
   gitPush: (payload: GitPushRequest) => Promise<{ ok: true }>;
   gitPublish: (payload: GitPublishRequest) => Promise<GitPublishResult>;
 
-  // Framework
-  frameworkRead: () => Promise<FrameworkSettings | null>;
-  frameworkWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
-  frameworkRemove: () => Promise<{ ok: true }>;
+  // Design System
+  designSystemRead: () => Promise<FrameworkSettings | null>;
+  designSystemWrite: (payload: FrameworkWriteRequest) => Promise<FrameworkWriteResult>;
+  designSystemRemove: () => Promise<{ ok: true }>;
+  designSystemEntitled: (projectPath?: string) => Promise<boolean>;
 
   // Breakpoints
   breakpointsRead: () => Promise<Breakpoint[]>;

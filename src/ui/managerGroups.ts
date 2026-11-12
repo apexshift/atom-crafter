@@ -4,6 +4,6 @@ import { PanelViewRegistry } from './PanelViewRegistry.ts'
 import './loadManagerViews.ts'
 
 /** Left-rail groups. Prop Schema leads when a component/layout definition is open. */
-export function railGroups(definitionOpen: boolean): RailTab[][] {
-  return PanelViewRegistry.getRailGroups({ definitionOpen })
+export function railGroups(definitionOpen: boolean, designSystem = false): RailTab[][] {
+  return PanelViewRegistry.getRailGroups({ definitionOpen, designSystem })
 }

@@ -20,6 +20,8 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { MODULE_EXT } from './appPaths.ts';
 import { ensureToolPath } from './run.ts';
 import { scaffoldProject } from './scaffold.ts';
+import { atomDesignSystemDir, writeAtomDesignSystemProject } from './designSystemProject.ts';
+import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
 import { markSelfWrite } from './watch.ts';
@@ -786,6 +788,35 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       await promise;
       send('progress', { message: null });
       return result;
+    })
+  );
+
+  ipcMain.handle('project:listGithubRepos', async () => listGithubRepos());
+
+  ipcMain.handle('project:cloneGithub', async (_e, opts: unknown) => {
+    const record = isRecord(opts) ? opts : {};
+    const parentPath = typeof record['parentPath'] === 'string' ? record['parentPath'] : '';
+    const repo = typeof record['repo'] === 'string' ? record['repo'] : '';
+    const projectPath = await cloneGithubRepo(parentPath, repo);
+    return { projectPath };
+  });
+
+  ipcMain.handle('project:createAtomDesignSystem', async (_e, opts: unknown) =>
+    withCreateGuard(async () => {
+      const record = isRecord(opts) ? opts : {};
+      const parentPath = typeof record['parentPath'] === 'string' ? record['parentPath'] : '';
+      const name = typeof record['name'] === 'string' ? record['name'] : '';
+      const dir = atomDesignSystemDir(parentPath, name);
+      writeAtomDesignSystemProject(dir, name.trim(), {
+        settings: record['settings'],
+        css: record['css'],
+      });
+      send('create:log', '\n> installing dependencies\n');
+      const { proc, promise } = spawnDependencyInstall(dir);
+      createChild = proc;
+      await promise;
+      send('progress', { message: null });
+      return { projectPath: dir };
     })
   );
 

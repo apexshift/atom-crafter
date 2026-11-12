@@ -5,6 +5,9 @@ import { ipc } from '../ipc/ipc';
 import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
+import AtomDesignSystemWizard from './AtomDesignSystemWizard.tsx';
+import WelcomeSplit from './WelcomeSplit.tsx';
+import GithubOpenDialog from './GithubOpenDialog.tsx';
 import WpWizard from './WpWizard.tsx';
 
 export interface RecentProject {
@@ -38,6 +41,8 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
   const [newProjectDir, setNewProjectDir] = useState<string | null>(null);
   // Where a site started from a template should go, once the folder is chosen.
   const [starterDir, setStarterDir] = useState<string | null>(null);
+  const [atomDir, setAtomDir] = useState<string | null>(null);
+  const [githubOpen, setGithubOpen] = useState(false);
   // Where a WordPress Headless project should go, once the folder is chosen.
   const [wpDir, setWpDir] = useState<string | null>(null);
   // Which cards are having their picture retaken. Nothing is announced about
@@ -127,45 +132,40 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
     setNewProjectDir(result.projectPath);
   };
 
+  const chooseParent = async (): Promise<string | null> => {
+    const parentResult = await ipc.project.parentDialog();
+    if (!parentResult.ok) {
+      setError(parentResult.error.message);
+      return null;
+    }
+    const result = parentResult.value;
+    if (result.canceled || result.error) {
+      if (result.error) setError(result.error);
+      return null;
+    }
+    return typeof result.parentPath === 'string' ? result.parentPath : null;
+  };
+
+  const startAtomDesignSystem = async () => {
+    setError(null);
+    const parentPath = await chooseParent();
+    if (parentPath) setAtomDir(parentPath);
+  };
+
   // A WordPress Headless project: a guided setup collecting the site name,
   // WordPress URL, and content types before scaffolding the project.
   const startWordpressHeadless = async () => {
     setError(null);
-    const parentResult = await ipc.project.parentDialog();
-    if (!parentResult.ok) {
-      setError(parentResult.error.message);
-      return;
-    }
-    const result = parentResult.value;
-    if (result.canceled) return;
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    const parentPath = result.parentPath;
-    if (typeof parentPath !== 'string') return;
-    setWpDir(parentPath);
+    const parentPath = await chooseParent();
+    if (parentPath) setWpDir(parentPath);
   };
 
   // A site built on Lumos: the framework's own scaffolder, run in a folder of
-  // their choosing under a name of their choosing. The empty-Astro path above
-  // is untouched — this is the other way in, not a replacement for it.
+  // their choosing under a name of their choosing.
   const startFromLumos = async () => {
     setError(null);
-    const parentResult = await ipc.project.parentDialog();
-    if (!parentResult.ok) {
-      setError(parentResult.error.message);
-      return;
-    }
-    const result = parentResult.value;
-    if (result.canceled) return;
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    const parentPath = result.parentPath;
-    if (typeof parentPath !== 'string') return;
-    setStarterDir(parentPath);
+    const parentPath = await chooseParent();
+    if (parentPath) setStarterDir(parentPath);
   };
 
   return (
@@ -175,30 +175,31 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
       <div className="welcome-hero">
         <AppLogoIcon className="welcome-logo" />
         <p className="welcome-tagline">Visual Builder for Astro</p>
-        {/* Ordered by how often each is reached for, and weighted by the
-            situation the screen is in. With projects below, the rail is how
-            somebody returns to one and this row is for the project that is not
-            in it; on a first run there is no rail, nothing to return to, and
-            the useful thing is to start a site. Two of these make a new
-            project, so the plain one has to say what makes it different. */}
         <div className="actions">
           <div className="actions-row">
-            <button className={recents.length ? 'primary' : ''} onClick={openExisting}>
-              Open Project…
-            </button>
-            <button className={recents.length ? '' : 'primary'} onClick={startFromLumos}>
-              Start from Lumos…
-            </button>
+            <WelcomeSplit
+              split="open"
+              face="Open Project…"
+              onFace={() => void openExisting()}
+              moreLabel="Other ways to open"
+              menuLabel="Open a project"
+              items={[{ label: 'Open from GitHub', onClick: () => setGithubOpen(true) }]}
+            />
+            <WelcomeSplit
+              split="start"
+              face="Atom Design System"
+              accent
+              onFace={() => void startAtomDesignSystem()}
+              moreLabel="Other ways to start"
+              menuLabel="Start a project"
+              items={[
+                { label: 'Atom Design System', current: true, onClick: () => void startAtomDesignSystem() },
+                { label: 'Start from Lumos', onClick: () => void startFromLumos() },
+                { label: 'WordPress Headless', onClick: () => void startWordpressHeadless() },
+                { label: 'Empty Astro', onClick: () => void createNew() },
+              ]}
+            />
           </div>
-          {/* Under the two, not beside them: it is the way in for somebody who
-              wants none of what the others offer, and a third button in the row
-              made the choice look like three of a kind. */}
-          <button className="quiet" onClick={() => void startWordpressHeadless()}>
-            WordPress Headless…
-          </button>
-          <button className="quiet" onClick={createNew}>
-            Empty Astro project…
-          </button>
         </div>
         {error && <div className="error-text">{error}</div>}
       </div>
@@ -249,6 +250,22 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
             ))}
           </div>
         </div>
+      )}
+
+      {githubOpen && (
+        <GithubOpenDialog onClose={() => setGithubOpen(false)} onOpen={onOpen} />
+      )}
+
+      {atomDir && (
+        <AtomDesignSystemWizard
+          parentPath={atomDir}
+          onClose={() => setAtomDir(null)}
+          onDone={(dir) => {
+            setAtomDir(null);
+            showToast('Site created', 'success');
+            onOpen(dir);
+          }}
+        />
       )}
 
       {starterDir && (

@@ -77,6 +77,9 @@ if (process.isMainFrame) {
     createAstroProject: invoke('project:createAstro'),
     parentDialog: invoke('project:parentDialog'),
     createStarter: invoke('project:createStarter'),
+    createAtomDesignSystem: invoke('project:createAtomDesignSystem'),
+    listGithubRepos: invoke('project:listGithubRepos'),
+    cloneGithub: invoke('project:cloneGithub'),
     hasNodeModules: invoke('project:hasNodeModules'),
     installDeps: invoke('project:install'),
     scanProject: invoke('project:scan'),
@@ -148,10 +151,11 @@ if (process.isMainFrame) {
       return () => ipcRenderer.removeListener('css:changed', listener);
     },
 
-    // Framework (design-token settings)
-    frameworkRead: invoke('framework:read'),
-    frameworkWrite: invoke('framework:write'),
-    frameworkRemove: invoke('framework:remove'),
+    // Design System (design-token settings)
+    designSystemRead: invoke('design-system:read'),
+    designSystemWrite: invoke('design-system:write'),
+    designSystemRemove: invoke('design-system:remove'),
+    designSystemEntitled: invoke('design-system:entitled'),
 
     // Breakpoints (canvas + style panel width bands)
     breakpointsRead: invoke('breakpoints:read'),

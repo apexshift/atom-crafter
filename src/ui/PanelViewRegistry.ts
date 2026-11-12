@@ -23,6 +23,8 @@ export const MANAGER_VIEW_GROUP_ORDER: readonly ManagerViewGroup[] = [
 
 export type PanelViewQuery = {
   definitionOpen: boolean
+  /** Design System rail, command, and shortcut. Absent means not entitled. */
+  designSystem?: boolean
 }
 
 export interface PanelViewEntry {

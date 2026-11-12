@@ -183,7 +183,7 @@ _Avoid_: forwarder, bridge, proxy listener, canvas shortcut handler
 A project-owned width band (label, width, icon) editing responds to — Desktop, Tablet
 portrait, Mobile landscape and Mobile portrait by default, or as many as a project
 defines. A property of the project, not the canvas: it's written to disk
-(`atomcrafter.breakpoints.json`), same as any other project setting. Exactly one breakpoint
+(`.atomcrafter/breakpoints.json`), same as any other project setting. Exactly one breakpoint
 is flagged **base** — unqualified, no media query — and every other breakpoint
 cascades from it; any breakpoint can be base, not only the widest. A non-base
 breakpoint may be **paused**: its authored values stay in the compiled style model,
@@ -520,6 +520,49 @@ _Avoid_: single-file collection
 An Astro content collection whose entries are produced by a project-supplied loader
 (`kind: 'custom'`). The editor cannot write to it — entries are rebuilt from scratch on
 every sync. Shown read-only in the UI.
+
+### Design System and starters
+
+**Design System**:
+The project-owned token and type scale the editor can edit — colours, typography,
+spacing, and related preferences — persisted in the open site and emitted as CSS
+custom properties the preview can use. Formerly called Framework in the product.
+Distinct from the app's own UI tokens (`src/tokens/`), which style Atom Crafter
+itself and are not a user-project Design System.
+_Avoid_: Framework (product sense), theme, brand kit, app design tokens
+
+**Design System panel**:
+The left-rail manager surface that edits the project's **Design System**. Shown
+only when the open project carries **Design System entitlement** (created from
+the **Design System starter**).
+_Avoid_: Framework panel
+
+**Design System starter**:
+The in-app new-project option that scaffolds an Astro site already seeded with
+**Design System** settings and CSS, and writes **project meta** that grants
+**Design System entitlement**. Additive beside Lumos, Empty Astro, and WordPress
+Headless — it does not replace them. Surfaced as **Atom Design System**.
+_Avoid_: framework starter, atom starter
+
+**Project meta**:
+`.atomcrafter/project.json` — durable project provenance such as which starter
+created the site and whether it has **Design System entitlement**
+(`version`, `starter`, `designSystem`). Separate from Design System settings so
+resetting tokens does not erase provenance.
+_Avoid_: project config, starter marker, root `atomcrafter.project.json`
+
+**Design System settings**:
+`.atomcrafter/design-system.json` — the editable Design System token document.
+Emitted CSS lives at `src/styles/design-system.css` (layout `@import`), not under
+`.atomcrafter/`. Formerly `atomcrafter.framework.json` / `src/styles/framework.css`.
+_Avoid_: framework.json, framework.css (product sense)
+
+**Design System entitlement**:
+The condition under which the **Design System panel** may appear: the open
+project was created from the **Design System starter** (recorded in **project
+meta**) and carries the seeded Design System artifacts. Copying settings/CSS
+into a project alone does not grant it.
+_Avoid_: framework enabled, has framework
 
 ### WordPress connector
 

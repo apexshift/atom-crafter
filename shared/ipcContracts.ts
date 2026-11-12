@@ -42,6 +42,28 @@ export type ProjectCreateStarterRequest = {
 
 export type ProjectCreateStarterResult = { projectPath: string };
 
+export type ProjectCreateAtomDesignSystemRequest = {
+  parentPath: string;
+  name: string;
+  settings: unknown;
+  css: string;
+};
+
+export type ProjectCreateAtomDesignSystemResult = { projectPath: string };
+
+export type GithubRepo = { nameWithOwner: string };
+
+export type GithubRepoListResult =
+  | { ok: true; repos: GithubRepo[] }
+  | { ok: false; message: string };
+
+export type ProjectCloneGithubRequest = {
+  parentPath: string;
+  repo: string;
+};
+
+export type ProjectCloneGithubResult = { projectPath: string };
+
 export type RecentsRefreshResult = {
   thumb?: string;
   stale?: boolean;

@@ -1,4 +1,4 @@
-// consumer: Manager body for the Framework view
+// consumer: Manager body for the Design System view
 import FrameworkPanel from '../FrameworkPanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
@@ -12,6 +12,6 @@ function FrameworkBody() {
 }
 
 ManagerBodyRegistry.register({
-  id: 'framework',
+  id: 'design-system',
   render: () => <FrameworkBody />,
 });

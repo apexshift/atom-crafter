@@ -1,11 +1,12 @@
-// consumer: Manager rail self-registration for the Framework view
+// consumer: Manager rail self-registration for the Design System view
 import { PanelViewRegistry } from '../PanelViewRegistry.ts'
 import { FrameworkIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
-  id: 'framework',
+  id: 'design-system',
   group: 'design',
   priority: 50,
-  commandId: 'toggleFrameworkPanel',
+  commandId: 'toggleDesignSystemPanel',
   Icon: FrameworkIcon,
+  visibleFor: (ctx) => ctx.designSystem === true,
 })
