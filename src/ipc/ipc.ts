@@ -15,6 +15,7 @@ import type {
 export type { WpSourceEntry, WpSourcesResult };
 import type {
   ProjectDialogResult,
+  ProjectCloneGithubRequest,
   ProjectCreateAtomDesignSystemRequest,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
@@ -207,6 +208,9 @@ export const ipc = {
     createStarter:  (payload: ProjectCreateStarterRequest) => invoke(() => window.bridge.createStarter(payload), 'project/unknown'),
     createAtomDesignSystem: (payload: ProjectCreateAtomDesignSystemRequest) =>
       invoke(() => window.bridge.createAtomDesignSystem(payload), 'project/unknown'),
+    listGithubRepos: () => invoke(() => window.bridge.listGithubRepos(), 'project/unknown'),
+    cloneGithub: (payload: ProjectCloneGithubRequest) =>
+      invoke(() => window.bridge.cloneGithub(payload), 'project/unknown'),
     hasNodeModules: (payload?: unknown) => invoke(() => window.bridge.hasNodeModules(payload), 'project/unknown'),
     installDeps:    (payload?: unknown) => invoke(() => window.bridge.installDeps(payload), 'project/unknown'),
     scan:           (payload?: unknown) => invoke(() => window.bridge.scanProject(payload), 'project/unknown'),

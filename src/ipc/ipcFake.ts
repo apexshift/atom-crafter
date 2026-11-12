@@ -8,7 +8,7 @@ const unsub = () => noop;
 
 type ProjectChannels = Pick<BridgeApi,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
-  | 'parentDialog' | 'createStarter' | 'createAtomDesignSystem' | 'hasNodeModules' | 'installDeps'
+  | 'parentDialog' | 'createStarter' | 'createAtomDesignSystem' | 'listGithubRepos' | 'cloneGithub' | 'hasNodeModules' | 'installDeps'
   | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
   | 'injectedRoutes' | 'pendingProject' | 'closeProject'
 >;
@@ -18,6 +18,8 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
     openProjectDialog: resolve, newProjectDialog: resolve, scaffoldProject: resolve,
     createAstroProject: resolve, parentDialog: resolve, createStarter: resolve,
     createAtomDesignSystem: resolve,
+    listGithubRepos: resolve,
+    cloneGithub: resolve,
     hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
     listProjectClasses: resolve, watchProject: resolve, resolveImport: resolve,
     injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
@@ -294,6 +296,8 @@ export const ipcFake: BridgeApi = {
   parentDialog: resolve,
   createStarter: resolve,
   createAtomDesignSystem: resolve,
+  listGithubRepos: resolve,
+  cloneGithub: resolve,
   hasNodeModules: resolve,
   installDeps: resolve,
   scanProject: resolve,

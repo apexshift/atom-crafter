@@ -8,8 +8,11 @@
 // nothing at runtime — or in the type graph — depends on src/.
 
 import type {
+  GithubRepoListResult,
   Invoke,
   ProjectDialogResult,
+  ProjectCloneGithubRequest,
+  ProjectCloneGithubResult,
   ProjectCreateAtomDesignSystemRequest,
   ProjectCreateAtomDesignSystemResult,
   ProjectCreateStarterRequest,
@@ -128,6 +131,8 @@ export interface BridgeApi {
   createAtomDesignSystem: (
     payload: ProjectCreateAtomDesignSystemRequest,
   ) => Promise<ProjectCreateAtomDesignSystemResult>;
+  listGithubRepos: () => Promise<GithubRepoListResult>;
+  cloneGithub: (payload: ProjectCloneGithubRequest) => Promise<ProjectCloneGithubResult>;
   hasNodeModules: (payload?: unknown) => Promise<unknown>;
   installDeps: (payload?: unknown) => Promise<unknown>;
   scanProject: (payload?: unknown) => Promise<unknown>;

@@ -6,7 +6,8 @@ import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
 import AtomDesignSystemWizard from './AtomDesignSystemWizard.tsx';
-import WelcomeStartSplit from './WelcomeStartSplit.tsx';
+import WelcomeSplit from './WelcomeSplit.tsx';
+import GithubOpenDialog from './GithubOpenDialog.tsx';
 import WpWizard from './WpWizard.tsx';
 
 export interface RecentProject {
@@ -41,6 +42,7 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
   // Where a site started from a template should go, once the folder is chosen.
   const [starterDir, setStarterDir] = useState<string | null>(null);
   const [atomDir, setAtomDir] = useState<string | null>(null);
+  const [githubOpen, setGithubOpen] = useState(false);
   // Where a WordPress Headless project should go, once the folder is chosen.
   const [wpDir, setWpDir] = useState<string | null>(null);
   // Which cards are having their picture retaken. Nothing is announced about
@@ -175,14 +177,27 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
         <p className="welcome-tagline">Visual Builder for Astro</p>
         <div className="actions">
           <div className="actions-row">
-            <button type="button" onClick={openExisting}>
-              Open Project…
-            </button>
-            <WelcomeStartSplit
-              onAtom={() => void startAtomDesignSystem()}
-              onLumos={() => void startFromLumos()}
-              onWordpress={() => void startWordpressHeadless()}
-              onEmpty={() => void createNew()}
+            <WelcomeSplit
+              split="open"
+              face="Open Project…"
+              onFace={() => void openExisting()}
+              moreLabel="Other ways to open"
+              menuLabel="Open a project"
+              items={[{ label: 'Open from GitHub', onClick: () => setGithubOpen(true) }]}
+            />
+            <WelcomeSplit
+              split="start"
+              face="Atom Design System"
+              accent
+              onFace={() => void startAtomDesignSystem()}
+              moreLabel="Other ways to start"
+              menuLabel="Start a project"
+              items={[
+                { label: 'Atom Design System', current: true, onClick: () => void startAtomDesignSystem() },
+                { label: 'Start from Lumos', onClick: () => void startFromLumos() },
+                { label: 'WordPress Headless', onClick: () => void startWordpressHeadless() },
+                { label: 'Empty Astro', onClick: () => void createNew() },
+              ]}
             />
           </div>
         </div>
@@ -235,6 +250,10 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
             ))}
           </div>
         </div>
+      )}
+
+      {githubOpen && (
+        <GithubOpenDialog onClose={() => setGithubOpen(false)} onOpen={onOpen} />
       )}
 
       {atomDir && (

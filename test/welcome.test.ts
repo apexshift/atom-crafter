@@ -87,8 +87,8 @@ describe('welcome — project cards and refresh queue', () => {
   });
 
   test('the Start face is Atom Design System', async () => {
-    const open = all('.actions button')[0];
-    const face = container.querySelector('.welcome-split > button');
+    const open = container.querySelector('[data-split="open"] > button');
+    const face = container.querySelector('[data-split="start"] > button');
     expect(open?.textContent?.trim()).toBe('Open Project…');
     expect(open?.classList.contains('primary')).toBe(false);
     expect(face?.textContent?.trim()).toBe('Atom Design System');
@@ -96,14 +96,14 @@ describe('welcome — project cards and refresh queue', () => {
     expect(container.textContent ?? '').not.toContain('Tokens and type');
 
     await act(async () => {
-      container.querySelector('.welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container.querySelector('[data-split="start"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
-    const items = [...container.querySelectorAll('.welcome-split-menu [role="menuitem"]')].map((b) => b.textContent?.trim());
+    const items = [...container.querySelectorAll('[data-split="start"] .welcome-split-menu [role="menuitem"]')].map((b) => b.textContent?.trim());
     expect(items).toEqual(['Atom Design System', 'Start from Lumos', 'WordPress Headless', 'Empty Astro']);
-    expect(container.querySelector('.welcome-split-menu [aria-current="true"]')?.textContent?.trim()).toBe('Atom Design System');
+    expect(container.querySelector('[data-split="start"] .welcome-split-menu [aria-current="true"]')?.textContent?.trim()).toBe('Atom Design System');
     await act(async () => {
-      container.querySelector('.welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container.querySelector('[data-split="start"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
   });
@@ -136,7 +136,7 @@ describe('welcome — project cards and refresh queue', () => {
     bridge().onCreateLog = () => () => {};
 
     await act(async () => {
-      container.querySelector('.welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container.querySelector('[data-split="start"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
     const lumos = [...container.querySelectorAll('.welcome-split-menu [role="menuitem"]')].find((b) => b.textContent?.trim() === 'Start from Lumos');
@@ -152,7 +152,7 @@ describe('welcome — project cards and refresh queue', () => {
 
     bridge().parentDialog = async () => ({ canceled: true });
     await act(async () => {
-      container.querySelector('.welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container.querySelector('[data-split="start"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(20);
     });
     const lumosAgain = [...container.querySelectorAll('.welcome-split-menu [role="menuitem"]')].find((b) => b.textContent?.trim() === 'Start from Lumos');
@@ -180,7 +180,7 @@ describe('welcome — project cards and refresh queue', () => {
       await settle(30);
     });
     await act(async () => {
-      container.querySelector('.welcome-split > button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      container.querySelector('[data-split="start"] > button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await settle(30);
     });
     const wizard = document.querySelector('.new-project-modal');
@@ -205,10 +205,133 @@ describe('welcome — project cards and refresh queue', () => {
       reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {} }));
       await settle(40);
     });
-    const face = container.querySelector('.welcome-split > button');
+    const face = container.querySelector('[data-split="start"] > button');
     expect(face?.classList.contains('primary'), 'starting a site leads').toBe(true);
     expect(face?.textContent?.trim()).toBe('Atom Design System');
-    expect(!all('.actions button')[0]?.classList.contains('primary'), 'and opening one does not').toBe(true);
+    expect(!container.querySelector('[data-split="open"] > button')?.classList.contains('primary'), 'and opening one does not').toBe(true);
+  });
+
+  test('Open Project… still opens a local folder', async () => {
+    const opened: string[] = [];
+    let asked = false;
+    bridge().openProjectDialog = async () => {
+      asked = true;
+      return { canceled: false, projectPath: '/tmp/sites/local' };
+    };
+    await act(async () => { reactRoot.unmount(); await settle(10); });
+    reactRoot = createRoot(container);
+    await act(async () => {
+      reactRoot.render(React.createElement(WelcomeScreen, {
+        onOpen: (dir: string) => opened.push(dir),
+        setBusy: () => {},
+        showToast: () => {},
+      }));
+      await settle(30);
+    });
+    await act(async () => {
+      container.querySelector('[data-split="open"] > button')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle(30);
+    });
+    expect(asked).toBe(true);
+    expect(opened).toEqual(['/tmp/sites/local']);
+  });
+
+  test('Open from GitHub lists a repository and a pasted URL, then clones into the chosen folder', async () => {
+    const opened: string[] = [];
+    const cloned: { parentPath?: string; repo?: string }[] = [];
+    bridge().listGithubRepos = async () => ({ ok: true, repos: [{ nameWithOwner: 'apexshift/atom-crafter' }] });
+    bridge().parentDialog = async () => ({ canceled: false, parentPath: '/tmp/sites' });
+    bridge().cloneGithub = async (payload: { parentPath?: string; repo?: string }) => {
+      cloned.push(payload);
+      return { projectPath: '/tmp/sites/atom-crafter' };
+    };
+    await act(async () => { reactRoot.unmount(); await settle(10); });
+    reactRoot = createRoot(container);
+    await act(async () => {
+      reactRoot.render(React.createElement(WelcomeScreen, {
+        onOpen: (dir: string) => opened.push(dir),
+        setBusy: () => {},
+        showToast: () => {},
+      }));
+      await settle(30);
+    });
+    await act(async () => {
+      container.querySelector('[data-split="open"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle(20);
+    });
+    const item = [...container.querySelectorAll('[data-split="open"] [role="menuitem"]')].find((b) => b.textContent?.trim() === 'Open from GitHub');
+    expect(item?.textContent?.trim()).toBe('Open from GitHub');
+    await act(async () => { item?.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
+    const dialog = document.querySelector('[aria-label="Open from GitHub"]');
+    const repo = dialog?.querySelector('select');
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set;
+      setValue?.call(repo, 'apexshift/atom-crafter');
+      repo?.dispatchEvent(new Event('change', { bubbles: true }));
+      await settle(20);
+    });
+    await act(async () => {
+      dialog?.querySelector<HTMLElement>('.modal-footer .primary')?.click();
+      await settle(40);
+    });
+    expect(cloned).toEqual([{ parentPath: '/tmp/sites', repo: 'apexshift/atom-crafter' }]);
+    expect(opened).toEqual(['/tmp/sites/atom-crafter']);
+
+    cloned.length = 0;
+    opened.length = 0;
+    await act(async () => { reactRoot.unmount(); await settle(10); });
+    reactRoot = createRoot(container);
+    await act(async () => {
+      reactRoot.render(React.createElement(WelcomeScreen, {
+        onOpen: (dir: string) => opened.push(dir),
+        setBusy: () => {},
+        showToast: () => {},
+      }));
+      await settle(30);
+    });
+    await act(async () => {
+      container.querySelector('[data-split="open"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle(20);
+    });
+    const again = [...container.querySelectorAll('[data-split="open"] [role="menuitem"]')].find((b) => b.textContent?.trim() === 'Open from GitHub');
+    await act(async () => { again?.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
+    const pasteDialog = document.querySelector('[aria-label="Open from GitHub"]');
+    const input = pasteDialog?.querySelector('input');
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      setValue?.call(input, 'https://github.com/apexshift/atom-crafter.git');
+      input?.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(20);
+    });
+    await act(async () => {
+      pasteDialog?.querySelector<HTMLElement>('.modal-footer .primary')?.click();
+      await settle(40);
+    });
+    expect(cloned).toEqual([{ parentPath: '/tmp/sites', repo: 'https://github.com/apexshift/atom-crafter.git' }]);
+    expect(opened).toEqual(['/tmp/sites/atom-crafter']);
+  });
+
+  test('Open from GitHub stays available when gh is missing and points at gh auth login', async () => {
+    bridge().listGithubRepos = async () => ({
+      ok: false,
+      message: 'GitHub CLI (gh) isn’t installed. Install it, then run gh auth login.',
+    });
+    await act(async () => { reactRoot.unmount(); await settle(10); });
+    reactRoot = createRoot(container);
+    await act(async () => {
+      reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {} }));
+      await settle(30);
+    });
+    await act(async () => {
+      container.querySelector('[data-split="open"] .welcome-split-more')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle(20);
+    });
+    const item = [...container.querySelectorAll('[data-split="open"] [role="menuitem"]')].find((b) => b.textContent?.trim() === 'Open from GitHub');
+    expect(item?.textContent?.trim()).toBe('Open from GitHub');
+    await act(async () => { item?.dispatchEvent(new MouseEvent('click', { bubbles: true })); await settle(40); });
+    const dialog = document.querySelector('[aria-label="Open from GitHub"]');
+    expect(dialog?.textContent ?? '').toContain('gh auth login');
+    expect(dialog?.querySelector('input')).toBeNull();
   });
 
   test('nothing carries on after the screen closes', async () => {

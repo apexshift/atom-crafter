@@ -78,6 +78,8 @@ if (process.isMainFrame) {
     parentDialog: invoke('project:parentDialog'),
     createStarter: invoke('project:createStarter'),
     createAtomDesignSystem: invoke('project:createAtomDesignSystem'),
+    listGithubRepos: invoke('project:listGithubRepos'),
+    cloneGithub: invoke('project:cloneGithub'),
     hasNodeModules: invoke('project:hasNodeModules'),
     installDeps: invoke('project:install'),
     scanProject: invoke('project:scan'),
