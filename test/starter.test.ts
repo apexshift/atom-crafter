@@ -94,6 +94,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     expect(result.projectPath === dir, ['the site lands in the folder it was named for', result.projectPath].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(fs.existsSync(path.join(dir, 'src', 'pages', 'index.astro')), 'with the starter in it').toBe(true);
     expect(fs.existsSync(path.join(dir, 'astro.config.mjs')), 'and its config').toBe(true);
+    expect(fs.readFileSync(path.join(dir, 'astro.config.mjs'), 'utf8')).toBe('export default {}\n');
+    expect(fs.existsSync(path.join(dir, 'tsconfig.json'))).toBe(false);
 
     expect(calls()[0] === 'create lumos@latest my-site --yes -- --no-install', ['it runs npm create lumos@latest, in the chosen folder, under the chosen name', calls()[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(log.join('').includes('> npm create lumos@latest my-site'), ['the log says what it ran', log.join('')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

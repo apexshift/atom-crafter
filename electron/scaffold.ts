@@ -28,9 +28,33 @@ const FILES: Record<string, FileGen> = {
     ) + '\n',
 
   'astro.config.mjs': () => `import { defineConfig } from 'astro/config';
+import { fileURLToPath } from 'node:url';
 
-export default defineConfig({});
+const src = fileURLToPath(new URL('./src', import.meta.url));
+
+export default defineConfig({
+  vite: {
+    resolve: {
+      // Match \`@/\` only, so package names like \`@astrojs/…\` stay packages.
+      alias: [{ find: /^@\\//, replacement: \`\${src}/\` }],
+    },
+  },
+});
 `,
+
+  'tsconfig.json': () =>
+    JSON.stringify(
+      {
+        compilerOptions: {
+          baseUrl: '.',
+          paths: {
+            '@/*': ['./src/*'],
+          },
+        },
+      },
+      null,
+      2
+    ) + '\n',
 
   '.gitignore': () => `node_modules/
 dist/
