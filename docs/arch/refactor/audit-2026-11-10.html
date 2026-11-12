@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Refactor audit — 10 Nov 2026</title>
+<link rel="stylesheet" href="maps.css">
+<style>
+  .scroll { overflow-x: auto; margin: 12px 0 22px; }
+  .scroll table { margin: 0; min-width: 640px; }
+  td.ok { color: var(--good); font-weight: 700; white-space: nowrap; }
+  td.part { color: var(--warn); font-weight: 700; white-space: nowrap; }
+  td.miss { color: var(--bad); font-weight: 700; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">Refactor programme · audit</div>
+  <h1>Did the six-phase refactor deliver?</h1>
+  <p class="lede">This audit checks every phase's “done when” list against the code on <code>main</code> at <code>9f7c09e</code> (10 Nov 2026). It also compares a fresh <code>pnpm census:refactor</code> run with the pre-refactor pin <code>c758788</code> (6 Nov). All six phases, A to F, landed in four days. The maintainability and discoverability goals were met. The performance goal hasn't been measured yet.</p>
+  <p class="meta">Evidence: census JSON (<code>node scripts/refactor-census.mjs --no-write</code>), <code>git log --since=2026-11-03</code> (142 commits), merged PRs #651–#756, closed spec issues #685–#690 and #746, and direct greps for each “done when” item. Runtime behaviour and the React Profiler were not exercised.</p>
+  <nav class="bar">
+    <a href="index.html">Outcomes</a>
+    <a href="phase-a-stop-the-bleeding.html">A · Bleeding</a>
+    <a href="phase-b-compositor.html">B · Compositor</a>
+    <a href="phase-c-style-brain.html">C · Style brain</a>
+    <a href="phase-d-history-and-wires.html">D · History</a>
+    <a href="phase-e-types.html">E · Types</a>
+    <a href="phase-f-widgets.html">F · Widgets</a>
+    <a class="here" href="audit-2026-11-10.html">Audit</a>
+  </nav>
+</header>
+
+<h2>Verdict</h2>
+<div class="scores">
+  <div class="score"><div class="n">6 / 6</div><div class="l">phases merged to main (6–9 Nov)</div></div>
+  <div class="score"><div class="n">6.5 / 7</div><div class="l">census success criteria met</div></div>
+  <div class="score"><div class="n">−91%</div><div class="l">App.tsx · 5003 → 437 lines</div></div>
+  <div class="score"><div class="n">−96%</div><div class="l">EmbedEditor · 4289 → 173 lines</div></div>
+  <div class="score"><div class="n">−49%</div><div class="l">ClipPath.tsx · 8802 → 4470 lines</div></div>
+  <div class="score"><div class="n">0</div><div class="l">reverts since the census pin</div></div>
+</div>
+<div class="callout good">
+  <strong>Success</strong>
+  The programme was judged on max hub size, compositor wiring, type bags, one undo type, the breakpoint word, the bridge name, and widget forks. Six of those seven landed cleanly and the seventh landed in part. The three hubs the maps were written around (App, EmbedEditor, ClipPath) are a tenth, a twenty-fifth and a half of their old size. Every structural leftover the census tracks is now zero. Across 55 refactor commits there were no reverts, and only four <code>fix:</code> commits, none of them a behaviour regression.
+</div>
+<div class="callout effect">
+  <strong>Not proven</strong>
+  The index page sells Phase A as “the largest runtime win in the whole plan.” The census still reports <code>chromeHitch: unmeasured</code>. The selectors are in place, so the cause the map named is gone, but no Profiler pass has shown that the shell stopped re-rendering on a toast, a hover or a class report. Until someone runs it, the performance half of this programme is a claim, not a result.
+</div>
+
+<h2>Timeline</h2>
+<div class="scroll"><table>
+  <thead><tr><th>Merged</th><th>PR</th><th>What</th><th>Diff</th></tr></thead>
+  <tbody>
+    <tr><td>5 Nov</td><td>#651, #664</td><td>Feature work before the programme (WP connector, inline text editing)</td><td class="num">+6176 / −234</td></tr>
+    <tr><td>6 Nov</td><td>#669, #684</td><td>Groundwork: canvas engine cut out of <code>preload.ts</code>, compositor seams</td><td class="num">+4059 / −2790</td></tr>
+    <tr><td>6 Nov</td><td><code>c758788</code></td><td><strong>Census pinned</strong> (the “before” numbers in this audit)</td><td></td></tr>
+    <tr><td>6 Nov</td><td>#698</td><td>Phase A: stop the bleeding</td><td class="num">+2551 / −496</td></tr>
+    <tr><td>7 Nov</td><td>#707</td><td>Phase B: finish the compositor</td><td class="num">+8629 / −5199</td></tr>
+    <tr><td>8 Nov</td><td>#718</td><td>Phase C: split the style brain</td><td class="num">+8860 / −8935</td></tr>
+    <tr><td>8 Nov</td><td>#725</td><td>Phase D: one history, tighter wires</td><td class="num">+1156 / −499</td></tr>
+    <tr><td>9 Nov</td><td>#747</td><td>Phase E: types that tell the truth (201 files)</td><td class="num">+5617 / −3437</td></tr>
+    <tr><td>9 Nov</td><td>#755</td><td>Phase F: widget unification</td><td class="num">+875 / −1305</td></tr>
+    <tr><td>10 Nov</td><td>#756</td><td>Follow-up from E: decompose the canvas DOM engine (#746)</td><td class="num">+2228 / −2078</td></tr>
+  </tbody>
+</table></div>
+<p>The maps asked for one phase per PR, in order, each on its own branch. All six followed that. Each PR also closed a spec issue (#685–#690), and the phase tickets under those specs are closed too. No issues are open.</p>
+
+<h2>Scorecard: the census's own success criteria</h2>
+<p>These are the seven criteria the census set for itself (<code>judge.success</code>) before any phase started.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Criterion</th><th>Before · c758788</th><th>Now · 9f7c09e</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr><td>Max hub file lines</td><td class="num">App 5003 · EmbedEditor 4289 · ClipPath 8802</td><td class="num">App 437 · EmbedEditor 173 · ClipPath 4470</td><td class="part">Mostly</td></tr>
+    <tr><td>Compositor full-store destructures → selectors</td><td class="num">5 stores, 14–59 keys each</td><td class="num">0 full destructures; 13 selector calls</td><td class="ok">Met</td></tr>
+    <tr><td>Node / PropValue index signatures gone</td><td class="num">5 bag types with index signatures</td><td class="num">0; <code>Node</code> is a union in <code>src/page/node.ts</code></td><td class="ok">Met</td></tr>
+    <tr><td>One UndoCommand type</td><td class="num">5 declarations</td><td class="num">1 (<code>src/page/history.ts</code>)</td><td class="ok">Met</td></tr>
+    <tr><td><code>device</code> → <code>breakpoint</code> in TS</td><td class="num">56 hits</td><td class="num">4, all CSS class names (deferral allowed by the map)</td><td class="ok">Met</td></tr>
+    <tr><td><code>window.avb</code> gone from live-bridge READMEs</td><td class="num">17 (5 READMEs)</td><td class="num">12, all in historical <code>docs/research/</code> notes</td><td class="ok">Met</td></tr>
+    <tr><td>Widget forks merged or documented</td><td class="num">Segmented fork in style-panel (17 importers); private ClipPath menu; gsap dependency</td><td class="num">One <code>ui/SegmentedControl</code> (17); ClipPath uses <code>ui/Select</code>; gsap removed; dated inventory</td><td class="ok">Met</td></tr>
+  </tbody>
+</table></div>
+<p><strong>Why “mostly” on hub size:</strong> ClipPath's parser, pointer machine and writer moved into <code>clip-path/css/</code>, <code>pointer/</code> and <code>write/</code>, as the map asked. Those are 16 modules, the largest 473 lines. But the view left behind is 4470 lines. That makes it the largest <code>.tsx</code> in the repo and the second-largest file in <code>src/</code>. The Phase C map's “done when” only asked that the view stop being the parser and the pointer machine, and it has. Its outcome claim, though, was “several 200–800 line modules,” and the view is not that yet.</p>
+
+<h2>Phase by phase: the “done when” lists</h2>
+
+<div class="step">
+  <h3>A · Stop the bleeding <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>useSelectionStore</code> absent from <code>usePageStore.ts</code> (ADR-0009)</td><td>census <code>pageStoreImportsSelection: false</code></td><td class="ok">✓</td></tr>
+      <tr><td>No whole-store destructure of the five stores in App</td><td>census <code>compositor.full: []</code></td><td class="ok">✓</td></tr>
+      <tr><td><code>prototypes/animations</code> not imported from App</td><td>census <code>prototypeImport: false</code></td><td class="ok">✓</td></tr>
+      <tr><td>Profiler check: App doesn't commit on toast / hover / class-tick</td><td>census <code>chromeHitch.status: "unmeasured"</code></td><td class="miss">✗</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<div class="step">
+  <h3>B · Finish the compositor <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>App has no <code>Panel.View id="pages"</code></td><td>0 matches; <code>PanelBodyHost</code> + <code>panels/manager-bodies/</code> registry</td><td class="ok">✓</td></tr>
+      <tr><td>Adding a Manager tab doesn't edit App</td><td><code>loadManagerBodies.ts</code> glob + <code>PanelBodyRegistry</code>; inspector bodies follow the same pattern</td><td class="ok">✓</td></tr>
+      <tr><td>Use-cases under <code>src/page/use-cases/</code></td><td>9 modules: convert, unlink, page/folder CRUD, structure edits, lifecycle, eligibility, dock apply, component-file undo</td><td class="ok">✓</td></tr>
+      <tr><td>App well under 800, ideally ~400</td><td>416 at merge, 437 now</td><td class="ok">✓</td></tr>
+      <tr><td>Silent <code>wire()</code> no-op gone</td><td><code>usePageStore.ts:140</code> “call-time injection — replaces wire()”</td><td class="ok">✓</td></tr>
+    </tbody>
+  </table></div>
+  <p>Deviation: the map proposed <code>src/app/reactions/</code>. That folder doesn't exist, and the compositor's reactions live in session hooks under <code>src/shell/</code> (<code>useEditorSession.ts</code>, <code>usePageData.ts</code>, <code>usePreviewMode.ts</code>). Nothing is lost by this, but the map and the code now disagree on where a reaction goes.</p>
+</div>
+
+<div class="step">
+  <h3>C · Split the style brain <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>No production caller of <code>getHost</code> / <code>onHostChange</code></td><td>census <code>hostPubSub: []</code> (was 11 files); <code>lib/host.ts</code> is 1.8 KB of types and walks</td><td class="ok">✓</td></tr>
+      <tr><td>EmbedEditor under ~800 lines</td><td>173</td><td class="ok">✓</td></tr>
+      <tr><td>ClipPath view is not the parser or the pointer machine</td><td><code>css/</code> (7 modules), <code>pointer/</code> (6), <code>write/</code> (2); no <code>webflow</code> / <code>Moden</code> left in the package</td><td class="ok">✓</td></tr>
+      <tr><td>README matches store + context</td><td><code>style-panel/README.md:176</code> describes <code>host.ts</code> as types with no state</td><td class="ok">✓</td></tr>
+    </tbody>
+  </table></div>
+  <p>The map predicted that deleting dead Webflow branches would be the only ClipPath filesize win. It was: the lazy chunk went from <span class="num">123.9 KB → 109.3 KB</span> raw (35.4 → 31.1 KB gzip), down 12%.</p>
+</div>
+
+<div class="step">
+  <h3>D · One history, tighter wires <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>One UndoCommand type</td><td><code>src/page/history.ts</code>; <code>host.ts</code> re-exports it</td><td class="ok">✓</td></tr>
+      <tr><td>The three gaps have tests</td><td>breakpoints: <code>update-breakpoints-undo.test.ts</code>; code dock: <code>code-window-commit.test.ts</code>; convert file: <code>use-cases/componentFileUndo.ts</code></td><td class="ok">✓</td></tr>
+      <tr><td>Page write/raw/create and css variable edits typed on the bridge</td><td><code>ipcContracts.ts:444–462</code>: <code>page:*</code> and <code>css:*</code> have named req/res types</td><td class="ok">✓</td></tr>
+      <tr><td>Glossary Command vs UndoCommand matches</td><td><code>CONTEXT.md</code> updated in #725</td><td class="ok">✓</td></tr>
+    </tbody>
+  </table></div>
+  <p>Out of scope but worth knowing: <code>shared/bridgeApi.ts</code> still has <strong>47</strong> <code>payload?: unknown</code> signatures, the same count as before. They are the project, dialog, scan and install channels, which were not on D's list. The busy channels are typed. The rest of the door isn't.</p>
+</div>
+
+<div class="step">
+  <h3>E · Types that tell the truth <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Renderer Node has no index signature</td><td><code>export type Node =</code> union at <code>src/page/node.ts:123</code></td><td class="ok">✓</td></tr>
+      <tr><td>Page read decodes, or the union is proven at construction</td><td>decoder at the repo boundary, landed in #747</td><td class="ok">✓</td></tr>
+      <tr><td>Glossary, CONTEXT and stores agree on <em>breakpoint</em></td><td>274 <code>breakpoint</code> hits in src; 4 <code>device</code> hits left, all CSS classes in <code>PreviewPane.tsx</code></td><td class="ok">✓</td></tr>
+      <tr><td>Agent searching the bridge lands on <code>window.bridge</code></td><td>live READMEs clean; <code>window.bridge</code> 172 → 177</td><td class="ok">✓</td></tr>
+    </tbody>
+  </table></div>
+  <p>The size cap at E9c caught one more hub: <code>electron/canvas/canvasDomEngine.ts</code> (2058 lines) got an exemption instead of a split. Follow-up #746 split it into 14 modules (the largest 424 lines) and removed the exemption on 10 Nov. Index signatures across <code>src/</code> went from 60 to 47. The hot types are clean, but the long tail is still there.</p>
+</div>
+
+<div class="step">
+  <h3>F · Widget unification <span class="tag high">landed</span></h3>
+  <div class="scroll"><table>
+    <thead><tr><th>Done when</th><th>Evidence</th><th></th></tr></thead>
+    <tbody>
+      <tr><td>Inventory has a date and no stale “two Selects” row</td><td><code>docs/research/phase-f-widget-inventory.md</code>, audited at <code>999a43c</code>, 9 Nov</td><td class="ok">✓</td></tr>
+      <tr><td>Each duplicate merged or written down as a load-bearing split</td><td>SegmentedControl: style-panel fork deleted, 17 importers moved to <code>ui/</code>. CodeMirror theme in one module (<code>ui/codeTheme.ts</code>). One tooltip timing source.</td><td class="ok">✓</td></tr>
+      <tr><td>ClipPath has no private menu</td><td>census <code>privatePresetMenu: false</code>; ClipPath now imports <code>ui/Select</code></td><td class="ok">✓</td></tr>
+      <tr><td>Unused gsap gone</td><td>census <code>gsapInPackageJson: false</code></td><td class="ok">✓</td></tr>
+    </tbody>
+  </table></div>
+</div>
+
+<h2>Predicted vs. actual</h2>
+<p>The index page made specific claims about what would and would not move. Most of them held.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Claim on the outcomes page</th><th>What happened</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>Largest files collapse; App becomes a few hundred lines</td><td>App 5003 → 437; files over 1000 lines in src 21 → 19; over 600: 41 → 37</td><td class="ok">Held</td></tr>
+    <tr><td>Total lines similar or a little higher; file count goes up</td><td>Lines 118,091 → 119,689 (<span class="delta up">+1.4%</span>); files 422 → 538 (<span class="delta up">+27%</span>)</td><td class="ok">Held</td></tr>
+    <tr><td>Main JS almost unchanged</td><td><code>index-*.js</code> 2.69 MB → 2.71 MB (<span class="delta up">+0.8%</span>, +9 KB gzip)</td><td class="ok">Held</td></tr>
+    <tr><td>Main CSS tiny change</td><td>317 KB → 311 KB (<span class="delta down">−2.1%</span>)</td><td class="ok">Held</td></tr>
+    <tr><td>ClipPath chunk may shrink</td><td>124 KB → 109 KB (<span class="delta down">−12%</span>)</td><td class="ok">Held</td></tr>
+    <tr><td>Monaco + workers untouched</td><td>Byte-identical chunk hashes</td><td class="ok">Held</td></tr>
+    <tr><td>Editor chrome noticeably snappier after A+B</td><td>Not measured</td><td class="miss">Unproven</td></tr>
+    <tr><td>Files over 400 lines fall</td><td>68 → 68 (<span class="delta flat">flat</span>). The hubs left this bucket; their pieces and new features (WP connector, inline edit) filled it again.</td><td class="part">Not claimed, worth watching</td></tr>
+  </tbody>
+</table></div>
+<p class="meta">The dist numbers come from the <code>dist/</code> on disk, built 9 Nov. Rebuild before quoting them externally.</p>
+
+<h2>What is left</h2>
+
+<div class="step">
+  <h3>1. Run the hitch measurement <span class="tag none">high</span></h3>
+  <p>The Phase A protocol is written in the census: React Profiler on the compositor, then a toast, a navigator hover, a class report and a style scrub. Record the render counts in <code>chromeHitch.counts</code>. Without them, the programme's only runtime claim has no evidence behind it.</p>
+</div>
+
+<div class="step">
+  <h3>2. Tighten the size ratchet <span class="tag med">med</span></h3>
+  <p>The ESLint “legacy size exemptions” block has the same 62 entries it had before the programme. The hubs got smaller, but their exemptions stayed. Three files are now under their cap and can come off today with no code change: <code>src/style-panel/EmbedEditor.tsx</code> (173 / 400), <code>src/style-panel/LayoutSection.tsx</code> (353 / 400) and <code>electron/preload.ts</code> (353 / 600). <code>src/App.tsx</code> is 437 against a 400 cap. That is close enough to finish the job, and close enough to grow back past 800 unnoticed. Removing exemptions as hubs shrink is what keeps the shrink permanent.</p>
+</div>
+
+<div class="step">
+  <h3>3. ClipPath view still 4470 lines <span class="tag med">med</span></h3>
+  <p>It is now the largest component in the repo, and no ticket is open for it. Splitting it by concern (preset strip, shape canvas, point list, code field) would make it the same kind of ticket #746 was for the canvas engine.</p>
+</div>
+
+<div class="step">
+  <h3>4. Refresh the census pin <span class="tag low">low</span></h3>
+  <p><code>baseline/latest.json</code> is still the mid-Phase-A capture (<code>c1c8ec8</code>, dirty tree). Run <code>pnpm census:refactor</code> on <code>main</code> so <a href="baseline/compare.html">census compare</a> shows the finished programme and the next round of work has an honest “before.”</p>
+</div>
+
+<div class="step">
+  <h3>5. Known, deliberate remainders <span class="tag low">low</span></h3>
+  <ul>
+    <li>CSS hubs: <code>embed-editor.css</code> (5158) and <code>manager-views.css</code> (4056) are untouched. Phase C said to split CSS “only when a component owns a chunk,” so this is by design, but they are now the two largest files in <code>src/</code>.</li>
+    <li><code>.device-btns</code> CSS classes: a visual PR the Phase E map allowed to wait.</li>
+    <li>47 <code>payload?: unknown</code> bridge methods outside D's busy channels.</li>
+    <li>47 index signatures across src outside the five hot types.</li>
+    <li>The map's <code>src/app/reactions/</code> folder: either update the Phase B map or move the reactions, so a new reader isn't sent to a folder that doesn't exist.</li>
+  </ul>
+</div>
+
+<h2>On pace</h2>
+<p>Six phases in four days is faster than these maps assumed. Where speed usually costs something is review depth. The counter-evidence here is good: no reverts, four small <code>fix:</code> commits since the pin, and <code>main</code> green today (typecheck, lint, and 283 test files on 10 Nov). Phase E touched 201 files in one PR, which is past what a human reviews line by line. If a regression turns up, it most likely came from E. Bisect from <code>999a43c</code>.</p>
+
+<footer>
+  Audit of <code>main</code> at <code>9f7c09e</code> against the census pin <code>c758788</code>. Re-run with <code>node scripts/refactor-census.mjs --no-write</code>. Programme start: <a href="index.html">outcomes</a>.
+</footer>
+</div>
+</body>
+</html>
