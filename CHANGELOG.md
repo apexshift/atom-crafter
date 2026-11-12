@@ -4,6 +4,24 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- **Atom Design System starter.** Welcome’s Start split creates an entitled
+  project: project meta, Design System settings, breakpoints, and layout CSS.
+  The Design System panel stays hidden unless that meta grants it.
+- **Open from GitHub.** The Open split still opens a local folder. Open from
+  GitHub lists the signed-in account’s repositories, or a pasted `owner/repo`
+  or GitHub URL, then clones into a chosen folder and opens it. A missing or
+  signed-out GitHub CLI points at `gh auth login`.
+
+### Changed
+
+- **Framework is Design System.** The panel, commands, and on-disk names use
+  Design System. Alt+D opens it; Data Sources moves to Alt+S. Opening a
+  project moves legacy root Atom files into `.atomcrafter/`.
+- **`@/` maps to `src`.** In-app scaffolds resolve `@/` inside the project
+  through Vite and `tsconfig` paths.
+
 ## [0.3.3] - 2026-11-12
 
 ### Added
