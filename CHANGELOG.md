@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-12
+
 ### Added
 
 - **Bricks-style spacing grids with link modes.** Margin and padding use
