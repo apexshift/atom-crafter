@@ -2656,27 +2656,6 @@
   transform: rotate(90deg);
 }
 
-/* The URL bar is an input so it can be selected, copied and typed into.
-   Resting control edge matches other fields; focus still uses the selection ring. */
-.titlebar input.url,
-.titlebar input.url:hover {
-  border: 1px solid var(--color-border-control);
-  text-align: center;
-  cursor: text;
-}
-.titlebar input.url:hover:not(:read-only) {
-  background: var(--color-bg-active);
-}
-.titlebar input.url:focus {
-  outline: none;
-  border-color: var(--color-selection-bg);
-  color: var(--color-text-primary);
-  text-align: left;
-}
-.titlebar input.url::placeholder {
-  color: var(--color-text-tertiary);
-}
-
 /* Content collections (schema-driven editor) --------------------------------
    The controls reuse the CMS ones; what is new here is everything the schema
    makes possible — a rule under a field, an error on it, a reference to

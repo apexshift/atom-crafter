@@ -10,15 +10,12 @@ import { FloatingDelayGroup } from "../ui/Tooltip.tsx";
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from "../shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
-  PreviewIcon,
-  ExternalIcon,
   ChevronLeftIcon,
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
   CompassIcon,
 } from "../icons/index.ts";
-import { ipc } from "../ipc/ipc";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { usePageStore, type ProjectRef, type PageStore } from "../page/usePageStore";
@@ -92,12 +89,6 @@ export function EditorTitlebar({
   const commitRequest = useGitStore((s) => s.commitRequest);
   const { compassButtonRef, toursOpen, tourRunning, openTours, closeTours } = tours;
 
-  // Two things put the canvas into a state you are looking at rather than
-  // working in — the interactive preview, and an older version — and the
-  // preview button is where both of them end. Lit for either, so it is never
-  // on while the only button that turns it off looks idle.
-  const previewLabel = previewRef ? "Back to now" : inPreview ? "Exit preview" : undefined;
-
   return (
     <div className="titlebar">
       <span className="app-title">{project.name}</span>
@@ -137,6 +128,12 @@ export function EditorTitlebar({
             liveUrl={liveUrl}
             onGoToUrl={goToUrl}
             onRefresh={refresh}
+            devUrl={devUrl}
+            inPreview={inPreview}
+            previewRef={previewRef}
+            onEnterPreview={enterPreview}
+            onExitPreview={exitPreview}
+            onExitCommitPreview={exitCommitPreview}
             dynamic={
               patternRoute?.includes("[")
                 ? {
@@ -162,8 +159,7 @@ export function EditorTitlebar({
             </button>
           </ShortcutTooltip>
           <span className="spacer" />
-          {/* History, then the docks, then both ways of viewing the site — one
-              cluster, a divider between each group. */}
+          {/* History, then the docks. Viewing the site lives in the address field. */}
           <div className="titlebar-actions">
             <FloatingDelayGroup
               delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
@@ -205,29 +201,6 @@ export function EditorTitlebar({
                 </button>
               </ShortcutTooltip>
             </FloatingDelayGroup>
-            <div className="titlebar-divider" role="separator" />
-            <ShortcutTooltip commandId="enterPreview" label={previewLabel} side="bottom">
-              <button
-                className={`titlebar-btn preview-btn ${inPreview || previewRef ? "on" : ""}`}
-                aria-label={previewLabel ?? "Preview the site"}
-                disabled={!devUrl}
-                onClick={() => (previewRef ? exitCommitPreview() : inPreview ? exitPreview() : enterPreview())}
-              >
-                <PreviewIcon size={15} />
-              </button>
-            </ShortcutTooltip>
-            <ShortcutTooltip commandId="openInBrowser" side="bottom">
-              <button
-                className="titlebar-btn"
-                aria-label="Open in Browser"
-                disabled={!liveUrl}
-                onClick={() => {
-                  if (liveUrl) ipc.shell.openExternal(liveUrl);
-                }}
-              >
-                <ExternalIcon size={14} />
-              </button>
-            </ShortcutTooltip>
           </div>
         </>
       )}
