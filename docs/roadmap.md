@@ -1,20 +1,23 @@
 # AtomCrafter — Competitive Parity Roadmap
 
-**Updated:** 2026-11-11  
+**Updated:** 2026-11-13  
 **Reference competitors:**
 - [SiteReal v1.0.1](https://sitereal.app/) → `docs/app/competitive-benchmarks/sitereal-audit.md`
 - [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/app/competitive-benchmarks/stacki-audit.md`
 - [Instatic v0.0.21](https://github.com/corebunch/instatic) → `docs/app/competitive-benchmarks/instatic-audit.md`
-- **Atom Crafter v0.2.9** (this product) → `docs/app/competitive-benchmarks/atomcrafter-audit.md`
+- **Atom Crafter v0.3.4** (this product) → `docs/app/competitive-benchmarks/atomcrafter-audit.md`
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
-> **Release note (0.2.9):** Canvas inline text editing (Phase 1.1) and responsive indicator
-> dots on style properties (Phase 2.2) shipped. Grid / easing / clip-path editors remain
-> confirmed in-tree (not open gaps). The variables panel is still a left-rail matrix view —
-> dockable/floating is Phase 2.1. Site Map and Integrations panels were removed; Pages +
-> Data Sources cover those jobs. Refresh this file as part of release prep whenever an
-> Unreleased changelog item closes a roadmap row.
+> **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
+> undo history, light-mode contrast, and the Design System rename plus Welcome starter.
+> External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3) is on `main` and not yet
+> in a release. Product grades below are re-counted from these tables: Interaction adds a point
+> and the dropped external-editor row scores 0, so Atom Crafter moves from 46.0 to 46.5 of 110.
+> The rounded score stays 42%. Grid / easing / clip-path editors remain confirmed in-tree. The
+> variables panel is still a left-rail matrix view — dockable/floating is Phase 2.1. Site Map and Integrations
+> panels were removed; Pages and Data Sources cover those jobs. Refresh this file as part of
+> release prep whenever an Unreleased changelog item closes a roadmap row.
 
 ---
 
@@ -28,9 +31,9 @@
 | Multi-breakpoint side-by-side canvas | ✅ project-owned, "All" mode | ✅ simultaneous | ⚠️ device selector only | ✅ design mode |
 | Project-owned breakpoint definitions | ✅ add/rename/reorder/pause | ⚠️ unconfirmed | ⚠️ unconfirmed | ⚠️ unconfirmed |
 | Dual-mode visual ↔ code | ✅ ⌘\ Monaco toggle | ✅ split-screen tile | ✅ CodeMirror fallback | ✅ live/design modes |
-| External editor bidirectional sync | ⚠️ detects saves, no live canvas update | ✅ live reflection | ⚠️ apply-on-exit | ⚠️ unconfirmed |
+| External editor bidirectional sync | — dropped; IDE mode is the editing surface | ✅ live reflection | ⚠️ apply-on-exit | ⚠️ unconfirmed |
 | Canvas inline text editing (double-click) | ✅ 0.2.9; Shift+Enter → `<br />`; dynamic `{expr}` blocked | ❌ unconfirmed | ✅ v0.1.94 | ✅ v0.0.4 |
-| Canvas interaction toggle (click links freely) | ❌ | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
+| Canvas interaction toggle (click links freely) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
 | Column guides overlay | ❌ | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
 | Pseudo-element layers (::before/::after in navigator) | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
 | Multi-select (apply class to multiple elements) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.21 |
@@ -104,7 +107,7 @@
 | Capability | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|
 | Three-tier token spec (primitive/semantic/component) | ✅ ~202 component tokens (`pnpm tokens:docs`), semver-tracked | ❌ unconfirmed | ❌ unconfirmed | ⚠️ Core Framework |
-| Framework panel (colour, typography, spacing) | ✅ FrameworkPanel.tsx | ✅ opinionated starter | ⚠️ Lumos starter only | ✅ built-in |
+| Design System panel (colour, typography, spacing) | ✅ Design System panel; Welcome starter for entitled projects (0.3.4). Was Framework. | ✅ opinionated starter | ⚠️ Lumos starter only | ✅ built-in |
 | Switchable token modules (8+ categories) | ⚠️ architecture ready, no module UI | ✅ 18 modules | ❌ unconfirmed | ⚠️ CSS class system |
 | Motion/effects/overlay/button/form/nav modules | ❌ | ✅ | ❌ unconfirmed | ⚠️ partial via Core Framework |
 | Public theme API with generated docs | ✅ docs/theme-api/, pnpm tokens:docs | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
@@ -204,26 +207,27 @@ to edit text in place. Enter / click-away commits to `.astro` source; Escape can
 Shift+Enter inserts `<br />`. Dynamic `{expression}` text stays source-only with an
 “edit in source” affordance. Preview toolbar and outline show editing feedback.
 
-### 1.2 External editor bidirectional sync
+### 1.2 External editor bidirectional sync — dropped
 
-The file watcher already detects external saves (CHANGELOG 0.1.19) and triggers a preview
-re-check. The gap is live canvas reflection without a manual reload.
+Atom Crafter has an integrated IDE, so syncing an external editor into the canvas is not a
+product goal. IDE mode remains the editing surface, on its apply-on-exit contract.
 
-- On file save: re-parse the changed file; diff the new AST against the in-memory representation;
-  apply the delta to the canvas without a full reload if clean.
-- Surface a brief "synced from external editor" indicator on the affected file tab.
-- Conflict: canvas edit and external edit both unsaved → surface the existing merge conflict
-  modal scoped to the file.
+### 1.3 Canvas interaction toggle — ✅ shipped (unreleased)
 
-### 1.3 Canvas interaction toggle
+A Visual-mode canvas behaviour, not an editor mode. On, the previewed page receives the pointer
+as a visitor would, and selection and hover rings are hidden. The selection stays. Off, the
+canvas selects and hovers. Session-only: default off, not written to disk, cleared when the
+project closes.
 
-Stacki v0.1.94: a toggle that suspends selection/hover so the user can click links, buttons,
-and form elements in the preview as a real visitor would.
-
-- Add an interaction-mode toggle to the canvas toolbar.
-- In interaction mode: canvas click events pass through to the iframe; selection and hover rings
-  are hidden.
-- Suggested shortcut: `I`. Escape exits interaction mode.
+- Toolbar icon and `I` toggle it. `I` does nothing in a text field, in the code editor, during
+  an inline edit, or while All is showing.
+- Escape turns it off and does not also step back out of a component.
+- A followed link does not change the open page. Turning Interaction off shows that page again.
+  Changing page turns Interaction off.
+- Delete, Backspace, and Duplicate do nothing while it is on.
+- Entering All turns it off and disables the control. Leaving All leaves it off. Switching
+  breakpoint, or to a custom width, leaves it as it was. All's selection, hover, and pan are
+  unchanged.
 
 ### 1.4 Column guides overlay
 
@@ -605,9 +609,9 @@ system module gap vs SiteReal.
 
 ### 6.2 Token modules
 
-Extend the Framework panel to match SiteReal's 18-module approach. The three-tier architecture
+Extend the Design System panel to match SiteReal's 18-module approach. The three-tier architecture
 is already designed for this (see `docs/design-system.md`). Each module is a
-`.css` file in `src/tokens/`; individually enable/disable in the Framework panel.
+`.css` file in `src/tokens/`; individually enable/disable in the Design System panel.
 
 New modules to add alongside the existing colour/typography/spacing/radius foundation:
 
@@ -788,7 +792,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); remaining: external editor sync, interaction toggle, column guides, pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); external editor sync dropped; remaining: column guides, pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -821,9 +825,10 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 ### Methodology
 
-Each product is scored against **97 discrete capabilities** drawn from the baseline gap tables
-above. Each capability scores 1 point (confirmed ✅), 0.5 points (partial ⚠️), or 0 (not
-confirmed ❌ / unknown).
+Each product is scored against the baseline gap tables above (110 capability slots). Each
+capability scores 1 point (confirmed ✅), 0.5 points (partial ⚠️), or 0 (not confirmed ❌,
+unknown, or — not a product goal). A dropped row stays in the set, because competitors may
+still ship it.
 
 Scores are reported by area and overall. **Important caveat for SiteReal:** it is a closed-source
 binary — the audit is based on the marketing site, one third-party review, and release history.
@@ -834,7 +839,7 @@ documented-evidence floor, not a true capability ceiling.
 
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
-| Canvas & editing | 14 | 6.5 | 5.0 | 8.5 | 9.0 |
+| Canvas & editing | 14 | 7.0 | 5.0 | 8.5 | 9.0 |
 | Style panel | 11 | 5.0 | 2.0 | 8.0 | 2.0 |
 | Components & props | 11 | 4.5 | 2.0 | 9.0 | 3.0 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 4.0 | 4.0 |
@@ -846,7 +851,7 @@ documented-evidence floor, not a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 3.5 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 5.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 1.0 | 3.5 | 2.5 |
-| **Total** | **110** | **46.0** | **34.0** | **61.5** | **52.0** |
+| **Total** | **110** | **46.5** | **34.0** | **61.5** | **52.0** |
 | **Score** | | **42%** | **31%** ⚑ | **56%** | **47%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
@@ -859,17 +864,18 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **56%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **47%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.2.9 | **42%** | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec; inline canvas text and style responsive dots now shipped; major gaps remain in deploy, collaboration, CMS breadth, and several canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **42%** (46.5/110) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction is shipped and external editor sync is dropped; that is +1 and −0.5 on canvas, and the rounded score stays 42%. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **31%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 42% (v0.2.9) is a solid foundation: UX infrastructure (shortcuts, tokens,
-accessibility), deep WordPress integration, and architecturally deliberate editing — with
-Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots). Deploy, CMS
-breadth, collaboration, and remaining canvas/style depth items still dominate the open roadmap.
+polish. AtomCrafter's 42% is 46.5 of 110 after this refresh: UX infrastructure (shortcuts,
+tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
+with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots, and
+Interaction). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
+still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
 55–60% — peer with or ahead of Stacki across the full capability set.

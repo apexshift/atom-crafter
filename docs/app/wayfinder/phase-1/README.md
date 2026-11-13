@@ -8,7 +8,7 @@ Canvas fidelity and editing UX. Run each prompt with `/wayfinder` before opening
 |---|---|---|
 | complete | 1.1 Canvas inline text editing | [1.1-canvas-inline-text-editing.md](1.1-canvas-inline-text-editing.md) |
 | dropped | 1.2 External editor bidirectional sync | [1.2-external-editor-bidirectional-sync.md](1.2-external-editor-bidirectional-sync.md) |
-| pending | 1.3 Canvas interaction toggle | [1.3-canvas-interaction-toggle.md](1.3-canvas-interaction-toggle.md) |
+| complete | 1.3 Canvas interaction toggle | [1.3-canvas-interaction-toggle.md](1.3-canvas-interaction-toggle.md) |
 | pending | 1.4 Column guides overlay | [1.4-column-guides-overlay.md](1.4-column-guides-overlay.md) |
 | pending | 1.5 Pseudo-element layers in Navigator | [1.5-pseudo-element-layers-navigator.md](1.5-pseudo-element-layers-navigator.md) |
 | pending | 1.6 Multi-select | [1.6-multi-select.md](1.6-multi-select.md) |
