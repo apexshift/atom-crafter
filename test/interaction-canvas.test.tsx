@@ -13,6 +13,7 @@ import { MSG } from '../shared/canvasProtocol.ts';
 import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 import { leaveProject } from '../src/page/use-cases/projectLifecycle.ts';
 import { useEditorShortcuts } from '../src/shell/useEditorShortcuts.ts';
+import { useUndoShortcuts } from '../src/page/useUndoShortcuts.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { bp } from './helpers/breakpoints';
 import { designHash, loadPreload, stubRects } from './loadPreload.ts';
@@ -303,6 +304,52 @@ describe('Interaction on the editing canvas', () => {
     await render(root, { route: '/about' });
     expect(useWorkspaceStore.getState().interaction).toBe(false);
     expect(container.querySelector('iframe')?.src ?? '').toContain('/about');
+  });
+
+  test('Delete, Backspace, and Duplicate do nothing while Interaction is on', async () => {
+    const removeNode = vi.fn();
+    const duplicateNode = vi.fn();
+    function Harness() {
+      useUndoShortcuts({
+        undo: () => {},
+        redo: () => {},
+        removeNode,
+        duplicateNode,
+        copyNode: () => {},
+        pasteNode: () => {},
+        flushSave: async () => {},
+        showToast: () => {},
+        pageStateRef: { current: { pageState: { editable: true }, currentPage: null } },
+        selectedIdRef: { current: 'node-1' },
+        appModeRef: { current: appMode },
+        nodeClipboardRef: { current: null },
+        cmsOpenRef: { current: false },
+        selectionKeysRef: { current: [] },
+        projectRef: { current: null },
+        setInsertOpen: () => {},
+        requestConvertRef: { current: () => {} },
+        canUnlinkNodeRef: { current: () => false },
+        unlinkNodeRef: { current: async () => {} },
+        openCodeDockRef: { current: null },
+      });
+      return null;
+    }
+    await act(async () => { root.render(<Harness />); });
+    const press = (key: string, metaKey = false) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key, metaKey, bubbles: true, cancelable: true }));
+    };
+    useWorkspaceStore.setState({ interaction: true });
+    press('Delete');
+    press('Backspace');
+    press('d', true);
+    expect(removeNode).not.toHaveBeenCalled();
+    expect(duplicateNode).not.toHaveBeenCalled();
+    useWorkspaceStore.setState({ interaction: false });
+    press('Delete');
+    press('Backspace');
+    press('d', true);
+    expect(removeNode).toHaveBeenCalledTimes(2);
+    expect(duplicateNode).toHaveBeenCalledTimes(1);
   });
 
   test('closing the project turns Interaction off', async () => {
