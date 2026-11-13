@@ -11,10 +11,11 @@
 
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
-> External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3) is on `main` and not yet
-> in a release. Product grades below are re-counted from these tables: Interaction adds a point
-> and the dropped external-editor row scores 0, so Atom Crafter moves from 46.0 to 46.5 of 110.
-> The rounded score stays 42%. Grid / easing / clip-path editors remain confirmed in-tree. The
+> External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3) and column guides
+> (Phase 1.4) are on `main` and not yet in a release. Product grades below are re-counted from
+> these tables: Interaction adds a point, the dropped external-editor row scores 0, and column
+> guides add a point, so Atom Crafter moves from 46.0 to 47.5 of 110. The rounded score is 43%.
+> Grid / easing / clip-path editors remain confirmed in-tree. The
 > variables panel is still a left-rail matrix view — dockable/floating is Phase 2.1. Site Map and Integrations
 > panels were removed; Pages and Data Sources cover those jobs. Refresh this file as part of
 > release prep whenever an Unreleased changelog item closes a roadmap row.
@@ -34,7 +35,7 @@
 | External editor bidirectional sync | — dropped; IDE mode is the editing surface | ✅ live reflection | ⚠️ apply-on-exit | ⚠️ unconfirmed |
 | Canvas inline text editing (double-click) | ✅ 0.2.9; Shift+Enter → `<br />`; dynamic `{expr}` blocked | ❌ unconfirmed | ✅ v0.1.94 | ✅ v0.0.4 |
 | Canvas interaction toggle (click links freely) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
-| Column guides overlay | ❌ | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
+| Column guides overlay | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
 | Pseudo-element layers (::before/::after in navigator) | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
 | Multi-select (apply class to multiple elements) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.21 |
 | Panel undocking (floating panels) | ❌ | ❌ unconfirmed | ⚠️ Variables window only | ✅ v0.0.18 |
@@ -229,14 +230,22 @@ project closes.
   breakpoint, or to a custom width, leaves it as it was. All's selection, hover, and pan are
   unchanged.
 
-### 1.4 Column guides overlay
+### 1.4 Column guides overlay — ✅ shipped (unreleased)
 
-Stacki v0.1.59–0.1.60: a configurable column grid overlay. Auto-wires to `--site-columns` when
-present.
+A column grid on the Visual-mode canvas. The Guides control sits immediately before
+Interaction, has no accelerator, and opens a settings sheet on that button. A guides change
+is not an undo step.
 
-- Add a Guides toggle to the canvas toolbar.
-- Settings popover: column count (default 12), gutter width, overlay colour, opacity.
-- Read `--site-columns` from project CSS on first open; allow manual override.
+- The count follows `--site-columns` when that value is a positive integer. A typed count
+  replaces it until the author follows the token again. Gutter, colour, and opacity are always
+  manual. Defaults before any change: hidden, 12 columns, gutter `24px`, colour `#22d3ee`,
+  opacity `0.35`.
+- Settings live in `.atomcrafter/column-guides.json`, written on the first change. An absent
+  file means the defaults. A file that does not parse, or a field that is not valid, stays on
+  disk; the canvas uses the default for the bad part until the next successful edit.
+- Every frame in All draws the same grid. Entering All does not turn it off. The grid stays
+  visible while Interaction is on and takes no pointer events. It is not drawn on the
+  full-site preview, and opening that preview does not change the file.
 
 ### 1.5 Pseudo-element layers in Navigator
 
@@ -792,7 +801,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); external editor sync dropped; remaining: column guides, pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); external editor sync dropped; remaining: pseudo-elements, multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -839,7 +848,7 @@ documented-evidence floor, not a true capability ceiling.
 
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
-| Canvas & editing | 14 | 7.0 | 5.0 | 8.5 | 9.0 |
+| Canvas & editing | 14 | 8.0 | 5.0 | 8.5 | 9.0 |
 | Style panel | 11 | 5.0 | 2.0 | 8.0 | 2.0 |
 | Components & props | 11 | 4.5 | 2.0 | 9.0 | 3.0 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 4.0 | 4.0 |
@@ -851,8 +860,8 @@ documented-evidence floor, not a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 3.5 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 5.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 1.0 | 3.5 | 2.5 |
-| **Total** | **110** | **46.5** | **34.0** | **61.5** | **52.0** |
-| **Score** | | **42%** | **31%** ⚑ | **56%** | **47%** |
+| **Total** | **110** | **47.5** | **34.0** | **61.5** | **52.0** |
+| **Score** | | **43%** | **31%** ⚑ | **56%** | **47%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -864,18 +873,18 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **56%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **47%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **42%** (46.5/110) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction is shipped and external editor sync is dropped; that is +1 and −0.5 on canvas, and the rounded score stays 42%. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **43%** (47.5/110) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction and column guides are shipped and external editor sync is dropped; that is +2 and −0.5 on canvas, and the rounded score moves from 42% to 43%. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **31%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 42% is 46.5 of 110 after this refresh: UX infrastructure (shortcuts,
+polish. AtomCrafter's 43% is 47.5 of 110 after this refresh: UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
-with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots, and
-Interaction). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
-still dominate the open roadmap.
+with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
+Interaction, and column guides). Deploy, CMS breadth, collaboration, and the remaining
+canvas/style depth items still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
 55–60% — peer with or ahead of Stacki across the full capability set.
