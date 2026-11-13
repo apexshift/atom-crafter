@@ -1,7 +1,7 @@
 // consumer: PreviewPane — column guide settings opened from the Guides button
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
+import { columnGuideCount, positiveColumnCount, type ColumnGuidesSettings } from '../../shared/columnGuides.ts';
 import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
 import DragSlider from '../style-panel/components/DragSlider.tsx';
 import VariableConnect from '../style-panel/VariableConnect.tsx';
@@ -14,11 +14,14 @@ import '../style-panel/embed-editor.css';
 // field. Escape, a press on the scrim, and a press in the iframe close it.
 export default function ColumnGuidesModal({
   settings,
+  siteColumns,
   onVisible,
   onChange,
   onClose,
 }: {
   settings: ColumnGuidesSettings;
+  /** Last computed `--site-columns`, or null before the preview has answered. */
+  siteColumns: string | null;
   onVisible: (visible: boolean) => void;
   onChange: (patch: Partial<ColumnGuidesSettings>, live?: boolean) => void;
   onClose: () => void;
@@ -51,6 +54,10 @@ export default function ColumnGuidesModal({
   }, [onClose]);
 
   const pct = Math.round(settings.opacity * 100);
+  const shownColumns = columnGuideCount(settings, siteColumns);
+  const tokenRejected = settings.followSiteColumns
+    && siteColumns != null
+    && positiveColumnCount(siteColumns) == null;
 
   return createPortal(
     <div
@@ -72,13 +79,20 @@ export default function ColumnGuidesModal({
           <SettingRow label="Columns">
             <TextValue
               label="Columns"
-              value={String(settings.columns)}
+              value={String(shownColumns)}
               commit={(raw) => {
-                const n = Number(raw);
-                if (Number.isInteger(n) && n > 0 && n !== settings.columns) {
-                  onChange({ columns: n, followSiteColumns: false });
-                }
+                const n = positiveColumnCount(raw);
+                if (n == null || n === shownColumns) return;
+                onChange({ columns: n, followSiteColumns: false });
               }}
+            />
+          </SettingRow>
+          {tokenRejected && <p className="column-guides_token">--site-columns is not a positive integer</p>}
+          <SettingRow label="Follow --site-columns">
+            <OnOff
+              label="Follow --site-columns"
+              on={settings.followSiteColumns}
+              onChange={(followSiteColumns) => onChange({ followSiteColumns })}
             />
           </SettingRow>
           <SettingRow label="Colour">

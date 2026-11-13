@@ -310,6 +310,11 @@
 .column-guides_split {
   border-top: 1px solid var(--color-border-default);
 }
+.column-guides_token {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
 .interaction-toggle:disabled {
   opacity: 0.45;
   cursor: default;

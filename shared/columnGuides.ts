@@ -1,6 +1,7 @@
 // Column guides settings — the project file the canvas grid reads and writes.
-// Absent file means these defaults. Following `--site-columns` is stored here;
-// reading that custom property is a later step, so the painted count is `columns`.
+// Absent file means these defaults. `columns` is the stored fallback. While
+// following is on, the painted count is the preview's computed `--site-columns`
+// when that value is a positive integer.
 
 export const COLUMN_GUIDES_VERSION = 1 as const;
 
@@ -19,6 +20,26 @@ export type ColumnGuidesSettings = {
   /** Cap on the grid width. Any CSS length, or `none`. */
   maxWidth: string;
 };
+
+/** A trimmed base-10 integer greater than zero, or null. `12px`, `0`, `1.5`, and `""` are null. */
+export function positiveColumnCount(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return Number.isSafeInteger(n) ? n : null;
+}
+
+/** The count the grid paints. The token wins only while following, and only when it is a positive integer. */
+export function columnGuideCount(
+  settings: Pick<ColumnGuidesSettings, 'columns' | 'followSiteColumns'>,
+  siteColumns: string | null,
+): number {
+  if (settings.followSiteColumns && siteColumns != null) {
+    const fromToken = positiveColumnCount(siteColumns);
+    if (fromToken != null) return fromToken;
+  }
+  return positiveColumnCount(String(settings.columns)) ?? DEFAULT_COLUMN_GUIDES.columns;
+}
 
 export const DEFAULT_COLUMN_GUIDES: ColumnGuidesSettings = {
   version: COLUMN_GUIDES_VERSION,

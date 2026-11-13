@@ -2,7 +2,7 @@ import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
+import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from '../canvas/canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
 import { inlineEditLabel } from '../canvas/checkEditable.js';
@@ -15,6 +15,7 @@ import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import {
   DEFAULT_COLUMN_GUIDES,
+  columnGuideCount,
   columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
@@ -352,11 +353,25 @@ export default function PreviewPane({
   const [guides, setGuides] = React.useState<ColumnGuidesSettings>({ ...DEFAULT_COLUMN_GUIDES });
   const guidesRef = React.useRef(guides);
   guidesRef.current = guides;
+  const [siteColumns, setSiteColumns] = React.useState<string | null>(null);
+  const siteColumnsRef = React.useRef(siteColumns);
+  siteColumnsRef.current = siteColumns;
+  const siteColumnsGen = React.useRef(0);
   const guidesReady = React.useRef(false);
   const [guidesOpen, setGuidesOpen] = React.useState(false);
+  const askSiteColumns = React.useCallback(() => {
+    if (!guidesRef.current.followSiteColumns) return;
+    const gen = ++siteColumnsGen.current;
+    void queryDocumentProperty('--site-columns').then((value) => {
+      if (gen !== siteColumnsGen.current || !guidesRef.current.followSiteColumns) return;
+      if (typeof value !== 'string') return;
+      setSiteColumns(value);
+    });
+  }, []);
   React.useEffect(() => {
     guidesReady.current = false;
     setGuidesOpen(false);
+    setSiteColumns(null);
     if (!projectPath) {
       setGuides({ ...DEFAULT_COLUMN_GUIDES });
       return undefined;
@@ -508,12 +523,16 @@ export default function PreviewPane({
   // overlay in the frame, never inside the page itself.
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const sendGuides = React.useCallback(() => {
+    const current = guidesRef.current;
     iframeRef.current?.contentWindow?.postMessage(
-      { type: MSG.columnGuides, settings: guidesRef.current },
+      {
+        type: MSG.columnGuides,
+        settings: { ...current, columns: columnGuideCount(current, siteColumnsRef.current) },
+      },
       '*',
     );
   }, []);
-  React.useEffect(() => { sendGuides(); }, [guides, sendGuides]);
+  React.useEffect(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
   const [rects, setRects] = React.useState<Record<string, OutlineBox[]>>({});
   // The selected element's own padding/margin in px, as the page measures it —
   // what the spacing box's hover is drawn from.
@@ -676,6 +695,7 @@ export default function PreviewPane({
         forgetComputedColors();
         forgetComputedStyles();
         sendGuides();
+        askSiteColumns();
       } else if (d?.type === MSG.queryResult) {
         // An answer from the page about what it really renders — see
         // canvasQuery.js. Routed here because this is the component that
@@ -711,7 +731,7 @@ export default function PreviewPane({
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides, askSiteColumns]);
 
   const hoverNodeId = useSelectionStore(selectHoverNodeId);
   const navHoverResolved =
@@ -732,6 +752,7 @@ export default function PreviewPane({
     registerFrame();
     return () => setCanvasFrame(null);
   }, [registerFrame, url, refreshKey]);
+  React.useEffect(() => { askSiteColumns(); }, [askSiteColumns, guides.followSiteColumns, projectPath, url, refreshKey]);
 
   const sendTrack = React.useCallback(() => {
     const w = iframeRef.current?.contentWindow;
@@ -1171,6 +1192,7 @@ export default function PreviewPane({
           {guidesOpen && (
             <ColumnGuidesModal
               settings={guides}
+              siteColumns={siteColumns}
               onVisible={(visible) => commitGuides({ ...guidesRef.current, visible })}
               onChange={changeGuides}
               onClose={() => setGuidesOpen(false)}
@@ -1281,6 +1303,7 @@ export default function PreviewPane({
                   sendTrack();
                   sendInteraction();
                   sendGuides();
+                  askSiteColumns();
                 }}
               />
               {/* Editing a component: the page stays in context and everything

@@ -31,6 +31,7 @@ interface CanvasInboundMessage {
   reason?: string;
   on?: boolean;
   settings?: unknown;
+  documentProperty?: string;
 }
 
 export const listenForApp = () => {
