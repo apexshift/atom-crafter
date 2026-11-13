@@ -4,7 +4,7 @@ import { freezeVh } from './frameHeight.js';
 import { forgetThinTargets } from './hitTest.js';
 import { ensureDesignStyle } from './frameMode.js';
 import { answerEditCheck } from './inlineEdit.js';
-import { addressFrame } from './pageModel.js';
+import { addressFrame, setInteractionOn } from './pageModel.js';
 import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
@@ -28,6 +28,7 @@ interface CanvasInboundMessage {
   px?: number;
   editable?: boolean;
   reason?: string;
+  on?: boolean;
 }
 
 export const listenForApp = () => {
@@ -61,6 +62,9 @@ export const listenForApp = () => {
     }
     if (d.type === MSG.setVh && typeof d.px === 'number') {
       freezeVh(d.px);
+    }
+    if (d.type === MSG.interaction) {
+      setInteractionOn(!!d.on);
     }
   });
 };

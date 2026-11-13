@@ -1,0 +1,188 @@
+// @vitest-environment jsdom
+// Interaction: the canvas toolbar lets the previewed page receive the pointer.
+// Rings hide, the selection stays, and closing the project turns it off.
+
+import React from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { act } from 'react';
+import { vi } from 'vitest';
+import PreviewPane from '../src/panels/PreviewPane.jsx';
+import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { MSG } from '../shared/canvasProtocol.ts';
+import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
+import { leaveProject } from '../src/page/use-cases/projectLifecycle.ts';
+import { bp } from './helpers/breakpoints';
+import { designHash, loadPreload, stubRects } from './loadPreload.ts';
+
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const overlayInfo = () => ({ label: 'h1', kind: 'element', tag: 'h1', nodeKind: 'element' });
+
+function makeBridgeProxy() {
+  const base: Record<string, unknown> = {
+    platform: 'darwin',
+    closeProject: async () => ({ ok: true }),
+  };
+  return new Proxy(base, {
+    get(t, p) {
+      if (typeof p === 'string') {
+        if (p in t) return t[p];
+        if (p.startsWith('on')) return () => () => {};
+      }
+      return async () => null;
+    },
+  });
+}
+
+function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPane>> = {}) {
+  return act(async () => {
+    root.render(
+      <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false, designSystem: false }}>
+        <PreviewPane
+          spacingHover={null}
+          devUrl="http://localhost:4321"
+          devStatus="on"
+          devLog={[]}
+          devDiag={null}
+          pathScope=""
+          route="/"
+          refreshKey={0}
+          crumbs={[]}
+          onCrumb={() => {}}
+          onRefresh={() => {}}
+          onRestart={() => {}}
+          selPath="0"
+          navHoverPath="1"
+          overlayInfo={overlayInfo}
+          onSelectPath={() => {}}
+          onOpenPath={() => {}}
+          onSelectedClasses={() => {}}
+          onRenderedPaths={() => {}}
+          onNodeStates={() => {}}
+          onNodeClasses={() => {}}
+          focusPath={null}
+          focusOcc={null}
+          focusWhole={false}
+          activeBreakpoint={bp('desktop')}
+          onActiveBreakpointChange={() => {}}
+          breakpoints={DEFAULT_BREAKPOINTS}
+          onBreakpointsChange={() => {}}
+          onBreakpointSetBase={() => {}}
+          onBreakpointPause={() => {}}
+          onBreakpointDelete={() => {}}
+          {...props}
+        />
+      </AppModeContext.Provider>,
+    );
+    await settle(30);
+  });
+}
+
+function post(container: HTMLElement, data: unknown) {
+  const frame = container.querySelector('iframe');
+  if (!frame?.contentWindow) throw new Error('canvas iframe not found');
+  window.dispatchEvent(new MessageEvent('message', { data, source: frame.contentWindow }));
+}
+
+describe('Interaction on the editing canvas', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+
+  beforeEach(() => {
+    useWorkspaceStore.setState({ interaction: false });
+    vi.stubGlobal('bridge', makeBridgeProxy());
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => { root.unmount(); });
+    container.remove();
+    useWorkspaceStore.setState({ interaction: false });
+    vi.unstubAllGlobals();
+  });
+
+  test('the toolbar turns Interaction on and off, and it starts off', async () => {
+    await render(root);
+    const control = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Interaction');
+    expect(control?.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => { control?.click(); });
+    expect(control?.getAttribute('aria-pressed')).toBe('true');
+    await act(async () => { control?.click(); });
+    expect(control?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  test('rings hide while the selection stays, and a click does not select', async () => {
+    const selected: Array<string | null> = [];
+    await render(root, {
+      spacingHover: { kind: 'padding', sides: ['top'] },
+      onSelectPath: (path) => { selected.push(path); },
+    });
+    const box = { x: 10, y: 30, w: 80, h: 24 };
+    await act(async () => {
+      post(container, {
+        type: MSG.rects,
+        rects: { '0': [box], '1': [{ x: 10, y: 70, w: 80, h: 24 }] },
+        spacing: { '0': [{ padding: { top: 8, right: 0, bottom: 0, left: 0 } }] },
+      });
+      await settle(20);
+    });
+    expect(container.querySelector('.node-outline.sel')).not.toBeNull();
+    expect(container.querySelector('.node-outline.hover')).not.toBeNull();
+    const control = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Interaction');
+    await act(async () => { control?.click(); await settle(20); });
+    expect(container.querySelector('.node-outline')).toBeNull();
+    expect(container.querySelector('.spacing-band')).not.toBeNull();
+    await act(async () => {
+      post(container, { type: MSG.clickNode, path: '1', occurrence: 0, outside: false });
+      post(container, { type: MSG.hoverNode, path: '1', occurrence: 0 });
+      await settle(20);
+    });
+    expect(selected).toEqual([]);
+    expect(container.querySelector('.node-outline')).toBeNull();
+    await act(async () => { control?.click(); await settle(20); });
+    expect(container.querySelector('.node-outline.sel')).not.toBeNull();
+  });
+
+  test('closing the project turns Interaction off', async () => {
+    useWorkspaceStore.setState({ interaction: true });
+    await leaveProject(null, { flushSave: async () => {} });
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+  });
+});
+
+describe('the previewed page receives the pointer', () => {
+  test('a link click and a form submit are left to the page', async () => {
+    document.body.innerHTML = '<!--atom-s:0--><a id="next" data-box="next" href="#next">Next</a><form id="join"></form><!--atom-e:0-->';
+    stubRects(window, { next: [0, 0, 80, 24] });
+    designHash();
+    const loaded = loadPreload();
+    await settle(50);
+    try {
+      loaded.post({ type: MSG.track, paths: ['0'] });
+      loaded.post({ type: MSG.interaction, on: true });
+      const link = document.getElementById('next');
+      if (!link) throw new Error('link missing');
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+      link.dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+      expect(loaded.sent.some((m) => m.type === MSG.clickNode)).toBe(false);
+
+      const form = document.getElementById('join');
+      if (!form) throw new Error('form missing');
+      const submit = new Event('submit', { bubbles: true, cancelable: true });
+      form.dispatchEvent(submit);
+      expect(submit.defaultPrevented).toBe(false);
+
+      loaded.post({ type: MSG.interaction, on: false });
+      const again = new MouseEvent('click', { bubbles: true, cancelable: true });
+      link.dispatchEvent(again);
+      expect(again.defaultPrevented).toBe(true);
+      expect(loaded.sent.some((m) => m.type === MSG.clickNode)).toBe(true);
+    } finally {
+      loaded.restore();
+      document.body.innerHTML = '';
+    }
+  });
+});

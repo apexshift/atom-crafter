@@ -371,6 +371,14 @@ The default editor surface: canvas, manager rail, and visual panels against the 
 preview. One of two top-level modes; the other is **IDE mode**.
 _Avoid_: Design mode, canvas mode, builder mode
 
+**Interaction**:
+A canvas behaviour in **Visual mode**. On, the previewed page receives pointer input as a
+visitor would, and selection and hover are hidden. The open page does not change. Off, the
+canvas selects and hovers. It does not apply while the **active breakpoint** is the All
+view-mode. Not an editor mode, not a **breakpoint view-mode**, and not the app mode
+`preview`, which replaces the editing canvas with the live site.
+_Avoid_: interaction mode, preview mode, select mode
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).

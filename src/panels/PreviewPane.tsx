@@ -11,6 +11,7 @@ import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionS
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { setModifiers } from '../style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../style-panel/useStyleStore';
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
@@ -332,6 +333,10 @@ export default function PreviewPane({
   onBreakpointPause,
   onBreakpointDelete,
 }: PreviewPaneProps) {
+  const interaction = useWorkspaceStore((s) => s.interaction);
+  const setInteraction = useWorkspaceStore((s) => s.setInteraction);
+  const interactionRef = React.useRef(interaction);
+  interactionRef.current = interaction;
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
   const BREAKPOINT_BUTTONS = React.useMemo(() => breakpointButtonsFor(breakpoints), [breakpoints]);
@@ -573,6 +578,15 @@ export default function PreviewPane({
         // listeners — the frame forwards them so the panels can still read
         // what is being held.
         setModifiers(!!d.shiftKey, !!d.altKey);
+      } else if (interactionRef.current && (
+        d?.type === MSG.hoverNode ||
+        d?.type === MSG.clickNode ||
+        d?.type === MSG.openNode ||
+        d?.type === MSG.checkEditable ||
+        d?.type === MSG.textEditStart
+      )) {
+        // Interaction: the page is receiving the pointer. A late selection,
+        // hover, drill-in, or edit start does not change the canvas.
       } else if (d?.type === MSG.hoverNode) {
         setCanvasHover(d.path || null);
         setHoverOcc(d.occurrence || 0);
@@ -669,6 +683,13 @@ export default function PreviewPane({
     );
   }, [trackKey, pathScope, focusPath, focusOcc]);
   React.useEffect(sendTrack, [sendTrack, url, refreshKey]);
+
+  const sendInteraction = React.useCallback(() => {
+    const w = iframeRef.current?.contentWindow;
+    if (!w) return;
+    w.postMessage({ type: MSG.interaction, on: interaction }, '*');
+  }, [interaction]);
+  React.useEffect(sendInteraction, [sendInteraction, url, refreshKey]);
 
   // Selecting in the navigator (or via a breadcrumb) smooth-scrolls the page
   // to the node. A selection that came from clicking the page is skipped —
@@ -1033,7 +1054,16 @@ export default function PreviewPane({
             </span>
           ) : null}
         </div>
-        {!isAllView(activeBreakpoint) && (
+        <div className="preview-toolbar-end">
+          <button
+            type="button"
+            className={`interaction-toggle${interaction ? ' is-on' : ''}`}
+            aria-pressed={interaction}
+            onClick={() => setInteraction(!interaction)}
+          >
+            Interaction
+          </button>
+          {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">
               <button
@@ -1085,7 +1115,8 @@ export default function PreviewPane({
               />
             </label>
           </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="preview-frame-wrap" ref={wrapRef}>
@@ -1117,6 +1148,7 @@ export default function PreviewPane({
                 onLoad={() => {
                   registerFrame();
                   sendTrack();
+                  sendInteraction();
                 }}
               />
               {/* Editing a component: the page stays in context and everything
@@ -1158,7 +1190,7 @@ export default function PreviewPane({
                     </span>
                   </div>
                 ))}
-              {(() => {
+              {!interaction && (() => {
                 type OutlineTarget = { path: string; type: 'hover' | 'sel'; occ: number | null };
                 const targets: OutlineTarget[] = [];
                 // No second outline on the thing already outlined as selected —

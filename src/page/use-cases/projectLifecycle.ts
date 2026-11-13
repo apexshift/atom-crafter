@@ -82,5 +82,6 @@ export async function leaveProject(
 ): Promise<void> {
   await deps.flushSave();
   useWorkspaceStore.getState().setDesignSystemEntitled(false);
+  useWorkspaceStore.getState().setInteraction(false);
   await ipc.project.close(next);
 }

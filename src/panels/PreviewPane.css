@@ -270,8 +270,33 @@
   border-radius: 0 var(--segmented-control-radius) var(--segmented-control-radius) 0 !important;
 }
 
-.wh-fields {
+.preview-toolbar-end {
   grid-column-start: 3;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.interaction-toggle {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-bg-inset);
+  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.interaction-toggle.is-on {
+  background: var(--color-accent);
+  color: var(--color-accent-inverse);
+  box-shadow: none;
+}
+.wh-fields {
   display: flex;
   justify-content: flex-end;
   gap: 2px;

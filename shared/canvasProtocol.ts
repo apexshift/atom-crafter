@@ -13,6 +13,7 @@ export const MSG = {
   clickNode: 'atom:click-node',
   frameworkPreview: 'atom:framework-preview',
   hoverNode: 'atom:hover-node',
+  interaction: 'atom:interaction',
   keydown: 'atom:keydown',
   modifiers: 'atom:modifiers',
   navigated: 'atom:navigated',

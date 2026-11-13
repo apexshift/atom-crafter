@@ -4,6 +4,7 @@
 import { DOM_ID, HASH, MSG } from '../../shared/canvasProtocol.js';
 import { INLINE_EDIT_TAGS, INLINE_FORMAT_TAGS } from '../../shared/inlineEditTags.js';
 import { blurActiveEdit, inActiveEdit } from './inlineEdit.js';
+import { isInteractionOn } from './pageModel.js';
 
 // Which frame the page is in, as a class on <html>, so a project can style
 // for the editor: `atomcrafter-designer` in the canvas, `atomcrafter-preview` in the
@@ -34,12 +35,16 @@ export const installDesignInput = () => {
   window.addEventListener(
     'click',
     (e) => {
+      if (isInteractionOn()) return;
       const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
       if (a) e.preventDefault();
     },
     true,
   );
-  window.addEventListener('submit', (e) => e.preventDefault(), true);
+  window.addEventListener('submit', (e) => {
+    if (isInteractionOn()) return;
+    e.preventDefault();
+  }, true);
   // A press on the canvas is a selection, not an interaction — and left to
   // the browser, a press focuses whatever is under the pointer. Focusing
   // something REVEALS it: the page scrolls to bring it into view, sideways
@@ -64,7 +69,7 @@ export const installDesignInput = () => {
     'mousedown',
     (e) => {
       if (e.button !== 0) return;
-      if (inActiveEdit(e)) return;
+      if (inActiveEdit(e) || isInteractionOn()) return;
       blurActiveEdit();
       e.preventDefault();
       window.focus();
