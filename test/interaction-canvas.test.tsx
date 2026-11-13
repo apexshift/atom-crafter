@@ -179,6 +179,14 @@ describe('Interaction on the editing canvas', () => {
     expect(selected).toEqual([]);
     expect(container.querySelector('.node-outline')).toBeNull();
     await act(async () => { control?.click(); await settle(20); });
+    await act(async () => {
+      post(container, {
+        type: MSG.rects,
+        rects: { '0': [box], '1': [{ x: 10, y: 70, w: 80, h: 24 }] },
+        spacing: { '0': [{ padding: { top: 8, right: 0, bottom: 0, left: 0 } }] },
+      });
+      await settle(20);
+    });
     expect(container.querySelector('.node-outline.sel')).not.toBeNull();
   });
 
@@ -267,6 +275,34 @@ describe('Interaction on the editing canvas', () => {
   test('Escape is not given another command', () => {
     const bound = SHORTCUTS.filter((s) => s.keys.some((k) => k === 'Escape' || k.endsWith('+Escape'))).map((s) => s.id);
     expect(bound).toEqual(['backOutOfComponent', 'exitCodeFullscreen', 'exitPreview']);
+  });
+
+  test('turning Interaction off shows the open page, not the visited one', async () => {
+    await render(root);
+    const control = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    await act(async () => { control?.click(); });
+    const frame = container.querySelector('iframe');
+    if (!frame) throw new Error('canvas iframe not found');
+    await act(async () => {
+      post(container, { type: MSG.navigated, path: '/visited' });
+      await settle(20);
+    });
+    expect(frame.getAttribute('src')).toContain('/#atom-design');
+    frame.src = 'http://localhost:4321/visited';
+    await act(async () => { control?.click(); });
+    const shown = container.querySelector('iframe')?.src ?? '';
+    expect(shown).toContain('/#atom-design');
+    expect(shown).not.toContain('/visited');
+  });
+
+  test('changing page turns Interaction off and shows that page', async () => {
+    await render(root);
+    const control = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    await act(async () => { control?.click(); });
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+    await render(root, { route: '/about' });
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(container.querySelector('iframe')?.src ?? '').toContain('/about');
   });
 
   test('closing the project turns Interaction off', async () => {

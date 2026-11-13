@@ -692,6 +692,21 @@ export default function PreviewPane({
   }, [interaction]);
   React.useEffect(sendInteraction, [sendInteraction, url, refreshKey]);
 
+  // A link followed while Interaction is on stays inside the frame. Turning it
+  // off mounts the frame again at the open page, so the visited URL is gone.
+  const [openPageKey, setOpenPageKey] = React.useState(0);
+  const interactionWas = React.useRef(false);
+  React.useEffect(() => {
+    if (interactionWas.current && !interaction) setOpenPageKey((n) => n + 1);
+    interactionWas.current = interaction;
+  }, [interaction]);
+  const routeWas = React.useRef(route);
+  React.useEffect(() => {
+    if (routeWas.current === route) return;
+    routeWas.current = route;
+    if (interactionRef.current) setInteraction(false);
+  }, [route]);
+
   // Selecting in the navigator (or via a breadcrumb) smooth-scrolls the page
   // to the node. A selection that came from clicking the page is skipped —
   // it's already on screen, and moving it would yank it out from under the
@@ -722,7 +737,7 @@ export default function PreviewPane({
   React.useEffect(() => {
     setRects({});
     setCanvasHover(null);
-  }, [url, refreshKey]);
+  }, [url, refreshKey, openPageKey]);
 
   // Track the canvas width so "Fill" can be expressed in px too — CSS can
   // only animate the frame width between two lengths, not px ↔ 100%.
@@ -1163,7 +1178,7 @@ export default function PreviewPane({
           >
             <div className="frame-clip">
               <iframe
-                key={`${url}-${refreshKey}`}
+                key={`${url}-${refreshKey}-${openPageKey}`}
                 ref={iframeRef}
                 src={`${url}#${HASH.design}`}
                 title="Site preview"
