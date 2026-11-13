@@ -1,11 +1,13 @@
 // Column guides IPC — read/write .atomcrafter/column-guides.json.
 // Unlike breakpoints, an absent file is not created on read.
+// A file that does not parse, and a file with a bad field, are left on disk.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
 import {
   DEFAULT_COLUMN_GUIDES,
+  columnGuidesFromFile,
   columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
@@ -28,8 +30,7 @@ function readSettings(jsonPath: string): ColumnGuidesSettings {
   if (!fs.existsSync(jsonPath)) return { ...DEFAULT_COLUMN_GUIDES };
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    const read = columnGuidesFromUnknown(parsed);
-    if (read) return read;
+    return columnGuidesFromFile(parsed);
   } catch {
     /* leave a bad file on disk; the canvas uses the defaults */
   }

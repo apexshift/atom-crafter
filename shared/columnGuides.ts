@@ -71,6 +71,22 @@ function field(value: object, key: string): unknown {
   return Reflect.get(value, key);
 }
 
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === 'boolean';
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
+}
+
+function isOpacity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+function isFilled(value: unknown): value is string {
+  return typeof value === 'string' && value.trim() !== '';
+}
+
 function coreColumnGuides(value: unknown): ColumnGuidesCore | null {
   if (value == null || typeof value !== 'object') return null;
   const version = field(value, 'version');
@@ -82,18 +98,12 @@ function coreColumnGuides(value: unknown): ColumnGuidesCore | null {
   const opacity = field(value, 'opacity');
   if (
     version !== COLUMN_GUIDES_VERSION ||
-    typeof visible !== 'boolean' ||
-    typeof followSiteColumns !== 'boolean' ||
-    typeof columns !== 'number' ||
-    !Number.isInteger(columns) ||
-    columns <= 0 ||
-    typeof gutter !== 'string' ||
-    gutter.trim() === '' ||
-    typeof colour !== 'string' ||
-    colour.trim() === '' ||
-    typeof opacity !== 'number' ||
-    opacity < 0 ||
-    opacity > 1
+    !isBoolean(visible) ||
+    !isBoolean(followSiteColumns) ||
+    !isPositiveInteger(columns) ||
+    !isFilled(gutter) ||
+    !isFilled(colour) ||
+    !isOpacity(opacity)
   ) return null;
   return {
     version: COLUMN_GUIDES_VERSION,
@@ -110,35 +120,48 @@ function coreColumnGuides(value: unknown): ColumnGuidesCore | null {
 }
 
 function filledLength(value: unknown, fallback: string): string {
-  return typeof value === 'string' && value.trim() !== '' ? value : fallback;
+  return isFilled(value) ? value : fallback;
 }
 
-/** A file from before numbers, margin, and max width still loads. The missing parts use the defaults. */
-export function columnGuidesFromUnknown(value: unknown): ColumnGuidesSettings | null {
-  const o = coreColumnGuides(value);
-  if (!o) return null;
+function booleanField(value: unknown, fallback: boolean): boolean {
+  return isBoolean(value) ? value : fallback;
+}
+
+function positiveIntegerField(value: unknown, fallback: number): number {
+  return isPositiveInteger(value) ? value : fallback;
+}
+
+function opacityField(value: unknown, fallback: number): number {
+  return isOpacity(value) ? value : fallback;
+}
+
+/** What a project file means. A non-object is the defaults. Each missing or invalid field is that field's default. Extra keys are dropped. */
+export function columnGuidesFromFile(value: unknown): ColumnGuidesSettings {
+  if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    return { ...DEFAULT_COLUMN_GUIDES };
+  }
   return {
     version: COLUMN_GUIDES_VERSION,
-    visible: o.visible,
-    followSiteColumns: o.followSiteColumns,
-    columns: o.columns,
-    gutter: o.gutter,
-    colour: o.colour,
-    opacity: o.opacity,
-    numbers: typeof o.numbers === 'boolean' ? o.numbers : DEFAULT_COLUMN_GUIDES.numbers,
-    margin: filledLength(o.margin, DEFAULT_COLUMN_GUIDES.margin),
-    maxWidth: filledLength(o.maxWidth, DEFAULT_COLUMN_GUIDES.maxWidth),
+    visible: booleanField(field(value, 'visible'), DEFAULT_COLUMN_GUIDES.visible),
+    followSiteColumns: booleanField(field(value, 'followSiteColumns'), DEFAULT_COLUMN_GUIDES.followSiteColumns),
+    columns: positiveIntegerField(field(value, 'columns'), DEFAULT_COLUMN_GUIDES.columns),
+    gutter: filledLength(field(value, 'gutter'), DEFAULT_COLUMN_GUIDES.gutter),
+    colour: filledLength(field(value, 'colour'), DEFAULT_COLUMN_GUIDES.colour),
+    opacity: opacityField(field(value, 'opacity'), DEFAULT_COLUMN_GUIDES.opacity),
+    numbers: booleanField(field(value, 'numbers'), DEFAULT_COLUMN_GUIDES.numbers),
+    margin: filledLength(field(value, 'margin'), DEFAULT_COLUMN_GUIDES.margin),
+    maxWidth: filledLength(field(value, 'maxWidth'), DEFAULT_COLUMN_GUIDES.maxWidth),
   };
+}
+
+/** A complete document, or null when a core field is missing or invalid. Optional fields still fill from the defaults. */
+export function columnGuidesFromUnknown(value: unknown): ColumnGuidesSettings | null {
+  if (!coreColumnGuides(value)) return null;
+  return columnGuidesFromFile(value);
 }
 
 export function isColumnGuidesSettings(value: unknown): value is ColumnGuidesSettings {
   const o = coreColumnGuides(value);
   if (!o) return false;
-  return (
-    typeof o.numbers === 'boolean' &&
-    typeof o.margin === 'string' &&
-    o.margin.trim() !== '' &&
-    typeof o.maxWidth === 'string' &&
-    o.maxWidth.trim() !== ''
-  );
+  return isBoolean(o.numbers) && isFilled(o.margin) && isFilled(o.maxWidth);
 }

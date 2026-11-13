@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Column guides file: an absent .atomcrafter/column-guides.json stays absent.
-// The first write creates a valid version 1 document.
+// A damaged file stays byte for byte; the next valid write replaces it.
 
 import fs from 'fs';
 import path from 'path';
@@ -132,6 +132,60 @@ describe('column-guides file', () => {
       margin: DEFAULT_COLUMN_GUIDES.margin,
       maxWidth: DEFAULT_COLUMN_GUIDES.maxWidth,
     });
+  });
+
+  test('an unreadable file is left byte for byte and the read is the defaults', async () => {
+    const bytes = '{ "visible": true,';
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
+    fs.writeFileSync(jsonPath(), bytes, 'utf8');
+    expect(await callHandle('column-guides:read')).toEqual(DEFAULT_COLUMN_GUIDES);
+    expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(bytes);
+  });
+
+  test('one invalid field falls back to its default and the file bytes stay', async () => {
+    const stored = {
+      version: 1,
+      visible: true,
+      followSiteColumns: false,
+      columns: 8,
+      gutter: '1.5rem',
+      colour: '#ff00aa',
+      opacity: 'loud',
+      numbers: false,
+      margin: '16px',
+      maxWidth: '960px',
+    };
+    const bytes = JSON.stringify(stored, null, 2) + '\n';
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
+    fs.writeFileSync(jsonPath(), bytes, 'utf8');
+    expect(await callHandle('column-guides:read')).toEqual({
+      ...stored,
+      opacity: 0.35,
+    });
+    expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(bytes);
+  });
+
+  test('the next successful edit writes a valid file over the damaged one', async () => {
+    const bytes = '{"visible":false,"followSiteColumns":false,"columns":8,"gutter":"1.5rem","colour":"#ff00aa","opacity":"loud","note":"hand edit"}\n';
+    const kept = {
+      version: 1,
+      visible: false,
+      followSiteColumns: false,
+      columns: 8,
+      gutter: '1.5rem',
+      colour: '#ff00aa',
+      opacity: 0.35,
+      numbers: DEFAULT_COLUMN_GUIDES.numbers,
+      margin: DEFAULT_COLUMN_GUIDES.margin,
+      maxWidth: DEFAULT_COLUMN_GUIDES.maxWidth,
+    };
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
+    fs.writeFileSync(jsonPath(), bytes, 'utf8');
+    expect(await callHandle('column-guides:read')).toEqual(kept);
+    expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(bytes);
+    const written = { ...kept, visible: true };
+    await callHandle('column-guides:write', written);
+    expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(JSON.stringify(written, null, 2) + '\n');
   });
 
   test('an invalid write is refused and leaves the previous bytes', async () => {
