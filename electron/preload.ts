@@ -163,6 +163,10 @@ if (process.isMainFrame) {
     breakpointsRemove: invoke('breakpoints:remove'),
     breakpointsListModelFiles: invoke('breakpoints:listModelFiles'),
 
+    // Column guides
+    columnGuidesRead: invoke('column-guides:read'),
+    columnGuidesWrite: invoke('column-guides:write'),
+
     // WordPress headless connector
     wordpressInit: invoke('wp:init'),
     wordpressReadSources: invoke('wp:readSources'),

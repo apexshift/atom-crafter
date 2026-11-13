@@ -101,6 +101,7 @@ export function EditorCanvas({
         onCrumb={(id) => useSelectionStore.getState().setSelectedId(id || null)}
         onRefresh={() => canvas().setRefreshKey((k) => k + 1)}
         onRestart={() => startPreview(projectPath)}
+        projectPath={projectPath}
         pathScope={editedRel ? `${editedRel}|` : ""}
         selPath={pathFor(selectedId)}
         pathOfNode={pathFor}

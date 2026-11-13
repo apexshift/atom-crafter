@@ -13,6 +13,11 @@ import { setModifiers } from '../style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../style-panel/useStyleStore';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
+import {
+  DEFAULT_COLUMN_GUIDES,
+  isColumnGuidesSettings,
+  type ColumnGuidesSettings,
+} from '../../shared/columnGuides.ts';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
@@ -40,6 +45,7 @@ import {
 import {
   CanvasIcon,
   GearIcon,
+  GuidesIcon,
   ChevronRightIcon,
   ElementComponentIcon,
   astroAssetIcon,
@@ -151,6 +157,8 @@ interface PreviewPaneProps {
   onBreakpointSetBase?: (id: ProjectBreakpointId) => void;
   onBreakpointPause?: (id: ProjectBreakpointId, paused: boolean) => void;
   onBreakpointDelete?: (id: ProjectBreakpointId) => void;
+  /** Open project. Changing it reloads column guides settings. */
+  projectPath?: string | null;
 }
 
 // The overlay label wears the same icon the Navigator row does, so a node
@@ -333,11 +341,36 @@ export default function PreviewPane({
   onBreakpointSetBase,
   onBreakpointPause,
   onBreakpointDelete,
+  projectPath,
 }: PreviewPaneProps) {
   const interaction = useWorkspaceStore((s) => s.interaction);
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
+  const [guides, setGuides] = React.useState<ColumnGuidesSettings>({ ...DEFAULT_COLUMN_GUIDES });
+  const guidesReady = React.useRef(false);
+  React.useEffect(() => {
+    guidesReady.current = false;
+    if (!projectPath) {
+      setGuides({ ...DEFAULT_COLUMN_GUIDES });
+      return undefined;
+    }
+    let live = true;
+    ipc.columnGuides.read().then((r) => {
+      if (!live) return;
+      if (r.ok && isColumnGuidesSettings(r.value)) {
+        setGuides(r.value);
+        guidesReady.current = true;
+      }
+    });
+    return () => { live = false; };
+  }, [projectPath]);
+  const toggleGuides = () => {
+    if (!guidesReady.current) return;
+    const next = { ...guides, visible: !guides.visible };
+    setGuides(next);
+    void ipc.columnGuides.write(next);
+  };
   const activeBreakpointRef = React.useRef(activeBreakpoint);
   activeBreakpointRef.current = activeBreakpoint;
   // The breakpoint lives in App so a re-mount of this pane can't silently
@@ -1091,6 +1124,15 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
+          <button
+            type="button"
+            className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
+            aria-label="Guides"
+            aria-pressed={guides.visible}
+            onClick={toggleGuides}
+          >
+            <GuidesIcon size={13} />
+          </button>
           <ShortcutTooltip commandId="toggleInteraction" side="bottom">
             <button
               type="button"
@@ -1197,6 +1239,29 @@ export default function PreviewPane({
                   sendInteraction();
                 }}
               />
+              {guides.visible && (
+                <div
+                  role="img"
+                  aria-label="Column guides"
+                  className="column-guides"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'grid',
+                    gridTemplateColumns: `repeat(${guides.columns}, minmax(0, 1fr))`,
+                    gap: guides.gutter,
+                    pointerEvents: 'none',
+                    zIndex: 2,
+                  }}
+                >
+                  {Array.from({ length: guides.columns }, (_, i) => (
+                    <div
+                      key={i}
+                      style={{ background: guides.colour, opacity: guides.opacity, minWidth: 0 }}
+                    />
+                  ))}
+                </div>
+              )}
               {/* Editing a component: the page stays in context and everything
                   around the instance dims, so the piece being worked on is
                   the only lit part of the canvas. A layout has no "around" —

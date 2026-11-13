@@ -43,6 +43,7 @@ import { registerDev, cleanupDev } from './dev.ts';
 import { registerFramework, cleanupFramework } from './framework.ts';
 import { migrateDesignSystemFiles } from './designSystemMigrate.ts';
 import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
+import { registerColumnGuides, cleanupColumnGuides } from './columnGuides.ts';
 import { registerComponentProperties } from './componentPropertiesIpc.ts';
 import { registerWp, cleanupWp } from './wp/wp.ts';
 import { nodeCliCommand } from './nodeBin.ts';
@@ -343,6 +344,7 @@ void app.whenReady().then(() => {
   registerDev({ send, projectRoot, getWindow });
   registerFramework({ send, projectRoot, getWindow });
   registerBreakpoints({ send, projectRoot, getWindow });
+  registerColumnGuides({ send, projectRoot, getWindow });
   registerComponentProperties({ projectRoot });
   registerWp({ send, projectRoot });
   app.on('activate', () => {
@@ -389,6 +391,7 @@ function cleanupAll(): void {
   cleanupProject();
   cleanupFramework();
   cleanupBreakpoints();
+  cleanupColumnGuides();
   cleanupWp();
 }
 

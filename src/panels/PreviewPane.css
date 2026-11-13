@@ -278,7 +278,8 @@
   gap: 8px;
   min-width: 0;
 }
-.interaction-toggle {
+.interaction-toggle,
+.guides-toggle {
   width: 26px;
   height: 26px;
   padding: 0;
@@ -293,7 +294,8 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-.interaction-toggle.is-on {
+.interaction-toggle.is-on,
+.guides-toggle.is-on {
   background: var(--color-accent);
   color: var(--color-accent-inverse);
   box-shadow: none;

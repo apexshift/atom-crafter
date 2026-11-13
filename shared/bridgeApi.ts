@@ -7,6 +7,7 @@
 // Every channel's payload/result type lives in shared/ipcContracts.ts, so
 // nothing at runtime — or in the type graph — depends on src/.
 
+import type { ColumnGuidesSettings } from './columnGuides.ts';
 import type {
   GithubRepoListResult,
   Invoke,
@@ -276,6 +277,10 @@ export interface BridgeApi {
   breakpointsWrite: (payload: BreakpointsWriteRequest) => Promise<{ ok: true }>;
   breakpointsRemove: () => Promise<{ ok: true }>;
   breakpointsListModelFiles: () => Promise<{ files: BreakpointModelFile[] }>;
+
+  // Column guides
+  columnGuidesRead: () => Promise<ColumnGuidesSettings>;
+  columnGuidesWrite: (payload: ColumnGuidesSettings) => Promise<{ ok: true }>;
 
   // WordPress headless connector
   wordpressInit: () => Promise<void>;
