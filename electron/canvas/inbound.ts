@@ -5,6 +5,7 @@ import { forgetThinTargets } from './hitTest.js';
 import { ensureDesignStyle } from './frameMode.js';
 import { answerEditCheck } from './inlineEdit.js';
 import { addressFrame, setInteractionOn } from './pageModel.js';
+import { paintColumnGuides } from './columnGuidesOverlay.js';
 import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
@@ -29,6 +30,7 @@ interface CanvasInboundMessage {
   editable?: boolean;
   reason?: string;
   on?: boolean;
+  settings?: unknown;
 }
 
 export const listenForApp = () => {
@@ -37,6 +39,10 @@ export const listenForApp = () => {
     if (typeof e.data !== 'object') return;
     if (e.data === null) return;
     const d = e.data as CanvasInboundMessage;
+    if (d.type === MSG.columnGuides) {
+      paintColumnGuides(document, d.settings);
+      return;
+    }
     if (d.type === MSG.query && typeof d.id === 'number') {
       answerQuery({ ...d, id: d.id });
       return;

@@ -14,6 +14,7 @@ import {
 } from '../shared/columnGuides.ts';
 import { MSG } from '../shared/canvasProtocol.ts';
 import { installIframeDismissBridge } from '../src/ui/iframeDismissBridge.ts';
+import { armColumnGuideFrame, columnBand } from './helpers/columnGuideFrame.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
 import { bp } from './helpers/breakpoints';
@@ -55,56 +56,36 @@ function makeBridge() {
 }
 
 function Host({ props }: { props: Partial<React.ComponentProps<typeof PreviewPane>> }) {
+  const noop = () => {};
   return (
     <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false, designSystem: false }}>
       <PreviewPane
-        spacingHover={null}
-        devUrl="http://localhost:4321"
-        devStatus="on"
-        devLog={[]}
-        devDiag={null}
-        pathScope=""
-        route="/"
-        refreshKey={0}
-        crumbs={[]}
-        onCrumb={() => {}}
-        onRefresh={() => {}}
-        onRestart={() => {}}
-        selPath="0"
-        navHoverPath="1"
-        overlayInfo={overlayInfo}
-        onSelectPath={() => {}}
-        onOpenPath={() => {}}
-        onSelectedClasses={() => {}}
-        onRenderedPaths={() => {}}
-        onNodeStates={() => {}}
-        onNodeClasses={() => {}}
-        focusPath={null}
-        focusOcc={null}
-        focusWhole={false}
-        breakpoints={DEFAULT_BREAKPOINTS}
-        onBreakpointsChange={() => {}}
-        onBreakpointSetBase={() => {}}
-        onBreakpointPause={() => {}}
-        onBreakpointDelete={() => {}}
-        activeBreakpoint={bp('desktop')}
-        onActiveBreakpointChange={() => {}}
-        projectPath="/proj-a"
+        spacingHover={null} devUrl="http://localhost:4321" devStatus="on" devLog={[]} devDiag={null}
+        pathScope="" route="/" refreshKey={0} crumbs={[]} projectPath="/proj-a"
+        selPath="0" navHoverPath="1" overlayInfo={overlayInfo}
+        focusPath={null} focusOcc={null} focusWhole={false}
+        breakpoints={DEFAULT_BREAKPOINTS} activeBreakpoint={bp('desktop')}
+        onCrumb={noop} onRefresh={noop} onRestart={noop} onSelectPath={noop} onOpenPath={noop}
+        onSelectedClasses={noop} onRenderedPaths={noop} onNodeStates={noop} onNodeClasses={noop}
+        onBreakpointsChange={noop} onBreakpointSetBase={noop} onBreakpointPause={noop} onBreakpointDelete={noop}
+        onActiveBreakpointChange={noop}
         {...props}
       />
     </AppModeContext.Provider>
   );
 }
 
-function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPane>> = {}) {
-  return act(async () => {
+async function render(root: Root, container: HTMLElement, props: Partial<React.ComponentProps<typeof PreviewPane>> = {}) {
+  armColumnGuideFrame(container);
+  await act(async () => {
     root.render(<Host props={props} />);
     await settle(30);
   });
+  armColumnGuideFrame(container);
 }
 
 function guidesOf(container: HTMLElement): HTMLElement | null {
-  return container.querySelector<HTMLElement>('[aria-label="Column guides"]');
+  return container.querySelector('iframe')?.contentDocument?.querySelector<HTMLElement>('[aria-label="Column guides"]') ?? null;
 }
 
 function bandColour(el: HTMLElement): string {
@@ -135,6 +116,7 @@ function commitField(el: HTMLInputElement, value: string) {
 describe('Column guides on the editing canvas', () => {
   let container: HTMLDivElement;
   let root: Root;
+  let watch: MutationObserver;
 
   beforeEach(() => {
     readValue = { ...DEFAULT_COLUMN_GUIDES };
@@ -143,17 +125,20 @@ describe('Column guides on the editing canvas', () => {
     vi.stubGlobal('bridge', makeBridge());
     container = document.createElement('div');
     document.body.appendChild(container);
+    watch = new MutationObserver(() => armColumnGuideFrame(container));
+    watch.observe(container, { childList: true, subtree: true });
     root = createRoot(container);
   });
 
   afterEach(async () => {
+    watch.disconnect();
     await act(async () => { root.unmount(); });
     container.remove();
     vi.unstubAllGlobals();
   });
 
   test('Guides sits before Interaction and has no accelerator', async () => {
-    await render(root);
+    await render(root, container);
     const end = container.querySelector('.preview-toolbar-end');
     const labels = [...(end?.querySelectorAll('button') ?? [])].map((b) => b.getAttribute('aria-label'));
     expect(labels[0]).toBe('Guides');
@@ -162,14 +147,14 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('an absent file leaves the grid hidden and does not write', async () => {
-    await render(root);
+    await render(root, container);
     expect(guidesOf(container)).toBeNull();
     expect(writes).toEqual([]);
     expect(bridgeCalls.filter((c) => c === 'columnGuidesWrite')).toEqual([]);
   });
 
   test('turning Guides on draws the default grid and writes the settings file', async () => {
-    await render(root);
+    await render(root, container);
     const control = container.querySelector<HTMLButtonElement>('button[aria-label="Guides"]');
     expect(control?.getAttribute('aria-pressed')).toBe('false');
     await act(async () => { control?.click(); await settle(20); });
@@ -182,14 +167,15 @@ describe('Column guides on the editing canvas', () => {
     expect(bands).toHaveLength(12);
     expect(bandColour(bands[0] as HTMLElement)).toMatch(/#22d3ee|rgb\(34,211,238\)/);
     expect((bands[0] as HTMLElement).style.opacity).toBe('0.35');
-    expect(grid?.closest('.frame-sized')).not.toBeNull();
+    expect(container.querySelector('[aria-label="Column guides"]')).toBeNull();
+    expect(grid?.ownerDocument.defaultView?.frameElement?.closest('.frame-sized')).not.toBeNull();
     expect(writes).toEqual([{ ...DEFAULT_COLUMN_GUIDES, visible: true }]);
     expect(bridgeCalls.filter((c) => c === 'writePage')).toEqual([]);
     expect(control?.getAttribute('aria-pressed')).toBe('true');
   });
 
   test('the grid does not replace selection or spacing', async () => {
-    await render(root, { spacingHover: { kind: 'padding', sides: ['top'] } });
+    await render(root, container, { spacingHover: { kind: 'padding', sides: ['top'] } });
     await act(async () => {
       const frame = container.querySelector('iframe');
       if (!frame?.contentWindow) throw new Error('canvas iframe not found');
@@ -212,12 +198,12 @@ describe('Column guides on the editing canvas', () => {
 
   test('a custom width still shows the grid', async () => {
     readValue = { ...DEFAULT_COLUMN_GUIDES, visible: true };
-    await render(root, { activeBreakpoint: CUSTOM_VIEW_MODE, projectPath: '/proj-a' });
+    await render(root, container, { activeBreakpoint: CUSTOM_VIEW_MODE, projectPath: '/proj-a' });
     expect(guidesOf(container)?.children).toHaveLength(12);
   });
 
   test('the settings popover opens from Guides and closes on Escape', async () => {
-    await render(root);
+    await render(root, container);
     expect(guidesDialog()).toBeNull();
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesDialog()).not.toBeNull();
@@ -234,7 +220,7 @@ describe('Column guides on the editing canvas', () => {
 
   test('Guides opens its settings without hiding the grid', async () => {
     readValue = { ...DEFAULT_COLUMN_GUIDES, visible: true };
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesDialog()).not.toBeNull();
     expect(guidesOf(container)?.style.gap).toBe('24px');
@@ -242,7 +228,7 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('an outside press closes the settings popover', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesDialog()).not.toBeNull();
     const outside = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
@@ -257,7 +243,7 @@ describe('Column guides on the editing canvas', () => {
   test('a press in the iframe closes the settings popover', async () => {
     const uninstall = installIframeDismissBridge();
     try {
-      await render(root);
+      await render(root, container);
       await act(async () => { guidesButton(container)?.click(); await settle(20); });
       expect(guidesDialog()).not.toBeNull();
       await act(async () => {
@@ -272,7 +258,7 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('editing gutter, colour, and opacity updates the grid and the settings file', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     const dialog = guidesDialog();
     const gutter = dialog?.querySelector<HTMLInputElement>('input[aria-label="Gutter"]');
@@ -292,8 +278,7 @@ describe('Column guides on the editing canvas', () => {
     const grid = guidesOf(container);
     expect(grid?.style.gap).toBe('48px');
     expect(grid?.style.backgroundColor || grid?.style.background).toBe('');
-    const band = grid?.children[0];
-    if (!(band instanceof HTMLElement)) throw new Error('column band missing');
+    const band = columnBand(grid);
     expect(bandColour(band)).toMatch(/#ff00aa|rgb\(255,0,170\)/);
     expect(band.style.opacity).toBe('0.5');
     expect(writes.at(-1)).toEqual({
@@ -309,7 +294,7 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('a blank gutter or an opacity outside 0 to 1 leaves the grid and the file', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     const dialog = guidesDialog();
     const gutter = dialog?.querySelector<HTMLInputElement>('input[aria-label="Gutter"]');
@@ -320,29 +305,25 @@ describe('Column guides on the editing canvas', () => {
       await settle(20);
     });
     expect(guidesOf(container)?.style.gap).toBe('24px');
-    const band = guidesOf(container)?.children[0];
-    if (!(band instanceof HTMLElement)) throw new Error('column band missing');
-    expect(band.style.opacity).toBe('0.35');
+    expect(columnBand(guidesOf(container)).style.opacity).toBe('0.35');
     expect(writes).toEqual([{ ...DEFAULT_COLUMN_GUIDES, visible: true }]);
     expect(guidesDialog()).not.toBeNull();
   });
 
   test('the opacity slider fades the columns', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     const slider = guidesDialog()?.querySelector<HTMLElement>('[role="slider"][aria-label="Opacity"]');
     await act(async () => {
       slider?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
       await settle(20);
     });
-    const band = guidesOf(container)?.children[0];
-    if (!(band instanceof HTMLElement)) throw new Error('column band missing');
-    expect(band.style.opacity).toBe('0');
+    expect(columnBand(guidesOf(container)).style.opacity).toBe('0');
     expect(writes.at(-1)?.opacity).toBe(0);
   });
 
   test('the Guides switch hides the grid and leaves the settings open', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     const toggle = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Guide"]');
     await act(async () => { toggle?.click(); await settle(20); });
@@ -352,7 +333,7 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('clicking Guides while its settings are open closes them and leaves the grid', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesDialog()).not.toBeNull();
     const button = guidesButton(container);
@@ -367,7 +348,7 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('the settings set columns, numbers, margin, and max width', async () => {
-    await render(root);
+    await render(root, container);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesOf(container)?.querySelector('.column-guides_num')?.textContent).toBe('1');
     const dialog = guidesDialog();
@@ -385,7 +366,7 @@ describe('Column guides on the editing canvas', () => {
     const grid = guidesOf(container);
     expect(grid?.children).toHaveLength(4);
     expect(grid?.querySelector('.column-guides_num')).toBeNull();
-    expect(grid?.style.padding).toBe('16px');
+    expect(grid?.style.paddingInline).toBe('16px');
     expect(grid?.style.maxWidth).toBe('800px');
     expect(writes.at(-1)?.columns).toBe(4);
     expect(writes.at(-1)?.followSiteColumns).toBe(false);
@@ -395,10 +376,10 @@ describe('Column guides on the editing canvas', () => {
   });
 
   test('switching project shows that project’s settings', async () => {
-    await render(root, { projectPath: '/proj-a' });
+    await render(root, container, { projectPath: '/proj-a' });
     expect(guidesOf(container)).toBeNull();
     readValue = { ...DEFAULT_COLUMN_GUIDES, visible: true };
-    await render(root, { projectPath: '/proj-b' });
+    await render(root, container, { projectPath: '/proj-b' });
     expect(guidesOf(container)?.children).toHaveLength(12);
     expect(writes).toEqual([]);
   });

@@ -14,6 +14,7 @@ export const MSG = {
   frameworkPreview: 'atom:framework-preview',
   hoverNode: 'atom:hover-node',
   interaction: 'atom:interaction',
+  columnGuides: 'atom:column-guides',
   keydown: 'atom:keydown',
   modifiers: 'atom:modifiers',
   navigated: 'atom:navigated',
@@ -84,6 +85,8 @@ export const DOM_ID = {
   editTooltip: 'atom-edit-tooltip',
   editStyle: 'atom-edit-style',
   designStyle: 'atom-design-style',
+  columnGuides: 'atom-column-guides',
+  columnGuidesStyle: 'atom-column-guides-style',
   vhOverride: 'atom-vh-override',
 } as const;
 

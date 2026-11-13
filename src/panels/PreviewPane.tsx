@@ -507,6 +507,13 @@ export default function PreviewPane({
   // (and the node hovered on the page); outlines render as an absolute
   // overlay in the frame, never inside the page itself.
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const sendGuides = React.useCallback(() => {
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: MSG.columnGuides, settings: guidesRef.current },
+      '*',
+    );
+  }, []);
+  React.useEffect(() => { sendGuides(); }, [guides, sendGuides]);
   const [rects, setRects] = React.useState<Record<string, OutlineBox[]>>({});
   // The selected element's own padding/margin in px, as the page measures it —
   // what the spacing box's hover is drawn from.
@@ -668,6 +675,7 @@ export default function PreviewPane({
         noteCanvasReady();
         forgetComputedColors();
         forgetComputedStyles();
+        sendGuides();
       } else if (d?.type === MSG.queryResult) {
         // An answer from the page about what it really renders — see
         // canvasQuery.js. Routed here because this is the component that
@@ -703,7 +711,7 @@ export default function PreviewPane({
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides]);
 
   const hoverNodeId = useSelectionStore(selectHoverNodeId);
   const navHoverResolved =
@@ -1272,44 +1280,9 @@ export default function PreviewPane({
                   registerFrame();
                   sendTrack();
                   sendInteraction();
+                  sendGuides();
                 }}
               />
-              {guides.visible && (
-                <div
-                  role="img"
-                  aria-label="Column guides"
-                  className="column-guides"
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    display: 'grid',
-                    gridTemplateColumns: `repeat(${guides.columns}, minmax(0, 1fr))`,
-                    gap: guides.gutter,
-                    padding: guides.margin,
-                    maxWidth: guides.maxWidth,
-                    marginInline: 'auto',
-                    boxSizing: 'border-box',
-                    pointerEvents: 'none',
-                    zIndex: 2,
-                  }}
-                >
-                  {Array.from({ length: guides.columns }, (_, i) => (
-                    <div
-                      key={i}
-                      style={{
-                        background: guides.colour,
-                        opacity: guides.opacity,
-                        minWidth: 0,
-                        position: 'relative',
-                      }}
-                    >
-                      {guides.numbers && (
-                        <span className="column-guides_num">{i + 1}</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
               {/* Editing a component: the page stays in context and everything
                   around the instance dims, so the piece being worked on is
                   the only lit part of the canvas. A layout has no "around" —
