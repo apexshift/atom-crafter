@@ -381,6 +381,7 @@ export default function PreviewPane({
     commitGuides({ ...guidesRef.current, ...patch });
   };
   const onGuidesClick = () => {
+    if (!guidesReady.current) return;
     const current = guidesRef.current;
     // The grid is up and its settings are shut: open them and leave the
     // grid up. Turning the grid on opens the settings too. Turning it off

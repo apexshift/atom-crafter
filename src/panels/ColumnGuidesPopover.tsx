@@ -70,7 +70,6 @@ export default function ColumnGuidesPopover({
       ref={rootRef}
       className="guides-settings"
       role="dialog"
-      aria-modal="true"
       aria-label="Column guide settings"
       style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}
     >
@@ -94,10 +93,13 @@ export default function ColumnGuidesPopover({
           <input
             aria-label="Colour"
             value={colourDraft}
-            onChange={(e) => {
-              const value = e.target.value;
-              setColourDraft(value);
+            onChange={(e) => setColourDraft(e.target.value)}
+            onBlur={(e) => {
+              const value = e.currentTarget.value;
               if (value.trim() !== '') onChange({ colour: value });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
             }}
           />
         </span>
@@ -137,10 +139,13 @@ export default function ColumnGuidesPopover({
           <input
             aria-label="Gutter"
             value={gutterDraft}
-            onChange={(e) => {
-              const value = e.target.value;
-              setGutterDraft(value);
+            onChange={(e) => setGutterDraft(e.target.value)}
+            onBlur={(e) => {
+              const value = e.currentTarget.value;
               if (value.trim() !== '') onChange({ gutter: value });
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
             }}
           />
         </span>

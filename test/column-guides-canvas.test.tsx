@@ -126,6 +126,12 @@ function setField(el: HTMLInputElement, value: string) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+function commitField(el: HTMLInputElement, value: string) {
+  setField(el, value);
+  // React's onBlur listens for focusout at the root. Native blur does not bubble.
+  el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+}
+
 describe('Column guides on the editing canvas', () => {
   let container: HTMLDivElement;
   let root: Root;
@@ -273,8 +279,13 @@ describe('Column guides on the editing canvas', () => {
     const colour = dialog?.querySelector<HTMLInputElement>('input[aria-label="Colour"]');
     const opacity = dialog?.querySelector<HTMLInputElement>('input[aria-label="Opacity"]');
     await act(async () => {
-      if (gutter) setField(gutter, '48px');
-      if (colour) setField(colour, '#ff00aa');
+      if (gutter) setField(gutter, '1.');
+      await settle(20);
+    });
+    expect(guidesOf(container)?.style.gap).toBe('24px');
+    await act(async () => {
+      if (gutter) commitField(gutter, '48px');
+      if (colour) commitField(colour, '#ff00aa');
       if (opacity) setField(opacity, '0.5');
       await settle(20);
     });
