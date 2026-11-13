@@ -316,6 +316,31 @@ describe('Column guides on the editing canvas', () => {
     expect(guidesDialog()).not.toBeNull();
   });
 
+  test('the opacity slider fades the columns', async () => {
+    await render(root);
+    await act(async () => { guidesButton(container)?.click(); await settle(20); });
+    const slider = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Opacity slider"]');
+    await act(async () => {
+      if (slider) setField(slider, '0.1');
+      await settle(20);
+    });
+    const band = guidesOf(container)?.children[0];
+    if (!(band instanceof HTMLElement)) throw new Error('column band missing');
+    expect(band.style.opacity).toBe('0.1');
+    expect(writes.at(-1)?.opacity).toBe(0.1);
+    expect(guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Opacity"]')?.value).toBe('0.1');
+  });
+
+  test('the Guides switch hides the grid and leaves the settings open', async () => {
+    await render(root);
+    await act(async () => { guidesButton(container)?.click(); await settle(20); });
+    const toggle = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Guides"]');
+    await act(async () => { toggle?.click(); await settle(20); });
+    expect(guidesOf(container)).toBeNull();
+    expect(guidesDialog()).not.toBeNull();
+    expect(writes.at(-1)).toEqual({ ...DEFAULT_COLUMN_GUIDES, visible: false });
+  });
+
   test('clicking Guides while its settings are open turns the grid off', async () => {
     await render(root);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });

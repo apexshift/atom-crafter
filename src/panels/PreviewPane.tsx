@@ -1161,9 +1161,11 @@ export default function PreviewPane({
           {guidesPopoverOpen && guidesBtnRef.current && (
             <ColumnGuidesPopover
               anchorEl={guidesBtnRef.current}
+              visible={guides.visible}
               gutter={guides.gutter}
               colour={guides.colour}
               opacity={guides.opacity}
+              onVisible={(visible) => commitGuides({ ...guidesRef.current, visible })}
               onChange={changeGuides}
               onClose={() => setGuidesPopoverOpen(false)}
             />
