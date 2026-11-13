@@ -6,6 +6,7 @@ import path from 'node:path';
 import { ipcMain } from 'electron';
 import {
   DEFAULT_COLUMN_GUIDES,
+  columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
 } from '../shared/columnGuides.ts';
@@ -27,7 +28,8 @@ function readSettings(jsonPath: string): ColumnGuidesSettings {
   if (!fs.existsSync(jsonPath)) return { ...DEFAULT_COLUMN_GUIDES };
   try {
     const parsed: unknown = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-    if (isColumnGuidesSettings(parsed)) return documentOf(parsed);
+    const read = columnGuidesFromUnknown(parsed);
+    if (read) return read;
   } catch {
     /* leave a bad file on disk; the canvas uses the defaults */
   }
@@ -35,15 +37,7 @@ function readSettings(jsonPath: string): ColumnGuidesSettings {
 }
 
 function documentOf(settings: ColumnGuidesSettings): ColumnGuidesSettings {
-  return {
-    version: settings.version,
-    visible: settings.visible,
-    followSiteColumns: settings.followSiteColumns,
-    columns: settings.columns,
-    gutter: settings.gutter,
-    colour: settings.colour,
-    opacity: settings.opacity,
-  };
+  return columnGuidesFromUnknown(settings) ?? { ...DEFAULT_COLUMN_GUIDES };
 }
 
 function writeSettings(jsonPath: string, settings: ColumnGuidesSettings): void {

@@ -114,6 +114,26 @@ describe('column-guides file', () => {
     expect(await callHandle('column-guides:read')).toEqual(stored);
   });
 
+  test('a file from before numbers, margin, and max width still loads', async () => {
+    const stored = {
+      version: 1,
+      visible: true,
+      followSiteColumns: true,
+      columns: 8,
+      gutter: '24px',
+      colour: '#22d3ee',
+      opacity: 0.35,
+    };
+    fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
+    fs.writeFileSync(jsonPath(), JSON.stringify(stored) + '\n', 'utf8');
+    expect(await callHandle('column-guides:read')).toEqual({
+      ...stored,
+      numbers: DEFAULT_COLUMN_GUIDES.numbers,
+      margin: DEFAULT_COLUMN_GUIDES.margin,
+      maxWidth: DEFAULT_COLUMN_GUIDES.maxWidth,
+    });
+  });
+
   test('an invalid write is refused and leaves the previous bytes', async () => {
     const next = { ...DEFAULT_COLUMN_GUIDES, visible: true };
     await callHandle('column-guides:write', next);

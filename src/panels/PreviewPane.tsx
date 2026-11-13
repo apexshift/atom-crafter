@@ -15,6 +15,7 @@ import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import {
   DEFAULT_COLUMN_GUIDES,
+  columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
 } from '../../shared/columnGuides.ts';
@@ -30,7 +31,7 @@ import {
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
-import ColumnGuidesPopover from './ColumnGuidesPopover.tsx';
+import ColumnGuidesModal from './ColumnGuidesModal.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
@@ -352,11 +353,10 @@ export default function PreviewPane({
   const guidesRef = React.useRef(guides);
   guidesRef.current = guides;
   const guidesReady = React.useRef(false);
-  const guidesBtnRef = React.useRef<HTMLButtonElement>(null);
-  const [guidesPopoverOpen, setGuidesPopoverOpen] = React.useState(false);
+  const [guidesOpen, setGuidesOpen] = React.useState(false);
   React.useEffect(() => {
     guidesReady.current = false;
-    setGuidesPopoverOpen(false);
+    setGuidesOpen(false);
     if (!projectPath) {
       setGuides({ ...DEFAULT_COLUMN_GUIDES });
       return undefined;
@@ -364,8 +364,9 @@ export default function PreviewPane({
     let live = true;
     ipc.columnGuides.read().then((r) => {
       if (!live) return;
-      if (r.ok && isColumnGuidesSettings(r.value)) {
-        setGuides(r.value);
+      const read = r.ok ? columnGuidesFromUnknown(r.value) : null;
+      if (read) {
+        setGuides(read);
         guidesReady.current = true;
       }
     });
@@ -377,22 +378,22 @@ export default function PreviewPane({
     setGuides(next);
     void ipc.columnGuides.write(next);
   };
-  const changeGuides = (patch: Partial<Pick<ColumnGuidesSettings, 'gutter' | 'colour' | 'opacity'>>) => {
-    commitGuides({ ...guidesRef.current, ...patch });
+  const changeGuides = (patch: Partial<ColumnGuidesSettings>, live = false) => {
+    const next = { ...guidesRef.current, ...patch };
+    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    guidesRef.current = next;
+    setGuides(next);
+    if (!live) void ipc.columnGuides.write(next);
   };
   const onGuidesClick = () => {
     if (!guidesReady.current) return;
-    const current = guidesRef.current;
-    // The grid is up and its settings are shut: open them and leave the
-    // grid up. Turning the grid on opens the settings too. Turning it off
-    // is the click while those settings are open.
-    if (current.visible && !guidesPopoverOpen) {
-      setGuidesPopoverOpen(true);
+    if (guidesOpen) {
+      setGuidesOpen(false);
       return;
     }
-    const turningOn = !current.visible;
-    commitGuides({ ...current, visible: turningOn });
-    setGuidesPopoverOpen(turningOn);
+    const current = guidesRef.current;
+    if (!current.visible) commitGuides({ ...current, visible: true });
+    setGuidesOpen(true);
   };
   const activeBreakpointRef = React.useRef(activeBreakpoint);
   activeBreakpointRef.current = activeBreakpoint;
@@ -1148,27 +1149,23 @@ export default function PreviewPane({
         </div>
         <div className="preview-toolbar-end">
           <button
-            ref={guidesBtnRef}
             type="button"
             className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
             aria-label="Guides"
             aria-pressed={guides.visible}
             aria-haspopup="dialog"
-            aria-expanded={guidesPopoverOpen}
+            aria-expanded={guidesOpen}
+            onMouseDown={(e) => e.stopPropagation()}
             onClick={onGuidesClick}
           >
             <GuidesIcon size={13} />
           </button>
-          {guidesPopoverOpen && guidesBtnRef.current && (
-            <ColumnGuidesPopover
-              anchorEl={guidesBtnRef.current}
-              visible={guides.visible}
-              gutter={guides.gutter}
-              colour={guides.colour}
-              opacity={guides.opacity}
+          {guidesOpen && (
+            <ColumnGuidesModal
+              settings={guides}
               onVisible={(visible) => commitGuides({ ...guidesRef.current, visible })}
               onChange={changeGuides}
-              onClose={() => setGuidesPopoverOpen(false)}
+              onClose={() => setGuidesOpen(false)}
             />
           )}
           <ShortcutTooltip commandId="toggleInteraction" side="bottom">
@@ -1288,6 +1285,10 @@ export default function PreviewPane({
                     display: 'grid',
                     gridTemplateColumns: `repeat(${guides.columns}, minmax(0, 1fr))`,
                     gap: guides.gutter,
+                    padding: guides.margin,
+                    maxWidth: guides.maxWidth,
+                    marginInline: 'auto',
+                    boxSizing: 'border-box',
                     pointerEvents: 'none',
                     zIndex: 2,
                   }}
@@ -1295,8 +1296,17 @@ export default function PreviewPane({
                   {Array.from({ length: guides.columns }, (_, i) => (
                     <div
                       key={i}
-                      style={{ background: guides.colour, opacity: guides.opacity, minWidth: 0 }}
-                    />
+                      style={{
+                        background: guides.colour,
+                        opacity: guides.opacity,
+                        minWidth: 0,
+                        position: 'relative',
+                      }}
+                    >
+                      {guides.numbers && (
+                        <span className="column-guides_num">{i + 1}</span>
+                      )}
+                    </div>
                   ))}
                 </div>
               )}

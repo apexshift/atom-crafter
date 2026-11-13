@@ -330,40 +330,68 @@ describe('Column guides on the editing canvas', () => {
   test('the opacity slider fades the columns', async () => {
     await render(root);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
-    const slider = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Opacity slider"]');
+    const slider = guidesDialog()?.querySelector<HTMLElement>('[role="slider"][aria-label="Opacity"]');
     await act(async () => {
-      if (slider) setField(slider, '0.1');
+      slider?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
       await settle(20);
     });
     const band = guidesOf(container)?.children[0];
     if (!(band instanceof HTMLElement)) throw new Error('column band missing');
-    expect(band.style.opacity).toBe('0.1');
-    expect(writes.at(-1)?.opacity).toBe(0.1);
-    expect(guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Opacity"]')?.value).toBe('0.1');
+    expect(band.style.opacity).toBe('0');
+    expect(writes.at(-1)?.opacity).toBe(0);
   });
 
   test('the Guides switch hides the grid and leaves the settings open', async () => {
     await render(root);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
-    const toggle = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Guides"]');
+    const toggle = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Guide"]');
     await act(async () => { toggle?.click(); await settle(20); });
     expect(guidesOf(container)).toBeNull();
     expect(guidesDialog()).not.toBeNull();
     expect(writes.at(-1)).toEqual({ ...DEFAULT_COLUMN_GUIDES, visible: false });
   });
 
-  test('clicking Guides while its settings are open turns the grid off', async () => {
+  test('clicking Guides while its settings are open closes them and leaves the grid', async () => {
     await render(root);
     await act(async () => { guidesButton(container)?.click(); await settle(20); });
     expect(guidesDialog()).not.toBeNull();
-    await act(async () => { guidesButton(container)?.click(); await settle(20); });
-    expect(guidesOf(container)).toBeNull();
+    const button = guidesButton(container);
+    await act(async () => {
+      button?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      button?.click();
+      await settle(20);
+    });
     expect(guidesDialog()).toBeNull();
-    expect(writes).toEqual([
-      { ...DEFAULT_COLUMN_GUIDES, visible: true },
-      { ...DEFAULT_COLUMN_GUIDES, visible: false },
-    ]);
-    expect(bridgeCalls.filter((c) => c === 'writePage')).toEqual([]);
+    expect(guidesOf(container)).not.toBeNull();
+    expect(writes).toEqual([{ ...DEFAULT_COLUMN_GUIDES, visible: true }]);
+  });
+
+  test('the settings set columns, numbers, margin, and max width', async () => {
+    await render(root);
+    await act(async () => { guidesButton(container)?.click(); await settle(20); });
+    expect(guidesOf(container)?.querySelector('.column-guides_num')?.textContent).toBe('1');
+    const dialog = guidesDialog();
+    const columns = dialog?.querySelector<HTMLInputElement>('input[aria-label="Columns"]');
+    const margin = dialog?.querySelector<HTMLInputElement>('input[aria-label="Margin"]');
+    const maxWidth = dialog?.querySelector<HTMLInputElement>('input[aria-label="Max width"]');
+    const numbers = dialog?.querySelector<HTMLInputElement>('input[aria-label="Numbers"]');
+    await act(async () => {
+      if (columns) commitField(columns, '4');
+      if (margin) commitField(margin, '16px');
+      if (maxWidth) commitField(maxWidth, '800px');
+      numbers?.click();
+      await settle(20);
+    });
+    const grid = guidesOf(container);
+    expect(grid?.children).toHaveLength(4);
+    expect(grid?.querySelector('.column-guides_num')).toBeNull();
+    expect(grid?.style.padding).toBe('16px');
+    expect(grid?.style.maxWidth).toBe('800px');
+    expect(writes.at(-1)?.columns).toBe(4);
+    expect(writes.at(-1)?.followSiteColumns).toBe(false);
+    expect(writes.at(-1)?.margin).toBe('16px');
+    expect(writes.at(-1)?.maxWidth).toBe('800px');
+    expect(writes.at(-1)?.numbers).toBe(false);
   });
 
   test('switching project shows that project’s settings', async () => {
