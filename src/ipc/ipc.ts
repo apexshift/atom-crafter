@@ -130,6 +130,7 @@ import type {
   BreakpointModelFile,
   BreakpointsWriteRequest,
 } from '../../shared/ipcContracts';
+import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
 
 export * from '../../shared/ipcContracts';
 
@@ -393,6 +394,10 @@ export const ipc = {
     write: (payload: BreakpointsWriteRequest) => invoke(() => window.bridge.breakpointsWrite(payload), 'breakpoints/unknown'),
     remove: () => invoke(() => window.bridge.breakpointsRemove(), 'breakpoints/unknown'),
     listModelFiles: () => invoke(() => window.bridge.breakpointsListModelFiles(), 'breakpoints/unknown'),
+  },
+  columnGuides: {
+    read:  () => invoke(() => window.bridge.columnGuidesRead(), 'ipc/unknown'),
+    write: (payload: ColumnGuidesSettings) => invoke(() => window.bridge.columnGuidesWrite(payload), 'ipc/unknown'),
   },
   wordpress: {
     init:        () => typeof window.bridge?.wordpressInit === 'function' ? invoke(() => window.bridge.wordpressInit(), 'wordpress/unknown') : Promise.resolve({ ok: true as const, value: undefined }),

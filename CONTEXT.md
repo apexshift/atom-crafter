@@ -379,6 +379,33 @@ view-mode. Not an editor mode, not a **breakpoint view-mode**, and not the app m
 `preview`, which replaces the editing canvas with the live site.
 _Avoid_: interaction mode, preview mode, select mode
 
+**Column guides**:
+Columns and gutters drawn on the **Visual mode** canvas. The toolbar control is
+labelled Guides and sits in the canvas toolbar immediately before
+**Interaction**. Its settings popover anchors to that button. There is no
+accelerator. Changing these settings is not an **UndoCommand**. They stay
+available while the **active breakpoint** is All, with the same settings on every
+frame. While **Interaction**
+is on they stay visible and do not take the pointer. They are not drawn in the
+full-site `preview` app mode. `--site-columns`, when the project defines it, is a
+**Design System** custom property that supplies the column count only. A typed
+count replaces it until the user follows the token again. Gutter, colour, and
+opacity are always manual. Not an editor mode, not **Interaction**, and not a
+**breakpoint**.
+_Avoid_: column overlay, column mode, guides mode
+
+**Column guides settings**:
+`.atomcrafter/column-guides.json`. Whether **column guides** are showing, the
+column count, whether that count follows `--site-columns`, and the gutter,
+colour, and opacity. It travels with the project and is not gitignored. Written
+on the first change, not when a project opens. An absent file means hidden, 12
+columns, gutter `24px`, colour `#22d3ee`, opacity `0.35`, following
+`--site-columns` when that value is a positive integer. Gutter is any CSS length,
+colour any CSS colour, opacity a number from 0 to 1. A file that does not parse,
+or a field that is not valid, stays on disk. The canvas uses the default for the
+bad part until the next successful edit, which writes a valid file.
+_Avoid_: guides preferences, localStorage guides, session guides
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).

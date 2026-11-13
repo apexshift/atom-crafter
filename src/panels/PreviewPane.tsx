@@ -2,7 +2,7 @@ import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady } from '../canvas/canvasQuery.js';
+import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from '../canvas/canvasQuery.js';
 import { forgetComputedColors } from '../style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../style-panel/lib/computed-style';
 import { inlineEditLabel } from '../canvas/checkEditable.js';
@@ -13,6 +13,13 @@ import { setModifiers } from '../style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../style-panel/useStyleStore';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
+import {
+  DEFAULT_COLUMN_GUIDES,
+  columnGuideCount,
+  columnGuidesFromUnknown,
+  isColumnGuidesSettings,
+  type ColumnGuidesSettings,
+} from '../../shared/columnGuides.ts';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
@@ -25,6 +32,7 @@ import {
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
+import ColumnGuidesModal from './ColumnGuidesModal.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
@@ -40,6 +48,7 @@ import {
 import {
   CanvasIcon,
   GearIcon,
+  GuidesIcon,
   ChevronRightIcon,
   ElementComponentIcon,
   astroAssetIcon,
@@ -151,6 +160,8 @@ interface PreviewPaneProps {
   onBreakpointSetBase?: (id: ProjectBreakpointId) => void;
   onBreakpointPause?: (id: ProjectBreakpointId, paused: boolean) => void;
   onBreakpointDelete?: (id: ProjectBreakpointId) => void;
+  /** Open project. Changing it reloads column guides settings. */
+  projectPath?: string | null;
 }
 
 // The overlay label wears the same icon the Navigator row does, so a node
@@ -333,11 +344,86 @@ export default function PreviewPane({
   onBreakpointSetBase,
   onBreakpointPause,
   onBreakpointDelete,
+  projectPath,
 }: PreviewPaneProps) {
   const interaction = useWorkspaceStore((s) => s.interaction);
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
+  const [guides, setGuides] = React.useState<ColumnGuidesSettings>({ ...DEFAULT_COLUMN_GUIDES });
+  const guidesRef = React.useRef(guides);
+  guidesRef.current = guides;
+  const [siteColumns, setSiteColumns] = React.useState<string | null>(null);
+  const siteColumnsRef = React.useRef(siteColumns);
+  siteColumnsRef.current = siteColumns;
+  const siteColumnsGen = React.useRef(0);
+  const guidesReady = React.useRef(false);
+  const [guidesOpen, setGuidesOpen] = React.useState(false);
+  const askSiteColumns = React.useCallback(() => {
+    if (!guidesRef.current.followSiteColumns) return;
+    const gen = ++siteColumnsGen.current;
+    void queryDocumentProperty('--site-columns').then((value) => {
+      if (gen !== siteColumnsGen.current || !guidesRef.current.followSiteColumns) return;
+      if (typeof value !== 'string') return;
+      setSiteColumns(value);
+    });
+  }, []);
+  // A stylesheet swap does not reload the frame. The preview remeasures and
+  // sends rects; that is the signal the computed count may have moved.
+  const siteColumnsTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleSiteColumns = React.useCallback(() => {
+    if (!guidesRef.current.followSiteColumns) return;
+    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
+    siteColumnsTimer.current = setTimeout(() => {
+      siteColumnsTimer.current = null;
+      askSiteColumns();
+    }, 120);
+  }, [askSiteColumns]);
+  React.useEffect(() => () => {
+    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
+  }, []);
+  React.useEffect(() => {
+    guidesReady.current = false;
+    setGuidesOpen(false);
+    setSiteColumns(null);
+    if (!projectPath) {
+      setGuides({ ...DEFAULT_COLUMN_GUIDES });
+      return undefined;
+    }
+    let live = true;
+    ipc.columnGuides.read().then((r) => {
+      if (!live) return;
+      const read = r.ok ? columnGuidesFromUnknown(r.value) : null;
+      if (read) {
+        setGuides(read);
+        guidesReady.current = true;
+      }
+    });
+    return () => { live = false; };
+  }, [projectPath]);
+  const commitGuides = (next: ColumnGuidesSettings) => {
+    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    guidesRef.current = next;
+    setGuides(next);
+    void ipc.columnGuides.write(next);
+  };
+  const changeGuides = (patch: Partial<ColumnGuidesSettings>, live = false) => {
+    const next = { ...guidesRef.current, ...patch };
+    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    guidesRef.current = next;
+    setGuides(next);
+    if (!live) void ipc.columnGuides.write(next);
+  };
+  const onGuidesClick = () => {
+    if (!guidesReady.current) return;
+    if (guidesOpen) {
+      setGuidesOpen(false);
+      return;
+    }
+    const current = guidesRef.current;
+    if (!current.visible) commitGuides({ ...current, visible: true });
+    setGuidesOpen(true);
+  };
   const activeBreakpointRef = React.useRef(activeBreakpoint);
   activeBreakpointRef.current = activeBreakpoint;
   // The breakpoint lives in App so a re-mount of this pane can't silently
@@ -450,6 +536,21 @@ export default function PreviewPane({
   // (and the node hovered on the page); outlines render as an absolute
   // overlay in the frame, never inside the page itself.
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const sendGuides = React.useCallback(() => {
+    const current = guidesRef.current;
+    iframeRef.current?.contentWindow?.postMessage(
+      {
+        type: MSG.columnGuides,
+        settings: { ...current, columns: columnGuideCount(current, siteColumnsRef.current) },
+      },
+      '*',
+    );
+  }, []);
+  React.useEffect(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
+  const paintedGuides = React.useMemo(
+    () => ({ ...guides, columns: columnGuideCount(guides, siteColumns) }),
+    [guides, siteColumns],
+  );
   const [rects, setRects] = React.useState<Record<string, OutlineBox[]>>({});
   // The selected element's own padding/margin in px, as the page measures it —
   // what the spacing box's hover is drawn from.
@@ -546,6 +647,7 @@ export default function PreviewPane({
       if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       const d = e.data;
       if (d?.type === MSG.rects) {
+        scheduleSiteColumns();
         setRects(asOutlineBoxMap(d.rects));
         setSpacing(asSpacingMap(d.spacing));
         // The rendered classes of the selected instance, for the style panel:
@@ -611,6 +713,8 @@ export default function PreviewPane({
         noteCanvasReady();
         forgetComputedColors();
         forgetComputedStyles();
+        sendGuides();
+        askSiteColumns();
       } else if (d?.type === MSG.queryResult) {
         // An answer from the page about what it really renders — see
         // canvasQuery.js. Routed here because this is the component that
@@ -646,7 +750,7 @@ export default function PreviewPane({
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides, askSiteColumns, scheduleSiteColumns]);
 
   const hoverNodeId = useSelectionStore(selectHoverNodeId);
   const navHoverResolved =
@@ -667,6 +771,7 @@ export default function PreviewPane({
     registerFrame();
     return () => setCanvasFrame(null);
   }, [registerFrame, url, refreshKey]);
+  React.useEffect(() => { askSiteColumns(); }, [askSiteColumns, guides.followSiteColumns, projectPath, url, refreshKey]);
 
   const sendTrack = React.useCallback(() => {
     const w = iframeRef.current?.contentWindow;
@@ -1091,6 +1196,27 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
+          <button
+            type="button"
+            className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
+            aria-label="Guides"
+            aria-pressed={guides.visible}
+            aria-haspopup="dialog"
+            aria-expanded={guidesOpen}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={onGuidesClick}
+          >
+            <GuidesIcon size={13} />
+          </button>
+          {guidesOpen && (
+            <ColumnGuidesModal
+              settings={guides}
+              siteColumns={siteColumns}
+              onVisible={(visible) => commitGuides({ ...guidesRef.current, visible })}
+              onChange={changeGuides}
+              onClose={() => setGuidesOpen(false)}
+            />
+          )}
           <ShortcutTooltip commandId="toggleInteraction" side="bottom">
             <button
               type="button"
@@ -1167,7 +1293,12 @@ export default function PreviewPane({
 
       <div className="preview-frame-wrap" ref={wrapRef}>
         {url && isAllView(activeBreakpoint) ? (
-          <CanvasView url={url} refreshKey={refreshKey ?? 0} breakpoints={breakpoints} />
+          <CanvasView
+            url={url}
+            refreshKey={refreshKey ?? 0}
+            breakpoints={breakpoints}
+            guides={paintedGuides}
+          />
         ) : url ? (
           <div
             ref={frameRef}
@@ -1195,6 +1326,8 @@ export default function PreviewPane({
                   registerFrame();
                   sendTrack();
                   sendInteraction();
+                  sendGuides();
+                  askSiteColumns();
                 }}
               />
               {/* Editing a component: the page stays in context and everything

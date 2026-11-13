@@ -1,4 +1,5 @@
 import type { BridgeApi } from '../../shared/bridgeApi';
+import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
 
 const noop = () => {};
 /** Default stub: resolves undefined for any BridgeApi return type. */
@@ -441,6 +442,10 @@ export const ipcFake: BridgeApi = {
   breakpointsWrite: resolve,
   breakpointsRemove: resolve,
   breakpointsListModelFiles: async () => ({ files: [] }),
+
+  // Column guides
+  columnGuidesRead: async () => DEFAULT_COLUMN_GUIDES,
+  columnGuidesWrite: resolve,
 
   // WordPress headless connector
   wordpressInit: resolve,

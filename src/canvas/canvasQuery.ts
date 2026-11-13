@@ -42,6 +42,13 @@ interface CanvasReply {
   matched?: Record<string, boolean | null>;
   computed?: Record<string, string | null>;
   computedProps?: Record<string, string | null>;
+  /** Present when the question was `documentProperty`, including when no node was selected. */
+  documentValue?: string | null;
+}
+
+interface DocumentEntry {
+  resolve: (value: string | null) => void;
+  timer: ReturnType<typeof setTimeout>;
 }
 
 /** Only `postMessage` is used — tests may pass a stub with just that method. */
@@ -50,6 +57,7 @@ export type CanvasFrame = Pick<Window, 'postMessage'>;
 let frame: CanvasFrame | null = null; // the design canvas's contentWindow
 let nextId = 1;
 const pending = new Map<number, PendingEntry>();
+const documentPending = new Map<number, DocumentEntry>();
 
 // How long to wait for the frame. Long enough for a busy page, short enough
 // that a dead frame doesn't stall the panel behind it.
@@ -73,6 +81,11 @@ export function setCanvasFrame(win: CanvasFrame | null | undefined): void {
     entry.resolve(null);
   }
   pending.clear();
+  for (const [, entry] of documentPending) {
+    clearTimeout(entry.timer);
+    entry.resolve(null);
+  }
+  documentPending.clear();
 }
 
 export function hasCanvas(): boolean {
@@ -97,6 +110,28 @@ let frameworkPreviewCss: string | null = null;
 export function tellFrameworkPreview(css: string): boolean {
   frameworkPreviewCss = css;
   return tellCanvas({ type: MSG.frameworkPreview, css });
+}
+
+// Ask the page for one computed custom property on the document. The answer
+// does not need a selected node: `found` may be false and the value still counts.
+// Resolves null when the canvas can't answer. An empty string is an answer.
+export function queryDocumentProperty(name: string): Promise<string | null> {
+  if (!frame || name === '') return Promise.resolve(null);
+  const id = nextId++;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      documentPending.delete(id);
+      resolve(null);
+    }, TIMEOUT_MS);
+    documentPending.set(id, { resolve, timer });
+    try {
+      frame?.postMessage({ type: MSG.query, id, documentProperty: name }, '*');
+    } catch {
+      clearTimeout(timer);
+      documentPending.delete(id);
+      resolve(null);
+    }
+  });
 }
 
 // Ask the page about one node: what it renders as, which of `selectors` target
@@ -144,6 +179,13 @@ export function noteCanvasReady(): void {
 // PreviewPane hands replies over; it already owns the message listener and
 // knows which frame they came from.
 export function receiveCanvasReply(data: CanvasReply | null | undefined): void {
+  const documentEntry = data ? documentPending.get(data.id) : undefined;
+  if (documentEntry && data) {
+    clearTimeout(documentEntry.timer);
+    documentPending.delete(data.id);
+    documentEntry.resolve(typeof data.documentValue === 'string' ? data.documentValue : null);
+    return;
+  }
   const entry = data ? pending.get(data.id) : undefined;
   if (!entry || !data) return;
   // "I don't have that element" from a page that hasn't walked its markers yet

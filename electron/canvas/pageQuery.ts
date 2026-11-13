@@ -15,7 +15,7 @@ const identityOf = (el: Element) => ({
 });
 
 /** Answer the app's MSG.query about one node (or, with no node, the page). */
-export const answerQuery = (d: { id: number; path?: string; compute?: unknown[]; props?: unknown[]; selectors?: string[] }) => {
+export const answerQuery = (d: { id: number; path?: string; compute?: unknown[]; props?: unknown[]; selectors?: string[]; documentProperty?: string }) => {
   const els = typeof d.path === 'string' ? elementsForPath(d.path) : [];
   const matched: Record<string, boolean | null> = {};
   // What a value actually resolves to ON THIS ELEMENT. `var(--background)`
@@ -27,12 +27,14 @@ export const answerQuery = (d: { id: number; path?: string; compute?: unknown[];
   // engine hands back the computed one.
   const computed: Record<string, string | null> = {};
   const wanted: unknown[] = Array.isArray(d.compute) ? d.compute : [];
-  // No element named, or none found: the question is about the page rather
-  // than about a node. That is what the variables panel asks — a value is
-  // the same colour wherever it is written, and the custom properties it
+  // No element named, or none found: the colour question is about the page
+  // rather than about a node. That is what the variables panel asks — a value
+  // is the same colour wherever it is written, and the custom properties it
   // leans on are declared on :root, which is this element. Only `compute`
-  // takes this: the reads below are ABOUT a node, and answering them from
-  // the root would be answering a different question.
+  // takes this fallback. The `props` reads below are ABOUT a node, and
+  // answering them from the root would be answering a different question.
+  // `documentProperty` is the other page-level read: a custom property such
+  // as `--site-columns`, taken from the document even when nothing is selected.
   const host = els[0] || document.documentElement;
   if (wanted.length && host) {
     const probe = document.createElement('span');
@@ -80,6 +82,14 @@ export const answerQuery = (d: { id: number; path?: string; compute?: unknown[];
       if (designStyle instanceof HTMLStyleElement) designStyle.disabled = false;
     }
   }
+  let documentValue: string | null = null;
+  if (typeof d.documentProperty === 'string' && d.documentProperty !== '') {
+    try {
+      documentValue = getComputedStyle(document.documentElement).getPropertyValue(d.documentProperty);
+    } catch {
+      documentValue = '';
+    }
+  }
   for (const sel of d.selectors || []) {
     try {
       // Any of the element's occurrences matching counts — a loop child is
@@ -97,6 +107,7 @@ export const answerQuery = (d: { id: number; path?: string; compute?: unknown[];
       found: els.length > 0,
       computed,
       computedProps,
+      ...(typeof d.documentProperty === 'string' ? { documentValue } : {}),
       identity: firstEl ? identityOf(firstEl) : null,
       matched,
     },
