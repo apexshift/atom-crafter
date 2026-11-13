@@ -298,6 +298,10 @@
   color: var(--color-accent-inverse);
   box-shadow: none;
 }
+.interaction-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .wh-fields {
   display: flex;
   justify-content: flex-end;

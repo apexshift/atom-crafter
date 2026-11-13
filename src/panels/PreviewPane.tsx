@@ -338,6 +338,8 @@ export default function PreviewPane({
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
+  const activeBreakpointRef = React.useRef(activeBreakpoint);
+  activeBreakpointRef.current = activeBreakpoint;
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
   const BREAKPOINT_BUTTONS = React.useMemo(() => breakpointButtonsFor(breakpoints), [breakpoints]);
@@ -700,6 +702,12 @@ export default function PreviewPane({
     if (interactionWas.current && !interaction) setOpenPageKey((n) => n + 1);
     interactionWas.current = interaction;
   }, [interaction]);
+  // All keeps its own selection, hover, and pan. Entering it turns Interaction
+  // off; leaving does not turn it back on. A project breakpoint or a custom
+  // width leaves the flag as it is.
+  React.useEffect(() => {
+    if (isAllView(activeBreakpoint)) setInteraction(false);
+  }, [activeBreakpoint, setInteraction]);
   const routeWas = React.useRef(route);
   React.useEffect(() => {
     if (routeWas.current === route) return;
@@ -890,7 +898,7 @@ export default function PreviewPane({
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== 'toggleInteraction') return;
-      if (editingPathRef.current) return;
+      if (editingPathRef.current || isAllView(activeBreakpointRef.current)) return;
       e.preventDefault();
       const { interaction, setInteraction } = useWorkspaceStore.getState();
       setInteraction(!interaction);
@@ -1089,6 +1097,7 @@ export default function PreviewPane({
               className={`interaction-toggle${interaction ? ' is-on' : ''}`}
               aria-label="Interaction"
               aria-pressed={interaction}
+              disabled={isAllView(activeBreakpoint)}
               onMouseDown={(e) => {
                 if (editingPathRef.current) e.preventDefault();
               }}

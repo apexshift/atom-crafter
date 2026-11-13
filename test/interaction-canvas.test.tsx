@@ -16,6 +16,7 @@ import { useEditorShortcuts } from '../src/shell/useEditorShortcuts.ts';
 import { useUndoShortcuts } from '../src/page/useUndoShortcuts.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { bp } from './helpers/breakpoints';
+import type { ActiveBreakpoint } from '../src/canvas/activeBreakpoint.ts';
 import { designHash, loadPreload, stubRects } from './loadPreload.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,46 +38,65 @@ function makeBridgeProxy() {
   });
 }
 
-function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPane>> = {}) {
+function Host({
+  props,
+  followActiveBreakpoint,
+}: {
+  props: Partial<React.ComponentProps<typeof PreviewPane>>;
+  followActiveBreakpoint: boolean;
+}) {
+  const [activeBreakpoint, setActiveBreakpoint] = React.useState<ActiveBreakpoint>(
+    props.activeBreakpoint ?? bp('desktop'),
+  );
+  return (
+    <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false, designSystem: false }}>
+      <CanvasKeys />
+      <PreviewPane
+        spacingHover={null}
+        devUrl="http://localhost:4321"
+        devStatus="on"
+        devLog={[]}
+        devDiag={null}
+        pathScope=""
+        route="/"
+        refreshKey={0}
+        crumbs={[]}
+        onCrumb={() => {}}
+        onRefresh={() => {}}
+        onRestart={() => {}}
+        selPath="0"
+        navHoverPath="1"
+        overlayInfo={overlayInfo}
+        onSelectPath={() => {}}
+        onOpenPath={() => {}}
+        onSelectedClasses={() => {}}
+        onRenderedPaths={() => {}}
+        onNodeStates={() => {}}
+        onNodeClasses={() => {}}
+        focusPath={null}
+        focusOcc={null}
+        focusWhole={false}
+        breakpoints={DEFAULT_BREAKPOINTS}
+        onBreakpointsChange={() => {}}
+        onBreakpointSetBase={() => {}}
+        onBreakpointPause={() => {}}
+        onBreakpointDelete={() => {}}
+        {...props}
+        activeBreakpoint={followActiveBreakpoint ? activeBreakpoint : (props.activeBreakpoint ?? bp('desktop'))}
+        onActiveBreakpointChange={followActiveBreakpoint ? setActiveBreakpoint : (props.onActiveBreakpointChange ?? (() => {}))}
+      />
+    </AppModeContext.Provider>
+  );
+}
+
+function render(
+  root: Root,
+  props: Partial<React.ComponentProps<typeof PreviewPane>> = {},
+  options: { followActiveBreakpoint?: boolean } = {},
+) {
   return act(async () => {
     root.render(
-      <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false, designSystem: false }}>
-        <CanvasKeys />
-        <PreviewPane
-          spacingHover={null}
-          devUrl="http://localhost:4321"
-          devStatus="on"
-          devLog={[]}
-          devDiag={null}
-          pathScope=""
-          route="/"
-          refreshKey={0}
-          crumbs={[]}
-          onCrumb={() => {}}
-          onRefresh={() => {}}
-          onRestart={() => {}}
-          selPath="0"
-          navHoverPath="1"
-          overlayInfo={overlayInfo}
-          onSelectPath={() => {}}
-          onOpenPath={() => {}}
-          onSelectedClasses={() => {}}
-          onRenderedPaths={() => {}}
-          onNodeStates={() => {}}
-          onNodeClasses={() => {}}
-          focusPath={null}
-          focusOcc={null}
-          focusWhole={false}
-          activeBreakpoint={bp('desktop')}
-          onActiveBreakpointChange={() => {}}
-          breakpoints={DEFAULT_BREAKPOINTS}
-          onBreakpointsChange={() => {}}
-          onBreakpointSetBase={() => {}}
-          onBreakpointPause={() => {}}
-          onBreakpointDelete={() => {}}
-          {...props}
-        />
-      </AppModeContext.Provider>,
+      <Host props={props} followActiveBreakpoint={options.followActiveBreakpoint ?? false} />,
     );
     await settle(30);
   });
@@ -350,6 +370,45 @@ describe('Interaction on the editing canvas', () => {
     press('d', true);
     expect(removeNode).toHaveBeenCalledTimes(2);
     expect(duplicateNode).toHaveBeenCalledTimes(1);
+  });
+
+  test('All turns Interaction off and disables the control; a project breakpoint or a custom width leaves it on', async () => {
+    await render(root, {}, { followActiveBreakpoint: true });
+    const control = () => container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    const click = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)?.click();
+    await act(async () => { control()?.click(); });
+    expect(control()?.disabled).toBe(false);
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+
+    await act(async () => { click('Tablet portrait'); });
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+    expect(control()?.getAttribute('aria-pressed')).toBe('true');
+
+    const width = container.querySelector<HTMLInputElement>('input[aria-label="Width"]');
+    await act(async () => {
+      if (!width) throw new Error('width field missing');
+      width.value = '700';
+      width.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+    expect(control()?.disabled).toBe(false);
+
+    await act(async () => { click('All Breakpoints'); });
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(control()?.disabled).toBe(true);
+    expect(control()?.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelectorAll('.canvas-frame-cover')).toHaveLength(DEFAULT_BREAKPOINTS.length);
+    expect(container.querySelector('button[title="Fit all breakpoints"]')).not.toBeNull();
+
+    const duringAll = new KeyboardEvent('keydown', { key: 'i', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(duringAll);
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(duringAll.defaultPrevented).toBe(false);
+
+    await act(async () => { click('Desktop'); });
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(control()?.disabled).toBe(false);
+    expect(control()?.getAttribute('aria-pressed')).toBe('false');
   });
 
   test('closing the project turns Interaction off', async () => {
