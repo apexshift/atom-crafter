@@ -30,6 +30,7 @@ import {
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
+import ColumnGuidesPopover from './ColumnGuidesPopover.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
@@ -348,9 +349,14 @@ export default function PreviewPane({
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
   const [guides, setGuides] = React.useState<ColumnGuidesSettings>({ ...DEFAULT_COLUMN_GUIDES });
+  const guidesRef = React.useRef(guides);
+  guidesRef.current = guides;
   const guidesReady = React.useRef(false);
+  const guidesBtnRef = React.useRef<HTMLButtonElement>(null);
+  const [guidesPopoverOpen, setGuidesPopoverOpen] = React.useState(false);
   React.useEffect(() => {
     guidesReady.current = false;
+    setGuidesPopoverOpen(false);
     if (!projectPath) {
       setGuides({ ...DEFAULT_COLUMN_GUIDES });
       return undefined;
@@ -365,11 +371,27 @@ export default function PreviewPane({
     });
     return () => { live = false; };
   }, [projectPath]);
-  const toggleGuides = () => {
-    if (!guidesReady.current) return;
-    const next = { ...guides, visible: !guides.visible };
+  const commitGuides = (next: ColumnGuidesSettings) => {
+    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    guidesRef.current = next;
     setGuides(next);
     void ipc.columnGuides.write(next);
+  };
+  const changeGuides = (patch: Partial<Pick<ColumnGuidesSettings, 'gutter' | 'colour' | 'opacity'>>) => {
+    commitGuides({ ...guidesRef.current, ...patch });
+  };
+  const onGuidesClick = () => {
+    const current = guidesRef.current;
+    // The grid is up and its settings are shut: open them and leave the
+    // grid up. Turning the grid on opens the settings too. Turning it off
+    // is the click while those settings are open.
+    if (current.visible && !guidesPopoverOpen) {
+      setGuidesPopoverOpen(true);
+      return;
+    }
+    const turningOn = !current.visible;
+    commitGuides({ ...current, visible: turningOn });
+    setGuidesPopoverOpen(turningOn);
   };
   const activeBreakpointRef = React.useRef(activeBreakpoint);
   activeBreakpointRef.current = activeBreakpoint;
@@ -1125,14 +1147,27 @@ export default function PreviewPane({
         </div>
         <div className="preview-toolbar-end">
           <button
+            ref={guidesBtnRef}
             type="button"
             className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
             aria-label="Guides"
             aria-pressed={guides.visible}
-            onClick={toggleGuides}
+            aria-haspopup="dialog"
+            aria-expanded={guidesPopoverOpen}
+            onClick={onGuidesClick}
           >
             <GuidesIcon size={13} />
           </button>
+          {guidesPopoverOpen && guidesBtnRef.current && (
+            <ColumnGuidesPopover
+              anchorEl={guidesBtnRef.current}
+              gutter={guides.gutter}
+              colour={guides.colour}
+              opacity={guides.opacity}
+              onChange={changeGuides}
+              onClose={() => setGuidesPopoverOpen(false)}
+            />
+          )}
           <ShortcutTooltip commandId="toggleInteraction" side="bottom">
             <button
               type="button"

@@ -1,0 +1,37 @@
+.guides-settings {
+  position: fixed;
+  z-index: 60;
+  width: 220px;
+  background: var(--bp-manager-bg);
+  border: 1px solid var(--color-border-default);
+  border-radius: 6px;
+  padding: var(--space-4);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-primary);
+}
+.guides-settings_row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2);
+}
+.guides-settings_row span {
+  width: 52px;
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+}
+.guides-settings_row input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-xs);
+}
+.guides-settings_row input:hover,
+.guides-settings_row input:focus {
+  border-color: var(--color-border-default);
+  outline: none;
+}
