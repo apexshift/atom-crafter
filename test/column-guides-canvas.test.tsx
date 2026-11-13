@@ -2,11 +2,14 @@
 // Column guides: the toolbar shows the default grid and writes the project file.
 
 import { createRoot, type Root } from 'react-dom/client';
+import React from 'react';
 import { act } from 'react';
 import { vi } from 'vitest';
 import { DEFAULT_COLUMN_GUIDES } from '../shared/columnGuides.ts';
-import { MSG } from '../shared/canvasProtocol.ts';
+import { HASH, MSG } from '../shared/canvasProtocol.ts';
 import { installIframeDismissBridge } from '../src/ui/iframeDismissBridge.ts';
+import { PreviewOverlays } from '../src/shell/CanvasOverlays.tsx';
+import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from './helpers/columnGuideFrame.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
@@ -37,6 +40,7 @@ describe('Column guides on the editing canvas', () => {
     setPreviewSiteColumns('');
     writes.length = 0;
     bridgeCalls.length = 0;
+    useWorkspaceStore.setState({ interaction: false, inPreview: false, previewSrc: null });
     installColumnGuideBridge();
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -443,5 +447,67 @@ describe('Column guides on the editing canvas', () => {
     await renderColumnGuides(root, container, { projectPath: '/proj-b' });
     expect(guidesOf(container)?.children).toHaveLength(12);
     expect(writes).toEqual([]);
+  });
+
+  test('Interaction leaves the guides visible and they take no pointer events', async () => {
+    columnGuideFile.read = { ...DEFAULT_COLUMN_GUIDES, visible: true, columns: 8, gutter: '1.5rem' };
+    await renderColumnGuides(root, container);
+    expect(guidesOf(container)?.children).toHaveLength(8);
+    const before = [...writes];
+    const reads = bridgeCalls.filter((call) => call === 'columnGuidesRead').length;
+
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]')?.click();
+      await settle(20);
+    });
+
+    const grid = guidesOf(container);
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(grid?.children).toHaveLength(8);
+    expect(grid?.style.gap).toBe('1.5rem');
+    expect(grid?.style.pointerEvents).toBe('none');
+    expect(writes).toEqual(before);
+    expect(bridgeCalls.filter((call) => call === 'columnGuidesRead')).toHaveLength(reads);
+  });
+
+  test('the full-site preview draws no guides and does not touch the settings file', async () => {
+    columnGuideFile.read = { ...DEFAULT_COLUMN_GUIDES, visible: true, columns: 8 };
+    await renderColumnGuides(root, container);
+    expect(guidesOf(container)?.children).toHaveLength(8);
+    const before = [...writes];
+    const reads = bridgeCalls.filter((call) => call === 'columnGuidesRead').length;
+
+    const cover = document.createElement('div');
+    container.appendChild(cover);
+    const coverRoot = createRoot(cover);
+    const previewIframeRef = React.createRef<HTMLIFrameElement>();
+    await act(async () => {
+      coverRoot.render(
+        <PreviewOverlays previewIframeRef={previewIframeRef} oldVersionUrl={null} exitCommitPreview={() => {}} />,
+      );
+    });
+    await act(async () => {
+      useWorkspaceStore.setState({ inPreview: true, previewSrc: 'http://localhost:4321/about' });
+      await settle(20);
+    });
+
+    const preview = container.querySelector<HTMLIFrameElement>('iframe[title="Site preview (interactive)"]');
+    expect(preview).not.toBeNull();
+    expect(preview?.src ?? '').not.toContain(HASH.design);
+    expect(preview?.contentDocument?.documentElement).not.toBeNull();
+    expect(preview?.contentDocument?.querySelector('[aria-label="Column guides"]')).toBeNull();
+    expect(guidesOf(container)?.children).toHaveLength(8);
+    expect(writes).toEqual(before);
+    expect(bridgeCalls.filter((call) => call === 'columnGuidesRead')).toHaveLength(reads);
+
+    await act(async () => {
+      useWorkspaceStore.setState({ inPreview: false, previewSrc: null });
+      await settle(20);
+    });
+    expect(container.querySelector('iframe[title="Site preview (interactive)"]')).toBeNull();
+    expect(guidesOf(container)?.children).toHaveLength(8);
+    expect(writes).toEqual(before);
+    expect(bridgeCalls.filter((call) => call === 'columnGuidesRead')).toHaveLength(reads);
+    await act(async () => { coverRoot.unmount(); });
   });
 });
