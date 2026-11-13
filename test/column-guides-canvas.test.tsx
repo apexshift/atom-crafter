@@ -9,7 +9,8 @@ import { MSG } from '../shared/canvasProtocol.ts';
 import { installIframeDismissBridge } from '../src/ui/iframeDismissBridge.ts';
 import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from './helpers/columnGuideFrame.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
-import { CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
+import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 import {
   bandColour,
   bridgeCalls,
@@ -386,6 +387,53 @@ describe('Column guides on the editing canvas', () => {
     setPreviewSiteColumns('4');
     await tellPreviewReady(container);
     expect(guidesOf(container)?.children).toHaveLength(6);
+  });
+
+  test('All draws the same guides on every frame and the cover still takes the pointer', async () => {
+    columnGuideFile.read = {
+      ...DEFAULT_COLUMN_GUIDES,
+      visible: true,
+      columns: 8,
+      gutter: '1.5rem',
+      colour: '#ff00aa',
+      opacity: 0.5,
+    };
+    await renderColumnGuides(root, container);
+    expect(guidesOf(container)?.children).toHaveLength(8);
+    const before = [...writes];
+
+    await renderColumnGuides(root, container, { activeBreakpoint: ALL_VIEW_MODE });
+
+    const frames = [...container.querySelectorAll('.canvas-frame')];
+    expect(frames).toHaveLength(DEFAULT_BREAKPOINTS.length);
+    const grids = frames.map((frame) =>
+      frame.querySelector('iframe')?.contentDocument?.querySelector<HTMLElement>('[aria-label="Column guides"]') ?? null,
+    );
+    expect(grids.every((grid) => grid != null)).toBe(true);
+    for (const grid of grids) {
+      expect(grid?.children).toHaveLength(8);
+      expect(grid?.style.gap).toBe('1.5rem');
+      expect(grid?.style.pointerEvents).toBe('none');
+      expect(bandColour(columnBand(grid))).toMatch(/#ff00aa|rgb\(255, 0, 170\)|rgb\(255,0,170\)/);
+      expect(columnBand(grid).style.opacity).toBe('0.5');
+    }
+    const button = guidesButton(container);
+    expect(button?.disabled).toBe(false);
+    expect(button?.getAttribute('aria-pressed')).toBe('true');
+    expect(writes).toEqual(before);
+    await act(async () => { button?.click(); await settle(20); });
+    expect(guidesDialog()).not.toBeNull();
+    expect(writes).toEqual(before);
+
+    const cover = frames[0]?.querySelector('.canvas-frame-cover');
+    expect(cover).not.toBeNull();
+    await act(async () => {
+      cover?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: 4, clientY: 4 }));
+    });
+    expect(container.querySelector('.canvas-view')?.classList.contains('panning')).toBe(true);
+    await act(async () => {
+      window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    });
   });
 
   test('switching project shows that project’s settings', async () => {

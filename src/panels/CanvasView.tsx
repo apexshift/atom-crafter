@@ -1,6 +1,7 @@
 import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import React from 'react';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
+import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
 
 // Freeform canvas: the page rendered at every breakpoint side by side on a
 // pannable, zoomable surface. Drag anywhere to pan; pinch (or ⌘/Ctrl+wheel)
@@ -44,16 +45,27 @@ export interface CanvasViewProps {
   url: string;
   refreshKey: number | string;
   breakpoints: Breakpoint[];
+  guides: ColumnGuidesSettings;
 }
 
-export default function CanvasView({ url, refreshKey, breakpoints }: CanvasViewProps) {
+export default function CanvasView({ url, refreshKey, breakpoints, guides }: CanvasViewProps) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const iframeRefs = React.useRef<Record<string, HTMLIFrameElement | null>>({}); // key -> iframe element
+  const guidesRef = React.useRef(guides);
+  guidesRef.current = guides;
+  const postGuides = React.useCallback((win: Window | null | undefined) => {
+    win?.postMessage({ type: MSG.columnGuides, settings: guidesRef.current }, '*');
+  }, []);
   const [view, setView] = React.useState<CanvasViewState | null>(null);
   const [panning, setPanning] = React.useState(false);
   const [heights, setHeights] = React.useState<Record<string, number>>({}); // key -> page height
   const viewRef = React.useRef<CanvasViewState | null>(null);
   viewRef.current = view;
+  const framesMounted = view != null;
+  React.useEffect(() => {
+    if (!framesMounted) return;
+    for (const el of Object.values(iframeRefs.current)) postGuides(el?.contentWindow);
+  }, [guides, framesMounted, postGuides]);
 
   // Frame layout in world coordinates, using live page heights.
   const frames = React.useMemo(() => {
@@ -206,12 +218,13 @@ export default function CanvasView({ url, refreshKey, breakpoints }: CanvasViewP
                 ref={(el) => { iframeRefs.current[f.key] = el; }}
                 src={`${url}#${HASH.design}`}
                 title={`${f.label} preview`}
-                onLoad={(e: React.SyntheticEvent<HTMLIFrameElement>) =>
+                onLoad={(e: React.SyntheticEvent<HTMLIFrameElement>) => {
                   e.currentTarget.contentWindow?.postMessage(
                     { type: MSG.setVh, px: f.viewportHeight },
                     '*'
-                  )
-                }
+                  );
+                  postGuides(e.currentTarget.contentWindow);
+                }}
               />
               <div className="canvas-frame-cover" />
             </div>

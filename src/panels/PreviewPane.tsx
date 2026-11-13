@@ -547,6 +547,10 @@ export default function PreviewPane({
     );
   }, []);
   React.useEffect(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
+  const paintedGuides = React.useMemo(
+    () => ({ ...guides, columns: columnGuideCount(guides, siteColumns) }),
+    [guides, siteColumns],
+  );
   const [rects, setRects] = React.useState<Record<string, OutlineBox[]>>({});
   // The selected element's own padding/margin in px, as the page measures it —
   // what the spacing box's hover is drawn from.
@@ -1289,7 +1293,12 @@ export default function PreviewPane({
 
       <div className="preview-frame-wrap" ref={wrapRef}>
         {url && isAllView(activeBreakpoint) ? (
-          <CanvasView url={url} refreshKey={refreshKey ?? 0} breakpoints={breakpoints} />
+          <CanvasView
+            url={url}
+            refreshKey={refreshKey ?? 0}
+            breakpoints={breakpoints}
+            guides={paintedGuides}
+          />
         ) : url ? (
           <div
             ref={frameRef}

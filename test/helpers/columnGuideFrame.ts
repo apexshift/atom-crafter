@@ -16,7 +16,10 @@ export function setPreviewSiteColumns(value: string): void {
 }
 
 export function armColumnGuideFrame(container: HTMLElement): void {
-  const frame = container.querySelector('iframe')?.contentWindow;
+  for (const iframe of container.querySelectorAll('iframe')) armFrame(iframe.contentWindow);
+}
+
+function armFrame(frame: Window | null | undefined): void {
   const doc = frame?.document;
   if (!frame || !doc || armed.has(frame)) return;
   if (!doc.documentElement) {
