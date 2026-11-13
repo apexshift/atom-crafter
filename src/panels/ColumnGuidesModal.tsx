@@ -80,9 +80,10 @@ export default function ColumnGuidesModal({
             <TextValue
               label="Columns"
               value={String(shownColumns)}
-              commit={(raw) => {
+              commit={(raw, edited) => {
                 const n = positiveColumnCount(raw);
-                if (n == null || n === shownColumns) return;
+                if (n == null || !edited) return;
+                if (!settings.followSiteColumns && n === settings.columns) return;
                 onChange({ columns: n, followSiteColumns: false });
               }}
             />
@@ -191,10 +192,11 @@ function TextValue({
   value: string;
   prop?: string;
   live?: (value: string) => void;
-  commit: (value: string) => void;
+  commit: (value: string, edited?: boolean) => void;
 }) {
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
+  const edited = useRef(false);
   useEffect(() => { if (!focused.current) setDraft(value); }, [value]);
   const field = (
     <input
@@ -203,14 +205,17 @@ function TextValue({
       value={draft}
       spellCheck={false}
       onChange={(e) => {
+        edited.current = true;
         setDraft(e.target.value);
         live?.(e.target.value);
       }}
       onFocus={() => { focused.current = true; }}
       onBlur={(e) => {
         focused.current = false;
+        const changed = edited.current;
+        edited.current = false;
         const next = e.currentTarget.value.trim();
-        if (next) commit(next);
+        if (next) commit(next, changed);
       }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
     />

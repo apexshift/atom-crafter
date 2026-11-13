@@ -359,6 +359,35 @@ describe('Column guides on the editing canvas', () => {
     expect(writes.at(-1)?.columns).toBe(4);
   });
 
+  test('a style remeasure updates the count, and retyping that count stops following', async () => {
+    setPreviewSiteColumns('8');
+    columnGuideFile.read = { ...DEFAULT_COLUMN_GUIDES, visible: true };
+    await renderColumnGuides(root, container);
+    setPreviewSiteColumns('6');
+    await act(async () => {
+      const frame = container.querySelector('iframe')?.contentWindow;
+      if (!frame) throw new Error('canvas iframe not found');
+      window.dispatchEvent(new MessageEvent('message', { data: { type: MSG.rects, rects: {} }, source: frame }));
+      await settle(160);
+    });
+    expect(guidesOf(container)?.children).toHaveLength(6);
+    expect(writes).toEqual([]);
+    await act(async () => { guidesButton(container)?.click(); await settle(20); });
+    const columns = guidesDialog()?.querySelector<HTMLInputElement>('input[aria-label="Columns"]');
+    await act(async () => {
+      if (columns) {
+        setField(columns, '');
+        commitField(columns, '6');
+      }
+      await settle(20);
+    });
+    expect(writes.at(-1)?.followSiteColumns).toBe(false);
+    expect(writes.at(-1)?.columns).toBe(6);
+    setPreviewSiteColumns('4');
+    await tellPreviewReady(container);
+    expect(guidesOf(container)?.children).toHaveLength(6);
+  });
+
   test('switching project shows that project’s settings', async () => {
     await renderColumnGuides(root, container, { projectPath: '/proj-a' });
     expect(guidesOf(container)).toBeNull();

@@ -368,6 +368,20 @@ export default function PreviewPane({
       setSiteColumns(value);
     });
   }, []);
+  // A stylesheet swap does not reload the frame. The preview remeasures and
+  // sends rects; that is the signal the computed count may have moved.
+  const siteColumnsTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleSiteColumns = React.useCallback(() => {
+    if (!guidesRef.current.followSiteColumns) return;
+    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
+    siteColumnsTimer.current = setTimeout(() => {
+      siteColumnsTimer.current = null;
+      askSiteColumns();
+    }, 120);
+  }, [askSiteColumns]);
+  React.useEffect(() => () => {
+    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
+  }, []);
   React.useEffect(() => {
     guidesReady.current = false;
     setGuidesOpen(false);
@@ -629,6 +643,7 @@ export default function PreviewPane({
       if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       const d = e.data;
       if (d?.type === MSG.rects) {
+        scheduleSiteColumns();
         setRects(asOutlineBoxMap(d.rects));
         setSpacing(asSpacingMap(d.spacing));
         // The rendered classes of the selected instance, for the style panel:
@@ -731,7 +746,7 @@ export default function PreviewPane({
     };
     window.addEventListener('message', onMsg);
     return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides, askSiteColumns]);
+  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides, askSiteColumns, scheduleSiteColumns]);
 
   const hoverNodeId = useSelectionStore(selectHoverNodeId);
   const navHoverResolved =
