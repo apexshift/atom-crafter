@@ -5,7 +5,7 @@ import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
 import { nodeAtEvent, targetAt } from './hitTest.js';
 import { awaitEditCheck, enterEditMode, inActiveEdit, showEditTooltip } from './inlineEdit.js';
 import { elementsForPath } from './nodeMeasures.js';
-import { announceMapped, collectRegions, isDesignMode, regions } from './pageModel.js';
+import { announceMapped, collectRegions, isDesignMode, isInteractionOn, regions } from './pageModel.js';
 import { LOOK_EVERY, queueRects, remeasure, watchMotion } from './pageReports.js';
 
 let lastHoverPath: string | null = null;
@@ -65,6 +65,7 @@ export const startOutlines = () => {
   // is a number and this does nothing.
   if (typeof look === 'object' && look !== null) look.unref?.();
   document.addEventListener('mousemove', (e) => {
+    if (isInteractionOn()) return;
     const { path: p, occurrence } = nodeAtEvent(e);
     if (p !== lastHoverPath || occurrence !== lastHoverOcc) {
       lastHoverPath = p;
@@ -83,7 +84,7 @@ export const startOutlines = () => {
   document.addEventListener(
     'dblclick',
     (e) => {
-      if (!isDesignMode()) return;
+      if (!isDesignMode() || isInteractionOn()) return;
       if (inActiveEdit(e)) return; // native word-select inside the edit
       e.preventDefault();
       e.stopPropagation();
@@ -131,7 +132,7 @@ export const startOutlines = () => {
   document.addEventListener(
     'click',
     (e) => {
-      if (!isDesignMode()) return;
+      if (!isDesignMode() || isInteractionOn()) return;
       if (inActiveEdit(e, true)) return; // caret / selection, not a node pick
       e.preventDefault();
       e.stopPropagation();

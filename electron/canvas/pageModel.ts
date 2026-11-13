@@ -409,6 +409,15 @@ export const taggedPlaces = (p: string): { el: Element; rect: Rect }[] => {
 let designMode = false;
 export const isDesignMode = () => designMode;
 
+// Interaction is on: the page receives the pointer the way a visitor would.
+// The listeners that cancel clicks and post selections ask this and return
+// first. Tracked paths and design mode stay as they were.
+let interactionOn = false;
+export const isInteractionOn = () => interactionOn;
+export const setInteractionOn = (on: boolean) => {
+  interactionOn = on;
+};
+
 /**
  * Address this frame with the app's question: which paths to measure, in which file,
  * narrowed to which instance. Returns a key for the page-wide part of it —

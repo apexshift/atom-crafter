@@ -66,7 +66,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      switch (matchEvent(e, appModeRef.current)) {
+      const command = matchEvent(e, appModeRef.current);
+      switch (command) {
         case 'redo': {
           e.preventDefault();
           if (isInTextField(e.target)) {
@@ -109,20 +110,15 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
           if (openCodeDockRef.current?.()) e.preventDefault();
           return;
         }
-        case 'deleteElement': {
-          const selId = selectedIdRef.current;
-          if (!selId || selId === 'frontmatter') return;
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          removeNode(selId);
-          return;
-        }
+        case 'deleteElement':
         case 'duplicateElement': {
+          if (useWorkspaceStore.getState().interaction) return;
           const selId = selectedIdRef.current;
           if (!selId || selId === 'frontmatter') return;
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
-          duplicateNode(selId);
+          if (command === 'deleteElement') removeNode(selId);
+          else duplicateNode(selId);
           return;
         }
       }

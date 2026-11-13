@@ -11,6 +11,7 @@ import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionS
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { setModifiers } from '../style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../style-panel/useStyleStore';
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
@@ -51,6 +52,7 @@ import {
   CodeIcon,
   CustomIcon,
   LockedIcon,
+  CursorPointerIcon,
   elementIcon,
 } from '../icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
@@ -332,6 +334,12 @@ export default function PreviewPane({
   onBreakpointPause,
   onBreakpointDelete,
 }: PreviewPaneProps) {
+  const interaction = useWorkspaceStore((s) => s.interaction);
+  const setInteraction = useWorkspaceStore((s) => s.setInteraction);
+  const interactionRef = React.useRef(interaction);
+  interactionRef.current = interaction;
+  const activeBreakpointRef = React.useRef(activeBreakpoint);
+  activeBreakpointRef.current = activeBreakpoint;
   // The breakpoint lives in App so a re-mount of this pane can't silently
   // kick the user out of a view (which would reload every preview iframe).
   const BREAKPOINT_BUTTONS = React.useMemo(() => breakpointButtonsFor(breakpoints), [breakpoints]);
@@ -573,6 +581,15 @@ export default function PreviewPane({
         // listeners — the frame forwards them so the panels can still read
         // what is being held.
         setModifiers(!!d.shiftKey, !!d.altKey);
+      } else if (interactionRef.current && (
+        d?.type === MSG.hoverNode ||
+        d?.type === MSG.clickNode ||
+        d?.type === MSG.openNode ||
+        d?.type === MSG.checkEditable ||
+        d?.type === MSG.textEditStart
+      )) {
+        // Interaction: the page is receiving the pointer. A late selection,
+        // hover, drill-in, or edit start does not change the canvas.
       } else if (d?.type === MSG.hoverNode) {
         setCanvasHover(d.path || null);
         setHoverOcc(d.occurrence || 0);
@@ -670,6 +687,34 @@ export default function PreviewPane({
   }, [trackKey, pathScope, focusPath, focusOcc]);
   React.useEffect(sendTrack, [sendTrack, url, refreshKey]);
 
+  const sendInteraction = React.useCallback(() => {
+    const w = iframeRef.current?.contentWindow;
+    if (!w) return;
+    w.postMessage({ type: MSG.interaction, on: interaction }, '*');
+  }, [interaction]);
+  React.useEffect(sendInteraction, [sendInteraction, url, refreshKey]);
+
+  // A link followed while Interaction is on stays inside the frame. Turning it
+  // off mounts the frame again at the open page, so the visited URL is gone.
+  const [openPageKey, setOpenPageKey] = React.useState(0);
+  const interactionWas = React.useRef(false);
+  React.useEffect(() => {
+    if (interactionWas.current && !interaction) setOpenPageKey((n) => n + 1);
+    interactionWas.current = interaction;
+  }, [interaction]);
+  // All keeps its own selection, hover, and pan. Entering it turns Interaction
+  // off; leaving does not turn it back on. A project breakpoint or a custom
+  // width leaves the flag as it is.
+  React.useEffect(() => {
+    if (isAllView(activeBreakpoint)) setInteraction(false);
+  }, [activeBreakpoint, setInteraction]);
+  const routeWas = React.useRef(route);
+  React.useEffect(() => {
+    if (routeWas.current === route) return;
+    routeWas.current = route;
+    if (interactionRef.current) setInteraction(false);
+  }, [route]);
+
   // Selecting in the navigator (or via a breadcrumb) smooth-scrolls the page
   // to the node. A selection that came from clicking the page is skipped —
   // it's already on screen, and moving it would yank it out from under the
@@ -700,7 +745,7 @@ export default function PreviewPane({
   React.useEffect(() => {
     setRects({});
     setCanvasHover(null);
-  }, [url, refreshKey]);
+  }, [url, refreshKey, openPageKey]);
 
   // Track the canvas width so "Fill" can be expressed in px too — CSS can
   // only animate the frame width between two lengths, not px ↔ 100%.
@@ -849,6 +894,18 @@ export default function PreviewPane({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [BREAKPOINT_BUTTONS]);
+
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (matchEvent(e, appModeRef.current) !== 'toggleInteraction') return;
+      if (editingPathRef.current || isAllView(activeBreakpointRef.current)) return;
+      e.preventDefault();
+      const { interaction, setInteraction } = useWorkspaceStore.getState();
+      setInteraction(!interaction);
+    };
+    window.addEventListener('keydown', onKey); // global-shortcut: toggleInteraction.
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Drag-resize from the edge handles. The frame is horizontally centered,
   // so a side handle changes the width by twice the pointer movement.
@@ -1033,7 +1090,26 @@ export default function PreviewPane({
             </span>
           ) : null}
         </div>
-        {!isAllView(activeBreakpoint) && (
+        <div className="preview-toolbar-end">
+          <ShortcutTooltip commandId="toggleInteraction" side="bottom">
+            <button
+              type="button"
+              className={`interaction-toggle${interaction ? ' is-on' : ''}`}
+              aria-label="Interaction"
+              aria-pressed={interaction}
+              disabled={isAllView(activeBreakpoint)}
+              onMouseDown={(e) => {
+                if (editingPathRef.current) e.preventDefault();
+              }}
+              onClick={() => {
+                if (editingPathRef.current) return;
+                setInteraction(!interaction);
+              }}
+            >
+              <CursorPointerIcon size={13} />
+            </button>
+          </ShortcutTooltip>
+          {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">
               <button
@@ -1085,7 +1161,8 @@ export default function PreviewPane({
               />
             </label>
           </div>
-        )}
+          )}
+        </div>
       </div>
 
       <div className="preview-frame-wrap" ref={wrapRef}>
@@ -1110,13 +1187,14 @@ export default function PreviewPane({
           >
             <div className="frame-clip">
               <iframe
-                key={`${url}-${refreshKey}`}
+                key={`${url}-${refreshKey}-${openPageKey}`}
                 ref={iframeRef}
                 src={`${url}#${HASH.design}`}
                 title="Site preview"
                 onLoad={() => {
                   registerFrame();
                   sendTrack();
+                  sendInteraction();
                 }}
               />
               {/* Editing a component: the page stays in context and everything
@@ -1158,7 +1236,7 @@ export default function PreviewPane({
                     </span>
                   </div>
                 ))}
-              {(() => {
+              {!interaction && (() => {
                 type OutlineTarget = { path: string; type: 'hover' | 'sel'; occ: number | null };
                 const targets: OutlineTarget[] = [];
                 // No second outline on the thing already outlined as selected —

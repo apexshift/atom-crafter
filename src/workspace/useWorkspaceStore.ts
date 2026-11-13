@@ -112,9 +112,12 @@ export interface WorkspaceStore extends PanelSlices {
 
   // Preview / dock
   inPreview: boolean;
+  /** Canvas Interaction: the previewed page receives the pointer. Session only. */
+  interaction: boolean;
   previewSrc: string | null;
   dockHeight: number;
   setInPreview: (v: boolean) => void;
+  setInteraction: (on: boolean) => void;
   setPreviewSrc: (src: string | null) => void;
   setDockHeight: (height: number) => void;
 
@@ -217,9 +220,11 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
 
   // Preview / dock
   inPreview: false,
+  interaction: false,
   previewSrc: null,
   dockHeight: readDockHeight(_dockHeightStore),
   setInPreview: (v) => set({ inPreview: v }),
+  setInteraction: (on) => set({ interaction: on }),
   setPreviewSrc: (src) => set({ previewSrc: src }),
   setDockHeight: (height) => {
     set({ dockHeight: height });
