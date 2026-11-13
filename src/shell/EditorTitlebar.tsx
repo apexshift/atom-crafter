@@ -1,4 +1,4 @@
-// consumer: editor shell — titlebar slot: mode toggle, page switcher, URL bar, tours, docks, preview, git chip (#706)
+// consumer: editor shell — titlebar slot: mode toggle, page switcher, URL bar, docks, preview, git chip (#706)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
@@ -14,14 +14,12 @@ import {
   ElementComponentIcon,
   TerminalIcon,
   CodeIcon,
-  CompassIcon,
 } from "../icons/index.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { usePageStore, type ProjectRef, type PageStore } from "../page/usePageStore";
 import { useGitStore } from "../git/useGitStore.ts";
 import type { EditorMode } from "../ide/ideModeController.ts";
-import type { TourSession } from "../tours/useTourSession.ts";
 import type { HistoryControls } from "../page/history.ts";
 
 export type EditorTitlebarProps = {
@@ -37,7 +35,6 @@ export type EditorTitlebarProps = {
   enterPreview: () => void;
   exitPreview: () => void;
   exitCommitPreview: () => void;
-  tours: Pick<TourSession, "compassButtonRef" | "toursOpen" | "tourRunning" | "openTours" | "closeTours">;
   showToast: (msg: string, kind?: string) => void;
   flushSave: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
@@ -69,7 +66,6 @@ export function EditorTitlebar({
   enterPreview,
   exitPreview,
   exitCommitPreview,
-  tours,
   showToast,
   flushSave,
   reloadFromDisk,
@@ -87,7 +83,6 @@ export function EditorTitlebar({
   const termOpen = useWorkspaceStore((s) => s.termOpen);
   const previewRef = useGitStore((s) => s.previewRef);
   const commitRequest = useGitStore((s) => s.commitRequest);
-  const { compassButtonRef, toursOpen, tourRunning, openTours, closeTours } = tours;
 
   return (
     <div className="titlebar">
@@ -148,16 +143,6 @@ export function EditorTitlebar({
                 : null
             }
           />
-          <ShortcutTooltip commandId="showTours" side="bottom">
-            <button
-              ref={compassButtonRef}
-              className={`titlebar-btn ${toursOpen || tourRunning ? "on" : ""}`}
-              aria-label="Tours"
-              onClick={() => (toursOpen ? closeTours() : openTours())}
-            >
-              <CompassIcon size={14} />
-            </button>
-          </ShortcutTooltip>
           <span className="spacer" />
           {/* History, then the docks. Viewing the site lives in the address field. */}
           <div className="titlebar-actions">

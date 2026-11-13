@@ -2,10 +2,11 @@
 
 import { beforeEach, describe, test, expect, vi } from 'vitest';
 import { useTourStore, _tourCompletionStore } from '../src/tours/useTourStore.ts';
+import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 
 function reset() {
+  _tourCompletionStore.resetAll();
   useTourStore.setState({
-    toursOpen: false,
     completedTourIds: new Set(),
     tourRunning: false,
     activeTourId: null,
@@ -13,30 +14,16 @@ function reset() {
     tourDomTick: 0,
     tourResolved: null,
   });
+  useWorkspaceStore.setState({ manager: { view: 'navigator' } });
 }
 
 beforeEach(reset);
 
-describe('useTourStore — tours open/close', () => {
-  test('initial state has tours closed', () => {
-    expect(useTourStore.getState().toursOpen).toBe(false);
-  });
-
-  test('openTours sets toursOpen true', () => {
-    useTourStore.getState().openTours();
-    expect(useTourStore.getState().toursOpen).toBe(true);
-  });
-
-  test('closeTours sets toursOpen false', () => {
-    useTourStore.getState().openTours();
-    useTourStore.getState().closeTours();
-    expect(useTourStore.getState().toursOpen).toBe(false);
-  });
-
-  test('openTours loads completedTourIds from completion store', () => {
-    useTourStore.getState().openTours();
-    // completedTourIds is a Set (possibly empty if no tours completed)
-    expect(useTourStore.getState().completedTourIds).toBeInstanceOf(Set);
+describe('useTourStore — completed tours', () => {
+  test('reloadCompleted reads ids from the completion store', () => {
+    _tourCompletionStore.markComplete('gettingStarted');
+    useTourStore.getState().reloadCompleted();
+    expect(useTourStore.getState().completedTourIds.has('gettingStarted')).toBe(true);
   });
 });
 
@@ -45,14 +32,14 @@ describe('useTourStore — startTour / finishTour / dismissTour', () => {
     expect(useTourStore.getState().tourRunning).toBe(false);
   });
 
-  test('startTour sets tourRunning, activeTourId, closes menu', () => {
-    useTourStore.getState().openTours();
+  test('startTour sets tourRunning and leaves the manager view open', () => {
+    useWorkspaceStore.getState().setView('manager', 'tours');
     useTourStore.getState().startTour('gettingStarted');
     const s = useTourStore.getState();
     expect(s.tourRunning).toBe(true);
     expect(s.activeTourId).toBe('gettingStarted');
     expect(s.tourStepIndex).toBe(0);
-    expect(s.toursOpen).toBe(false);
+    expect(useWorkspaceStore.getState().manager.view).toBe('tours');
   });
 
   test('finishTour clears running state and reloads completedTourIds', () => {

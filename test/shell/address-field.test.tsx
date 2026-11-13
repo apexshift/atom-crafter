@@ -3,7 +3,7 @@
 // site, and Open in Browser are one control. The dynamic-route picker sits
 // after it. The title-bar action cluster no longer holds those view controls.
 
-import React, { useRef } from 'react';
+import React from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Titlebar } from '../../src/shell/Titlebar.tsx';
@@ -154,7 +154,6 @@ describe('address field', () => {
 });
 
 function EditorHarness() {
-  const compassButtonRef = useRef<HTMLButtonElement>(null);
   return (
     <EditorTitlebar
       project={{ path: '/proj', name: 'Site' }}
@@ -169,13 +168,6 @@ function EditorHarness() {
       enterPreview={() => {}}
       exitPreview={() => {}}
       exitCommitPreview={() => {}}
-      tours={{
-        compassButtonRef,
-        toursOpen: false,
-        tourRunning: false,
-        openTours: () => {},
-        closeTours: () => {},
-      }}
       showToast={() => {}}
       flushSave={async () => {}}
       reloadFromDisk={async () => {}}
@@ -199,5 +191,11 @@ describe('title-bar action cluster', () => {
     expect(actions!.querySelectorAll('.titlebar-divider')).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Preview the site' })).toBeTruthy();
     expect(document.querySelector('.url-field')!.contains(screen.getByRole('button', { name: 'Preview the site' }))).toBe(true);
+  });
+
+  test('has no Tours compass', () => {
+    render(<EditorHarness />);
+    expect(screen.queryByRole('button', { name: 'Tours' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Tours' })).toBeNull();
   });
 });

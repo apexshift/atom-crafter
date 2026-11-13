@@ -7,3 +7,8 @@ import './loadManagerViews.ts'
 export function railGroups(definitionOpen: boolean, designSystem = false): RailTab[][] {
   return PanelViewRegistry.getRailGroups({ definitionOpen, designSystem })
 }
+
+/** Footer tabs, above Keyboard Shortcuts. Tours lives here. */
+export function railFooter(definitionOpen: boolean, designSystem = false): RailTab[] {
+  return PanelViewRegistry.getFooterTabs({ definitionOpen, designSystem })
+}

@@ -3997,3 +3997,40 @@
   color: var(--color-text-primary);
   min-width: 90px;
 }
+
+/* Tours manager view */
+.tours-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tours-list__item.ui-button {
+  height: auto;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  --button-bg: transparent;
+  --button-radius: var(--radius-sm);
+}
+.tours-list__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.tours-list__description {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+.tours-foot {
+  padding: var(--space-2);
+}
+.tours-foot .ui-button {
+  width: 100%;
+}

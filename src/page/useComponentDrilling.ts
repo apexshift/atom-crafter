@@ -10,7 +10,7 @@ import { ipc } from "../ipc/ipc";
 import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "./usePageStore";
 import { nodeAtPath } from "./pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../workspace/useWorkspaceStore.ts";
-import { railGroups } from "../ui/managerGroups.ts";
+import { railFooter, railGroups } from "../ui/managerGroups.ts";
 import { viewWithoutDesignSystem } from "../panels/designSystemGate.ts";
 import {
   PROP_SCHEMA_TAB,
@@ -100,6 +100,10 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
     () => railGroups(definitionOpen, designSystem),
     [definitionOpen, designSystem],
   );
+  const managerFooter = useMemo(
+    () => railFooter(definitionOpen, designSystem),
+    [definitionOpen, designSystem],
+  );
   const definitionPath = definitionOpen && currentPage?.path ? currentPage.path : null;
 
   const leftTabRef = useRef<string | null>(leftTab);
@@ -129,5 +133,5 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
     if (next !== view) useWorkspaceStore.getState().setView("manager", next);
   }, [designSystem]);
 
-  return { openComponent, closeComponent, definitionOpen, definitionPath, managerGroups };
+  return { openComponent, closeComponent, definitionOpen, definitionPath, managerGroups, managerFooter };
 }

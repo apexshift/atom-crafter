@@ -21,7 +21,6 @@ export type TourResolved = {
 };
 
 interface TourStore {
-  toursOpen: boolean;
   completedTourIds: ReadonlySet<string>;
   tourRunning: boolean;
   activeTourId: string | null;
@@ -29,8 +28,7 @@ interface TourStore {
   tourDomTick: number;
   tourResolved: TourResolved | null;
 
-  openTours: () => void;
-  closeTours: () => void;
+  reloadCompleted: () => void;
   startTour: (tourId: string) => void;
   finishTour: () => void;
   dismissTour: () => void;
@@ -42,7 +40,6 @@ interface TourStore {
 }
 
 export const useTourStore = create<TourStore>((set, get) => ({
-  toursOpen: false,
   completedTourIds: new Set(),
   tourRunning: false,
   activeTourId: null,
@@ -50,14 +47,12 @@ export const useTourStore = create<TourStore>((set, get) => ({
   tourDomTick: 0,
   tourResolved: null,
 
-  openTours: () => set({ toursOpen: true, completedTourIds: loadCompletedIds() }),
-  closeTours: () => set({ toursOpen: false }),
+  reloadCompleted: () => set({ completedTourIds: loadCompletedIds() }),
 
   startTour: (tourId) => set({
     activeTourId: tourId,
     tourStepIndex: 0,
     tourRunning: true,
-    toursOpen: false,
   }),
 
   finishTour: () => set({

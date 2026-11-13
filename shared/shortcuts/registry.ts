@@ -489,8 +489,8 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     id: 'showTours',
-    label: 'Open Tours Menu',
-    description: 'Open the Tours menu to start or continue a guided tour.',
+    label: 'Tours',
+    description: 'Show or hide the Tours panel.',
     keys: ['Shift+CmdOrCtrl+T'],
     category: 'help',
     // No scope terms — same reasoning as showShortcuts: must be reachable

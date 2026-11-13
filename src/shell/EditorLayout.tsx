@@ -7,15 +7,13 @@ import React from "react";
 import { EditorPanelProvider } from "../panels/editorPanelContext.tsx";
 import { ManagerViewHost, InspectorViewHost } from "../panels/PanelBodyHost.tsx";
 import Panel from "../ui/Panel.tsx";
-import Button from "../ui/Button.tsx";
 import IdeShell from "../ide/IdeShell.tsx";
-import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import { AppModeContext } from "../shortcuts/appModeContext";
-import { KeyboardIcon } from "../icons/index.ts";
 import { inspectorRailGroups } from "../ui/inspectorGroups.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../git/useGitStore.ts";
 import { EditorTitlebar } from "./EditorTitlebar.tsx";
+import { ManagerRail } from "./ManagerRail.tsx";
 import { EditorCanvas } from "./EditorCanvas.tsx";
 import { CanvasCovers, PreviewOverlays } from "./CanvasOverlays.tsx";
 import { EditorDocks } from "./EditorDocks.tsx";
@@ -68,7 +66,6 @@ export function EditorLayout(props: EditorLayoutProps) {
   const { view, tours } = session;
   const codeOpen = useWorkspaceStore((s) => s.codeOpen);
   const codeFullscreen = useWorkspaceStore((s) => s.codeFullscreen);
-  const shortcutsOpen = useWorkspaceStore((s) => s.shortcutsOpen);
   const previewRef = useGitStore((s) => s.previewRef);
 
   return (
@@ -87,7 +84,6 @@ export function EditorLayout(props: EditorLayoutProps) {
           enterPreview={session.enterPreview}
           exitPreview={session.exitPreview}
           exitCommitPreview={props.exitCommitPreview}
-          tours={tours}
           showToast={showToast}
           flushSave={flushSave}
           reloadFromDisk={reloadFromDisk}
@@ -106,23 +102,9 @@ export function EditorLayout(props: EditorLayoutProps) {
         ) : (
           <EditorPanelProvider value={session.panelCtx}>
             <div className="main">
-              <Panel name="manager">
-                <Panel.Rail
-                  groups={session.managerGroups}
-                  footer={
-                    <ShortcutTooltip commandId="showShortcuts" side="left" align="center">
-                      <Button
-                        className="rail-btn-foot"
-                        icon={<KeyboardIcon size={20} />}
-                        active={shortcutsOpen}
-                        aria-label="Keyboard Shortcuts"
-                        onClick={() => useWorkspaceStore.getState().setShortcutsOpen(!shortcutsOpen)}
-                      />
-                    </ShortcutTooltip>
-                  }
-                />
+              <ManagerRail groups={session.managerGroups} footerTabs={session.managerFooter}>
                 <ManagerViewHost />
-              </Panel>
+              </ManagerRail>
 
               <EditorCanvas
                 projectPath={project.path}

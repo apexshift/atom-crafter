@@ -4,21 +4,18 @@
 // that teaches Insert or the code dock opens it, and leaving the tour closes
 // whatever the steps opened.
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { BY_ID as TOUR_BY_ID } from "../../shared/tours/tours.ts";
 import { resolveStep } from "./tourEngine.ts";
 import { useTourStore, _tourCompletionStore } from "./useTourStore.ts";
 import { useTourSync } from "./useTourSync.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import type { AppMode } from "../shortcuts/matcher";
 
-export function useTourSession(appMode: AppMode) {
+export function useTourSession() {
   const tours = useTourStore();
   const { tourRunning, activeTourId, tourStepIndex } = tours;
-  const compassButtonRef = useRef<HTMLButtonElement>(null);
 
   const { tourQueryFn, handleTourNext } = useTourSync({
-    appMode,
     insertOpen: useWorkspaceStore.getState().insertOpen,
   });
 
@@ -45,20 +42,10 @@ export function useTourSession(appMode: AppMode) {
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn]);
 
   return {
-    toursOpen: tours.toursOpen,
-    completedTourIds: tours.completedTourIds,
-    tourRunning,
-    activeTourId,
-    tourStepIndex,
     tourResolved: tours.tourResolved,
-    openTours: tours.openTours,
-    closeTours: tours.closeTours,
-    startTour: tours.startTour,
     dismissTour: tours.dismissTour,
     handleTourPrev: tours.handleTourPrev,
     handleTourNext,
-    resetTours: tours.resetTours,
-    compassButtonRef,
   };
 }
 

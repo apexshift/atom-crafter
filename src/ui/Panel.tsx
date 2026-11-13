@@ -85,10 +85,12 @@ export function usePanelViewHead(title?: ReactNode, actions?: ReactNode, foot?: 
 
 export interface PanelRailProps {
   groups: RailTab[][];
+  /** View tabs in the footer cluster. Their shortcuts toggle the view, same as `groups`. */
+  footerTabs?: RailTab[];
   footer?: ReactNode;
 }
 
-function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
+function PanelRailSub({ groups, footerTabs = [], footer }: PanelRailProps): React.JSX.Element {
   const { name, panelId } = usePanelContext();
   const toggleView = useWorkspaceStore((s) => s.toggleView);
   const activeView = useWorkspaceStore(selectPanelView(name));
@@ -97,18 +99,19 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
   appModeRef.current = appMode;
   const groupsRef = useRef(groups);
   groupsRef.current = groups;
+  const footerTabsRef = useRef(footerTabs);
+  footerTabsRef.current = footerTabs;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const cmd = matchEvent(e, appModeRef.current);
       if (!cmd) return;
-      for (const group of groupsRef.current) {
-        for (const tab of group) {
-          if (tab.commandId === cmd) {
-            e.preventDefault();
-            toggleView(name, tab.id);
-            return;
-          }
+      const tabs = [...groupsRef.current.flat(), ...footerTabsRef.current];
+      for (const tab of tabs) {
+        if (tab.commandId === cmd) {
+          e.preventDefault();
+          toggleView(name, tab.id);
+          return;
         }
       }
     };
@@ -125,6 +128,7 @@ function PanelRailSub({ groups, footer }: PanelRailProps): React.JSX.Element {
       id={panelId}
       aria-label={ariaLabel}
       groups={groups}
+      footerTabs={footerTabs}
       active={activeView}
       onSelect={(id) => toggleView(name, id)}
       side={side}
