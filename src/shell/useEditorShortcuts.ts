@@ -233,6 +233,12 @@ export function useEditorShortcuts({
     const onKey = (e: KeyboardEvent) => {
       if (matchEvent(e, appModeRef.current) !== "backOutOfComponent") return;
       e.preventDefault();
+      // Interaction is not an Escape binding. While it is on, this press only
+      // turns it off, so the same key still steps back once it is off.
+      if (useWorkspaceStore.getState().interaction) {
+        useWorkspaceStore.getState().setInteraction(false);
+        return;
+      }
       void closeComponent();
     };
     document.addEventListener("keydown", onKey); // global-shortcut: backOutOfComponent.

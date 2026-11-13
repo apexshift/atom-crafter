@@ -13,6 +13,7 @@ import { MSG } from '../shared/canvasProtocol.ts';
 import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 import { leaveProject } from '../src/page/use-cases/projectLifecycle.ts';
 import { useEditorShortcuts } from '../src/shell/useEditorShortcuts.ts';
+import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { bp } from './helpers/breakpoints';
 import { designHash, loadPreload, stubRects } from './loadPreload.ts';
 
@@ -80,15 +81,19 @@ function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPa
   });
 }
 
+const appMode = {
+  preview: false,
+  cms: false,
+  codeDock: false,
+  codeFullscreen: false,
+  drilledIn: false,
+  designSystem: false,
+};
+const editorCalls = { closeComponent: 0, exitPreview: 0 };
+
 function CanvasKeys() {
-  const appModeRef = React.useRef({
-    preview: false,
-    cms: false,
-    codeDock: false,
-    codeFullscreen: false,
-    drilledIn: false,
-    designSystem: false,
-  });
+  const appModeRef = React.useRef(appMode);
+  appModeRef.current = appMode;
   const pageStateRef = React.useRef({ pageState: null });
   useEditorShortcuts({
     appModeRef,
@@ -97,10 +102,10 @@ function CanvasKeys() {
     toggleIdeMode: async () => {},
     saveIdeBuffer: async () => {},
     enterPreview: () => {},
-    exitPreview: () => {},
+    exitPreview: () => { editorCalls.exitPreview += 1; },
     exitCommitPreview: () => {},
     liveUrlRef: React.useRef(null),
-    closeComponent: async () => {},
+    closeComponent: async () => { editorCalls.closeComponent += 1; },
   });
   return null;
 }
@@ -117,6 +122,10 @@ describe('Interaction on the editing canvas', () => {
 
   beforeEach(() => {
     useWorkspaceStore.setState({ interaction: false });
+    appMode.preview = false;
+    appMode.drilledIn = false;
+    editorCalls.closeComponent = 0;
+    editorCalls.exitPreview = 0;
     vi.stubGlobal('bridge', makeBridgeProxy());
     container = document.createElement('div');
     document.body.appendChild(container);
@@ -231,6 +240,33 @@ describe('Interaction on the editing canvas', () => {
       source: frame.contentWindow,
     }));
     expect(useWorkspaceStore.getState().interaction).toBe(true);
+  });
+
+  test('Escape turns Interaction off and the next Escape steps back', async () => {
+    appMode.drilledIn = true;
+    useWorkspaceStore.setState({ interaction: true });
+    await render(root);
+    const escape = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    escape();
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(editorCalls.closeComponent).toBe(0);
+    escape();
+    expect(editorCalls.closeComponent).toBe(1);
+  });
+
+  test('Escape still leaves the full-site preview', async () => {
+    appMode.preview = true;
+    useWorkspaceStore.setState({ interaction: true });
+    await render(root);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(editorCalls.exitPreview).toBe(1);
+    expect(editorCalls.closeComponent).toBe(0);
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+  });
+
+  test('Escape is not given another command', () => {
+    const bound = SHORTCUTS.filter((s) => s.keys.some((k) => k === 'Escape' || k.endsWith('+Escape'))).map((s) => s.id);
+    expect(bound).toEqual(['backOutOfComponent', 'exitCodeFullscreen', 'exitPreview']);
   });
 
   test('closing the project turns Interaction off', async () => {
