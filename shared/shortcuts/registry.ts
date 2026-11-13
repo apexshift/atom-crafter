@@ -433,6 +433,14 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'canvas',
     scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
   },
+  {
+    id: 'toggleInteraction',
+    label: 'Interaction',
+    description: 'Let the previewed page receive the pointer.',
+    keys: ['I'],
+    category: 'canvas',
+    scope: ['not-in-text-field', 'not-in-code-editor', '!preview'],
+  },
 
   // `preview`
   {

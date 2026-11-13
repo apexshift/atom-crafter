@@ -12,6 +12,7 @@ import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
 import { MSG } from '../shared/canvasProtocol.ts';
 import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 import { leaveProject } from '../src/page/use-cases/projectLifecycle.ts';
+import { useEditorShortcuts } from '../src/shell/useEditorShortcuts.ts';
 import { bp } from './helpers/breakpoints';
 import { designHash, loadPreload, stubRects } from './loadPreload.ts';
 
@@ -38,6 +39,7 @@ function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPa
   return act(async () => {
     root.render(
       <AppModeContext.Provider value={{ preview: false, cms: false, codeDock: false, codeFullscreen: false, drilledIn: false, designSystem: false }}>
+        <CanvasKeys />
         <PreviewPane
           spacingHover={null}
           devUrl="http://localhost:4321"
@@ -76,6 +78,31 @@ function render(root: Root, props: Partial<React.ComponentProps<typeof PreviewPa
     );
     await settle(30);
   });
+}
+
+function CanvasKeys() {
+  const appModeRef = React.useRef({
+    preview: false,
+    cms: false,
+    codeDock: false,
+    codeFullscreen: false,
+    drilledIn: false,
+    designSystem: false,
+  });
+  const pageStateRef = React.useRef({ pageState: null });
+  useEditorShortcuts({
+    appModeRef,
+    pageStateRef,
+    ideController: { getMode: () => 'visual', getPanelOpen: () => false, setPanelOpen: () => {} },
+    toggleIdeMode: async () => {},
+    saveIdeBuffer: async () => {},
+    enterPreview: () => {},
+    exitPreview: () => {},
+    exitCommitPreview: () => {},
+    liveUrlRef: React.useRef(null),
+    closeComponent: async () => {},
+  });
+  return null;
 }
 
 function post(container: HTMLElement, data: unknown) {
@@ -144,6 +171,66 @@ describe('Interaction on the editing canvas', () => {
     expect(container.querySelector('.node-outline')).toBeNull();
     await act(async () => { control?.click(); await settle(20); });
     expect(container.querySelector('.node-outline.sel')).not.toBeNull();
+  });
+
+  test('I toggles Interaction unless a text field, the code editor, or an inline edit has it', async () => {
+    await render(root);
+    const press = (target: EventTarget) => {
+      const event = new KeyboardEvent('keydown', { key: 'i', bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'target', { value: target });
+      target.dispatchEvent(event);
+      return event;
+    };
+    press(document.body);
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
+    press(document.body);
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    const typed = press(field);
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(typed.defaultPrevented).toBe(false);
+    field.remove();
+
+    const editor = document.createElement('div');
+    editor.className = 'code-editor';
+    const caret = document.createElement('div');
+    editor.appendChild(caret);
+    document.body.appendChild(editor);
+    const coded = press(caret);
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(coded.defaultPrevented).toBe(false);
+    editor.remove();
+
+    await act(async () => {
+      post(container, { type: MSG.textEditStart, path: '0' });
+      await settle(20);
+    });
+    expect(container.querySelector('.edit-mode-banner')).not.toBeNull();
+    const duringEdit = press(document.body);
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(duringEdit.defaultPrevented).toBe(false);
+    const control = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    await act(async () => { control?.click(); });
+    expect(useWorkspaceStore.getState().interaction).toBe(false);
+    expect(container.querySelector('.edit-mode-banner')).not.toBeNull();
+    await act(async () => {
+      post(container, { type: MSG.textEditCancel, path: '0' });
+      await settle(20);
+    });
+    expect(container.querySelector('.edit-mode-banner')).toBeNull();
+  });
+
+  test('I toggles Interaction when the canvas has keyboard focus', async () => {
+    await render(root);
+    const frame = container.querySelector('iframe');
+    if (!frame?.contentWindow) throw new Error('canvas iframe not found');
+    window.dispatchEvent(new MessageEvent('message', {
+      data: { type: MSG.keydown, key: 'i', code: 'KeyI' },
+      source: frame.contentWindow,
+    }));
+    expect(useWorkspaceStore.getState().interaction).toBe(true);
   });
 
   test('closing the project turns Interaction off', async () => {

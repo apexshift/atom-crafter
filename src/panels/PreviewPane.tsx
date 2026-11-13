@@ -872,6 +872,18 @@ export default function PreviewPane({
     return () => window.removeEventListener('keydown', onKey);
   }, [BREAKPOINT_BUTTONS]);
 
+  React.useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (matchEvent(e, appModeRef.current) !== 'toggleInteraction') return;
+      if (editingPathRef.current) return;
+      e.preventDefault();
+      const { interaction, setInteraction } = useWorkspaceStore.getState();
+      setInteraction(!interaction);
+    };
+    window.addEventListener('keydown', onKey); // global-shortcut: toggleInteraction.
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Drag-resize from the edge handles. The frame is horizontally centered,
   // so a side handle changes the width by twice the pointer movement.
   const startResize = (edge: 'w' | 'e' | 's') => (e: React.PointerEvent) => {
@@ -1056,26 +1068,23 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
-          <Tooltip
-            side="bottom"
-            content={
-              <div className="s-tooltip-body">
-                <div className="s-tooltip-row">
-                  <span className="s-tooltip-label">Interaction</span>
-                </div>
-              </div>
-            }
-          >
+          <ShortcutTooltip commandId="toggleInteraction" side="bottom">
             <button
               type="button"
               className={`interaction-toggle${interaction ? ' is-on' : ''}`}
               aria-label="Interaction"
               aria-pressed={interaction}
-              onClick={() => setInteraction(!interaction)}
+              onMouseDown={(e) => {
+                if (editingPathRef.current) e.preventDefault();
+              }}
+              onClick={() => {
+                if (editingPathRef.current) return;
+                setInteraction(!interaction);
+              }}
             >
               <CursorPointerIcon size={13} />
             </button>
-          </Tooltip>
+          </ShortcutTooltip>
           {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">
