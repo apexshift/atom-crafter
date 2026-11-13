@@ -52,6 +52,7 @@ import {
   CodeIcon,
   CustomIcon,
   LockedIcon,
+  CursorPointerIcon,
   elementIcon,
 } from '../icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
@@ -1055,14 +1056,26 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
-          <button
-            type="button"
-            className={`interaction-toggle${interaction ? ' is-on' : ''}`}
-            aria-pressed={interaction}
-            onClick={() => setInteraction(!interaction)}
+          <Tooltip
+            side="bottom"
+            content={
+              <div className="s-tooltip-body">
+                <div className="s-tooltip-row">
+                  <span className="s-tooltip-label">Interaction</span>
+                </div>
+              </div>
+            }
           >
-            Interaction
-          </button>
+            <button
+              type="button"
+              className={`interaction-toggle${interaction ? ' is-on' : ''}`}
+              aria-label="Interaction"
+              aria-pressed={interaction}
+              onClick={() => setInteraction(!interaction)}
+            >
+              <CursorPointerIcon size={13} />
+            </button>
+          </Tooltip>
           {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">

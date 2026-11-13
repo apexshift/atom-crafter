@@ -105,8 +105,9 @@ describe('Interaction on the editing canvas', () => {
 
   test('the toolbar turns Interaction on and off, and it starts off', async () => {
     await render(root);
-    const control = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Interaction');
+    const control = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
     expect(control?.getAttribute('aria-pressed')).toBe('false');
+    expect(control?.querySelector('svg')).not.toBeNull();
     await act(async () => { control?.click(); });
     expect(control?.getAttribute('aria-pressed')).toBe('true');
     await act(async () => { control?.click(); });
@@ -130,7 +131,7 @@ describe('Interaction on the editing canvas', () => {
     });
     expect(container.querySelector('.node-outline.sel')).not.toBeNull();
     expect(container.querySelector('.node-outline.hover')).not.toBeNull();
-    const control = [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Interaction');
+    const control = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
     await act(async () => { control?.click(); await settle(20); });
     expect(container.querySelector('.node-outline')).toBeNull();
     expect(container.querySelector('.spacing-band')).not.toBeNull();
