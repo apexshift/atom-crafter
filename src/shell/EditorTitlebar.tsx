@@ -1,4 +1,4 @@
-// consumer: editor shell — titlebar slot: place cluster, centered mode toggle, trailing docks and git chip (#860, #862)
+// consumer: editor shell — titlebar slot: place cluster, address field, mode toggle beside the git chip (#860, #862)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
@@ -6,15 +6,11 @@ import PageSwitcher from "../ui/PageSwitcher.jsx";
 import DynamicPicker from "../ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
-import { FloatingDelayGroup } from "../ui/Tooltip.tsx";
-import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from "../shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
   ChevronLeftIcon,
   ElementComponentIcon,
   HomeIcon,
-  TerminalIcon,
-  CodeIcon,
 } from "../icons/index.ts";
 import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
@@ -43,16 +39,6 @@ export type EditorTitlebarProps = {
 
 const refresh = () => useCanvasStore.getState().setRefreshKey((k) => k + 1);
 
-function toggleCodeDock() {
-  const { codeOpen, openCode, closeCode } = useWorkspaceStore.getState();
-  if (codeOpen) closeCode(); else openCode();
-}
-
-function toggleTerminal() {
-  const { termOpen, openTerminal, closeTerminal } = useWorkspaceStore.getState();
-  if (termOpen) closeTerminal(); else openTerminal();
-}
-
 export function EditorTitlebar({
   project,
   editorMode,
@@ -78,8 +64,6 @@ export function EditorTitlebar({
   const dynamicError = usePageStore((s) => s.dynamicError);
   const devUrl = useWorkspaceStore((s) => s.devUrl);
   const inPreview = useWorkspaceStore((s) => s.inPreview);
-  const codeOpen = useWorkspaceStore((s) => s.codeOpen);
-  const termOpen = useWorkspaceStore((s) => s.termOpen);
   const previewRef = useGitStore((s) => s.previewRef);
   const commitRequest = useGitStore((s) => s.commitRequest);
   const dynamic =
@@ -137,57 +121,7 @@ export function EditorTitlebar({
             />
           )
         )}
-        {dynamic ? (
-          <DynamicPicker
-            entries={dynamic.entries}
-            index={dynamic.index}
-            onPick={dynamic.onPick}
-            error={dynamic.error}
-            pattern={dynamic.pattern}
-          />
-        ) : null}
-      </div>
-      <div className="titlebar-leading">
-        <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
-          <span className="mode-toggle-wrap">
-            <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
-          </span>
-        </ShortcutTooltip>
-      </div>
-      <div className="titlebar-trailing">
         {!ideMode && (
-          <>
-          {/* The docks. Viewing the site lives in the address field; undo lives on the preview toolbar. */}
-          <div className="titlebar-actions">
-            <FloatingDelayGroup
-              delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
-              timeoutMs={TOOLTIP_WARMUP_MS}
-            >
-              <ShortcutTooltip commandId="toggleCodeDock" label={codeOpen ? "Hide Code" : "Show Code"} side="bottom">
-                <button
-                  data-tour="code-dock-trigger"
-                  className={`titlebar-btn ${codeOpen ? "on" : ""}`}
-                  aria-label={codeOpen ? "Hide Code" : "Show Code"}
-                  onClick={toggleCodeDock}
-                >
-                  <CodeIcon size={14} />
-                </button>
-              </ShortcutTooltip>
-              <ShortcutTooltip
-                commandId="toggleTerminal"
-                label={termOpen ? "Hide Terminal" : "Show Terminal"}
-                side="bottom"
-              >
-                <button
-                  className={`titlebar-btn ${termOpen ? "on" : ""}`}
-                  aria-label={termOpen ? "Hide Terminal" : "Show Terminal"}
-                  onClick={toggleTerminal}
-                >
-                  <TerminalIcon size={14} />
-                </button>
-              </ShortcutTooltip>
-            </FloatingDelayGroup>
-          </div>
           <Titlebar
             liveUrl={liveUrl}
             onGoToUrl={goToUrl}
@@ -199,8 +133,23 @@ export function EditorTitlebar({
             onExitPreview={exitPreview}
             onExitCommitPreview={exitCommitPreview}
           />
-          </>
         )}
+        {dynamic ? (
+          <DynamicPicker
+            entries={dynamic.entries}
+            index={dynamic.index}
+            onPick={dynamic.onPick}
+            error={dynamic.error}
+            pattern={dynamic.pattern}
+          />
+        ) : null}
+      </div>
+      <div className="titlebar-trailing">
+        <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
+          <span className="mode-toggle-wrap">
+            <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
+          </span>
+        </ShortcutTooltip>
         <GitChip
           project={project}
           showToast={showToast}

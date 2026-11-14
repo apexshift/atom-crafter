@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Seam: the title-bar mode toggle. Visual and Code each lead with their icon,
-// the group keeps the name Editor mode, and the toggle is the center of the
-// title bar. Traffic-light padding on the title bar stays.
+// the group keeps the name Editor mode, and the toggle sits beside the git chip.
+// Traffic-light padding on the title bar stays.
 
 import React from 'react';
 import { readFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ describe('mode toggle', () => {
     expect(code.querySelector('path')).not.toBeNull();
   });
 
-  test('is the center of the title bar, with the place group on its left', () => {
+  test('sits in the trailing cluster beside the git chip', () => {
     render(
       <EditorTitlebar
         project={{ path: '/proj', name: 'Site' }}
@@ -80,9 +80,10 @@ describe('mode toggle', () => {
     expect(title?.textContent).toBe('Site');
     expect(title?.parentElement?.classList.contains('titlebar-place')).toBe(true);
     expect(title?.previousElementSibling?.querySelector('.home-btn')).not.toBeNull();
-    expect(title?.parentElement?.nextElementSibling?.classList.contains('titlebar-leading')).toBe(true);
-    expect(title?.parentElement?.nextElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
-    expect(title?.parentElement?.nextElementSibling?.nextElementSibling?.classList.contains('titlebar-trailing')).toBe(true);
+    const trailing = title?.parentElement?.nextElementSibling;
+    expect(trailing?.classList.contains('titlebar-trailing')).toBe(true);
+    expect(trailing?.querySelector('.mode-toggle-wrap')).not.toBeNull();
+    expect(trailing?.firstElementChild?.querySelector('.mode-toggle')).not.toBeNull();
   });
 
   test('keeps the title-bar padding that clears the window traffic lights', () => {

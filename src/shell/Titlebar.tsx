@@ -43,7 +43,6 @@ export function Titlebar({
   const previewLabel = previewRef ? 'Back to now' : inPreview ? 'Exit preview' : undefined;
 
   return (
-    <div className="url-group">
       <div className="url-field">
         <span
           className={`status-dot ${devStatus === 'on' ? 'on' : devStatus === 'starting' ? 'starting' : 'off'}`}
@@ -110,6 +109,5 @@ export function Titlebar({
           </button>
         </ShortcutTooltip>
       </div>
-    </div>
   );
 }

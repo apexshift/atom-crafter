@@ -177,18 +177,12 @@ function EditorHarness() {
 }
 
 describe('title-bar action cluster', () => {
-  test('holds Code and Terminal only — preview, open in browser, and undo have left, and so have the dividers that followed them', () => {
+  test('holds no dock buttons — Code and Terminal live on the manager rail, and preview stays in the address field', () => {
     render(<EditorHarness />);
-    const actions = document.querySelector('.titlebar-actions');
-    expect(actions).not.toBeNull();
-    expect(actions!.querySelector('[aria-label="Preview the site"]')).toBeNull();
-    expect(actions!.querySelector('[aria-label="Open in Browser"]')).toBeNull();
-    expect(actions!.querySelector('[aria-label="Undo"]')).toBeNull();
-    expect(actions!.querySelector('[aria-label="Redo"]')).toBeNull();
-    expect(actions!.querySelector('[aria-label="Undo history"]')).toBeNull();
-    expect(actions!.querySelectorAll('.titlebar-divider')).toHaveLength(0);
-    expect(actions!.querySelector('[aria-label="Show Code"]')).not.toBeNull();
-    expect(actions!.querySelector('[aria-label="Show Terminal"]')).not.toBeNull();
+    expect(document.querySelector('.titlebar-actions')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show Code' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show Terminal' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Preview the site' })).toBeTruthy();
     expect(document.querySelector('.url-field')!.contains(screen.getByRole('button', { name: 'Preview the site' }))).toBe(true);
   });
@@ -251,7 +245,7 @@ function renderPlacedTitlebar(ideMode: boolean) {
 }
 
 describe('address group beside the git chip', () => {
-  test('in Visual mode groups the project name, page switcher, and route picker, then Code, Terminal, and the address field left of the git chip', async () => {
+  test('in Visual mode groups the project name, page switcher, and route picker, with the address field left of the git chip', async () => {
     usePageStore.setState({
       dynamicPaths: [{ label: 'hello', route: '/posts/hello' }],
       dynamicIndex: 0,
@@ -259,8 +253,6 @@ describe('address group beside the git chip', () => {
     });
     renderPlacedTitlebar(false);
     const place = document.querySelector('.titlebar-place');
-    const code = screen.getByRole('button', { name: 'Show Code' });
-    const terminal = screen.getByRole('button', { name: 'Show Terminal' });
     const field = document.querySelector('.url-field');
     const git = await screen.findByRole('button', { name: 'main' });
     expect(place).not.toBeNull();
@@ -269,6 +261,7 @@ describe('address group beside the git chip', () => {
       'home-btn',
       'app-title',
       'page-switch-btn',
+      'url-field',
       'route-picker',
     ]);
     expect(place!.querySelector('.app-title')?.textContent).toBe('Site');
@@ -276,18 +269,16 @@ describe('address group beside the git chip', () => {
     const bar = document.querySelector('.editor-titlebar');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
       'titlebar-place',
-      'titlebar-leading',
       'titlebar-trailing',
     ]);
-    expect(bar!.querySelector('.titlebar-trailing .titlebar-actions')).not.toBeNull();
-    follows(code, terminal);
-    follows(terminal, field!);
+    expect(bar!.querySelector('.titlebar-trailing .mode-toggle')).not.toBeNull();
+    expect(bar!.querySelector('.titlebar-actions')).toBeNull();
     follows(field!, git);
     expect(field!.contains(place!.querySelector('.route-picker'))).toBe(false);
-    const block = css.match(/\.titlebar \.url-group \{[^}]*\}/)?.[0] ?? '';
+    const block = css.match(/\.titlebar \.url-field \{[^}]*\}/)?.[0] ?? '';
     expect(block).toContain('width: min(280px, 21vw)');
     const columns = css.match(/\.titlebar\.editor-titlebar \{[^}]*\}/)?.[0] ?? '';
-    expect(columns).toContain('grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)');
+    expect(columns).toContain('grid-template-columns: minmax(0, 1fr) auto');
   });
 
   test('IDE mode has no address field', async () => {

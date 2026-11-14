@@ -30,6 +30,8 @@ export interface RailProps {
   'aria-orientation'?: 'vertical' | 'horizontal';
   /** Tabs rendered in the footer cluster, above `footer` (e.g. Tours). */
   footerTabs?: RailTab[];
+  /** A group of its own above the footer cluster (e.g. Code and Terminal). */
+  aboveFooter?: ReactNode;
   /** Optional footer rendered after a spacer + divider (e.g. the shortcuts button). */
   footer?: ReactNode;
   iconSize?: number;
@@ -50,6 +52,7 @@ export default function Rail({
   'aria-label': ariaLabel,
   'aria-orientation': ariaOrientation = 'vertical',
   footerTabs,
+  aboveFooter,
   footer,
   iconSize = 20,
   className,
@@ -108,7 +111,7 @@ export default function Rail({
     );
   };
 
-  const hasFooter = (footerTabs?.length ?? 0) > 0 || footer != null;
+  const hasFooter = aboveFooter != null || (footerTabs?.length ?? 0) > 0 || footer != null;
 
   return (
     <div
@@ -132,6 +135,12 @@ export default function Rail({
         {hasFooter && (
           <>
             <span className="rail-spacer" />
+            {aboveFooter != null && (
+              <>
+                <div className="rail-divider" role="separator" />
+                {aboveFooter}
+              </>
+            )}
             <div className="rail-divider" role="separator" />
             {footerTabs?.map((tab) => renderTab(tab))}
             {footer}

@@ -141,6 +141,39 @@ describe('Tours manager view', () => {
     dialog.remove();
   });
 
+  test('Code and Terminal are their own group above Tours and Keyboard Shortcuts', () => {
+    useWorkspaceStore.setState({ codeOpen: false, termOpen: false });
+    render(<Manager />);
+    const code = screen.getByRole('button', { name: 'Show Code' });
+    const terminal = screen.getByRole('button', { name: 'Show Terminal' });
+    const tours = screen.getByRole('tab', { name: 'Tours' });
+    const shortcuts = screen.getByRole('button', { name: 'Keyboard Shortcuts' });
+    expect(code.getAttribute('data-tour')).toBe('code-dock-trigger');
+    expect(code.compareDocumentPosition(terminal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(terminal.compareDocumentPosition(tours) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tours.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const dividerBetween = [...document.querySelectorAll('.rail-divider')].filter(
+      (divider) =>
+        (terminal.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+        (divider.compareDocumentPosition(tours) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    );
+    expect(dividerBetween).toHaveLength(1);
+    expect(
+      [...document.querySelectorAll('.rail-divider')].some(
+        (divider) =>
+          (tours.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
+          (divider.compareDocumentPosition(shortcuts) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+      ),
+    ).toBe(false);
+
+    fireEvent.click(code);
+    expect(useWorkspaceStore.getState().codeOpen).toBe(true);
+    expect(screen.getByRole('button', { name: 'Hide Code' }).classList.contains('is-active')).toBe(true);
+    fireEvent.click(terminal);
+    expect(useWorkspaceStore.getState().termOpen).toBe(true);
+    expect(useWorkspaceStore.getState().manager.view).toBeNull();
+  });
+
   test('Keyboard Shortcuts opens its overlay and does not select a manager view', () => {
     render(<Manager />);
     fireEvent.click(screen.getByRole('tab', { name: 'Tours' }));

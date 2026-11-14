@@ -87,10 +87,12 @@ export interface PanelRailProps {
   groups: RailTab[][];
   /** View tabs in the footer cluster. Their shortcuts toggle the view, same as `groups`. */
   footerTabs?: RailTab[];
+  /** A group of its own above the footer cluster. */
+  aboveFooter?: ReactNode;
   footer?: ReactNode;
 }
 
-function PanelRailSub({ groups, footerTabs = [], footer }: PanelRailProps): React.JSX.Element {
+function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer }: PanelRailProps): React.JSX.Element {
   const { name, panelId } = usePanelContext();
   const toggleView = useWorkspaceStore((s) => s.toggleView);
   const activeView = useWorkspaceStore(selectPanelView(name));
@@ -129,6 +131,7 @@ function PanelRailSub({ groups, footerTabs = [], footer }: PanelRailProps): Reac
       aria-label={ariaLabel}
       groups={groups}
       footerTabs={footerTabs}
+      aboveFooter={aboveFooter}
       active={activeView}
       onSelect={(id) => toggleView(name, id)}
       side={side}

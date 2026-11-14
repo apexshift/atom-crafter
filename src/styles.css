@@ -21,22 +21,16 @@
 .titlebar > * {
   -webkit-app-region: no-drag;
 }
-/* Editor bar: equal side columns so the mode toggle is the center of the bar. */
+/* Editor bar: the place cluster on the left, the mode toggle beside the git chip on the right. */
 .titlebar.editor-titlebar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-.titlebar-leading,
 .titlebar-trailing {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
-}
-.titlebar-leading {
-  justify-self: center;
-}
-.titlebar-trailing {
   justify-self: end;
 }
 .titlebar .app-title {
@@ -45,7 +39,7 @@
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
-/* Home, project name, page switcher, and the dynamic-route picker sit on the left. */
+/* Home, project name, page switcher, address field, and route picker sit on the left. */
 .titlebar .titlebar-place {
   display: flex;
   align-items: center;
@@ -53,7 +47,7 @@
   gap: 8px;
   min-width: 0;
 }
-/* Mode toggle (#590, #861): compact hug control, centered in the title bar.
+/* Mode toggle (#590, #861): compact hug control beside the git chip.
    Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
 .titlebar .mode-toggle-wrap {
   display: inline-flex;
@@ -588,14 +582,9 @@
   color: var(--color-success, #4ade80);
 }
 
-.titlebar .url-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(280px, 21vw);
-}
 .titlebar .url-field {
-  flex: 1;
+  flex: 0 0 auto;
+  width: min(280px, 21vw);
   min-width: 0;
   display: flex;
   align-items: center;
