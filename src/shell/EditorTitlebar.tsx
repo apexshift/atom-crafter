@@ -80,12 +80,12 @@ export function EditorTitlebar({
       : null;
 
   return (
-    <div className="titlebar editor-titlebar">
-      <div className="titlebar-place">
+    <div className="titlebar titlebar--editor">
+      <div className="titlebar__place">
         <ShortcutTooltip commandId="closeProject" side="bottom">
           <button
             type="button"
-            className="titlebar-btn home-btn"
+            className="titlebar__home"
             aria-label="Close Project"
             onClick={() => {
               void leaveProject(null, { flushSave });
@@ -94,7 +94,7 @@ export function EditorTitlebar({
             <HomeIcon size={14} />
           </button>
         </ShortcutTooltip>
-        <span className="app-title">{project.name}</span>
+        <span className="titlebar__title">{project.name}</span>
         {!ideMode && (
           drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
@@ -144,9 +144,9 @@ export function EditorTitlebar({
           />
         ) : null}
       </div>
-      <div className="titlebar-trailing">
+      <div className="titlebar__trailing">
         <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
-          <span className="mode-toggle-wrap">
+          <span className="titlebar__mode">
             <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
           </span>
         </ShortcutTooltip>

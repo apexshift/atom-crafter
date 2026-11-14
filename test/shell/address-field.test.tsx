@@ -63,13 +63,13 @@ function namesInside(field: Element): string[] {
 describe('address field', () => {
   test('holds status, reload, the address, preview, and open-in-browser', () => {
     renderField();
-    const field = document.querySelector('.url-field');
+    const field = document.querySelector('.titlebar__field');
     expect(field).not.toBeNull();
     const reload = screen.getByRole('button', { name: 'Reload Preview' });
     const input = screen.getByRole('textbox');
     const preview = screen.getByRole('button', { name: 'Preview the site' });
     const open = screen.getByRole('button', { name: 'Open in Browser' });
-    const dot = field!.querySelector('.status-dot');
+    const dot = field!.querySelector('.titlebar__status');
     expect(dot).not.toBeNull();
     expect(namesInside(field!)).toEqual(['Reload Preview', 'Preview the site', 'Open in Browser']);
     expect(field!.contains(dot)).toBe(true);
@@ -184,7 +184,7 @@ describe('title-bar action cluster', () => {
     expect(screen.queryByRole('button', { name: 'Show Terminal' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Preview the site' })).toBeTruthy();
-    expect(document.querySelector('.url-field')!.contains(screen.getByRole('button', { name: 'Preview the site' }))).toBe(true);
+    expect(document.querySelector('.titlebar__field')!.contains(screen.getByRole('button', { name: 'Preview the site' }))).toBe(true);
   });
 
   test('has no Tours compass', () => {
@@ -252,42 +252,42 @@ describe('address group beside the git chip', () => {
       dynamicError: null,
     });
     renderPlacedTitlebar(false);
-    const place = document.querySelector('.titlebar-place');
-    const field = document.querySelector('.url-field');
+    const place = document.querySelector('.titlebar__place');
+    const field = document.querySelector('.titlebar__field');
     const git = await screen.findByRole('button', { name: 'main' });
     expect(place).not.toBeNull();
     expect(field).not.toBeNull();
-    expect([...place!.children].map((el) => el.querySelector('.home-btn') ? 'home-btn' : el.classList.item(0))).toEqual([
-      'home-btn',
-      'app-title',
+    expect([...place!.children].map((el) => el.querySelector('.titlebar__home') ? 'titlebar__home' : el.classList.item(0))).toEqual([
+      'titlebar__home',
+      'titlebar__title',
       'page-switch-btn',
-      'url-field',
+      'titlebar__field',
       'route-picker',
     ]);
-    expect(place!.querySelector('.app-title')?.textContent).toBe('Site');
+    expect(place!.querySelector('.titlebar__title')?.textContent).toBe('Site');
     const css = readFileSync('src/styles.css', 'utf8');
-    const bar = document.querySelector('.editor-titlebar');
+    const bar = document.querySelector('.titlebar--editor');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
-      'titlebar-place',
-      'titlebar-trailing',
+      'titlebar__place',
+      'titlebar__trailing',
     ]);
-    expect(bar!.querySelector('.titlebar-trailing .mode-toggle')).not.toBeNull();
+    expect(bar!.querySelector('.titlebar__trailing .mode-toggle')).not.toBeNull();
     expect(bar!.querySelector('.titlebar-actions')).toBeNull();
     follows(field!, git);
     expect(field!.contains(place!.querySelector('.route-picker'))).toBe(false);
-    const block = css.match(/\.titlebar \.url-field \{[^}]*\}/)?.[0] ?? '';
+    const block = css.match(/\.titlebar__field \{[^}]*\}/)?.[0] ?? '';
     expect(block).toContain('width: min(280px, 21vw)');
-    const columns = css.match(/\.titlebar\.editor-titlebar \{[^}]*\}/)?.[0] ?? '';
+    const columns = css.match(/\.titlebar--editor \{[^}]*\}/)?.[0] ?? '';
     expect(columns).toContain('grid-template-columns: minmax(0, 1fr) auto');
   });
 
   test('IDE mode has no address field', async () => {
     renderPlacedTitlebar(true);
     await screen.findByRole('button', { name: 'main' });
-    expect(document.querySelector('.url-field')).toBeNull();
+    expect(document.querySelector('.titlebar__field')).toBeNull();
     expect(document.querySelector('.route-picker')).toBeNull();
     expect(document.querySelector('.route-chip')).toBeNull();
     expect(screen.queryByRole('button', { name: 'No page' })).toBeNull();
-    expect(document.querySelector('.app-title')?.textContent).toBe('Site');
+    expect(document.querySelector('.titlebar__title')?.textContent).toBe('Site');
   });
 });

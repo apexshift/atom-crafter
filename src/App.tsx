@@ -399,7 +399,7 @@ export default function App() {
     return (
       <div className="app welcome-mode">
         <div className="titlebar">
-          <span className="spacer" />
+          <span className="titlebar__spacer" />
         </div>
         <WelcomeScreen onOpen={loadProject} setBusy={setBusy} showToast={showToast} />
         <BaseOverlays />

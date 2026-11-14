@@ -76,13 +76,13 @@ describe('mode toggle', () => {
         reloadFromDisk={async () => {}}
       />,
     );
-    const title = document.querySelector('.app-title');
+    const title = document.querySelector('.titlebar__title');
     expect(title?.textContent).toBe('Site');
-    expect(title?.parentElement?.classList.contains('titlebar-place')).toBe(true);
-    expect(title?.previousElementSibling?.querySelector('.home-btn')).not.toBeNull();
+    expect(title?.parentElement?.classList.contains('titlebar__place')).toBe(true);
+    expect(title?.previousElementSibling?.querySelector('.titlebar__home')).not.toBeNull();
     const trailing = title?.parentElement?.nextElementSibling;
-    expect(trailing?.classList.contains('titlebar-trailing')).toBe(true);
-    expect(trailing?.querySelector('.mode-toggle-wrap')).not.toBeNull();
+    expect(trailing?.classList.contains('titlebar__trailing')).toBe(true);
+    expect(trailing?.querySelector('.titlebar__mode')).not.toBeNull();
     expect(trailing?.firstElementChild?.querySelector('.mode-toggle')).not.toBeNull();
   });
 

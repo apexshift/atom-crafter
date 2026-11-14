@@ -42,16 +42,18 @@ export function Titlebar({
   const previewOn = Boolean(inPreview || previewRef);
   const previewLabel = previewRef ? 'Back to now' : inPreview ? 'Exit preview' : undefined;
 
+  const status = devStatus === 'on' ? 'on' : devStatus === 'starting' ? 'starting' : 'off';
+
   return (
-      <div className="url-field">
+      <div className="titlebar__field">
         <span
-          className={`status-dot ${devStatus === 'on' ? 'on' : devStatus === 'starting' ? 'starting' : 'off'}`}
+          className={`titlebar__status titlebar__status--${status}`}
           title={`Dev server: ${devStatus}`}
         />
         <ShortcutTooltip commandId="reloadPreview" side="bottom">
           <button
             type="button"
-            className="url-field-btn"
+            className="titlebar__field-btn"
             aria-label="Reload Preview"
             disabled={!liveUrl}
             onClick={onRefresh}
@@ -63,7 +65,7 @@ export function Titlebar({
           something you type a route into. Focus selects it all, so one
           click and ⌘C gets the whole thing. */}
         <input
-          className="url"
+          className="titlebar__url"
           spellCheck={false}
           value={urlDraft ?? liveUrl ?? ''}
           placeholder={
@@ -87,7 +89,7 @@ export function Titlebar({
         <ShortcutTooltip commandId="enterPreview" label={previewLabel} side="bottom">
           <button
             type="button"
-            className={`url-field-btn preview-btn${previewOn ? ' is-on' : ''}`}
+            className={`titlebar__field-btn titlebar__field-btn--preview${previewOn ? ' is-on' : ''}`}
             aria-label={previewLabel ?? 'Preview the site'}
             disabled={!devUrl}
             onClick={() => (previewRef ? onExitCommitPreview() : inPreview ? onExitPreview() : onEnterPreview())}
@@ -98,7 +100,7 @@ export function Titlebar({
         <ShortcutTooltip commandId="openInBrowser" side="bottom">
           <button
             type="button"
-            className="url-field-btn"
+            className="titlebar__field-btn"
             aria-label="Open in Browser"
             disabled={!liveUrl}
             onClick={() => {

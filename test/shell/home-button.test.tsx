@@ -78,34 +78,32 @@ describe('title-bar home button', () => {
   test('is a 28px ghost square with a 14px home icon, in the place group before the project name', () => {
     renderBar(false);
     const home = screen.getByRole('button', { name: 'Close Project' });
-    expect(home.classList.contains('titlebar-btn')).toBe(true);
-    expect(home.classList.contains('home-btn')).toBe(true);
+    expect(home.classList.contains('titlebar__home')).toBe(true);
     const icon = home.querySelector('svg');
     expect(icon?.getAttribute('width')).toBe('14');
     expect(icon?.getAttribute('height')).toBe('14');
     expect(icon?.querySelector('path')).not.toBeNull();
 
-    const place = document.querySelector('.titlebar-place');
-    const title = place?.querySelector('.app-title');
+    const place = document.querySelector('.titlebar__place');
+    const title = place?.querySelector('.titlebar__title');
     expect(place?.contains(home)).toBe(true);
     expect(title?.previousElementSibling?.contains(home)).toBe(true);
     expect(title?.textContent).toBe('Site');
     expect(place?.nextElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
 
     const css = readFileSync('src/styles.css', 'utf8');
-    const square = css.match(/\.titlebar-btn\.home-btn \{[^}]*\}/)?.[0] ?? '';
+    const square = css.match(/\.titlebar__home \{[^}]*\}/)?.[0] ?? '';
     expect(square).toContain('width: 28px');
     expect(square).toContain('height: 28px');
-    const ghost = css.match(/\.titlebar-btn \{[^}]*\}/)?.[0] ?? '';
-    expect(ghost).toContain('background: transparent');
-    expect(ghost).toContain('border: 1px solid transparent');
+    expect(square).toContain('background: transparent');
+    expect(square).toContain('border: 1px solid transparent');
   });
 
   test('stays in IDE mode', () => {
     renderBar(true);
     expect(screen.getByRole('button', { name: 'Close Project' })).toBeTruthy();
     expect(document.querySelector('.mode-toggle')).not.toBeNull();
-    expect(document.querySelector('.app-title')?.textContent).toBe('Site');
+    expect(document.querySelector('.titlebar__title')?.textContent).toBe('Site');
   });
 
   test('flushes unsaved work and closes the project without a confirm', async () => {
