@@ -10,6 +10,7 @@ export type ManagerViewGroup =
   | 'design'
   | 'media'
   | 'history'
+  | 'footer'
 
 /** Fixed left-to-right / top-to-bottom group order for the Manager rail. */
 export const MANAGER_VIEW_GROUP_ORDER: readonly ManagerViewGroup[] = [
@@ -34,6 +35,8 @@ export interface PanelViewEntry {
   priority: number
   commandId: string
   Icon: ComponentType<{ size?: number }>
+  /** `footer` tabs render above the rail's non-view footer. Default is the grouped rail. */
+  slot?: 'rail' | 'footer'
   /** Defaults to always visible when omitted. */
   visibleFor?: (ctx: PanelViewQuery) => boolean
 }
@@ -54,9 +57,16 @@ export class PanelViewRegistryClass {
     return [...this._entries.values()].sort((a, b) => a.priority - b.priority)
   }
 
+  /** Footer tabs, in priority order. Omitted from {@link getRailGroups}. */
+  getFooterTabs(ctx: PanelViewQuery): RailTab[] {
+    return this.getViews(ctx)
+      .filter((view) => view.slot === 'footer')
+      .map(({ id, commandId, Icon }) => ({ id, commandId, Icon }))
+  }
+
   /** Rail tab groups derived from registered views — empty groups omitted. */
   getRailGroups(ctx: PanelViewQuery): RailTab[][] {
-    const views = this.getViews(ctx)
+    const views = this.getViews(ctx).filter((view) => view.slot !== 'footer')
     const byGroup = new Map<ManagerViewGroup, RailTab[]>()
     for (const view of views) {
       let group = byGroup.get(view.group)

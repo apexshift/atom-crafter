@@ -21,27 +21,164 @@
 .titlebar > * {
   -webkit-app-region: no-drag;
 }
-.titlebar .app-title {
+/* Editor bar: the place cluster on the left, the mode toggle beside the git chip on the right. */
+.titlebar--editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.titlebar__place {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-width: 0;
+}
+.titlebar__trailing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  justify-self: end;
+}
+.titlebar__title {
   font-weight: 600;
   font-size: 12px;
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
-/* Mode toggle (#590): compact hug control immediately after the site title. */
-.titlebar .mode-toggle-wrap {
+.titlebar__spacer {
+  flex: 1;
+  -webkit-app-region: drag;
+}
+.titlebar__home {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-secondary);
+  border-radius: 4px;
+}
+.titlebar__home:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+/* Mode toggle (#590, #861): compact hug control beside the git chip.
+   Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
+.titlebar__mode {
   display: inline-flex;
   align-items: center;
 }
-.titlebar .mode-toggle {
+.titlebar__mode .mode-toggle {
   --segmented-control-button-height: 24px;
   --segmented-control-font-size: 11px;
   --segmented-control-pad: 2px;
   --segmented-control-gap: 2px;
   --segmented-control-button-padding-x: 8px;
 }
-.titlebar .spacer {
+.titlebar__mode .u-segmented-button {
+  gap: 4px;
+}
+.titlebar__mode .u-segmented-button svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+}
+.titlebar__field {
+  flex: 0 0 auto;
+  width: min(280px, 21vw);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 2px 0 8px;
+  background: var(--color-bg-inset);
+  border: 1px solid var(--color-border-control);
+  border-radius: 4px;
+}
+.titlebar__field:focus-within {
+  border-color: var(--color-selection-bg);
+}
+.titlebar__field-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+}
+.titlebar__field-btn:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+.titlebar__field-btn:disabled {
+  opacity: 0.4;
+}
+/* Preview on: the icon turns green. The field stays one flat control. */
+.titlebar__field-btn--preview.is-on,
+.titlebar__field-btn--preview.is-on:hover:not(:disabled) {
+  background: transparent;
+  color: var(--color-component-tag);
+}
+.titlebar__url {
   flex: 1;
-  -webkit-app-region: drag;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 450;
+  cursor: text;
+}
+.titlebar__field .titlebar__url,
+.titlebar__field .titlebar__url:hover,
+.titlebar__field .titlebar__url:focus {
+  border: 0;
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.titlebar__field .titlebar__url:focus {
+  color: var(--color-text-primary);
+}
+.titlebar__url::placeholder {
+  color: var(--color-text-tertiary);
+}
+.titlebar__status {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.titlebar__status--on {
+  background: var(--color-success);
+}
+.titlebar__status--off {
+  background: var(--color-text-tertiary);
+}
+.titlebar__status--starting {
+  background: var(--color-warning);
+  animation: titlebar-status-pulse 1s infinite;
+}
+@keyframes titlebar-status-pulse {
+  50% {
+    opacity: 0.4;
+  }
 }
 
 /* IDE shell (#590/#591): Monaco + status bar under the title bar. */
@@ -553,27 +690,6 @@
   color: var(--color-success, #4ade80);
 }
 
-.titlebar .url-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(560px, 42vw);
-}
-.titlebar .url {
-  flex: 1;
-  font-size: 11px;
-  color: var(--color-text-secondary);
-  background: var(--color-bg-inset);
-  border: 1px solid var(--color-border-control);
-  border-radius: 4px;
-  padding: 5px 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-weight: 450;
-}
-
 /* Title-bar page switcher */
 .page-switch-btn {
   display: inline-flex;
@@ -703,7 +819,7 @@
   font-size: 11.5px;
 }
 
-/* Undo/redo, the docks, and preview + open-in-browser sit together as one cluster. */
+/* Shared ghost icon cluster. The preview toolbar uses it for undo; panel headers reuse the button. */
 .titlebar-actions {
   display: flex;
   align-items: center;
@@ -727,18 +843,9 @@
   color: var(--color-text-secondary);
   border-radius: 4px;
 }
-.titlebar-btn:hover:not(:disabled):not(.on) {
+.titlebar-btn:hover:not(:disabled) {
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
-}
-.titlebar-btn.on {
-  /* Same green active as rail / segmented — not selection blue. */
-  background: var(--color-component-tag-bg);
-  color: var(--color-component-tag);
-}
-.titlebar-btn.on:hover:not(:disabled) {
-  background: var(--color-component-tag-bg-hover);
-  color: var(--color-component-tag);
 }
 .titlebar-btn:disabled {
   opacity: 0.4;
@@ -791,8 +898,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Preview uses the shared .titlebar-btn.on green active (was selection blue). */
-
 /* Interactive preview mode — the site fills everything below the title bar */
 .preview-mode {
   position: absolute;
@@ -1293,28 +1398,6 @@
 }
 .publish-done {
   color: var(--color-success);
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.status-dot.on {
-  background: var(--color-success);
-}
-.status-dot.off {
-  background: var(--color-text-tertiary);
-}
-.status-dot.starting {
-  background: var(--color-warning);
-  animation: pulse 1s infinite;
-}
-@keyframes pulse {
-  50% {
-    opacity: 0.4;
-  }
 }
 
 /* ------------------------------------------------------------------ */

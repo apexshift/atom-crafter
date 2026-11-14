@@ -5,8 +5,8 @@
 import { register } from './commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useGitStore } from '../git/useGitStore.ts';
-import { useTourStore } from '../tours/useTourStore.ts';
 import { useSelectionStore } from '../selection/useSelectionStore.ts';
+import { TOURS_TAB } from '../ui/managerViewIds.ts';
 
 const tv = (panel: 'manager' | 'inspector', view: string) => () =>
   useWorkspaceStore.getState().toggleView(panel, view);
@@ -43,6 +43,6 @@ export function registerWaveOneHandlers(): void {
   });
 
   // Project
-  register('showTours',  () => useTourStore.getState().openTours());
+  register('showTours', () => useWorkspaceStore.getState().toggleView('manager', TOURS_TAB));
   register('gitCommit',  () => useGitStore.getState().bumpCommitRequest());
 }

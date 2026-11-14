@@ -149,7 +149,7 @@ export function menuTemplate(
           click: () => send('menu:showShortcuts'),
         },
         {
-          label: 'Open Tours Menu',
+          label: 'Tours',
           accelerator: acceleratorFor('showTours'),
           click: () => send('menu:showTours'),
         },

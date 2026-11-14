@@ -93,6 +93,14 @@ describe('PanelViewRegistry', () => {
     expect(open).toEqual([['prop-schema'], ['pages', 'navigator'], ['framework'], ['history']])
   })
 
+  test('a footer slot stays out of the grouped rail and is listed as a footer tab', () => {
+    registry.register(mockEntry({ id: 'pages', priority: 10 }))
+    registry.register(mockEntry({ id: 'tours', slot: 'footer', priority: 100, commandId: 'showTours' }))
+    expect(registry.getRailGroups({ definitionOpen: false }).flat().map((tab) => tab.id)).toEqual(['pages'])
+    expect(registry.getFooterTabs({ definitionOpen: false }).map((tab) => tab.id)).toEqual(['tours'])
+    expect(registry.getRegistered().map((entry) => entry.id)).toEqual(['pages', 'tours'])
+  })
+
   test('re-registering the same id replaces the entry', () => {
     registry.register(mockEntry({ id: 'pages', priority: 10, commandId: 'a' }))
     registry.register(mockEntry({ id: 'pages', priority: 99, commandId: 'b' }))

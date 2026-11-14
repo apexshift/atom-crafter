@@ -7,22 +7,19 @@ import { BY_ID as TOUR_BY_ID } from '../../shared/tours/tours.ts';
 import { BY_ID as SHORTCUTS_BY_ID } from '../../shared/shortcuts/registry.ts';
 import { resolveStep, isFirstLaunch } from './tourEngine.ts';
 import { useTourStore, _tourCompletionStore } from './useTourStore.ts';
-import { matchEvent, MODAL_SELECTOR } from '../shortcuts/matcher.ts';
-import type { AppMode } from '../shortcuts/matcher.ts';
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { TOURS_TAB } from '../ui/managerViewIds.ts';
 
 export type TourSyncDeps = {
-  appMode: AppMode;
   insertOpen: boolean;
 };
 
-export function useTourSync({ appMode, insertOpen }: TourSyncDeps) {
+export function useTourSync({ insertOpen }: TourSyncDeps) {
   const {
     tourRunning,
     activeTourId,
     tourStepIndex,
     tourDomTick,
-    openTours,
-    closeTours,
     startTour,
     setTourResolved,
     bumpTourDomTick,
@@ -36,32 +33,13 @@ export function useTourSync({ appMode, insertOpen }: TourSyncDeps) {
     return (rect.width > 0 && rect.height > 0) ? el : null;
   }, []);
 
-  // Keyboard shortcut: ⇧⌘T toggles the tours menu.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (matchEvent(e, appMode) !== 'showTours') return;
-      e.preventDefault();
-      if (useTourStore.getState().toursOpen) {
-        closeTours();
-      } else if (!document.querySelector(MODAL_SELECTOR)) {
-        openTours();
-      }
-    };
-    // global-shortcut: showTours (⇧⌘T) — dispatches through the matcher; toggles the tours menu.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [appMode, openTours, closeTours]);
-
-  // IPC menu: "Show Tours" menu item.
+  // Menu item. The key (⇧⌘T) is owned by Panel.Rail, like the other manager
+  // tabs, so it toggles while typing and while a dialog is open.
   useEffect(() => {
     return ipc.menu.on('showTours', () => {
-      if (useTourStore.getState().toursOpen) {
-        closeTours();
-      } else if (!document.querySelector(MODAL_SELECTOR)) {
-        openTours();
-      }
+      useWorkspaceStore.getState().toggleView('manager', TOURS_TAB);
     });
-  }, [openTours, closeTours]);
+  }, []);
 
   // Auto-start Getting Started tour on first launch.
   useEffect(() => {

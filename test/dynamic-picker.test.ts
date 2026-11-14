@@ -1,5 +1,5 @@
-// DynamicPicker — the entry picker for dynamic routes, built on Select.
-// Ported from test/dropdown.js — uses Vitest jsdom + React.
+// DynamicPicker — the entry picker for dynamic routes. Same button and
+// searchable menu as the page switcher.
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -46,44 +46,45 @@ describe('dynamic-picker — the entry picker for dynamic routes', () => {
       });
 
     await render(ids);
-    expect(!!find('.u-select.collection'), 'the trigger reads as a generated route').toBe(true);
-    expect(!!find('.u-select-button .u-select-icon svg'), 'and carries a page glyph').toBe(true);
-    expect(/editorial-calendar-notes/.test(find('.u-select-button .u-select-label')?.textContent || ''), 'showing the current entry').toBe(true);
+    const button = find<HTMLButtonElement>('.route-picker.page-switch-btn.collection');
+    expect(button != null, 'the trigger reads as a generated route').toBe(true);
+    expect(button?.querySelector('svg') != null, 'and carries a page glyph').toBe(true);
+    expect(/editorial-calendar-notes/.test(button?.querySelector('.page-switch-label')?.textContent || ''), 'showing the current entry').toBe(true);
 
     await act(async () => {
-      find<HTMLElement>('[aria-haspopup="listbox"]')?.click();
+      button?.click();
       await settle(20);
     });
-    expect(!!find('.popup-surface'), 'the popup opens').toBe(true);
-    expect(!!find('.popup-surface.collection'), 'purple carries into the list').toBe(true);
-    expect(all('.u-select-option .u-select-icon svg').length === ids.length, ['every option has a glyph', `${all('.u-select-option .u-select-icon svg').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!!find('.u-select-option.is-selected .u-select-check svg'), 'the current one is ticked').toBe(true);
-    expect(!!find('.u-select-search-input'), 'the list has a filter box').toBe(true);
+    expect(!!find('.page-menu'), 'the menu opens').toBe(true);
+    expect(all('.page-menu-item.collection').length === ids.length, ['every option reads as a generated route', `${all('.page-menu-item.collection').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.page-menu-item > svg:first-child').length === ids.length, ['every option has a glyph', `${all('.page-menu-item > svg:first-child').length}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(find('.page-menu-item.current')?.querySelectorAll('svg').length === 2, 'the current one is ticked').toBe(true);
+    expect(!!find('.page-menu-search'), 'the list has a filter box').toBe(true);
 
     await act(async () => {
-      const input = find<HTMLInputElement>('.u-select-search-input')!;
+      const input = find<HTMLInputElement>('.page-menu-search')!;
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       setter.call(input, 'spring');
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await settle(20);
     });
-    expect(all('.u-select-option').length === 3, ['the filter narrows the list', `${all('.u-select-option').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(all('.u-select-option').every((node) => /spring/.test(node.textContent || '')), 'to the options that match').toBe(true);
+    expect(all('.page-menu-item').length === 3, ['the filter narrows the list', `${all('.page-menu-item').length} shown`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(all('.page-menu-item').every((node) => /spring/.test(node.textContent || '')), 'to the options that match').toBe(true);
 
     await act(async () => {
-      find('.u-select-search-input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      find('.page-menu-search')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await settle(20);
     });
     expect(picked === 2, ['Enter picks from the filtered list', `picked index ${picked}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!find('.popup-surface'), 'and the popup closes').toBe(true);
+    expect(!find('.page-menu'), 'and the menu closes').toBe(true);
 
     await render(ids.slice(0, 3));
     await act(async () => {
-      find<HTMLElement>('[aria-haspopup="listbox"]')?.click();
+      find<HTMLElement>('.route-picker')?.click();
       await settle(20);
     });
-    expect(!!find('.u-select-search-input'), 'a short list has one too').toBe(true);
-    expect(all('.u-select-option .u-select-icon svg').length === 3, 'and still has its glyphs').toBe(true);
+    expect(!!find('.page-menu-search'), 'a short list has one too').toBe(true);
+    expect(all('.page-menu-item > svg:first-child').length === 3, 'and still has its glyphs').toBe(true);
 
     await act(async () => reactRoot.unmount());
     host.remove();

@@ -1,4 +1,4 @@
-// consumer: editor titlebar — Undo / Redo / Undo history beside the code dock / terminal group (#761, #762)
+// consumer: live preview toolbar — Undo / Redo / Undo history at the left, before the breadcrumbs (#761, #762, #858)
 //
 // A click always runs the APP history. ⌘Z through the menu hands the undo to
 // a focused text field instead (useUndoShortcuts.ts), but pressing a button
@@ -12,7 +12,7 @@ import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import Tooltip from "../ui/Tooltip.tsx";
 import useDismiss from "../ui/useDismiss.ts";
 import PopupSurface from "../ui/PopupSurface.tsx";
-import { popupBox } from "../ui/Select.tsx";
+import { POPUP_GAP } from "../ui/Select.tsx";
 import { UndoIcon, RedoIcon, ChevronDownIcon, CheckIcon } from "../icons/index.ts";
 import type { HistorySteps } from "../page/history.ts";
 
@@ -76,7 +76,14 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
     if (!open || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
     const wanted = (steps.past.length + steps.future.length + 1) * ROW_HEIGHT;
-    setPos({ left: Math.max(8, r.right - MENU_WIDTH), ...popupBox(r, wanted, window.innerHeight) });
+    // Always below the caret. The group sits at the top of the preview, and
+    // flipping upward would cover the buttons that opened the list.
+    const roomBelow = window.innerHeight - r.bottom - POPUP_GAP - 8;
+    setPos({
+      left: Math.max(8, r.left),
+      top: r.bottom + POPUP_GAP,
+      maxHeight: wanted > roomBelow ? Math.max(ROW_HEIGHT, roomBelow) : undefined,
+    });
     // Placed once per open — a step recorded behind an open list doesn't move it.
   }, [open]);
 

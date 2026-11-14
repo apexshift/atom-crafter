@@ -28,6 +28,10 @@ export interface RailProps {
   'aria-label': string;
   /** Tablist orientation. Defaults to vertical. */
   'aria-orientation'?: 'vertical' | 'horizontal';
+  /** Tabs rendered in the footer cluster, above `footer` (e.g. Tours). */
+  footerTabs?: RailTab[];
+  /** A group of its own above the footer cluster (e.g. Code and Terminal). */
+  aboveFooter?: ReactNode;
   /** Optional footer rendered after a spacer + divider (e.g. the shortcuts button). */
   footer?: ReactNode;
   iconSize?: number;
@@ -47,6 +51,8 @@ export default function Rail({
   id: railId,
   'aria-label': ariaLabel,
   'aria-orientation': ariaOrientation = 'vertical',
+  footerTabs,
+  aboveFooter,
   footer,
   iconSize = 20,
   className,
@@ -79,10 +85,33 @@ export default function Rail({
     buttons[nextIndex].focus();
   };
 
-  const tabs = flatTabs(groups);
+  const tabs = [...flatTabs(groups), ...(footerTabs ?? [])];
   const focusId = active != null && tabs.some((t) => t.id === active)
     ? active
     : tabs[0]?.id;
+
+  const renderTab = ({ id, commandId, Icon }: RailTab) => {
+    const isActive = active === id;
+    const label = BY_ID[commandId]?.label ?? id;
+    return (
+      <ShortcutTooltip key={id} commandId={commandId} side={side} align="center">
+        <Button
+          icon={<Icon size={iconSize} />}
+          active={isActive}
+          data-tab={id}
+          role="tab"
+          aria-selected={isActive ? 'true' : 'false'}
+          aria-label={label}
+          id={`${railId}-tab-${id}`}
+          aria-controls={`${railId}-view-${id}`}
+          tabIndex={id === focusId ? 0 : -1}
+          onClick={() => onSelect(id)}
+        />
+      </ShortcutTooltip>
+    );
+  };
+
+  const hasFooter = aboveFooter != null || (footerTabs?.length ?? 0) > 0 || footer != null;
 
   return (
     <div
@@ -100,32 +129,20 @@ export default function Rail({
         {groups.map((group, gi) => (
           <React.Fragment key={group[0].id}>
             {gi > 0 && <div className="rail-divider" role="separator" />}
-            {group.map(({ id, commandId, Icon }) => {
-              const isActive = active === id;
-              const label = BY_ID[commandId]?.label ?? id;
-              return (
-                <ShortcutTooltip key={id} commandId={commandId} side={side} align="center">
-                  <Button
-                    icon={<Icon size={iconSize} />}
-                    active={isActive}
-                    data-tab={id}
-                    role="tab"
-                    aria-selected={isActive ? 'true' : 'false'}
-                    aria-label={label}
-                    id={`${railId}-tab-${id}`}
-                    aria-controls={`${railId}-view-${id}`}
-                    tabIndex={id === focusId ? 0 : -1}
-                    onClick={() => onSelect(id)}
-                  />
-                </ShortcutTooltip>
-              );
-            })}
+            {group.map((tab) => renderTab(tab))}
           </React.Fragment>
         ))}
-        {footer != null && (
+        {hasFooter && (
           <>
             <span className="rail-spacer" />
+            {aboveFooter != null && (
+              <>
+                <div className="rail-divider" role="separator" />
+                {aboveFooter}
+              </>
+            )}
             <div className="rail-divider" role="separator" />
+            {footerTabs?.map((tab) => renderTab(tab))}
             {footer}
           </>
         )}

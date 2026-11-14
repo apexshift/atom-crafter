@@ -2448,18 +2448,8 @@
   cursor: pointer;
 }
 
-/* Dynamic-route entry picker in the top bar. A [slug] page has no single URL,
-   so the canvas renders one of getStaticPaths' entries and this says which. */
-.route-picker {
-  display: inline-flex;
-  flex-shrink: 0;
-  max-width: 220px;
-}
-.route-picker .u-select-button {
-  height: 22px;
-  padding: 0 6px;
-  font-size: 11px;
-}
+/* Dynamic-route entry picker uses the page-switch button and menu.
+   These chips are the failure and empty states, which have nothing to open. */
 .route-chip {
   flex-shrink: 0;
   padding: 2px 7px;
@@ -2654,27 +2644,6 @@
 }
 .props-group.open .props-group-chevron {
   transform: rotate(90deg);
-}
-
-/* The URL bar is an input so it can be selected, copied and typed into.
-   Resting control edge matches other fields; focus still uses the selection ring. */
-.titlebar input.url,
-.titlebar input.url:hover {
-  border: 1px solid var(--color-border-control);
-  text-align: center;
-  cursor: text;
-}
-.titlebar input.url:hover:not(:read-only) {
-  background: var(--color-bg-active);
-}
-.titlebar input.url:focus {
-  outline: none;
-  border-color: var(--color-selection-bg);
-  color: var(--color-text-primary);
-  text-align: left;
-}
-.titlebar input.url::placeholder {
-  color: var(--color-text-tertiary);
 }
 
 /* Content collections (schema-driven editor) --------------------------------
@@ -4017,4 +3986,41 @@
   border-radius: 3px;
   color: var(--color-text-primary);
   min-width: 90px;
+}
+
+/* Tours manager view */
+.tours-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.tours-list__item.ui-button {
+  height: auto;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  --button-bg: transparent;
+  --button-radius: var(--radius-sm);
+}
+.tours-list__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+.tours-list__description {
+  font-size: var(--font-size-xs);
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+.tours-foot {
+  padding: var(--space-2);
+}
+.tours-foot .ui-button {
+  width: 100%;
 }

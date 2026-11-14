@@ -154,6 +154,52 @@ describe('preview toolbar — inline edit-mode banner', () => {
     expect(banner()).toBeUndefined()
   })
 
+  test('undo sits at the left, before the breadcrumbs, still as title-bar buttons, with a divider between', async () => {
+    await render(root)
+    const toolbar = host.querySelector('.preview-toolbar')!
+    const lead = toolbar.firstElementChild!
+    const undo = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')!
+    const redo = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Redo"]')!
+    const history = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!
+    const divider = lead.querySelector('.titlebar-divider')!
+    const crumbs = toolbar.querySelector('.crumbs')!
+    expect(lead.contains(undo)).toBe(true)
+    for (const button of [undo, redo, history]) {
+      expect(button.classList.contains('titlebar-btn')).toBe(true)
+      expect(button.compareDocumentPosition(crumbs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+    expect(history.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(divider.compareDocumentPosition(crumbs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('during inline editing the banner starts after undo, the crumbs stay under it, and undo still runs', async () => {
+    const undo = vi.fn(async () => {})
+    await render(root, {
+      history: {
+        steps: { past: ['Insert div'], future: [] },
+        undo,
+        redo: async () => {},
+        goTo: async () => {},
+      },
+    })
+    await fromCanvas({ type: 'atom:text-edit-start', path: '0' })
+    const toolbar = host.querySelector('.preview-toolbar')!
+    const undoButton = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Undo"]')!
+    const redoButton = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Redo"]')!
+    const historyButton = toolbar.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!
+    const bannerEl = banner()!
+    const crumbs = toolbar.querySelector('.crumbs')!
+    expect(toolbar.classList.contains('editing')).toBe(true)
+    expect(undoButton.compareDocumentPosition(bannerEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bannerEl.compareDocumentPosition(crumbs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(bannerEl.contains(undoButton)).toBe(false)
+    expect(undoButton.disabled).toBe(false)
+    expect(redoButton.disabled).toBe(true)
+    expect(historyButton.disabled).toBe(false)
+    await act(async () => undoButton.click())
+    expect(undo).toHaveBeenCalledTimes(1)
+  })
+
   test('switching pages mid-edit clears the banner and drops the late commit', async () => {
     const onTextEditCommit = vi.fn()
     await render(root, { onTextEditCommit })

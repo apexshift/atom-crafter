@@ -128,7 +128,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
 
   const { endAssetPick } = useAssetPick();
   const ide = useIdeModeSwitch({ ideController, enterIdeMode, absToRel, showToast });
-  const tours = useTourSession(appMode);
+  const tours = useTourSession();
   const preview = usePreviewMode({ livePathRef: deps.livePathRef, pageStateRef, selectPage });
   const drilling = useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef, showToast });
   const edits = usePageEditActions({
@@ -311,6 +311,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     panelCtx,
     canvasHandlers,
     managerGroups: drilling.managerGroups,
+    managerFooter: drilling.managerFooter,
     tours,
     appMode,
     appModeRef,

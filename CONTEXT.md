@@ -356,8 +356,8 @@ it, and Electron never sees it.
 _Avoid_: Command (that is a shortcut-registry entry, see *Keyboard shortcuts*)
 
 **Undo history**:
-The list of recorded **UndoCommand**s, opened from the third button in the title bar's
-undo/redo group. Newest first; undone steps (the redo side) show dimmed above the current
+The list of recorded **UndoCommand**s, opened from the third button in the live preview
+toolbar's undo/redo group. Newest first; undone steps (the redo side) show dimmed above the current
 point. Clicking a row undoes or redoes one step at a time until that step is the last one
 applied; the bottom **Start** row undoes everything. A coalesced burst is one row.
 Rows name the element the way the Navigator does ("Edit theme on Section / hero"). A
@@ -414,7 +414,7 @@ _Avoid_: Code mode, code view, Monaco mode
 
 **Mode toggle**:
 The title-bar control that switches between **Visual mode** and **IDE mode**. A segmented
-control labelled Visual | IDE, placed immediately after the site title, shown only when a
+control labelled Visual | Code, placed immediately before the project name, shown only when a
 project is open. Not the code-dock button (also labelled in places as "Code").
 _Avoid_: view switcher, Design/Code toggle, editor switch
 

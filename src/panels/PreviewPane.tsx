@@ -65,6 +65,8 @@ import {
   elementIcon,
 } from '../icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
+import { UndoRedoGroup } from '../shell/UndoRedoGroup.tsx';
+import type { HistoryControls } from '../page/history.ts';
 
 type OverlayInfo = {
   label?: string;
@@ -162,7 +164,16 @@ interface PreviewPaneProps {
   onBreakpointDelete?: (id: ProjectBreakpointId) => void;
   /** Open project. Changing it reloads column guides settings. */
   projectPath?: string | null;
+  /** Undo / Redo / Undo history at the left of the toolbar (#858). */
+  history?: HistoryControls;
 }
+
+const EMPTY_HISTORY: HistoryControls = {
+  steps: { past: [], future: [] },
+  undo: async () => {},
+  redo: async () => {},
+  goTo: async () => {},
+};
 
 // The overlay label wears the same icon the Navigator row does, so a node
 // looks the same wherever you meet it.
@@ -345,6 +356,7 @@ export default function PreviewPane({
   onBreakpointPause,
   onBreakpointDelete,
   projectPath,
+  history = EMPTY_HISTORY,
 }: PreviewPaneProps) {
   const interaction = useWorkspaceStore((s) => s.interaction);
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
@@ -1049,25 +1061,42 @@ export default function PreviewPane({
   return (
     <>
       <div className={`preview-toolbar${editingPath !== null ? ' editing' : ''}`}>
-        {editingPath !== null && (() => {
-          // Names the node the way its canvas label does — same icon, same
-          // "h1: editing" — so the banner and the edit ring read as one thing.
-          const info = overlayInfo ? overlayInfo(editingPath) : null;
-          return (
-            <div className="edit-mode-banner" role="status">
-              {info?.label ? (
-                <>
-                  {outlineIcon(info)}
-                  {inlineEditLabel(info.label, editingPath, editingPath)}
-                </>
-              ) : (
-                'Editing'
-              )}
-              {' — Enter to save · Esc to cancel'}
-            </div>
-          );
-        })()}
-        <div className="crumbs">
+        <div className="preview-toolbar-lead">
+          <div className="titlebar-actions">
+            <FloatingDelayGroup
+              delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
+              timeoutMs={TOOLTIP_WARMUP_MS}
+            >
+              <UndoRedoGroup
+                steps={history.steps}
+                onUndo={() => void history.undo()}
+                onRedo={() => void history.redo()}
+                onGoTo={(index) => void history.goTo(index)}
+              />
+            </FloatingDelayGroup>
+          </div>
+          <div className="titlebar-divider" role="separator" />
+          <div className="preview-toolbar-crumbs">
+            {editingPath !== null && (() => {
+              // Names the node the way its canvas label does — same icon, same
+              // "h1: editing" — so the banner and the edit ring read as one thing.
+              // It covers the breadcrumbs only, so undo stays visible and clickable.
+              const info = overlayInfo ? overlayInfo(editingPath) : null;
+              return (
+                <div className="edit-mode-banner" role="status">
+                  {info?.label ? (
+                    <>
+                      {outlineIcon(info)}
+                      {inlineEditLabel(info.label, editingPath, editingPath)}
+                    </>
+                  ) : (
+                    'Editing'
+                  )}
+                  {' — Enter to save · Esc to cancel'}
+                </div>
+              );
+            })()}
+            <div className="crumbs">
           {shownCrumbs.map((c, i) => {
             const last = i === shownCrumbs.length - 1;
             if (c.ellipsis) {
@@ -1105,6 +1134,8 @@ export default function PreviewPane({
               </React.Fragment>
             );
           })}
+            </div>
+          </div>
         </div>
         {/* Preview-specific segmented track (not <SegmentedControl>): needs the
             All divider, manage gear, paused/differing chrome, and shortcut tips.
@@ -1196,18 +1227,41 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
-          <button
-            type="button"
-            className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
-            aria-label="Guides"
-            aria-pressed={guides.visible}
-            aria-haspopup="dialog"
-            aria-expanded={guidesOpen}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={onGuidesClick}
-          >
-            <GuidesIcon size={13} />
-          </button>
+          {/* One inset shell (#859). Each button still lights, opens, and
+              disables on its own; the size fields stay a separate group. */}
+          <div className="guides-interaction">
+            <button
+              type="button"
+              className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
+              aria-label="Guides"
+              aria-pressed={guides.visible}
+              aria-haspopup="dialog"
+              aria-expanded={guidesOpen}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={onGuidesClick}
+            >
+              <GuidesIcon size={13} />
+            </button>
+            <span className="guides-interaction-divider" role="separator" aria-orientation="vertical" />
+            <ShortcutTooltip commandId="toggleInteraction" side="bottom">
+              <button
+                type="button"
+                className={`interaction-toggle${interaction ? ' is-on' : ''}`}
+                aria-label="Interaction"
+                aria-pressed={interaction}
+                disabled={isAllView(activeBreakpoint)}
+                onMouseDown={(e) => {
+                  if (editingPathRef.current) e.preventDefault();
+                }}
+                onClick={() => {
+                  if (editingPathRef.current) return;
+                  setInteraction(!interaction);
+                }}
+              >
+                <CursorPointerIcon size={13} />
+              </button>
+            </ShortcutTooltip>
+          </div>
           {guidesOpen && (
             <ColumnGuidesModal
               settings={guides}
@@ -1217,24 +1271,6 @@ export default function PreviewPane({
               onClose={() => setGuidesOpen(false)}
             />
           )}
-          <ShortcutTooltip commandId="toggleInteraction" side="bottom">
-            <button
-              type="button"
-              className={`interaction-toggle${interaction ? ' is-on' : ''}`}
-              aria-label="Interaction"
-              aria-pressed={interaction}
-              disabled={isAllView(activeBreakpoint)}
-              onMouseDown={(e) => {
-                if (editingPathRef.current) e.preventDefault();
-              }}
-              onClick={() => {
-                if (editingPathRef.current) return;
-                setInteraction(!interaction);
-              }}
-            >
-              <CursorPointerIcon size={13} />
-            </button>
-          </ShortcutTooltip>
           {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">

@@ -1,7 +1,7 @@
 // consumer: usePageModel — the editor's one undo stack, split out of the page hook (#762).
 //
 // Holds UndoCommands in a ref so handlers read it without a re-render, and
-// mirrors their labels into state for the title bar's buttons and Undo history
+// mirrors their labels into state for the preview toolbar's buttons and Undo history
 // list. Page edits (applyMutation / setSource) are tagged so a page switch can
 // drop them while style-file and other external commands survive.
 import { useCallback, useRef, useState } from 'react';

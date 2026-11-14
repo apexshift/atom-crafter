@@ -28,7 +28,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   stack caller records (`{ label, undo, redo }` + optional coalesce key; the
   label is required — it is the step's row in the Undo history list, #762), plus
   `HistorySteps` (past/future labels in order) and `HistoryControls` (steps +
-  undo/redo/goTo, what the title bar's Undo/Redo/Undo history buttons take, #761/#762).
+  undo/redo/goTo, what the preview toolbar's Undo/Redo/Undo history buttons take, #761/#762/#858).
 - **[useUndoStack.ts](./useUndoStack.ts)** — the one undo stack (#762):
   record (with coalescing and the 100-step cap), undo/redo, `goTo`, the
   page-edit tag `dropPage` filters by, and `steps` mirrored into state.
