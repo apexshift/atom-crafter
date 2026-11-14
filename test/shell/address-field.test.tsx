@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Seam: the title-bar address field. Status, Reload, the address, Preview the
 // site, and Open in Browser are one control. The dynamic-route picker sits
-// after it. The title-bar action cluster no longer holds those view controls.
+// with the project name and page switcher. The title-bar action cluster no
+// longer holds those view controls.
 
 import React from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
@@ -9,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Titlebar } from '../../src/shell/Titlebar.tsx';
 import { EditorTitlebar } from '../../src/shell/EditorTitlebar.tsx';
+import { usePageStore } from '../../src/page/usePageStore.ts';
 import { useGitStore } from '../../src/git/useGitStore.ts';
 import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
 
@@ -49,7 +51,6 @@ function renderField(overrides: Partial<React.ComponentProps<typeof Titlebar>> =
     onEnterPreview: () => {},
     onExitPreview: () => {},
     onExitCommitPreview: () => {},
-    dynamic: { pattern: '/posts/[slug]', entries: [], index: 0, onPick: () => {}, error: null },
     ...overrides,
   };
   return render(<Titlebar {...props} />);
@@ -60,7 +61,7 @@ function namesInside(field: Element): string[] {
 }
 
 describe('address field', () => {
-  test('holds status, reload, the address, preview, and open-in-browser, with the route picker after the field', () => {
+  test('holds status, reload, the address, preview, and open-in-browser', () => {
     renderField();
     const field = document.querySelector('.url-field');
     expect(field).not.toBeNull();
@@ -80,9 +81,8 @@ describe('address field', () => {
     expect(reload.compareDocumentPosition(input) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(input.compareDocumentPosition(preview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(preview.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const picker = screen.getByText('No paths');
-    expect(field!.contains(picker)).toBe(false);
-    expect(document.querySelector('.url-group')!.contains(picker)).toBe(true);
+    expect(document.querySelector('.route-picker')).toBeNull();
+    expect(screen.queryByText('No paths')).toBeNull();
   });
 
   test('preview enters, leaves, and returns to now, and only the icon is marked on', () => {
@@ -251,36 +251,51 @@ function renderPlacedTitlebar(ideMode: boolean) {
 }
 
 describe('address group beside the git chip', () => {
-  test('in Visual mode sits Code, Terminal, the address field, and the route picker immediately left of the git chip, with the page switcher centered', async () => {
+  test('in Visual mode groups the project name, page switcher, and route picker, then Code, Terminal, and the address field left of the git chip', async () => {
+    usePageStore.setState({
+      dynamicPaths: [{ label: 'hello', route: '/posts/hello' }],
+      dynamicIndex: 0,
+      dynamicError: null,
+    });
     renderPlacedTitlebar(false);
+    const place = document.querySelector('.titlebar-place');
     const code = screen.getByRole('button', { name: 'Show Code' });
     const terminal = screen.getByRole('button', { name: 'Show Terminal' });
     const field = document.querySelector('.url-field');
-    const picker = document.querySelector('.route-chip');
     const git = await screen.findByRole('button', { name: 'main' });
-    const page = screen.getByRole('button', { name: 'No page' });
-    const title = document.querySelector('.app-title');
+    expect(place).not.toBeNull();
     expect(field).not.toBeNull();
-    expect(picker).not.toBeNull();
-    expect(title?.textContent).toBe('Site');
+    expect([...place!.children].map((el) => el.classList.item(0))).toEqual([
+      'app-title',
+      'page-switch-btn',
+      'route-picker',
+    ]);
+    expect(place!.querySelector('.app-title')?.textContent).toBe('Site');
+    const css = readFileSync('src/styles.css', 'utf8');
+    const bar = document.querySelector('.editor-titlebar');
+    expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
+      'titlebar-leading',
+      'titlebar-place',
+      'titlebar-trailing',
+    ]);
+    expect(bar!.querySelector('.titlebar-trailing .titlebar-actions')).not.toBeNull();
     follows(code, terminal);
     follows(terminal, field!);
-    follows(field!, picker!);
-    follows(picker!, git);
-    expect(title?.nextElementSibling?.classList.contains('spacer')).toBe(true);
-    expect(page.previousElementSibling?.classList.contains('spacer')).toBe(true);
-    expect(page.nextElementSibling?.classList.contains('spacer')).toBe(true);
-    expect(page.nextElementSibling?.nextElementSibling?.classList.contains('titlebar-actions')).toBe(true);
-    const css = readFileSync('src/styles.css', 'utf8');
+    follows(field!, git);
+    expect(field!.contains(place!.querySelector('.route-picker'))).toBe(false);
     const block = css.match(/\.titlebar \.url-group \{[^}]*\}/)?.[0] ?? '';
     expect(block).toContain('width: min(280px, 21vw)');
+    const columns = css.match(/\.titlebar\.editor-titlebar \{[^}]*\}/)?.[0] ?? '';
+    expect(columns).toContain('grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)');
   });
 
   test('IDE mode has no address field', async () => {
     renderPlacedTitlebar(true);
     await screen.findByRole('button', { name: 'main' });
     expect(document.querySelector('.url-field')).toBeNull();
+    expect(document.querySelector('.route-picker')).toBeNull();
     expect(document.querySelector('.route-chip')).toBeNull();
     expect(screen.queryByRole('button', { name: 'No page' })).toBeNull();
+    expect(document.querySelector('.app-title')?.textContent).toBe('Site');
   });
 });

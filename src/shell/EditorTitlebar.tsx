@@ -1,8 +1,9 @@
-// consumer: editor shell — titlebar slot: home, mode toggle, centered page switcher, docks, address group, git chip (#860, #862)
+// consumer: editor shell — titlebar slot: leading controls, centered place cluster, trailing docks and git chip (#860, #862)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
 import PageSwitcher from "../ui/PageSwitcher.jsx";
+import DynamicPicker from "../ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import { FloatingDelayGroup } from "../ui/Tooltip.tsx";
@@ -81,31 +82,44 @@ export function EditorTitlebar({
   const termOpen = useWorkspaceStore((s) => s.termOpen);
   const previewRef = useGitStore((s) => s.previewRef);
   const commitRequest = useGitStore((s) => s.commitRequest);
+  const dynamic =
+    !ideMode && patternRoute?.includes("[")
+      ? {
+          pattern: patternRoute,
+          entries: dynamicPaths.map((e) => ({
+            label: typeof e.label === "string" ? e.label : String(e.route || ""),
+          })),
+          index: dynamicIndex,
+          onPick: usePageStore.getState().setDynamicIndex,
+          error: dynamicError,
+        }
+      : null;
 
   return (
-    <div className="titlebar">
-      <ShortcutTooltip commandId="closeProject" side="bottom">
-        <button
-          type="button"
-          className="titlebar-btn home-btn"
-          aria-label="Close Project"
-          onClick={() => {
-            void leaveProject(null, { flushSave });
-          }}
-        >
-          <HomeIcon size={14} />
-        </button>
-      </ShortcutTooltip>
-      <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
-        <span className="mode-toggle-wrap">
-          <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
-        </span>
-      </ShortcutTooltip>
-      <span className="app-title">{project.name}</span>
-      <span className="spacer" />
-      {!ideMode && (
-        <>
-          {drilledIn ? (
+    <div className="titlebar editor-titlebar">
+      <div className="titlebar-leading">
+        <ShortcutTooltip commandId="closeProject" side="bottom">
+          <button
+            type="button"
+            className="titlebar-btn home-btn"
+            aria-label="Close Project"
+            onClick={() => {
+              void leaveProject(null, { flushSave });
+            }}
+          >
+            <HomeIcon size={14} />
+          </button>
+        </ShortcutTooltip>
+        <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
+          <span className="mode-toggle-wrap">
+            <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
+          </span>
+        </ShortcutTooltip>
+      </div>
+      <div className="titlebar-place">
+        <span className="app-title">{project.name}</span>
+        {!ideMode && (
+          drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
               <button
                 className="page-switch-btn comp-back"
@@ -128,8 +142,21 @@ export function EditorTitlebar({
               }
               onSelect={selectPage}
             />
-          )}
-          <span className="spacer" />
+          )
+        )}
+        {dynamic ? (
+          <DynamicPicker
+            entries={dynamic.entries}
+            index={dynamic.index}
+            onPick={dynamic.onPick}
+            error={dynamic.error}
+            pattern={dynamic.pattern}
+          />
+        ) : null}
+      </div>
+      <div className="titlebar-trailing">
+        {!ideMode && (
+          <>
           {/* The docks. Viewing the site lives in the address field; undo lives on the preview toolbar. */}
           <div className="titlebar-actions">
             <FloatingDelayGroup
@@ -171,29 +198,17 @@ export function EditorTitlebar({
             onEnterPreview={enterPreview}
             onExitPreview={exitPreview}
             onExitCommitPreview={exitCommitPreview}
-            dynamic={
-              patternRoute?.includes("[")
-                ? {
-                    pattern: patternRoute,
-                    entries: dynamicPaths.map((e) => ({
-                      label: typeof e.label === "string" ? e.label : String(e.route || ""),
-                    })),
-                    index: dynamicIndex,
-                    onPick: usePageStore.getState().setDynamicIndex,
-                    error: dynamicError,
-                  }
-                : null
-            }
           />
-        </>
-      )}
-      <GitChip
-        project={project}
-        showToast={showToast}
-        flushSave={flushSave}
-        onWorktreeChanged={reloadFromDisk}
-        commitRequest={commitRequest}
-      />
+          </>
+        )}
+        <GitChip
+          project={project}
+          showToast={showToast}
+          flushSave={flushSave}
+          onWorktreeChanged={reloadFromDisk}
+          commitRequest={commitRequest}
+        />
+      </div>
     </div>
   );
 }

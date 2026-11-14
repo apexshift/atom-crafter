@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Seam: the title-bar mode toggle. Visual and Code each lead with their icon,
-// the group keeps the name Editor mode, and the toggle sits immediately before
-// the project name. Traffic-light padding on the title bar stays.
+// the group keeps the name Editor mode, and the toggle stays in the leading
+// cluster while the place group is centered. Traffic-light padding on the title bar stays.
 
 import React from 'react';
 import { readFileSync } from 'node:fs';
@@ -56,7 +56,7 @@ describe('mode toggle', () => {
     expect(code.querySelector('path')).not.toBeNull();
   });
 
-  test('sits immediately before the project name', () => {
+  test('stays in the leading cluster while the place group is centered', () => {
     render(
       <EditorTitlebar
         project={{ path: '/proj', name: 'Site' }}
@@ -78,7 +78,10 @@ describe('mode toggle', () => {
     );
     const title = document.querySelector('.app-title');
     expect(title?.textContent).toBe('Site');
-    expect(title?.previousElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
+    expect(title?.parentElement?.classList.contains('titlebar-place')).toBe(true);
+    expect(title?.parentElement?.firstElementChild).toBe(title);
+    expect(title?.parentElement?.previousElementSibling?.classList.contains('titlebar-leading')).toBe(true);
+    expect(title?.parentElement?.previousElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
   });
 
   test('keeps the title-bar padding that clears the window traffic lights', () => {

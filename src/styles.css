@@ -21,13 +21,39 @@
 .titlebar > * {
   -webkit-app-region: no-drag;
 }
+/* Editor bar: equal side columns so the place cluster is the center of the bar. */
+.titlebar.editor-titlebar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.titlebar-leading,
+.titlebar-trailing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.titlebar-leading {
+  justify-self: start;
+}
+.titlebar-trailing {
+  justify-self: end;
+}
 .titlebar .app-title {
   font-weight: 600;
   font-size: 12px;
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
-/* Mode toggle (#590, #861): compact hug control immediately before the project name.
+/* Project name, page switcher, and the dynamic-route picker are the centered cluster. */
+.titlebar .titlebar-place {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Mode toggle (#590, #861): compact hug control in the leading cluster.
    Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
 .titlebar .mode-toggle-wrap {
   display: inline-flex;

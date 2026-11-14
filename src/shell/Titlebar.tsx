@@ -1,28 +1,18 @@
-// consumer: titlebar URL slot — status, refresh, typed route, preview, open in browser, dynamic entry (#699, #856)
+// consumer: titlebar URL slot — status, refresh, typed route, preview, open in browser (#699, #856)
 import React from 'react';
 import { ExternalIcon, PreviewIcon, RefreshIcon } from '../icons/index.ts';
 import { ipc } from '../ipc/ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import DynamicPicker from '../ui/DynamicPicker.jsx';
 import {
   selectDevStatus,
   selectUrlDraft,
   useWorkspaceStore,
 } from '../workspace/useWorkspaceStore.ts';
 
-export type TitlebarDynamic = {
-  pattern: string;
-  entries: Array<{ label: string }>;
-  index: number;
-  onPick: (index: number) => void;
-  error: string | null;
-};
-
 export type TitlebarProps = {
   liveUrl: string | null;
   onGoToUrl: (typed: string) => void;
   onRefresh: () => void;
-  dynamic?: TitlebarDynamic | null;
   devUrl: string | null;
   inPreview: boolean;
   previewRef: string | null;
@@ -35,7 +25,6 @@ export function Titlebar({
   liveUrl,
   onGoToUrl,
   onRefresh,
-  dynamic = null,
   devUrl,
   inPreview,
   previewRef,
@@ -121,15 +110,6 @@ export function Titlebar({
           </button>
         </ShortcutTooltip>
       </div>
-      {dynamic ? (
-        <DynamicPicker
-          entries={dynamic.entries}
-          index={dynamic.index}
-          onPick={dynamic.onPick}
-          error={dynamic.error}
-          pattern={dynamic.pattern}
-        />
-      ) : null}
     </div>
   );
 }
