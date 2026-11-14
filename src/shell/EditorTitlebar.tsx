@@ -1,4 +1,4 @@
-// consumer: editor shell — titlebar slot: mode toggle, page switcher, URL bar, docks, preview, git chip (#706)
+// consumer: editor shell — titlebar slot: mode toggle, centered page switcher, docks, address group, git chip (#860)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
@@ -115,30 +115,6 @@ export function EditorTitlebar({
               onSelect={selectPage}
             />
           )}
-          <Titlebar
-            liveUrl={liveUrl}
-            onGoToUrl={goToUrl}
-            onRefresh={refresh}
-            devUrl={devUrl}
-            inPreview={inPreview}
-            previewRef={previewRef}
-            onEnterPreview={enterPreview}
-            onExitPreview={exitPreview}
-            onExitCommitPreview={exitCommitPreview}
-            dynamic={
-              patternRoute?.includes("[")
-                ? {
-                    pattern: patternRoute,
-                    entries: dynamicPaths.map((e) => ({
-                      label: typeof e.label === "string" ? e.label : String(e.route || ""),
-                    })),
-                    index: dynamicIndex,
-                    onPick: usePageStore.getState().setDynamicIndex,
-                    error: dynamicError,
-                  }
-                : null
-            }
-          />
           <span className="spacer" />
           {/* The docks. Viewing the site lives in the address field; undo lives on the preview toolbar. */}
           <div className="titlebar-actions">
@@ -171,6 +147,30 @@ export function EditorTitlebar({
               </ShortcutTooltip>
             </FloatingDelayGroup>
           </div>
+          <Titlebar
+            liveUrl={liveUrl}
+            onGoToUrl={goToUrl}
+            onRefresh={refresh}
+            devUrl={devUrl}
+            inPreview={inPreview}
+            previewRef={previewRef}
+            onEnterPreview={enterPreview}
+            onExitPreview={exitPreview}
+            onExitCommitPreview={exitCommitPreview}
+            dynamic={
+              patternRoute?.includes("[")
+                ? {
+                    pattern: patternRoute,
+                    entries: dynamicPaths.map((e) => ({
+                      label: typeof e.label === "string" ? e.label : String(e.route || ""),
+                    })),
+                    index: dynamicIndex,
+                    onPick: usePageStore.getState().setDynamicIndex,
+                    error: dynamicError,
+                  }
+                : null
+            }
+          />
         </>
       )}
       <GitChip

@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Titlebar } from '../../src/shell/Titlebar.tsx';
 import { EditorTitlebar } from '../../src/shell/EditorTitlebar.tsx';
@@ -196,5 +197,90 @@ describe('title-bar action cluster', () => {
     render(<EditorHarness />);
     expect(screen.queryByRole('button', { name: 'Tours' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Tours' })).toBeNull();
+  });
+});
+
+function follows(earlier: Element, later: Element) {
+  expect(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
+
+function renderPlacedTitlebar(ideMode: boolean) {
+  vi.stubGlobal(
+    'bridge',
+    new Proxy(
+      {
+        platform: 'darwin',
+        openExternal,
+        gitInfo: async () => ({
+          isRepo: true,
+          branch: 'main',
+          branches: ['main'],
+          dirty: false,
+          ahead: 0,
+          hasUpstream: true,
+        }),
+      },
+      {
+        get(target, prop) {
+          if (typeof prop === 'string' && prop in target) return target[prop as keyof typeof target];
+          if (typeof prop === 'string' && prop.startsWith('on')) return () => () => {};
+          return async () => null;
+        },
+      },
+    ),
+  );
+  return render(
+    <EditorTitlebar
+      project={{ path: '/proj', name: 'Site' }}
+      editorMode={ideMode ? 'ide' : 'visual'}
+      ideMode={ideMode}
+      requestEditorMode={async () => {}}
+      selectPage={async () => {}}
+      closeComponent={async () => {}}
+      liveUrl="http://localhost:4321/posts/hello"
+      goToUrl={() => {}}
+      patternRoute={ideMode ? null : '/posts/[slug]'}
+      enterPreview={() => {}}
+      exitPreview={() => {}}
+      exitCommitPreview={() => {}}
+      showToast={() => {}}
+      flushSave={async () => {}}
+      reloadFromDisk={async () => {}}
+    />,
+  );
+}
+
+describe('address group beside the git chip', () => {
+  test('in Visual mode sits Code, Terminal, the address field, and the route picker immediately left of the git chip, with the page switcher centered', async () => {
+    renderPlacedTitlebar(false);
+    const code = screen.getByRole('button', { name: 'Show Code' });
+    const terminal = screen.getByRole('button', { name: 'Show Terminal' });
+    const field = document.querySelector('.url-field');
+    const picker = document.querySelector('.route-chip');
+    const git = await screen.findByRole('button', { name: 'main' });
+    const page = screen.getByRole('button', { name: 'No page' });
+    const title = document.querySelector('.app-title');
+    expect(field).not.toBeNull();
+    expect(picker).not.toBeNull();
+    expect(title?.textContent).toBe('Site');
+    follows(code, terminal);
+    follows(terminal, field!);
+    follows(field!, picker!);
+    follows(picker!, git);
+    expect(title?.nextElementSibling?.classList.contains('spacer')).toBe(true);
+    expect(page.previousElementSibling?.classList.contains('spacer')).toBe(true);
+    expect(page.nextElementSibling?.classList.contains('spacer')).toBe(true);
+    expect(page.nextElementSibling?.nextElementSibling?.classList.contains('titlebar-actions')).toBe(true);
+    const css = readFileSync('src/styles.css', 'utf8');
+    const block = css.match(/\.titlebar \.url-group \{[^}]*\}/)?.[0] ?? '';
+    expect(block).toContain('width: min(560px, 42vw)');
+  });
+
+  test('IDE mode has no address field', async () => {
+    renderPlacedTitlebar(true);
+    await screen.findByRole('button', { name: 'main' });
+    expect(document.querySelector('.url-field')).toBeNull();
+    expect(document.querySelector('.route-chip')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'No page' })).toBeNull();
   });
 });
