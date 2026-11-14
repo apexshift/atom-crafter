@@ -414,7 +414,7 @@ _Avoid_: Code mode, code view, Monaco mode
 
 **Mode toggle**:
 The title-bar control that switches between **Visual mode** and **IDE mode**. A segmented
-control labelled Visual | IDE, placed immediately after the site title, shown only when a
+control labelled Visual | Code, placed immediately before the project name, shown only when a
 project is open. Not the code-dock button (also labelled in places as "Code").
 _Avoid_: view switcher, Design/Code toggle, editor switch
 

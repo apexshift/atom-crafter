@@ -1227,18 +1227,41 @@ export default function PreviewPane({
           ) : null}
         </div>
         <div className="preview-toolbar-end">
-          <button
-            type="button"
-            className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
-            aria-label="Guides"
-            aria-pressed={guides.visible}
-            aria-haspopup="dialog"
-            aria-expanded={guidesOpen}
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={onGuidesClick}
-          >
-            <GuidesIcon size={13} />
-          </button>
+          {/* One inset shell (#859). Each button still lights, opens, and
+              disables on its own; the size fields stay a separate group. */}
+          <div className="guides-interaction">
+            <button
+              type="button"
+              className={`guides-toggle${guides.visible ? ' is-on' : ''}`}
+              aria-label="Guides"
+              aria-pressed={guides.visible}
+              aria-haspopup="dialog"
+              aria-expanded={guidesOpen}
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={onGuidesClick}
+            >
+              <GuidesIcon size={13} />
+            </button>
+            <span className="guides-interaction-divider" role="separator" aria-orientation="vertical" />
+            <ShortcutTooltip commandId="toggleInteraction" side="bottom">
+              <button
+                type="button"
+                className={`interaction-toggle${interaction ? ' is-on' : ''}`}
+                aria-label="Interaction"
+                aria-pressed={interaction}
+                disabled={isAllView(activeBreakpoint)}
+                onMouseDown={(e) => {
+                  if (editingPathRef.current) e.preventDefault();
+                }}
+                onClick={() => {
+                  if (editingPathRef.current) return;
+                  setInteraction(!interaction);
+                }}
+              >
+                <CursorPointerIcon size={13} />
+              </button>
+            </ShortcutTooltip>
+          </div>
           {guidesOpen && (
             <ColumnGuidesModal
               settings={guides}
@@ -1248,24 +1271,6 @@ export default function PreviewPane({
               onClose={() => setGuidesOpen(false)}
             />
           )}
-          <ShortcutTooltip commandId="toggleInteraction" side="bottom">
-            <button
-              type="button"
-              className={`interaction-toggle${interaction ? ' is-on' : ''}`}
-              aria-label="Interaction"
-              aria-pressed={interaction}
-              disabled={isAllView(activeBreakpoint)}
-              onMouseDown={(e) => {
-                if (editingPathRef.current) e.preventDefault();
-              }}
-              onClick={() => {
-                if (editingPathRef.current) return;
-                setInteraction(!interaction);
-              }}
-            >
-              <CursorPointerIcon size={13} />
-            </button>
-          </ShortcutTooltip>
           {!isAllView(activeBreakpoint) && (
           <div className="wh-fields">
             <div className="wh-field" title="Frame width — blank fills the pane">

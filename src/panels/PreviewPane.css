@@ -292,18 +292,37 @@
   gap: 8px;
   min-width: 0;
 }
+/* Guides then Interaction, one inset shell. The hairline splits them;
+   each button's own .is-on still fills only that half. */
+.guides-interaction {
+  display: flex;
+  align-items: stretch;
+  height: 26px;
+  box-sizing: border-box;
+  background: var(--color-bg-inset);
+  border: var(--border-width-default) solid var(--color-border-control);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.guides-interaction-divider {
+  align-self: stretch;
+  width: 1px;
+  background: var(--color-border-default);
+  flex-shrink: 0;
+}
 .interaction-toggle,
 .guides-toggle {
   width: 26px;
-  height: 26px;
+  height: 100%;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 4px;
-  background: var(--color-bg-inset);
-  box-shadow: inset 0 0 0 var(--border-width-default) var(--color-border-control);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--color-text-secondary);
   cursor: pointer;
   flex-shrink: 0;

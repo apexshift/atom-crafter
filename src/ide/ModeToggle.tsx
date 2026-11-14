@@ -1,13 +1,20 @@
-// consumer: title-bar Mode toggle (Visual | IDE) when a project is open (#590).
-// Reuses the shared SegmentedControl chrome; placed immediately after the
-// site title.
+// consumer: title-bar Mode toggle (Visual | Code) when a project is open (#590, #861).
+// Reuses the shared SegmentedControl chrome; placed immediately before the
+// project name.
 
 import SegmentedControl from "../ui/SegmentedControl.tsx";
+import { CanvasIcon, CodeIcon } from "../icons/index.ts";
 import type { EditorMode } from "./ideModeController.ts";
 
 const OPTIONS = [
-  { value: "visual" as const, label: "Visual" },
-  { value: "ide" as const, label: "Code" },
+  {
+    value: "visual" as const,
+    label: <><CanvasIcon size={13} />Visual</>,
+  },
+  {
+    value: "ide" as const,
+    label: <><CodeIcon size={13} />Code</>,
+  },
 ];
 
 export type ModeToggleProps = {

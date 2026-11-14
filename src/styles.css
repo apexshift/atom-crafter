@@ -27,7 +27,8 @@
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
-/* Mode toggle (#590): compact hug control immediately after the site title. */
+/* Mode toggle (#590, #861): compact hug control immediately before the project name.
+   Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
 .titlebar .mode-toggle-wrap {
   display: inline-flex;
   align-items: center;
@@ -38,6 +39,14 @@
   --segmented-control-pad: 2px;
   --segmented-control-gap: 2px;
   --segmented-control-button-padding-x: 8px;
+}
+.titlebar .mode-toggle .u-segmented-button {
+  gap: 4px;
+}
+.titlebar .mode-toggle .u-segmented-button svg {
+  width: 13px;
+  height: 13px;
+  margin: 0;
 }
 .titlebar .spacer {
   flex: 1;

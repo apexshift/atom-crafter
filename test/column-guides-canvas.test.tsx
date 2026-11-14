@@ -65,6 +65,46 @@ describe('Column guides on the editing canvas', () => {
     expect(SHORTCUTS.some((s) => s.id.toLowerCase().includes('guide') || s.label === 'Guides')).toBe(false);
   });
 
+  test('Guides and Interaction share one shell, with a hairline between them and a gap before the size fields', async () => {
+    await renderColumnGuides(root, container);
+    const end = container.querySelector('.preview-toolbar-end');
+    const guides = guidesButton(container);
+    const interaction = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    const shell = guides?.closest('.guides-interaction');
+    expect(shell).not.toBeNull();
+    expect(interaction?.closest('.guides-interaction')).toBe(shell);
+    expect(shell?.parentElement).toBe(end);
+
+    const order = [...(shell?.querySelectorAll('button, [role="separator"]') ?? [])].map(
+      (el) => el.getAttribute('aria-label') ?? el.getAttribute('role'),
+    );
+    expect(order).toEqual(['Guides', 'separator', 'Interaction']);
+
+    const fields = end?.querySelector('.wh-fields');
+    expect(fields).not.toBeNull();
+    expect(shell?.contains(fields ?? null)).toBe(false);
+    expect(fields?.parentElement).toBe(end);
+
+    expect(guides?.classList.contains('is-on')).toBe(false);
+    expect(interaction?.classList.contains('is-on')).toBe(false);
+    await act(async () => { guides?.click(); await settle(20); });
+    expect(guides?.classList.contains('is-on')).toBe(true);
+    expect(interaction?.classList.contains('is-on')).toBe(false);
+    expect(guidesDialog()).not.toBeNull();
+    await act(async () => { interaction?.click(); await settle(20); });
+    expect(guides?.classList.contains('is-on')).toBe(true);
+    expect(interaction?.classList.contains('is-on')).toBe(true);
+    expect(interaction?.getAttribute('aria-pressed')).toBe('true');
+
+    await renderColumnGuides(root, container, { activeBreakpoint: ALL_VIEW_MODE });
+    const allGuides = guidesButton(container);
+    const allInteraction = container.querySelector<HTMLButtonElement>('button[aria-label="Interaction"]');
+    expect(allGuides?.closest('.guides-interaction')).toBe(allInteraction?.closest('.guides-interaction'));
+    expect(allGuides?.disabled).toBe(false);
+    expect(allInteraction?.disabled).toBe(true);
+    expect(container.querySelector('.preview-toolbar-end .wh-fields')).toBeNull();
+  });
+
   test('an absent file leaves the grid hidden and does not write', async () => {
     await renderColumnGuides(root, container);
     expect(guidesOf(container)).toBeNull();

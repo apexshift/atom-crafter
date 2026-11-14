@@ -82,12 +82,12 @@ export function EditorTitlebar({
 
   return (
     <div className="titlebar">
-      <span className="app-title">{project.name}</span>
       <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
         <span className="mode-toggle-wrap">
           <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
         </span>
       </ShortcutTooltip>
+      <span className="app-title">{project.name}</span>
       <span className="spacer" />
       {!ideMode && (
         <>
