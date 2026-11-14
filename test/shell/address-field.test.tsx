@@ -273,7 +273,7 @@ describe('address group beside the git chip', () => {
     expect(page.nextElementSibling?.nextElementSibling?.classList.contains('titlebar-actions')).toBe(true);
     const css = readFileSync('src/styles.css', 'utf8');
     const block = css.match(/\.titlebar \.url-group \{[^}]*\}/)?.[0] ?? '';
-    expect(block).toContain('width: min(560px, 42vw)');
+    expect(block).toContain('width: min(280px, 21vw)');
   });
 
   test('IDE mode has no address field', async () => {

@@ -566,7 +566,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  width: min(560px, 42vw);
+  width: min(280px, 21vw);
 }
 .titlebar .url-field {
   flex: 1;
