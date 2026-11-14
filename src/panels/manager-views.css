@@ -2448,18 +2448,8 @@
   cursor: pointer;
 }
 
-/* Dynamic-route entry picker in the top bar. A [slug] page has no single URL,
-   so the canvas renders one of getStaticPaths' entries and this says which. */
-.route-picker {
-  display: inline-flex;
-  flex-shrink: 0;
-  max-width: 220px;
-}
-.route-picker .u-select-button {
-  height: 22px;
-  padding: 0 6px;
-  font-size: 11px;
-}
+/* Dynamic-route entry picker uses the page-switch button and menu.
+   These chips are the failure and empty states, which have nothing to open. */
 .route-chip {
   flex-shrink: 0;
   padding: 2px 7px;
