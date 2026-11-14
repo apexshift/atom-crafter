@@ -171,24 +171,23 @@ function EditorHarness() {
       showToast={() => {}}
       flushSave={async () => {}}
       reloadFromDisk={async () => {}}
-      history={{
-        steps: { past: [], future: [] },
-        undo: async () => {},
-        redo: async () => {},
-        goTo: async () => {},
-      }}
     />
   );
 }
 
 describe('title-bar action cluster', () => {
-  test('no longer holds preview, open in browser, or the divider that separated them from Code and Terminal', () => {
+  test('holds Code and Terminal only — preview, open in browser, and undo have left, and so have the dividers that followed them', () => {
     render(<EditorHarness />);
     const actions = document.querySelector('.titlebar-actions');
     expect(actions).not.toBeNull();
     expect(actions!.querySelector('[aria-label="Preview the site"]')).toBeNull();
     expect(actions!.querySelector('[aria-label="Open in Browser"]')).toBeNull();
-    expect(actions!.querySelectorAll('.titlebar-divider')).toHaveLength(1);
+    expect(actions!.querySelector('[aria-label="Undo"]')).toBeNull();
+    expect(actions!.querySelector('[aria-label="Redo"]')).toBeNull();
+    expect(actions!.querySelector('[aria-label="Undo history"]')).toBeNull();
+    expect(actions!.querySelectorAll('.titlebar-divider')).toHaveLength(0);
+    expect(actions!.querySelector('[aria-label="Show Code"]')).not.toBeNull();
+    expect(actions!.querySelector('[aria-label="Show Terminal"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Preview the site' })).toBeTruthy();
     expect(document.querySelector('.url-field')!.contains(screen.getByRole('button', { name: 'Preview the site' }))).toBe(true);
   });

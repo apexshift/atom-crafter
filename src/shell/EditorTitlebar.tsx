@@ -5,7 +5,6 @@ import GitChip from "../panels/GitChip.jsx";
 import PageSwitcher from "../ui/PageSwitcher.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
-import { UndoRedoGroup } from "./UndoRedoGroup.tsx";
 import { FloatingDelayGroup } from "../ui/Tooltip.tsx";
 import { TOOLTIP_CLOSE_DELAY, TOOLTIP_OPEN_DELAY, TOOLTIP_WARMUP_MS } from "../shortcuts/tooltipTimings.ts";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
@@ -20,7 +19,6 @@ import { useCanvasStore } from "../canvas/useCanvasStore";
 import { usePageStore, type ProjectRef, type PageStore } from "../page/usePageStore";
 import { useGitStore } from "../git/useGitStore.ts";
 import type { EditorMode } from "../ide/ideModeController.ts";
-import type { HistoryControls } from "../page/history.ts";
 
 export type EditorTitlebarProps = {
   project: ProjectRef;
@@ -38,7 +36,6 @@ export type EditorTitlebarProps = {
   showToast: (msg: string, kind?: string) => void;
   flushSave: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
-  history: HistoryControls;
 };
 
 const refresh = () => useCanvasStore.getState().setRefreshKey((k) => k + 1);
@@ -69,7 +66,6 @@ export function EditorTitlebar({
   showToast,
   flushSave,
   reloadFromDisk,
-  history,
 }: EditorTitlebarProps) {
   const drilledIn = usePageStore((s) => s.editStack.length > 1);
   const currentPage = usePageStore((s) => s.currentPage);
@@ -144,20 +140,8 @@ export function EditorTitlebar({
             }
           />
           <span className="spacer" />
-          {/* History, then the docks. Viewing the site lives in the address field. */}
+          {/* The docks. Viewing the site lives in the address field; undo lives on the preview toolbar. */}
           <div className="titlebar-actions">
-            <FloatingDelayGroup
-              delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
-              timeoutMs={TOOLTIP_WARMUP_MS}
-            >
-              <UndoRedoGroup
-                steps={history.steps}
-                onUndo={() => void history.undo()}
-                onRedo={() => void history.redo()}
-                onGoTo={(index) => void history.goTo(index)}
-              />
-            </FloatingDelayGroup>
-            <div className="titlebar-divider" role="separator" />
             <FloatingDelayGroup
               delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
               timeoutMs={TOOLTIP_WARMUP_MS}

@@ -12,6 +12,7 @@ import { trailOf } from "./sessionTreeView.ts";
 import type { Node } from "../page/pageModel";
 import { nameOf } from "../page/node";
 import type { SessionView } from "./useSessionView.ts";
+import type { HistoryControls } from "../page/history.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
@@ -63,6 +64,7 @@ export type EditorCanvasProps = {
   onSelectPath: React.ComponentProps<typeof PreviewPane>["onSelectPath"];
   openComponent: (name: string, hostPath?: string | null, hostOcc?: number) => Promise<void>;
   setNodeInline: (nodeId: string, nodes: Node[]) => void;
+  history: HistoryControls;
   children?: React.ReactNode;
 };
 
@@ -74,6 +76,7 @@ export function EditorCanvas({
   onSelectPath,
   openComponent,
   setNodeInline,
+  history,
   children,
 }: EditorCanvasProps) {
   const devUrl = useWorkspaceStore((s) => s.devUrl);
@@ -150,6 +153,7 @@ export function EditorCanvas({
           }
         }}
         onCheckEditable={(path) => (model ? checkEditable(model, path) : { editable: false })}
+        history={history}
         onTextEditCommit={(path, innerHTML) => {
           if (!model) return;
           const node = nodeAtPath(model.nodes, trailOf(path));

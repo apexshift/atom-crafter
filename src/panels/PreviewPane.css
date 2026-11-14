@@ -5,7 +5,6 @@
 
 /* Breadcrumbs — shared with AssetsPanel (.crumb, .crumb-sep) */
 .crumbs {
-  grid-column-start: 1;
   flex: 1;
   display: flex;
   align-items: center;
@@ -61,10 +60,25 @@
   background: var(--color-bg-surface);
   position: relative;
 }
-/* Inline text editing: a pill in the crumbs' place, inside the toolbar so it
-   never covers the canvas (or the element being edited). Out of grid flow and
-   the crumbs only hidden, not removed, so nothing reflows when an edit starts.
-   Same orange as the edit ring. */
+/* The undo group, then the breadcrumbs, share the left column so the
+   breakpoint track stays centered. */
+.preview-toolbar-lead {
+  grid-column-start: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.preview-toolbar-crumbs {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+/* Inline text editing: a pill over the crumbs, inside their slot so it starts
+   after the undo group and never covers those buttons or the canvas. Out of
+   flow, and the crumbs only hidden, not removed, so nothing reflows when an
+   edit starts. Same orange as the edit ring. */
 .preview-toolbar.editing .crumbs {
   visibility: hidden;
 }
@@ -74,9 +88,9 @@
   gap: var(--space-2);
   position: absolute;
   top: 50%;
-  left: var(--space-5); /* the toolbar's own side padding */
+  left: 0;
   transform: translateY(-50%);
-  max-width: 33%;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

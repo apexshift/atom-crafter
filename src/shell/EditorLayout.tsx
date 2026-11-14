@@ -87,7 +87,6 @@ export function EditorLayout(props: EditorLayoutProps) {
           showToast={showToast}
           flushSave={flushSave}
           reloadFromDisk={reloadFromDisk}
-          history={props.history}
         />
 
         {ideMode ? (
@@ -114,6 +113,7 @@ export function EditorLayout(props: EditorLayoutProps) {
                 onSelectPath={session.canvasHandlers.onSelectPath}
                 openComponent={session.openComponent}
                 setNodeInline={props.setNodeInline}
+                history={props.history}
               >
                 <CanvasCovers project={project} showToast={showToast} pushCommand={props.pushCommand} />
               </EditorCanvas>

@@ -205,4 +205,31 @@ describe('title bar — Undo history list (#762)', () => {
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!.click());
     expect(menu()).toBeNull();
   });
+
+  test('opens downward from the caret, even when the caret sits near the bottom of the window', async () => {
+    await act(async () =>
+      root.render(<UndoRedoGroup steps={STEPS} onUndo={vi.fn()} onRedo={vi.fn()} onGoTo={vi.fn()} />)
+    );
+    const caret = host.querySelector<HTMLButtonElement>('button[aria-label="Undo history"]')!;
+    caret.getBoundingClientRect = () => ({
+      top: 700,
+      bottom: 728,
+      left: 40,
+      right: 58,
+      width: 18,
+      height: 28,
+      x: 40,
+      y: 700,
+      toJSON() { return {}; },
+    });
+    const previousHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 760 });
+    await act(async () => caret.click());
+    const list = menu();
+    if (!(list instanceof HTMLElement)) throw new Error('undo history did not open');
+    expect(Number.parseFloat(list.style.top)).toBeGreaterThan(728);
+    expect(list.style.bottom).toBe('');
+    expect(Number.parseFloat(list.style.left)).toBe(40);
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: previousHeight });
+  });
 });
