@@ -265,7 +265,8 @@ describe('address group beside the git chip', () => {
     const git = await screen.findByRole('button', { name: 'main' });
     expect(place).not.toBeNull();
     expect(field).not.toBeNull();
-    expect([...place!.children].map((el) => el.classList.item(0))).toEqual([
+    expect([...place!.children].map((el) => el.querySelector('.home-btn') ? 'home-btn' : el.classList.item(0))).toEqual([
+      'home-btn',
       'app-title',
       'page-switch-btn',
       'route-picker',
@@ -274,8 +275,8 @@ describe('address group beside the git chip', () => {
     const css = readFileSync('src/styles.css', 'utf8');
     const bar = document.querySelector('.editor-titlebar');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
-      'titlebar-leading',
       'titlebar-place',
+      'titlebar-leading',
       'titlebar-trailing',
     ]);
     expect(bar!.querySelector('.titlebar-trailing .titlebar-actions')).not.toBeNull();

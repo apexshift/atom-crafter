@@ -21,7 +21,7 @@
 .titlebar > * {
   -webkit-app-region: no-drag;
 }
-/* Editor bar: equal side columns so the place cluster is the center of the bar. */
+/* Editor bar: equal side columns so the mode toggle is the center of the bar. */
 .titlebar.editor-titlebar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -34,7 +34,7 @@
   min-width: 0;
 }
 .titlebar-leading {
-  justify-self: start;
+  justify-self: center;
 }
 .titlebar-trailing {
   justify-self: end;
@@ -45,15 +45,15 @@
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
-/* Project name, page switcher, and the dynamic-route picker are the centered cluster. */
+/* Home, project name, page switcher, and the dynamic-route picker sit on the left. */
 .titlebar .titlebar-place {
   display: flex;
   align-items: center;
-  justify-self: center;
+  justify-self: start;
   gap: 8px;
   min-width: 0;
 }
-/* Mode toggle (#590, #861): compact hug control in the leading cluster.
+/* Mode toggle (#590, #861): compact hug control, centered in the title bar.
    Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
 .titlebar .mode-toggle-wrap {
   display: inline-flex;
@@ -837,7 +837,7 @@
 .titlebar-btn:disabled {
   opacity: 0.4;
 }
-/* Home (#862): a square ghost control, leftmost in the title bar. */
+/* Home (#862): a square ghost control in the centered place group, before the project name. */
 .titlebar-btn.home-btn {
   width: 28px;
   height: 28px;

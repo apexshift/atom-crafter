@@ -1,4 +1,4 @@
-// consumer: editor shell — titlebar slot: leading controls, centered place cluster, trailing docks and git chip (#860, #862)
+// consumer: editor shell — titlebar slot: place cluster, centered mode toggle, trailing docks and git chip (#860, #862)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
@@ -97,7 +97,7 @@ export function EditorTitlebar({
 
   return (
     <div className="titlebar editor-titlebar">
-      <div className="titlebar-leading">
+      <div className="titlebar-place">
         <ShortcutTooltip commandId="closeProject" side="bottom">
           <button
             type="button"
@@ -110,13 +110,6 @@ export function EditorTitlebar({
             <HomeIcon size={14} />
           </button>
         </ShortcutTooltip>
-        <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
-          <span className="mode-toggle-wrap">
-            <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
-          </span>
-        </ShortcutTooltip>
-      </div>
-      <div className="titlebar-place">
         <span className="app-title">{project.name}</span>
         {!ideMode && (
           drilledIn ? (
@@ -153,6 +146,13 @@ export function EditorTitlebar({
             pattern={dynamic.pattern}
           />
         ) : null}
+      </div>
+      <div className="titlebar-leading">
+        <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
+          <span className="mode-toggle-wrap">
+            <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
+          </span>
+        </ShortcutTooltip>
       </div>
       <div className="titlebar-trailing">
         {!ideMode && (

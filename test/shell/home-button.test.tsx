@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Seam: the title-bar home button. A 28px ghost square with a 14px home icon
-// sits leftmost, before the Visual / Code toggle and the project name. It runs
+// sits in the place group, immediately before the project name. It runs
 // Close Project (flush, then leave, no confirm) in Visual and IDE mode, and
 // the welcome screen does not show it.
 
@@ -75,7 +75,7 @@ function renderBar(ideMode: boolean) {
 }
 
 describe('title-bar home button', () => {
-  test('is a 28px ghost square with a 14px home icon, leftmost before the mode toggle and the project name', () => {
+  test('is a 28px ghost square with a 14px home icon, in the place group before the project name', () => {
     renderBar(false);
     const home = screen.getByRole('button', { name: 'Close Project' });
     expect(home.classList.contains('titlebar-btn')).toBe(true);
@@ -85,12 +85,12 @@ describe('title-bar home button', () => {
     expect(icon?.getAttribute('height')).toBe('14');
     expect(icon?.querySelector('path')).not.toBeNull();
 
-    const titlebar = document.querySelector('.titlebar');
-    const order = [...(titlebar?.querySelectorAll('.home-btn, .mode-toggle, .app-title') ?? [])].map((el) =>
-      el.classList.contains('home-btn') ? 'home' : el.classList.contains('mode-toggle') ? 'mode' : 'title',
-    );
-    expect(order.slice(0, 3)).toEqual(['home', 'mode', 'title']);
-    expect(titlebar?.querySelector('.app-title')?.textContent).toBe('Site');
+    const place = document.querySelector('.titlebar-place');
+    const title = place?.querySelector('.app-title');
+    expect(place?.contains(home)).toBe(true);
+    expect(title?.previousElementSibling?.contains(home)).toBe(true);
+    expect(title?.textContent).toBe('Site');
+    expect(place?.nextElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
 
     const css = readFileSync('src/styles.css', 'utf8');
     const square = css.match(/\.titlebar-btn\.home-btn \{[^}]*\}/)?.[0] ?? '';
