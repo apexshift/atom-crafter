@@ -1,4 +1,4 @@
-// consumer: editor shell — titlebar slot: mode toggle, centered page switcher, docks, address group, git chip (#860)
+// consumer: editor shell — titlebar slot: home, mode toggle, centered page switcher, docks, address group, git chip (#860, #862)
 import React from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
@@ -11,9 +11,11 @@ import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
   ChevronLeftIcon,
   ElementComponentIcon,
+  HomeIcon,
   TerminalIcon,
   CodeIcon,
 } from "../icons/index.ts";
+import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { usePageStore, type ProjectRef, type PageStore } from "../page/usePageStore";
@@ -82,6 +84,18 @@ export function EditorTitlebar({
 
   return (
     <div className="titlebar">
+      <ShortcutTooltip commandId="closeProject" side="bottom">
+        <button
+          type="button"
+          className="titlebar-btn home-btn"
+          aria-label="Close Project"
+          onClick={() => {
+            void leaveProject(null, { flushSave });
+          }}
+        >
+          <HomeIcon size={14} />
+        </button>
+      </ShortcutTooltip>
       <ShortcutTooltip commandId="toggleIdeMode" side="bottom">
         <span className="mode-toggle-wrap">
           <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />

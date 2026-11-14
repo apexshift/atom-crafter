@@ -811,6 +811,11 @@
 .titlebar-btn:disabled {
   opacity: 0.4;
 }
+/* Home (#862): a square ghost control, leftmost in the title bar. */
+.titlebar-btn.home-btn {
+  width: 28px;
+  height: 28px;
+}
 
 /* Undo history (#762): the narrow caret after Undo / Redo, and its list. */
 .undo-history {
