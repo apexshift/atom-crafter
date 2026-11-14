@@ -48,11 +48,9 @@ afterEach(() => {
 });
 
 function renderBar(ideMode: boolean) {
-  let resolveFlush: () => void = () => {};
   const flushSave = () =>
     new Promise<void>((resolve) => {
       steps.push('flush');
-      resolveFlush = resolve;
       releaseFlush = resolve;
     });
   render(
@@ -74,7 +72,6 @@ function renderBar(ideMode: boolean) {
       reloadFromDisk={async () => {}}
     />,
   );
-  return { resolveFlush };
 }
 
 describe('title-bar home button', () => {
