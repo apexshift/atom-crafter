@@ -406,6 +406,21 @@ or a field that is not valid, stays on disk. The canvas uses the default for the
 bad part until the next successful edit, which writes a valid file.
 _Avoid_: guides preferences, localStorage guides, session guides
 
+**Pseudo layer**:
+A synthetic Navigator row for one generated `::before` or `::after` box, drawn as a
+child of the page node whose rendered element generates it, including a component
+instance whose root generates the box. `::before` is the first child and `::after`
+is the last. The row is present only while the preview shows that box at the
+**active breakpoint**. Selecting it sets the selection's **pseudo-element scope**.
+Structural edits stay on the page node.
+_Avoid_: pseudo node, layer
+
+**Pseudo-element scope**:
+Which generated box the current selection is styling: `before`, `after`, or none.
+It is carried with the selected page node. None means the element itself, and the
+Style panel shows that box.
+_Avoid_: pseudo selection, pseudo id
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).
