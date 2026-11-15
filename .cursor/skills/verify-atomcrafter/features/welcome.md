@@ -29,7 +29,7 @@ Preconditions:
 ## Gotchas
 
 - The face buttons have no separate aria-label. Their accessible names are the visible strings, including the ellipsis in `Open Project…`.
-- Clicking `Open Project…` or `Atom Design System` opens a native folder dialog. This journey only checks that the buttons are present.
+- Clicking `Open Project…` opens the native folder dialog. Clicking `Atom Design System` opens a different native folder dialog and then an in-app wizard. This journey only checks that the buttons are present.
 - A user-data directory that already has recents shows a Recent projects strip. That is a different state. The verification launch deletes and recreates its user-data directory so this journey starts empty.
 - `pnpm dev` shares the developer's real user-data directory. Do not use it for this proof.
 - Saving a file that Vite is serving reloads the window. Finish the snapshot and the screenshot before editing the repo.

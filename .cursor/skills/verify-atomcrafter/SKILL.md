@@ -33,7 +33,17 @@ Ready means the accessibility tree contains exactly one button named `Open Proje
 node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs doctor
 ```
 
-Run this before the first click, and again after any failed click. Exit 0 JSON is the only healthy result. It checks that the recorded Vite and Electron process groups are alive, that port 9223 serves a page whose URL starts with `http://localhost:5174`, and whether the welcome button is present. `welcomeButton: false` can still be healthy once a project is open. A dead pid or a port with no Vite page is not healthy. Do not drive the window in that state.
+Run this before the first click, and again after any failed click. Exit 0 JSON is the only healthy result. It checks that the recorded Vite and Electron process groups are alive, that port 9223 serves a page whose URL starts with `http://localhost:5174`, and whether the welcome button and the Keyboard Shortcuts button are present. `welcomeButton: true` is the welcome screen. `editorButton: true` is the editor shell. A dead pid or a port with no Vite page is not healthy. Do not drive the window in that state.
+
+## Open
+
+```bash
+node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open
+```
+
+`launch` stays on the welcome screen. `open` is the later command that enters the editor. It writes a disposable Astro site at `.cursor/skills/verify-atomcrafter/.run/site` (`package.json` with `astro`, `astro.config.mjs`, and `src/pages/index.astro`). It then writes `{ "path": "<that site>" }` to `.run/user-data/dev-reopen.json` and reloads the page. In development, `project:pending` reads that file once and opens the path (`electron/main.ts`). Ready means exactly one button named `Keyboard Shortcuts`. The app may install dependencies and may create `.atomcrafter/breakpoints.json` on that open. Both stay inside `.run/site`.
+
+Do not point `open` at a project outside `.run`. A previous run that opened a real site wrote `.astro` cache files there.
 
 ## Drive
 
@@ -45,7 +55,7 @@ node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill 
 node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key "Escape"
 ```
 
-`click` and `fill` require exactly one accessibility node with that role and that exact name. `press` accepts one key, or modifiers `Alt`, `Control`, `Meta`, and `Shift` joined with `+`, as in `Meta+k`. Roles and names come from the accessibility tree. The welcome face buttons are named by their text, `Open Project…` and `Atom Design System`. The chevrons are named `Other ways to open` and `Other ways to start` (`src/panels/WelcomeSplit.tsx`).
+`click` calls the DOM `click` on that accessible node. A pointer click at the box center missed the icon-only Keyboard Shortcuts button. `fill` clicks, then inserts the text. `click` and `fill` require exactly one accessibility node with that role and that exact name. `press` accepts one key, or modifiers `Alt`, `Control`, `Meta`, and `Shift` joined with `+`, as in `Meta+k`. Roles and names come from the accessibility tree. The welcome face buttons are named by their text, `Open Project…` and `Atom Design System`. The chevrons are named `Other ways to open` and `Other ways to start` (`src/panels/WelcomeSplit.tsx`).
 
 Do not click `Open Project…`, `Atom Design System`, `Empty Astro`, `Start from Lumos`, or `WordPress Headless` during verification. Those actions open a native folder dialog (`ipc.project.openDialog`, `newDialog`, or `parentDialog`). The in-app menu that lists them is the checkable step.
 
@@ -70,10 +80,10 @@ There is no dry-run mode. `launch` starts a real Electron process.
 node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs cleanup
 ```
 
-`cleanup` sends `SIGTERM`, then `SIGKILL`, to the Vite and Electron process groups recorded in `.cursor/skills/verify-atomcrafter/.run/session.json`. It deletes that session file and the private user-data directory. It does not delete `artifacts/`. It does not kill processes by the name Electron. Run it after a failed launch too, so a half-started window does not keep the ports.
+`cleanup` sends `SIGTERM`, then `SIGKILL`, to the Vite and Electron process groups recorded in `.cursor/skills/verify-atomcrafter/.run/session.json`. It deletes that session file, the private user-data directory, and `.run/site`. It does not delete `artifacts/`. It does not kill processes by the name Electron. Run it after a failed launch too, so a half-started window does not keep the ports.
 
 After cleanup, the proof files named in the feature you drove must still be on disk.
 
 ## Helpers
 
-The only helper is the control CLI above. `launch`, `doctor`, `cleanup`, and the `browser` subcommands are the whole interface. Logs from a run sit at `.cursor/skills/verify-atomcrafter/.run/vite.log` and `electron.log` until the next `launch` removes `.run`.
+The only helper is the control CLI above. `launch`, `doctor`, `open`, `cleanup`, and the `browser` subcommands are the whole interface. Logs from a run sit at `.cursor/skills/verify-atomcrafter/.run/vite.log` and `electron.log` until the next `launch` removes `.run`.
