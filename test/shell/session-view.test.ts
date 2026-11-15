@@ -115,6 +115,21 @@ describe('what the canvas reports', () => {
     expect([...(layers.after ?? [])]).toEqual(['card']);
   });
 
+  test('a Fragment or a slot is not given a pseudo layer id', () => {
+    const tree = model([
+      comp('card', 'Card'),
+      comp('frag', 'Fragment'),
+      el('hole', { name: 'slot' }),
+      el('inner'),
+    ]);
+    const layers = stateIdsOf({ before: ['0', '1', '2', '3'], after: ['1', '2'] }, tree, null);
+    expect([...(layers.before ?? [])]).toEqual(['card', 'inner']);
+    expect([...(layers.after ?? [])]).toEqual([]);
+    const marks = stateIdsOf({ hidden: ['1'], inert: ['2'] }, tree, null);
+    expect([...marks.hidden]).toEqual(['frag']);
+    expect([...marks.inert]).toEqual(['hole']);
+  });
+
   test('the hover overlay names a component as a component and an element by its tag', () => {
     const label = (n: Node) => crumbLabelOf(n, 'Base', null);
     expect(overlayInfoOf(page, '0.1', 'Base', label)).toMatchObject({ kind: 'component', label: 'Card', isLayout: false });

@@ -124,6 +124,68 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     expect(contentGeneratesBox('none') || contentGeneratesBox('normal') || contentGeneratesBox('')).toBe(false);
   });
 
+  test('a pseudo layer is reported only for exactly one top-level element', async () => {
+    const native = window.getComputedStyle.bind(window);
+    // jsdom does not implement getComputedStyle for a pseudo-element.
+    // eslint-disable-next-line local/no-unvalidated-assertion -- test double for the missing CSSOM pseudo read
+    window.getComputedStyle = ((elt: Element, pseudoElt?: string | null) => {
+      if (!pseudoElt) return native(elt);
+      const name = pseudoElt.replace(/^::?/, '');
+      let content = 'none';
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRuleList;
+        try { rules = sheet.cssRules; } catch { continue; }
+        for (const rule of [...rules]) {
+          if (!(rule instanceof CSSStyleRule)) continue;
+          if (!rule.selectorText.includes(`::${name}`) && !rule.selectorText.includes(`:${name}`)) continue;
+          if (elt.id && rule.selectorText.includes(`#${elt.id}`)) {
+            content = rule.style.getPropertyValue('content') || 'none';
+          }
+        }
+      }
+      // eslint-disable-next-line local/no-unvalidated-assertion -- same double, only `content` is read
+      return { content, getPropertyValue: (prop: string) => (prop === 'content' ? content : '') } as CSSStyleDeclaration;
+    }) as typeof window.getComputedStyle;
+
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    designHash();
+    const sheet = document.createElement('style');
+    sheet.textContent = `
+      #one::before { content: "a"; }
+      #two-a::before { content: "b"; }
+      #stand-in::before { content: "c"; }
+      #slotted::before { content: "d"; }
+      #slotted-copy::before { content: "d"; }
+      #inner::before { content: "e"; }
+    `;
+    document.head.appendChild(sheet);
+    document.body.innerHTML = [
+      marked('one', '<div id="one"></div>'),
+      marked('two', '<div id="two-a"></div><div id="two-b"></div>'),
+      marked('empty', ''),
+      '<div id="stand-in" data-atom-p="empty.0"></div>',
+      '<div id="slotted" data-atom-p="slotted"></div>',
+      '<div id="slotted-copy" data-atom-p="slotted"></div>',
+      marked('open', `${marked('open.0', '<div id="inner"></div>')}<span id="sib"></span>`),
+    ].join('');
+    const loaded = loadPreload(window);
+    try {
+      await settle(60);
+      loaded.post({ type: 'atom:track', paths: ['one'], scope: '', focus: '', focusOcc: 0 });
+      await settle(40);
+      const states = loaded.sent.filter((m) => m.type === 'atom:node-states').pop();
+      const before = Array.isArray(states?.before) ? states.before.filter((p) => typeof p === 'string') : [];
+      expect(before.includes('one'), ['one top-level element is the component root', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(before.includes('two'), ['two sibling roots are not one box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(false);
+      expect(before.includes('empty'), ['an empty run does not borrow the descendant', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(false);
+      expect(before.includes('slotted'), ['a slotted element is its own root', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(before.includes('open'), ['the open file root is two siblings', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(false);
+      expect(before.includes('open.0'), ['an inner element keeps its own box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    } finally {
+      window.getComputedStyle = native;
+    }
+  });
+
   test('while All is showing, the caller asks the base-width frame', async () => {
     // The document under test is the base-width frame. The design iframe that
     // was open before All, and a sibling All frame, are other windows — this
