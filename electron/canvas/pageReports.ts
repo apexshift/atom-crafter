@@ -198,7 +198,16 @@ const sendStates = (rendered: string[]) => {
   const key = `${hidden.join(' ')}|${inert.join(' ')}|${before.join(' ')}|${after.join(' ')}`;
   if (key === lastStatesKey) return;
   lastStatesKey = key;
-  window.parent.postMessage({ type: MSG.nodeStates, hidden, inert, before, after }, '*');
+  // `question` is the scope the walk used (`addressFrame`'s string). Empty until
+  // the app has asked. All ignores a report from before that ask.
+  window.parent.postMessage({
+    type: MSG.nodeStates,
+    hidden,
+    inert,
+    before,
+    after,
+    question: lastQuestion ?? '',
+  }, '*');
 };
 
 // The classes each node actually ended up with. `class:list={[...]}` and
@@ -333,6 +342,10 @@ export const answerPageWide = (question: string) => {
   lastQuestion = question;
   lastRenderedKey = '';
   lastClassKey = '';
+  // The walk may already have published states for a previous question, or for
+  // no question at all (a frame that measured itself before it was asked).
+  // Same lists must still be sent: the app may have ignored that earlier one.
+  lastStatesKey = '';
   sendRendered();
   sendClasses();
 };

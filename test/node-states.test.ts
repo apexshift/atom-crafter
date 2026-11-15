@@ -5,9 +5,19 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
+import { vi } from 'vitest';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
 import { contentGeneratesBox } from '../electron/canvas/pageReports.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
+import {
+  acceptsGenerationReport,
+  askGeneration,
+  generationQuestionKey,
+  isEnteringAll,
+} from '../src/canvas/generationReport.ts';
+import type { CanvasCommand } from './loadPreload.ts';
 import { designHash, loadPreload } from './loadPreload.ts';
+import { bp } from './helpers/breakpoints.ts';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -112,6 +122,69 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     expect(before.includes('3'), ['an image generates a box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(contentGeneratesBox('counter(n)') && contentGeneratesBox('attr(title)') && contentGeneratesBox('""')).toBe(true);
     expect(contentGeneratesBox('none') || contentGeneratesBox('normal') || contentGeneratesBox('')).toBe(false);
+  });
+
+  test('while All is showing, the caller asks the base-width frame', async () => {
+    // The document under test is the base-width frame. The design iframe that
+    // was open before All, and a sibling All frame, are other windows — this
+    // case does not mount them.
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    designHash();
+    document.body.innerHTML = marked('0', '<div id="base-only"></div>');
+    const loaded = loadPreload(window);
+    const designPosts: unknown[] = [];
+    const design = { postMessage(message: unknown) { designPosts.push(message); } };
+    const siblingPosts: unknown[] = [];
+    const sibling = { postMessage(message: unknown) { siblingPosts.push(message); } };
+    const question = { paths: ['0'], scope: '', focus: '', focusOcc: 0 };
+    const trackCommand = (data: unknown): CanvasCommand | null => {
+      if (typeof data !== 'object' || data === null || !('type' in data) || data.type !== 'atom:track') return null;
+      const paths = 'paths' in data && Array.isArray(data.paths) ? data.paths.filter((p) => typeof p === 'string') : [];
+      const scope = 'scope' in data && typeof data.scope === 'string' ? data.scope : '';
+      const focus = 'focus' in data && typeof data.focus === 'string' ? data.focus : '';
+      const focusOcc = 'focusOcc' in data && typeof data.focusOcc === 'number' ? data.focusOcc : 0;
+      return { type: 'atom:track', paths, scope, focus, focusOcc };
+    };
+    const asked = vi.spyOn(window, 'postMessage').mockImplementation((data: unknown) => {
+      const command = trackCommand(data);
+      if (command) loaded.post(command);
+    });
+
+    try {
+      const frame = askGeneration(ALL_VIEW_MODE, design, window, question);
+      expect(frame).toBe(window);
+      expect(designPosts).toEqual([]);
+      expect(siblingPosts).toEqual([]);
+      await settle(40);
+      const states = loaded.sent.filter((m) => m.type === 'atom:node-states').pop();
+      expect(states?.question, ['the asked document reports the question it was given', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(generationQuestionKey(question));
+
+      const again = { ...question, focusOcc: 1 };
+      askGeneration(ALL_VIEW_MODE, design, window, again);
+      await settle(40);
+      const next = loaded.sent.filter((m) => m.type === 'atom:node-states').pop();
+      expect(next?.question, ['a new ask is reported even when the lists have not changed', JSON.stringify(next)].filter((x) => x != null && x !== '').join('\n    ')).toBe(generationQuestionKey(again));
+
+      expect(acceptsGenerationReport(ALL_VIEW_MODE, window, design, window)).toBe(true);
+      expect(acceptsGenerationReport(ALL_VIEW_MODE, design, design, window)).toBe(false);
+      expect(acceptsGenerationReport(ALL_VIEW_MODE, sibling, design, window)).toBe(false);
+
+      asked.mockClear();
+      askGeneration(bp('tablet'), design, window, question);
+      askGeneration(CUSTOM_VIEW_MODE, design, window, question);
+      expect(designPosts).toHaveLength(2);
+      expect(asked).not.toHaveBeenCalled();
+      expect(acceptsGenerationReport(bp('tablet'), design, design, window)).toBe(true);
+      expect(acceptsGenerationReport(CUSTOM_VIEW_MODE, design, design, window)).toBe(true);
+      expect(acceptsGenerationReport(bp('tablet'), window, design, window)).toBe(false);
+
+      expect(isEnteringAll(bp('tablet'), ALL_VIEW_MODE)).toBe(true);
+      expect(isEnteringAll(CUSTOM_VIEW_MODE, ALL_VIEW_MODE)).toBe(true);
+      expect(isEnteringAll(ALL_VIEW_MODE, ALL_VIEW_MODE)).toBe(false);
+      expect(isEnteringAll(bp('tablet'), bp('desktop'))).toBe(false);
+    } finally {
+      asked.mockRestore();
+    }
   });
 
   test('what the navigator draws', async () => {
