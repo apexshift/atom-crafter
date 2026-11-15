@@ -1,0 +1,48 @@
+# Atom Crafter verification map
+
+This directory is the maintained source for verifying the user-facing behavior of Atom Crafter. Read the index before driving the app, then use the matching feature file as the recipe.
+
+## Baseline preconditions
+
+- Launch with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs launch` from the repo root.
+- The launch uses Vite at `http://localhost:5174`, debug port `9223`, and a private user-data directory under `.cursor/skills/verify-atomcrafter/.run/user-data`. The developer's own `pnpm dev` stays on 5173 and 9222.
+- That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
+- Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
+- Never drive an Atom Crafter window that this verification run did not start.
+
+## Driving conventions
+
+- Start every recipe from the baseline state unless its preconditions say otherwise.
+- Prefer the accessibility role and name over a CSS selector or a coordinate.
+- Treat every command as literal. Keep quoted names and the ellipsis character in `Open Project…`.
+- Run window actions through `control-atomcrafter browser`.
+- Restore nothing on the welcome screen. These journeys do not write project files.
+- Do not remove proof artifacts during cleanup.
+
+## Proof and skip reporting
+
+- Capture the user action and the resulting state, not only the final screen.
+- UI proof includes an accessibility snapshot and a screenshot. The snapshot's first lines are the window title `AtomCrafter` and the Vite URL.
+- A native folder dialog is not a verification step. Report the in-app control that would open it, and stop before the dialog.
+- Record the feature id and the entry point with every artifact, in the artifact path.
+- Report an unreachable path with the attempted command and the unmet precondition.
+- Do not report a skipped entry point as verified through a different path.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph describing the user-visible behavior. It then uses exactly four H2 sections in this order.
+
+1. `Sub-features` lists short IDs with one line for each behavior.
+2. `How to get to it (user POV)` lists every user entry point.
+3. `Driving it with control-atomcrafter` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and observable result.
+4. `Gotchas` lists traps that can waste or invalidate a verification run.
+
+Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof.
+
+## Features
+
+- [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
+- [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
+- [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
+- [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel. The seeded window has no project, so this journey fails closed.
+- [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls. The seeded window has no project, so this journey fails closed.
