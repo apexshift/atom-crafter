@@ -156,8 +156,19 @@ export function emptyNodeIdsOf(
   return ids;
 }
 
-export type NodeStates = { hidden?: Iterable<string> | null; inert?: Iterable<string> | null };
-export type StateIds = { hidden: Set<string>; inert: Set<string> };
+export type NodeStates = {
+  hidden?: Iterable<string> | null;
+  inert?: Iterable<string> | null;
+  before?: Iterable<string> | null;
+  after?: Iterable<string> | null;
+};
+export type StateIds = {
+  hidden: Set<string>;
+  inert: Set<string>;
+  /** Null until the canvas has reported. An empty set means nothing generates that box. */
+  before: Set<string> | null;
+  after: Set<string> | null;
+};
 
 /** Canvas-reported hidden/inert paths → node ids. */
 export function stateIdsOf(
@@ -165,28 +176,38 @@ export function stateIdsOf(
   model: PageModel | null | undefined,
   editedRel: string | null,
 ): StateIds {
-  const empty = { hidden: new Set<string>(), inert: new Set<string>() };
+  const empty = { hidden: new Set<string>(), inert: new Set<string>(), before: null, after: null };
   if (!nodeStates || !model) return empty;
   const prefix = editedRel ? `${editedRel}|` : "";
   const local = (p: string) => (prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p);
-  const byPath = new Map<string, string>();
+  const byPath = new Map<string, Node>();
   const walk = (list: Node[], trail: number[]) => {
     list.forEach((n: Node, i: number) => {
       const t = [...trail, i];
-      byPath.set(t.join("."), n.id);
+      byPath.set(t.join("."), n);
       if (isParent(n) && Array.isArray(n.children)) walk(n.children, t);
     });
   };
   walk(model.nodes, []);
-  const ids = (paths: Iterable<string> | null | undefined) => {
-    const set = new Set<string>();
+  const nodesFor = (paths: Iterable<string> | null | undefined) => {
+    const nodes: Node[] = [];
     for (const p of paths || []) {
-      const id = byPath.get(local(p));
-      if (id) set.add(id);
+      const node = byPath.get(local(p));
+      if (node) nodes.push(node);
     }
-    return set;
+    return nodes;
   };
-  return { hidden: ids(nodeStates.hidden), inert: ids(nodeStates.inert) };
+  const ids = (paths: Iterable<string> | null | undefined) => new Set(nodesFor(paths).map((node) => node.id));
+  // A Fragment and a slot do not own an element. The canvas answers with
+  // whatever sits in their run; that box belongs to the node that rendered it.
+  const layerIds = (paths: Iterable<string> | null | undefined) =>
+    new Set(nodesFor(paths).filter((node) => rendersOwnElement(node)).map((node) => node.id));
+  return {
+    hidden: ids(nodeStates.hidden),
+    inert: ids(nodeStates.inert),
+    before: layerIds(nodeStates.before),
+    after: layerIds(nodeStates.after),
+  };
 }
 
 /**

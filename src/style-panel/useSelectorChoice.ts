@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { stateForSelector } from './lib/resolved'
 import { parseNestedInput } from './lib/css'
-import { canonicalCompound } from './lib/selectors'
+import { canonicalCompound, scopeForSelector, selectorForScope } from './lib/selectors'
+import { useSelectionStore, selectPseudoScope } from '../selection/useSelectionStore'
 import type { SelectorSuggestion } from './SelectorPicker'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -99,9 +100,12 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // background embed refresh.
   const elementIdentity = useMemo(() => tokens.map((token) => token.name).join('|'), [tokens])
   const selectedSelector = useMemo(() => tokensToSelector(selectedTokens, tokens), [selectedTokens, tokens])
+  const pseudoScope = useSelectionStore(selectPseudoScope)
+  const setPseudoScope = useSelectionStore((s) => s.setPseudoScope)
   // The full selector currently being edited: an explicit chip/typed pick when set,
-  // else the one composed from the token chips.
-  const activeSelector = selectedSelectorText ?? selectedSelector
+  // else the one composed from the token chips. An open pseudo-element scope is
+  // appended here, so the first edit writes that layer.
+  const activeSelector = selectorForScope(selectedSelectorText ?? selectedSelector, pseudoScope)
   useEffect(() => { activeSelectorRef.current = activeSelector }, [activeSelector])
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
@@ -119,13 +123,14 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     if (!trimmed) return
     pendingDefaultRef.current = false
     typedPathRef.current = null // a manual pick cancels a typed nesting path
+    setPseudoScope(scopeForSelector(trimmed, useSelectionStore.getState().pseudoScope))
     setSelectedSelectorText(trimmed)
     const simple = canonicalCompound(trimmed).simple
     const matchedTokens = simple ? selectorToClassTokens(trimmed, tokens) : null
     const standalone = !selectedRef.current ? standaloneNativeClass(trimmed) : null
     setSelectedTokens(matchedTokens ?? (standalone ? [`class:${standalone}`] : []))
     setStateKey(stateForSelector(trimmed))
-  }, [tokens])
+  }, [tokens, setPseudoScope])
   // Add a selector typed in the field — supports CSS nesting / a query, e.g.
   // `.hero { .title }`, `.hero { @container (width < 50em) { .title } }`, or
   // `.hero { @container (width < 50em) }`: resolve to the deepest selector + its query

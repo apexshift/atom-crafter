@@ -41,6 +41,7 @@ import {
   isCustomView,
   type ActiveBreakpoint,
 } from '../canvas/activeBreakpoint.ts';
+import { askGeneration, acceptsGenerationReport, generationQuestionKey } from '../canvas/generationReport.ts';
 import {
   pausedBreakpointTooltip,
   viewingEditingChrome,
@@ -654,10 +655,29 @@ export default function PreviewPane({
     setSelOcc(null);
   }, [selPath]);
 
+  const baseFrameRef = React.useRef<Window | null>(null);
+  // The question last asked of the base-width frame. A report from that frame
+  // before this ask used an empty scope and is not the generation report.
+  const askedQuestionRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     const onMsg = (e: MessageEvent) => {
-      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
+      const design = iframeRef.current?.contentWindow ?? null;
       const d = e.data;
+      if (d?.type === MSG.nodeStates) {
+        // All reads the base-width frame. Every other window, including the
+        // design iframe All unmounted and the other view-only frames, is not
+        // this report. Pointer input stays on the design iframe below.
+        if (!acceptsGenerationReport(activeBreakpointRef.current, e.source, design, baseFrameRef.current)) return;
+        if (isAllView(activeBreakpointRef.current) && d.question !== askedQuestionRef.current) return;
+        onNodeStatesRef.current?.({
+          hidden: d.hidden || [],
+          inert: d.inert || [],
+          before: d.before || [],
+          after: d.after || [],
+        });
+        return;
+      }
+      if (!design || e.source !== design) return;
       if (d?.type === MSG.rects) {
         scheduleSiteColumns();
         setRects(asOutlineBoxMap(d.rects));
@@ -686,10 +706,6 @@ export default function PreviewPane({
       } else if (d?.type === MSG.renderedNodes) {
         // Which nodes actually reached the page — the navigator marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);
-      } else if (d?.type === MSG.nodeStates) {
-        // On the page but not taking part in it: display:none, pointer-events:
-        // none. The navigator marks those rows — see StructurePanel.
-        onNodeStatesRef.current?.({ hidden: d.hidden || [], inert: d.inert || [] });
       } else if (d?.type === MSG.modifiers) {
         // Keys pressed while the canvas has focus never reach the app's own
         // listeners — the frame forwards them so the panels can still read
@@ -785,24 +801,31 @@ export default function PreviewPane({
   }, [registerFrame, url, refreshKey]);
   React.useEffect(() => { askSiteColumns(); }, [askSiteColumns, guides.followSiteColumns, projectPath, url, refreshKey]);
 
+  // The instance being edited. Everything the page reports back — boxes,
+  // hits, classes — is confined to it, so a component in a loop lights up
+  // once instead of once per item. While All is showing the design iframe is
+  // unmounted, and the same question goes to the base-width frame instead.
+  const generationQuestion = React.useCallback(() => ({
+    paths: trackKey ? trackKey.split(String.fromCharCode(10)) : [],
+    scope: pathScope || '',
+    focus: focusPath || '',
+    focusOcc: focusOcc || 0,
+  }), [trackKey, pathScope, focusPath, focusOcc]);
   const sendTrack = React.useCallback(() => {
-    const w = iframeRef.current?.contentWindow;
-    if (!w) return;
-    w.postMessage(
-      {
-        type: MSG.track,
-        paths: trackKey ? trackKey.split(String.fromCharCode(10)) : [],
-        scope: pathScope || '',
-        // The instance being edited. Everything the page reports back — boxes,
-        // hits, classes — is confined to it, so a component in a loop lights
-        // up once instead of once per item.
-        focus: focusPath || '',
-        focusOcc: focusOcc || 0,
-      },
-      '*'
+    const question = generationQuestion();
+    const asked = askGeneration(
+      activeBreakpoint,
+      iframeRef.current?.contentWindow ?? null,
+      baseFrameRef.current,
+      question,
     );
-  }, [trackKey, pathScope, focusPath, focusOcc]);
+    if (asked && asked === baseFrameRef.current) askedQuestionRef.current = generationQuestionKey(question);
+  }, [activeBreakpoint, generationQuestion]);
   React.useEffect(sendTrack, [sendTrack, url, refreshKey]);
+  const onGenerationFrame = React.useCallback((win: Window | null) => {
+    baseFrameRef.current = win;
+    if (win) sendTrack();
+  }, [sendTrack]);
 
   const sendInteraction = React.useCallback(() => {
     const w = iframeRef.current?.contentWindow;
@@ -1334,6 +1357,8 @@ export default function PreviewPane({
             refreshKey={refreshKey ?? 0}
             breakpoints={breakpoints}
             guides={paintedGuides}
+            generationFrameId={baseBreakpointId ?? null}
+            onGenerationFrame={onGenerationFrame}
           />
         ) : url ? (
           <div

@@ -158,6 +158,44 @@ export function canonicalCompound(selectorText: string): CanonicalCompound {
   return { simple, oneCompound, tokens, pseudoClasses, pseudoElement, splittable, universal: subject.universal }
 }
 
+export type PseudoElementScope = 'before' | 'after' | null
+
+/** The selector the Style panel edits while a pseudo-element scope is open. */
+export function selectorForScope(selector: string, scope: PseudoElementScope): string {
+  const trimmed = selector.trim()
+  if (!trimmed) return selector
+  const base = withoutBeforeAfter(trimmed)
+  if (!scope) return base === trimmed ? selector : base
+  return `${base}::${scope}`
+}
+
+/**
+ * A picked or typed selector that names ::before or ::after switches the scope.
+ * A selector with no pseudo-element keeps the scope it was given.
+ */
+export function scopeForSelector(selector: string, scope: PseudoElementScope): PseudoElementScope {
+  const named = canonicalCompound(selector).pseudoElement
+  if (named === '::before') return 'before'
+  if (named === '::after') return 'after'
+  return scope
+}
+
+/** Element chips stay listed until the active selector is ::before or ::after. */
+export function chipInLayerView(activeSelector: string, chipText: string): boolean {
+  const viewPseudo = normalizePseudoElement(canonicalCompound(activeSelector).pseudoElement)
+  if (viewPseudo !== '::before' && viewPseudo !== '::after') return true
+  return normalizePseudoElement(canonicalCompound(chipText).pseudoElement) === viewPseudo
+}
+
+function withoutBeforeAfter(selector: string): string {
+  const named = canonicalCompound(selector).pseudoElement
+  if (named !== '::before' && named !== '::after') return selector
+  if (selector.endsWith(named)) return selector.slice(0, -named.length)
+  const legacy = `:${named.slice(2)}`
+  if (selector.endsWith(legacy)) return selector.slice(0, -legacy.length)
+  return selector
+}
+
 /** Normalize a pseudo-element to its `::name` form (handles legacy `:before`), or ''. */
 export function normalizePseudoElement(pe: string | null | undefined): string {
   if (!pe) return ''

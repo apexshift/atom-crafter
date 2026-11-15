@@ -167,9 +167,21 @@ export const sendRendered = () => {
 // hundred, so this rides the walk that already happens rather than adding
 // one of its own.
 let lastStatesKey = '';
+
+/** A generated box is any computed `content` other than `none` or `normal`. */
+export const contentGeneratesBox = (content: string) => {
+  const value = content.trim().toLowerCase();
+  return value !== '' && value !== 'none' && value !== 'normal';
+};
+
+const generatesBox = (cs: CSSStyleDeclaration) =>
+  contentGeneratesBox(cs.content || cs.getPropertyValue('content') || '');
+
 const sendStates = (rendered: string[]) => {
   const hidden: string[] = [];
   const inert: string[] = [];
+  const before: string[] = [];
+  const after: string[] = [];
   for (const p of rendered) {
     const el = firstElementFor(p);
     if (!el) continue;
@@ -177,14 +189,27 @@ const sendStates = (rendered: string[]) => {
       const cs = window.getComputedStyle(el);
       if (cs.display === 'none') hidden.push(p);
       if (cs.pointerEvents === 'none') inert.push(p);
+      const root = elementForGeneratedBox(p);
+      if (!root) continue;
+      if (generatesBox(window.getComputedStyle(root, '::before'))) before.push(p);
+      if (generatesBox(window.getComputedStyle(root, '::after'))) after.push(p);
     } catch {
       /* an element that cannot be measured says nothing about itself */
     }
   }
-  const key = `${hidden.join(' ')}|${inert.join(' ')}`;
+  const key = `${hidden.join(' ')}|${inert.join(' ')}|${before.join(' ')}|${after.join(' ')}`;
   if (key === lastStatesKey) return;
   lastStatesKey = key;
-  window.parent.postMessage({ type: MSG.nodeStates, hidden, inert }, '*');
+  // `question` is the scope the walk used (`addressFrame`'s string). Empty until
+  // the app has asked. All ignores a report from before that ask.
+  window.parent.postMessage({
+    type: MSG.nodeStates,
+    hidden,
+    inert,
+    before,
+    after,
+    question: lastQuestion ?? '',
+  }, '*');
 };
 
 // The classes each node actually ended up with. `class:list={[...]}` and
@@ -237,6 +262,32 @@ export const sendClasses = () => {
 // A component's region holds its <script> and <style> too. They are elements,
 // and they are not what anyone means by the root of the component.
 const UNRENDERED = new Set(['TEMPLATE', 'SCRIPT', 'STYLE', 'LINK', 'META', 'TITLE']);
+
+/** The one element a generated box belongs to.
+ *  A marker run counts only the elements it holds: two siblings are not one
+ *  root, and an empty run does not borrow a descendant. With no markers, the
+ *  element carrying the path is the instance (a conditional root, a slotted
+ *  node). The first live run is the instance the rest of the canvas reads. */
+const elementForGeneratedBox = (p: string): Element | null => {
+  const runs = runsOf(p);
+  const run = runs && runs.length ? runs[0] : null;
+  if (run) {
+    const tops: Element[] = [];
+    for (const n of run) {
+      if (!isElement(n) || !n.isConnected || UNRENDERED.has(n.tagName)) continue;
+      tops.push(n);
+    }
+    // Two siblings in this run are not one root. A second copy is another
+    // run, and the first run is the instance the rest of the canvas reads.
+    return tops.length === 1 ? tops[0] : null;
+  }
+  // No live marker run. The element carrying the path is the instance: a
+  // conditional root, a slotted node, or a copy whose markers have gone.
+  // One entry per copy, so the first is that instance, not a second root.
+  // A descendant that only extends the path is not in this list.
+  return elementsWithPath(p)[0] ?? null;
+};
+
 const openedRoots = (): Element[] => (focusRoots() || []).filter((n): n is Element => isElement(n) && !UNRENDERED.has(n.tagName));
 
 let openedEls: Element[] = [];
@@ -319,6 +370,10 @@ export const answerPageWide = (question: string) => {
   lastQuestion = question;
   lastRenderedKey = '';
   lastClassKey = '';
+  // The walk may already have published states for a previous question, or for
+  // no question at all (a frame that measured itself before it was asked).
+  // Same lists must still be sent: the app may have ignored that earlier one.
+  lastStatesKey = '';
   sendRendered();
   sendClasses();
 };

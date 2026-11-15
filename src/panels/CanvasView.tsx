@@ -1,6 +1,7 @@
 import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import React from 'react';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
+import type { ProjectBreakpointId } from '../canvas/activeBreakpoint.ts';
 import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
 
 // Freeform canvas: the page rendered at every breakpoint side by side on a
@@ -46,13 +47,20 @@ export interface CanvasViewProps {
   refreshKey: number | string;
   breakpoints: Breakpoint[];
   guides: ColumnGuidesSettings;
+  /** Base breakpoint whose frame is asked for the generation report while All is showing. */
+  generationFrameId?: ProjectBreakpointId | null;
+  /** That frame's window after it has loaded and can be asked, or null when it goes away. */
+  onGenerationFrame?: (win: Window | null) => void;
 }
 
-export default function CanvasView({ url, refreshKey, breakpoints, guides }: CanvasViewProps) {
+export default function CanvasView({ url, refreshKey, breakpoints, guides, generationFrameId, onGenerationFrame }: CanvasViewProps) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const iframeRefs = React.useRef<Record<string, HTMLIFrameElement | null>>({}); // key -> iframe element
   const guidesRef = React.useRef(guides);
   guidesRef.current = guides;
+  const onGenerationFrameRef = React.useRef(onGenerationFrame);
+  onGenerationFrameRef.current = onGenerationFrame;
+  React.useEffect(() => () => { onGenerationFrameRef.current?.(null); }, []);
   const postGuides = React.useCallback((win: Window | null | undefined) => {
     win?.postMessage({ type: MSG.columnGuides, settings: guidesRef.current }, '*');
   }, []);
@@ -224,6 +232,9 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides }: Can
                     '*'
                   );
                   postGuides(e.currentTarget.contentWindow);
+                  if (f.key === generationFrameId) {
+                    onGenerationFrameRef.current?.(e.currentTarget.contentWindow);
+                  }
                 }}
               />
               <div className="canvas-frame-cover" />

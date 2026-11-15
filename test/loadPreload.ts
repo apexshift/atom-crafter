@@ -97,6 +97,10 @@ export interface CanvasMessage {
   spacing?: unknown;
   hidden?: string[];
   inert?: string[];
+  before?: string[];
+  after?: string[];
+  /** The scope question the node-states walk answered. Empty before the app asks. */
+  question?: string;
   shiftKey?: boolean;
   altKey?: boolean;
   ctrlKey?: boolean;

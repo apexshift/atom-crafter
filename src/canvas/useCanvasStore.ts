@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
+import { isEnteringAll } from './generationReport.ts';
 import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
@@ -111,7 +112,14 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   _deps: null,
 
   wire(deps) { set({ _deps: deps }); },
-  setActiveBreakpoint(activeBreakpoint) { set({ activeBreakpoint }); },
+  setActiveBreakpoint(activeBreakpoint) {
+    const prev = get().activeBreakpoint;
+    // The single-frame answer belongs to the width that was open. All reads
+    // the base-width frame, which has not reported yet.
+    set(isEnteringAll(prev, activeBreakpoint)
+      ? { activeBreakpoint, nodeStates: null }
+      : { activeBreakpoint });
+  },
   showBaseBreakpoint() {
     const baseId = baseIdOf(get().breakpoints);
     if (baseId) set({ activeBreakpoint: baseId });

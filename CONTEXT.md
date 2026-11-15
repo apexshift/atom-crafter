@@ -406,6 +406,31 @@ or a field that is not valid, stays on disk. The canvas uses the default for the
 bad part until the next successful edit, which writes a valid file.
 _Avoid_: guides preferences, localStorage guides, session guides
 
+**Pseudo layer**:
+A synthetic Navigator row labelled `::before` or `::after`, for one generated box,
+drawn as a child of the page node whose rendered element generates it. A
+component instance gets one only when it renders exactly one top-level element
+and that element generates the box. `::before` is the first child and
+`::after` is the last. The row is present only while that box is generated: at the
+**active breakpoint**, at the **editing breakpoint** while All is showing, or at the
+custom width while custom is showing. Selecting it marks this row selected, leaves
+the parent expanded, and sets the selection's **pseudo-element scope**. The canvas
+outline stays on the element. Hovering the row highlights the parent element on
+the canvas. The generated box has no hit target and no outline. When the box stops
+being generated, the row disappears. Structural edits stay on the page node.
+_Avoid_: pseudo node, layer
+
+**Pseudo-element scope**:
+Which generated box the current selection is styling: `before`, `after`, or none,
+carried with the selected page node. None means the element itself. While it is
+`before` or `after`, the Style panel shows only that box: the active selector is
+the element's selector with that pseudo appended, and a picked or typed selector
+keeps this scope unless it names the other pseudo, which switches the layer.
+Clicking the element row, or the element on the canvas, clears it. When the box
+stops being generated, this scope clears and the page node stays selected, so the
+Style panel shows the element again.
+_Avoid_: pseudo selection, pseudo id
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).

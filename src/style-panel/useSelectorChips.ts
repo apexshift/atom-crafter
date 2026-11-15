@@ -7,7 +7,7 @@ import { tokensToSelector } from './lib/element-tokens'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
 import { baseBreakpoint, nativeSelectorChips, type BreakpointDef } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
-import { canonicalCompound, compareSpecificity } from './lib/selectors'
+import { canonicalCompound, chipInLayerView, compareSpecificity } from './lib/selectors'
 import type { NativeModel, Specificity } from './lib/types'
 import { useStyleStore } from './useStyleStore'
 import { isGlobalSelector } from './SelectorPicker'
@@ -121,6 +121,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // the well until the next resolve. Complex selectors are left to that resolve:
     // the class may be an ancestor's, which this can't tell apart.
     const list = styledSelectorsFor(model, nativeModel, currentContext, defs).filter((sel) => {
+      if (!chipInLayerView(activeSelector, sel.text)) return false
       if (!removedClasses.size) return true
       const canon = canonicalCompound(sel.text)
       return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)))

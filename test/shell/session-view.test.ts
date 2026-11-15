@@ -109,7 +109,25 @@ describe('what the canvas reports', () => {
     const ids = stateIdsOf({ hidden: ['0.0'], inert: ['0.1'] }, page, null);
     expect([...ids.hidden]).toEqual(['hero']);
     expect([...ids.inert]).toEqual(['card']);
-    expect(stateIdsOf(null, page, null).hidden.size).toBe(0);
+    expect(stateIdsOf(null, page, null).before).toBeNull();
+    const layers = stateIdsOf({ before: ['0.0'], after: ['0.1'] }, page, null);
+    expect([...(layers.before ?? [])]).toEqual(['hero']);
+    expect([...(layers.after ?? [])]).toEqual(['card']);
+  });
+
+  test('a Fragment or a slot is not given a pseudo layer id', () => {
+    const tree = model([
+      comp('card', 'Card'),
+      comp('frag', 'Fragment'),
+      el('hole', { name: 'slot' }),
+      el('inner'),
+    ]);
+    const layers = stateIdsOf({ before: ['0', '1', '2', '3'], after: ['1', '2'] }, tree, null);
+    expect([...(layers.before ?? [])]).toEqual(['card', 'inner']);
+    expect([...(layers.after ?? [])]).toEqual([]);
+    const marks = stateIdsOf({ hidden: ['1'], inert: ['2'] }, tree, null);
+    expect([...marks.hidden]).toEqual(['frag']);
+    expect([...marks.inert]).toEqual(['hole']);
   });
 
   test('the hover overlay names a component as a component and an element by its tag', () => {
