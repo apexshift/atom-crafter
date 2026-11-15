@@ -12,6 +12,7 @@ const DEBUG_PORT = 9223;
 const VITE_PORT = 5174;
 const VITE_URL = `http://localhost:${VITE_PORT}`;
 const READY_BUTTON = 'Open Project…';
+const EDITOR_BUTTON = 'Keyboard Shortcuts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(here, '..');
@@ -19,6 +20,7 @@ const repoRoot = path.resolve(skillRoot, '../../..');
 const runDir = path.join(skillRoot, '.run');
 const sessionPath = path.join(runDir, 'session.json');
 const userData = path.join(runDir, 'user-data');
+const siteDir = path.join(runDir, 'site');
 
 function die(message, code = 1) {
   process.stderr.write(`${message}\n`);
@@ -157,20 +159,13 @@ function findNodes(nodes, role, name) {
 async function clickNode(cdp, node) {
   const backendNodeId = node.backendDOMNodeId;
   if (!backendNodeId) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} has no DOM node to click.`);
-  const model = await cdp.send('DOM.getBoxModel', { backendNodeId });
-  const quad = model.model?.content;
-  if (!quad || quad.length < 6) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} has no box on screen.`);
-  const x = (quad[0] + quad[2]) / 2;
-  const y = (quad[1] + quad[5]) / 2;
-  for (const type of ['mousePressed', 'mouseReleased']) {
-    await cdp.send('Input.dispatchMouseEvent', {
-      type,
-      x,
-      y,
-      button: 'left',
-      clickCount: 1,
-    });
-  }
+  const resolved = await cdp.send('DOM.resolveNode', { backendNodeId });
+  const objectId = resolved.object?.objectId;
+  if (!objectId) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} could not be resolved to a DOM node.`);
+  await cdp.send('Runtime.callFunctionOn', {
+    objectId,
+    functionDeclaration: 'function () { this.click(); }',
+  });
 }
 
 function artifactPath(flagValue) {
@@ -212,8 +207,9 @@ async function cleanup() {
     await stopPid(session.vitePid);
   }
   fs.rmSync(userData, { recursive: true, force: true });
+  fs.rmSync(siteDir, { recursive: true, force: true });
   fs.rmSync(sessionPath, { force: true });
-  process.stdout.write('Cleaned up the verification window and its user-data directory. Artifacts were left in place.\n');
+  process.stdout.write('Cleaned up the verification window, its user-data directory, and the generated site. Artifacts were left in place.\n');
 }
 
 function requireOwnInstance() {
@@ -232,6 +228,7 @@ async function doctor() {
   let version;
   let target = null;
   let welcome = false;
+  let editor = false;
   try {
     version = await fetchJson(`http://127.0.0.1:${DEBUG_PORT}/json/version`);
     const connected = await connectTarget();
@@ -239,6 +236,7 @@ async function doctor() {
       target = { url: connected.target.url, title: connected.target.title };
       const nodes = await axTree(connected.cdp);
       welcome = findNodes(nodes, 'button', READY_BUTTON).length === 1;
+      editor = findNodes(nodes, 'button', EDITOR_BUTTON).length === 1;
       connected.cdp.close();
     }
   } catch (error) {
@@ -257,6 +255,8 @@ async function doctor() {
     browser: version.Browser ?? null,
     target,
     welcomeButton: welcome,
+    editorButton: editor,
+    siteDir,
   };
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
@@ -344,6 +344,65 @@ async function launch() {
   await doctor();
 }
 
+function writeSite() {
+  fs.mkdirSync(path.join(siteDir, 'src', 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(siteDir, 'package.json'), `${JSON.stringify({
+    name: 'verify-site',
+    private: true,
+    type: 'module',
+    scripts: { dev: 'astro dev' },
+    dependencies: { astro: '^5.1.1' },
+  }, null, 2)}\n`);
+  fs.writeFileSync(path.join(siteDir, 'astro.config.mjs'), `import { defineConfig } from 'astro/config';
+
+export default defineConfig({});
+`);
+  fs.writeFileSync(path.join(siteDir, 'src', 'pages', 'index.astro'), `---
+---
+<html lang="en">
+  <head><title>Verify</title></head>
+  <body><h1>Verify</h1></body>
+</html>
+`);
+}
+
+async function waitForButton(name, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const connected = await connectTarget();
+      if (connected) {
+        const nodes = await axTree(connected.cdp);
+        const ready = findNodes(nodes, 'button', name).length === 1;
+        connected.cdp.close();
+        if (ready) return true;
+      }
+    } catch {
+      // The page is reloading and the debug socket drops.
+    }
+    await sleep(1000);
+  }
+  return false;
+}
+
+async function openSite() {
+  requireOwnInstance();
+  writeSite();
+  fs.writeFileSync(path.join(userData, 'dev-reopen.json'), `${JSON.stringify({ path: siteDir })}\n`);
+  try {
+    await withPage(async (cdp) => {
+      await cdp.send('Page.reload', { ignoreCache: false });
+    });
+  } catch {
+    // Reload closes the page socket. The next poll attaches to the new page.
+  }
+  const ready = await waitForButton(EDITOR_BUTTON, 120_000);
+  if (!ready) {
+    die(`The window did not show a button named ${JSON.stringify(EDITOR_BUTTON)} within 120 seconds. The generated site is ${siteDir}. Run doctor, or cleanup if the window is gone.`);
+  }
+  await doctor();
+}
+
 async function snapshot(argv) {
   const out = artifactPath(flag(argv, '--path'));
   if (!argv.includes('--aria')) die('snapshot requires --aria. The proof is the accessibility tree, not a DOM dump.');
@@ -427,6 +486,7 @@ const [command, sub, ...rest] = process.argv.slice(2);
 const usage = `Usage:
   control-atomcrafter launch
   control-atomcrafter doctor
+  control-atomcrafter open
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file>
@@ -436,6 +496,7 @@ const usage = `Usage:
 
 if (command === 'launch') await launch();
 else if (command === 'doctor') await doctor();
+else if (command === 'open') await openSite();
 else if (command === 'cleanup') await cleanup();
 else if (command === 'browser' && sub === 'snapshot') await snapshot(rest);
 else if (command === 'browser' && sub === 'screenshot') await screenshot(rest);

@@ -22,12 +22,12 @@ Preconditions:
 
 - **Open the menu.** Choose the chevron. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Other ways to open"`. A menu named `Open a project` appears.
 - **GitHub item.** Read the menu. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/open-menu/menu.aria.txt`. The tree contains a `menuitem` named `Open from GitHub`.
-- **Dialog.** Choose that item. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role menuitem --name "Open from GitHub"`. A dialog named `Open from GitHub` appears, with a field named `Repository`.
-- **Proof.** Capture the dialog. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/open-menu/dialog.aria.txt` and `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/open-menu/dialog.png`. Both show the dialog name `Open from GitHub`.
+- **Checking.** Choose that item. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role menuitem --name "Open from GitHub"`, then snapshot at once to `artifacts/open-menu/checking.aria.txt`. The dialog is named `Open from GitHub` and the body says `Checking GitHub CLI…`. There is no textbox yet. The dialog asks the GitHub CLI for the repo list as soon as it opens.
+- **Fields.** About a second later, snapshot `artifacts/open-menu/dialog.aria.txt` and screenshot `artifacts/open-menu/dialog.png`. The tree contains the text `Repository` and a textbox named `owner/repo or GitHub URL`. The textbox is not named `Repository`.
 - **Dismiss.** Choose Cancel. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Cancel"`. The dialog is gone and the `Open Project…` button is back. Confirm with a second snapshot at `artifacts/open-menu/closed.aria.txt`.
 
 ## Gotchas
 
 - Choosing the face button `Open Project…` opens a native folder dialog. Use the chevron.
 - This dialog does not handle Escape. Cancel is the button that closes it. A snapshot that still contains a dialog named `Open from GitHub` means Cancel did not run.
-- This dialog talks to GitHub only after a person submits a repository. Do not type a repository and do not submit.
+- The dialog calls the GitHub CLI as soon as it opens. Do not type a repository and do not choose Clone. Clone asks for a folder and then clones.

@@ -8,7 +8,9 @@ This directory is the maintained source for verifying the user-facing behavior o
 - The launch uses Vite at `http://localhost:5174`, debug port `9223`, and a private user-data directory under `.cursor/skills/verify-atomcrafter/.run/user-data`. The developer's own `pnpm dev` stays on 5173 and 9222.
 - That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
 - Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
-- Never drive an Atom Crafter window that this verification run did not start.
+- Welcome, the starter menu, and Open from GitHub start from that welcome screen. `welcomeButton` is true.
+- Keyboard shortcuts and breakpoints start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true.
+- Never drive an Atom Crafter window that this verification run did not start. Never open a project outside `.run/site`.
 
 ## Driving conventions
 
@@ -44,5 +46,5 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
-- [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel. The seeded window has no project, so this journey fails closed.
-- [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls. The seeded window has no project, so this journey fails closed.
+- [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
+- [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
