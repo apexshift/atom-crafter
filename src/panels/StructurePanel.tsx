@@ -6,6 +6,7 @@ import { isDataBound } from '../component-model/bindings.js';
 import { setDrag, clearDrag, getDrag } from '../drag/dragState.js';
 import { elementLabel } from '../class/classNames.js';
 import { hidesChildRows, noteText } from '../drag/treeSelection.js';
+import type { PseudoElementScope } from '../selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
 import { isInTextField } from '../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
@@ -65,9 +66,15 @@ interface StructurePanelProps {
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
+  /** Page nodes whose rendered element generates a ::before box. Null: no report yet. */
+  beforeIds?: ReadonlySet<string> | null;
+  /** Page nodes whose rendered element generates a ::after box. Null: no report yet. */
+  afterIds?: ReadonlySet<string> | null;
+  /** Which generated box of the selected page node is open. Null is the element. */
+  pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
   revealTick?: number;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
   onHoverNode?: (id: string | null) => void;
   onOpenComponent?: (name: string, id: string) => void;
   onChangeLayout?: (layout: unknown) => void;
@@ -91,6 +98,9 @@ interface TreeCtx {
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
+  beforeIds?: ReadonlySet<string> | null;
+  afterIds?: ReadonlySet<string> | null;
+  pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
   currentLayoutName?: string | null;
   onChangeLayout?: (layout: unknown) => void;
@@ -104,7 +114,7 @@ interface TreeCtx {
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
   onRemoveNode?: (nodeId: string) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
@@ -126,6 +136,9 @@ export default function StructurePanel({
   emptyNodeIds,
   hiddenNodeIds,
   inertNodeIds,
+  beforeIds,
+  afterIds,
+  pseudoScope = null,
   liveClassesById,
   revealTick,
   onSelect,
@@ -167,28 +180,49 @@ export default function StructurePanel({
       const found = findWithParent(nodes, selectedId, null);
       if (!found) return;
       e.preventDefault(); // keep arrows from scrolling the panel
-      const { node, parent, siblings, index } = found;
-      let next: Node | null = null;
-      if (e.key === 'ArrowLeft') next = siblings[index - 1] ?? null;
-      else if (e.key === 'ArrowRight') next = siblings[index + 1] ?? null;
-      else if (e.key === 'ArrowUp') next = parent;
-      else if (
-        e.key === 'ArrowDown' &&
-        rowChildren(node).length > 0 &&
-        // Children left to the Content field have no rows to descend into.
-        !hidesChildRows(node, rowChildren(node))
-      ) {
+      const { node, parent } = found;
+      const go = (stop: LayerStop | null) => {
+        if (stop) onSelect(stop.id, stop.pseudo);
+      };
+      if (pseudoScope) {
+        const stops = childStops(node, beforeIds, afterIds);
+        const at = stops.findIndex((s) => s.pseudo === pseudoScope);
+        if (e.key === 'ArrowUp') go({ id: node.id, pseudo: null });
+        else if (e.key === 'ArrowLeft') go(stops[at - 1] ?? null);
+        else if (e.key === 'ArrowRight') go(stops[at + 1] ?? null);
+        return;
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const list = parent
+          ? childStops(parent, beforeIds, afterIds)
+          : nodes.map((n) => ({ id: n.id, pseudo: null as PseudoElementScope }));
+        const at = list.findIndex((s) => s.id === node.id && s.pseudo == null);
+        go(e.key === 'ArrowLeft' ? list[at - 1] ?? null : list[at + 1] ?? null);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        if (parent) go({ id: parent.id, pseudo: null });
+        return;
+      }
+      const stops = childStops(node, beforeIds, afterIds);
+      if (e.key === 'ArrowDown' && stops.length > 0) {
         const collapsed = toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
         if (collapsed) setToggled((prev) => new Map(prev).set(node.id, false));
-        next = rowChildren(node)[0] ?? null;
+        go(stops[0] ?? null);
       }
-      if (next) onSelect(next.id);
     };
     // widget-local: arrow-key navigation within the structure tree — an ambient
     // convention of the tree, not a command anyone would look up.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pageState, selectedId, toggled, onSelect]);
+  }, [pageState, selectedId, pseudoScope, beforeIds, afterIds, toggled, onSelect]);
+
+  // The row is gone when the preview stops generating that box. The page node stays.
+  useEffect(() => {
+    if (!selectedId || !pseudoScope) return;
+    const ids = pseudoScope === 'before' ? beforeIds : afterIds;
+    if (ids && !ids.has(selectedId)) onSelect(selectedId, null);
+  }, [selectedId, pseudoScope, beforeIds, afterIds, onSelect]);
 
   // Reveal the selection: with everything collapsed by default, selecting a
   // node from the canvas or breadcrumbs must expand its ancestors.
@@ -253,7 +287,7 @@ export default function StructurePanel({
     const map = new Map<string, boolean>();
     const walk = (list: Node[]) =>
       list.forEach((n) => {
-        if (rowChildren(n).length > 0) {
+        if (rowChildren(n).length > 0 || beforeIds?.has(n.id) || afterIds?.has(n.id)) {
           map.set(n.id, collapsed);
           walk(rowChildren(n));
         }
@@ -370,6 +404,9 @@ export default function StructurePanel({
           emptyNodeIds={emptyNodeIds}
           hiddenNodeIds={hiddenNodeIds}
           inertNodeIds={inertNodeIds}
+          beforeIds={beforeIds}
+          afterIds={afterIds}
+          pseudoScope={pseudoScope}
           liveClassesById={liveClassesById}
           currentLayoutName={currentLayoutName}
           onChangeLayout={onChangeLayout}
@@ -623,6 +660,64 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
   );
 }
 
+interface LayerStop {
+  id: string;
+  pseudo: PseudoElementScope;
+}
+
+/** Rows under a node, in the order the tree draws them. */
+function childStops(
+  node: Node,
+  beforeIds: ReadonlySet<string> | null | undefined,
+  afterIds: ReadonlySet<string> | null | undefined,
+): LayerStop[] {
+  const kids = rowChildren(node);
+  const showModel = kids.length > 0 && !hidesChildRows(node, kids);
+  const stops: LayerStop[] = [];
+  if (beforeIds?.has(node.id)) stops.push({ id: node.id, pseudo: 'before' });
+  if (showModel) for (const kid of kids) stops.push({ id: kid.id, pseudo: null });
+  if (afterIds?.has(node.id)) stops.push({ id: node.id, pseudo: 'after' });
+  return stops;
+}
+
+function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }: {
+  nodeId: string;
+  pseudo: 'before' | 'after';
+  depth: number;
+  selected: boolean;
+  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onHoverNode?: (id: string | null) => void;
+}) {
+  const label = pseudo === 'before' ? '::before' : '::after';
+  return (
+    <div
+      data-pseudo={pseudo}
+      data-pseudo-for={nodeId}
+      className={`structure-node${selected ? ' selected' : ''}`}
+      role="treeitem"
+      aria-selected={selected}
+      aria-level={depth + 1}
+      tabIndex={selected ? 0 : -1}
+      draggable={false}
+      style={{ paddingLeft: 6 + depth * 16 }}
+      onDragOver={(e) => e.stopPropagation()}
+      onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(nodeId, pseudo);
+      }}
+      onMouseEnter={() => onHoverNode?.(nodeId)}
+      onMouseLeave={() => onHoverNode?.(null)}
+    >
+      <span className="drag-handle" aria-hidden="true">
+        <DragIcon size={11} />
+      </span>
+      <span className="icon" aria-hidden="true"><CodeIcon size={12} /></span>
+      <span className="label">{label}</span>
+    </div>
+  );
+}
+
 interface TreeNodeProps extends TreeCtx {
   node: Node;
   note: CommentNode | null;
@@ -650,7 +745,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
   } = ctx;
 
   const isLayoutNode = node.id === 'layout';
-  const isSelected = selectedId === node.id;
+  const isSelected = selectedId === node.id && !ctx.pseudoScope;
 
   // Keep the selected row visible while navigating with the arrow keys.
   const rowRef = useRef<HTMLDivElement>(null);
@@ -674,7 +769,10 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
   // Pure text (plus simple {expr} interpolations) is edited via the Content
   // field — showing those as rows is noise until real tags are involved. Only
   // where there is such a field, though: see hidesChildRows.
-  const showChildren = hasChildren && !hidesChildRows(node, kids);
+  const showModelChildren = hasChildren && !hidesChildRows(node, kids);
+  const hasBefore = !!ctx.beforeIds?.has(node.id);
+  const hasAfter = !!ctx.afterIds?.has(node.id);
+  const showChildren = showModelChildren || hasBefore || hasAfter;
   const canHostChildren =
     node.kind === 'component' ||
     node.kind === 'element' ||
@@ -739,7 +837,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         }}
         onClick={(e) => {
           e.stopPropagation();
-          onSelect(node.id);
+          onSelect(node.id, null);
         }}
         onDoubleClick={(e) => {
           // Drill into a component's own file, the way classic panels opens one.
@@ -843,16 +941,26 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
       </div>
 
       {showChildren && !nodeCollapsed && (
-        node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
-          ? slotGroupsOf(kids).map((group) => (
-              <React.Fragment key={group.slot ?? '__default__'}>
-                {group.slot !== null && (
-                  <SlotDivider name={group.slot} depth={depth + 1} />
-                )}
-                <NodeList nodes={group.nodes} parentId={host.id} depth={depth + 1} {...ctx} />
-              </React.Fragment>
-            ))
-          : <NodeList nodes={kids} parentId={host.id} depth={depth + 1} {...ctx} />
+        <>
+          {hasBefore && (
+            <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
+          )}
+          {showModelChildren && (
+            node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
+              ? slotGroupsOf(kids).map((group) => (
+                  <React.Fragment key={group.slot ?? '__default__'}>
+                    {group.slot !== null && (
+                      <SlotDivider name={group.slot} depth={depth + 1} />
+                    )}
+                    <NodeList nodes={group.nodes} parentId={host.id} depth={depth + 1} {...ctx} />
+                  </React.Fragment>
+                ))
+              : <NodeList nodes={kids} parentId={host.id} depth={depth + 1} {...ctx} />
+          )}
+          {hasAfter && (
+            <PseudoLayer nodeId={node.id} pseudo="after" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'after'} onSelect={onSelect} onHoverNode={onHoverNode} />
+          )}
+        </>
       )}
     </>
   );

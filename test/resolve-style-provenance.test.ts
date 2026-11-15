@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { collectRules, extractStyleRegions, parseRegion } from '../src/style-panel/lib/css'
 import type { MatchedRule, RuleModel } from '../src/style-panel/lib/cascade'
 import { resolveStyle } from '../src/style-panel/lib/resolved'
+import { chipInLayerView, scopeForSelector, selectorForScope } from '../src/style-panel/lib/selectors'
 import { orangeProvenanceNote } from '../src/style-panel/components/PropertyLabelTip'
 
 function modelFromCss(css: string): RuleModel {
@@ -99,5 +100,28 @@ describe('resolveStyle provenance (#800)', () => {
     expect(width?.selectedValue?.value).toBe('50px')
     expect(width?.winner.value).toBe('50px')
     expect(width?.contributors.some((c) => c.inherited && c.value === '100px')).toBe(true)
+  })
+})
+
+describe('pseudo-element scope', () => {
+  test('the open scope appends ::before or ::after, and the other pseudo switches the layer', () => {
+    expect(selectorForScope('.hero', 'before')).toBe('.hero::before')
+    expect(selectorForScope('.hero:hover', 'before')).toBe('.hero:hover::before')
+    expect(selectorForScope('.hero::before', 'before')).toBe('.hero::before')
+    expect(selectorForScope('.hero::after', 'before')).toBe('.hero::before')
+    expect(selectorForScope('.hero::before', null)).toBe('.hero')
+    expect(selectorForScope('.hero::marker', null)).toBe('.hero::marker')
+    expect(scopeForSelector('.hero::after', 'before')).toBe('after')
+    expect(scopeForSelector('.hero', 'before')).toBe('before')
+    expect(chipInLayerView('.hero::before', '.hero')).toBe(false)
+    expect(chipInLayerView('.hero::before', '.hero::before')).toBe(true)
+    expect(chipInLayerView('.hero', '.hero')).toBe(true)
+
+    const model = modelFromCss('.hero { color: red }\n.hero::before { color: blue }')
+    const element = resolveStyle(model, '', '.hero')
+    const box = resolveStyle(model, '', selectorForScope('.hero', 'before'))
+    expect(element.props.get('color')?.winner.value).toBe('red')
+    expect(box.props.get('color')?.winner.value).toBe('blue')
+    expect(box.props.get('color')?.winner.selectorText).toBe('.hero::before')
   })
 })

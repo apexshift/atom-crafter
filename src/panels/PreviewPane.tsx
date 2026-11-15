@@ -689,7 +689,12 @@ export default function PreviewPane({
       } else if (d?.type === MSG.nodeStates) {
         // On the page but not taking part in it: display:none, pointer-events:
         // none. The navigator marks those rows — see StructurePanel.
-        onNodeStatesRef.current?.({ hidden: d.hidden || [], inert: d.inert || [] });
+        onNodeStatesRef.current?.({
+          hidden: d.hidden || [],
+          inert: d.inert || [],
+          before: d.before || [],
+          after: d.after || [],
+        });
       } else if (d?.type === MSG.modifiers) {
         // Keys pressed while the canvas has focus never reach the app's own
         // listeners — the frame forwards them so the panels can still read

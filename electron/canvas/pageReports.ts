@@ -167,9 +167,21 @@ export const sendRendered = () => {
 // hundred, so this rides the walk that already happens rather than adding
 // one of its own.
 let lastStatesKey = '';
+
+/** A generated box is any computed `content` other than `none` or `normal`. */
+export const contentGeneratesBox = (content: string) => {
+  const value = content.trim().toLowerCase();
+  return value !== '' && value !== 'none' && value !== 'normal';
+};
+
+const generatesBox = (cs: CSSStyleDeclaration) =>
+  contentGeneratesBox(cs.content || cs.getPropertyValue('content') || '');
+
 const sendStates = (rendered: string[]) => {
   const hidden: string[] = [];
   const inert: string[] = [];
+  const before: string[] = [];
+  const after: string[] = [];
   for (const p of rendered) {
     const el = firstElementFor(p);
     if (!el) continue;
@@ -177,14 +189,16 @@ const sendStates = (rendered: string[]) => {
       const cs = window.getComputedStyle(el);
       if (cs.display === 'none') hidden.push(p);
       if (cs.pointerEvents === 'none') inert.push(p);
+      if (generatesBox(window.getComputedStyle(el, '::before'))) before.push(p);
+      if (generatesBox(window.getComputedStyle(el, '::after'))) after.push(p);
     } catch {
       /* an element that cannot be measured says nothing about itself */
     }
   }
-  const key = `${hidden.join(' ')}|${inert.join(' ')}`;
+  const key = `${hidden.join(' ')}|${inert.join(' ')}|${before.join(' ')}|${after.join(' ')}`;
   if (key === lastStatesKey) return;
   lastStatesKey = key;
-  window.parent.postMessage({ type: MSG.nodeStates, hidden, inert }, '*');
+  window.parent.postMessage({ type: MSG.nodeStates, hidden, inert, before, after }, '*');
 };
 
 // The classes each node actually ended up with. `class:list={[...]}` and

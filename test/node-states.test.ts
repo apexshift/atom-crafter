@@ -6,6 +6,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import StructurePanel from '../src/panels/StructurePanel.jsx';
+import { contentGeneratesBox } from '../electron/canvas/pageReports.ts';
 import { designHash, loadPreload } from './loadPreload.ts';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -54,6 +55,63 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     await settle(160);
     const after = sent.filter((m) => m.type === 'atom:node-states').pop();
     expect((after?.inert || []).includes('0'), ['a rule added later is picked up', JSON.stringify(after)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('a generated ::before or ::after is reported, and none or normal is not', async () => {
+    // jsdom does not implement getComputedStyle for a pseudo-element. The
+    // preview does: this stub answers content from the test stylesheet so the
+    // report can be told apart from a box that is not generated.
+    const native = window.getComputedStyle.bind(window);
+    window.getComputedStyle = ((elt: Element, pseudoElt?: string | null) => {
+      if (!pseudoElt) return native(elt);
+      const name = pseudoElt.replace(/^::?/, '');
+      let content = 'none';
+      for (const sheet of [...document.styleSheets]) {
+        let rules: CSSRuleList;
+        try { rules = sheet.cssRules; } catch { continue; }
+        for (const rule of [...rules]) {
+          if (!(rule instanceof CSSStyleRule)) continue;
+          const sel = rule.selectorText;
+          if (!sel.includes(`::${name}`) && !sel.includes(`:${name}`)) continue;
+          if (elt.id && sel.includes(`#${elt.id}`)) {
+            content = rule.style.getPropertyValue('content') || 'none';
+          }
+        }
+      }
+      return { content, getPropertyValue: (prop: string) => (prop === 'content' ? content : '') } as CSSStyleDeclaration;
+    }) as typeof window.getComputedStyle;
+
+    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    designHash();
+    const sheet = document.createElement('style');
+    sheet.textContent = `
+      #gen-box::before { content: ""; }
+      #gen-box::after { content: "x"; }
+      #gen-quiet::before { content: none; }
+      #gen-initial::before { content: normal; }
+      #gen-img::before { content: url(a.png); }
+    `;
+    document.head.appendChild(sheet);
+    document.body.innerHTML = `
+      ${marked('0', '<div id="gen-box"></div>')}
+      ${marked('1', '<div id="gen-quiet"></div>')}
+      ${marked('2', '<div id="gen-initial"></div>')}
+      ${marked('3', '<div id="gen-img"></div>')}
+    `;
+    const loaded = loadPreload(window);
+    await settle(60);
+    loaded.post({ type: 'atom:track', paths: ['0'] });
+    await settle(40);
+    const states = loaded.sent.filter((m) => m.type === 'atom:node-states').pop();
+    const before = (states?.before || []) as string[];
+    const after = (states?.after || []) as string[];
+    expect(before.includes('0'), ['an empty content still generates ::before', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(after.includes('0'), ['a text content generates ::after', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!before.includes('1') && !after.includes('1'), ['content none is not a box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!before.includes('2'), ['content normal is not a box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(before.includes('3'), ['an image generates a box', JSON.stringify(states)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(contentGeneratesBox('counter(n)') && contentGeneratesBox('attr(title)') && contentGeneratesBox('""')).toBe(true);
+    expect(contentGeneratesBox('none') || contentGeneratesBox('normal') || contentGeneratesBox('')).toBe(false);
   });
 
   test('what the navigator draws', async () => {

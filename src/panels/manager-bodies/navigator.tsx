@@ -3,12 +3,13 @@ import StructurePanel from '../StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../page/usePageStore.ts';
-import { useSelectionStore, selectSelectedId, selectRevealTick } from '../../selection/useSelectionStore.ts';
+import { useSelectionStore, selectPseudoScope, selectSelectedId, selectRevealTick } from '../../selection/useSelectionStore.ts';
 
 function NavigatorBody() {
   const scan = usePageStore(selectScan);
   const currentPage = usePageStore(selectCurrentPage);
   const selectedId = useSelectionStore(selectSelectedId);
+  const pseudoScope = useSelectionStore(selectPseudoScope);
   const revealTick = useSelectionStore(selectRevealTick);
   const {
     pageState,
@@ -16,6 +17,8 @@ function NavigatorBody() {
     emptyNodeIds,
     hiddenNodeIds,
     inertNodeIds,
+    beforeIds,
+    afterIds,
     liveClassesById,
     openComponentAtNode,
     applyLayout,
@@ -33,6 +36,7 @@ function NavigatorBody() {
     setRawSource,
   } = useEditorPanel();
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
+  const setPseudoScope = useSelectionStore((s) => s.setPseudoScope);
   const setHoverNodeId = useSelectionStore((s) => s.setHoverNodeId);
   return (
     <StructurePanel
@@ -44,9 +48,15 @@ function NavigatorBody() {
       emptyNodeIds={emptyNodeIds}
       hiddenNodeIds={hiddenNodeIds}
       inertNodeIds={inertNodeIds}
+      beforeIds={beforeIds}
+      afterIds={afterIds}
+      pseudoScope={pseudoScope}
       liveClassesById={liveClassesById}
       revealTick={revealTick}
-      onSelect={(id) => setSelectedId(id)}
+      onSelect={(id, pseudo) => {
+        setSelectedId(id);
+        if (pseudo) setPseudoScope(pseudo);
+      }}
       onHoverNode={setHoverNodeId}
       onOpenComponent={openComponentAtNode}
       onChangeLayout={applyLayout}

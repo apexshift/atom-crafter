@@ -12,6 +12,7 @@ import { useSelectionStore } from '../src/selection/useSelectionStore';
 beforeEach(() => {
   useSelectionStore.setState({
     selectedId: null,
+    pseudoScope: null,
     _classesForId: null,
     selectedClasses: [],
     classesTick: 0,

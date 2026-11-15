@@ -156,8 +156,19 @@ export function emptyNodeIdsOf(
   return ids;
 }
 
-export type NodeStates = { hidden?: Iterable<string> | null; inert?: Iterable<string> | null };
-export type StateIds = { hidden: Set<string>; inert: Set<string> };
+export type NodeStates = {
+  hidden?: Iterable<string> | null;
+  inert?: Iterable<string> | null;
+  before?: Iterable<string> | null;
+  after?: Iterable<string> | null;
+};
+export type StateIds = {
+  hidden: Set<string>;
+  inert: Set<string>;
+  /** Null until the canvas has reported. An empty set means nothing generates that box. */
+  before: Set<string> | null;
+  after: Set<string> | null;
+};
 
 /** Canvas-reported hidden/inert paths → node ids. */
 export function stateIdsOf(
@@ -165,7 +176,7 @@ export function stateIdsOf(
   model: PageModel | null | undefined,
   editedRel: string | null,
 ): StateIds {
-  const empty = { hidden: new Set<string>(), inert: new Set<string>() };
+  const empty = { hidden: new Set<string>(), inert: new Set<string>(), before: null, after: null };
   if (!nodeStates || !model) return empty;
   const prefix = editedRel ? `${editedRel}|` : "";
   const local = (p: string) => (prefix && p.startsWith(prefix) ? p.slice(prefix.length) : p);
@@ -186,7 +197,12 @@ export function stateIdsOf(
     }
     return set;
   };
-  return { hidden: ids(nodeStates.hidden), inert: ids(nodeStates.inert) };
+  return {
+    hidden: ids(nodeStates.hidden),
+    inert: ids(nodeStates.inert),
+    before: ids(nodeStates.before),
+    after: ids(nodeStates.after),
+  };
 }
 
 /**

@@ -218,6 +218,8 @@ export function useEditorSession(deps: EditorSessionDeps) {
     liveClassesById: view.liveClassesById,
     hiddenNodeIds: view.stateIds.hidden,
     inertNodeIds: view.stateIds.inert,
+    beforeIds: view.stateIds.before,
+    afterIds: view.stateIds.after,
     createFrom: view.createFrom ?? null,
     currentLayoutName: view.currentLayoutName || "",
     openFileSrcRel: view.openFileSrcRel,

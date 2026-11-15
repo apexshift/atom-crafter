@@ -97,6 +97,8 @@ export interface CanvasMessage {
   spacing?: unknown;
   hidden?: string[];
   inert?: string[];
+  before?: string[];
+  after?: string[];
   shiftKey?: boolean;
   altKey?: boolean;
   ctrlKey?: boolean;

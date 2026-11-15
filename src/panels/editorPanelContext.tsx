@@ -51,6 +51,8 @@ export type EditorPanelContextValue = {
   liveClassesById: ReadonlyMap<string, string[]> | null;
   hiddenNodeIds: ReadonlySet<string>;
   inertNodeIds: ReadonlySet<string>;
+  beforeIds: ReadonlySet<string> | null;
+  afterIds: ReadonlySet<string> | null;
   createFrom: CreateFromSelection | null;
   currentLayoutName: string;
   openFileSrcRel: string | null;

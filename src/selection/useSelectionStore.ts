@@ -3,9 +3,13 @@
 
 import { create } from 'zustand';
 
+export type PseudoElementScope = 'before' | 'after' | null;
+
 export interface SelectionStore {
   // Core identity
   selectedId: string | null;
+  // Generated box of the selected page node, or null for the element itself.
+  pseudoScope: PseudoElementScope;
   // Which selectedId the last receiveClasses call described (replaces classesForRef)
   _classesForId: string | null;
   // Canvas-reported classes for the selected element
@@ -27,6 +31,7 @@ export interface SelectionStore {
 
   // Actions
   setSelectedId: (id: string | null | ((prev: string | null) => string | null)) => void;
+  setPseudoScope: (scope: PseudoElementScope) => void;
   setSelectedClasses: (classes: string[]) => void;
   setHoverNodeId: (id: string | null) => void;
   setRevealTick: (fn: (n: number) => number) => void;
@@ -39,6 +44,7 @@ export interface SelectionStore {
 
 export const useSelectionStore = create<SelectionStore>()((set) => ({
   selectedId: null,
+  pseudoScope: null,
   _classesForId: null,
   selectedClasses: [],
   classesTick: 0,
@@ -49,11 +55,15 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   contentFocus: 0,
 
   setSelectedId(id) {
+    // A new page-node selection is the element, until a pseudo layer sets the scope.
     if (typeof id === 'function') {
-      set((s) => ({ selectedId: id(s.selectedId) }));
+      set((s) => ({ selectedId: id(s.selectedId), pseudoScope: null }));
     } else {
-      set({ selectedId: id });
+      set({ selectedId: id, pseudoScope: null });
     }
+  },
+  setPseudoScope(pseudoScope) {
+    set({ pseudoScope });
   },
   setSelectedClasses(selectedClasses) {
     set({ selectedClasses });
@@ -85,6 +95,7 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
 // Compositor render selectors (#692). Each returns a primitive or the store's
 // own reference so Zustand's default === does not false-fire.
 export const selectSelectedId = (s: SelectionStore) => s.selectedId;
+export const selectPseudoScope = (s: SelectionStore) => s.pseudoScope;
 export const selectClassesForId = (s: SelectionStore) => s._classesForId;
 export const selectSelectedClasses = (s: SelectionStore) => s.selectedClasses;
 export const selectClassesTick = (s: SelectionStore) => s.classesTick;
