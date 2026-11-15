@@ -279,7 +279,9 @@ const elementForGeneratedBox = (p: string): Element | null => {
     }
     // Two siblings in this run are not one root. A second copy is another
     // run, and the first run is the instance the rest of the canvas reads.
-    return tops.length === 1 ? tops[0] : null;
+    // Indexed access is `Element | undefined`; the caller wants null.
+    const only = tops.length === 1 ? tops[0] : null;
+    return only ?? null;
   }
   // No live marker run. The element carrying the path is the instance: a
   // conditional root, a slotted node, or a copy whose markers have gone.
