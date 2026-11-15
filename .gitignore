@@ -12,6 +12,10 @@ src/catalogue/widget-usage.json
 # Local agent / verification scratch — screenshots, DOM dumps, never commit
 .tmp/
 
+# Verification skill runtime and proof. The skill files stay tracked.
+.cursor/skills/verify-atomcrafter/.run/
+.cursor/skills/verify-atomcrafter/artifacts/
+
 # Investor PDF layout check crops — regenerate locally, never commit
 docs/investor-assets/_verify/
 

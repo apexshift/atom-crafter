@@ -9,6 +9,7 @@ We will never use any of the `superpowers` skill as I have my own workflow skill
 - `/to-tickets` to convert a specification into granular, actionable tasks that hopefully a single context window can manage.
 - `/implement` to action a ticket generated in the issues tracker.
 - `/code-review` to perform post implementation code review.
+- `/verify-atomcrafter`, used to launch the Electron window and prove a user-visible change. The recipe is `.cursor/skills/verify-atomcrafter/SKILL.md`.
 
 ### Testing (CORE RULE)
 
