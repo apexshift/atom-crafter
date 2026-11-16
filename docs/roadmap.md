@@ -14,9 +14,8 @@
 > External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3), column guides
 > (Phase 1.4), and pseudo layers (Phase 1.5) are on `main` and not yet in a release. The next
 > release waits until Phase 1 is complete. Product grades below are re-counted from these
-> tables: Interaction, column guides, and pseudo layers each add a point, and the dropped
-> external-editor row scores 0, so Atom Crafter moves from 46.0 to 48.5 of 110. The rounded
-> score is 44%. Grid / easing / clip-path editors remain confirmed in-tree. The
+> tables. Each baseline table now carries a Grade row scored from its cells. Atom Crafter
+> sits at 41.0 of 110. The rounded score is 37%. Grid / easing / clip-path editors remain confirmed in-tree. The
 > variables panel is still a left-rail matrix view — dockable/floating is Phase 2.1. Site Map and Integrations
 > panels were removed; Pages and Data Sources cover those jobs. Refresh this file as part of
 > release prep whenever an Unreleased changelog item closes a roadmap row.
@@ -43,6 +42,7 @@
 | URL-deep-linkable workspace state | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ per-workspace query string |
 | Module/block wireframe previews in picker | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ moduleWireframes.ts |
 | Command palette (⌘K) | ⚠️ Wave 1 only (15 commands) | ❌ unconfirmed | ✅ ⌘K insert palette | ✅ ⌘K spotlight |
+| **Grade** | **8.5/14 · 61%** | **4.5/14 · 32%** | **9.0/14 · 64%** | **10.0/14 · 71%** |
 
 ### Style panel
 
@@ -59,6 +59,7 @@
 | Undo while typing in style fields | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Responsive indicator dots on style properties | ✅ magenta property-row dots + Style Signals legend | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Dockable / floating variables panel | ❌ (left-rail matrix view exists) | ❌ unconfirmed | ✅ v0.1.84 dockable window | ❌ unconfirmed |
+| **Grade** | **5.0/11 · 45%** | **3.0/11 · 27%** | **10.0/11 · 91%** | **1.0/11 · 9%** |
 
 ### Components and props
 
@@ -75,6 +76,7 @@
 | Component insertion recipes | ❌ | ❌ unconfirmed | ✅ components.json | ❌ unconfirmed |
 | Snippets (inline reusable markup) | ❌ | ✅ | ❌ unconfirmed | ✅ saved layouts |
 | Presets (pre-configured element + style combos) | ❌ | ✅ | ❌ unconfirmed | ✅ plugin-shipped packs |
+| **Grade** | **2.5/11 · 23%** | **2.0/11 · 18%** | **9.0/11 · 82%** | **2.5/11 · 23%** |
 
 ### Loops and data binding
 
@@ -85,6 +87,7 @@
 | Visual loop/collection builder (source, filter, sort) | ❌ | ❌ unconfirmed | ✅ v1.0.0 | ✅ filterable/orderable |
 | Loop settings linked to component properties | ❌ | ❌ unconfirmed | ✅ v1.0.0 purple dot | ❌ unconfirmed |
 | Dynamic bindings / token interpolation | ❌ | ❌ unconfirmed | ✅ Lumos data picker | ✅ {currentEntry.*} |
+| **Grade** | **2.0/5 · 40%** | **1.0/5 · 20%** | **5.0/5 · 100%** | **3.0/5 · 60%** |
 
 ### CMS and content
 
@@ -103,6 +106,7 @@
 | Version history with restore-to-draft | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.20 |
 | Scheduled publish | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ Postgres HA-safe |
 | SEO fields with dynamic token interpolation | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ per-entry SEO |
+| **Grade** | **2.0/13 · 15%** | **4.0/13 · 31%** | **2.5/13 · 19%** | **9.0/13 · 69%** |
 
 ### Design system
 
@@ -114,6 +118,7 @@
 | Motion/effects/overlay/button/form/nav modules | ❌ | ✅ | ❌ unconfirmed | ⚠️ partial via Core Framework |
 | Public theme API with generated docs | ✅ docs/theme-api/, pnpm tokens:docs | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
 | Light/dark theme | ✅ CSS media query | ✅ | ✅ | ✅ |
+| **Grade** | **4.5/6 · 75%** | **4.0/6 · 67%** | **1.5/6 · 25%** | **3.5/6 · 58%** |
 
 ### Pages and assets
 
@@ -128,6 +133,7 @@
 | Bulk WebP/AVIF conversion | ❌ | ❌ unconfirmed | ✅ v0.1.57 | ⚠️ server-side WebP via sharp |
 | Automatic image optimisation (srcset, BlurHash) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ auto-derived sizes |
 | npm Dependencies panel (in-editor) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.20 |
+| **Grade** | **4.0/9 · 44%** | **2.0/9 · 22%** | **5.0/9 · 56%** | **4.5/9 · 50%** |
 
 ### AI and MCP
 
@@ -138,6 +144,7 @@
 | AI chat panel (multi-provider, vision, voice) | ❌ | ❌ unconfirmed | ✅ Studio, v1.0.0 | ✅ 35+15 tools |
 | Multi-provider AI (Claude, OpenAI, Ollama…) | ❌ | ❌ unconfirmed | ✅ any OpenAI-compatible | ✅ Anthropic+OpenAI+Ollama |
 | TypeScript language service in script editor | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.17 worker-isolated |
+| **Grade** | **1.0/5 · 20%** | **1.0/5 · 20%** | **3.0/5 · 60%** | **4.0/5 · 80%** |
 
 ### Deploy and publishing
 
@@ -156,6 +163,7 @@
 | Advanced publish hooks (pre/post scripts) | ❌ | ❌ unconfirmed | ✅ 8 hooks + env var | ❌ unconfirmed |
 | Incoming-changes check before publish | ❌ | ❌ unconfirmed | ✅ blocks on remote ahead | ❌ unconfirmed |
 | Scheduled publish | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ Postgres HA-safe |
+| **Grade** | **2.0/13 · 15%** | **7.0/13 · 54%** | **8.0/13 · 62%** | **1.0/13 · 8%** |
 
 ### Collaboration
 
@@ -168,6 +176,7 @@
 | Role-based access control | ❌ | ❌ unconfirmed | ⚠️ GitHub collaborator access | ✅ 38 capabilities |
 | TOTP 2FA | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ per-user opt-in |
 | Audit log | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ 38-event catalog |
+| **Grade** | **0.0/7 · 0%** | **0.0/7 · 0%** | **4.0/7 · 57%** | **5.0/7 · 71%** |
 
 ### Distribution and extensibility
 
@@ -181,6 +190,7 @@
 | Pricing model (trial/yearly/lifetime) | ❌ proprietary; commercial terms TBD | ✅ €69/yr · €199 lifetime | ❌ MIT open-source | ❌ MIT open-source |
 | Plugin system (sandboxed, SDK + CLI) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ QuickJS-WASM |
 | Hosted Studio (cloud-hosted builder) | ❌ | ❌ unconfirmed | ✅ Cloudflare Workers | — self-hosted |
+| **Grade** | **3.0/8 · 38%** | **6.0/8 · 75%** | **6.0/8 · 75%** | **3.0/8 · 38%** |
 
 ### UX and shortcuts
 
@@ -194,6 +204,7 @@
 | Welcome screen with recent projects | ✅ | ❌ unconfirmed | ✅ WebGL animated | ❌ unconfirmed |
 | Onboarding checklist / guided setup | ❌ | ⚠️ 7-day trial UX | ❌ | ✅ dashboard checklist |
 | WCAG AA accessibility | ✅ full pass in 0.2.0 | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
+| **Grade** | **6.5/8 · 81%** | **0.5/8 · 6%** | **2.0/8 · 25%** | **1.5/8 · 19%** |
 
 ---
 
@@ -843,29 +854,31 @@ capability scores 1 point (confirmed ✅), 0.5 points (partial ⚠️), or 0 (no
 unknown, or — not a product goal). A dropped row stays in the set, because competitors may
 still ship it.
 
-Scores are reported by area and overall. **Important caveat for SiteReal:** it is a closed-source
-binary — the audit is based on the marketing site, one third-party review, and release history.
-Many features are almost certainly present but cannot be confirmed. The SiteReal score is a
-documented-evidence floor, not a true capability ceiling.
+Scores are reported by area and overall. Each baseline table ends with a **Grade** row: points
+over capacity, then the rounded percent for that area. Those grades must match a recount of the
+cells above them. **Important caveat for SiteReal:** it is a closed-source binary — the audit is
+based on the marketing site, one third-party review, and release history. Many features are almost
+certainly present but cannot be confirmed. The SiteReal score is a documented-evidence floor, not
+a true capability ceiling.
 
 ### Area breakdown
 
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
-| Canvas & editing | 14 | 9.0 | 5.0 | 8.5 | 9.0 |
-| Style panel | 11 | 5.0 | 2.0 | 8.0 | 2.0 |
-| Components & props | 11 | 4.5 | 2.0 | 9.0 | 3.0 |
-| Loops & data binding | 5 | 2.0 | 1.0 | 4.0 | 4.0 |
-| CMS & content | 13 | 3.0 | 5.0 | 3.0 | 11.0 |
-| Design system | 6 | 4.5 | 3.0 | 2.0 | 3.5 |
-| Pages & assets | 9 | 7.0 | 2.0 | 5.0 | 3.0 |
-| AI & MCP | 5 | 1.0 | 1.0 | 3.0 | 5.0 |
-| Deploy & publishing | 13 | 3.0 | 7.0 | 6.0 | 1.0 |
-| Collaboration | 7 | 0.0 | 0.0 | 3.5 | 5.0 |
-| Distribution & extensibility | 8 | 3.0 | 5.0 | 6.0 | 3.0 |
-| UX & shortcuts | 8 | 6.5 | 1.0 | 3.5 | 2.5 |
-| **Total** | **110** | **48.5** | **34.0** | **61.5** | **52.0** |
-| **Score** | | **44%** | **31%** ⚑ | **56%** | **47%** |
+| Canvas & editing | 14 | 8.5 | 4.5 | 9.0 | 10.0 |
+| Style panel | 11 | 5.0 | 3.0 | 10.0 | 1.0 |
+| Components & props | 11 | 2.5 | 2.0 | 9.0 | 2.5 |
+| Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
+| CMS & content | 13 | 2.0 | 4.0 | 2.5 | 9.0 |
+| Design system | 6 | 4.5 | 4.0 | 1.5 | 3.5 |
+| Pages & assets | 9 | 4.0 | 2.0 | 5.0 | 4.5 |
+| AI & MCP | 5 | 1.0 | 1.0 | 3.0 | 4.0 |
+| Deploy & publishing | 13 | 2.0 | 7.0 | 8.0 | 1.0 |
+| Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
+| Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
+| UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
+| **Total** | **110** | **41.0** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **37%** | **32%** ⚑ | **59%** | **44%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -875,16 +888,16 @@ release metadata for a closed-source binary.*
 
 | Product | Version | Score | Notes |
 |---|---|---|---|
-| **Stacki** | v1.0.7 | **56%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
-| **Instatic** | v0.0.21 | **47%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **44%** (48.5/110) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, and pseudo layers are on main (unreleased) and external editor sync is dropped; that is +3 and −0.5 on canvas, and the rounded score moves from 42% to 44%. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
-| **SiteReal** | v1.0.1 | **31%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
+| **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
+| **Instatic** | v0.0.21 | **44%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
+| **AtomCrafter** | v0.3.4 | **37%** (41.0/110) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, and pseudo layers are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 44% is 48.5 of 110 after this refresh: UX infrastructure (shortcuts,
+polish. AtomCrafter's 37% is 41.0 of 110 after this refresh: UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
 with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
 Interaction, column guides, and pseudo layers). Deploy, CMS breadth, collaboration, and the
