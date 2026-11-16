@@ -510,6 +510,15 @@ async function fill(argv) {
   });
 }
 
+const KEY_EVENT = {
+  Enter: { code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: '\r' },
+  Escape: { code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 },
+  Tab: { code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 },
+  Backspace: { code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 },
+  ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 },
+  ArrowUp: { code: 'ArrowUp', windowsVirtualKeyCode: 38, nativeVirtualKeyCode: 38 },
+};
+
 async function press(argv) {
   const combo = flag(argv, '--key');
   const parts = combo.split('+');
@@ -523,14 +532,23 @@ async function press(argv) {
     else if (modifier === 'Shift') bit |= 8;
     else die(`Unknown modifier ${JSON.stringify(modifier)} in ${JSON.stringify(combo)}. Use Alt, Control, Meta, and Shift.`);
   }
+  const known = KEY_EVENT[key];
+  // Named keys need code + virtual key codes. A bare `key: "Enter"` often never
+  // reaches React onKeyDown handlers (selector draft commit, Escape dismiss).
   await withPage(async (cdp) => {
     for (const type of ['keyDown', 'keyUp']) {
-      await cdp.send('Input.dispatchKeyEvent', {
+      const event = {
         type,
         modifiers: bit,
         key,
-        text: modifiers.length === 0 && key.length === 1 ? key : undefined,
-      });
+        code: known?.code ?? (key.length === 1 ? `Key${key.toUpperCase()}` : key),
+        windowsVirtualKeyCode: known?.windowsVirtualKeyCode,
+        nativeVirtualKeyCode: known?.nativeVirtualKeyCode,
+        text: type === 'keyDown' && modifiers.length === 0
+          ? (known?.text ?? (key.length === 1 ? key : undefined))
+          : undefined,
+      };
+      await cdp.send('Input.dispatchKeyEvent', event);
     }
     process.stdout.write(`pressed ${JSON.stringify(combo)}\n`);
   });
