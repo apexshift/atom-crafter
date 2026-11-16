@@ -46,6 +46,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
-- [Pages](./pages.md) covers the Pages tab after `open`.
+- [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.

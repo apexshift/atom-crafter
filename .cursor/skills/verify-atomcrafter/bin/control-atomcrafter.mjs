@@ -195,7 +195,7 @@ function artifactPath(flagValue) {
 
 function flag(argv, name) {
   const index = argv.indexOf(name);
-  if (index === -1 || !argv[index + 1]) die(`Missing a value after ${name}.`);
+  if (index === -1 || argv[index + 1] === undefined) die(`Missing a value after ${name}.`);
   return argv[index + 1];
 }
 
