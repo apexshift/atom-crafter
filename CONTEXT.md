@@ -431,6 +431,17 @@ stops being generated, this scope clears and the page node stays selected, so th
 Style panel shows the element again.
 _Avoid_: pseudo selection, pseudo id
 
+**Selector preset**:
+A Style panel control that creates or selects a common interaction state or
+pseudo-element on the active class or simple selector without typing CSS.
+The shipped set is Hover (`:hover`), Focus (`:focus`), Active (`:active`),
+Before (`::before`), and After (`::after`). A preset uses the same chip and
+typed-add write path as **Add a selector**. It does not replace selector chips
+as the edit target, and it is not canvas **Interaction** mode. Before and After
+presets that create a missing pseudo seed enough `content` for a **pseudo layer**
+to appear when the box was not generated yet.
+_Avoid_: state switch, Bricks selectors menu, pseudo picker (prefer this term)
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).
