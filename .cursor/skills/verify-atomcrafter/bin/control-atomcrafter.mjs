@@ -167,14 +167,19 @@ async function objectIdFor(cdp, node) {
 
 async function setValue(cdp, node, value) {
   const objectId = await objectIdFor(cdp, node);
+  // Prefer the HTMLInputElement / HTMLTextAreaElement value setter so React
+  // controlled fields (selector draft, etc.) see the same path as typing.
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
     functionDeclaration: `function (next) {
       this.focus();
-      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(this), 'value')?.set;
+      const proto = this instanceof HTMLTextAreaElement
+        ? HTMLTextAreaElement.prototype
+        : HTMLInputElement.prototype;
+      const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
       if (setter) setter.call(this, next);
       else this.value = next;
-      this.dispatchEvent(new Event('input', { bubbles: true }));
+      this.dispatchEvent(new InputEvent('input', { bubbles: true, data: next, inputType: 'insertReplacementText' }));
       this.dispatchEvent(new Event('change', { bubbles: true }));
     }`,
     arguments: [{ value }],
