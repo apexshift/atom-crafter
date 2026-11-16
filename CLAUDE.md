@@ -19,6 +19,10 @@ run a single targeted test file during implementation, full suite only once befo
 
 Spec tickets (a parent spec issue with multiple sub-tickets) must be worked on a shared feature branch, not directly on `main`. Name the branch after the spec — e.g. `feature/wp-headless-connector` for the WordPress connector spec. All tickets under that spec land on the same branch; a single PR merges the whole feature.
 
+A bug fix uses `fix/<short-name>`. A feature or a spec uses `feature/<short-name>`. Do not prefix a branch with `cursor/`.
+
+Do not add a `Co-authored-by` trailer to a commit or a pull request. Cursor still appends one unless Commit Attribution is off. That switch is Cursor Settings, Git & PRs, Attribution. A rule in this file does not stop it.
+
 In order to close an open ticket we must have both of the following to be true.
 
 1. All tests must be green.
