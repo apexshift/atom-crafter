@@ -13,6 +13,7 @@ Style is the inspector for the selected element. After `open` it is already the 
 - `style-custom-property` adds `--verify-ink` with the value `#111` on `.verify`.
 - `style-before` adds the selector `.verify::before` and sets its `content` to `"*"`.
 - `style-after` adds the selector `.verify::after` and sets its `content` to `"+"`.
+- `style-breakpoint` sets a base color on `.verify`, then sets a different color while Tablet portrait is selected. The base rules stay, and the new color is inside `@media (max-width: 991px)`.
 
 ## How to get to it (user POV)
 
@@ -39,6 +40,7 @@ Preconditions:
 - **Add a custom property.** Stay on `.verify`. Do not click that chip again. Open Custom properties with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Expand Custom properties"`. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Add property"`. Fill the combobox `New property name` with `--verify-ink` and the textbox `New value` with `#111`, then press Enter. Snapshot `artifacts/style/custom.aria.txt` and screenshot `artifacts/style/custom.png`. The `.verify` rule in `verify.css` contains `--verify-ink: #111` next to `color: #00c`. The section can still say `No custom properties — add one below.` The stylesheet is the proof.
 - **Add ::before.** Press `Cmd+Enter`, fill `Add a selector` with `.verify::before`, and press Enter. The property row is already open. Fill `New property name` with `content` and `New value` with `"*"`, then press Enter. Snapshot `artifacts/style/before.aria.txt`. `verify.css` contains `.verify::before` and `content: "*"`.
 - **Add ::after.** Press `Cmd+Enter`, fill `Add a selector` with `.verify::after`, and press Enter. Fill `New property name` with `content` and `New value` with `"+"`, then press Enter. Snapshot `artifacts/style/after.aria.txt`. `verify.css` contains `.verify::after` and `content: "+"`.
+- **Tablet color.** Run `open` again and wait until the surface names `src/styles/verify.css`. Repeat the class step and the color step, so `.verify` contains `color: #c00` and `html { color: #111; }` is still the first rule. The button `.verify` is present. Do not click `Tablet portrait` while the combobox `Add a selector` is still focused. Click the button `Tablet portrait`. Snapshot `artifacts/style/tablet.aria.txt`. The style context text is `Tablet portrait`, and the button `.verify` is still present. Fill Color with `#0c0` and press Enter. `verify.css` still has `html { color: #111; }` and `.verify { color: #c00; }`. It also contains `@media (max-width: 991px)` with `.verify { color: #0c0; }` inside it.
 
 ## Gotchas
 
@@ -53,3 +55,4 @@ Preconditions:
 - `Add property` opens the row. Enter in `New value` commits it, and the row stays open. The next property reuses `New property name` and `New value`. The button named `Add property` is then the disabled submit control.
 - The letter `S` does nothing useful while a text field is focused. Do not count that keypress as this feature.
 - `verify.css` already contains `html { color: #111; }`. The new rules are additional. Do not treat that first rule as the proof of the color step.
+- Clicking `Tablet portrait` before the `.verify` chip exists writes the next color as `html` inside `@media (max-width: 991px)`. Wait for the button `.verify`. The base `html { color: #111; }` rule is the proof that the tablet edit did not change every width.
