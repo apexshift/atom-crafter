@@ -156,12 +156,33 @@ function findNodes(nodes, role, name) {
   return nodes.filter((node) => axRole(node) === role && axName(node) === name);
 }
 
-async function clickNode(cdp, node) {
+async function objectIdFor(cdp, node) {
   const backendNodeId = node.backendDOMNodeId;
-  if (!backendNodeId) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} has no DOM node to click.`);
+  if (!backendNodeId) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} has no DOM node.`);
   const resolved = await cdp.send('DOM.resolveNode', { backendNodeId });
   const objectId = resolved.object?.objectId;
   if (!objectId) die(`The ${axRole(node)} named ${JSON.stringify(axName(node))} could not be resolved to a DOM node.`);
+  return objectId;
+}
+
+async function setValue(cdp, node, value) {
+  const objectId = await objectIdFor(cdp, node);
+  await cdp.send('Runtime.callFunctionOn', {
+    objectId,
+    functionDeclaration: `function (next) {
+      this.focus();
+      const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(this), 'value')?.set;
+      if (setter) setter.call(this, next);
+      else this.value = next;
+      this.dispatchEvent(new Event('input', { bubbles: true }));
+      this.dispatchEvent(new Event('change', { bubbles: true }));
+    }`,
+    arguments: [{ value }],
+  });
+}
+
+async function clickNode(cdp, node) {
+  const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
     functionDeclaration: 'function () { this.click(); }',
@@ -450,8 +471,7 @@ async function fill(argv) {
     if (matches.length !== 1) {
       die(`Expected one ${role} named ${JSON.stringify(name)}. Found ${matches.length}.`);
     }
-    await clickNode(cdp, matches[0]);
-    await cdp.send('Input.insertText', { text: value });
+    await setValue(cdp, matches[0], value);
     process.stdout.write(`filled ${role} ${JSON.stringify(name)}\n`);
   });
 }
