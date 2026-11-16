@@ -7,6 +7,7 @@ Variables lists CSS custom properties from the open project’s stylesheets and 
 - `variables-open` shows the Variables panel from its rail tab.
 - `variables-list` lists `verify.css` with the seeded variable.
 - `variables-sheet` opens that stylesheet’s `:root` group in the Variables sheet.
+- `variables-search` filters that sheet from the Search variables field.
 - `variables-edit` changes `--verify-ink` and writes the new value into `verify.css`.
 
 ## How to get to it (user POV)
@@ -27,6 +28,9 @@ Preconditions:
 - **Open.** Choose the Variables tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Variables"`. The tab is selected and a heading `Variables` appears.
 - **List.** Confirm the seeded stylesheet. Snapshot `artifacts/variables/open.aria.txt` and screenshot `artifacts/variables/open.png`. The snapshot contains `tab "Variables"` with `selected=true`, `heading "Variables"`, and the button `verify.css 1 variable`. It does not contain `No CSS custom properties found in this project's stylesheets.`
 - **Open sheet.** Open the only group for that file. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "verify.css 1 variable"`. Snapshot `artifacts/variables/sheet.aria.txt` and screenshot `artifacts/variables/sheet.png`. The sheet shows `:root`, `src/styles/verify.css`, the textbox `Search variables`, the button `New variable`, the text `verify-ink`, and the textbox `--verify-ink: #111`.
+- **Search miss.** Type a query that matches nothing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value "zzzz"`. Snapshot `artifacts/variables/search-miss.aria.txt` and screenshot `artifacts/variables/search-miss.png`. The sheet contains `Nothing matches the search.` and does not contain `verify-ink`.
+- **Search hit.** Replace the query with part of the variable name. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value "ink"`. Snapshot `artifacts/variables/search-hit.aria.txt` and screenshot `artifacts/variables/search-hit.png`. The sheet contains `verify-ink` and the textbox `--verify-ink: #111`, and does not contain `Nothing matches the search.`
+- **Clear search.** Empty the field before editing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value ""`.
 - **Edit.** Change the seeded value. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "--verify-ink: #111" --value "#c00"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/variables/edited.aria.txt` and screenshot `artifacts/variables/edited.png`. The file `.run/site/src/styles/verify.css` contains `--verify-ink: #c00`. Prefer that file path as proof.
 
 ## Gotchas
@@ -35,6 +39,7 @@ Preconditions:
 - Stylesheets with no custom properties are omitted from the list. Empty-library copy is `No CSS custom properties found in this project's stylesheets.`
 - A stylesheet with one group opens the Variables sheet immediately. `Back to all stylesheets` appears only after drilling a multi-group file.
 - The value field’s accessible name is the `title` string `--verify-ink: #111`. Commit with Enter. Escape cancels a draft.
+- The search field’s accessible name is the placeholder `Search variables`. Miss copy is `Nothing matches the search.` Run search before edit so the value title stays `--verify-ink: #111`.
 - Clicking the selected Variables tab again collapses the panel. Do not click it a second time before the first snapshot.
 - `Alt+V` does nothing useful while a text field is focused. Do not count that keypress as this feature.
 - Do not drive New variable, Delete, rename, or the color picker for this slice.
