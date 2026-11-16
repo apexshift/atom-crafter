@@ -28,7 +28,17 @@ import { SaveIndicator } from './SaveIndicator'
 // and fills in the moment the real resolved model arrives.
 const EMPTY_RESOLVED: ResolvedStyle = { props: new Map(), selectedRule: null, contexts: [], states: STATES }
 
-export default function EmbedEditor() {
+type EmbedEditorProps = {
+  hasStyleSurface?: boolean
+  onCreateStylesheet?: () => void
+  onCreateStyleBlock?: () => void
+}
+
+export default function EmbedEditor({
+  hasStyleSurface = true,
+  onCreateStylesheet,
+  onCreateStyleBlock,
+}: EmbedEditorProps) {
   const reader = useHostReader()
   // The panel root — used to focus a specific property's field by [data-prop].
   const rootRef = useRef<HTMLDivElement>(null)
@@ -117,9 +127,7 @@ export default function EmbedEditor() {
         </p>
       ) : null}
 
-      {/* The panel is always usable once the host responds, including when no canvas
-          element is selected. Style surfaces fill in as they load. */}
-      {phase === 'scanning' || phase === 'ready' || phase === 'no-selection' ? (
+      {hasStyleSurface && (phase === 'scanning' || phase === 'ready' || phase === 'no-selection') ? (
         <section className="embed-editor_section">
           <div className="embed-editor_list">
             <StyleCard
@@ -174,7 +182,15 @@ export default function EmbedEditor() {
         </section>
       ) : null}
 
-      {phase === 'ready' && !scanningMore && model && model.matchedRuleCount === 0 && !nativeHasAny ? (
+      {!hasStyleSurface ? (
+        <div className="embed-editor_empty">
+          <p>This page has no stylesheet and no style block, so styles set here have nowhere to go.</p>
+          <div className="embed-editor_empty-actions">
+            <button type="button" className="primary" onClick={onCreateStylesheet}>Create a stylesheet</button>
+            <button type="button" onClick={onCreateStyleBlock}>Create a style block</button>
+          </div>
+        </div>
+      ) : phase === 'ready' && !scanningMore && model && model.matchedRuleCount === 0 && !nativeHasAny ? (
         <div className="embed-editor_empty">
           {scanState?.embedCount
             ? `Scanned ${scanState.embedCount} style source${scanState.embedCount === 1 ? '' : 's'}${scanState.componentEmbedCount ? ` (${scanState.componentEmbedCount} in components)` : ''}, but none target this element.`
