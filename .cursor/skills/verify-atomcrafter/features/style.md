@@ -1,0 +1,53 @@
+# Style
+
+Style is the inspector for the selected element. After `open` it is already the selected tab, on the left of the canvas. The disposable site imports `src/styles/verify.css`. A lone class typed into the selector field is added to the element, and property edits are written into that stylesheet.
+
+## Sub-features
+
+- `style-open` shows the Style panel as the default inspector tab after `open`.
+- `style-surface` names `src/styles/verify.css` as the place edits go.
+- `style-toggle` hides the panel by clicking the selected tab, then shows it again.
+- `style-class` adds the class `verify` by typing the selector `.verify`.
+- `style-color` sets the Color field to `#c00` on that class.
+- `style-custom-property` adds `--verify-ink` with the value `#111` on `.verify`.
+- `style-before` adds the selector `.verify::before` and sets its `content` to `"*"`.
+- `style-after` adds the selector `.verify::after` and sets its `content` to `"+"`.
+
+## How to get to it (user POV)
+
+- Run `open`. The Show Style Panel tab is already selected. The rail's accessible name is `Inspector`.
+- With a project open and focus outside a text field, press `S`. The registry binding is the bare letter `S`.
+- Press `Cmd+Enter` to open the selector field. The registry name is Focus Selector Field. The binding is `CmdOrCtrl+Enter`.
+
+## Driving it with control-atomcrafter
+
+Preconditions:
+
+- `launch` has finished and `doctor` has reported `ok: true`.
+- `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
+- The Show Style Panel tab is already selected. Do not click it, and do not press `S`, before the first snapshot. Both hide the panel.
+- The page has finished loading. A snapshot that says `Select an element to style it` was taken while the page was still parsing. Snapshot again until the style surface names `src/styles/verify.css`.
+- The selector field is closed until `Cmd+Enter`. Do not look for it in the first snapshot.
+
+- **Open panel.** Look at the inspector that is already open. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/style/open.aria.txt` and `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/style/open.png`. The snapshot contains `tab "Show Style Panel"` with `selected=true`, `heading "Style"`, and the text `src/styles/verify.css`.
+- **Hide.** Choose the Show Style Panel tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Show Style Panel"`. Snapshot `artifacts/style/hidden.aria.txt`. `tab "Show Style Panel"` is not selected. The heading `Style` is gone.
+- **Show.** Choose the Show Style Panel tab again. Run the same click. Snapshot `artifacts/style/shown.aria.txt`. `tab "Show Style Panel"` has `selected=true`, `heading "Style"` is back, and the text `src/styles/verify.css` is back.
+- **Add a class.** Press `Cmd+Enter`. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key "Meta+Enter"`. The combobox `Add a selector` is present. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role combobox --name "Add a selector" --value ".verify"` and then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/style/class.aria.txt` and screenshot `artifacts/style/class.png`. The snapshot contains a button named `.verify`. The identity line stays `html`. The Navigator row for that element is `Expand verify`. The page file `.run/site/src/pages/index.astro` contains `class="verify"`.
+- **Set a color.** Open Typography. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Expand Typography"`. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Color" --value "#c00"` and then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/style/color.aria.txt`. `.run/site/src/styles/verify.css` contains a `.verify` rule with `color: #c00`.
+- **Add a custom property.** Stay on `.verify`. Do not click that chip. Open Custom properties with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Expand Custom properties"`. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Add property"`. Fill the combobox `New property name` with `--verify-ink` and the textbox `New value` with `#111`, then press Enter. Snapshot `artifacts/style/custom.aria.txt` and screenshot `artifacts/style/custom.png`. The `.verify` rule in `verify.css` contains `--verify-ink: #111` next to `color: #c00`. The section can still say `No custom properties — add one below.` The stylesheet is the proof.
+- **Add ::before.** Press `Cmd+Enter`, fill `Add a selector` with `.verify::before`, and press Enter. The property row is already open. Fill `New property name` with `content` and `New value` with `"*"`, then press Enter. Snapshot `artifacts/style/before.aria.txt`. `verify.css` contains `.verify::before` and `content: "*"`.
+- **Add ::after.** Press `Cmd+Enter`, fill `Add a selector` with `.verify::after`, and press Enter. Fill `New property name` with `content` and `New value` with `"+"`, then press Enter. Snapshot `artifacts/style/after.aria.txt`. `verify.css` contains `.verify::after` and `content: "+"`.
+
+## Gotchas
+
+- The tab's accessible name is `Show Style Panel`. The heading is `Style`. `click` targets `role tab`.
+- The inspector is the left column. The manager rail, where Navigator sits, is the right column. The shortcut category is named Right Panel. The window puts this inspector on the left.
+- Cmd+E opens the Insert Element palette. That palette includes Style Block, which inserts a `<style>` element. This journey does not open the palette.
+- The selector well has no accessible name. `Cmd+Enter` reveals the combobox `Add a selector`. Clicking away from that field clears the draft and does not add the selector. Press Enter while it is still focused.
+- A selector that is only a class, such as `.verify`, is also written onto the element. `.verify::before` and `.verify::after` are selectors only. They do not add a class.
+- Do the class, the color, and the custom property before either pseudo-element. Once `::before` or `::after` is the active selector, typing `.verify` keeps that pseudo scope, and the next edit lands on `.verify::before` or `.verify::after`.
+- Clicking the active `.verify` chip deselects it. The next edit then lands on `html`. Leave the chip alone after Enter creates it.
+- Typography and Custom properties start collapsed. The color textbox is named `Color`. The swatch beside it is named `Text color`. Fill `Color`.
+- `Add property` opens the row. Enter in `New value` commits it, and the row stays open. The next property reuses `New property name` and `New value`. The button named `Add property` is then the disabled submit control.
+- The letter `S` does nothing useful while a text field is focused. Do not count that keypress as this feature.
+- `verify.css` already contains `html { color: #111; }`. The new rules are additional. Do not treat that first rule as the proof of the color step.

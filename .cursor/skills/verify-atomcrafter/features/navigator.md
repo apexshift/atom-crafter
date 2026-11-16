@@ -29,7 +29,7 @@ Preconditions:
 
 - The tab and the heading share the name `Navigator`. `click` targets `role tab`.
 - Rows in the tree have no separate aria-label. Do not click a treeitem by a guessed name. Read any `Expand` button name from the open snapshot.
-- Parents start collapsed. The first paint shows Frontmatter and the root row. Head, title, body, and h1 appear only after that root is expanded.
+- Parents start collapsed. The first paint shows Frontmatter and the root row. Expanding `html` shows `head` and `body`, both still collapsed. `title` stays inside `head`, and `h1` stays inside `body`, until those rows are expanded.
 - The expand-all control in the heading has no accessible name. Do not click it.
 - Right after `open`, the panel can say `Select a page to edit` and the canvas can say `Installing dependencies`. Wait for the tree. Do not treat that empty panel as the proof.
 - The letter `Z` does nothing useful while a text field is focused. Do not count that keypress as this feature.

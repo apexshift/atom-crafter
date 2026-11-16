@@ -9,7 +9,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
 - Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
 - Welcome, the starter menu, and Open from GitHub start from that welcome screen. `welcomeButton` is true.
-- Navigator, Keyboard shortcuts, breakpoints, and Pages start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab is already selected. The Pages tab is not.
+- Navigator, Style, Keyboard shortcuts, breakpoints, and Pages start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab is not.
 - Never drive an Atom Crafter window that this verification run did not start. Never open a project outside `.run/site`.
 
 ## Driving conventions
@@ -47,6 +47,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
 - [Navigator](./navigator.md) covers the structure tree that is already open after `open`.
+- [Style](./style.md) covers the inspector that is already open after `open`, including a class, a property, `::before`, `::after`, and a custom property written into `src/styles/verify.css`.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
