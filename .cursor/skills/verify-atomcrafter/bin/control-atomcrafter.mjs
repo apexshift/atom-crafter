@@ -420,6 +420,10 @@ export default defineConfig({});
   fs.writeFileSync(path.join(siteDir, 'src', 'styles', 'verify.css'), `html {
   color: #111;
 }
+
+:root {
+  --verify-ink: #111;
+}
 `);
   fs.writeFileSync(path.join(siteDir, 'src', 'pages', 'index.astro'), `---
 import '../styles/verify.css';
