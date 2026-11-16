@@ -395,9 +395,17 @@ async function launch() {
   await doctor();
 }
 
+// Minimal 1x1 PNG so Assets can list media under public/ and src/assets/.
+const VERIFY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 function writeSite() {
   fs.mkdirSync(path.join(siteDir, 'src', 'pages'), { recursive: true });
   fs.mkdirSync(path.join(siteDir, 'src', 'styles'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'src', 'assets'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'public'), { recursive: true });
   fs.writeFileSync(path.join(siteDir, 'package.json'), `${JSON.stringify({
     name: 'verify-site',
     private: true,
@@ -421,6 +429,8 @@ import '../styles/verify.css';
   <body><h1>Verify</h1></body>
 </html>
 `);
+  fs.writeFileSync(path.join(siteDir, 'public', 'verify-public.png'), VERIFY_PNG);
+  fs.writeFileSync(path.join(siteDir, 'src', 'assets', 'verify-src.png'), VERIFY_PNG);
 }
 
 async function waitForButton(name, timeoutMs) {
