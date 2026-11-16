@@ -26,6 +26,9 @@ import { findNodeById } from "./sessionTreeView.ts";
 import { schemaFor, commentAbove } from "./sessionInspectorView.ts";
 import { noteText } from "../drag/treeSelection.js";
 import { asPageNode } from "../panels/panelAdapters.ts";
+import { insertNode, newId } from "../page/pageModel.ts";
+import { useSelectionStore } from "../selection/useSelectionStore.ts";
+import { styleBlockTarget } from "../style-panel/lib/style-surface.ts";
 import type { EditorPanelContextValue } from "../panels/editorPanelContext.tsx";
 import type { IdeModeController } from "../ide/ideModeController.ts";
 import type { ApplyMutation, EditorPageState } from "../page/usePageModel";
@@ -297,6 +300,20 @@ export function useEditorSession(deps: EditorSessionDeps) {
       deps.setNodeInline(selectedId, asNodes);
     },
     setExtraFrontmatter: deps.setExtraFrontmatter,
+    insertStyleBlock: () => {
+      const state = pageStateRef.current.pageState;
+      if (!state?.editable || !state.model) return;
+      const id = newId();
+      applyMutation(
+        (model) => insertNode(
+          model,
+          { id, kind: 'raw', name: 'style', props: {}, inner: '' },
+          styleBlockTarget(model.nodes),
+        ),
+        { label: 'Insert style block', immediate: true },
+      );
+      useSelectionStore.getState().setSelectedId(id);
+    },
     toggleElseBranch: (want) => { if (selectedId) deps.toggleElseBranch(selectedId, want); },
     openCodeDock,
     openSymbolFile: (name) => void deps.openSymbolFile(name, view.frontmatterCode),

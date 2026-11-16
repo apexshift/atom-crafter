@@ -367,6 +367,7 @@ async function launch() {
 
 function writeSite() {
   fs.mkdirSync(path.join(siteDir, 'src', 'pages'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'src', 'styles'), { recursive: true });
   fs.writeFileSync(path.join(siteDir, 'package.json'), `${JSON.stringify({
     name: 'verify-site',
     private: true,
@@ -378,7 +379,12 @@ function writeSite() {
 
 export default defineConfig({});
 `);
+  fs.writeFileSync(path.join(siteDir, 'src', 'styles', 'verify.css'), `html {
+  color: #111;
+}
+`);
   fs.writeFileSync(path.join(siteDir, 'src', 'pages', 'index.astro'), `---
+import '../styles/verify.css';
 ---
 <html lang="en">
   <head><title>Verify</title></head>

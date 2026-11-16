@@ -11,6 +11,7 @@ import { clickNote } from '../ui/sound.js';
 import { SoundHere } from '../ui/soundScope.jsx';
 import usePopupOpen from '../ui/usePopupOpen.js';
 import { styleRepo } from '../repos/styleRepo';
+import { ipc } from '../ipc/ipc';
 import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../canvas/activeBreakpoint';
 
@@ -53,6 +54,9 @@ export interface StylePanelProps {
   projectClasses?: string[];
   historyTick?: number;
   openFilePath?: string | null;
+  hasStyleSurface?: boolean;
+  onCreateStylesheet?: () => void;
+  onCreateStyleBlock?: () => void;
 }
 
 export default function StylePanel({
@@ -72,11 +76,17 @@ export default function StylePanel({
   projectClasses,
   historyTick,
   openFilePath,
+  hasStyleSurface,
+  onCreateStylesheet,
+  onCreateStyleBlock,
 }: StylePanelProps) {
   const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
   const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
   const [files, setFiles] = useState<StyleHostFile[]>([]);
   const [astroFiles, setAstroFiles] = useState<StyleHostFile[]>([]);
+  const [fileTick, setFileTick] = useState(0);
+
+  useEffect(() => ipc.css.onChanged(() => setFileTick((n) => n + 1)), []);
 
   useEffect(() => {
     let live = true;
@@ -88,7 +98,7 @@ export default function StylePanel({
     return () => {
       live = false;
     };
-  }, [project?.path]);
+  }, [project?.path, fileTick]);
 
   // Components carrying a <style is:global> block. Re-scanned when the open
   // file changes as well as on project open: adding such a block to a component
@@ -206,7 +216,13 @@ export default function StylePanel({
             if (button && !button.disabled) clickNote();
           }}
         >
-          {!node ? (
+          {hasStyleSurface === false ? (
+            <EmbedEditor
+              hasStyleSurface={false}
+              onCreateStylesheet={onCreateStylesheet}
+              onCreateStyleBlock={onCreateStyleBlock}
+            />
+          ) : !node ? (
             <div className="props-empty">Select an element to style it.</div>
           ) : (
             <EmbedEditor />

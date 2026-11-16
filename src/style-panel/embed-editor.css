@@ -3099,6 +3099,18 @@ textarea.embed-editor_value-input.is-expanded {
   text-align: center;
 }
 
+.embed-editor_empty p {
+  margin: 0;
+}
+
+.embed-editor_empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
 .embed-editor_errors {
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
