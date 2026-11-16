@@ -10,6 +10,7 @@ Variables lists CSS custom properties from the open project’s stylesheets and 
 - `variables-search` filters that sheet from the Search variables field.
 - `variables-escape-cancel` discards a value draft with Escape and leaves `verify.css` unchanged.
 - `variables-edit` changes `--verify-ink` and writes the new value into `verify.css`.
+- `variables-new` adds `--verify-accent` from New variable and writes it into `verify.css`.
 
 ## How to get to it (user POV)
 
@@ -34,6 +35,7 @@ Preconditions:
 - **Clear search.** Empty the field before editing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value ""`.
 - **Escape cancel.** Draft a new value without committing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "--verify-ink: #111" --value "#0f0"`. Do not press Enter, and do not click away. Snapshot `artifacts/variables/escape-draft.aria.txt` and screenshot `artifacts/variables/escape-draft.png`. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Escape`. Snapshot `artifacts/variables/escape-cancel.aria.txt` and screenshot `artifacts/variables/escape-cancel.png`. The textbox `--verify-ink: #111` is back. The file `.run/site/src/styles/verify.css` still contains `--verify-ink: #111`. Prefer that file path as proof. Run this before Edit so the field name stays `#111`.
 - **Edit.** Change the seeded value. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "--verify-ink: #111" --value "#c00"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/variables/edited.aria.txt` and screenshot `artifacts/variables/edited.png`. The file `.run/site/src/styles/verify.css` contains `--verify-ink: #c00`. Prefer that file path as proof.
+- **New variable.** Stay on the sheet. Click New variable with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "New variable"`. The name field is a textbox named `name`. The stem `--` is already shown; type only the suffix. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "name" --value "verify-accent"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/variables/new.aria.txt` and screenshot `artifacts/variables/new.png`. The file `.run/site/src/styles/verify.css` contains `--verify-accent` (empty value is fine) and still contains `--verify-ink`. Prefer that file path as proof. If you leave and reopen the list later, the stylesheet button becomes `verify.css 2 variables`.
 
 ## Gotchas
 
@@ -44,4 +46,5 @@ Preconditions:
 - The search field’s accessible name is the placeholder `Search variables`. Miss copy is `Nothing matches the search.` Run search before edit so the value title stays `--verify-ink: #111`.
 - Clicking the selected Variables tab again collapses the panel. Do not click it a second time before the first snapshot.
 - `Alt+V` does nothing useful while a text field is focused. Do not count that keypress as this feature.
-- Do not drive New variable, Delete, rename, or the color picker for this slice.
+- New variable’s name field accessible name is the placeholder `name`. Do not type a leading `--`; the stem is already `--` for the seeded `:root` list.
+- Do not drive Delete, rename, or the color picker for this slice.
