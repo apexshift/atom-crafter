@@ -199,6 +199,31 @@ function flag(argv, name) {
   return argv[index + 1];
 }
 
+function optionalFlag(argv, name) {
+  const index = argv.indexOf(name);
+  if (index === -1) return undefined;
+  if (argv[index + 1] === undefined) die(`Missing a value after ${name}.`);
+  return argv[index + 1];
+}
+
+/** Pick one AX match. With `--index N` (1-based tree order), allow duplicates. */
+function pickNode(matches, role, name, indexFlag) {
+  if (indexFlag !== undefined) {
+    const index = Number(indexFlag);
+    if (!Number.isInteger(index) || index < 1) {
+      die(`--index must be a 1-based integer. Got ${JSON.stringify(indexFlag)}.`);
+    }
+    if (matches.length < index) {
+      die(`Expected at least ${index} ${role} named ${JSON.stringify(name)}. Found ${matches.length}.`);
+    }
+    return matches[index - 1];
+  }
+  if (matches.length !== 1) {
+    die(`Expected one ${role} named ${JSON.stringify(name)}. Found ${matches.length}. Run snapshot and use the printed name.`);
+  }
+  return matches[0];
+}
+
 function killGroup(pid, signal) {
   try {
     process.kill(-pid, signal);
@@ -458,13 +483,12 @@ async function screenshot(argv) {
 async function click(argv) {
   const role = flag(argv, '--role');
   const name = flag(argv, '--name');
+  const indexFlag = optionalFlag(argv, '--index');
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
-    if (matches.length !== 1) {
-      die(`Expected one ${role} named ${JSON.stringify(name)}. Found ${matches.length}. Run snapshot and use the printed name.`);
-    }
-    await clickNode(cdp, matches[0]);
-    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}\n`);
+    const node = pickNode(matches, role, name, indexFlag);
+    await clickNode(cdp, node);
+    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}\n`);
   });
 }
 
@@ -472,13 +496,12 @@ async function fill(argv) {
   const role = flag(argv, '--role');
   const name = flag(argv, '--name');
   const value = flag(argv, '--value');
+  const indexFlag = optionalFlag(argv, '--index');
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
-    if (matches.length !== 1) {
-      die(`Expected one ${role} named ${JSON.stringify(name)}. Found ${matches.length}.`);
-    }
-    await setValue(cdp, matches[0], value);
-    process.stdout.write(`filled ${role} ${JSON.stringify(name)}\n`);
+    const node = pickNode(matches, role, name, indexFlag);
+    await setValue(cdp, node, value);
+    process.stdout.write(`filled ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}\n`);
   });
 }
 
@@ -516,8 +539,8 @@ const usage = `Usage:
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file>
-  control-atomcrafter browser click --role <role> --name <name>
-  control-atomcrafter browser fill --role <role> --name <name> --value <text>
+  control-atomcrafter browser click --role <role> --name <name> [--index <n>]
+  control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>`;
 
 if (command === 'launch') await launch();
