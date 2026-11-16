@@ -50,6 +50,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Style](./style.md) covers the inspector that is already open after `open`, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, and a tablet color written into `src/styles/verify.css`.
 - [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment, class, attribute add, attribute delete, and Tag rename writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
-- [Components](./components.md) covers the Components tab after `open`, including an empty library and a new blank component file.
+- [Components](./components.md) covers the Components tab after `open`, including an empty library, a new blank component file, and search.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.

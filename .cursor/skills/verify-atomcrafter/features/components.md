@@ -7,6 +7,7 @@ Components is the library of Astro components in the open project. The disposabl
 - `components-open` shows the Components panel from its rail tab.
 - `components-empty` shows an empty library for the generated site.
 - `components-new` creates `VerifyCard` from the New component dialog.
+- `components-search` filters that library from the Search components field.
 
 ## How to get to it (user POV)
 
@@ -26,12 +27,18 @@ Preconditions:
 - **Open.** Choose the Components tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Components"`. The tab is selected and a heading `Components` appears.
 - **Empty.** Confirm the generated site has no components. Snapshot `artifacts/components/open.aria.txt` and screenshot `artifacts/components/open.png`. The snapshot contains `tab "Components"` with `selected=true`, `heading "Components"`, the textbox `Search components`, and, inside `tabpanel "Components"`, the text `No components found in` and `src/components`.
 - **New component.** Choose New component. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "New component"`. A dialog named `New component` appears. The name field is a textbox named `Card`. Create is disabled until that field has text. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Card" --value "VerifyCard"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Create"`. The dialog closes. The file `.run/site/src/components/VerifyCard.astro` exists. Snapshot `artifacts/components/created.aria.txt` and screenshot `artifacts/components/created.png`. Prefer that file path as proof. Creating a blank component may insert it on the page and open the component file; do not require the Components list to stay visible.
+- **Back out.** If create drilled into the component, leave it. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Back Out of Component"`. Then open Components again with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Components"`. Snapshot until `tab "Components"` is `selected=true` and `Search components` is present; if the first click lands while the titlebar is still settling, click the tab once more. The tabpanel lists `Verify Card`.
+- **Search miss.** Type a query that matches nothing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search components" --value "zzzz"`. Snapshot `artifacts/components/search-miss.aria.txt` and screenshot `artifacts/components/search-miss.png`. The tabpanel contains `No components match` and `zzzz`. That miss copy is not the empty-library text `No components found in`.
+- **Search hit.** Replace the query with part of the component name. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search components" --value "Verify"`. Snapshot `artifacts/components/search-hit.aria.txt` and screenshot `artifacts/components/search-hit.png`. The tabpanel contains `Verify Card` and does not contain `No components match`.
+- **Clear search.** Empty the field before later steps. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search components" --value ""`.
 
 ## Gotchas
 
 - The Components control is a `tab`, not a `button`. The heading inside the panel is also named `Components`. `click` targets `role tab`.
 - The search field has no separate aria-label. Its accessible name is the placeholder `Search components`.
-- The new-component name field has no separate aria-label. Its accessible name is the placeholder `Card`. The file name is PascalCase `VerifyCard.astro`; the list may show a pretty name like `Verify Card`.
+- The new-component name field has no separate aria-label. Its accessible name is the placeholder `Card`. The file name is PascalCase `VerifyCard.astro`; the list shows the pretty name `Verify Card`.
+- Search miss copy is `No components match` with the query. Empty-library copy is `No components found in` / `src/components`. Do not treat one as the other.
+- After New component, the titlebar may show `Back Out of Component`. Search needs that back-out and a Components tab reopen so the library list is visible again. Do not treat a post-back-out snapshot with no selected manager tab as proof that Components is open.
 - The create button is named `Create`, not `Create Page`.
 - The shortcut is `Shift+A`. Bare `A` opens the Props inspector, not Components. Do not count a bare `A` as this feature.
 - Clicking the selected Components tab again collapses the panel. Do not click it a second time before the first snapshot.
