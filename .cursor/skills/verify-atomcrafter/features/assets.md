@@ -11,6 +11,7 @@ Assets browses the open project’s `public/` and `src/` roots, enters folders, 
 - `assets-enter-assets` opens `src/assets` and shows `verify-src.png`.
 - `assets-crumb-root` returns to the roots listing from the breadcrumb.
 - `assets-new-folder` creates `verify-assets` under `src`.
+- `assets-delete` deletes `public/verify-public.png` from the Options menu.
 
 ## How to get to it (user POV)
 
@@ -35,6 +36,7 @@ Preconditions:
 - **Enter src.** Open the `src` root. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "src folder"`. Snapshot `artifacts/assets/src.aria.txt` and screenshot `artifacts/assets/src.png`. The breadcrumb shows `src`. The button `assets folder` is present. `pages` and `styles` do not appear as asset folders. The button `New folder` is enabled. Upload assets is present; do not click it.
 - **Enter assets.** Open `src/assets`. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "assets folder"`. Snapshot `artifacts/assets/src-assets.aria.txt` and screenshot `artifacts/assets/src-assets.png`. The snapshot contains the text `verify-src.png` or the button `Options for verify-src.png`.
 - **New folder.** Return to `src` with the breadcrumb button `src`, or reopen Assets and enter `src` again. Choose New folder. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "New folder"`. There is no dialog. A textbox named `New folder name` appears. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "New folder name" --value "verify-assets"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. The directory `.run/site/src/verify-assets` exists. Snapshot `artifacts/assets/folder.aria.txt` and screenshot `artifacts/assets/folder.png`. Prefer that directory path as proof. Empty folders under `src` may not reappear as a `verify-assets folder` row after refresh.
+- **Delete.** Run this last among Assets steps that need `verify-public.png`. Return to `public` (crumb button `Assets`, then `public folder`, or reopen Assets and enter `public`). Click Options with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Options for verify-public.png"`. Choose Delete with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role menuitem --name "Delete"`. An alertdialog titled `Delete verify-public.png?` appears. Confirm with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Delete"`. Snapshot `artifacts/assets/delete.aria.txt` and screenshot `artifacts/assets/delete.png`. The file `.run/site/public/verify-public.png` is gone. The file `.run/site/src/assets/verify-src.png` still exists. Do not delete `verify-src.png`.
 
 ## Gotchas
 
@@ -45,4 +47,5 @@ Preconditions:
 - Upload assets opens a native file dialog. Name that control and stop before clicking it.
 - Under `src`, the list is media-only. `pages` and `styles` stay off the list. Empty directories under `src` can vanish after mkdir. Disk proof under `.run/site/src/verify-assets` is required for New folder.
 - File tiles are not named buttons. Prove a file with its filename text or `Options for <filename>`.
+- Delete uses the Options menu, then a menuitem named `Delete`, then a dialog button also named `Delete`. The dialog moves the file to the Bin; prove absence under `.run/site`, not permanent unlink. Run Delete after browse proofs that need `verify-public.png`. Keep `verify-src.png`.
 - The letter `J` does nothing useful while a text field is focused. Do not count that keypress as this feature.
