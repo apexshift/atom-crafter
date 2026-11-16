@@ -12,6 +12,9 @@ src/catalogue/widget-usage.json
 # Local agent / verification scratch — screenshots, DOM dumps, never commit
 .tmp/
 
+# Local decision trails from long agent runs — never commit
+.audit/
+
 # Verification skill runtime and proof. The skill files stay tracked.
 .cursor/skills/verify-atomcrafter/.run/
 .cursor/skills/verify-atomcrafter/artifacts/
