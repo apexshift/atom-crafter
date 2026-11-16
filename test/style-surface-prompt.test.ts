@@ -1,6 +1,3 @@
-// A page with no stylesheet and no style block has nowhere for a style edit to go.
-// The panel offers to create one instead of showing the editor.
-
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
