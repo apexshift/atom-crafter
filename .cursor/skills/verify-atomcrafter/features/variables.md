@@ -1,0 +1,40 @@
+# Variables
+
+Variables lists CSS custom properties from the open project’s stylesheets and opens a sheet to edit them. The disposable site seeds `:root { --verify-ink: #111; }` in `src/styles/verify.css`. The panel is closed when the editor first opens. Navigator is the selected tab.
+
+## Sub-features
+
+- `variables-open` shows the Variables panel from its rail tab.
+- `variables-list` lists `verify.css` with the seeded variable.
+- `variables-sheet` opens that stylesheet’s `:root` group in the Variables sheet.
+- `variables-edit` changes `--verify-ink` and writes the new value into `verify.css`.
+
+## How to get to it (user POV)
+
+- Run `open`, then choose the Variables tab on the manager rail. That rail is on the right. The tab’s accessible name is `Variables`.
+- With a project open and focus outside a text field, press `Alt+V`. The registry binding is `Alt+V`.
+
+## Driving it with control-atomcrafter
+
+Preconditions:
+
+- `launch` has finished and `doctor` has reported `ok: true`.
+- `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
+- The Variables tab is not selected. Navigator is selected after `open`.
+- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- `.run/site/src/styles/verify.css` contains `--verify-ink: #111`.
+
+- **Open.** Choose the Variables tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Variables"`. The tab is selected and a heading `Variables` appears.
+- **List.** Confirm the seeded stylesheet. Snapshot `artifacts/variables/open.aria.txt` and screenshot `artifacts/variables/open.png`. The snapshot contains `tab "Variables"` with `selected=true`, `heading "Variables"`, and the button `verify.css 1 variable`. It does not contain `No CSS custom properties found in this project's stylesheets.`
+- **Open sheet.** Open the only group for that file. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "verify.css 1 variable"`. Snapshot `artifacts/variables/sheet.aria.txt` and screenshot `artifacts/variables/sheet.png`. The sheet shows `:root`, `src/styles/verify.css`, the textbox `Search variables`, the button `New variable`, the text `verify-ink`, and the textbox `--verify-ink: #111`.
+- **Edit.** Change the seeded value. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "--verify-ink: #111" --value "#c00"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/variables/edited.aria.txt` and screenshot `artifacts/variables/edited.png`. The file `.run/site/src/styles/verify.css` contains `--verify-ink: #c00`. Prefer that file path as proof.
+
+## Gotchas
+
+- The Variables control is a `tab`, not a `button`. The heading inside the panel is also named `Variables`. `click` targets `role tab`.
+- Stylesheets with no custom properties are omitted from the list. Empty-library copy is `No CSS custom properties found in this project's stylesheets.`
+- A stylesheet with one group opens the Variables sheet immediately. `Back to all stylesheets` appears only after drilling a multi-group file.
+- The value field’s accessible name is the `title` string `--verify-ink: #111`. Commit with Enter. Escape cancels a draft.
+- Clicking the selected Variables tab again collapses the panel. Do not click it a second time before the first snapshot.
+- `Alt+V` does nothing useful while a text field is focused. Do not count that keypress as this feature.
+- Do not drive New variable, Delete, rename, or the color picker for this slice.

@@ -9,7 +9,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
 - Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
 - Welcome, the starter menu, and Open from GitHub start from that welcome screen. `welcomeButton` is true.
-- Navigator, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, and Assets start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, and the Show Settings Panel tab are not.
+- Navigator, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, Assets, and Variables start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, the Variables tab, and the Show Settings Panel tab are not.
 - Never drive an Atom Crafter window that this verification run did not start. Never open a project outside `.run/site`.
 
 ## Driving conventions
@@ -52,5 +52,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Components](./components.md) covers the Components tab after `open`, including an empty library, a new blank component file, and search.
 - [Assets](./assets.md) covers the Assets tab after `open`, including both asset roots, seeded placeholder images, breadcrumb return, a new folder under `src`, and deleting a public asset.
+- [Variables](./variables.md) covers the Variables tab after `open`, including the seeded `--verify-ink` custom property and an edit written into `verify.css`.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
