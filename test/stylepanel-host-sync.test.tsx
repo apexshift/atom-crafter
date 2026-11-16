@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import StylePanel from '../src/panels/StylePanel.tsx';
 import { useStyleStore } from '../src/style-panel/useStyleStore';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../shared/breakpoints.ts';
@@ -20,6 +20,11 @@ describe('StylePanel host sync (#764)', () => {
   let root: ReturnType<typeof createRoot>;
 
   beforeEach(() => {
+    vi.stubGlobal('bridge', {
+      listStyleFiles: async () => ({ files: [] }),
+      listAstroStyleFiles: async () => ({ files: [] }),
+      onCssChanged: () => () => {},
+    });
     useStyleStore.setState({
       projectPath: null,
       nodes: [],

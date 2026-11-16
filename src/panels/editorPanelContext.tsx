@@ -113,6 +113,7 @@ export type EditorPanelContextValue = {
   setNodeContent: (value: string) => void;
   setNodeInline: (kids: unknown[]) => void;
   setExtraFrontmatter: (code: string) => void;
+  insertStyleBlock: () => void;
   toggleElseBranch: (want: boolean) => void;
   openCodeDock: () => void;
   openSymbolFile: (name: string) => void;

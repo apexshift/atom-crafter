@@ -1,9 +1,16 @@
 // consumer: Inspector body for the Style view
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import StylePanel from '../StylePanel.tsx';
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { asHostModel } from '../panelAdapters.ts';
+import { styleRepo } from '../../repos/styleRepo.ts';
+import {
+  appendCssImport,
+  cssImportStatement,
+  pageHasStyleSurface,
+  stylesheetRel,
+} from '../../style-panel/lib/style-surface.ts';
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
 import { useSelectionStore, selectSelectedId } from '../../selection/useSelectionStore.ts';
@@ -27,8 +34,43 @@ function StyleBody() {
     pushCommand,
     addClassToNode,
     historyTick,
+    setExtraFrontmatter,
+    insertStyleBlock,
+    showToast,
   } = useEditorPanel();
   const setSpacingHover = useCanvasStore((s) => s.setSpacingHover);
+  const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
+  const creatingSheet = useRef(false);
+  const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+
+  const createStylesheet = useCallback(async () => {
+    const root = project?.path;
+    if (!root || !openPath || !model || creatingSheet.current) return;
+    creatingSheet.current = true;
+    try {
+      const listed = await styleRepo.listFiles(root);
+      if (!listed.ok) {
+        showToast('Could not create the stylesheet.', 'error');
+        return;
+      }
+      const rels = (listed.value?.files ?? []).map((file) => file.rel ?? '');
+      const cssRel = stylesheetRel(rels);
+      const wrote = await styleRepo.writeFile({ filePath: `${root}/${cssRel}`, css: '' });
+      if (!wrote.ok) {
+        showToast('Could not create the stylesheet.', 'error');
+        return;
+      }
+      const fromRel = openPath.startsWith(root)
+        ? openPath.slice(root.length).replace(/^[/\\]/, '')
+        : '';
+      setExtraFrontmatter(appendCssImport(
+        model.extraFrontmatter ?? '',
+        cssImportStatement(fromRel, cssRel),
+      ));
+    } finally {
+      creatingSheet.current = false;
+    }
+  }, [model, openPath, project?.path, setExtraFrontmatter, showToast]);
 
   const [signalsOpen, setSignalsOpen] = useState(false);
   const toggleSignals = useCallback(() => setSignalsOpen((v) => !v), []);
@@ -57,7 +99,10 @@ function StyleBody() {
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}
       historyTick={historyTick}
-      openFilePath={editStack[editStack.length - 1]?.path || filePathOf(currentPage)}
+      openFilePath={openPath}
+      hasStyleSurface={hasStyleSurface}
+      onCreateStylesheet={() => { void createStylesheet(); }}
+      onCreateStyleBlock={insertStyleBlock}
     />
   );
 }
