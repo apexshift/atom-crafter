@@ -8,6 +8,7 @@ Settings is the inspector for the selected element’s source metadata: Tag, cla
 - `settings-html` shows Tag `html` and the `lang` attribute for the selected root on the disposable site.
 - `settings-comment` sets Comment to `verify-settings` on that root and writes an HTML comment into the page file.
 - `settings-class` sets class to `verify-settings-class` on that root and writes `class="verify-settings-class"` into the page file.
+- `settings-attr` adds bare attribute `data-verify-settings` on that root and writes that attribute into the page file.
 
 ## How to get to it (user POV)
 
@@ -27,16 +28,19 @@ Preconditions:
 - **Chrome.** Snapshot `artifacts/settings/open.aria.txt` and screenshot `artifacts/settings/open.png`. The snapshot contains `tab "Show Settings Panel"` with `selected=true`, `tab "Show Style Panel"` not selected, the text `Tag`, the text `class`, the text `Attributes`, the text `lang`, and the textbox `Note above this element…`.
 - **Set comment.** Fill the Comment field. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Note above this element…" --value "verify-settings"`. Snapshot `artifacts/settings/comment.aria.txt` and screenshot `artifacts/settings/comment.png`. The page file `.run/site/src/pages/index.astro` contains `<!-- verify-settings -->` above the opening `<html` tag. Do not treat `src/styles/verify.css` as proof for this step.
 - **Set class.** Stay on Settings with the root selected. The class field is an unnamed textbox. Fill it with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "" --index 2 --value "verify-settings-class"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/settings/class.aria.txt` and screenshot `artifacts/settings/class.png`. The page file `.run/site/src/pages/index.astro` contains `class="verify-settings-class"` on the opening `<html` tag. Do not treat `src/styles/verify.css` as proof. Do not use the token `verify` — that collides with Style’s class step. `--index 1` is the Tag field; `--index 2` is the class caret. Confirm with the open snapshot if the count of unnamed textboxes changes.
+- **Add attribute.** Stay on Settings with the root selected. Click Add attribute with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Add attribute"`. The Name field’s accessible name is the placeholder `data-attribute`. Fill it with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "data-attribute" --value "data-verify-settings"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key Enter`. Snapshot `artifacts/settings/attr.aria.txt` and screenshot `artifacts/settings/attr.png`. The page file `.run/site/src/pages/index.astro` contains bare `data-verify-settings` on the opening `<html` tag (no `=`). Do not treat `src/styles/verify.css` as proof. Do not fill the Value field; Enter on Name alone commits a bare attribute.
 
 ## Gotchas
 
 - The tab’s accessible name is `Show Settings Panel`. The panel head is the selected node name (`html`), not `Settings`. `click` targets `role tab`.
 - The inspector is the left column. The manager rail is the right column. The shortcut category is named Right Panel.
 - Do not press `Cmd+Enter` here. That opens Style’s selector field, not Settings’ class field.
-- Style’s `.verify` class step also writes `class` onto the element and rules into `verify.css`. Settings Comment and Settings class write only page source. Keep the proofs on `.run/site/src/pages/index.astro`.
+- Style’s `.verify` class step also writes `class` onto the element and rules into `verify.css`. Settings Comment, class, and attributes write only page source. Keep the proofs on `.run/site/src/pages/index.astro`.
 - The Comment field’s accessible name is the placeholder `Note above this element…`. The visible label is `Comment`.
 - Tag and class inputs often have no accessible name. Among unnamed `textbox` nodes, `--index 1` is Tag and `--index 2` is class. Press Enter after fill so `ClassInput` commits the token; fill alone only updates the draft. Prefer Comment when you need a named field.
 - Use the class token `verify-settings-class`, not `verify`. Style’s class step also writes `verify` onto the element and into `verify.css`; a shared token makes the Settings proof ambiguous.
+- Add attribute’s Name field is a normal input whose placeholder is `data-attribute`; that placeholder may be the accessible name. The value starts empty. Enter on a non-empty Name commits a bare attribute immediately. The Value field is a contenteditable BindInput that `fill` cannot drive — prove bare attributes, not valued ones.
+- Existing attribute rows (for example `lang`) are clickable `div`s without useful AX roles. Prefer the Add attribute button over clicking a row.
 - Clicking the selected Show Settings Panel tab again collapses the inspector. Do not click it a second time before the first snapshot.
 - The letter `D` does nothing useful while a text field is focused. Do not count that keypress as this feature.
 - The Props tab is absent until a component or layout is selected. This journey stays on the page root and does not open Props.
