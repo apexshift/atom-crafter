@@ -48,7 +48,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
 - [Navigator](./navigator.md) covers the structure tree that is already open after `open`.
 - [Style](./style.md) covers the inspector that is already open after `open`, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, and a tablet color written into `src/styles/verify.css`.
-- [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including a Comment write into the page file.
+- [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment and class writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
