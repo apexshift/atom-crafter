@@ -51,6 +51,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment, class, attribute add, attribute delete, and Tag rename writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Components](./components.md) covers the Components tab after `open`, including an empty library, a new blank component file, and search.
-- [Assets](./assets.md) covers the Assets tab after `open`, including the `src` root and a new folder under it.
+- [Assets](./assets.md) covers the Assets tab after `open`, including both asset roots, seeded placeholder images, breadcrumb return, and a new folder under `src`.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
