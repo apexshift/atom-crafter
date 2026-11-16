@@ -4,6 +4,39 @@ All notable changes to this project are documented in this file, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- **Canvas Interaction toggle.** Visual-mode toolbar control and `I` let the
+  previewed page receive the pointer as a visitor would. Selection and hover
+  rings hide while the selection stays. Escape turns it off. Followed links do
+  not change the open page. Entering All turns it off.
+- **Column guides.** Guides control on the canvas toolbar draws a column grid
+  inside the design iframe. Count follows `--site-columns` when that value is a
+  positive integer. Gutter, colour, and opacity edit from a settings sheet.
+  Settings live in `.atomcrafter/column-guides.json`.
+- **Pseudo layers.** Generated `::before` and `::after` boxes appear as
+  Navigator children. Selecting one scopes the Style panel to that
+  pseudo-element. A component instance gets a layer only when it renders one
+  top-level element that generates the box.
+- **verify-atomcrafter control CLI.** Agents can open the Electron window,
+  drive a disposable site, and run Pages, Navigator, and Style recipes that
+  prove user-visible changes.
+- **Home button.** Closes the open project from the title bar.
+
+### Changed
+
+- **Title bar and preview chrome.** Code and Terminal move onto the manager
+  rail. Undo controls sit on the preview toolbar. Guides groups with
+  Interaction. The Visual / Code toggle carries icons. Project name, page
+  switcher, and route picker sit as one centered cluster.
+
+### Fixed
+
+- **Morph page-changed listener.** The preview bundle keeps the listener that
+  reports page changes after navigation.
+- **Empty style target.** The Style panel offers a stylesheet or a style block
+  when the page has neither.
+
 ## [0.3.4] - 2026-11-12
 
 ### Added
