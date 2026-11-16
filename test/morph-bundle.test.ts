@@ -46,5 +46,9 @@ describe('morph client bundle', () => {
     expect(src).not.toMatch(/from\s+['"]\.\.\/shared\/canvasProtocol\.js['"]/);
     expect(src).toMatch(/\bCOMMENT\b/);
     expect(src).toMatch(/\bEVENT\b/);
+    const listens =
+      /import\.meta(?:\.hot|\[["']hot["']\])\s*\.on\(\s*EVENT\.pageChanged/.test(src) ||
+      /\.on\(\s*["']atom:page-changed["']/.test(src);
+    expect(listens, 'the preview page hears atom:page-changed and patches the class onto the live element').toBe(true);
   });
 });
