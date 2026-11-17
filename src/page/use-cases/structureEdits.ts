@@ -6,6 +6,7 @@ import {
   insertComponent as insertComponentModel,
   pasteSubtree,
   addClass,
+  addClassToNodes as addClassToNodesModel,
   setSrcAssetProp,
   setProp as setPropModel,
   changeNodeKind as changeNodeKindModel,
@@ -55,6 +56,29 @@ export function addClassToNode(
   const clean = String(ctx.className || '').trim();
   if (!ctx.nodeId || !clean) return;
   deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), {
+    label: `Add class ${clean}`,
+    immediate: true,
+  });
+}
+
+export function addClassToNodes(
+  deps: AddClassDeps,
+  ctx: { nodeIds: readonly string[]; className: string },
+): void {
+  const clean = String(ctx.className || '').trim();
+  if (!clean || ctx.nodeIds.length === 0) return;
+  deps.applyMutation((model) => {
+    const result = addClassToNodesModel(model, ctx.nodeIds, clean);
+    if (!result.skipped) return { model: result.model };
+    const count = result.skipped;
+    return {
+      model: result.model,
+      toast: {
+        msg: `Add ${clean} yourself on ${count} element${count === 1 ? '' : 's'} — their class comes from code AtomCrafter can't edit safely.`,
+        kind: 'info',
+      },
+    };
+  }, {
     label: `Add class ${clean}`,
     immediate: true,
   });

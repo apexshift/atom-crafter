@@ -13,7 +13,7 @@ import {
 } from '../../style-panel/lib/style-surface.ts';
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
-import { useSelectionStore, selectAnchorId } from '../../selection/useSelectionStore.ts';
+import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../selection/useSelectionStore.ts';
 import { usePanelViewHead } from '../../ui/Panel.tsx';
 import { StyleHonestyLegend } from '../../style-panel/StyleHonestyLegend.tsx';
 
@@ -25,6 +25,7 @@ function StyleBody() {
   const activeBreakpoint = useCanvasStore(selectActiveBreakpoint);
   const breakpoints = useCanvasStore(selectBreakpoints);
   const selectedId = useSelectionStore(selectAnchorId);
+  const selectedIds = useSelectionStore(selectSelectedIds);
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
   const {
     model,
@@ -33,6 +34,7 @@ function StyleBody() {
     writeStyleNode,
     pushCommand,
     addClassToNode,
+    addClassToNodes,
     historyTick,
     setExtraFrontmatter,
     insertStyleBlock,
@@ -86,14 +88,16 @@ function StyleBody() {
       data-tour="style-panel"
       project={project}
       model={asHostModel(model) ?? null}
-      node={selectedNode}
+      node={selectedIds.length === 1 ? selectedNode : null}
+      selectedCount={selectedIds.length}
       activeBreakpoint={activeBreakpoint}
       breakpoints={breakpoints}
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
       onAddClass={(name) => {
-        if (selectedId) addClassToNode(selectedId, name);
+        if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
+        else if (selectedId) addClassToNode(selectedId, name);
       }}
       onSpacingHover={setSpacingHover}
       pathOf={(id) => pathFor(id)}

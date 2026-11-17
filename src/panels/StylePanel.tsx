@@ -42,6 +42,7 @@ export interface StylePanelProps {
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
+  selectedCount?: number;
   activeBreakpoint: ActiveBreakpoint;
   breakpoints?: Breakpoint[] | null;
   pathOf?: ((nodeId: string) => string | null) | null;
@@ -64,6 +65,7 @@ export default function StylePanel({
   project,
   model,
   node,
+  selectedCount = 0,
   activeBreakpoint,
   breakpoints,
   pathOf,
@@ -222,6 +224,22 @@ export default function StylePanel({
               onCreateStylesheet={onCreateStylesheet}
               onCreateStyleBlock={onCreateStyleBlock}
             />
+          ) : selectedCount > 1 ? (
+            <div className="props-empty">
+              <div>Multi-select mode</div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = String(new FormData(event.currentTarget).get('class') || '').trim();
+                  if (!name || !onAddClass) return;
+                  onAddClass(name);
+                  event.currentTarget.reset();
+                }}
+              >
+                <input name="class" aria-label="Class name" />
+                <button type="submit">Add class</button>
+              </form>
+            </div>
           ) : !node ? (
             <div className="props-empty">Select an element to style it.</div>
           ) : (

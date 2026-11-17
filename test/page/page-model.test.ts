@@ -25,6 +25,7 @@ import {
   pasteSubtree,
   stripBindingsAt,
   addClass,
+  addClassToNodes,
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery,
@@ -969,6 +970,23 @@ describe('pageModel — addClass', () => {
     const model = page([element('n', 'div', { class: str('a b') })]);
     const { model: next } = addClass(model, 'n', 'a');
     expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — addClassToNodes', () => {
+  test('adds the class on every editable node in one model and leaves a node that already has it', () => {
+    const model = page([
+      element('a', 'div'),
+      element('b', 'section', { class: str('card') }),
+      element('c', 'p', { class: expr('props.className') }),
+    ]);
+    const { model: next, skipped } = addClassToNodes(model, ['a', 'b', 'c'], 'card');
+    expect(propsOf(next.nodes[0])!.class).toEqual(str('card'));
+    expect(propsOf(next.nodes[1])!.class).toEqual(str('card'));
+    expect(propsOf(next.nodes[2])!.class).toEqual(expr('props.className'));
+    expect(skipped).toBe(1);
+    expect(next.nodes[0]).not.toBe(model.nodes[0]);
+    expect(propsOf(next.nodes[1])).toEqual(propsOf(model.nodes[1]));
   });
 });
 

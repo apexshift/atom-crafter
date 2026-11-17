@@ -1271,6 +1271,42 @@ export function stripBindingsAt(
   };
 }
 
+export function addClassToNodes(
+  model: PageModel,
+  nodeIds: readonly string[],
+  className: string,
+): { model: PageModel; skipped: number } {
+  const clean = String(className || '').trim();
+  if (!clean) return { model, skipped: 0 };
+  let skipped = 0;
+  const seen = new Set<string>();
+  const edits: { nodeId: string; key: string; value: PropValue }[] = [];
+  for (const nodeId of nodeIds) {
+    if (!nodeId || seen.has(nodeId)) continue;
+    seen.add(nodeId);
+    const node = findNodeById(model.nodes, nodeId);
+    if (!node) continue;
+    const props = propsOf(node);
+    if (hasClass(props, clean)) continue;
+    const edit = withClass(props, clean);
+    if (!edit || !hasProps(node)) {
+      skipped += 1;
+      continue;
+    }
+    edits.push({ nodeId, key: edit.key, value: edit.value });
+  }
+  if (edits.length === 0) return { model, skipped };
+  const next = producePageModel(model, (draft) => {
+    for (const edit of edits) {
+      const node = findNodeById(draft.nodes, edit.nodeId);
+      if (!node || !hasProps(node)) continue;
+      if (!node.props) node.props = {};
+      node.props[edit.key] = edit.value;
+    }
+  });
+  return { model: next, skipped };
+}
+
 export function addClass(model: PageModel, nodeId: string, className: string): AddClassResult {
   const clean = String(className || '').trim();
   if (!nodeId || !clean) return { model };
