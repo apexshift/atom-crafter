@@ -533,30 +533,6 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'developer',
     devOnly: true,
   },
-  {
-    id: 'openCatalogue',
-    label: 'Open Widget Catalogue',
-    description: 'Open the dev-only widget catalogue in the default browser.',
-    keys: ['Shift+CmdOrCtrl+K'],
-    category: 'developer',
-    devOnly: true,
-  },
-  {
-    id: 'openRegistryBrowser',
-    label: 'Open Registry Browser',
-    description: 'Browse all registered style sections, panel views, and commands.',
-    keys: ['Alt+Shift+CmdOrCtrl+B'],
-    category: 'developer',
-    devOnly: true,
-  },
-  {
-    id: 'openDepGraph',
-    label: 'Open Dependency Graph',
-    description: 'Visualise the module-import graph for src/ and electron/, with layer violations highlighted.',
-    keys: ['Alt+Shift+CmdOrCtrl+G'],
-    category: 'developer',
-    devOnly: true,
-  },
 ];
 
 /**

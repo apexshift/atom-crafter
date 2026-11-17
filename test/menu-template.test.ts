@@ -96,7 +96,7 @@ const MATRIX = [
   { isMac: false, isDev: true },
 ] as const;
 
-const noopHandlers = { onUpdateCheck: () => {}, onRelaunch: () => {}, onReload: () => {}, onOpenCatalogue: () => {} };
+const noopHandlers = { onUpdateCheck: () => {}, onRelaunch: () => {}, onReload: () => {} };
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -105,11 +105,8 @@ const noopHandlers = { onUpdateCheck: () => {}, onRelaunch: () => {}, onReload: 
 describe('menu template', () => {
   test('every command-backed accelerator matches the registry', () => {
     for (const { isMac, isDev } of MATRIX) {
-      // Build with a recording spy so each item's click can be invoked to
-      // reveal which registry id it belongs to. The spy is shared; we read it
-      // after each individual click and reset before the next.
-      let capturedChannel: string | null = null;
-      const spy = (channel: string) => { capturedChannel = channel; };
+      const sent: string[] = [];
+      const spy = (channel: string) => { sent.push(channel); };
 
       for (const item of flatItems(menuTemplate(isMac, isDev, false, spy, noopHandlers))) {
         if (!item.accelerator) continue;
@@ -117,20 +114,11 @@ describe('menu template', () => {
         // Role items are not command-backed; their accelerators belong to the OS.
         if (item.role && ROLE_EXEMPT.has(item.role)) continue;
 
-        capturedChannel = null;
+        const before = sent.length;
         if (typeof item.click === 'function') item.click({ checked: false });
+        const channel = sent.at(-1);
+        if (sent.length === before || channel === undefined || channel === 'menu:sound') continue;
 
-        // Items that do not call `send` (the dev-only reloadAllCode / reloadWindow)
-        // go through the `onRelaunch` / `onReload` handlers, not a channel. They
-        // are verified separately in the "devOnly items" test.
-        if (capturedChannel === null || capturedChannel === 'menu:sound') continue;
-
-        // TS's control-flow narrowing doesn't see past the `item.click(...)`
-        // call above (it can't know the closure reassigns capturedChannel),
-        // so it still treats this branch as the `null` case above. The
-        // explicit annotation re-widens it back to `string` — `never` is
-        // assignable to anything, so this is a no-op at runtime.
-        const channel: string = capturedChannel;
         const id = channel.replace(/^menu:/, '');
         expect(
           normalizeAccelerator(item.accelerator) === normalizeAccelerator(acceleratorFor(id)),
@@ -180,15 +168,7 @@ describe('menu template', () => {
     }
   });
 
-  test('Open Widget Catalogue runs its handler', () => {
-    let opened = 0;
-    const template = menuTemplate(true, true, false, () => {}, { ...noopHandlers, onOpenCatalogue: () => opened++ });
-    const item = flatItems(template).find((i) => i.label === 'Open Widget Catalogue');
-    item!.click!();
-    expect(opened).toBe(1);
-  });
-
-  test('a Developer menu exists only in dev builds and holds only AtomCrafter-development tools', () => {
+  test('View keeps reload, and there is no Developer menu', () => {
     for (const isMac of [true, false]) {
       const devRaw: unknown = menuTemplate(isMac, true, false, () => {}, noopHandlers);
       const prodRaw: unknown = menuTemplate(isMac, false, false, () => {}, noopHandlers);
@@ -196,19 +176,19 @@ describe('menu template', () => {
       if (!Array.isArray(prodRaw)) throw new Error('menuTemplate must return an array');
       const dev = devRaw as MenuItem[];
       const prod = prodRaw as MenuItem[];
-      const menu = dev.find((m) => m.label === 'Developer');
-      expect(menu, `isMac=${isMac}: dev build should have a Developer menu`).toBeTruthy();
-      expect(prod.some((m) => m.label === 'Developer')).toBe(false);
-      expect(dev.findIndex((m) => m.label === 'Developer')).toBe(dev.findIndex((m) => m.label === 'Help') - 1);
-      expect((menu!.submenu ?? []).map((i) => i.label)).toEqual(['Open Widget Catalogue', 'Open Registry Browser', 'Open Dependency Graph']);
-      // Reload and devtools are constant tools: they stay in View.
-      const viewLabels = (dev.find((m) => m.label === 'View')!.submenu ?? []).map((i) => i.label);
-      expect(viewLabels).toEqual(expect.arrayContaining(['Reload All Code', 'Reload Window Only']));
+      expect(dev.some((m) => m.label === 'Developer'), `isMac=${isMac}: dev build has no Developer menu`).toBe(false);
+      expect(prod.some((m) => m.label === 'Developer'), `isMac=${isMac}: production has no Developer menu`).toBe(false);
+      const labels = flatItems(dev).map((i) => i.label);
+      expect(labels).toEqual(expect.arrayContaining(['Reload All Code', 'Reload Window Only']));
+      const gone = ['Open Widget Catalogue', 'Open Registry Browser', 'Open Dependency Graph'];
+      for (const name of gone) expect(labels, name).not.toContain(name);
+      const view = dev.find((m) => m.label === 'View');
+      expect((view?.submenu ?? []).some((i) => i.role === 'toggleDevTools')).toBe(true);
     }
   });
 
   test('devOnly items appear only in dev builds', () => {
-    const devIds = ['reloadAllCode', 'reloadWindow', 'openCatalogue'] as const;
+    const devIds = ['reloadAllCode', 'reloadWindow'] as const;
 
     for (const { isMac } of [{ isMac: true }, { isMac: false }]) {
       const devTemplate = menuTemplate(isMac, true, false, () => {}, noopHandlers);

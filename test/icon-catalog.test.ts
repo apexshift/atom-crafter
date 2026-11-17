@@ -53,7 +53,6 @@ function authoredSvgs(): string[] {
  * never a failure of the single-source scan.
  */
 const INLINE_SVG_ALLOWLIST: readonly string[] = [
-  'src/dep-graph/DepGraph.tsx', // the graph itself is SVG (nodes, edges), not icons
   'src/style-panel/clip-path/presets.tsx',
   'src/style-panel/clip-path/css/svg-elements.ts', // matches pasted user SVG markup, no authored icons
   'src/style-panel/EasingEditor.tsx',

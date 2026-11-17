@@ -35,7 +35,6 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
-  // Vite's build-time glob, declared here for the widget catalogue only.
   glob<T = unknown>(
     pattern: string | string[],
     options: { eager: true; query?: string; import?: string },
@@ -57,15 +56,4 @@ interface Window {
   MouseEvent: typeof MouseEvent;
   MessageEvent: typeof MessageEvent;
   MonacoEnvironment?: MonacoEnvironment;
-}
-
-// Optional host layout API surface (present only in some editor hosts).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-declare const Layout: any;
-
-// Dev-only virtual module served by cataloguePropsPlugin in vite.config.mjs.
-declare module 'virtual:props/*' {
-  import type { PropItem } from 'react-docgen-typescript';
-  const props: Record<string, PropItem>;
-  export default props;
 }
