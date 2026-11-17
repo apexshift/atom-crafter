@@ -1,5 +1,5 @@
-// The code dock's unapplied text. One copy, outside the dock component, so a
-// page change or IDE entry can ask before the draft is dropped.
+// consumer: CodeDock and page/IDE leave — the dock's unapplied text, kept
+// outside the dock component so a page change or IDE entry can ask first.
 
 export type DockDraft = {
   docKey: string;
