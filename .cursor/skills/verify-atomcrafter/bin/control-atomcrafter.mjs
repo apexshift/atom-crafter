@@ -405,6 +405,7 @@ function writeSite() {
   fs.mkdirSync(path.join(siteDir, 'src', 'pages'), { recursive: true });
   fs.mkdirSync(path.join(siteDir, 'src', 'styles'), { recursive: true });
   fs.mkdirSync(path.join(siteDir, 'src', 'assets'), { recursive: true });
+  fs.mkdirSync(path.join(siteDir, 'src', 'layouts'), { recursive: true });
   fs.mkdirSync(path.join(siteDir, 'public'), { recursive: true });
   fs.writeFileSync(path.join(siteDir, 'package.json'), `${JSON.stringify({
     name: 'verify-site',
@@ -435,6 +436,19 @@ import '../styles/verify.css';
 `);
   fs.writeFileSync(path.join(siteDir, 'public', 'verify-public.png'), VERIFY_PNG);
   fs.writeFileSync(path.join(siteDir, 'src', 'assets', 'verify-src.png'), VERIFY_PNG);
+  fs.writeFileSync(path.join(siteDir, 'src', 'layouts', 'VerifyLayout.astro'), `---
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verify</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+`);
 }
 
 async function waitForButton(name, timeoutMs) {
