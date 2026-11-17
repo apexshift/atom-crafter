@@ -542,6 +542,31 @@ export const BY_ID: Record<string, Shortcut> = Object.fromEntries(
   SHORTCUTS.map((command) => [command.id, command])
 );
 
+export const MANAGER_MENU_IDS = [
+  'togglePropSchemaPanel',
+  'togglePagesPanel',
+  'toggleNavigatorPanel',
+  'toggleLayoutsPanel',
+  'toggleComponentsPanel',
+  'toggleVariablesPanel',
+  'toggleDesignSystemPanel',
+  'toggleAssetsPanel',
+  'toggleCmsPanel',
+  'toggleDataSourcesPanel',
+  'toggleHistoryPanel',
+  'showTours',
+] as const;
+
+export type ManagerMenuId = (typeof MANAGER_MENU_IDS)[number];
+
+export const INSPECTOR_MENU_IDS = [
+  'showPropsPanel',
+  'showStylePanel',
+  'showSettingsPanel',
+] as const;
+
+export type InspectorMenuId = (typeof INSPECTOR_MENU_IDS)[number];
+
 /**
  * A command's primary binding — `keys[0]`, the one the native menu and the
  * shortcut tooltip show.

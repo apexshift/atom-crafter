@@ -24,7 +24,7 @@ Findings plus a verdict per row (merge / load-bearing split / keep / new spec), 
 | ShortcutTooltip wraps Tooltip | **Confirmed** | `src/shortcuts/ShortcutTooltip.tsx` imports `ui/Tooltip`, takes open/close delay from `tooltipTimings` and `TOOLTIP_STAGE2_DELAY` for the description stage. |
 | ClipPath has a private preset listbox | **Confirmed** | `src/style-panel/clip-path/ClipPath.tsx:4110–4170`: own trigger (`aria-haspopup="listbox"`), `role="listbox"` + `aria-activedescendant`, `role="option"` rows with `PresetIcon`. Hand-written keys at `:3053`/`:3093`: Arrow Up/Down, Home/End, Enter/Space, Escape, type-ahead (own timer at `:3039`). It does not import `ui/Select`. Hover only moves the highlight (`onMouseEnter → setActivePresetIndex`), so **there is no canvas preview-on-hover to keep**. No sound calls. |
 | Code, CodeEditor, StyleEditor, ExprInput each build an editor view but share one theme | **Confirmed** | Exactly four `new EditorView(` sites: `ui/Code.tsx:103`, `ui/CodeEditor.tsx:252`, `ui/ExprInput.tsx:313`, `ui/StyleEditor.tsx:172`. One `EditorView.theme` (`appTheme`, `CodeEditor.tsx:23`) and one `HighlightStyle.define` (`appHighlight`, `:81–82`). Code, ExprInput and StyleEditor import both from `./CodeEditor.jsx`. No other file imports `@codemirror/*`, `codemirror` or `@uiw/*`. `@uiw/react-codemirror` is gone from `package.json`. |
-| `gsap` has no production importer | **Confirmed** | `package.json:52` `"gsap": "^3.15.0"`. Zero `import`/`require` of `gsap` anywhere. The only source mention is `src/prototypes/animations/model.js:56,60`: **strings** of generated code, not imports. That prototype is disconnected: `AnimationsPrototype.jsx` and `boundary.ts` have 0 importers and no HTML entry. |
+| `gsap` has no production importer | **Confirmed** | `package.json` lists `gsap`. No production file imports it. |
 
 ## 2. Inventory (importer counts by resolved path)
 
@@ -65,10 +65,9 @@ No hover-tip component bypasses `Tooltip` except the ClipPath CSS tip. `HoverToo
 | T5 | `src/style-panel/clip-path/ClipPath.tsx:4200–4209` `clip-path_label-help-tip` (+ `clip-path.css:428–451`) | **Pure-CSS** `:hover`/`:focus-visible` tip: no delay, no warm-up, no portal, own skin | **Merge:** replace with `PropDocHint` (same "?" + text job). Coordinate with F4, which edits the same file. |
 | T6 | `src/panels/PalettePanel.tsx:207–218` component preview | own 450 ms hover timer and own side-flip placement | **Load-bearing split:** a hover *card* that renders a live component preview, not a text tip. Out of F2. |
 | T7 | `src/ui/CoachMark.tsx` | header says it copies Tooltip's placement algorithm | **Load-bearing split:** tour callout, not hover; no delay. |
-| T8 | `src/dep-graph/DepGraph.tsx:271` `dg-tooltip` | fixed `role="status"` readout | **Load-bearing split:** dev-only page (`dep-graph.html`), not an anchored tip. |
 | T9 | Native `title=` (284 in `.tsx`, e.g. `ClassPicker.tsx:74`) | browser tooltip | **New spec** if wanted. Not a Tooltip reimplementation, so not F2. |
 
-`FloatingDelayGroup` warm-up is already consistent: all five production groups (`Rail`, `EditorTitlebar`, `CodeDock`, `PalettePanel`, `PreviewPane`) pass `TOOLTIP_OPEN_DELAY`/`TOOLTIP_CLOSE_DELAY`/`TOOLTIP_WARMUP_MS`. Only `Tooltip.examples.tsx` uses literals (600/200/400), which is acceptable for a catalogue demo.
+`FloatingDelayGroup` warm-up is already consistent: all five production groups (`Rail`, `EditorTitlebar`, `CodeDock`, `PalettePanel`, `PreviewPane`) pass `TOOLTIP_OPEN_DELAY`/`TOOLTIP_CLOSE_DELAY`/`TOOLTIP_WARMUP_MS`.
 
 ## 4. Segmented-control cousins (input to F1)
 

@@ -7,6 +7,7 @@
 // they describe how the renderer wraps a call, not what a channel sends.
 
 import type { Breakpoint } from './breakpoints.ts';
+import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type {
   CssAddSectionEdit,
@@ -378,7 +379,20 @@ export type StyleReadResult = { css: string };
 
 export type StyleWriteRequest = { filePath: string; css: string };
 
-export type MenuChannel = 'sound' | 'openProject' | 'closeProject' | 'undo' | 'redo' | 'copy' | 'paste' | 'copySelection' | 'insert' | 'showShortcuts' | 'showTours';
+export type MenuChannel =
+  | 'sound'
+  | 'openProject'
+  | 'closeProject'
+  | 'undo'
+  | 'redo'
+  | 'copy'
+  | 'paste'
+  | 'copySelection'
+  | 'insert'
+  | 'showShortcuts'
+  | 'showTours'
+  | ManagerMenuId
+  | InspectorMenuId;
 
 export type PageReadRequest = string;
 

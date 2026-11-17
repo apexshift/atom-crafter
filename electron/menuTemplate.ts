@@ -1,4 +1,4 @@
-import { acceleratorFor } from '../shared/shortcuts/registry.ts';
+import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../shared/shortcuts/registry.ts';
 import type { MenuItem, MenuItemConstructorOptions } from 'electron';
 
 /**
@@ -15,6 +15,14 @@ import type { MenuItem, MenuItemConstructorOptions } from 'electron';
  */
 
 export type MenuSend = (channel: string, payload?: unknown) => void;
+
+function commandItems(ids: readonly string[], send: MenuSend): MenuItemConstructorOptions[] {
+  return ids.map((id) => ({
+    label: BY_ID[id]?.label ?? id,
+    accelerator: acceleratorFor(id),
+    click: () => send(`menu:${id}`),
+  }));
+}
 
 export interface MenuHandlers {
   onUpdateCheck?: () => void;
@@ -106,10 +114,8 @@ export function menuTemplate(
           ],
         }
       : { role: 'viewMenu' as const },
-    // Placeholders: an empty submenu doesn't render on macOS, so each holds one
-    // disabled item until real commands land.
-    { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
-    { label: 'Managers', submenu: [{ label: 'Coming soon', enabled: false }] },
+    { label: 'Inspector', submenu: commandItems(INSPECTOR_MENU_IDS, send) },
+    { label: 'Managers', submenu: commandItems(MANAGER_MENU_IDS, send) },
     { role: 'windowMenu' as const },
     {
       label: 'Help',
@@ -118,11 +124,6 @@ export function menuTemplate(
           label: 'Keyboard Shortcuts',
           accelerator: acceleratorFor('showShortcuts'),
           click: () => send('menu:showShortcuts'),
-        },
-        {
-          label: 'Tours',
-          accelerator: acceleratorFor('showTours'),
-          click: () => send('menu:showTours'),
         },
       ],
     },
