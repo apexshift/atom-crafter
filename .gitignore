@@ -6,6 +6,9 @@ release/
 # Agent worktrees — ephemeral scratch space, never commit
 .claude/worktrees/
 
+# Machine-local Claude permissions. Never commit.
+.claude/settings.local.json
+
 # Local agent / verification scratch — screenshots, DOM dumps, never commit
 .tmp/
 

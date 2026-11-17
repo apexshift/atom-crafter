@@ -314,11 +314,6 @@ UI that is built *from* widgets and is not itself reusable: a panel, or a sectio
 A composite entangled with IPC or app state is a consumer until it is untangled.
 _Avoid_: widget (reserve it for the independent, reusable unit)
 
-**Widget catalogue**:
-The dev-only view that lists every widget so a developer can find one before building
-another. Distinct from the shortcut **registry**, which lists commands and ships in the app.
-_Avoid_: component registry, component library, storybook, gallery
-
 ### Compositor
 
 **Compositor**:

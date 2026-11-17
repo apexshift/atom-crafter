@@ -15,7 +15,7 @@ import { describe, test, expect } from 'vitest';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
-import { acceleratorFor, BY_ID } from '../shared/shortcuts/registry.ts';
+import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../shared/shortcuts/registry.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -184,6 +184,16 @@ describe('menu template', () => {
       for (const name of gone) expect(labels, name).not.toContain(name);
       const view = dev.find((m) => m.label === 'View');
       expect((view?.submenu ?? []).some((i) => i.role === 'toggleDevTools')).toBe(true);
+      expect(dev.some((m) => m.label === 'Browser')).toBe(false);
+      expect(labels).not.toContain('Coming soon');
+      const inspector = dev.find((m) => m.label === 'Inspector');
+      const managers = dev.find((m) => m.label === 'Managers');
+      expect((inspector?.submenu ?? []).map((i) => i.label)).toEqual(
+        INSPECTOR_MENU_IDS.map((id) => BY_ID[id]?.label),
+      );
+      expect((managers?.submenu ?? []).map((i) => i.label)).toEqual(
+        MANAGER_MENU_IDS.map((id) => BY_ID[id]?.label),
+      );
     }
   });
 

@@ -45,6 +45,8 @@ import { tellCanvas } from './canvas/canvasQuery.js';
 import { pageRepo } from './repos/pageRepo';
 import { ipc } from "./ipc/ipc";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
+import { invoke } from "./shortcuts/commandRegistry.ts";
+import { INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from "../shared/shortcuts/registry.ts";
 import { EditorLayout } from "./shell/EditorLayout.tsx";
 import { BaseOverlays } from "./shell/EditorOverlays.tsx";
 import { useEditorSession } from "./shell/useEditorSession.ts";
@@ -305,6 +307,15 @@ export default function App() {
       })
       .catch(() => {});
   }, [loadProject]);
+
+  // Menu: inspector and manager panels. Tours already has its own listener.
+  useEffect(() => {
+    const ids = [...MANAGER_MENU_IDS, ...INSPECTOR_MENU_IDS].filter((id) => id !== "showTours");
+    const offs = ids.map((id) => ipc.menu.on(id, () => invoke(id)));
+    return () => {
+      for (const off of offs) off();
+    };
+  }, []);
 
   // Menu: open/close project.
   useEffect(() => {

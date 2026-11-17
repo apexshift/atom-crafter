@@ -24,24 +24,8 @@ const iconSvgo = {
   ],
 };
 
-const devPagesPlugin = {
-  name: 'dev-pages',
-  apply: 'serve',
-  configureServer(server) {
-    const printUrls = server.printUrls;
-    server.printUrls = () => {
-      printUrls();
-      const base = server.resolvedUrls?.local[0];
-      if (base) {
-        console.log(`  ➜  Props gate proto:    ${new URL('props-gate.html', base).href}`);
-      }
-    };
-  },
-};
-
 export default defineConfig({
   plugins: [
-    devPagesPlugin,
     react(),
     // SVGR applies only to the icons catalog. User-project SVGs, public/
     // URLs, and CSS url(...) keep loading as URLs.

@@ -262,9 +262,6 @@ rebuild.
 | Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `src/tokens/semantic.css`, docs/follow-ups.md |
 | Integrations panel | Lists Astro integrations configured in `astro.config.mjs`; dev-server-required flag | `src/panels/IntegrationsPanel.tsx`, CHANGELOG 0.2.0 |
 | Site Map panel | Top-level tree view of every page and route in the project | `src/panels/SiteMapPanel.tsx`, CHANGELOG 0.2.0 |
-| Widget catalogue (dev-only) | Dev-only view listing every reusable widget; launched from Developer menu in dev builds | `src/catalogue/`, CHANGELOG 0.2.0 |
-| Component dependency graph (dev-only) | Force-directed SVG of module-import graph with layer violation highlights | `src/dep-graph/`, CHANGELOG 0.2.0 |
-| Registry Browser (dev-only) | Dev-only window for browsing registered StyleSections, PanelViews, and Commands | `src/registry-browser/`, CHANGELOG 0.2.0 |
 | WCAG AA accessibility | Full WCAG AA audit and fixes across style panel, manager panels, app chrome | CHANGELOG 0.2.0 |
 | Sound scope | Sound affordance infrastructure | `src/ui/sound.ts`, `soundScope.tsx` |
 

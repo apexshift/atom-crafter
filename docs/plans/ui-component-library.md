@@ -45,12 +45,12 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `kit-boundary`
 
 - [ ] Depends on trunk.
-- [ ] Edits `src/kit/**`, the importers of the moved modules, `src/ui/README.md`, `test/catalogueDevIntelligence.test.tsx`, and a new `test/kit-boundary.test.ts`.
+- [ ] Edits `src/kit/**`, the importers of the moved modules, `src/ui/README.md`, and a new `test/kit-boundary.test.ts`.
 - [ ] One change. Move `Button`, `PopupSurface`, `AutoTextarea`, `ConfirmDialog`, `FolderTree`, and `SectionBlock`, with their CSS and `*.examples.tsx` files, from `src/ui` to `src/kit`. Delete the old files in the same change. Add a test that every file in `src/kit` imports only from `react`, `react-dom`, `src/kit`, `src/tokens`, and `src/icons`.
-- [ ] Result you see. The widget catalogue still lists those six widgets. A button in the style panel looks the same.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/button.test.tsx test/popup-surface.test.tsx test/folder-tree.test.tsx test/catalogueCoverage.test.ts test/catalogueTree.test.ts test/catalogueDevIntelligence.test.tsx` passes.
+- [ ] Result you see. A button in the style panel looks the same.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/button.test.tsx test/popup-surface.test.tsx test/folder-tree.test.tsx` passes.
 - [ ] Live. Run the editor with the recipe in `.cursor/skills/verify-atomcrafter/SKILL.md`. Open a page, open the style panel, and click a control that uses `Button`. Pass means the control still toggles and the panel does not show an unstyled native button where that control was.
-- [ ] Perf. On trunk, run `pnpm exec vitest run test/catalogueCoverage.test.ts` three times and record the wall times. The decision that would fail the PR is a PR time higher than the trunk maximum by more than the trunk spread. The number mostly measures Vitest startup. Rule that out by comparing the three trunk times before you compare the PR. Record the three trunk times, the spread, and the PR time in the PR.
+- [ ] Perf. On trunk, run `pnpm exec vitest run test/button.test.tsx` three times and record the wall times. The decision that would fail the PR is a PR time higher than the trunk maximum by more than the trunk spread. The number mostly measures Vitest startup. Rule that out by comparing the three trunk times before you compare the PR. Record the three trunk times, the spread, and the PR time in the PR.
 
 ## `popup-box`
 
@@ -136,7 +136,7 @@ Do not start this PR until `pnpm-workspace.yaml` no longer says the repo is a si
 
 ## What this plan does not prove
 
-The Electron window was not opened while writing this plan. The catalogue test was not timed. Each PR records that baseline on trunk before the change.
+The Electron window was not opened while writing this plan. Each PR records that baseline on trunk before the change.
 
 Raw `<button>` elements were not classified one by one. `button-shell`, `button-panels`, and `button-style` do that classification for their own directories, and they leave non-matching controls alone.
 

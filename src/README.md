@@ -115,8 +115,6 @@ Each has its own README with the file-level detail:
 - [icons/](./icons/README.md) — the icon set used across panels/ui/style-panel.
 - [shortcuts/](./shortcuts/README.md) — the keyboard shortcut registry, matcher, and
   lint (implements the vocabulary in [CONTEXT.md](../CONTEXT.md)).
-- [prototypes/](./prototypes/README.md) — throwaway exploratory code, kept separate
-  from production panels.
 
 For the product-level feature list and how `.astro` editing works end-to-end, see the
 repo root [README.md](../README.md). For the precise vocabulary used across this
