@@ -41,7 +41,7 @@ A canvas click does not carry Shift.
 4. `onSelectPath` (`src/canvas/useCanvasActionHandlers.ts`) runs `canvasClickAction`. Kind `nothing` returns. Kind `close` leaves the open component. Kind `layout` reveals the layout node. Any other path resolves with `nodeAtPath` and `reveal`.
 5. `reveal` calls `setSelectedId(node.id)`, switches the manager to the Navigator, and bumps `revealTick`.
 
-A Navigator row click is local. `TreeNode` sets `isSelected` when `selectedId === node.id && !pseudoScope`. The click calls `onSelect(node.id, null)`, which is `setSelectedId` plus a scope clear. Arrow keys in `StructurePanel` return immediately when Shift, Meta, Ctrl, or Alt is held, then move from `findWithParent(nodes, selectedId)`.
+A Navigator row click is local. `TreeNode` sets `isSelected` when `selectedId === node.id && !pseudoScope`. The click calls `onSelect(node.id, null)`. `NavigatorBody` writes `setSelectedId(id)`, which clears `pseudoScope`, then calls `setPseudoScope(pseudo)` only when the row passed a pseudo. An element row passes `null`, so the scope stays clear. A pseudo row puts `'before'` or `'after'` back. Arrow keys in `StructurePanel` return immediately when Shift, Meta, Ctrl, or Alt is held, then move from `findWithParent(nodes, selectedId)`.
 
 `useSessionView` subscribes to `selectedId` and resolves `selectedNode` with `findNodeById`. A component or the layout switches the inspector to Props. Any other id leaves Props for Settings when Props was showing. `StyleBody` passes that node into `StylePanel`. With no node, the panel renders "Select an element to style it."
 
@@ -79,7 +79,7 @@ Inside the editor, one element is the whole model:
 - `useSelectorChoice` builds one `activeSelector`, including the one `pseudoScope`.
 - Chips, tokens, and declaration rows edit that selector. They are not class-list operations.
 
-Class operations that already exist on this path are narrow. Typing a lone class in the selector field calls `addLoneClass`, which calls `reader.getState().addClass` with one class name. The host wired that to `onAddClass`. Removing a class from the element is not that function. `useRemovedClasses` only hides a class the page model already lost, so the chip does not linger until the preview catches up. The Settings class field (`ClassInput`) rewrites the whole class string through the props panel. That writer is not the Style panel add.
+Class operations that already exist on this path are narrow. Typing a lone class calls `addLoneClass`, which calls `reader.getState().addClass` with one class name and no node id. `HostCallbacks.addClass` is `(className: string) => void`. The id is closed over in `StyleBody`, which calls `addClassToNode(selectedId, name)`. `addTypedSelector` then calls `selectActiveSelector` on that same text, so the add also picks a CSS edit target. Removing a class from the element is not that function. `useRemovedClasses` only hides a class the page model already lost, so the chip does not linger until the preview catches up. The Settings class field (`ClassInput`) rewrites the whole class string through the props panel. That writer is not the Style panel add.
 
 A multi-select banner replaces `EmbedEditor` for the token, selector, and property controls. The class add can stay, because it does not need the active selector. The property controls cannot. They edit one rule.
 
@@ -93,15 +93,17 @@ One call records one undo step. Calling the use-case once per selected id record
 
 ## Show/hide and delete
 
-There is no show/hide command. The Navigator context menu actions are `copy`, `paste`, `duplicate`, `convert`, `unlink`, and `delete`. The shortcut registry has `deleteElement` and `duplicateElement`. It has no hide command. The hide icon reports `display: none` from the canvas. The write that produces that computed value is the Style panel `DisplayControl`, which sets `display` on the active selector of one element. That write is not parameterized by node id, and it does not belong on a multi-select class-only banner.
+There is no show/hide command. The Navigator context menu actions are `copy`, `paste`, `duplicate`, `convert`, `unlink`, and `delete`. The shortcut registry has `deleteElement` and `duplicateElement`. It has no hide command. The hide icon reports `display: none` from the canvas (`sendStates` in `electron/canvas/pageReports.ts`). The nearest write is the Style panel `DisplayControl`. Its segments are `block`, `flex`, `grid`, and `inline`. `LayoutSection` commits with `setProp('display', value, important)`, which writes the active selector of the current style session. That writer takes no node id. It does not belong on a multi-select class-only banner.
 
 Delete is parameterized by node id, and the selection update is not.
 
 `removeNode(model, nodeId)` in `src/page/pageModel.ts` splices that node (and a comment folded into its row) out of its parent list, prunes imports, and returns `suggestedNextId` from `selectionAfterDelete`. The callback in `usePageModel.ts` passes `nodeId` into `applyMutation`. When the result carries `suggestedNextId`, `applyMutation` sets the selection to it if `opts.nodeId` is absent, or replaces the selection only when it still equals `opts.nodeId`.
 
-`useUndoShortcuts` handles `deleteElement` by reading the one selected id and calling `removeNode(selId)`. The context menu calls `onRemoveNode(ctxMenu.nodeId)` with the row's id, which can differ from the selection.
+`useUndoShortcuts` handles `deleteElement` by reading `selectedIdRef.current` once and calling `removeNode(selId)`. `App` assigns that ref during render (`selectedIdRef.current = selectedId`), so the ref still holds the pre-delete id until the next render. The context menu calls `onRemoveNode(ctxMenu.nodeId)` with the row's id, which can differ from the selection.
 
-Two `removeNode` calls in two mutations race. The first mutation moves the selection to the sibling `selectionAfterDelete` chose. The second shortcut call then deletes that sibling, because it reads the store again. A parent and a child in one gesture are worse. Removing the parent already removes the child. The model function is safe to call in a loop only inside one `applyMutation`, and only for ids that are still in the tree after earlier ids in the same fold. The next selection has to be chosen once, after the fold, not once per id.
+`applyMutation` writes `pageStateRef` before it returns. A second `removeNode(id)` in the same turn therefore sees the spliced model. Selection changes only when `opts.nodeId` is still the selected id. Passing an explicit id list does not delete the sibling the first call just selected. Re-reading `useSelectionStore.getState().selectedId` between calls would, because that store updates inside the mutation. Each hook call records its own undo step. `addClass` has the same split. One `applyMutation` that folds the ids records one step.
+
+A parent and a child in one gesture still need a skip. Removing the parent removes the child. A later `removeNode` on the missing id runs `pruneImports` on the draft anyway. Skip an id that is no longer in the tree, and choose the next selection once after the fold.
 
 ## Shortcut registry
 
@@ -141,8 +143,8 @@ Settled behavior, against this code:
 - Plain click replaces the list with one id and clears `pseudoScope`, which is what `setSelectedId` does now. Shift+click toggles the clicked id in the list. The canvas message has to grow a `shiftKey`. The Navigator row click has to read `event.shiftKey`. `MSG.modifiers` is the wrong source. It is the spacing hold, and it can change after the click.
 - Navigator `isSelected` becomes membership in the list. The pseudo row stays `anchor === node.id && pseudoScope === that side`. Arrow keys keep using the anchor.
 - Canvas outlines push one `sel` target per selected path. `selectedClasses` and `_classesForId` stay the anchor's report. Spacing bands stay on the anchor.
-- Style panel. One id keeps `EmbedEditor`. More than one id renders the banner and a class add that folds `addClass` inside one `applyMutation`. It does not mount token or property controls, and it does not copy a list into `useStyleStore.selectedId`.
-- Delete folds `removeNode` inside one `applyMutation`, skipping an id whose ancestor is also in the list, then sets the next selection once. The shortcut reads the list. The context menu can keep passing one row id.
+- Style panel. One id keeps `EmbedEditor`. More than one id renders the banner and a class add that folds `addClass` inside one `applyMutation`. The fold calls `addClass`. It does not call `HostCallbacks.addClass`, which closes over one id, and `addTypedSelector` then selects a CSS target. The banner does not mount token or property controls, and it does not copy a list into `useStyleStore.selectedId`.
+- Delete folds `removeNode` inside one `applyMutation`, skipping an id whose ancestor is also in the list, then sets the next selection once. Calling the hook once per id is safe for the tree and records one undo step per id. The shortcut reads the list. The context menu can keep passing one row id.
 - Show/hide does not exist as an action. The hide icon is a canvas report, and `display` is a selector edit. A multi-select show/hide has to be a new per-id edit, then the same single-mutation fold as class add. It should not call `DisplayControl`.
 
 **Where a second field would hurt**
