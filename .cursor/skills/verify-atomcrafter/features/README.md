@@ -55,6 +55,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Variables](./variables.md) covers the Variables tab after `open`, including the seeded `--verify-ink` custom property, sheet search, Escape cancel of a draft, an edit, New variable, and closing the sheet.
 - [Layouts](./layouts.md) covers the Layouts tab after `open`, including the seeded `Verify Layout` and search.
 - [Tours](./tours.md) covers the Tours footer tab after `open`, including dismiss of Getting Started and the tour list.
-- [Code dock](./code-dock.md) covers Show Code / Hide Code after `open`.
+- [Code dock](./code-dock.md) covers Show Code / Hide Code after `open`, and the prompt before a dirty dock is left for IDE mode.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
