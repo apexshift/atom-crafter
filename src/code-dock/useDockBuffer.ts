@@ -29,6 +29,12 @@ export function useDockBuffer({ docKey, source, canvasSeq }: DockBufferInput) {
     isDirty: draft !== null,
     hasConflict: draft !== null && (draft.source !== source || draft.canvasSeq < canvasSeq),
     edit: (text: string) => {
+      // Loading the page into the editor reports a change. That text is the
+      // file, so it is not an edit. Typing back to the file clears the draft.
+      if (text === source) {
+        if (shown(getDockDraft(), docKey)) setDockDraft(null);
+        return;
+      }
       const current = shown(getDockDraft(), docKey);
       setDockDraft(
         current
