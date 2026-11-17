@@ -3,12 +3,12 @@ import StructurePanel from '../StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../page/usePageStore.ts';
-import { useSelectionStore, selectPseudoScope, selectSelectedId, selectRevealTick } from '../../selection/useSelectionStore.ts';
+import { useSelectionStore, selectPseudoScope, selectAnchorId, selectRevealTick } from '../../selection/useSelectionStore.ts';
 
 function NavigatorBody() {
   const scan = usePageStore(selectScan);
   const currentPage = usePageStore(selectCurrentPage);
-  const selectedId = useSelectionStore(selectSelectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const pseudoScope = useSelectionStore(selectPseudoScope);
   const revealTick = useSelectionStore(selectRevealTick);
   const {

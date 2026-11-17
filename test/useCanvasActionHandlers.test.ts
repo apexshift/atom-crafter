@@ -66,7 +66,7 @@ function makeDeps(model: PageModel = page([])): CanvasActionHandlersDeps {
 // ---------------------------------------------------------------------------
 
 beforeEach(() => {
-  useSelectionStore.setState({ selectedId: null });
+  useSelectionStore.setState({ selectedIds: [] });
   useWorkspaceStore.setState({ insertOpen: true }); // should be closed by insertItem
   usePageStore.setState({
     scan: { pages: [], layouts: [], components: [] },

@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { usePageStore, filePathOf, routeOf } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
-import { useSelectionStore } from "../selection/useSelectionStore";
+import { selectAnchorId, useSelectionStore } from "../selection/useSelectionStore";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { liveClassesById as classesByNodeId } from "../class/liveClasses.js";
 import { serializeImportLines, type Insertable, type Node, type PageModel } from "../page/pageModel";
@@ -54,7 +54,7 @@ export function useSessionView({
   definitionPath,
   openComponent,
 }: SessionViewDeps) {
-  const selectedId = useSelectionStore((s) => s.selectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const scan = usePageStore((s) => s.scan);
   const project = usePageStore((s) => s.project);
   const currentPage = usePageStore((s) => s.currentPage);

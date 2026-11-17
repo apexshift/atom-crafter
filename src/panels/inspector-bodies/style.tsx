@@ -13,7 +13,7 @@ import {
 } from '../../style-panel/lib/style-surface.ts';
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
-import { useSelectionStore, selectSelectedId } from '../../selection/useSelectionStore.ts';
+import { useSelectionStore, selectAnchorId } from '../../selection/useSelectionStore.ts';
 import { usePanelViewHead } from '../../ui/Panel.tsx';
 import { StyleHonestyLegend } from '../../style-panel/StyleHonestyLegend.tsx';
 
@@ -24,7 +24,7 @@ function StyleBody() {
   const editStack = usePageStore(selectEditStack);
   const activeBreakpoint = useCanvasStore(selectActiveBreakpoint);
   const breakpoints = useCanvasStore(selectBreakpoints);
-  const selectedId = useSelectionStore(selectSelectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
   const {
     model,
