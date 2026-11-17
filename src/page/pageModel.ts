@@ -23,6 +23,7 @@ import {
   removeMarkedQuery,
 } from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
+import { findParentNode } from './pageModelQueries';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
@@ -841,6 +842,66 @@ export function removeNode(model: PageModel, nodeId: string): RemoveNodeResult {
     }
   });
   return { model: next, suggestedNextId, ...(toast ? { toast } : {}) };
+}
+
+export function removeNodes(
+  model: PageModel,
+  nodeIds: readonly string[],
+): { model: PageModel; toast?: Toast } {
+  const wanted = new Set(nodeIds.filter((id) => id !== ''));
+  const covered = new Set<string>();
+  for (const id of wanted) {
+    if (!findNodeById(model.nodes, id)) {
+      covered.add(id);
+      continue;
+    }
+    let parent = findParentNode(model.nodes, id);
+    while (parent) {
+      if (wanted.has(parent.id)) {
+        covered.add(id);
+        break;
+      }
+      parent = findParentNode(model.nodes, parent.id);
+    }
+  }
+  const targets = [...wanted].filter((id) => !covered.has(id));
+  const removable = targets.filter((id) => findNodeById(model.nodes, id)?.kind !== 'chunk-group');
+  if (removable.length === 0) {
+    if (targets.length > 0) {
+      return {
+        model,
+        toast: {
+          msg: 'This section comes from the page frontmatter — remove it from the code instead.',
+          kind: 'error',
+        },
+      };
+    }
+    return { model };
+  }
+  let toast: Toast | undefined;
+  const next = producePageModel(model, (draft) => {
+    for (const id of removable) {
+      const found = findParentList(draft, id);
+      if (!found) continue;
+      const noteAt = noteIndexAbove(found.list, found.index);
+      if (noteAt === -1) found.list.splice(found.index, 1);
+      else found.list.splice(noteAt, 2);
+    }
+    pruneImports(draft);
+    const dead = unusedDeclarations(draft);
+    if (dead.length) {
+      draft.extraFrontmatter = withoutDeclarations(
+        draft.extraFrontmatter,
+        dead.map((d: { name: string }) => d.name),
+      );
+      const names = dead.map((d: { name: string }) => d.name);
+      toast = {
+        msg: `Also removed ${names.map((n: string) => `\`${n}\``).join(', ')} from the frontmatter — nothing was reading ${names.length === 1 ? 'it' : 'them'} any more.`,
+        kind: 'info',
+      };
+    }
+  });
+  return { model: next, ...(toast ? { toast } : {}) };
 }
 
 function cloneWithNewIds(node: Node): Node {

@@ -141,6 +141,7 @@ export default function App() {
     setProps,
     moveNode,
     removeNode,
+    removeNodes,
     duplicateNode,
     setNodeText,
     renameProp,
@@ -389,7 +390,7 @@ export default function App() {
   useUndoShortcuts({
     undo,
     redo,
-    removeNode,
+    removeNodes,
     duplicateNode,
     copyNode: session.copyNode,
     pasteNode: session.pasteNode,

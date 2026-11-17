@@ -23,7 +23,7 @@ function deps(over: Partial<UndoShortcutsDeps> = {}): UndoShortcutsDeps {
   return {
     undo: vi.fn(),
     redo: vi.fn(),
-    removeNode: vi.fn(),
+    removeNodes: vi.fn(),
     duplicateNode: vi.fn(),
     copyNode: vi.fn(),
     pasteNode: vi.fn(),

@@ -116,7 +116,8 @@ export function isDescendantOf(candidateParent: Node, id: string): boolean {
 }
 
 // Helper used only by isDescendantOf — mirrors the App.tsx findNodeById
-function findNodeById(nodes: Node[], id: string): Node | null {
+export function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
+  if (!nodes) return null;
   for (const n of nodes) {
     if (n.id === id) return n;
     if (isParent(n) && Array.isArray(n.children)) {

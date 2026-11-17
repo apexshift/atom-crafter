@@ -11,6 +11,7 @@ import {
   setExtraFrontmatter,
   moveNode,
   removeNode,
+  removeNodes,
   duplicateNode,
   changeNodeKind,
   changeElementTag,
@@ -970,6 +971,25 @@ describe('pageModel — addClass', () => {
     const model = page([element('n', 'div', { class: str('a b') })]);
     const { model: next } = addClass(model, 'n', 'a');
     expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — removeNodes', () => {
+  test('a parent and its child in the set removes the parent once', () => {
+    const model = page([
+      element('parent', 'div', {}, [element('child', 'span')]),
+      element('keep', 'p'),
+    ]);
+    const once = removeNode(model, 'parent');
+    const { model: next } = removeNodes(model, ['parent', 'child']);
+    expect(next.nodes.map((n) => n.id)).toEqual(['keep']);
+    expect(next.nodes.map((n) => n.id)).toEqual(once.model.nodes.map((n) => n.id));
+  });
+
+  test('two siblings are both removed in the returned model', () => {
+    const model = page([element('a', 'div'), element('b', 'section'), element('c', 'p')]);
+    const { model: next } = removeNodes(model, ['a', 'c', 'missing']);
+    expect(next.nodes.map((n) => n.id)).toEqual(['b']);
   });
 });
 

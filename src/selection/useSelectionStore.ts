@@ -37,6 +37,7 @@ export interface SelectionStore {
   // Actions
   setSelectedId: (id: string | null | ((prev: string | null) => string | null)) => void;
   toggleSelectedId: (id: string) => void;
+  setSelectedIds: (ids: readonly string[]) => void;
   setPseudoScope: (scope: PseudoElementScope) => void;
   setSelectedClasses: (classes: string[]) => void;
   setHoverNodeId: (id: string | null) => void;
@@ -71,6 +72,13 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
     } else {
       set(replaced(id));
     }
+  },
+  setSelectedIds(ids) {
+    set((s) => {
+      const nextAnchor = anchorId(ids);
+      if (nextAnchor === anchorId(s.selectedIds)) return { selectedIds: ids };
+      return { selectedIds: ids, pseudoScope: null };
+    });
   },
   toggleSelectedId(id) {
     if (id === '') return;
