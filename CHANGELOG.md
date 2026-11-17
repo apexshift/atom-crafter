@@ -18,6 +18,13 @@ All notable changes to this project are documented in this file, newest first.
   Navigator children. Selecting one scopes the Style panel to that
   pseudo-element. A component instance gets a layer only when it renders one
   top-level element that generates the box.
+- **Multi-select.** Shift+click adds or removes a page node. The last plain
+  click stays the anchor. The Navigator highlights every selected row and the
+  canvas outlines each path. More than one id replaces the Style editor with
+  Multi-select mode: one class add, or one hide or show, for the whole list.
+  Delete of the list is one undo step. Hide writes the `hidden` attribute.
+  Escape clears the list when that key is not already leaving preview, a
+  component, or code fullscreen.
 - **verify-atomcrafter control CLI.** Agents can open the Electron window,
   drive a disposable site, and run Pages, Navigator, and Style recipes that
   prove user-visible changes.

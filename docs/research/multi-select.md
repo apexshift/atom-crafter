@@ -1,5 +1,7 @@
 # Multi-select: one selected id, and what a list has to replace
 
+Shipped on `main` in `d7eb7aa`. This note audits `937e763`, before that change. The list it names is `selectedIds`. Hide writes the `hidden` attribute.
+
 **Wayfinder:** phase-1 / 1.6 (multi-select)
 **Audited commit:** `937e763` (`feature/p1-multi-select`)
 **Primary sources:** `src/selection/useSelectionStore.ts`, `src/shell/useSessionView.ts`, `src/canvas/useCanvasActionHandlers.ts`, `electron/canvas/outlines.ts`, `electron/canvas/frameMode.ts`, `src/panels/PreviewPane.tsx`, `src/panels/StructurePanel.tsx`, `src/panels/StylePanel.tsx`, `src/panels/inspector-bodies/style.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/useClassSync.ts`, `src/page/pageModel.ts`, `src/page/use-cases/structureEdits.ts`, `src/page/usePageModel.ts`, `src/page/useUndoShortcuts.ts`, `src/class/classAttr.ts`, `src/drag/treeSelection.ts`, `shared/shortcuts/registry.ts`, `src/shell/useEditorShortcuts.ts`.

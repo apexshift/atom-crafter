@@ -6,7 +6,7 @@ A Mac & Windows desktop app for editing [Astro](https://astro.build) projects vi
 
 Proprietary software © 2026 Apex Shift Ltd and Aaron Smyth. See [LICENSE](LICENSE).
 
-Current release: **0.3.4**. See [CHANGELOG.md](CHANGELOG.md) for the full version history. Work on `main` after that release includes Interaction, column guides, and pseudo layers.
+Current release: **0.3.4**. See [CHANGELOG.md](CHANGELOG.md) for the full version history. Work on `main` after that release includes Interaction, column guides, pseudo layers, and multi-select.
 
 ## Features
 
@@ -45,6 +45,7 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Interaction** — a toolbar control lets the previewed page take the pointer the way a visitor would. Selection and hover hide while it is on. Escape turns it off. All turns it off.
 - **Column guides** — a Guides control draws a column grid in the preview. Count can follow `--site-columns`. Gutter, colour, and opacity are project settings in `.atomcrafter/column-guides.json`.
 - **Pseudo layers** — generated `::before` and `::after` boxes appear as Navigator rows. Selecting one scopes the Style panel to that box.
+- **Multi-select** — Shift+click adds or removes an element. The Navigator highlights every selected row, and the canvas outlines each one. With more than one element, the Style panel shows Multi-select mode: add a class, or hide and show, for the whole selection in one undo step. Delete does the same. Escape clears the selection when it is not already leaving a component, preview, or code fullscreen.
 - **Responsive indicators** — magenta dots mark breakpoint chips and style-panel property rows when a breakpoint owns a value that differs from the cascade you are looking at.
 - **Patch-based preview updates** — most edits diff and patch the live DOM in place rather than reloading the iframe, preserving scroll position, open dropdowns, and running animations.
 

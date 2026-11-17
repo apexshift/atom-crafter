@@ -63,9 +63,9 @@ rebuild.
 | `astro:assets` Image/Picture insert | `<Image>` and `<Picture>` from `astro:assets` available in the insert palette | CHANGELOG 0.1.6 |
 | Lumos starter template | Welcome screen can scaffold a new Astro project from the project's own Lumos starter | CHANGELOG 0.1.11 |
 | `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `src/panels/NewProjectWizard.tsx` |
+| Multi-select | Shift+click adds or removes a page node. The Navigator highlights every selected row. More than one id shows Multi-select mode: one class add, or one hide or show, for the list. Delete of the list is one undo step. Escape clears the list when it is not already leaving preview, a component, or code fullscreen | On main after 0.3.4. See [the selection audit](../../research/multi-select.md) |
 
 **Not yet shipped on canvas:**
-- Multi-select — Phase 1.6
 - External editor bidirectional sync — dropped; IDE mode is the editing surface
 
 ### 2.2 Style Panel
@@ -401,7 +401,7 @@ The following are confirmed gaps or partial features, cross-referenced with `doc
 | Canvas inline text editing (double-click) | Shipped in 0.2.9 | Dynamic `{expr}` text stays source-only |
 | Canvas interaction toggle | On main, not in a release | Roadmap Phase 1.3 |
 | External editor bidirectional sync | Dropped | IDE mode is the editing surface |
-| Multi-select (apply class to multiple elements) | Not shipped | Roadmap Phase 1.6 |
+| Multi-select (apply class to multiple elements) | On main, not in a release | Roadmap Phase 1.6 |
 | Column guides overlay | On main, not in a release | Roadmap Phase 1.4 |
 | Pseudo-element layers (::before/::after in navigator) | On main, not in a release | Roadmap Phase 1.5 |
 
@@ -542,7 +542,7 @@ Based on the ~80 capabilities tracked in `docs/roadmap.md`.
 | Canvas interaction toggle (click links freely) | ❌ not shipped |
 | Column guides overlay | ❌ not shipped |
 | Pseudo-element layers (::before/::after in navigator) | ❌ not shipped |
-| Multi-select (apply class to multiple elements) | ❌ not shipped |
+| Multi-select (apply class to multiple elements) | ✅ on main, not in a release |
 | Panel undocking (floating panels) | ❌ not shipped |
 | URL-deep-linkable workspace state | ❌ not shipped |
 

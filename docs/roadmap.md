@@ -12,12 +12,13 @@
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
 > External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3), column guides
-> (Phase 1.4), and pseudo layers (Phase 1.5) are on `main` and not yet in a release.
+> (Phase 1.4), pseudo layers (Phase 1.5), and multi-select (Phase 1.6) are on `main`
+> and not yet in a release.
 > After 0.3.4, main also asks before a dirty code dock is left, reloads Astro `<style>`
 > blocks when a stylesheet changes, and labels an unresolved calculated class `unknown`. The next
 > release waits until Phase 1 is complete. Product grades below are re-counted from these
 > tables. Each baseline table now carries a Grade row scored from its cells. Atom Crafter
-> sits at 41.0 of 111. The rounded score is 37%. Grid / easing / clip-path editors remain confirmed in-tree. The
+> sits at 42.0 of 111. The rounded score is 38%. Grid / easing / clip-path editors remain confirmed in-tree. The
 > variables panel is still a left-rail matrix view — dockable/floating is Phase 2.1. Site Map and Integrations
 > panels were removed; Pages and Data Sources cover those jobs. Refresh this file as part of
 > release prep whenever an Unreleased changelog item closes a roadmap row.
@@ -39,12 +40,12 @@
 | Canvas interaction toggle (click links freely) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
 | Column guides overlay | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
 | Pseudo-element layers (::before/::after in navigator) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
-| Multi-select (apply class to multiple elements) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.21 |
+| Multi-select (apply class to multiple elements) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.21 |
 | Panel undocking (floating panels) | ❌ | ❌ unconfirmed | ⚠️ Variables window only | ✅ v0.0.18 |
 | URL-deep-linkable workspace state | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ per-workspace query string |
 | Module/block wireframe previews in picker | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ moduleWireframes.ts |
 | Command palette (⌘K) | ⚠️ Wave 1 only (15 commands) | ❌ unconfirmed | ✅ ⌘K insert palette | ✅ ⌘K spotlight |
-| **Grade** | **8.5/14 · 61%** | **4.5/14 · 32%** | **9.0/14 · 64%** | **10.0/14 · 71%** |
+| **Grade** | **9.5/14 · 68%** | **4.5/14 · 32%** | **9.0/14 · 64%** | **10.0/14 · 71%** |
 
 ### Style panel
 
@@ -274,14 +275,19 @@ pseudo-element. The canvas outline stays on the element.
   while All is showing.
 - When the box stops being generated, the row disappears and pseudo-element scope clears.
 
-### 1.6 Multi-select
+### 1.6 Multi-select — ✅ shipped (unreleased)
 
-Instatic v0.0.21: select multiple elements and apply a class to all simultaneously.
+Shift+click adds or removes a page node. The selection is one list, `selectedIds`. The anchor
+is the last id, and a Shift+click does not move it. A plain click replaces the list.
 
-- Shift+click to add to selection. Navigator highlights all; Style panel shows "Multi-select
-  mode" banner.
-- Class apply, delete, and show/hide work across all selected elements.
-- Deselect all with Escape.
+- The Navigator highlights every selected row. The canvas outlines each path. The anchor keeps
+  the clicked copy.
+- More than one id shows Multi-select mode in the Style panel. Add class, Hide, and Show each
+  write once for the whole list. Hide sets or clears the `hidden` attribute.
+- Delete of the list is one undo step. A child whose parent is also selected is skipped.
+- Escape clears the list when it is not already leaving preview, a component, or code fullscreen.
+  A right-click still replaces the selection with that row, so the row menu hides or deletes
+  that row.
 
 ### 1.7 Style panel — raw CSS toggle
 
@@ -840,7 +846,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); external editor sync dropped; remaining: multi-select, raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3, selector presets (1.11) | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); external editor sync dropped; remaining: raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3, selector presets (1.11) | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -889,7 +895,7 @@ a true capability ceiling.
 
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
-| Canvas & editing | 14 | 8.5 | 4.5 | 9.0 | 10.0 |
+| Canvas & editing | 14 | 9.5 | 4.5 | 9.0 | 10.0 |
 | Style panel | 12 | 5.0 | 3.0 | 10.0 | 1.0 |
 | Components & props | 11 | 2.5 | 2.0 | 9.0 | 2.5 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
@@ -901,8 +907,8 @@ a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
-| **Total** | **111** | **41.0** | **35.0** | **65.0** | **48.0** |
-| **Score** | | **37%** | **32%** ⚑ | **59%** | **43%** |
+| **Total** | **111** | **42.0** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **38%** | **32%** ⚑ | **59%** | **43%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -914,17 +920,17 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **43%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **37%** (41.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, and pseudo layers are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **38%** (42.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, and multi-select are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 37% is 41.0 of 111 after this refresh: UX infrastructure (shortcuts,
+polish. AtomCrafter's 38% is 42.0 of 111 after this refresh: UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
 with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
-Interaction, column guides, and pseudo layers). Deploy, CMS breadth, collaboration, selector
+Interaction, column guides, pseudo layers, and multi-select). Deploy, CMS breadth, collaboration, selector
 presets (1.11), and the remaining canvas/style depth items still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
