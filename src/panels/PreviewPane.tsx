@@ -1440,13 +1440,10 @@ export default function PreviewPane({
                 // No second outline on the thing already outlined as selected —
                 // the same node AND the same copy of it (see hoverIsSelection).
                 const selectedPaths = selPaths && selPaths.length > 0 ? selPaths : selPath ? [selPath] : [];
-                const hoverOnSelection = selectedPaths.some((path) =>
-                  hoverIsSelection(
-                    { path: hoverPath, occ: hoverOccUsed },
-                    { path, occ: path === selPath ? selOcc : null },
-                  ),
+                const hoverOnOther = selectedPaths.some((path) =>
+                  path !== selPath && hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path, occ: null }),
                 );
-                if (hoverPath && !hoverOnSelection) {
+                if (hoverPath && !hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path: selPath, occ: selOcc }) && !hoverOnOther) {
                   targets.push({ path: hoverPath, type: 'hover', occ: hoverOccUsed });
                 }
                 for (const path of selectedPaths) {
