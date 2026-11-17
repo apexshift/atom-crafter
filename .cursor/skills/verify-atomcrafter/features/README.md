@@ -53,6 +53,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Components](./components.md) covers the Components tab after `open`, including an empty library, a new blank component file, and search.
 - [Assets](./assets.md) covers the Assets tab after `open`, including both asset roots, seeded placeholder images, breadcrumb return, a new folder under `src`, and deleting a public asset.
 - [Variables](./variables.md) covers the Variables tab after `open`, including the seeded `--verify-ink` custom property, sheet search, Escape cancel of a draft, an edit, New variable, and closing the sheet.
-- [Layouts](./layouts.md) covers the Layouts tab after `open`, including the empty `src/layouts` library.
+- [Layouts](./layouts.md) covers the Layouts tab after `open`, including the seeded `Verify Layout` and search.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
