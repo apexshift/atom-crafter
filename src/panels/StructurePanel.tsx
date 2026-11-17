@@ -63,6 +63,7 @@ interface StructurePanelProps {
   layouts?: unknown;
   currentLayoutName?: string | null;
   selectedId?: string | null;
+  selectedIds?: readonly string[];
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
@@ -95,6 +96,7 @@ interface StructurePanelProps {
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
 interface TreeCtx {
   selectedId?: string | null;
+  selectedIds?: readonly string[];
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
@@ -133,6 +135,7 @@ export default function StructurePanel({
   layouts: _layouts,
   currentLayoutName,
   selectedId,
+  selectedIds,
   emptyNodeIds,
   hiddenNodeIds,
   inertNodeIds,
@@ -377,9 +380,9 @@ export default function StructurePanel({
     <>
       <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
-          className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}
+          className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
           role="treeitem"
-          aria-selected={selectedId === 'frontmatter'}
+          aria-selected={rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope)}
           aria-level={1}
           style={{ paddingLeft: 6 }}
           onClick={(e) => onSelect('frontmatter', null, e.shiftKey)}
@@ -401,6 +404,7 @@ export default function StructurePanel({
           parentId={null}
           depth={0}
           selectedId={selectedId}
+          selectedIds={selectedIds}
           emptyNodeIds={emptyNodeIds}
           hiddenNodeIds={hiddenNodeIds}
           inertNodeIds={inertNodeIds}
@@ -726,9 +730,21 @@ interface TreeNodeProps extends TreeCtx {
   depth: number;
 }
 
+function rowInSelection(
+  id: string,
+  selectedIds: readonly string[] | undefined,
+  anchor: string | null | undefined,
+  pseudoScope: PseudoElementScope | null | undefined,
+): boolean {
+  const ids = selectedIds ?? (anchor ? [anchor] : []);
+  if (!ids.includes(id)) return false;
+  return pseudoScope == null || id !== anchor;
+}
+
 function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ctx }: TreeNodeProps) {
   const {
     selectedId,
+    selectedIds,
     currentLayoutName,
     isCollapsed,
     dropTarget,
@@ -745,13 +761,13 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
   } = ctx;
 
   const isLayoutNode = node.id === 'layout';
-  const isSelected = selectedId === node.id && !ctx.pseudoScope;
+  const isSelected = rowInSelection(node.id, selectedIds, selectedId, ctx.pseudoScope);
 
   // Keep the selected row visible while navigating with the arrow keys.
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isSelected) rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [isSelected]);
+    if (isSelected && node.id === selectedId) rowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isSelected, selectedId, node.id]);
 
   // Reported by the page: this node's markers wrap nothing.
   const rendersNothing = !!ctx.emptyNodeIds?.has(node.id);
@@ -808,7 +824,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         aria-selected={isSelected}
         aria-expanded={showChildren ? !nodeCollapsed : undefined}
         aria-level={depth + 1}
-        tabIndex={isSelected ? 0 : -1}
+        tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           paddingLeft: 6 + depth * 16,
           ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),

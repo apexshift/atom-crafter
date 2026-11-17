@@ -7,7 +7,7 @@ import { domToNodes } from "../ui/RichContent.jsx";
 import { asPageNode } from "../panels/panelAdapters.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
-import { selectAnchorId, useSelectionStore } from "../selection/useSelectionStore";
+import { selectAnchorId, selectSelectedIds, useSelectionStore } from "../selection/useSelectionStore";
 import { trailOf } from "./sessionTreeView.ts";
 import type { Node } from "../page/pageModel";
 import { nameOf } from "../page/node";
@@ -88,6 +88,7 @@ export function EditorCanvas({
   const breakpoints = useCanvasStore((s) => s.breakpoints);
   const spacingHover = useCanvasStore((s) => s.spacingHover);
   const selectedId = useSelectionStore(selectAnchorId);
+  const selectedIds = useSelectionStore(selectSelectedIds);
   const { model, layoutNode, pathFor, editedRel } = view;
 
   return (
@@ -107,6 +108,10 @@ export function EditorCanvas({
         projectPath={projectPath}
         pathScope={editedRel ? `${editedRel}|` : ""}
         selPath={pathFor(selectedId)}
+        selPaths={selectedIds.flatMap((id) => {
+          const path = pathFor(id);
+          return path ? [path] : [];
+        })}
         pathOfNode={pathFor}
         overlayInfo={view.overlayInfo}
         focusPath={view.focusPath ?? null}
