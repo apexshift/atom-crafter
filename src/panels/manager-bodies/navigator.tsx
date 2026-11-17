@@ -26,6 +26,7 @@ function NavigatorBody() {
     addComponent,
     moveNode,
     removeNode,
+    setNodesHidden,
     copyNode,
     duplicateNode,
     convertNode,
@@ -69,6 +70,7 @@ function NavigatorBody() {
       onDropComponent={addComponent}
       onMoveNode={moveNode}
       onRemoveNode={removeNode}
+      onSetHidden={(nodeId, hidden) => setNodesHidden([nodeId], hidden)}
       onCopyNode={copyNode}
       onDuplicateNode={duplicateNode}
       onConvertNode={convertNode}

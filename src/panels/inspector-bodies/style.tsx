@@ -14,6 +14,8 @@ import {
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../selection/useSelectionStore.ts';
+import { findNodeById } from '../../page/pageModelQueries.ts';
+import { hasProps } from '../../page/node.js';
 import { usePanelViewHead } from '../../ui/Panel.tsx';
 import { StyleHonestyLegend } from '../../style-panel/StyleHonestyLegend.tsx';
 
@@ -35,6 +37,7 @@ function StyleBody() {
     pushCommand,
     addClassToNode,
     addClassToNodes,
+    setNodesHidden,
     historyTick,
     setExtraFrontmatter,
     insertStyleBlock,
@@ -90,6 +93,14 @@ function StyleBody() {
       model={asHostModel(model) ?? null}
       node={selectedIds.length === 1 ? selectedNode : null}
       selectedCount={selectedIds.length}
+      selectionHidden={selectedIds.length > 1 && (() => {
+        const capable = selectedIds.flatMap((id) => {
+          const node = model ? findNodeById(model.nodes, id) : null;
+          return node && hasProps(node) ? [node] : [];
+        });
+        return capable.length > 0 && capable.every((node) => node.props?.hidden?.type === 'bare');
+      })()}
+      onSetHidden={(hidden) => setNodesHidden(selectedIds, hidden)}
       activeBreakpoint={activeBreakpoint}
       breakpoints={breakpoints}
       onWriteStyleNode={writeStyleNode}

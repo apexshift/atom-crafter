@@ -20,6 +20,7 @@ import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
   addClassToNodes as addClassToNodesUseCase,
+  setNodesHidden as setNodesHiddenUseCase,
   setAssetProp as setAssetPropUseCase,
   insertComponent as insertComponentUseCase,
   copyNode as copyNodeUseCase,
@@ -244,6 +245,13 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const setNodesHidden = useCallback(
+    (nodeIds: readonly string[], hidden: boolean) => {
+      setNodesHiddenUseCase({ applyMutation }, { nodeIds, hidden });
+    },
+    [applyMutation],
+  );
+
   const addClassToNodes = useCallback(
     (nodeIds: readonly string[], className: string) => {
       addClassToNodesUseCase({ applyMutation }, { nodeIds, className });
@@ -305,6 +313,7 @@ export function usePageEditActions({
     pasteNode,
     addClassToNode,
     addClassToNodes,
+    setNodesHidden,
     setAssetProp,
     changeNodeKind,
     changeLayout,

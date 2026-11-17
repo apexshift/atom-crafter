@@ -43,6 +43,8 @@ export interface StylePanelProps {
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
   selectedCount?: number;
+  selectionHidden?: boolean;
+  onSetHidden?: (hidden: boolean) => void;
   activeBreakpoint: ActiveBreakpoint;
   breakpoints?: Breakpoint[] | null;
   pathOf?: ((nodeId: string) => string | null) | null;
@@ -66,6 +68,8 @@ export default function StylePanel({
   model,
   node,
   selectedCount = 0,
+  selectionHidden = false,
+  onSetHidden,
   activeBreakpoint,
   breakpoints,
   pathOf,
@@ -239,6 +243,9 @@ export default function StylePanel({
                 <input name="class" aria-label="Class name" />
                 <button type="submit">Add class</button>
               </form>
+              <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
+                {selectionHidden ? 'Show' : 'Hide'}
+              </button>
             </div>
           ) : !node ? (
             <div className="props-empty">Select an element to style it.</div>

@@ -7,6 +7,7 @@ import {
   pasteSubtree,
   addClass,
   addClassToNodes as addClassToNodesModel,
+  setNodesHidden as setNodesHiddenModel,
   setSrcAssetProp,
   setProp as setPropModel,
   changeNodeKind as changeNodeKindModel,
@@ -57,6 +58,17 @@ export function addClassToNode(
   if (!ctx.nodeId || !clean) return;
   deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), {
     label: `Add class ${clean}`,
+    immediate: true,
+  });
+}
+
+export function setNodesHidden(
+  deps: AddClassDeps,
+  ctx: { nodeIds: readonly string[]; hidden: boolean },
+): void {
+  if (ctx.nodeIds.length === 0) return;
+  deps.applyMutation((model) => setNodesHiddenModel(model, ctx.nodeIds, ctx.hidden), {
+    label: ctx.hidden ? 'Hide' : 'Show',
     immediate: true,
   });
 }

@@ -36,7 +36,7 @@ import {
 import type { EditorPageState } from '../page/usePageModel.js';
 import type { MoveTarget, Node } from '../page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from './astroMeta.ts';
-import { isParent, nameOf, type CommentNode } from '../page/node.js';
+import { hasProps, isParent, nameOf, type CommentNode } from '../page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -53,7 +53,7 @@ type CurrentPageInfo = {
   path?: string;
 };
 
-type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'delete';
+type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'hide' | 'delete';
 
 interface StructurePanelProps {
   'data-tour'?: string;
@@ -82,6 +82,7 @@ interface StructurePanelProps {
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
   onRemoveNode: (nodeId: string) => void;
+  onSetHidden?: (nodeId: string, hidden: boolean) => void;
   onCopyNode: (nodeId: string) => void;
   onDuplicateNode: (nodeId: string) => void;
   onConvertNode: (nodeId: string) => void;
@@ -151,6 +152,7 @@ export default function StructurePanel({
   onDropComponent,
   onMoveNode,
   onRemoveNode,
+  onSetHidden,
   onCopyNode,
   onDuplicateNode,
   onConvertNode,
@@ -455,6 +457,7 @@ export default function StructurePanel({
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
+          hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show' : 'Hide'}
           onClose={() => setCtxMenu(null)}
           onAction={(action) => {
             setCtxMenu(null);
@@ -463,6 +466,9 @@ export default function StructurePanel({
             else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
             else if (action === 'unlink') onUnlinkNode(ctxMenu.nodeId);
             else if (action === 'paste') onPasteNode();
+            else if (action === 'hide') {
+              onSetHidden?.(ctxMenu.nodeId, !bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)));
+            }
             else if (action === 'delete') onRemoveNode(ctxMenu.nodeId);
           }}
         />
@@ -476,12 +482,13 @@ interface ContextMenuProps {
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
+  hideLabel: string;
   onClose: () => void;
   onAction: (action: CtxAction) => void;
 }
 
 // Right-click menu for navigator nodes.
-function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }: ContextMenuProps) {
+function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose, onAction }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -550,6 +557,7 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }
       <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
       <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
       <div className="ctx-divider" role="separator" />
+      <Item action="hide" label={hideLabel} />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
   );
@@ -608,6 +616,10 @@ function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
       {nodes.length > 0 && <Gap parentId={parentId} index={nodes.length} depth={depth} {...ctx} />}
     </>
   );
+}
+
+function bareHidden(node: Node | null): boolean {
+  return !!node && hasProps(node) && node.props?.hidden?.type === 'bare';
 }
 
 function findNodeIn(nodes: Node[], id: string): Node | null {

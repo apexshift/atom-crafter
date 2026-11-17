@@ -361,6 +361,27 @@ export function setProp(
   };
 }
 
+export function setNodesHidden(
+  model: PageModel,
+  nodeIds: readonly string[],
+  hidden: boolean,
+): { model: PageModel } {
+  const value: PropValue | undefined = hidden ? { type: 'bare' } : undefined;
+  const ids = [...new Set(nodeIds.filter((id) => id !== ''))];
+  if (ids.length === 0) return { model };
+  return {
+    model: producePageModel(model, (draft) => {
+      for (const id of ids) {
+        const node = findNodeById(draft.nodes, id);
+        if (!node || !hasProps(node)) continue;
+        if (!node.props) node.props = {};
+        if (value === undefined) delete node.props.hidden;
+        else node.props.hidden = value;
+      }
+    }),
+  };
+}
+
 export function setProps(
   model: PageModel,
   nodeId: string,

@@ -12,6 +12,7 @@ import {
   moveNode,
   removeNode,
   removeNodes,
+  setNodesHidden,
   duplicateNode,
   changeNodeKind,
   changeElementTag,
@@ -971,6 +972,25 @@ describe('pageModel — addClass', () => {
     const model = page([element('n', 'div', { class: str('a b') })]);
     const { model: next } = addClass(model, 'n', 'a');
     expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — setNodesHidden', () => {
+  test('sets or clears a bare hidden prop on nodes that can take props', () => {
+    const text: Node = { id: 't', kind: 'text', value: 'hi' };
+    const model = page([
+      element('a', 'div'),
+      element('b', 'span', { hidden: { type: 'bare' } }),
+      text,
+    ]);
+    const hidden = setNodesHidden(model, ['a', 'b', 't'], true);
+    expect(propsOf(hidden.model.nodes[0])!.hidden).toEqual({ type: 'bare' });
+    expect(propsOf(hidden.model.nodes[1])!.hidden).toEqual({ type: 'bare' });
+    expect(hidden.model.nodes[2]).toMatchObject({ id: 't', kind: 'text', value: 'hi' });
+    const shown = setNodesHidden(hidden.model, ['a', 'b', 't'], false);
+    expect(propsOf(shown.model.nodes[0])!.hidden).toBeUndefined();
+    expect(propsOf(shown.model.nodes[1])!.hidden).toBeUndefined();
+    expect(shown.model.nodes[2]).toMatchObject({ id: 't', kind: 'text', value: 'hi' });
   });
 });
 
