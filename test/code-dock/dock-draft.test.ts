@@ -4,6 +4,7 @@ import {
   registerDockDraftGate,
   releaseDockDraft,
   resetDockDraftForTests,
+  saveDockDraft,
   setDockDraft,
 } from '../../src/code-dock/dockDraft';
 
@@ -69,6 +70,35 @@ describe('releaseDockDraft', () => {
   test('with no gate registered, a pending draft blocks the leave', async () => {
     setDockDraft(DRAFT);
     await expect(releaseDockDraft('page', 'src/pages/about.astro')).resolves.toBe(false);
+    expect(getDockDraft()).toEqual(DRAFT);
+  });
+});
+
+describe('saveDockDraft', () => {
+  beforeEach(() => resetDockDraftForTests());
+
+  test('applies the typed text without asking when the page has not moved', async () => {
+    setDockDraft(DRAFT);
+    const { apply, ask } = gate('cancel');
+    await expect(saveDockDraft()).resolves.toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+    expect(apply).toHaveBeenCalledWith(DRAFT.text);
+    expect(getDockDraft()).toBeNull();
+  });
+
+  test('a page that moved underneath asks, and cancel keeps the text', async () => {
+    setDockDraft(DRAFT);
+    const apply = vi.fn(async () => {});
+    const ask = vi.fn(async () => 'cancel' as const);
+    registerDockDraftGate({
+      ask,
+      apply,
+      liveSource: () => '<p>other</p>\n',
+      liveCanvasSeq: () => 0,
+    });
+    await expect(saveDockDraft()).resolves.toBe(false);
+    expect(ask).toHaveBeenCalledWith(true);
+    expect(apply).not.toHaveBeenCalled();
     expect(getDockDraft()).toEqual(DRAFT);
   });
 });

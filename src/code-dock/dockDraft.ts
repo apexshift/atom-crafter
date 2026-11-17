@@ -49,6 +49,17 @@ export function resetDockDraftForTests(): void {
   emit();
 }
 
+/** Apply the dock draft in place. A conflicting page asks first. */
+export async function saveDockDraft(): Promise<boolean> {
+  if (!draft || !gate) return false;
+  const pending = draft;
+  const conflict = pending.source !== gate.liveSource() || pending.canvasSeq < gate.liveCanvasSeq();
+  if (conflict && (await gate.ask(true)) !== 'apply') return false;
+  await gate.apply(pending.text);
+  if (draft === pending) setDockDraft(null);
+  return true;
+}
+
 /** True when the caller may leave the draft's page. Cancel leaves the draft. */
 export async function releaseDockDraft(
   reason: 'page' | 'ide',

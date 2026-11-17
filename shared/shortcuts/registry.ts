@@ -113,7 +113,7 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: 'saveIdeBuffer',
     label: 'Save File',
-    description: 'Save the active IDE buffer to disk without leaving IDE mode.',
+    description: 'Save the active IDE file, or apply unapplied code-dock edits in Visual mode.',
     keys: ['CmdOrCtrl+S'],
     category: 'project',
     scope: ['!modal'],

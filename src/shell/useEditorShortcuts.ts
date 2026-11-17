@@ -13,6 +13,7 @@ import { usePageStore } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useGitStore } from "../git/useGitStore.ts";
 import { MODAL_SELECTOR, matchEvent, commandIsActive, type AppMode } from "../shortcuts/matcher";
+import { getDockDraft, saveDockDraft } from "../code-dock/dockDraft.ts";
 import { setSoundEnabled } from "../ui/sound.js";
 import type { IdeModeController } from "../ide/ideModeController.ts";
 
@@ -65,10 +66,17 @@ export function useEditorShortcuts({
         return;
       }
       if (id === "saveIdeBuffer") {
-        if (ideController.getMode() !== "ide") return;
-        e.preventDefault();
-        e.stopPropagation();
-        void saveIdeBuffer();
+        if (ideController.getMode() === "ide") {
+          e.preventDefault();
+          e.stopPropagation();
+          void saveIdeBuffer();
+          return;
+        }
+        if (getDockDraft()) {
+          e.preventDefault();
+          e.stopPropagation();
+          void saveDockDraft();
+        }
         return;
       }
       if (id === "toggleProblemsPanel") {

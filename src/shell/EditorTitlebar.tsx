@@ -1,5 +1,5 @@
 // consumer: editor shell — titlebar slot: place cluster, address field, mode toggle beside the git chip (#860, #862)
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../panels/GitChip.jsx";
 import PageSwitcher from "../ui/PageSwitcher.jsx";
@@ -15,7 +15,10 @@ import {
 import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../canvas/useCanvasStore";
-import { usePageStore, type ProjectRef, type PageStore } from "../page/usePageStore";
+import { usePageStore, filePathOf, type ProjectRef, type PageStore } from "../page/usePageStore";
+import { getDockDraft, subscribeDockDraft } from "../code-dock/dockDraft.ts";
+import { acceleratorParts } from "../shortcuts/acceleratorParts.ts";
+import { ipc } from "../ipc/ipc";
 import { useGitStore } from "../git/useGitStore.ts";
 import type { EditorMode } from "../ide/ideModeController.ts";
 
@@ -58,6 +61,9 @@ export function EditorTitlebar({
 }: EditorTitlebarProps) {
   const drilledIn = usePageStore((s) => s.editStack.length > 1);
   const currentPage = usePageStore((s) => s.currentPage);
+  const dockDraft = useSyncExternalStore(subscribeDockDraft, getDockDraft, () => null);
+  const dockDirty = !ideMode && dockDraft != null && dockDraft.docKey === filePathOf(currentPage);
+  const saveChord = acceleratorParts(BY_ID.saveIdeBuffer.keys[0], ipc.platform).join("");
   const pages = usePageStore((s) => s.scan.pages);
   const dynamicPaths = usePageStore((s) => s.dynamicPaths);
   const dynamicIndex = usePageStore((s) => s.dynamicIndex);
@@ -95,6 +101,11 @@ export function EditorTitlebar({
           </button>
         </ShortcutTooltip>
         <span className="titlebar__title">{project.name}</span>
+        {dockDirty ? (
+          <span className="titlebar__dirty" aria-label={`Unsaved code dock. ${saveChord} applies it.`}>
+            Unsaved {saveChord}
+          </span>
+        ) : null}
         {!ideMode && (
           drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
