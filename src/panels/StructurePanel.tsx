@@ -4,7 +4,7 @@ import { usePanelViewHead } from '../ui/Panel.tsx';
 import { canContainTag } from '../schema/elementSchemas.js';
 import { isDataBound } from '../component-model/bindings.js';
 import { setDrag, clearDrag, getDrag } from '../drag/dragState.js';
-import { elementLabel } from '../class/classNames.js';
+import { elementLabel, renderedClassLabel } from '../class/classNames.js';
 import { hidesChildRows, noteText } from '../drag/treeSelection.js';
 import type { PseudoElementScope } from '../selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
@@ -1024,16 +1024,7 @@ function describeNode(node: Node, live: string[] | undefined): NodeDescription {
     case 'raw-line':
       return { icon: <CodeIcon size={12} />, label: truncate(node.value, 30) };
     case 'element': {
-      // classic label: the first class name when the element has
-      // classes, the bare tag name otherwise (and a named slot's name — see
-      // elementLabel). Covers `class:list={[...]}`, where the classes live in
-      // an expression rather than a string.
-      const fromSource = elementLabel(node);
-      // A class the source can't resolve — `class:list={["button_wrap", …]}`
-      // or a whole class passed in as a prop — leaves the label as the bare
-      // tag. The page knows what it rendered as, so use that instead.
-      const label =
-        fromSource === node.name && live?.length ? live[0] : fromSource;
+      const label = renderedClassLabel(node, live);
       return { icon: elementIcon(node.name ?? ''), label: truncate(label, 40) };
     }
     case 'chunk-group':

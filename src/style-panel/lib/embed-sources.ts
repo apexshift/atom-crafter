@@ -595,6 +595,21 @@ export type CanvasIdentity = {
   classes: string[]
   attributes: Record<string, string>
 }
+
+const reportedIdentity = new Map<string, CanvasIdentity>()
+
+/** A failed canvas read keeps the last identity for that path. A hit replaces it. */
+export function keptCanvasIdentity(path: string, next: CanvasIdentity | null): CanvasIdentity | null {
+  if (next) {
+    reportedIdentity.set(path, next)
+    return next
+  }
+  return reportedIdentity.get(path) ?? null
+}
+
+export function resetReportedIdentityForTests(): void {
+  reportedIdentity.clear()
+}
 export type CanvasAsk = {
   answer: { identity: CanvasIdentity | null; matched: Record<string, boolean | null> } | null
   askedFor: Map<string, string[]>
@@ -701,10 +716,13 @@ export async function resolveTarget(
   // `<section class="section">` it produces — so the header, the chips, and
   // every selector composed from them were describing the call site rather
   // than the element on the page. The canvas knows the difference.
+  const path = reader.getState().pathOf?.(rootKey)
   let identity: CanvasIdentity | null | undefined = asked?.answer?.identity
-  if (asked === undefined) {
-    const path = reader.getState().pathOf?.(rootKey)
-    if (path && hasCanvas()) identity = (await queryCanvas(path, []))?.identity
+  if (asked === undefined && path && hasCanvas()) {
+    identity = (await queryCanvas(path, []))?.identity ?? null
+  }
+  if (path && hasCanvas() && asked !== null) {
+    identity = keptCanvasIdentity(path, identity ?? null)
   }
   if (identity) {
     const attributes = { ...identity.attributes }
