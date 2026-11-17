@@ -257,7 +257,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
               ref={inputRef}
               className="u-input embed-editor_selector-add"
               value={draft}
-              placeholder="Add a selector (e.g. .card:hover)"
+              placeholder="Add a class or selector (e.g. card, .card:hover)"
               spellCheck={false}
               disabled={busy}
               role="combobox"
