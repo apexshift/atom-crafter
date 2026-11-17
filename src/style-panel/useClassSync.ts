@@ -95,6 +95,20 @@ export function useClassChangeNudge(reader: HostReader, syncFromDesigner: () => 
   }, [reader, syncFromDesigner])
 }
 
+// A class name typed without a leading dot (`card`, `card:hover`, `card::before`)
+// is still that class. A selector that already has selector punctuation is left as typed.
+const BARE_CLASS = /^[A-Za-z_][\w-]*(?:::[A-Za-z_][\w-]*|:[A-Za-z_][\w()-]*)*$/
+
+export function typedClassSelector(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed || trimmed.startsWith('.') || trimmed.startsWith('#') || trimmed.startsWith(':') || trimmed.startsWith('[') || trimmed.startsWith('*')) {
+    return trimmed
+  }
+  if (/[\s>+~]/.test(trimmed) || trimmed.includes('{') || trimmed.includes('.')) return trimmed
+  if (!BARE_CLASS.test(trimmed)) return trimmed
+  return `.${trimmed}`
+}
+
 // A lone class typed into the selector field should also land on the element, the
 // way a class field would. Anything more — a combinator, :is(), a state, a second
 // token — is a selector being authored deliberately, so the element is left alone.

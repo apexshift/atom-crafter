@@ -13,7 +13,7 @@ import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import { standaloneNativeClass } from './useNativeModel'
 import type { StyleScanState } from './useEmbedScan'
-import { withoutClasses, addLoneClass } from './useClassSync'
+import { withoutClasses, addLoneClass, typedClassSelector } from './useClassSync'
 import type { RefObject } from 'react'
 
 export function useSelectorChoice({ reader, rootRef, save, scan, target, removedClasses }: {
@@ -136,7 +136,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // `.hero { @container (width < 50em) }`: resolve to the deepest selector + its query
   // context and select it there. A plain selector (no braces) is used as-is.
   const addTypedSelector = useCallback((input: string) => {
-    const trimmed = input.trim()
+    const trimmed = typedClassSelector(input)
     if (!trimmed) return
     if (trimmed.includes('{')) {
       const parsed = parseNestedInput(trimmed)
