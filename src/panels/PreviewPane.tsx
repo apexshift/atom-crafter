@@ -122,6 +122,7 @@ type DevDiag = {
 
 type SelectPathInfo = {
   outside?: boolean;
+  shiftKey?: boolean;
   [key: string]: unknown;
 };
 
@@ -733,7 +734,7 @@ export default function PreviewPane({
         setSelOcc(d.occurrence || 0);
         // `outside` distinguishes a click the canvas could place somewhere this
         // file doesn't own from one it couldn't place at all — see canvasClick.
-        onSelectPath(d.path || null, { outside: !!d.outside });
+        onSelectPath(d.path || null, { outside: !!d.outside, shiftKey: !!d.shiftKey });
       } else if (d?.type === MSG.canvasReady) {
         // The page has walked its markers — anything asked too early can be
         // asked again now (see canvasQuery.js). It has also just re-rendered,

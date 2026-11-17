@@ -146,6 +146,7 @@ export const startOutlines = () => {
           path: p || null,
           occurrence,
           outside: !!outside,
+          shiftKey: e.shiftKey,
         },
         '*',
       );

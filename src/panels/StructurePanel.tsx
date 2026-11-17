@@ -74,7 +74,7 @@ interface StructurePanelProps {
   pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
   revealTick?: number;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
   onOpenComponent?: (name: string, id: string) => void;
   onChangeLayout?: (layout: unknown) => void;
@@ -114,7 +114,7 @@ interface TreeCtx {
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onRemoveNode?: (nodeId: string) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
@@ -382,7 +382,7 @@ export default function StructurePanel({
           aria-selected={selectedId === 'frontmatter'}
           aria-level={1}
           style={{ paddingLeft: 6 }}
-          onClick={() => onSelect('frontmatter')}
+          onClick={(e) => onSelect('frontmatter', null, e.shiftKey)}
         >
           <span className="drag-handle" style={{ visibility: 'hidden' }} aria-hidden="true">
             <DragIcon size={11} />
@@ -685,7 +685,7 @@ function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }:
   pseudo: 'before' | 'after';
   depth: number;
   selected: boolean;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
 }) {
   const label = pseudo === 'before' ? '::before' : '::after';
@@ -704,7 +704,7 @@ function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }:
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect(nodeId, pseudo);
+        onSelect(nodeId, pseudo, e.shiftKey);
       }}
       onMouseEnter={() => onHoverNode?.(nodeId)}
       onMouseLeave={() => onHoverNode?.(null)}
@@ -837,7 +837,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         }}
         onClick={(e) => {
           e.stopPropagation();
-          onSelect(node.id, null);
+          onSelect(node.id, null, e.shiftKey);
         }}
         onDoubleClick={(e) => {
           // Drill into a component's own file, the way classic panels opens one.

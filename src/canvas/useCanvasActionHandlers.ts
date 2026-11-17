@@ -384,7 +384,7 @@ export function useCanvasActionHandlers({
 
   // ---- Exposed: select a node from a canvas click ----
   const onSelectPath = useCallback(
-    (p: string | null, info?: { outside?: boolean }) => {
+    (p: string | null, info?: { outside?: boolean; shiftKey?: boolean }) => {
       const { currentPage, editStack, project } = usePageStore.getState();
       const model = pageStateRef.current?.model;
 
@@ -398,9 +398,11 @@ export function useCanvasActionHandlers({
 
       const reveal = (node: Node | null | undefined) => {
         if (!node) return;
-        useSelectionStore.getState().setSelectedId(node.id);
+        const store = useSelectionStore.getState();
+        if (info?.shiftKey) store.toggleSelectedId(node.id);
+        else store.setSelectedId(node.id);
         useWorkspaceStore.getState().setView('manager', 'navigator');
-        useSelectionStore.getState().setRevealTick((t) => t + 1);
+        store.setRevealTick((t) => t + 1);
       };
 
       const { kind } = canvasClickAction({

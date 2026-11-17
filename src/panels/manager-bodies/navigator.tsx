@@ -53,7 +53,11 @@ function NavigatorBody() {
       pseudoScope={pseudoScope}
       liveClassesById={liveClassesById}
       revealTick={revealTick}
-      onSelect={(id, pseudo) => {
+      onSelect={(id, pseudo, shiftKey) => {
+        if (shiftKey) {
+          useSelectionStore.getState().toggleSelectedId(id);
+          return;
+        }
         setSelectedId(id);
         if (pseudo) setPseudoScope(pseudo);
       }}
