@@ -101,8 +101,8 @@ export default function StylePanel({
   }, [project?.path, fileTick]);
 
   // Components carrying a <style is:global> block. Re-scanned when the open
-  // file changes as well as on project open: adding such a block to a component
-  // shouldn't need a restart before its rules show up.
+  // file changes, on project open, and when styles change. fileTick is the
+  // css:changed signal the variables panel already listens for.
   useEffect(() => {
     let live = true;
     if (!project?.path) return undefined;
@@ -113,7 +113,7 @@ export default function StylePanel({
     return () => {
       live = false;
     };
-  }, [project?.path, openFilePath]);
+  }, [project?.path, openFilePath, fileTick]);
 
   // Layout effect, not render: a render-phase setHostData notifies store
   // subscribers (PreviewPane's differingBreakpoints hook) while StylePanel is

@@ -56,7 +56,7 @@ function makeDeps(model: PageModel = page([])): CanvasActionHandlersDeps {
     showToast: vi.fn(),
     propsNeededFor: vi.fn(() => []),
     pageState: { editable: true, model, path: 'src/pages/index.astro' },
-    openFile: vi.fn(async () => {}),
+    openFile: vi.fn(async () => true),
     closeComponent: vi.fn(async () => {}),
   };
 }
@@ -183,7 +183,7 @@ describe('useCanvasActionHandlers — insertItem guard', () => {
       showToast: vi.fn(),
       propsNeededFor: vi.fn(() => []),
       pageState: { editable: false, model, path: 'src/pages/index.astro' },
-      openFile: vi.fn(async () => {}),
+      openFile: vi.fn(async () => true),
       closeComponent: vi.fn(async () => {}),
     };
     const { result, unmount } = renderHook(() =>

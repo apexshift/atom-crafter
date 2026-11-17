@@ -120,10 +120,19 @@ export function useSessionView({
   const tagOptions = useMemo(() => tagOptionsOf(insertables, model), [insertables, model]);
 
   const editedRel = editedRelOf(editStack, project?.path);
-  const liveClassesById = useMemo(
+  const freshLive = useMemo(
     () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : "") : null),
     [nodeClasses, model, editedRel],
   );
+  const retainedLive = useRef<Map<string, string[]> | null>(null);
+  const retainedFor = useRef<string | null>(null);
+  const pageKey = pageState?.path ?? null;
+  if (retainedFor.current !== pageKey) {
+    retainedFor.current = pageKey;
+    retainedLive.current = null;
+  }
+  if (freshLive) retainedLive.current = freshLive;
+  const liveClassesById = freshLive ?? retainedLive.current;
   const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || filePathOf(currentPage), project?.path);
 
   const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);

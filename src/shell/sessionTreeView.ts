@@ -6,7 +6,7 @@
 
 import { isInlineRun } from "../drag/treeSelection.js";
 import { rendersOwnElement } from "../class/liveClasses.js";
-import { elementLabel } from "../class/classNames.js";
+import { renderedClassLabel } from "../class/classNames.js";
 import { thenBranch } from "../git/branches.js";
 import { isDataBound } from "../component-model/bindings.js";
 import { clientDirectiveOf } from "../panels/astroMeta.ts";
@@ -79,11 +79,7 @@ export function crumbLabelOf(
   currentLayoutName: string,
   liveClassesById: Map<string, string[]> | null,
 ): string {
-  const liveLabel = (fromSource: string) => {
-    if (fromSource && fromSource !== nameOf(n)) return fromSource;
-    const live = liveClassesById?.get(n.id);
-    return live?.length ? (live[0] ?? fromSource) : fromSource;
-  };
+  const liveLabel = () => renderedClassLabel(n, liveClassesById?.get(n.id));
   if (n.id === "layout") return currentLayoutName || nameOf(n) || "";
   switch (n.kind) {
     case "text": return "text";
@@ -98,9 +94,9 @@ export function crumbLabelOf(
     case "branch": return n.name === "else" ? "else" : "then";
     case "element":
     case "raw":
-      return liveLabel(elementLabel(n));
+      return liveLabel();
     default:
-      if (n.kind === "component" && n.dynamicTag) return liveLabel(elementLabel(n));
+      if (n.kind === "component" && n.dynamicTag) return liveLabel();
       return nameOf(n) ?? "";
   }
 }

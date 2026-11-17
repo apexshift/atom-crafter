@@ -12,6 +12,7 @@ import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
 import type { PageModel, Node, Insertable } from './pageModel';
 import type { PaletteComponent } from '../panels/PalettePanel.tsx';
 import { isParent } from './node';
+import { releaseDockDraft } from '../code-dock/dockDraft.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -240,7 +241,7 @@ export interface PageStore {
 
   // Project lifecycle actions
   rescan: (projectPath: string, onTrailingSlash?: (s: string) => void) => Promise<ProjectScan | null>;
-  openFile: (entry: CurrentPage, deps: OpenFileDeps) => Promise<void>;
+  openFile: (entry: CurrentPage, deps: OpenFileDeps) => Promise<boolean>;
   selectPage: (page: ScanPage, deps: OpenFileDeps) => Promise<void>;
   selectRoute: (entry: InjectedRoute, deps: OpenFileDeps) => Promise<void>;
   reloadFromDisk: (deps: OpenFileDeps) => Promise<void>;
@@ -337,16 +338,22 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   },
 
   async openFile(entry, deps) {
+    const nextKey = entry.kind === 'route' ? null : entry.path;
+    const currentKey = filePathOf(get().currentPage);
+    if (currentKey && currentKey !== nextKey) {
+      const ok = await releaseDockDraft('page', nextKey);
+      if (!ok) return false;
+    }
     await deps.flushSave();
     set({ currentPage: entry });
     deps.setSelectedId(null);
     // A route is served by the dev server, not a file — nothing to read.
-    if (entry.kind === 'route') return;
+    if (entry.kind === 'route') return true;
     const rp = await pageRepo.read(entry.path);
     const result = rp.ok && isPageReadResult(rp.value) ? rp.value : null;
     if (!result) {
       deps.setPageState(null);
-      return;
+      return true;
     }
     deps.setPageState({ ...result, dirty: false, path: entry.path });
     if (result?.model?.nodes) {
@@ -357,14 +364,21 @@ export const usePageStore = create<PageStore>()((set, get) => ({
       if (start) deps.setSelectedId(start.id);
     }
     deps.dropPageHistory();
+    return true;
   },
 
   async selectPage(page, deps) {
+    const opened = await get().openFile({ ...page, kind: 'page' }, deps);
+    if (!opened) return;
     set({ editStack: [{ ...page, kind: 'page' }] });
-    await get().openFile({ ...page, kind: 'page' }, deps);
   },
 
   async selectRoute(entry, deps) {
+    const currentKey = filePathOf(get().currentPage);
+    if (currentKey) {
+      const ok = await releaseDockDraft('page', null);
+      if (!ok) return;
+    }
     await deps.flushSave();
     set({ editStack: [] });
     const routeEntry: CurrentPage = {
@@ -397,13 +411,15 @@ export const usePageStore = create<PageStore>()((set, get) => ({
       deps.dropPageHistory();
     } else {
       const next = result.pages[0] || null;
-      set({ editStack: next ? [{ ...next, kind: 'page' }] : [] });
-      if (next) await get().openFile({ ...next, kind: 'page' }, deps);
-      else {
+      if (next) {
+        const opened = await get().openFile({ ...next, kind: 'page' }, deps);
+        if (!opened) return;
+      } else {
         set({ currentPage: null });
         deps.setPageState(null);
         deps.setSelectedId(null);
       }
+      set({ editStack: next ? [{ ...next, kind: 'page' }] : [] });
     }
     deps.setRefreshKey?.((k) => k + 1);
   },
@@ -412,9 +428,12 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     const { editStack } = get();
     if (editStack.length < 2) return;
     const next = editStack.slice(0, -1);
-    set({ editStack: next });
     const top = next[next.length - 1];
-    if (top) await get().openFile(top, deps);
+    if (top) {
+      const opened = await get().openFile(top, deps);
+      if (!opened) return;
+    }
+    set({ editStack: next });
   },
 }));
 

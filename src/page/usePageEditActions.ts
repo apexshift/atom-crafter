@@ -175,8 +175,9 @@ export function usePageEditActions({
       const { editStack: stack } = usePageStore.getState();
       if (stack.some((e) => e.path === comp.path)) {
         const root = stack[0]!;
+        const opened = await usePageStore.getState().openFile(root, openFileDepsRef.current);
+        if (!opened) return;
         usePageStore.setState({ editStack: [root] });
-        await usePageStore.getState().openFile(root, openFileDepsRef.current);
       }
       const dr = await pageRepo.delete(comp.path);
       if (!dr.ok) { showToast(dr.error.message, "error"); return; }

@@ -81,10 +81,11 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
         hostOcc,
         hostIsLayout: hostNode?.id === "layout",
       });
+      const opened = await usePageStore.getState().openFile(entry, openFileDepsRef.current);
+      if (!opened) return;
       usePageStore.setState((s) => ({
         editStack: s.editStack.some((e) => e.path === target.path) ? s.editStack : [...s.editStack, entry],
       }));
-      await usePageStore.getState().openFile(entry, openFileDepsRef.current);
     },
     [components, layouts, showToast, pageStateRef, projectRef, openFileDepsRef],
   );

@@ -39,6 +39,8 @@ import {
   leaveProject as leaveProjectUseCase,
 } from './page/use-cases/projectLifecycle.ts';
 import { applyDockSource } from './page/use-cases/applyDockSource.ts';
+import { registerDockDraftGate } from './code-dock/dockDraft.ts';
+import { confirmDialog } from './ui/ConfirmDialog.tsx';
 import { tellCanvas } from './canvas/canvasQuery.js';
 import { pageRepo } from './repos/pageRepo';
 import { ipc } from "./ipc/ipc";
@@ -196,6 +198,29 @@ export default function App() {
   applyDockSourceDepsRef.current = applyDockSourceDeps;
   const onApplyDockSource = useCallback((src: string) => {
     void applyDockSource(applyDockSourceDepsRef.current, src);
+  }, []);
+  useEffect(() => {
+    registerDockDraftGate({
+      liveSource: () => pageStateRef.current.pageState?.source,
+      liveCanvasSeq: () => useCanvasStore.getState().canvasSeq,
+      apply: (text) => applyDockSource(applyDockSourceDepsRef.current, text),
+      ask: async (conflict) => {
+        const answer = await confirmDialog({
+          title: 'Apply code dock edits?',
+          body: conflict
+            ? 'The page changed since you started editing here. Apply anyway and overwrite it, discard the dock edits, or stay.'
+            : 'The code dock has edits that are not applied yet.',
+          confirmLabel: 'Apply',
+          secondaryLabel: 'Discard',
+          cancelLabel: 'Cancel',
+          danger: conflict,
+        });
+        if (answer === true) return 'apply';
+        if (answer === 'secondary') return 'discard';
+        return 'cancel';
+      },
+    });
+    return () => registerDockDraftGate(null);
   }, []);
 
   // Open-file deps ref — always current, used at call time by lifecycle use-cases.

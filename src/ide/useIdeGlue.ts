@@ -12,6 +12,7 @@ import {
   type IdeSessionState,
 } from './ideModeController.ts';
 import { localIdeSessionStore } from './ideSessionStorage.ts';
+import { releaseDockDraft, setDockDraft } from '../code-dock/dockDraft.ts';
 
 export type UseIdeGlueResult = {
   ideController: IdeModeController;
@@ -120,6 +121,8 @@ export function useIdeGlue({
   const ideMode = editorMode === 'ide';
 
   const enterIdeMode = useCallback(async () => {
+    const ok = await releaseDockDraft('ide', null);
+    if (!ok) return;
     const seedPath = filePathOf(usePageStore.getState().currentPage);
     const result = await ideController.enterIde({ seedPath });
     if (!result.ok) {
@@ -141,7 +144,10 @@ export function useIdeGlue({
   // Drop IDE mode when the project closes — no reload; there is nothing to show.
   const project = usePageStore((s) => s.project);
   useEffect(() => {
-    if (!project) ideController.resetToVisual();
+    if (!project) {
+      ideController.resetToVisual();
+      setDockDraft(null);
+    }
   }, [project, ideController]);
 
   return { ideController, editorMode, ideMode, enterIdeMode, saveIdeBuffer, absToRel };

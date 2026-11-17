@@ -123,7 +123,7 @@ export type CanvasActionHandlersDeps = {
    *  so callbacks always see the latest value. */
   pageState: EditorPageState;
   /** Open a prepared component entry (compositor passes with explicit deps). */
-  openFile: (entry: EditStackEntry) => Promise<void>;
+  openFile: (entry: EditStackEntry) => Promise<boolean>;
   /** Close the top component and return to the parent (compositor passes with explicit deps). */
   closeComponent: () => Promise<void>;
 };
@@ -236,12 +236,13 @@ export function useCanvasActionHandlers({
         hostOcc,
         hostIsLayout: hostNode?.id === 'layout',
       });
+      const opened = await openFile(entry);
+      if (!opened) return;
       usePageStore.setState((s) => ({
         editStack: s.editStack.some((e) => e.path === comp!.path)
           ? s.editStack
           : [...s.editStack, entry],
       }));
-      await openFile(entry);
     },
     [showToast, openFile],
   );

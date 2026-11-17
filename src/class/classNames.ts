@@ -105,3 +105,25 @@ export function elementLabel(node: ClassNode | null | undefined): string {
   }
   return elementClasses(node)[0] || node?.name || '';
 }
+
+/** A class expression with no literal name. The preview is the only reader. */
+export function classNeedsPreview(node: ClassNode | null | undefined): boolean {
+  const props = node?.props || {};
+  const list = props['class:list'];
+  const cls = props.class;
+  const expr = (list != null && list.type === 'expr') || (cls != null && cls.type === 'expr');
+  return expr && elementClasses(node).length === 0;
+}
+
+/**
+ * The label for an element whose class is calculated.
+ * A preview answer wins. With none yet, the label is `unknown` rather than the tag.
+ * Pass the last answer as `live` when a later read fails, and the class stays.
+ */
+export function renderedClassLabel(node: ClassNode | null | undefined, live: string[] | undefined): string {
+  const source = elementLabel(node);
+  const tag = node?.name || '';
+  if (live?.[0] && source === tag) return live[0];
+  if (classNeedsPreview(node)) return 'unknown';
+  return source;
+}
