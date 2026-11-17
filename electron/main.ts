@@ -48,8 +48,6 @@ import { registerComponentProperties } from './componentPropertiesIpc.ts';
 import { registerWp, cleanupWp } from './wp/wp.ts';
 import { nodeCliCommand } from './nodeBin.ts';
 import { findFreePort, serverAlive } from './netProbe.ts';
-import { buildDepGraph } from './depGraph.ts';
-
 let mainWindow: BrowserWindow | null = null;
 
 // --- Dev reload ------------------------------------------------------------
@@ -218,25 +216,6 @@ function buildMenu(): void {
         onUpdateCheck: () => void checkForUpdatesFromMenu(),
         onRelaunch: () => relaunchApp(),
         onReload: () => mainWindow?.webContents.reload(),
-        onOpenCatalogue: () => {
-          const dev = process.env['VITE_DEV_SERVER_URL'];
-          if (dev) void shell.openExternal(new URL('catalogue.html', dev).href);
-        },
-        onOpenRegistryBrowser: () => {
-          const dev = process.env['VITE_DEV_SERVER_URL'];
-          if (dev) void shell.openExternal(new URL('registry-browser.html', dev).href);
-        },
-        onOpenDepGraph: () => {
-          const dev = process.env['VITE_DEV_SERVER_URL'];
-          if (!dev) return;
-          const win = new BrowserWindow({
-            width: 1200,
-            height: 800,
-            title: 'Dependency Graph',
-            webPreferences: { preload: preloadPath() },
-          });
-          void win.loadURL(new URL('dep-graph.html', dev).href);
-        },
       })
     )
   );
@@ -789,9 +768,6 @@ function writeSettings(): void {
 
 // The renderer asks once on load; the menu pushes every change after that.
 ipcMain.handle('settings:get', () => settings);
-
-// Dev-only: static module-import graph for the dep-graph window.
-ipcMain.handle('dev:depGraph', () => buildDepGraph());
 
 // ---------------------------------------------------------------------------
 // Recent projects + preview thumbnails

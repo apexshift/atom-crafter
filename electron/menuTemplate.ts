@@ -20,9 +20,6 @@ export interface MenuHandlers {
   onUpdateCheck?: () => void;
   onRelaunch?: () => void;
   onReload?: () => void;
-  onOpenCatalogue?: () => void;
-  onOpenRegistryBrowser?: () => void;
-  onOpenDepGraph?: () => void;
 }
 
 export function menuTemplate(
@@ -32,7 +29,7 @@ export function menuTemplate(
   send: MenuSend,
   handlers: MenuHandlers = {}
 ): MenuItemConstructorOptions[] {
-  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {}, onOpenCatalogue = () => {}, onOpenRegistryBrowser = () => {}, onOpenDepGraph = () => {} } = handlers;
+  const { onUpdateCheck = () => {}, onRelaunch = () => {}, onReload = () => {} } = handlers;
   return [
     ...(isMac ? [{ role: 'appMenu' as const }] : []),
     {
@@ -114,32 +111,6 @@ export function menuTemplate(
     { label: 'Browser', submenu: [{ label: 'Coming soon', enabled: false }] },
     { label: 'Managers', submenu: [{ label: 'Coming soon', enabled: false }] },
     { role: 'windowMenu' as const },
-    // Dev builds only: views and tools used while developing AtomCrafter
-    // itself, not the always-available reload/devtools tools that live in View.
-    ...(isDev
-      ? [
-          {
-            label: 'Developer',
-            submenu: [
-              {
-                label: 'Open Widget Catalogue',
-                accelerator: acceleratorFor('openCatalogue'),
-                click: onOpenCatalogue,
-              },
-              {
-                label: 'Open Registry Browser',
-                accelerator: acceleratorFor('openRegistryBrowser'),
-                click: onOpenRegistryBrowser,
-              },
-              {
-                label: 'Open Dependency Graph',
-                accelerator: acceleratorFor('openDepGraph'),
-                click: onOpenDepGraph,
-              },
-            ],
-          },
-        ]
-      : []),
     {
       label: 'Help',
       submenu: [

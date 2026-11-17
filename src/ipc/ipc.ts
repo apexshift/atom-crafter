@@ -351,7 +351,6 @@ export const ipc = {
     onExit:      (cb: (data: unknown) => void) => window.bridge?.onDevExit(cb) ?? (() => {}),
     onProgress:  (cb: (data: unknown) => void) => window.bridge?.onProgress(cb) ?? (() => {}),
     onCreateLog: (cb: (chunk: unknown) => void) => window.bridge?.onCreateLog(cb) ?? (() => {}),
-    depGraph:    () => invoke(() => window.bridge.devDepGraph(), 'dev/unknown'),
   },
   terminal: {
     start:          (payload?: unknown) => invoke(() => window.bridge.startTerminal(payload), 'terminal/unknown'),

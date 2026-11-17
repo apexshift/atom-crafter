@@ -330,7 +330,4 @@ export interface BridgeApi {
   nativePaste: (payload?: unknown) => Promise<unknown>;
   nativeUndo: (payload?: unknown) => Promise<unknown>;
   nativeRedo: (payload?: unknown) => Promise<unknown>;
-
-  // Dev tools
-  devDepGraph: (payload?: unknown) => Promise<unknown>;
 }

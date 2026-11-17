@@ -3,9 +3,6 @@ dist/
 release/
 .DS_Store
 
-# Generated at dev-server startup by scripts/widget-usage.mjs
-src/catalogue/widget-usage.json
-
 # Agent worktrees — ephemeral scratch space, never commit
 .claude/worktrees/
 

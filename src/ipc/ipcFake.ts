@@ -495,6 +495,4 @@ export const ipcFake: BridgeApi = {
   nativePaste: resolve,
   nativeUndo: resolve,
   nativeRedo: resolve,
-
-  devDepGraph: resolve,
 };
