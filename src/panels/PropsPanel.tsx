@@ -625,7 +625,8 @@ function PropsPanelHostFields({
 }) {
   // Spreads dropped: every field below edits a named value.
   const props = editableAttrs(node.props);
-  const hideSchemaProps = mode === 'settings';
+  const showElementSchema = node.kind === 'element' || mode !== 'settings';
+  const hideLooseProps = mode === 'settings';
   const hideSettings = mode === 'props';
   const scope = scopeCompletions(bindContext || loopContext || {});
   const scopeNames = new Set(scope.map((c) => c.label.split('.')[0]));
@@ -1198,7 +1199,7 @@ function PropsPanelHostFields({
             />
           </div>
         )}
-        {!hideSchemaProps && schema
+        {showElementSchema && schema
           .filter(appliesNow)
           .filter((f) => f.name !== 'class' && !(styleField && f.name === 'style'))
           .map((field) => (
@@ -1217,7 +1218,7 @@ function PropsPanelHostFields({
             onChange={(v, immediate) => setPropCascading(field.name, v, immediate)}
           />
         ))}
-        {!hideSchemaProps && extraProps
+        {!hideLooseProps && extraProps
           .filter((name) => name !== 'class' && !(styleField && name === 'style'))
           .map((name) => (
           <PropField
