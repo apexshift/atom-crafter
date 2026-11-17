@@ -9,7 +9,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
 - Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
 - Welcome, the starter menu, and Open from GitHub start from that welcome screen. `welcomeButton` is true.
-- Navigator, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, Assets, Variables, and Layouts start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, the Variables tab, the Layouts tab, and the Show Settings Panel tab are not.
+- Navigator, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, Assets, Variables, Layouts, and Tours start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, the Variables tab, the Layouts tab, the Tours tab, and the Show Settings Panel tab are not. Fresh user-data auto-starts the Getting Started tour; dismiss it with the button named `Dismiss tour` before driving other editor journeys that need a clear shell.
 - Never drive an Atom Crafter window that this verification run did not start. Never open a project outside `.run/site`.
 
 ## Driving conventions
@@ -54,5 +54,6 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Assets](./assets.md) covers the Assets tab after `open`, including both asset roots, seeded placeholder images, breadcrumb return, a new folder under `src`, and deleting a public asset.
 - [Variables](./variables.md) covers the Variables tab after `open`, including the seeded `--verify-ink` custom property, sheet search, Escape cancel of a draft, an edit, New variable, and closing the sheet.
 - [Layouts](./layouts.md) covers the Layouts tab after `open`, including the seeded `Verify Layout` and search.
+- [Tours](./tours.md) covers the Tours footer tab after `open`, including dismiss of Getting Started and the tour list.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
