@@ -46,11 +46,34 @@
   color: var(--color-text-secondary);
   -webkit-app-region: drag;
 }
+.titlebar__git {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .titlebar__dirty {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: var(--git-chip-bg);
+  color: var(--color-text-primary);
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--color-text-secondary);
   -webkit-app-region: no-drag;
+}
+.titlebar__dirty .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--git-chip-dot-dirty);
+  flex: none;
+}
+.titlebar__dirty-key {
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 .titlebar__spacer {
   flex: 1;

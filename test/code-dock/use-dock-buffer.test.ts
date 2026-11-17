@@ -38,6 +38,24 @@ const PAGE = { docKey: 'src/pages/index.astro', source: '<BaseLayout></BaseLayou
 describe('useDockBuffer', () => {
   beforeEach(() => resetDockDraftForTests());
 
+  test('loading the page source does not make the dock dirty', () => {
+    const h = mount(PAGE);
+    h.edit(PAGE.source);
+    expect(h.dock.isDirty).toBe(false);
+    expect(h.dock.value).toBe(PAGE.source);
+    h.unmount();
+  });
+
+  test('typing back to the file clears the unsaved draft', () => {
+    const h = mount(PAGE);
+    h.edit('typed');
+    expect(h.dock.isDirty).toBe(true);
+    h.edit(PAGE.source);
+    expect(h.dock.isDirty).toBe(false);
+    expect(h.dock.value).toBe(PAGE.source);
+    h.unmount();
+  });
+
   test('with no dock edits, shows the page source as it is now', () => {
     const h = mount(PAGE);
     h.rerender({ source: '<BaseLayout><section><h2></h2></section></BaseLayout>\n', canvasSeq: 2 });

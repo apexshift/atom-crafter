@@ -101,11 +101,6 @@ export function EditorTitlebar({
           </button>
         </ShortcutTooltip>
         <span className="titlebar__title">{project.name}</span>
-        {dockDirty ? (
-          <span className="titlebar__dirty" aria-label={`Unsaved code dock. ${saveChord} applies it.`}>
-            Unsaved {saveChord}
-          </span>
-        ) : null}
         {!ideMode && (
           drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
@@ -161,6 +156,14 @@ export function EditorTitlebar({
             <ModeToggle value={editorMode} onChange={(m) => void requestEditorMode(m)} />
           </span>
         </ShortcutTooltip>
+        <div className="titlebar__git">
+          {dockDirty ? (
+            <span className="titlebar__dirty" aria-label={`Unsaved changes. ${saveChord} applies them.`}>
+              <span className="dot" />
+              Unsaved Changes
+              <span className="titlebar__dirty-key">{saveChord}</span>
+            </span>
+          ) : null}
         <GitChip
           project={project}
           showToast={showToast}
@@ -168,6 +171,7 @@ export function EditorTitlebar({
           onWorktreeChanged={reloadFromDisk}
           commitRequest={commitRequest}
         />
+        </div>
       </div>
     </div>
   );
