@@ -227,6 +227,14 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'structure',
     scope: ['drilled-in', '!preview', '!modal', '!code-fullscreen', 'not-in-text-field'],
   },
+  {
+    id: 'clearSelection',
+    label: 'Deselect',
+    description: 'Clear the selected elements.',
+    keys: ['Escape'],
+    category: 'structure',
+    scope: ['!preview', '!modal', '!code-fullscreen', '!drilled-in', 'not-in-text-field'],
+  },
 
   // `docks` — the two toggles are deliberately unscoped. Their modifiers mean
   // they are meant to work with a text field or the dock itself focused, which

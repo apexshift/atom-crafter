@@ -9,6 +9,7 @@ import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useSelectionStore } from "../selection/useSelectionStore.ts";
 import { usePageStore } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
 import { useGitStore } from "../git/useGitStore.ts";
@@ -252,4 +253,15 @@ export function useEditorShortcuts({
     document.addEventListener("keydown", onKey); // global-shortcut: backOutOfComponent.
     return () => document.removeEventListener("keydown", onKey);
   }, [closeComponent]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (matchEvent(e, appModeRef.current) !== "clearSelection") return;
+      if (useSelectionStore.getState().selectedIds.length === 0) return;
+      e.preventDefault();
+      useSelectionStore.getState().setSelectedId(null);
+    };
+    document.addEventListener("keydown", onKey); // global-shortcut: clearSelection.
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 }
