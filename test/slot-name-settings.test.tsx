@@ -1,6 +1,3 @@
-// A <slot> name is set from Settings. Elements have no Props tab, so the
-// element's own attributes have to be on that panel.
-
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
