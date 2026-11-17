@@ -2,6 +2,7 @@
 
 **Audited:** 2026-11-05
 **Version at audit:** 0.2.8 (released 2026-11-04)
+**Later, on main:** release 0.3.4 (2026-11-12). Inline text shipped in 0.2.9. Interaction, column guides, and pseudo layers are on `main` and not in a release. The product name of the old Framework panel is Design System. The component file is still `src/panels/FrameworkPanel.tsx`.
 **Sources:** source tree at `apexshift/atom-crafter` (private); CHANGELOG.md; docs/roadmap.md;
 docs/adr/ (ADR-0001 – ADR-0017); CONTEXT.md; docs/design-system.md; docs/follow-ups.md;
 docs/competitive/sitereal-audit.md; docs/competitive/stacki-audit.md; docs/competitive/instatic-audit.md
@@ -64,12 +65,8 @@ rebuild.
 | `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `src/panels/NewProjectWizard.tsx` |
 
 **Not yet shipped on canvas:**
-- Inline text editing (double-click on canvas) — planned Phase 1.1 of roadmap
-- Canvas interaction toggle (click links freely without entering selection mode) — Phase 1.3
-- Column guides overlay — Phase 1.4
-- Pseudo-element layers (::before/::after in navigator) — Phase 1.5
 - Multi-select — Phase 1.6
-- External editor bidirectional sync — Phase 1.2
+- External editor bidirectional sync — dropped; IDE mode is the editing surface
 
 ### 2.2 Style Panel
 
@@ -183,11 +180,11 @@ rebuild.
 | Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `src/tokens/components/`, `docs/theme-api/` |
 | Token documentation generation | `pnpm tokens:docs` generates `docs/theme-api/tokens.json` and per-group Markdown from inline CSS comments | `scripts/tokens-docs.mjs` |
 | Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `src/tokens/tokenLint.ts` |
-| Framework panel | Left-rail design system editor with Colours, Typography, Spacing, and Preferences tabs; backed by a schema and CSS generator with live preview | `src/panels/FrameworkPanel.tsx`, `src/tokens/framework-engine.ts` |
+| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `src/panels/FrameworkPanel.tsx`, `src/tokens/framework-engine.ts` |
 | Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `src/panels/FrameworkColorsTab.tsx` |
 | Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `src/panels/FrameworkTypographyTab.tsx`, `src/tokens/framework-engine.ts` |
 | Spacing scale editor | Spacing scale editor backed by the same framework engine | `src/panels/FrameworkSpacingTab.tsx` |
-| Preferences-first tab layout | Framework panel opens to the Preferences tab; action toasts on save | CHANGELOG 0.1.24 |
+| Preferences-first tab layout | Design System panel opens to the Preferences tab; action toasts on save | CHANGELOG 0.1.24 |
 | VSCode 2026 default palette | App UI aligned to VSCode 2026 light/dark palettes | CHANGELOG 0.1.24 |
 | VSCode-style user theming (planned) | Three-tier architecture was deliberately designed to enable this; component token layer is the public API | `docs/follow-ups.md` |
 
@@ -401,12 +398,12 @@ The following are confirmed gaps or partial features, cross-referenced with `doc
 
 | Gap | Status | Reference |
 |---|---|---|
-| Canvas inline text editing (double-click) | Not shipped | Roadmap Phase 1.1 |
-| Canvas interaction toggle | Not shipped | Roadmap Phase 1.3 |
-| External editor bidirectional sync | Not shipped | Roadmap Phase 1.2; file watcher detects changes but canvas does not live-update from external edits without a manual reload |
+| Canvas inline text editing (double-click) | Shipped in 0.2.9 | Dynamic `{expr}` text stays source-only |
+| Canvas interaction toggle | On main, not in a release | Roadmap Phase 1.3 |
+| External editor bidirectional sync | Dropped | IDE mode is the editing surface |
 | Multi-select (apply class to multiple elements) | Not shipped | Roadmap Phase 1.6 |
-| Column guides overlay | Not shipped | Roadmap Phase 1.4 |
-| Pseudo-element layers (::before/::after in navigator) | Not shipped | Roadmap Phase 1.5 |
+| Column guides overlay | On main, not in a release | Roadmap Phase 1.4 |
+| Pseudo-element layers (::before/::after in navigator) | On main, not in a release | Roadmap Phase 1.5 |
 
 ### 5.2 Style panel depth
 
@@ -417,7 +414,7 @@ The following are confirmed gaps or partial features, cross-referenced with `doc
 | Fuzzy class suggestions across `src/` | Not shipped | Roadmap Phase 1.8 |
 | Nested selector authoring | Not shipped | Roadmap Phase 1.8 |
 | Undo while typing in style fields | Not shipped | Roadmap Phase 1.8 |
-| Responsive indicator dots on individual style property rows | Not shipped | Roadmap Phase 2.3; `docs/follow-ups.md` |
+| Responsive indicator dots on individual style property rows | Shipped in 0.3.0 | Style Signals and magenta property-row dots |
 | Dockable variables panel | Not shipped | Roadmap Phase 2.1 |
 
 ### 5.3 Deploy pipeline
@@ -616,7 +613,7 @@ Based on the ~80 capabilities tracked in `docs/roadmap.md`.
 | Capability | Status |
 |---|---|
 | Three-tier token spec (primitive/semantic/component) | ✅ shipped |
-| Framework panel (colour, typography, spacing) | ✅ shipped |
+| Design System panel (colour, typography, spacing) | ✅ shipped |
 | Public theme API with generated docs | ✅ shipped |
 | Light/dark theme via CSS media query | ✅ shipped |
 | Switchable token modules (8+ categories) | ⚠️ partial (architecture shipped; module UI and additional modules not yet built) |

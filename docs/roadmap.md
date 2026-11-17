@@ -1,6 +1,6 @@
 # AtomCrafter — Competitive Parity Roadmap
 
-**Updated:** 2026-11-16  
+**Updated:** 2026-11-17  
 **Reference competitors:**
 - [SiteReal v1.0.1](https://sitereal.app/) → `docs/app/competitive-benchmarks/sitereal-audit.md`
 - [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/app/competitive-benchmarks/stacki-audit.md`
@@ -12,7 +12,9 @@
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
 > External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3), column guides
-> (Phase 1.4), and pseudo layers (Phase 1.5) are on `main` and not yet in a release. The next
+> (Phase 1.4), and pseudo layers (Phase 1.5) are on `main` and not yet in a release.
+> After 0.3.4, main also asks before a dirty code dock is left, reloads Astro `<style>`
+> blocks when a stylesheet changes, and labels an unresolved calculated class `unknown`. The next
 > release waits until Phase 1 is complete. Product grades below are re-counted from these
 > tables. Each baseline table now carries a Grade row scored from its cells. Atom Crafter
 > sits at 41.0 of 111. The rounded score is 37%. Grid / easing / clip-path editors remain confirmed in-tree. The

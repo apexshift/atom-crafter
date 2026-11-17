@@ -6,7 +6,7 @@ A Mac & Windows desktop app for editing [Astro](https://astro.build) projects vi
 
 Proprietary software © 2026 Apex Shift Ltd and Aaron Smyth. See [LICENSE](LICENSE).
 
-Current release: **0.2.9**. See [CHANGELOG.md](CHANGELOG.md) for the full version history.
+Current release: **0.3.4**. See [CHANGELOG.md](CHANGELOG.md) for the full version history. Work on `main` after that release includes Interaction, column guides, and pseudo layers.
 
 ## Features
 
@@ -18,9 +18,9 @@ Current release: **0.2.9**. See [CHANGELOG.md](CHANGELOG.md) for the full versio
 - **Inline text** — double-click a heading, paragraph, span, link, button, list item, or label on the canvas to edit its text in place. Enter (or clicking elsewhere) saves to source; Escape cancels. Shift+Enter inserts a line break (`<br />`). Text that contains a `{dynamic expression}` stays source-only.
 - **Props** — the props panel reads each component's `interface Props` / `Astro.props` destructure and generates typed fields (text, number, checkbox, enum dropdowns, boolean toggles, array lists). Defaults are shown as placeholders.
 - **Prop schema editor** — while a component definition is open, a dedicated Prop Schema rail tab lets you rename props (every call site across the project updates automatically), change their type from a curated catalogue, add/remove/reorder literal-union options, and mark props as restricted or advanced.
-- **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables. Spacing, sizing, and inset sides can be read and edited from CSS shorthands.
+- **Style panel** — a visual CSS editor driven by the project's own stylesheets and page `<style>` blocks. Edits write back to the source file; CSS custom properties are surfaced as design variables. Spacing, sizing, and inset sides can be read and edited from CSS shorthands. A stylesheet change also refreshes `<style>` blocks in other Astro files. A class that exists only as an expression is labelled unknown until the preview reports it.
 - **Style signals** — property rows show provenance (local vs inherited) and magenta Responsive dots when a breakpoint owns a value. A Style Signals drop-down in the title header explains the legend in plain language.
-- **Code dock** — edit the selected file's source in a staged dock editor with an explicit Apply (and undo/redo that patches the canvas in place). The dock keeps current after canvas edits and warns if the page moved under you.
+- **Code dock** — edit the open page's source in a staged dock editor with an explicit Apply (and undo/redo that patches the canvas in place). The dock keeps current after canvas edits and warns if the page moved under you. Switching pages or entering the code editor with unapplied dock text asks you to apply, discard, or stay.
 - **Code fallback** — pages with markup too complex for the visual model open in a built-in code editor, still with live preview.
 - **Astro Islands & Slots** — the canvas identifies client directive islands (`client:load`, `client:idle`, etc.) and named slots, so the visual structure stays accurate for component-heavy pages.
 - **Undo / Redo** — title-bar Undo and Redo, Command Palette / keyboard bindings, and an Undo history list that names each recorded edit (with the element named the way the Navigator does).
@@ -42,6 +42,9 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Breakpoints** — a breakpoint manager lets you add, rename, reorder, pause, and assign icons to breakpoints. The preview toolbar has W/H/% numeric fields, a width-lock toggle, and auto-fit zoom for over-wide frames.
 - **Viewing · Editing** — the toolbar shows which breakpoint you are viewing and which one receives style writes; paused breakpoints stay honest in the strip and cannot be edited into by accident.
 - **All breakpoints** — an All mode lays out every breakpoint side by side on a pannable canvas.
+- **Interaction** — a toolbar control lets the previewed page take the pointer the way a visitor would. Selection and hover hide while it is on. Escape turns it off. All turns it off.
+- **Column guides** — a Guides control draws a column grid in the preview. Count can follow `--site-columns`. Gutter, colour, and opacity are project settings in `.atomcrafter/column-guides.json`.
+- **Pseudo layers** — generated `::before` and `::after` boxes appear as Navigator rows. Selecting one scopes the Style panel to that box.
 - **Responsive indicators** — magenta dots mark breakpoint chips and style-panel property rows when a breakpoint owns a value that differs from the cascade you are looking at.
 - **Patch-based preview updates** — most edits diff and patch the live DOM in place rather than reloading the iframe, preserving scroll position, open dropdowns, and running animations.
 
@@ -52,7 +55,7 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Data Sources panel** — manage connected sources (add, edit, remove, refresh CPT list, browse entries) from Project Settings.
 - **Assets panel** — browse and manage media under both `public/` and `src/assets`. Assets can be deleted (moved to trash with confirmation) from their tile.
 - **Variables panel** — reads CSS custom properties directly from the project's existing stylesheets and exposes them as editable design tokens.
-- **Framework panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
+- **Design System panel** — a project-wide design system editor with Colours, Typography, and Spacing tabs. It appears only for a project created from the Atom Design System starter. Generates CSS from a schema, with colour ramps, typography scales, and copy-variable affordances.
 
 ### Git & Collaboration
 
@@ -66,7 +69,7 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **Command Palette** — **⌘K** opens a searchable list of every registered command.
 - **Keyboard shortcuts** — every bound command is listed in a Shortcuts panel (**⌘/**) and the Help menu, with accelerator chips and scope labels.
 - **Tours** — coach-mark walkthroughs from the Tours menu; Getting Started auto-opens on first launch.
-- **New project** — "New Project…" scaffolds a minimal Astro starter (or runs the `npm create astro` wizard / Lumos starter) and installs dependencies for you.
+- **New project** — the welcome Start split creates an Atom Design System project, or a Lumos, WordPress Headless, or empty Astro site, and installs dependencies for you. Open from GitHub clones a repository through the GitHub CLI.
 
 ## Requirements
 
@@ -115,10 +118,10 @@ pnpm dist:mac   # requires a Developer ID cert + notarization credentials
 One command handles the version bump, commit, tag, and push:
 
 ```bash
-pnpm release patch   # 0.2.9 → 0.2.10  (bug fixes)
-pnpm release minor   # 0.2.9 → 0.3.0   (new features, backwards-compatible)
-pnpm release major   # 0.2.9 → 1.0.0   (breaking changes)
-pnpm release 0.2.10  # explicit version
+pnpm release patch   # 0.3.4 → 0.3.5  (bug fixes)
+pnpm release minor   # 0.3.4 → 0.4.0   (new features, backwards-compatible)
+pnpm release major   # 0.3.4 → 1.0.0   (breaking changes)
+pnpm release 0.3.5   # explicit version
 ```
 
 The script guards against common mistakes before touching anything — it
