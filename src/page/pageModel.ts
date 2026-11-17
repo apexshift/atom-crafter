@@ -23,7 +23,6 @@ import {
   removeMarkedQuery,
 } from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
-import { findParentNode } from './pageModelQueries';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };

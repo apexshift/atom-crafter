@@ -222,13 +222,7 @@ export default function StylePanel({
             if (button && !button.disabled) clickNote();
           }}
         >
-          {hasStyleSurface === false ? (
-            <EmbedEditor
-              hasStyleSurface={false}
-              onCreateStylesheet={onCreateStylesheet}
-              onCreateStyleBlock={onCreateStyleBlock}
-            />
-          ) : selectedCount > 1 ? (
+          {selectedCount > 1 ? (
             <div className="props-empty">
               <div>Multi-select mode</div>
               <form
@@ -247,6 +241,12 @@ export default function StylePanel({
                 {selectionHidden ? 'Show' : 'Hide'}
               </button>
             </div>
+          ) : hasStyleSurface === false ? (
+            <EmbedEditor
+              hasStyleSurface={false}
+              onCreateStylesheet={onCreateStylesheet}
+              onCreateStyleBlock={onCreateStyleBlock}
+            />
           ) : !node ? (
             <div className="props-empty">Select an element to style it.</div>
           ) : (
