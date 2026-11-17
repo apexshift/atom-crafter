@@ -13,7 +13,7 @@ import type { CurrentPage } from './usePageStore';
 export type UndoShortcutsDeps = {
   undo: () => void;
   redo: () => void;
-  removeNode: (id: string) => void;
+  removeNodes: (ids: readonly string[]) => void;
   duplicateNode: (id: string) => void;
   copyNode: (id: string) => void;
   pasteNode: () => void;
@@ -41,7 +41,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   const {
     undo,
     redo,
-    removeNode,
+    removeNodes,
     duplicateNode,
     copyNode,
     pasteNode,
@@ -110,15 +110,21 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
           if (openCodeDockRef.current?.()) e.preventDefault();
           return;
         }
-        case 'deleteElement':
+        case 'deleteElement': {
+          if (useWorkspaceStore.getState().interaction) return;
+          const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+          if (ids.length === 0 || !pageStateRef.current.pageState?.editable) return;
+          e.preventDefault();
+          removeNodes(ids);
+          return;
+        }
         case 'duplicateElement': {
           if (useWorkspaceStore.getState().interaction) return;
           const selId = selectedIdRef.current;
           if (!selId || selId === 'frontmatter') return;
           if (!pageStateRef.current.pageState?.editable) return;
           e.preventDefault();
-          if (command === 'deleteElement') removeNode(selId);
-          else duplicateNode(selId);
+          duplicateNode(selId);
           return;
         }
       }
@@ -128,7 +134,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [removeNode, duplicateNode, redo]);
+  }, [removeNodes, duplicateNode, redo]);
 
   // Command palette (#761): the same undo/redo the menu runs. No text-field
   // hand-off — the field with focus is the palette's own search box, and its

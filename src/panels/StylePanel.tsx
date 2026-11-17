@@ -42,6 +42,9 @@ export interface StylePanelProps {
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
+  selectedCount?: number;
+  selectionHidden?: boolean;
+  onSetHidden?: (hidden: boolean) => void;
   activeBreakpoint: ActiveBreakpoint;
   breakpoints?: Breakpoint[] | null;
   pathOf?: ((nodeId: string) => string | null) | null;
@@ -64,6 +67,9 @@ export default function StylePanel({
   project,
   model,
   node,
+  selectedCount = 0,
+  selectionHidden = false,
+  onSetHidden,
   activeBreakpoint,
   breakpoints,
   pathOf,
@@ -216,7 +222,26 @@ export default function StylePanel({
             if (button && !button.disabled) clickNote();
           }}
         >
-          {hasStyleSurface === false ? (
+          {selectedCount > 1 ? (
+            <div className="props-empty">
+              <div>Multi-select mode</div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = String(new FormData(event.currentTarget).get('class') || '').trim();
+                  if (!name || !onAddClass) return;
+                  onAddClass(name);
+                  event.currentTarget.reset();
+                }}
+              >
+                <input name="class" aria-label="Class name" />
+                <button type="submit">Add class</button>
+              </form>
+              <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
+                {selectionHidden ? 'Show' : 'Hide'}
+              </button>
+            </div>
+          ) : hasStyleSurface === false ? (
             <EmbedEditor
               hasStyleSurface={false}
               onCreateStylesheet={onCreateStylesheet}

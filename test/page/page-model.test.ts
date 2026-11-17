@@ -11,6 +11,8 @@ import {
   setExtraFrontmatter,
   moveNode,
   removeNode,
+  removeNodes,
+  setNodesHidden,
   duplicateNode,
   changeNodeKind,
   changeElementTag,
@@ -25,6 +27,7 @@ import {
   pasteSubtree,
   stripBindingsAt,
   addClass,
+  addClassToNodes,
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery,
@@ -969,6 +972,61 @@ describe('pageModel — addClass', () => {
     const model = page([element('n', 'div', { class: str('a b') })]);
     const { model: next } = addClass(model, 'n', 'a');
     expect(next).toBe(model);
+  });
+});
+
+describe('pageModel — setNodesHidden', () => {
+  test('sets or clears a bare hidden prop on nodes that can take props', () => {
+    const text: Node = { id: 't', kind: 'text', value: 'hi' };
+    const model = page([
+      element('a', 'div'),
+      element('b', 'span', { hidden: { type: 'bare' } }),
+      text,
+    ]);
+    const hidden = setNodesHidden(model, ['a', 'b', 't'], true);
+    expect(propsOf(hidden.model.nodes[0])!.hidden).toEqual({ type: 'bare' });
+    expect(propsOf(hidden.model.nodes[1])!.hidden).toEqual({ type: 'bare' });
+    expect(hidden.model.nodes[2]).toMatchObject({ id: 't', kind: 'text', value: 'hi' });
+    const shown = setNodesHidden(hidden.model, ['a', 'b', 't'], false);
+    expect(propsOf(shown.model.nodes[0])!.hidden).toBeUndefined();
+    expect(propsOf(shown.model.nodes[1])!.hidden).toBeUndefined();
+    expect(shown.model.nodes[2]).toMatchObject({ id: 't', kind: 'text', value: 'hi' });
+  });
+});
+
+describe('pageModel — removeNodes', () => {
+  test('a parent and its child in the set removes the parent once', () => {
+    const model = page([
+      element('parent', 'div', {}, [element('child', 'span')]),
+      element('keep', 'p'),
+    ]);
+    const once = removeNode(model, 'parent');
+    const { model: next } = removeNodes(model, ['parent', 'child']);
+    expect(next.nodes.map((n) => n.id)).toEqual(['keep']);
+    expect(next.nodes.map((n) => n.id)).toEqual(once.model.nodes.map((n) => n.id));
+  });
+
+  test('two siblings are both removed in the returned model', () => {
+    const model = page([element('a', 'div'), element('b', 'section'), element('c', 'p')]);
+    const { model: next } = removeNodes(model, ['a', 'c', 'missing']);
+    expect(next.nodes.map((n) => n.id)).toEqual(['b']);
+  });
+});
+
+describe('pageModel — addClassToNodes', () => {
+  test('adds the class on every editable node in one model and leaves a node that already has it', () => {
+    const model = page([
+      element('a', 'div'),
+      element('b', 'section', { class: str('card') }),
+      element('c', 'p', { class: expr('props.className') }),
+    ]);
+    const { model: next, skipped } = addClassToNodes(model, ['a', 'b', 'c'], 'card');
+    expect(propsOf(next.nodes[0])!.class).toEqual(str('card'));
+    expect(propsOf(next.nodes[1])!.class).toEqual(str('card'));
+    expect(propsOf(next.nodes[2])!.class).toEqual(expr('props.className'));
+    expect(skipped).toBe(1);
+    expect(next.nodes[0]).not.toBe(model.nodes[0]);
+    expect(propsOf(next.nodes[1])).toEqual(propsOf(model.nodes[1]));
   });
 });
 

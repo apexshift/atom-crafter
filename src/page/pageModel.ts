@@ -360,6 +360,27 @@ export function setProp(
   };
 }
 
+export function setNodesHidden(
+  model: PageModel,
+  nodeIds: readonly string[],
+  hidden: boolean,
+): { model: PageModel } {
+  const value: PropValue | undefined = hidden ? { type: 'bare' } : undefined;
+  const ids = [...new Set(nodeIds.filter((id) => id !== ''))];
+  if (ids.length === 0) return { model };
+  return {
+    model: producePageModel(model, (draft) => {
+      for (const id of ids) {
+        const node = findNodeById(draft.nodes, id);
+        if (!node || !hasProps(node)) continue;
+        if (!node.props) node.props = {};
+        if (value === undefined) delete node.props.hidden;
+        else node.props.hidden = value;
+      }
+    }),
+  };
+}
+
 export function setProps(
   model: PageModel,
   nodeId: string,
@@ -843,6 +864,66 @@ export function removeNode(model: PageModel, nodeId: string): RemoveNodeResult {
   return { model: next, suggestedNextId, ...(toast ? { toast } : {}) };
 }
 
+export function removeNodes(
+  model: PageModel,
+  nodeIds: readonly string[],
+): { model: PageModel; toast?: Toast } {
+  const wanted = new Set(nodeIds.filter((id) => id !== ''));
+  const covered = new Set<string>();
+  for (const id of wanted) {
+    if (!findNodeById(model.nodes, id)) {
+      covered.add(id);
+      continue;
+    }
+    let parent = findParentNode(model.nodes, id);
+    while (parent) {
+      if (wanted.has(parent.id)) {
+        covered.add(id);
+        break;
+      }
+      parent = findParentNode(model.nodes, parent.id);
+    }
+  }
+  const targets = [...wanted].filter((id) => !covered.has(id));
+  const removable = targets.filter((id) => findNodeById(model.nodes, id)?.kind !== 'chunk-group');
+  if (removable.length === 0) {
+    if (targets.length > 0) {
+      return {
+        model,
+        toast: {
+          msg: 'This section comes from the page frontmatter — remove it from the code instead.',
+          kind: 'error',
+        },
+      };
+    }
+    return { model };
+  }
+  let toast: Toast | undefined;
+  const next = producePageModel(model, (draft) => {
+    for (const id of removable) {
+      const found = findParentList(draft, id);
+      if (!found) continue;
+      const noteAt = noteIndexAbove(found.list, found.index);
+      if (noteAt === -1) found.list.splice(found.index, 1);
+      else found.list.splice(noteAt, 2);
+    }
+    pruneImports(draft);
+    const dead = unusedDeclarations(draft);
+    if (dead.length) {
+      draft.extraFrontmatter = withoutDeclarations(
+        draft.extraFrontmatter,
+        dead.map((d: { name: string }) => d.name),
+      );
+      const names = dead.map((d: { name: string }) => d.name);
+      toast = {
+        msg: `Also removed ${names.map((n: string) => `\`${n}\``).join(', ')} from the frontmatter — nothing was reading ${names.length === 1 ? 'it' : 'them'} any more.`,
+        kind: 'info',
+      };
+    }
+  });
+  return { model: next, ...(toast ? { toast } : {}) };
+}
+
 function cloneWithNewIds(node: Node): Node {
   const clone = structuredClone(node);
   const walk = (n: Node) => {
@@ -1269,6 +1350,42 @@ export function stripBindingsAt(
       kind: 'info',
     },
   };
+}
+
+export function addClassToNodes(
+  model: PageModel,
+  nodeIds: readonly string[],
+  className: string,
+): { model: PageModel; skipped: number } {
+  const clean = String(className || '').trim();
+  if (!clean) return { model, skipped: 0 };
+  let skipped = 0;
+  const seen = new Set<string>();
+  const edits: { nodeId: string; key: string; value: PropValue }[] = [];
+  for (const nodeId of nodeIds) {
+    if (!nodeId || seen.has(nodeId)) continue;
+    seen.add(nodeId);
+    const node = findNodeById(model.nodes, nodeId);
+    if (!node) continue;
+    const props = propsOf(node);
+    if (hasClass(props, clean)) continue;
+    const edit = withClass(props, clean);
+    if (!edit || !hasProps(node)) {
+      skipped += 1;
+      continue;
+    }
+    edits.push({ nodeId, key: edit.key, value: edit.value });
+  }
+  if (edits.length === 0) return { model, skipped };
+  const next = producePageModel(model, (draft) => {
+    for (const edit of edits) {
+      const node = findNodeById(draft.nodes, edit.nodeId);
+      if (!node || !hasProps(node)) continue;
+      if (!node.props) node.props = {};
+      node.props[edit.key] = edit.value;
+    }
+  });
+  return { model: next, skipped };
 }
 
 export function addClass(model: PageModel, nodeId: string, className: string): AddClassResult {

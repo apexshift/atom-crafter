@@ -122,6 +122,7 @@ type DevDiag = {
 
 type SelectPathInfo = {
   outside?: boolean;
+  shiftKey?: boolean;
   [key: string]: unknown;
 };
 
@@ -140,6 +141,7 @@ interface PreviewPaneProps {
   onRefresh?: () => void;
   onRestart?: () => void;
   selPath?: string | null;
+  selPaths?: readonly string[] | null;
   navHoverPath?: string | null;
   pathOfNode?: (id: string | null | undefined) => string | null;
   overlayInfo?: ((path: string) => OverlayInfo | null) | null;
@@ -333,6 +335,7 @@ export default function PreviewPane({
   onRefresh,
   onRestart,
   selPath,
+  selPaths,
   navHoverPath,
   pathOfNode,
   overlayInfo,
@@ -733,7 +736,7 @@ export default function PreviewPane({
         setSelOcc(d.occurrence || 0);
         // `outside` distinguishes a click the canvas could place somewhere this
         // file doesn't own from one it couldn't place at all — see canvasClick.
-        onSelectPath(d.path || null, { outside: !!d.outside });
+        onSelectPath(d.path || null, { outside: !!d.outside, shiftKey: !!d.shiftKey });
       } else if (d?.type === MSG.canvasReady) {
         // The page has walked its markers — anything asked too early can be
         // asked again now (see canvasQuery.js). It has also just re-rendered,
@@ -789,7 +792,8 @@ export default function PreviewPane({
   const hoverOccUsed = navHoverResolved ? null : hoverOcc;
   // Newline-joined: a namespaced path (src/…/Card.astro|0.1) contains a pipe,
   // so that can no longer separate the tracked paths.
-  const trackKey = [...new Set([selPath, hoverPath, focusPath].filter(Boolean))].join(String.fromCharCode(10));
+  const trackedSelPaths = selPaths && selPaths.length > 0 ? selPaths : selPath ? [selPath] : [];
+  const trackKey = [...new Set([...trackedSelPaths, hoverPath, focusPath].filter(Boolean))].join(String.fromCharCode(10));
   // The frame the style panel asks about the rendered DOM. Re-registered on
   // every load: a reloaded document is a different window to talk to.
   const registerFrame = React.useCallback(() => {
@@ -1435,13 +1439,16 @@ export default function PreviewPane({
                 const targets: OutlineTarget[] = [];
                 // No second outline on the thing already outlined as selected —
                 // the same node AND the same copy of it (see hoverIsSelection).
-                if (
-                  hoverPath &&
-                  !hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path: selPath, occ: selOcc })
-                ) {
+                const selectedPaths = selPaths && selPaths.length > 0 ? selPaths : selPath ? [selPath] : [];
+                const hoverOnOther = selectedPaths.some((path) =>
+                  path !== selPath && hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path, occ: null }),
+                );
+                if (hoverPath && !hoverIsSelection({ path: hoverPath, occ: hoverOccUsed }, { path: selPath, occ: selOcc }) && !hoverOnOther) {
                   targets.push({ path: hoverPath, type: 'hover', occ: hoverOccUsed });
                 }
-                if (selPath) targets.push({ path: selPath, type: 'sel', occ: selOcc });
+                for (const path of selectedPaths) {
+                  targets.push({ path, type: 'sel', occ: path === selPath ? selOcc : null });
+                }
                 return targets;
               })()
                 .flatMap((o) => {
@@ -1459,7 +1466,7 @@ export default function PreviewPane({
                     o.occ == null ? onePerPlace(all) : all[o.occ] ? [all[o.occ]] : all.slice(0, 1);
                   return list.map((r: OutlineBox, i: number) => (
                     <div
-                      key={`${o.type}-${i}`}
+                      key={`${o.type}-${o.path}-${i}`}
                       className={`node-outline ${o.type} ${info.kind}${info.bound ? ' bound' : ''}${o.path === editingPath ? ' editing' : ''}`}
                       style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                     >

@@ -5,7 +5,7 @@
 // value at call time, not at render time.
 
 import { useCallback, useRef } from 'react';
-import { useSelectionStore } from '../selection/useSelectionStore';
+import { anchorId, useSelectionStore } from '../selection/useSelectionStore';
 import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../page/usePageStore';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
@@ -307,7 +307,7 @@ export function useCanvasActionHandlers({
       useWorkspaceStore.getState().setInsertOpen(false);
       const state = pageStateRef.current;
       if (!state?.editable || !state.model) return;
-      const { selectedId } = useSelectionStore.getState();
+      const selectedId = anchorId(useSelectionStore.getState().selectedIds);
       const target = insertTargetFor(state.model, selectedId, item);
 
       if (item.type === 'component') {
@@ -384,7 +384,7 @@ export function useCanvasActionHandlers({
 
   // ---- Exposed: select a node from a canvas click ----
   const onSelectPath = useCallback(
-    (p: string | null, info?: { outside?: boolean }) => {
+    (p: string | null, info?: { outside?: boolean; shiftKey?: boolean }) => {
       const { currentPage, editStack, project } = usePageStore.getState();
       const model = pageStateRef.current?.model;
 
@@ -398,9 +398,11 @@ export function useCanvasActionHandlers({
 
       const reveal = (node: Node | null | undefined) => {
         if (!node) return;
-        useSelectionStore.getState().setSelectedId(node.id);
+        const store = useSelectionStore.getState();
+        if (info?.shiftKey) store.toggleSelectedId(node.id);
+        else store.setSelectedId(node.id);
         useWorkspaceStore.getState().setView('manager', 'navigator');
-        useSelectionStore.getState().setRevealTick((t) => t + 1);
+        store.setRevealTick((t) => t + 1);
       };
 
       const { kind } = canvasClickAction({
@@ -432,7 +434,7 @@ export function useCanvasActionHandlers({
     ) => {
       const { currentPage, project } = usePageStore.getState();
       const model = pageStateRef.current?.model;
-      const { selectedId } = useSelectionStore.getState();
+      const selectedId = anchorId(useSelectionStore.getState().selectedIds);
       const node =
         model && selectedId ? findNodeById(model.nodes, selectedId) : null;
       const pagePath = filePathOf(currentPage);
@@ -530,7 +532,7 @@ export function useCanvasActionHandlers({
         : null;
       const comp = freshInsertables?.find((c) => c.name === name);
       if (page && model && comp?.path) {
-        const { selectedId } = useSelectionStore.getState();
+        const selectedId = anchorId(useSelectionStore.getState().selectedIds);
         const selNode = selectedId ? findNodeById(model.nodes, selectedId) : null;
         const selComp =
           selNode?.kind === 'component'

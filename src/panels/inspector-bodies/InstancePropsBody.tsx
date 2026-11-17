@@ -13,7 +13,7 @@ import {
 } from '../../page/usePageStore.ts';
 import {
   useSelectionStore,
-  selectSelectedId,
+  selectAnchorId,
   selectClassFocus,
   selectContentFocus,
 } from '../../selection/useSelectionStore.ts';
@@ -23,7 +23,7 @@ export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props'
   const projectClasses = usePageStore(selectProjectClasses);
   const currentPage = usePageStore(selectCurrentPage);
   const editStack = usePageStore(selectEditStack);
-  const selectedId = useSelectionStore(selectSelectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const classFocus = useSelectionStore(selectClassFocus);
   const contentFocus = useSelectionStore(selectContentFocus);
   const {

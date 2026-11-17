@@ -3,12 +3,13 @@ import StructurePanel from '../StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../page/usePageStore.ts';
-import { useSelectionStore, selectPseudoScope, selectSelectedId, selectRevealTick } from '../../selection/useSelectionStore.ts';
+import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../selection/useSelectionStore.ts';
 
 function NavigatorBody() {
   const scan = usePageStore(selectScan);
   const currentPage = usePageStore(selectCurrentPage);
-  const selectedId = useSelectionStore(selectSelectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
+  const selectedIds = useSelectionStore(selectSelectedIds);
   const pseudoScope = useSelectionStore(selectPseudoScope);
   const revealTick = useSelectionStore(selectRevealTick);
   const {
@@ -25,6 +26,7 @@ function NavigatorBody() {
     addComponent,
     moveNode,
     removeNode,
+    setNodesHidden,
     copyNode,
     duplicateNode,
     convertNode,
@@ -45,6 +47,7 @@ function NavigatorBody() {
       layouts={scan.layouts}
       currentLayoutName={currentLayoutName}
       selectedId={selectedId}
+      selectedIds={selectedIds}
       emptyNodeIds={emptyNodeIds}
       hiddenNodeIds={hiddenNodeIds}
       inertNodeIds={inertNodeIds}
@@ -53,7 +56,11 @@ function NavigatorBody() {
       pseudoScope={pseudoScope}
       liveClassesById={liveClassesById}
       revealTick={revealTick}
-      onSelect={(id, pseudo) => {
+      onSelect={(id, pseudo, shiftKey) => {
+        if (shiftKey) {
+          useSelectionStore.getState().toggleSelectedId(id);
+          return;
+        }
         setSelectedId(id);
         if (pseudo) setPseudoScope(pseudo);
       }}
@@ -63,6 +70,7 @@ function NavigatorBody() {
       onDropComponent={addComponent}
       onMoveNode={moveNode}
       onRemoveNode={removeNode}
+      onSetHidden={(nodeId, hidden) => setNodesHidden([nodeId], hidden)}
       onCopyNode={copyNode}
       onDuplicateNode={duplicateNode}
       onConvertNode={convertNode}

@@ -19,6 +19,8 @@ import { convertToComponent } from "./use-cases/convertToComponent.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
+  addClassToNodes as addClassToNodesUseCase,
+  setNodesHidden as setNodesHiddenUseCase,
   setAssetProp as setAssetPropUseCase,
   insertComponent as insertComponentUseCase,
   copyNode as copyNodeUseCase,
@@ -243,6 +245,20 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const setNodesHidden = useCallback(
+    (nodeIds: readonly string[], hidden: boolean) => {
+      setNodesHiddenUseCase({ applyMutation }, { nodeIds, hidden });
+    },
+    [applyMutation],
+  );
+
+  const addClassToNodes = useCallback(
+    (nodeIds: readonly string[], className: string) => {
+      addClassToNodesUseCase({ applyMutation }, { nodeIds, className });
+    },
+    [applyMutation],
+  );
+
   const setAssetProp = useCallback(
     async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
@@ -296,6 +312,8 @@ export function usePageEditActions({
     copyNode,
     pasteNode,
     addClassToNode,
+    addClassToNodes,
+    setNodesHidden,
     setAssetProp,
     changeNodeKind,
     changeLayout,

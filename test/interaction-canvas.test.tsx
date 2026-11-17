@@ -14,6 +14,7 @@ import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
 import { leaveProject } from '../src/page/use-cases/projectLifecycle.ts';
 import { useEditorShortcuts } from '../src/shell/useEditorShortcuts.ts';
 import { useUndoShortcuts } from '../src/page/useUndoShortcuts.ts';
+import { useSelectionStore } from '../src/selection/useSelectionStore.ts';
 import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
 import { bp } from './helpers/breakpoints';
 import type { ActiveBreakpoint } from '../src/canvas/activeBreakpoint.ts';
@@ -293,9 +294,24 @@ describe('Interaction on the editing canvas', () => {
     expect(useWorkspaceStore.getState().interaction).toBe(true);
   });
 
-  test('Escape is not given another command', () => {
-    const bound = SHORTCUTS.filter((s) => s.keys.some((k) => k === 'Escape' || k.endsWith('+Escape'))).map((s) => s.id);
-    expect(bound).toEqual(['backOutOfComponent', 'exitCodeFullscreen', 'exitPreview']);
+  test('Escape commands stay on separate scopes', () => {
+    const bound = SHORTCUTS.filter((s) => s.keys.some((k) => k === 'Escape' || k.endsWith('+Escape')));
+    expect(bound.map((s) => s.id)).toEqual([
+      'backOutOfComponent',
+      'clearSelection',
+      'exitCodeFullscreen',
+      'exitPreview',
+    ]);
+    for (let i = 0; i < bound.length; i++) {
+      for (let j = i + 1; j < bound.length; j++) {
+        const left = new Set(bound[i]?.scope ?? []);
+        const separated = (bound[j]?.scope ?? []).some((term) => {
+          const opposite = term.startsWith('!') ? term.slice(1) : `!${term}`;
+          return left.has(opposite);
+        });
+        expect(separated, `${bound[i]?.id} and ${bound[j]?.id}`).toBe(true);
+      }
+    }
   });
 
   test('turning Interaction off shows the open page, not the visited one', async () => {
@@ -327,13 +343,14 @@ describe('Interaction on the editing canvas', () => {
   });
 
   test('Delete, Backspace, and Duplicate do nothing while Interaction is on', async () => {
-    const removeNode = vi.fn();
+    const removeNodes = vi.fn();
     const duplicateNode = vi.fn();
+    useSelectionStore.setState({ selectedIds: ['node-1'] });
     function Harness() {
       useUndoShortcuts({
         undo: () => {},
         redo: () => {},
-        removeNode,
+        removeNodes,
         duplicateNode,
         copyNode: () => {},
         pasteNode: () => {},
@@ -362,13 +379,13 @@ describe('Interaction on the editing canvas', () => {
     press('Delete');
     press('Backspace');
     press('d', true);
-    expect(removeNode).not.toHaveBeenCalled();
+    expect(removeNodes).not.toHaveBeenCalled();
     expect(duplicateNode).not.toHaveBeenCalled();
     useWorkspaceStore.setState({ interaction: false });
     press('Delete');
     press('Backspace');
     press('d', true);
-    expect(removeNode).toHaveBeenCalledTimes(2);
+    expect(removeNodes).toHaveBeenCalledTimes(2);
     expect(duplicateNode).toHaveBeenCalledTimes(1);
   });
 

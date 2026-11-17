@@ -5,7 +5,7 @@
 import { register } from './commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useGitStore } from '../git/useGitStore.ts';
-import { useSelectionStore } from '../selection/useSelectionStore.ts';
+import { anchorId, useSelectionStore } from '../selection/useSelectionStore.ts';
 import { TOURS_TAB } from '../ui/managerViewIds.ts';
 
 const tv = (panel: 'manager' | 'inspector', view: string) => () =>
@@ -37,7 +37,7 @@ export function registerWaveOneHandlers(): void {
   // the handler is a no-op when nothing is selected, same as pressing ⌘Enter.
   register('focusSelectorField', () => {
     const sel = useSelectionStore.getState();
-    if (!sel.selectedId) return;
+    if (!anchorId(sel.selectedIds)) return;
     useWorkspaceStore.getState().setView('inspector', 'style');
     sel.setSelectorFocus((n: number) => n + 1);
   });

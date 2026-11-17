@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
-import { useSelectionStore } from '../../src/selection/useSelectionStore';
+import { anchorId, useSelectionStore } from '../../src/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 import { propsOf, type Props } from '../../src/page/node';
 import { page } from '../helpers/pageModel.ts';
@@ -61,7 +61,7 @@ function mount(insertables: Insertable[] = []) {
   const persistPage = vi.fn<PersistPage>(async () => '');
   const persistSource = vi.fn(async () => {});
   const showToast = vi.fn();
-  useSelectionStore.setState({ selectedId: null });
+  useSelectionStore.setState({ selectedIds: [] });
   const view = renderHook(() =>
     usePageModel({
       insertables,
@@ -305,7 +305,7 @@ describe('usePageModel — selection', () => {
       result.current.removeNode('b');
     });
     expect(result.current.pageState?.model?.nodes.map((n: Node) => n.id)).toEqual(['a', 'c']);
-    expect(useSelectionStore.getState().selectedId).toBe('c');
+    expect(anchorId(useSelectionStore.getState().selectedIds)).toBe('c');
     unmount();
   });
 });
@@ -947,8 +947,8 @@ describe('usePageModel — duplicateNode selection', () => {
     act(() => {
       result.current.duplicateNode('a');
     });
-    expect(useSelectionStore.getState().selectedId).not.toBe('a');
-    expect(useSelectionStore.getState().selectedId).toBe(result.current.pageState?.model?.nodes[1].id);
+    expect(anchorId(useSelectionStore.getState().selectedIds)).not.toBe('a');
+    expect(anchorId(useSelectionStore.getState().selectedIds)).toBe(result.current.pageState?.model?.nodes[1].id);
     unmount();
   });
 });

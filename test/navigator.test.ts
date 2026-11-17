@@ -396,3 +396,51 @@ describe('navigator — unlinking a component', () => {
     }
   });
 });
+
+describe('navigator — multi-select highlight', () => {
+  beforeEach(() => {
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
+  });
+
+  const marked = (container: HTMLElement, id: string) => {
+    const row = container.querySelector<HTMLElement>(`[data-node-id="${id}"]`);
+    return {
+      selected: row?.classList.contains('selected') === true,
+      aria: row?.getAttribute('aria-selected'),
+    };
+  };
+
+  test('highlights every selected element, and not the anchor element row while its pseudo is open', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const nodes = [el('a', 'div'), el('b', 'section')];
+    await act(async () => {
+      root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps(nodes, {
+        selectedId: 'b',
+        selectedIds: ['a', 'b'],
+      }))));
+      await settle(20);
+    });
+    expect(marked(container, 'a')).toEqual({ selected: true, aria: 'true' });
+    expect(marked(container, 'b')).toEqual({ selected: true, aria: 'true' });
+
+    await act(async () => {
+      root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps(nodes, {
+        selectedId: 'b',
+        selectedIds: ['a', 'b'],
+        pseudoScope: 'before',
+        beforeIds: new Set(['b']),
+      }))));
+      await settle(20);
+    });
+    expect(marked(container, 'a')).toEqual({ selected: true, aria: 'true' });
+    expect(marked(container, 'b')).toEqual({ selected: false, aria: 'false' });
+    const pseudo = container.querySelector<HTMLElement>('[data-pseudo="before"][data-pseudo-for="b"]');
+    expect(pseudo?.classList.contains('selected')).toBe(true);
+    expect(pseudo?.getAttribute('aria-selected')).toBe('true');
+
+    root.unmount();
+    container.remove();
+  });
+});

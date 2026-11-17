@@ -252,9 +252,7 @@ describe('app-mode scope terms', () => {
   });
 
   test('preview negative — !preview excludes exitPreview when not in preview', () => {
-    // In a state where no Escape command fires (no fullscreen, no drilled-in,
-    // no preview) the result is null.
-    expect(matchEvent(key({ key: 'Escape' }), noMode)).toBeNull();
+    expect(matchEvent(key({ key: 'Escape' }), noMode)).toBe('clearSelection');
   });
 
   test('code-dock positive — toggleCodeFullscreen resolves only when code dock is open', () => {
@@ -266,13 +264,13 @@ describe('app-mode scope terms', () => {
   test('code-fullscreen positive — exitCodeFullscreen resolves only in fullscreen', () => {
     const e = key({ key: 'Escape' });
     expect(matchEvent(e, mode({ codeFullscreen: true }))).toBe('exitCodeFullscreen');
-    expect(matchEvent(e, noMode)).toBeNull();
+    expect(matchEvent(e, noMode)).toBe('clearSelection');
   });
 
   test('drilled-in positive — backOutOfComponent resolves when drilled in', () => {
     const e = key({ key: 'Escape', target: mount('<div data-t></div>') });
     expect(matchEvent(e, mode({ drilledIn: true }))).toBe('backOutOfComponent');
-    expect(matchEvent(e, noMode)).toBeNull();
+    expect(matchEvent(e, noMode)).toBe('clearSelection');
   });
 
   test('!cms — deleteElement declines when CMS is open', () => {
@@ -545,8 +543,8 @@ describe('Escape handler precedence by declared scope', () => {
     expect(matchEvent(key({ key: 'Escape', target }), mode({ drilledIn: true }))).toBeNull();
   });
 
-  test('inert when no Escape mode is active', () => {
-    expect(matchEvent(key({ key: 'Escape' }), noMode)).toBeNull();
+  test('deselects when no other Escape mode is active', () => {
+    expect(matchEvent(key({ key: 'Escape' }), noMode)).toBe('clearSelection');
   });
 });
 

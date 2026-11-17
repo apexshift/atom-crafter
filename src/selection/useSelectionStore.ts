@@ -1,18 +1,23 @@
-// consumer: selection Zustand store — selectedId and per-selection UI signals.
+// consumer: selection Zustand store — selected ids and per-selection UI signals.
 // This store must not import any other store.
 
 import { create } from 'zustand';
 
 export type PseudoElementScope = 'before' | 'after' | null;
 
+/** The anchor is the last selected id. An empty list selects nothing. */
+export function anchorId(ids: readonly string[]): string | null {
+  return ids.at(-1) ?? null;
+}
+
 export interface SelectionStore {
-  // Core identity
-  selectedId: string | null;
-  // Generated box of the selected page node, or null for the element itself.
+  // Core identity. Empty means nothing selected. The anchor is the last id.
+  selectedIds: readonly string[];
+  // Generated box of the anchor, or null for the element itself.
   pseudoScope: PseudoElementScope;
-  // Which selectedId the last receiveClasses call described (replaces classesForRef)
+  // Which anchor the last receiveClasses call described (replaces classesForRef)
   _classesForId: string | null;
-  // Canvas-reported classes for the selected element
+  // Canvas-reported classes for the anchor
   selectedClasses: string[];
   // Incremented each time receiveClasses fires; lets the stale-classes guard
   // distinguish a fresh report from silence after a selection change.
@@ -31,6 +36,8 @@ export interface SelectionStore {
 
   // Actions
   setSelectedId: (id: string | null | ((prev: string | null) => string | null)) => void;
+  toggleSelectedId: (id: string) => void;
+  setSelectedIds: (ids: readonly string[]) => void;
   setPseudoScope: (scope: PseudoElementScope) => void;
   setSelectedClasses: (classes: string[]) => void;
   setHoverNodeId: (id: string | null) => void;
@@ -42,8 +49,12 @@ export interface SelectionStore {
   receiveClasses: (list: string[]) => void;
 }
 
+function replaced(id: string | null): Pick<SelectionStore, 'selectedIds' | 'pseudoScope'> {
+  return { selectedIds: id == null ? [] : [id], pseudoScope: null };
+}
+
 export const useSelectionStore = create<SelectionStore>()((set) => ({
-  selectedId: null,
+  selectedIds: [],
   pseudoScope: null,
   _classesForId: null,
   selectedClasses: [],
@@ -55,12 +66,33 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   contentFocus: 0,
 
   setSelectedId(id) {
-    // A new page-node selection is the element, until a pseudo layer sets the scope.
+    // A replaced page-node selection is the element, until a pseudo layer sets the scope.
     if (typeof id === 'function') {
-      set((s) => ({ selectedId: id(s.selectedId), pseudoScope: null }));
+      set((s) => replaced(id(anchorId(s.selectedIds))));
     } else {
-      set({ selectedId: id, pseudoScope: null });
+      set(replaced(id));
     }
+  },
+  setSelectedIds(ids) {
+    set((s) => {
+      const nextAnchor = anchorId(ids);
+      if (nextAnchor === anchorId(s.selectedIds)) return { selectedIds: ids };
+      return { selectedIds: ids, pseudoScope: null };
+    });
+  },
+  toggleSelectedId(id) {
+    if (id === '') return;
+    set((s) => {
+      const ids = s.selectedIds;
+      const anchor = anchorId(ids);
+      if (ids.includes(id)) {
+        if (id !== anchor) return { selectedIds: ids.filter((existing) => existing !== id) };
+        if (ids.length === 1) return { selectedIds: [], pseudoScope: null };
+        return { selectedIds: ids.slice(0, -1), pseudoScope: null };
+      }
+      if (anchor == null) return { selectedIds: [id], pseudoScope: null };
+      return { selectedIds: [...ids.slice(0, -1), id, anchor] };
+    });
   },
   setPseudoScope(pseudoScope) {
     set({ pseudoScope });
@@ -85,7 +117,7 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   },
   receiveClasses(list) {
     set((s) => ({
-      _classesForId: s.selectedId,
+      _classesForId: anchorId(s.selectedIds),
       selectedClasses: list,
       classesTick: s.classesTick + 1,
     }));
@@ -94,7 +126,8 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
 
 // Compositor render selectors (#692). Each returns a primitive or the store's
 // own reference so Zustand's default === does not false-fire.
-export const selectSelectedId = (s: SelectionStore) => s.selectedId;
+export const selectSelectedIds = (s: SelectionStore) => s.selectedIds;
+export const selectAnchorId = (s: SelectionStore) => anchorId(s.selectedIds);
 export const selectPseudoScope = (s: SelectionStore) => s.pseudoScope;
 export const selectClassesForId = (s: SelectionStore) => s._classesForId;
 export const selectSelectedClasses = (s: SelectionStore) => s.selectedClasses;

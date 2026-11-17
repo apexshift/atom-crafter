@@ -66,7 +66,7 @@ function makeDeps(model: PageModel = page([])): CanvasActionHandlersDeps {
 // ---------------------------------------------------------------------------
 
 beforeEach(() => {
-  useSelectionStore.setState({ selectedId: null });
+  useSelectionStore.setState({ selectedIds: [] });
   useWorkspaceStore.setState({ insertOpen: true }); // should be closed by insertItem
   usePageStore.setState({
     scan: { pages: [], layouts: [], components: [] },
@@ -261,6 +261,40 @@ describe('useCanvasActionHandlers — insertItem closes insert palette', () => {
     });
 
     expect(useWorkspaceStore.getState().insertOpen).toBe(false);
+
+    unmount();
+  });
+});
+
+describe('useCanvasActionHandlers — onSelectPath', () => {
+  test('a shift click toggles the resolved node and a plain click replaces the list', () => {
+    const model = page([element('a', 'div'), element('b', 'section'), element('layout', 'div')]);
+    const deps = makeDeps(model);
+    useSelectionStore.getState().setSelectedId('a');
+    useSelectionStore.getState().setPseudoScope('before');
+    useWorkspaceStore.setState({ manager: { view: 'pages' } });
+    const { result, unmount } = renderHook(() => useCanvasActionHandlers(deps));
+
+    act(() => {
+      result.current.onSelectPath('1', { shiftKey: true });
+    });
+
+    expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'a']);
+    expect(useSelectionStore.getState().pseudoScope).toBe('before');
+    expect(useSelectionStore.getState().revealTick).toBe(1);
+    expect(useWorkspaceStore.getState().manager.view).toBe('navigator');
+
+    act(() => {
+      result.current.onSelectPath(null, { shiftKey: true });
+    });
+    expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'layout', 'a']);
+    expect(useSelectionStore.getState().pseudoScope).toBe('before');
+
+    act(() => {
+      result.current.onSelectPath('0');
+    });
+    expect(useSelectionStore.getState().selectedIds).toEqual(['a']);
+    expect(useSelectionStore.getState().pseudoScope).toBeNull();
 
     unmount();
   });

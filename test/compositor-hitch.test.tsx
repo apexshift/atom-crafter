@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, beforeEach, afterEach } from 'vitest';
 import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
-import { useSelectionStore } from '../src/selection/useSelectionStore.ts';
+import { selectAnchorId, useSelectionStore } from '../src/selection/useSelectionStore.ts';
 import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
 import { usePageStore, selectProject, selectCurrentPage } from '../src/page/usePageStore.ts';
 import { useGitStore } from '../src/git/useGitStore.ts';
@@ -19,7 +19,7 @@ import { Toast, StaleClassesGuard } from '../src/workspace/WorkspaceOverlays.tsx
 /** Same store fields App.tsx (the compositor) subscribes to — not toast/hover/tick. */
 function CompositorStandIn({ onRender }: { onRender: () => void }) {
   onRender();
-  useSelectionStore((s) => s.selectedId);
+  useSelectionStore(selectAnchorId);
   useCanvasStore((s) => s.refreshKey);
   useWorkspaceStore((s) => s.devUrl);
   useWorkspaceStore((s) => s.trailingSlash);
@@ -53,7 +53,7 @@ describe('compositor hitch isolation (Phase A)', () => {
     renders = 0;
     useWorkspaceStore.setState({ toast: null, busy: null });
     useSelectionStore.setState({
-      selectedId: null,
+      selectedIds: [],
       selectedClasses: [],
       classesTick: 0,
       hoverNodeId: null,

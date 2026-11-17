@@ -36,7 +36,7 @@ import {
 import type { EditorPageState } from '../page/usePageModel.js';
 import type { MoveTarget, Node } from '../page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from './astroMeta.ts';
-import { isParent, nameOf, type CommentNode } from '../page/node.js';
+import { hasProps, isParent, nameOf, type CommentNode } from '../page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -53,7 +53,7 @@ type CurrentPageInfo = {
   path?: string;
 };
 
-type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'delete';
+type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'hide' | 'delete';
 
 interface StructurePanelProps {
   'data-tour'?: string;
@@ -63,6 +63,7 @@ interface StructurePanelProps {
   layouts?: unknown;
   currentLayoutName?: string | null;
   selectedId?: string | null;
+  selectedIds?: readonly string[];
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
@@ -74,13 +75,14 @@ interface StructurePanelProps {
   pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
   revealTick?: number;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
   onOpenComponent?: (name: string, id: string) => void;
   onChangeLayout?: (layout: unknown) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
   onRemoveNode: (nodeId: string) => void;
+  onSetHidden?: (nodeId: string, hidden: boolean) => void;
   onCopyNode: (nodeId: string) => void;
   onDuplicateNode: (nodeId: string) => void;
   onConvertNode: (nodeId: string) => void;
@@ -95,6 +97,7 @@ interface StructurePanelProps {
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
 interface TreeCtx {
   selectedId?: string | null;
+  selectedIds?: readonly string[];
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
@@ -114,7 +117,7 @@ interface TreeCtx {
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onRemoveNode?: (nodeId: string) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
@@ -133,6 +136,7 @@ export default function StructurePanel({
   layouts: _layouts,
   currentLayoutName,
   selectedId,
+  selectedIds,
   emptyNodeIds,
   hiddenNodeIds,
   inertNodeIds,
@@ -148,6 +152,7 @@ export default function StructurePanel({
   onDropComponent,
   onMoveNode,
   onRemoveNode,
+  onSetHidden,
   onCopyNode,
   onDuplicateNode,
   onConvertNode,
@@ -377,12 +382,12 @@ export default function StructurePanel({
     <>
       <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
-          className={`structure-node frontmatter-node ${selectedId === 'frontmatter' ? 'selected' : ''}`}
+          className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
           role="treeitem"
-          aria-selected={selectedId === 'frontmatter'}
+          aria-selected={rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope)}
           aria-level={1}
           style={{ paddingLeft: 6 }}
-          onClick={() => onSelect('frontmatter')}
+          onClick={(e) => onSelect('frontmatter', null, e.shiftKey)}
         >
           <span className="drag-handle" style={{ visibility: 'hidden' }} aria-hidden="true">
             <DragIcon size={11} />
@@ -401,6 +406,7 @@ export default function StructurePanel({
           parentId={null}
           depth={0}
           selectedId={selectedId}
+          selectedIds={selectedIds}
           emptyNodeIds={emptyNodeIds}
           hiddenNodeIds={hiddenNodeIds}
           inertNodeIds={inertNodeIds}
@@ -451,6 +457,7 @@ export default function StructurePanel({
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
+          hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show' : 'Hide'}
           onClose={() => setCtxMenu(null)}
           onAction={(action) => {
             setCtxMenu(null);
@@ -459,6 +466,9 @@ export default function StructurePanel({
             else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
             else if (action === 'unlink') onUnlinkNode(ctxMenu.nodeId);
             else if (action === 'paste') onPasteNode();
+            else if (action === 'hide') {
+              onSetHidden?.(ctxMenu.nodeId, !bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)));
+            }
             else if (action === 'delete') onRemoveNode(ctxMenu.nodeId);
           }}
         />
@@ -472,12 +482,13 @@ interface ContextMenuProps {
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
+  hideLabel: string;
   onClose: () => void;
   onAction: (action: CtxAction) => void;
 }
 
 // Right-click menu for navigator nodes.
-function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }: ContextMenuProps) {
+function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose, onAction }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -546,6 +557,7 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, onClose, onAction }
       <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
       <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
       <div className="ctx-divider" role="separator" />
+      <Item action="hide" label={hideLabel} />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
   );
@@ -604,6 +616,10 @@ function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
       {nodes.length > 0 && <Gap parentId={parentId} index={nodes.length} depth={depth} {...ctx} />}
     </>
   );
+}
+
+function bareHidden(node: Node | null): boolean {
+  return !!node && hasProps(node) && node.props?.hidden?.type === 'bare';
 }
 
 function findNodeIn(nodes: Node[], id: string): Node | null {
@@ -685,7 +701,7 @@ function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }:
   pseudo: 'before' | 'after';
   depth: number;
   selected: boolean;
-  onSelect: (id: string, pseudo?: PseudoElementScope) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
 }) {
   const label = pseudo === 'before' ? '::before' : '::after';
@@ -704,7 +720,7 @@ function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }:
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
       onClick={(e) => {
         e.stopPropagation();
-        onSelect(nodeId, pseudo);
+        onSelect(nodeId, pseudo, e.shiftKey);
       }}
       onMouseEnter={() => onHoverNode?.(nodeId)}
       onMouseLeave={() => onHoverNode?.(null)}
@@ -726,9 +742,21 @@ interface TreeNodeProps extends TreeCtx {
   depth: number;
 }
 
+function rowInSelection(
+  id: string,
+  selectedIds: readonly string[] | undefined,
+  anchor: string | null | undefined,
+  pseudoScope: PseudoElementScope | null | undefined,
+): boolean {
+  const ids = selectedIds ?? (anchor ? [anchor] : []);
+  if (!ids.includes(id)) return false;
+  return pseudoScope == null || id !== anchor;
+}
+
 function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ctx }: TreeNodeProps) {
   const {
     selectedId,
+    selectedIds,
     currentLayoutName,
     isCollapsed,
     dropTarget,
@@ -745,13 +773,13 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
   } = ctx;
 
   const isLayoutNode = node.id === 'layout';
-  const isSelected = selectedId === node.id && !ctx.pseudoScope;
+  const isSelected = rowInSelection(node.id, selectedIds, selectedId, ctx.pseudoScope);
 
   // Keep the selected row visible while navigating with the arrow keys.
   const rowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isSelected) rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [isSelected]);
+    if (isSelected && node.id === selectedId) rowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [isSelected, selectedId, node.id]);
 
   // Reported by the page: this node's markers wrap nothing.
   const rendersNothing = !!ctx.emptyNodeIds?.has(node.id);
@@ -808,7 +836,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         aria-selected={isSelected}
         aria-expanded={showChildren ? !nodeCollapsed : undefined}
         aria-level={depth + 1}
-        tabIndex={isSelected ? 0 : -1}
+        tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           paddingLeft: 6 + depth * 16,
           ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
@@ -837,7 +865,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         }}
         onClick={(e) => {
           e.stopPropagation();
-          onSelect(node.id, null);
+          onSelect(node.id, null, e.shiftKey);
         }}
         onDoubleClick={(e) => {
           // Drill into a component's own file, the way classic panels opens one.

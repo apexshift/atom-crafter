@@ -10,7 +10,7 @@ import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import { useWorkspaceStore } from "./workspace/useWorkspaceStore.ts";
 import { useCanvasStore, useCanvasStoreEffects } from './canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
-import { useSelectionStore } from './selection/useSelectionStore';
+import { anchorId, selectAnchorId, useSelectionStore } from './selection/useSelectionStore';
 import { useGitStore } from "./git/useGitStore.ts";
 import { useGitSync } from "./git/useGitSync.ts";
 import { useIdeGlue } from "./ide/useIdeGlue.ts";
@@ -78,7 +78,7 @@ function useWriteReloadedSelection(seq: number, id: string | null) {
 // ---------------------------------------------------------------------------
 
 export default function App() {
-  const selectedId = useSelectionStore((s) => s.selectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const refreshKey = useCanvasStore((s) => s.refreshKey);
   const devUrl = useWorkspaceStore((s) => s.devUrl);
   const trailingSlash = useWorkspaceStore((s) => s.trailingSlash);
@@ -141,6 +141,7 @@ export default function App() {
     setProps,
     moveNode,
     removeNode,
+    removeNodes,
     duplicateNode,
     setNodeText,
     renameProp,
@@ -281,7 +282,7 @@ export default function App() {
     setPageState,
     setSelectedId: useSelectionStore.getState().setSelectedId,
     pageStateRef,
-    getSelectedId: () => useSelectionStore.getState().selectedId,
+    getSelectedId: () => anchorId(useSelectionStore.getState().selectedIds),
   });
   useWriteReloadedSelection(reloadSelectedSeq, reloadSelectedId);
   useCollectionSamplesReset();
@@ -389,7 +390,7 @@ export default function App() {
   useUndoShortcuts({
     undo,
     redo,
-    removeNode,
+    removeNodes,
     duplicateNode,
     copyNode: session.copyNode,
     pasteNode: session.pasteNode,

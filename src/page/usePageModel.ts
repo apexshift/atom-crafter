@@ -12,6 +12,7 @@ import {
   setExtraFrontmatter as setExtraFrontmatterModel,
   moveNode as moveNodeModel,
   removeNode as removeNodeModel,
+  removeNodes as removeNodesModel,
   duplicateNode as duplicateNodeModel,
   changeElementTag as changeElementTagModel,
   changeNodeKind as changeNodeKindModel,
@@ -31,8 +32,10 @@ import { cleanError } from '../shell/cleanError.js';
 import type { UndoCommand, UndoExtender } from './history.ts';
 import { useUndoStack } from './useUndoStack.ts';
 import { childrenOf, isParent } from './node';
-import { describeNode } from './pageModelQueries.ts';
+import { describeNode, findNodeById } from './pageModelQueries.ts';
 import { isPreviewing } from './previewEdit.ts';
+import { anchorId, useSelectionStore } from '../selection/useSelectionStore';
+import { selectionAfterDelete } from '../drag/treeSelection.js';
 
 /** Resolves to the source it wrote, so pageState.source stays current (#758). */
 export type PersistPage = (path: string, model: PageModel) => Promise<string>;
@@ -442,6 +445,34 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [applyMutation]
   );
 
+  const removeNodes = useCallback(
+    (nodeIds: readonly string[]) => {
+      const ids = nodeIds.filter((id) => id !== '' && id !== 'frontmatter');
+      if (ids.length === 0) return;
+      let nextIds: readonly string[] | null = null;
+      applyMutation((model: PageModel) => {
+        const result = removeNodesModel(model, ids);
+        if (result.toast?.kind === 'error' || result.model === model) return result;
+        const selected = useSelectionStore.getState().selectedIds;
+        const remaining = selected.filter(
+          (id) => id === 'frontmatter' || !!findNodeById(result.model.nodes, id),
+        );
+        if (remaining.length > 0) nextIds = remaining;
+        else {
+          const anchor = anchorId(selected);
+          const suggested = anchor ? selectionAfterDelete(model, anchor) : null;
+          nextIds = suggested && findNodeById(result.model.nodes, suggested) ? [suggested] : [];
+        }
+        return { model: result.model, toast: result.toast };
+      }, {
+        label: ids.length === 1 ? `Delete ${noun(ids[0] ?? '')}` : 'Delete',
+        immediate: true,
+      });
+      if (nextIds) useSelectionStore.getState().setSelectedIds(nextIds);
+    },
+    [applyMutation],
+  );
+
   const duplicateNode = useCallback(
     (nodeId: string) => {
       applyMutation(
@@ -530,6 +561,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     setProps,
     moveNode,
     removeNode,
+    removeNodes,
     duplicateNode,
     setNodeText,
     renameProp,

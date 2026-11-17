@@ -318,6 +318,8 @@ export function useEditorSession(deps: EditorSessionDeps) {
     openCodeDock,
     openSymbolFile: (name) => void deps.openSymbolFile(name, view.frontmatterCode),
     addClassToNode: edits.addClassToNode,
+    addClassToNodes: edits.addClassToNodes,
+    setNodesHidden: edits.setNodesHidden,
     writeStyleNode: (nodeId, css, immediate) => {
       const m = pageStateRef.current.pageState?.model;
       if (!m || !findNodeById(m.nodes, nodeId)) return false;

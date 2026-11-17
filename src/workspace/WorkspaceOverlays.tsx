@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useWorkspaceStore, selectToast } from "./useWorkspaceStore.ts";
 import {
   useSelectionStore,
-  selectSelectedId,
+  selectAnchorId,
   selectClassesForId,
   selectClassesTick,
 } from "../selection/useSelectionStore.ts";
@@ -25,7 +25,7 @@ export function Toast() {
 
 // Hitch island (#693): class reports must not re-render the compositor.
 export function StaleClassesGuard() {
-  const selectedId = useSelectionStore(selectSelectedId);
+  const selectedId = useSelectionStore(selectAnchorId);
   const classesForId = useSelectionStore(selectClassesForId);
   const classesTick = useSelectionStore(selectClassesTick);
   useEffect(() => {
