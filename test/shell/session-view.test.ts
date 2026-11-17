@@ -95,6 +95,15 @@ describe('breadcrumbs and labels', () => {
     const live = new Map([['hero', ['hero_wrap']]]);
     expect(crumbLabelOf(el('hero', { name: 'section' }), '', live)).toBe('hero_wrap');
   });
+
+  test('a calculated class with no preview answer is unknown, and the last answer stays', () => {
+    const node = el('hero', {
+      name: 'div',
+      props: { 'class:list': { type: 'expr', value: 'cls' } },
+    });
+    expect(crumbLabelOf(node, '', null)).toBe('unknown');
+    expect(crumbLabelOf(node, '', new Map([['hero', ['button_wrap']]]))).toBe('button_wrap');
+  });
 });
 
 describe('what the canvas reports', () => {
