@@ -5,6 +5,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useDockBuffer, type DockBufferInput } from '../../src/code-dock/useDockBuffer';
+import { resetDockDraftForTests } from '../../src/code-dock/dockDraft';
 
 function mount(initial: DockBufferInput) {
   let props = initial;
@@ -35,6 +36,8 @@ function mount(initial: DockBufferInput) {
 const PAGE = { docKey: 'src/pages/index.astro', source: '<BaseLayout></BaseLayout>\n', canvasSeq: 0 };
 
 describe('useDockBuffer', () => {
+  beforeEach(() => resetDockDraftForTests());
+
   test('with no dock edits, shows the page source as it is now', () => {
     const h = mount(PAGE);
     h.rerender({ source: '<BaseLayout><section><h2></h2></section></BaseLayout>\n', canvasSeq: 2 });
