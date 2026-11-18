@@ -11,12 +11,12 @@ it goes through the IPC bridge described below.
 
 The app has two modes, toggled with **⌘\\**:
 
-**Visual mode** — the main editor screen, assembled in [App.tsx](./App.tsx) (the root
-component and the biggest file in the codebase). Roughly:
+**Visual mode** is the main editor screen, assembled in [App.tsx](./App.tsx), the root
+component. Roughly:
 
 - A **canvas** (center) — [panels/PreviewPane.tsx](./panels/PreviewPane.tsx) renders
   the live preview iframe and the selection/hover overlay on top of it.
-- A **left rail** of panel toggles ([ui/PanelRail.jsx](./ui/PanelRail.jsx)) opening
+- A **left rail** of panel toggles ([ui/Rail.tsx](./ui/Rail.tsx), wired in [ui/Panel.tsx](./ui/Panel.tsx)) opening
   panels like Pages, Palette (component library), Layouts, Structure (the page's
   element tree) — each panel is a component in [panels/](./panels).
 - A **right-hand inspector** that's either the props panel or the

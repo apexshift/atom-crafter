@@ -1,7 +1,7 @@
 # Tests
 
 ```bash
-npm test                                   # the gate — run this before every commit
+npm test                                   # the full suite, once before a commit. During the work, run one test file.
 npm run roundtrip:report                   # where the parser stands, and what is left to fix
 node scripts/roundtrip-report.js ~/a-site  # same report against any Astro project
 ATOMCRAFTER_CORPUS=~/a-site npm test            # crash-sweep a real project as part of the gate

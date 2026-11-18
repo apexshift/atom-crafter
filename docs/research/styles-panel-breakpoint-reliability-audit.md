@@ -15,7 +15,7 @@
 | Write path | `useStyleWrites.ts`, `useRuleEdits.ts`, `useStyleContexts.ts`, `useBreakpointDots.ts` |
 | Breakpoints | `shared/breakpoints.ts`, `electron/style/breakpoints.ts`, `src/breakpoints/*`, `src/canvas/activeBreakpoint.ts`, `src/canvas/useCanvasStore.ts` |
 | Manager UI | `src/panels/BreakpointManagerPopover.tsx`, `PreviewPane.tsx` (canvas chrome) |
-| Prior research | `docs/research/claim-model-block-paths.md`, wayfinder `docs/wayfinder/phase-2/2.2-responsive-indicator-dots-style-properties.md` |
+| Prior research | issue [#779](https://github.com/apexshift/atom-crafter/issues/779). `docs/research/claim-model-block-paths.md` is not in this repo. Wayfinder prompt `docs/app/wayfinder/phase-2/2.2-responsive-indicator-dots-style-properties.md` |
 | Vocabulary | `CONTEXT.md` — Breakpoint / Active / Editing / Responsive control indicator |
 | Tests | `test/style-panel/style-model.test.ts`, `native-styles-breakpoints.test.ts`, `run-breakpoint-action.test.ts`, `breakpoint-*.test.*`, `responsive-indicator*.test.*`, `breakpoint-write-sync.test.ts` |
 
@@ -74,7 +74,7 @@ See **§8** for full ticket briefs. Suggested parent map: *“Styles Panel & Bre
 selector → `${breakpoint}|${state}` → prop → { value, important }
 ```
 
-Compiled by `compileStyleModel` / `applyModelToRoot` into real postcss nodes between markers (`style-model.ts`). Claiming moves one hand-authored declaration into the model; document order places the model block **after** hand-authored CSS (same specificity → model wins). Documented in detail in `docs/research/claim-model-block-paths.md`.
+Compiled by `compileStyleModel` / `applyModelToRoot` into real postcss nodes between markers (`style-model.ts`). Claiming moves one hand-authored declaration into the model; document order places the model block after hand-authored CSS (same specificity, so the model wins). The longer note `docs/research/claim-model-block-paths.md` is not in this repo. See issue #779.
 
 **In scope for model:** simple tag/class/attr selector, ≤1 state pseudo, root-level or project-breakpoint `@media`.  
 **Out of scope (AST fallback forever by design today):** nested CSS, custom queries, grouped/complex selectors, multi-pseudo chains.
@@ -111,14 +111,14 @@ Honesty = the UI’s claim about *what is authored, where, and what an edit will
 | ID | Severity | Symptom | Mechanism | Evidence |
 |---|---|---|---|---|
 | **H1** | **P0** | Changing a breakpoint’s width in the manager appears to redefine that band; canvas pin follows; existing model CSS may keep the **old** `@media` query. Next model read that matches by current media params can **fail to attribute** those rules → values look gone / get dropped on recompile. | `updateBreakpoints` writes JSON only; `runSetBase` / `runPauseToggle` recompile, width change does not. `readModelFromRoot` uses `breakpointForAtContext` against **live** `mediaParamsForBreakpoint`. | `useCanvasStore.updateBreakpoints`; `style-model.ts` `readModelFromRoot`; contrast `runBreakpointAction.ts` |
-| **H2** | **P0** | First override at Tablet (when only Base rule exists) creates hand-authored `@media` via `createRuleInMedia`, **not** the model. Later ordinary edits may claim into the model. User sees one “style system”; disk has two. Base flip / pause / delete **ignore** that hand-authored media. | Dual engines; create path uses `lib/css` helpers. | `useStyleWrites.createSelectedRule`; `claim-model-block-paths.md` §2 |
+| **H2** | **P0** | First override at Tablet (when only Base rule exists) creates hand-authored `@media` via `createRuleInMedia`, **not** the model. Later ordinary edits may claim into the model. User sees one “style system”; disk has two. Base flip / pause / delete **ignore** that hand-authored media. | Dual engines; create path uses `lib/css` helpers. | `useStyleWrites.createSelectedRule`; issue #779 |
 | **H3** | **P1** | Live scrubbing on a non-matching breakpoint context does nothing (safe) but **gives no feedback** — scrub appears broken. | `liveSetProp` early `return` when `ruleBp !== currentContext.breakpoint`. | `useStyleWrites.ts` |
 | **H4** | **P0** | All / custom canvas modes silently edit **base**. Vocabulary exists in CONTEXT.md; UI does not surface “editing Desktop (base) while viewing All”. | `editingBreakpointFor` | `activeBreakpoint.ts`, `useStyleContexts.ts` |
 | **H4b** | **P0** | Canvas **highlight band ≠ activeBreakpoint ≠ editing target**. Drag to a width that falls in Tablet sets `activeBreakpoint = 'custom'` → edits **Base**, while the sliding highlight sits on **Tablet**. Click Tablet then squeeze the window: highlight moves to Phone; edits still go to Tablet. | `highlightedBreakpoint` from `breakpointForWidth(shownWidth)`; editing from `activeBreakpoint` | `PreviewPane.tsx` (~762–767 comment intentional for layout; write path does not follow highlight) |
 | **H5** | **P1** | Status / fallback copy still says Webflow / HTML embed after the Astro port. | Dead native path + old strings. | `useStyleWrites.ts` status strings; `nativeStylingAvailable(): false`; StyleCard aria still mentions Webflow class |
 | **H6** | **P1** | Magenta dots answer “breakpoint differs” at button level only; property rows cannot show the same honesty cue (deferred). Dots are `aria-hidden` with no tooltip teaching the rule. | Indicator implemented for buttons only. | `responsive-indicator.ts`; wayfinder 2.2; `PreviewPane.tsx` |
 | **H7** | **P1** | After a claim, the property moves to the trailing model block (document-order win). Cascade *result* usually matches intent; source view / raw CSS can surprise authors who expected in-place edit. | `applyModelToRoot` always appends. | `style-model.ts`; claim-path research |
-| **H8** | **P1** | Shorthand vs longhand can split across hand-authored zone and model (`margin` vs `margin-top`). Panel longhand editing is intentional via `box-shorthand.ts`, but disk honesty is subtle. | Exact-prop claim only. | `claim-model-block-paths.md` §3 |
+| **H8** | **P1** | Shorthand vs longhand can split across hand-authored zone and model (`margin` vs `margin-top`). Panel longhand editing is intentional via `box-shorthand.ts`, but disk honesty is subtle. | Exact-prop claim only. | issue #779 |
 | **H9** | **P2** | Delete confirmation quotes impact on **compiled model** files only. Hand-authored `@media` for that width remains; user may think “all styles for this breakpoint” are gone. | `measureDeleteImpact` / `listModelFiles` marker scan. | `electron/style/breakpoints.ts` `listModelFiles`; delete dialog copy in `useCanvasStore.deleteBreakpointAction` |
 | **H10** | **P2** | Pause visually dims the manager row; canvas buttons have **no** paused affordance. Magenta dots can still light for paused tiers. Paused values remain under never-matching media — correct engine behavior, easy to misread. | Pause encoding; dots do not filter `paused`. | `BreakpointManagerPopover` `is-paused`; `pausedMediaParams`; `useBreakpointDots.ts` |
 | **H11** | **P2** | Blue/orange is selector provenance at the **editing** breakpoint; magenta is cross-breakpoint. Easy to conflate if not taught in-product. | By design, documented. | `CONTEXT.md`; README “Gotchas” |
@@ -476,6 +476,6 @@ W3.2 / W3.4 / W5 / W7 polish after integrity lands
 ## 12. Document maintenance
 
 - Findings-only relative to commit `2fc1d55…`. Re-audit after W1/W2 land.
-- Sibling deep-dive already filed: `docs/research/claim-model-block-paths.md` (#779) — do not duplicate claim mechanics; link instead.
+- The sibling note `docs/research/claim-model-block-paths.md` is not in this repo. See issue #779. Do not duplicate the claim mechanics.
 - Deep-dive passes that fed this doc: [Styles Panel reliability](ec52885e-8430-4bcc-a663-44e1a01e5752), [Breakpoint Manager](dde5ef16-1212-40f6-ba84-0ca757cb7e31) — merged into §§2–8 on 2026-11-10 (added H4b/H13/H14, R7–R16 renumber, tickets W1.5–W1.6, W2.3, W3.1 expand, W3.3, W5.4, W6.3, W7.4).
 - When converting to GitHub issues: one parent map + children matching **W1.1…** ids above; paste Acceptance blocks verbatim into tickets.

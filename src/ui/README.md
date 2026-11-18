@@ -6,7 +6,7 @@ feature surfaces: Assets panel, Style panel, History panel, etc.) and
 occasionally each other. Nothing in here should import from `src/panels` or
 `src/App.tsx`; the dependency runs one way.
 
-A few files are the exception to "generic": [PanelRail.tsx](./PanelRail.tsx),
+A few files are the exception to "generic": [Panel.tsx](./Panel.tsx), which renders [Rail.tsx](./Rail.tsx),
 [PageSwitcher.tsx](./PageSwitcher.tsx), [WelcomeBackground.tsx](./WelcomeBackground.tsx),
 [BranchActions.tsx](./BranchActions.tsx) and [FileStatus.tsx](./FileStatus.tsx) are
 specific bits of chrome (the icon rail, the title-bar page switcher, the
@@ -184,8 +184,8 @@ diagnostic source. There is no third engine.
   renamable, optionally marked with an "own"/"other" dot (used in the style
   panel to show which selector styles are inherited from).
 - [PageSwitcher.tsx](./PageSwitcher.tsx) — title-bar searchable page switcher.
-- [PanelRail.tsx](./PanelRail.tsx) — the left icon rail that toggles side panels. Registers
-  its own `keydown` listener for all ten panel-toggle shortcuts (dispatched
+- [Panel.tsx](./Panel.tsx) renders [Rail.tsx](./Rail.tsx), the left icon rail that toggles side panels. `Panel.tsx` registers
+  the `keydown` listener for the panel-toggle shortcuts (dispatched
   through `../shortcuts/matcher`), reading `AppModeContext` via a ref so the
   listener is registered once and never re-subscribed on mode changes.
 - [WelcomeBackground.tsx](./WelcomeBackground.tsx) — WebGL shader backdrop for the start
