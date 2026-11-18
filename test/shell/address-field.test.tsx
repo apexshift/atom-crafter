@@ -245,29 +245,36 @@ function renderPlacedTitlebar(ideMode: boolean) {
 }
 
 describe('address group beside the git chip', () => {
-  test('in Visual mode groups the project name, page switcher, and route picker, with the address field left of the git chip', async () => {
+  test('in Visual mode puts the page switcher and route picker in the leading group, and the project name with the address field in the center', async () => {
     usePageStore.setState({
       dynamicPaths: [{ label: 'hello', route: '/posts/hello' }],
       dynamicIndex: 0,
       dynamicError: null,
     });
     renderPlacedTitlebar(false);
+    const leading = document.querySelector('.titlebar__leading');
     const place = document.querySelector('.titlebar__place');
     const field = document.querySelector('.titlebar__field');
     const git = await screen.findByRole('button', { name: 'main' });
+    expect(leading).not.toBeNull();
     expect(place).not.toBeNull();
     expect(field).not.toBeNull();
-    expect([...place!.children].map((el) => el.querySelector('.titlebar__home') ? 'titlebar__home' : el.classList.item(0))).toEqual([
+    const mark = (el: Element) =>
+      el.querySelector('.titlebar__home') ? 'titlebar__home' : el.classList.item(0);
+    expect([...leading!.children].map(mark)).toEqual([
       'titlebar__home',
-      'titlebar__title',
       'page-switch-btn',
-      'titlebar__field',
       'route-picker',
+    ]);
+    expect([...place!.children].map((el) => el.classList.item(0))).toEqual([
+      'titlebar__title',
+      'titlebar__field',
     ]);
     expect(place!.querySelector('.titlebar__title')?.textContent).toBe('Site');
     const css = readFileSync('src/styles.css', 'utf8');
     const bar = document.querySelector('.titlebar--editor');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
+      'titlebar__leading',
       'titlebar__place',
       'titlebar__trailing',
     ]);
@@ -278,7 +285,7 @@ describe('address group beside the git chip', () => {
     const block = css.match(/\.titlebar__field \{[^}]*\}/)?.[0] ?? '';
     expect(block).toContain('width: min(280px, 21vw)');
     const columns = css.match(/\.titlebar--editor \{[^}]*\}/)?.[0] ?? '';
-    expect(columns).toContain('grid-template-columns: minmax(0, 1fr) auto');
+    expect(columns).toContain('grid-template-columns: auto 1fr auto');
   });
 
   test('IDE mode has no address field', async () => {

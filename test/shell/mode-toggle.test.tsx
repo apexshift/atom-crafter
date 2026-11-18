@@ -79,7 +79,7 @@ describe('mode toggle', () => {
     const title = document.querySelector('.titlebar__title');
     expect(title?.textContent).toBe('Site');
     expect(title?.parentElement?.classList.contains('titlebar__place')).toBe(true);
-    expect(title?.previousElementSibling?.querySelector('.titlebar__home')).not.toBeNull();
+    expect(title?.parentElement?.previousElementSibling?.querySelector('.titlebar__home')).not.toBeNull();
     const trailing = title?.parentElement?.nextElementSibling;
     expect(trailing?.classList.contains('titlebar__trailing')).toBe(true);
     expect(trailing?.querySelector('.titlebar__mode')).not.toBeNull();

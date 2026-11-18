@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// Seam: the title-bar home button. A 28px ghost square with a 14px home icon
-// sits in the place group, immediately before the project name. It runs
+// Seam: the title-bar home button. A 28px square with a 14px home icon
+// sits in the leading group, before the centered project name. It runs
 // Close Project (flush, then leave, no confirm) in Visual and IDE mode, and
 // the welcome screen does not show it.
 
@@ -75,7 +75,7 @@ function renderBar(ideMode: boolean) {
 }
 
 describe('title-bar home button', () => {
-  test('is a 28px ghost square with a 14px home icon, in the place group before the project name', () => {
+  test('is a 28px square with a 14px home icon, in the leading group before the project name', () => {
     renderBar(false);
     const home = screen.getByRole('button', { name: 'Close Project' });
     expect(home.classList.contains('titlebar__home')).toBe(true);
@@ -84,11 +84,13 @@ describe('title-bar home button', () => {
     expect(icon?.getAttribute('height')).toBe('14');
     expect(icon?.querySelector('path')).not.toBeNull();
 
+    const leading = document.querySelector('.titlebar__leading');
     const place = document.querySelector('.titlebar__place');
     const title = place?.querySelector('.titlebar__title');
-    expect(place?.contains(home)).toBe(true);
-    expect(title?.previousElementSibling?.contains(home)).toBe(true);
+    expect(leading?.contains(home)).toBe(true);
+    expect(place?.contains(home)).toBe(false);
     expect(title?.textContent).toBe('Site');
+    expect(home.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(place?.nextElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
 
     const css = readFileSync('src/styles.css', 'utf8');
@@ -96,7 +98,7 @@ describe('title-bar home button', () => {
     expect(square).toContain('width: 28px');
     expect(square).toContain('height: 28px');
     expect(square).toContain('background: transparent');
-    expect(square).toContain('border: 1px solid transparent');
+    expect(square).toContain('border: 1px solid var(--color-border-control)');
   });
 
   test('stays in IDE mode', () => {

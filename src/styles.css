@@ -24,7 +24,6 @@
 /* Editor bar: the place cluster on the left, the mode toggle beside the git chip on the right. */
 .titlebar--editor {
   display: grid;
-  /* grid-template-columns: minmax(0, 1fr) auto; */
   grid-template-columns: auto 1fr auto;
 }
 
