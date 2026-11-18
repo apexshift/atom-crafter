@@ -30,9 +30,9 @@ import type { AstroNode } from '../../electron/parse/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const CORPUS_DIR = path.join(__dirname, 'corpus');
+const CORPUS_DIR = path.join(__dirname, '..', 'corpus');
 const expectations: Record<string, { editable?: boolean; identity?: string }> = JSON.parse(
-  fs.readFileSync(path.join(__dirname, 'expectations.json'), 'utf8')
+  fs.readFileSync(path.join(__dirname, '..', 'expectations.json'), 'utf8')
 );
 
 const DEFAULT_EXPECTATION = { editable: true, identity: 'pass' };

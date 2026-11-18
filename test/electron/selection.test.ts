@@ -23,7 +23,7 @@ import type { AstroNode } from '../../electron/parse/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const CORPUS_DIR = path.join(__dirname, 'corpus');
+const CORPUS_DIR = path.join(__dirname, '..', 'corpus');
 
 const fixtures = fs
   .readdirSync(CORPUS_DIR)

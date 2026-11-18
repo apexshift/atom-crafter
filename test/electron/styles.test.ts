@@ -104,7 +104,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
       ['cleanupStyles is a no-op — Styles owns no watcher or child', 'cleanup grew a body'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
     expect(
-      /from '\.\/assertInProject\.ts'/.test(stylesSrc),
+      /from '\.\.\/project\/assertInProject\.ts'/.test(stylesSrc),
       'Styles requires host assertInProject'
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(stylesSrc), 'Styles never writes identity').toBe(true);

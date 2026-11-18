@@ -26,8 +26,8 @@ const skipDirs = new Set([
 
 /** Files allowed to mention the retired prefix (ratchets, history). */
 const allowFiles = new Set([
-  path.join('test', 'canvas-protocol-prefix.test.ts'),
-  path.join('test', 'readme-bridge-name.test.ts'),
+  path.join('test', 'canvas', 'canvas-protocol-prefix.test.ts'),
+  path.join('test', 'electron', 'readme-bridge-name.test.ts'),
   'CHANGELOG.md',
 ]);
 
