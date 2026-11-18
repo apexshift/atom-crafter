@@ -32,7 +32,7 @@ const require = createRequire(import.meta.url);
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 installTsLoader();
 
 type WorktreeModule = {
@@ -43,7 +43,7 @@ type WorktreeModule = {
 };
 
 function requireWorktree(): WorktreeModule {
-  const m = require('../electron/previewWorktree.ts');
+  const m = require('../../electron/preview/previewWorktree.ts');
   if (typeof m !== 'object') throw new Error('previewWorktree must be an object');
   if (m === null) throw new Error('previewWorktree must be non-null');
   return m as WorktreeModule;

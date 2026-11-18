@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const walk = (dir: string, test: (name: string) => boolean, out: string[] = []) => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

@@ -9,8 +9,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { err, ok, type Result } from '../shared/result.ts';
-import { aliasMap, boundNames, resolveSpec } from './content/cmsRefs.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
+import { aliasMap, boundNames, resolveSpec } from '../content/cmsRefs.ts';
 
 /** Extensions whose consumer usage can be rewritten automatically — Astro's
  *  own template syntax, which @astrojs/compiler can parse. */

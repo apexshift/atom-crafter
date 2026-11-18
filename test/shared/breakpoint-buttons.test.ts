@@ -13,12 +13,12 @@ import { describe, test, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { BY_ID } from '../shared/shortcuts/registry.ts';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { BY_ID } from '../../shared/shortcuts/registry.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW_PANE = fs.readFileSync(
-  path.join(__dirname, '..', 'src', 'panels', 'PreviewPane.tsx'),
+  path.join(__dirname, '..', '..', 'src', 'panels', 'PreviewPane.tsx'),
   'utf8'
 );
 

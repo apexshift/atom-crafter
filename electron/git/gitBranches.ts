@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseConflict, renderResolved } from '../conflicts.ts';
+import { parseConflict, renderResolved } from '../parse/conflicts.ts';
 
 // Merging a branch and deleting one.
 //

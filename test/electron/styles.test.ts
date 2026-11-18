@@ -31,7 +31,7 @@ type StylesModule = {
 };
 
 function requireStyles(): StylesModule {
-  const m = require('../electron/styles.ts');
+  const m = require('../../electron/style/styles.ts');
   if (typeof m !== 'object') throw new Error('styles module must be an object');
   if (m === null) throw new Error('styles module must be non-null');
   return m as StylesModule;
@@ -40,7 +40,7 @@ function requireStyles(): StylesModule {
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
 // the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
@@ -89,8 +89,8 @@ describe('styles — css:* and style:* handles, as a capability', () => {
   });
 
   test('the host registers it, cleanup is a no-op, and containment is host assertInProject', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'style', 'styles.ts'), 'utf8');
     expect(
       /registerStyles\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Styles at ready with the full bag', 'Styles is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -113,13 +113,13 @@ describe('styles — css:* and style:* handles, as a capability', () => {
   });
 
   test('every handle ignores renderer projectPath', () => {
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'style', 'styles.ts'), 'utf8');
     expect(!/\{\s*projectPath/.test(stylesSrc), ['no handle destructures renderer projectPath', 'a handle still trusts the renderer path'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/requireRoot\(\)/.test(stylesSrc), 'handles read identity through requireRoot() instead').toBe(true);
   });
 
   test('a css write and style:writeFile both send css:changed; no style:changed channel exists', () => {
-    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'styles.ts'), 'utf8');
+    const stylesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'style', 'styles.ts'), 'utf8');
     expect(!/style:changed/.test(stylesSrc), 'no new style:changed channel').toBe(true);
     const writeFileHandle = stylesSrc.slice(stylesSrc.indexOf("'style:writeFile'"));
     expect(/send\('css:changed', \{\}\)/.test(writeFileHandle), 'style:writeFile notifies css:changed').toBe(true);

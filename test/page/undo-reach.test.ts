@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import { describe, test, expect } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
+const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', '..', ...p), 'utf8');
 
 describe('undo-reach', () => {
   const app = read('src', 'App.tsx');

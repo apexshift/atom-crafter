@@ -91,7 +91,7 @@ These are style-only, so they stay in the style panel. The three merges belong t
 | Keys | Arrows, Home/End, Enter/Space, Escape, type-ahead | Arrows, Home/End, Enter/Space, Escape, Tab, type-ahead | none |
 | ARIA | `listbox`/`option`/`aria-activedescendant` | same | none |
 | Hover preview | none (highlight only) | `onPreview` opt-in | none: do not add preview to keep parity |
-| Sound | none | gated through `soundScope` (`test/panel-sound.test.ts`, `test/sound.test.ts`) | ClipPath gains sound by switching (intended: spec #690 user story 17) |
+| Sound | none | gated through `soundScope` (`test/ui/panel-sound.test.ts`, `test/ui/sound.test.ts`) | ClipPath gains sound by switching (intended: spec #690 user story 17) |
 | Positioning | in-flow CSS | `panel-box` clamp | none |
 
 Expectation: F4 switches to Select **without extending it**. Every behaviour the private listbox has, Select already has. If F4 finds a gap anyway, extend Select with a test and an example, as the spec says.
@@ -113,7 +113,7 @@ Per the spec, leftover rows become **load-bearing splits** or a **new spec**, ne
 | Package | Importers | Note |
 |---|---|---|
 | `gsap` | 0 | Strings in a disconnected prototype only (§1). **Remove.** |
-| `@floating-ui/react` | 0 | `Tooltip.tsx:3` says "no floating-ui React hooks"; `test/shortcut-tooltip.test.tsx:280` comment is stale. **Remove candidate.** |
+| `@floating-ui/react` | 0 | `Tooltip.tsx:3` says "no floating-ui React hooks"; `test/shortcuts/shortcut-tooltip.test.tsx:280` comment is stale. **Remove candidate.** |
 | `@lezer/html` | 0 direct | May be a pinned peer of `@codemirror/lang-html`. Check the lockfile before removing. |
 | `postcss-value-parser` | 0 in prod, 1 in `scripts/tokens-docs.mjs` | Build-script only. **Move to `devDependencies`**, do not delete. |
 

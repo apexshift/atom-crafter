@@ -5,12 +5,12 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '../src/style-panel/lib/css.ts';
-import type { StyleRegion } from '../src/style-panel/lib/types.ts';
-import { breakpointDefsFrom, buildStyleContexts } from '../src/style-panel/lib/native-styles.ts';
-import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { parseRegion, renameAtRuleQuery, countAtRuleQuery, splitQuery } from '../../src/style-panel/lib/css.ts';
+import type { StyleRegion } from '../../src/style-panel/lib/types.ts';
+import { breakpointDefsFrom, buildStyleContexts } from '../../src/style-panel/lib/native-styles.ts';
+import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx';
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 const wait = (ms: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, ms)); });
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
 

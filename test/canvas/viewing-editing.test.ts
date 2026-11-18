@@ -5,9 +5,9 @@ import {
   pausedBreakpointTooltip,
   pausedEditingBanner,
   viewingEditingChrome,
-} from '../src/canvas/viewingEditing.ts'
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts'
-import { bp } from './helpers/breakpoints'
+} from '../../src/canvas/viewingEditing.ts'
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts'
+import { bp } from '../helpers/breakpoints'
 
 const DESKTOP = bp('desktop')
 const TABLET = bp('tablet')

@@ -3,7 +3,7 @@
 // Ported from test/instance-root.js
 
 import fs from 'fs';
-import { designHash, loadPreload, stubRects, canvasEngineSource, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, canvasEngineSource, type CanvasMessage, type CanvasCommand } from '../loadPreload.ts';
 const SELECT = 'src/components/FormSelect.astro|';
 const SECTION = 'src/components/Section.astro|';
 const LAYOUT = 'src/layouts/BaseLayout.astro|';

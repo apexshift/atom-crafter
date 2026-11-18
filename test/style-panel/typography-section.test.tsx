@@ -6,13 +6,13 @@
 import React, { act } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, test, expect, vi, afterEach } from 'vitest'
-import { StylePanelContext } from '../src/style-panel/StylePanelContext'
-import TypographySection from '../src/style-panel/TypographySection'
-import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel'
+import { StylePanelContext } from '../../src/style-panel/StylePanelContext'
+import TypographySection from '../../src/style-panel/TypographySection'
+import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel'
 
 // getProjectFontFamilies calls into Webflow APIs; resolve to empty in tests.
-vi.mock('../src/style-panel/lib/embed-sources', async (importOriginal) => {
-  const mod = await importOriginal<typeof import('../src/style-panel/lib/embed-sources')>()
+vi.mock('../../src/style-panel/lib/embed-sources', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('../../src/style-panel/lib/embed-sources')>()
   return { ...mod, getProjectFontFamilies: vi.fn().mockResolvedValue([]) }
 })
 

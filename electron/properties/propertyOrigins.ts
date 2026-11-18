@@ -2,7 +2,7 @@
 // declaration when a prop field is focused. Pure function, no I/O.
 
 import ts from 'typescript';
-import type { ComponentProperty, PropertyOrigin } from '../shared/componentProperties.ts';
+import type { ComponentProperty, PropertyOrigin } from '../../shared/componentProperties.ts';
 
 /** Returns the line/column of each named prop's declaration in `file`. */
 export function getPropertyOrigins(

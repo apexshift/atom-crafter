@@ -8,7 +8,7 @@ const require = createRequire(import.meta.url);
 type AstroNode = { kind: string; name?: string; children?: AstroNode[]; test?: string; value?: string; source?: unknown };
 type AstroModel = { nodes: AstroNode[] };
 function requireAstroParser() {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

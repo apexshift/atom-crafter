@@ -104,7 +104,7 @@ export function routeOf(page: CurrentPage | null | undefined): string | null {
   }
 }
 
-/** A component or layout off `project:scan` (see electron/project.ts ScannedComponent). */
+/** A component or layout off `project:scan` (see electron/project/project.ts ScannedComponent). */
 export type ScanComponent = PaletteComponent & {
   slots?: string[];
   slotText?: boolean;

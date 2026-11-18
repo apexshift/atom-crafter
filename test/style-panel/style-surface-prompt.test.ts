@@ -2,18 +2,18 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import EmbedEditor from '../src/style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../src/style-panel/useStyleStore.ts';
+import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx';
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts';
 import {
   appendCssImport,
   cssImportStatement,
   pageHasStyleSurface,
   styleBlockTarget,
   stylesheetRel,
-} from '../src/style-panel/lib/style-surface.ts';
-import type { Node } from '../src/page/node.ts';
-import { parsePage, serializePage } from '../electron/astroParser.ts';
-import { insertNode, newId } from '../src/page/pageModel.ts';
+} from '../../src/style-panel/lib/style-surface.ts';
+import type { Node } from '../../src/page/node.ts';
+import { parsePage, serializePage } from '../../electron/parse/astroParser.ts';
+import { insertNode, newId } from '../../src/page/pageModel.ts';
 
 describe('style surface prompt', () => {
   test('a page with no stylesheet and no style block offers to create one', async () => {

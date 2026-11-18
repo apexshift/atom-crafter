@@ -2,7 +2,7 @@
 
 Astro **content collections** only (`content:*` IPC channels) — schema-defined
 collections declared in `src/content.config.ts`. JSON/JS "CMS" collections
-that aren't Astro content collections stay on [../project.ts](../project.ts)
+that aren't Astro content collections stay on [../project.ts](../project/project.ts)
 (`cms:*`).
 
 ## Files

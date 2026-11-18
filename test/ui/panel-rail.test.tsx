@@ -5,10 +5,10 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Panel from '../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
-import { AppModeContext } from '../src/shortcuts/appModeContext.ts';
-import type { RailTab } from '../src/ui/Rail.tsx';
+import Panel from '../../src/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
+import { AppModeContext } from '../../src/shortcuts/appModeContext.ts';
+import type { RailTab } from '../../src/ui/Rail.tsx';
 
 const MockIcon = () => React.createElement('span', null, 'i');
 

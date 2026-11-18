@@ -11,7 +11,7 @@ import { EditorView } from '@codemirror/view';
 import { describe, test, expect } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const src = read('src/ui/CodeEditor.tsx');
 const themeSrc = read('src/ui/codeTheme.ts');

@@ -10,15 +10,15 @@ import {
   routeLiveWrite,
   shouldCancelStaleWrite,
   snapshotRegionCss,
-} from '../src/style-panel/lib/style-write'
+} from '../../src/style-panel/lib/style-write'
 import {
   getModelValue,
   readModelFromRoot,
   writeModelValue,
-} from '../src/style-panel/lib/style-model'
-import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
-import { bp } from './helpers/breakpoints'
+} from '../../src/style-panel/lib/style-model'
+import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
+import { bp } from '../helpers/breakpoints'
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
 const BASE = bp('desktop')

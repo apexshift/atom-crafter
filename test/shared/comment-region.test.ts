@@ -6,8 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
-import { COMMENT } from '../shared/canvasProtocol.ts';
-import { designHash, loadPreload } from './loadPreload.ts';
+import { COMMENT } from '../../shared/canvasProtocol.ts';
+import { designHash, loadPreload } from '../loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -21,7 +21,7 @@ const FOOTER = `
 
 describe('comment-region — a click that reported the comment above the thing clicked', () => {
   test('putting the markers back keeps the comment pair together', () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', 'electron', 'morphClient.ts'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'morphClient.ts'), 'utf8');
     const start = source.indexOf('const isAnchor =');
     const end = source.indexOf('// Never looked inside.');
     // The lifted snippet is real TypeScript, so it has to be stripped before

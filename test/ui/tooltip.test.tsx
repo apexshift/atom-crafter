@@ -5,13 +5,13 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Tooltip from '../src/ui/Tooltip.tsx';
-import PropDocHint from '../src/ui/PropDocHint.tsx';
+import Tooltip from '../../src/ui/Tooltip.tsx';
+import PropDocHint from '../../src/ui/PropDocHint.tsx';
 import {
   TOOLTIP_CONTENT_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_HINT_DELAY,
-} from '../src/shortcuts/tooltipTimings.ts';
+} from '../../src/shortcuts/tooltipTimings.ts';
 
 const tip = () => document.querySelector('[role="tooltip"]');
 

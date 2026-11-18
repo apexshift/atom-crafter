@@ -17,7 +17,7 @@
 // where the other two disagree.
 
 // This file is served straight to the browser as its own ES module (see
-// electron/dev.ts's atom-morph virtual module) rather than bundled, so the
+// electron/preview/dev.ts's atom-morph virtual module) rather than bundled, so the
 // ambient `ImportMeta.hot` typing from `vite/client` — which also declares a
 // module for every asset extension Vite handles — is not pulled in here.
 // This augmentation adds just the one property this file reads.

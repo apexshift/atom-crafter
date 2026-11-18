@@ -9,8 +9,8 @@ none of it touches the filesystem or talks to the main process directly.
 
 Note: the parsing of a component's `interface Props` / `Astro.props` that the
 README's "Props" panel description refers to lives in `electron/` (see
-`electron/readComponentProperties.ts`, `electron/propertyDefinitions.ts`,
-`electron/astroParser.ts`), not here — this directory only covers the other
+`electron/properties/readComponentProperties.ts`, `electron/properties/propertyDefinitions.ts`,
+`electron/parse/astroParser.ts`), not here — this directory only covers the other
 three data shapes. `elementSchemas.ts` deliberately mirrors the same
 `{name, type, options, default}` shape used for those component props, so
 `PropsPanel` can render both through one code path.

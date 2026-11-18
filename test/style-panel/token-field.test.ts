@@ -1,13 +1,13 @@
 // The field that draws a value's variables as chips.
 // Ported from test/token-field.js — uses jsdom (provided by Vitest), no React.
 
-import { buildTokenHtml, serializeTokens } from '../src/style-panel/VariableConnect.tsx';
+import { buildTokenHtml, serializeTokens } from '../../src/style-panel/VariableConnect.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const chip = (text: string, name: string) => ({ text, name, type: 'size' });
 const PADDING = 'var(--space-1) var(--space-2)';
 const chips = [chip('var(--space-1)', 'space-1'), chip('var(--space-2)', 'space-2')];

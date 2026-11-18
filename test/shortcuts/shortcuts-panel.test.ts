@@ -7,10 +7,10 @@
 // test asserts how many commands or categories it contains.
 
 import { describe, expect, test } from 'vitest';
-import { filterShortcuts } from '../src/shortcuts/shortcutRows.ts';
-import { SHORTCUTS, CATEGORIES } from '../shared/shortcuts/registry.ts';
-import { isRegistered, _reset } from '../src/shortcuts/commandRegistry.ts';
-import { registerWaveOneHandlers } from '../src/shortcuts/waveOneHandlers.ts';
+import { filterShortcuts } from '../../src/shortcuts/shortcutRows.ts';
+import { SHORTCUTS, CATEGORIES } from '../../shared/shortcuts/registry.ts';
+import { isRegistered, _reset } from '../../src/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../../src/shortcuts/waveOneHandlers.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture registry — a small, stable set designed to exercise every rule.

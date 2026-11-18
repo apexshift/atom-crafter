@@ -4,13 +4,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { RatioOtherInput } from '../src/style-panel/SizeSection.tsx';
+import { RatioOtherInput } from '../../src/style-panel/SizeSection.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 describe('focus — who takes the caret', () => {
   let host: HTMLDivElement;
   let away: HTMLInputElement;

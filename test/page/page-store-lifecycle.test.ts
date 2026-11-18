@@ -5,14 +5,14 @@
 
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
-vi.mock('../src/ipc/ipc', async () =>
-  (await import('./helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
+vi.mock('../../src/ipc/ipc', async () =>
+  (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../src/page/usePageStore';
+import { usePageStore } from '../../src/page/usePageStore';
 import {
   loadProject,
   leaveProject,
-} from '../src/page/use-cases/projectLifecycle';
+} from '../../src/page/use-cases/projectLifecycle';
 import {
   mockScan,
   mockPageRead,
@@ -21,8 +21,8 @@ import {
   makeLoadDeps,
   makeOpenFileDeps,
   resetPageStore,
-} from './helpers/pageStore.ts';
-import { ipcOk, ipcErr } from './helpers/ipcResult.ts';
+} from '../helpers/pageStore.ts';
+import { ipcOk, ipcErr } from '../helpers/ipcResult.ts';
 
 beforeEach(resetPageStore);
 

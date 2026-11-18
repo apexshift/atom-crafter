@@ -12,7 +12,7 @@ import {
   listGithubRepos,
   parseGithubRepo,
   type GhResult,
-} from '../electron/githubOpen.ts';
+} from '../../electron/project/githubOpen.ts';
 
 type Call = { args: string[]; cwd: string };
 

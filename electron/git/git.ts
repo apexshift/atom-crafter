@@ -7,11 +7,11 @@
 import { ipcMain } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
-import { run } from '../run.ts';
+import { run } from '../preview/run.ts';
 import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
 import * as gitHistory from './gitHistory.ts';
 import * as gitSnapshot from './gitSnapshot.ts';
-import * as previewWorktree from '../previewWorktree.ts';
+import * as previewWorktree from '../preview/previewWorktree.ts';
 
 type ProjectRoot = () => string | null;
 

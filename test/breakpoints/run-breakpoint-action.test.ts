@@ -3,24 +3,24 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
-import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../src/breakpoints/runBreakpointAction.ts';
+import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../../src/breakpoints/runBreakpointAction.ts';
 import {
   deleteBreakpoint,
   reorderBreakpoints,
   setBaseBreakpoint,
   updateBreakpoint,
-} from '../src/breakpoints/breakpointEditing.ts';
-import { makeStyleRepo } from '../src/repos/styleRepo.ts';
+} from '../../src/breakpoints/breakpointEditing.ts';
+import { makeStyleRepo } from '../../src/repos/styleRepo.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
   getModelValue,
   readModelFromRoot,
   setModelValue,
-} from '../src/style-panel/lib/style-model';
-import { breakpointDefsFrom, mediaAttributionChanged } from '../src/style-panel/lib/native-styles';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
-import { bp } from './helpers/breakpoints';
+} from '../../src/style-panel/lib/style-model';
+import { breakpointDefsFrom, mediaAttributionChanged } from '../../src/style-panel/lib/native-styles';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { bp } from '../helpers/breakpoints';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
 
@@ -35,7 +35,7 @@ const harness = vi.hoisted(() => ({
   writeFileFailPath: null as string | null,
 }));
 
-vi.mock('../src/ipc/ipc', () => ({
+vi.mock('../../src/ipc/ipc', () => ({
   ipc: {
     breakpoints: {
       listModelFiles: async () =>

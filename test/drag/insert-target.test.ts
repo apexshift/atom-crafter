@@ -11,13 +11,13 @@ import {
   acceptsPastedNode,
   tagOfComponent,
   renderedTagsOf,
-} from '../src/drag/insertTarget.js';
-import type { Node } from '../src/page/node';
+} from '../../src/drag/insertTarget.js';
+import type { Node } from '../../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = { parseSlots: (src: string) => string[]; rootTag: (src: string) => { tag?: string } | null };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

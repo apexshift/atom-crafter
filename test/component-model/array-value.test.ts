@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../src/component-model/arrayValue.js';
+import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../../src/component-model/arrayValue.js';
 const texts = (src: string) => (arrayItems(src) ?? []).map((i) => i.text);
 
 describe('array-value — a list, and what is not one', () => {

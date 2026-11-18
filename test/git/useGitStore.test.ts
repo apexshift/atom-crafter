@@ -1,7 +1,7 @@
 // Unit tests for useGitStore — branch/status mutations, preview commit/exit, conflict state.
 
 import { beforeEach, describe, test, expect } from 'vitest';
-import { useGitStore } from '../src/git/useGitStore.ts';
+import { useGitStore } from '../../src/git/useGitStore.ts';
 
 function reset() {
   useGitStore.setState({

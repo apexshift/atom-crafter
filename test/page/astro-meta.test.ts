@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../src/panels/astroMeta.ts';
-import type { Node } from '../src/page/pageModel.ts';
-import type { ComponentNode } from '../src/page/node.ts';
+import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../src/panels/astroMeta.ts';
+import type { Node } from '../../src/page/pageModel.ts';
+import type { ComponentNode } from '../../src/page/node.ts';
 
 type TagOverrides = Partial<Omit<ComponentNode, 'kind'>> & { kind?: 'element' | 'component' };
 

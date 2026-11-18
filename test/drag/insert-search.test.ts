@@ -5,10 +5,10 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { rankInsertItems } from '../src/drag/insertRank.js';
+import { rankInsertItems } from '../../src/drag/insertRank.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const comp = (name: string, folder: string) => ({ type: 'component', name, label: name, sub: folder, cat: 'components' });
 const tag = (t: string) => ({ type: 'element', tag: t, label: `<${t}>`, search: t, cat: 'elements' });
 const ITEMS = [

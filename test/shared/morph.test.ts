@@ -6,10 +6,10 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
-import { COMMENT, RELOAD_QUERY } from '../shared/canvasProtocol.ts';
+import { COMMENT, RELOAD_QUERY } from '../../shared/canvasProtocol.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 // Lift the patching functions from morphClient.ts without running the full script.
 const morphSource = fs.readFileSync(path.join(ROOT, 'electron', 'morphClient.ts'), 'utf8');
 

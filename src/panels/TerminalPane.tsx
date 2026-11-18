@@ -337,7 +337,7 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
         try {
           // The write callback fires once xterm has actually parsed this chunk,
           // so acking from here reports real render progress and lets main
-          // pause the pty when we fall behind (see electron/terminal.ts flow
+          // pause the pty when we fall behind (see electron/preview/terminal.ts flow
           // control). Without it a fast writer outruns the renderer and the UI
           // locks up.
           termRef.current.write(event.data, () => ipc.terminal.ack(terminalId, event.data.length));

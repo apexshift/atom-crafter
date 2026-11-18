@@ -5,8 +5,8 @@
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
-import BreakpointManagerPopover from '../src/panels/BreakpointManagerPopover.tsx';
-import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../shared/breakpoints.ts';
+import BreakpointManagerPopover from '../../src/panels/BreakpointManagerPopover.tsx';
+import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../../shared/breakpoints.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

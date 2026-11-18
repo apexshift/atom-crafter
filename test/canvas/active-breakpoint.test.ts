@@ -8,10 +8,10 @@ import {
   isViewMode,
   type ActiveBreakpoint,
   type ProjectBreakpointId,
-} from '../src/canvas/activeBreakpoint'
-import { getEditingBreakpoint } from '../src/style-panel/lib/embed-sources'
-import { fakeHostReader } from './helpers/fakeHostReader'
-import { bp } from './helpers/breakpoints'
+} from '../../src/canvas/activeBreakpoint'
+import { getEditingBreakpoint } from '../../src/style-panel/lib/embed-sources'
+import { fakeHostReader } from '../helpers/fakeHostReader'
+import { bp } from '../helpers/breakpoints'
 
 // A project whose base is not named "desktop" — any breakpoint can be base.
 const WIDE_BASE = [

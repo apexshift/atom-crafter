@@ -2,7 +2,7 @@
 // What an expression field offers while it is typed.
 // Ported from test/scope-completions.js
 
-import { scopeCompletions, scopeChips, type DataTreeContext, type ScopeCompletion, type ScopeChip } from '../src/page/dataSuggest.ts';
+import { scopeCompletions, scopeChips, type DataTreeContext, type ScopeCompletion, type ScopeChip } from '../../src/page/dataSuggest.ts';
 describe('scope-completions — what an expression field offers while it is typed', () => {
   const frontmatter = `import Layout from '../layouts/Layout.astro';
 const { render, content, background, title = 'Untitled' } = Astro.props;

@@ -24,7 +24,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 const handlers: Record<string, (...args: unknown[]) => unknown> = {};
 const electronStub = {
@@ -44,7 +44,7 @@ Module.prototype.require = function (id: string) {
 };
 type DevRoute = { pattern: string; route: string; origin: string; entrypoint: string; params: string[] };
 function requireDev() {
-  const _m = require('../electron/dev.ts');
+  const _m = require('../../electron/preview/dev.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -153,8 +153,8 @@ describe('dev server — canvas and history preview, as a capability', () => {
   });
 
   test('the host registers Dev at ready, wires cleanup, and never inspects the canvas slot', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
-    const devSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'dev.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'preview', 'dev.ts'), 'utf8');
     expect(/registerDev\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Dev at ready with the full bag', 'Dev is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupDev\(\)/.test(main), 'cleanupAll tears Dev down').toBe(true);
     expect(!/\bdevServer\b/.test(main), ['the host never inspects the canvas slot', 'devServer is still referenced on the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -165,11 +165,11 @@ describe('dev server — canvas and history preview, as a capability', () => {
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
     expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .atom is not a watch root').toBe(true);
     expect(
-      /from '\.\/nodeBin\.ts'/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc),
+      /from '\.\.\/project\/nodeBin\.ts'/.test(devSrc) && /resolveNodeBin/.test(devSrc) && /nodeCliCommand/.test(devSrc),
       'Dev imports the host PATH surface rather than patching PATH itself'
     ).toBe(true);
     expect(
-      /from '\.\/git\/git\.ts'/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc),
+      /from '\.\.\/git\/git\.ts'/.test(devSrc) && /ensurePreviewWorktree/.test(devSrc) && /removePreviewWorktree/.test(devSrc),
       'Dev calls Git worktree siblings'
     ).toBe(true);
     expect(!/BrowserWindow/.test(devSrc), 'Dev does not construct a window').toBe(true);

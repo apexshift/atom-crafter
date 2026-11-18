@@ -5,8 +5,8 @@ import ts from 'typescript';
 import {
   MAX_PROP_COUNT,
   type PropertyChange,
-} from '../shared/componentProperties.ts';
-import { err, ok, type Result } from '../shared/result.ts';
+} from '../../shared/componentProperties.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
 import {
   applySourceEdits,

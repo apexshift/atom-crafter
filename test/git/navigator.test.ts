@@ -8,11 +8,11 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { thenBranch, elseBranch, rowChildren, rowHost } from '../src/git/branches.ts';
-import StructurePanel from '../src/panels/StructurePanel.tsx';
-import Panel from '../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
-import type { Node } from '../src/page/pageModel.ts';
+import { thenBranch, elseBranch, rowChildren, rowHost } from '../../src/git/branches.ts';
+import StructurePanel from '../../src/panels/StructurePanel.tsx';
+import Panel from '../../src/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
+import type { Node } from '../../src/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -26,7 +26,7 @@ function WithPanelView({ children }: { children: React.ReactNode }) {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const ROOT = path.join(__dirname, '..', '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const el = (id: string, name: string, children: Node[] = []): Node => ({
   id,

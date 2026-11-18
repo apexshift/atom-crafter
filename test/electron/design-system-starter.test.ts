@@ -6,14 +6,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { ATOM_FRAMEWORK_PRESET } from '../src/tokens/framework-engine.ts';
-import { atomDesignSystemBundle } from '../src/panels/atomDesignSystemBundle.ts';
+import { ATOM_FRAMEWORK_PRESET } from '../../src/tokens/framework-engine.ts';
+import { atomDesignSystemBundle } from '../../src/panels/atomDesignSystemBundle.ts';
 import {
   readDesignSystemEntitled,
   writeAtomDesignSystemProject,
-} from '../electron/designSystemProject.ts';
-import { scaffoldProject } from '../electron/scaffold.ts';
-import { designSystemEntitled } from '../shared/designSystemEntitlement.ts';
+} from '../../electron/design-system/designSystemProject.ts';
+import { scaffoldProject } from '../../electron/project/scaffold.ts';
+import { designSystemEntitled } from '../../shared/designSystemEntitlement.ts';
 
 describe('Atom Design System starter files', () => {
   let root: string;

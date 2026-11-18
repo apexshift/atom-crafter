@@ -2,7 +2,7 @@
 // What moving the pointer costs the canvas.
 // Ported from test/hover-cost.js
 
-import { designHash, loadPreload, stubRects, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
+import { designHash, loadPreload, stubRects, type CanvasMessage, type CanvasCommand } from '../loadPreload.ts';const settle = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
 describe('hover-cost — the pointer does not pay for the page', () => {
   let sent: CanvasMessage[];

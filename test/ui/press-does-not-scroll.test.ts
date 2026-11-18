@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import { afterAll, describe, beforeAll, expect, test } from 'vitest';
-import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasCommand } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasCommand } from '../loadPreload.ts';
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const PAGE = `

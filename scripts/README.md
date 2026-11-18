@@ -20,11 +20,14 @@ app's runtime.
   Preload is not tsc-emitted — a sandboxed Electron 44 preload cannot
   `require()` relative local files. The watchers are incremental and never
   restart Electron on their own.
-- [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) — runs `tsc -p
-  tsconfig.json` today; the moment `tsconfig.json` gains a top-level
-  `references` array (from a planned split into per-area project-reference
-  programs), it switches itself to `tsc -b` automatically — no edit needed
-  here when that happens.
+- [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) runs `tsc -b` on
+  `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and
+  `tsconfig.morphClient.json`, then `tsc -p tsconfig.tests.json`. The four
+  strict programs extend `tsconfig.base.json`. `tsconfig.renderer.json` extends
+  that base too, and it is not in this command. On 18 Nov 2026,
+  `tsc -p tsconfig.renderer.json` reported 1050 `error TS` diagnostics.
+  `tsconfig.tests.json` does not extend the base, so test typechecking stays
+  on the wider flag set.
 - [ts-nocheck-ratchet.mjs](./ts-nocheck-ratchet.mjs) (`pnpm lint`, second
   half) — the real gate behind the JS-to-TS conversion (#291/#290).
   `eslint.config.js` deliberately leaves `@ts-nocheck` out of
@@ -39,7 +42,7 @@ app's runtime.
   of writing) consumed by the ratchet script above. Not a script itself, but
   lives here because it's the ratchet's only state.
 - [roundtrip-report.js](./roundtrip-report.js) (`pnpm roundtrip:report`) — a
-  human-readable view of where `electron/astroParser.ts`'s parse/serialize
+  human-readable view of where `electron/parse/astroParser.ts`'s parse/serialize
   round-trip stands against the checked-in corpus (`test/corpus`,
   `test/expectations.json`) or any Astro project passed as an argument. This
   is a report, not a gate — `npm test` is the actual gate; this just answers

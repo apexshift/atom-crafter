@@ -2,11 +2,11 @@
 import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
-import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../src/panels/PreviewPane.jsx'
-import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
-import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
-import { bp } from './helpers/breakpoints'
+import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../../src/panels/PreviewPane.jsx'
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts'
+import { AppModeContext } from '../../src/shortcuts/appModeContext.ts'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
+import { bp } from '../helpers/breakpoints'
 
 describe('computeFitZoom', () => {
   test('width-only fit when height is auto', () => {

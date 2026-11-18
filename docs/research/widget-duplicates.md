@@ -36,8 +36,8 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 **Consumers.**
 
-- Dropdown (non-test): `panels/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
-- Select (non-test): ten files, all under `src/style-panel/` (`AlignControl`, `BackgroundSection`, `EffectsSection`, `EmbedEditor`, `FilterFields`, `GridControls`, `LayoutSection`, `PositionSection`, `SizeSection`, `TypographySection`). Test: `test/sound.test.ts`. About 20 `<Select` elements.
+- Dropdown (non-test): `panels/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/ui/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
+- Select (non-test): ten files, all under `src/style-panel/` (`AlignControl`, `BackgroundSection`, `EffectsSection`, `EmbedEditor`, `FilterFields`, `GridControls`, `LayoutSection`, `PositionSection`, `SizeSection`, `TypographySection`). Test: `test/ui/sound.test.ts`. About 20 `<Select` elements.
 - The consumer split follows the folder split exactly: no `src/panels` or `src/ui` file imports `Select`, and no `src/style-panel` file imports `Dropdown` (`ClipPath.tsx` has neither; it has its own preset dropdown, section 3.6).
 - Native `<select>`: 4 elements, all in `panels/ContentView.tsx` (the 5th grep hit is the comment in `Dropdown.tsx` "replaces native <select>").
 
@@ -67,7 +67,7 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 **History / why.** Dropdown is from the import commit `d44acab`. Select arrived in `3355ebf` ("Adds the style panel (moden's, adapted)"). Its header calls it "modeled on the clip-path preset picker" and "reusable across tools", i.e. it descends from `ClipPath.tsx`'s own dropdown (section 3.6) and from moden, not from Dropdown. `3355ebf` also states "New: hovering a dropdown option previews it live on the canvas, and closing the list without picking restores the original value" (that describes Dropdown's `livePreview`; Select's `onPreview` docs credit "Webflow's hover scrub"). No commit message or doc explains why a second component was written instead of extending Dropdown. `docs/adr/0001` and `0008` list `Dropdown.jsx (.dd-popup)` only, and mention no `Select`.
 
-**Deliberate or accidental.** Origin is a port of another app's code (moden) into a repo that already had Dropdown; the file headers give no reason for keeping two. Some differences are features only one has (headings, customInput, row action, listbox roles); some are the same feature spelled twice (`livePreview` default-on versus `onPreview` opt-in; `useSoundHere` gating versus direct sound calls). Not stated whether the sound-gating difference is intended: `test/panel-sound.test.ts` covers Dropdown, `test/sound.test.ts` covers Select.
+**Deliberate or accidental.** Origin is a port of another app's code (moden) into a repo that already had Dropdown; the file headers give no reason for keeping two. Some differences are features only one has (headings, customInput, row action, listbox roles); some are the same feature spelled twice (`livePreview` default-on versus `onPreview` opt-in; `useSoundHere` gating versus direct sound calls). Not stated whether the sound-gating difference is intended: `test/ui/panel-sound.test.ts` covers Dropdown, `test/ui/sound.test.ts` covers Select.
 
 ### 2.2 The two `CodeEditor`s
 
@@ -194,7 +194,7 @@ There are further placement implementations: `HoverTooltip.place`, `Tooltip`'s o
 | `ui/PageSwitcher.tsx` | **Live.** Imported and rendered by `App.tsx` (`import` line 42, `<PageSwitcher` line 4320) | first audit's zero was the double-quote miss |
 | `ui/DynamicPicker.tsx` | **Live.** `App.tsx` line 43, `<DynamicPicker` line 4379; also `test/dropdown.test.ts` | same |
 | `ui/CodeWindow.tsx` | **Live.** `App.tsx` line 41, `<CodeWindow` line 5347 | same |
-| `panels/Property{Editor,List,Grip,Type,TypeIcon,Default,PanelContent}.tsx` | **Live** as a chain: `PropertyGrip`/`PropertyType`/`PropertyDefault` -> `PropertyList`/`PropertyEditor` -> `PropertyPanelContent` -> `ComponentPropertiesPanel` -> `SettingsPane` -> `App.tsx` (also `test/component-properties-panel.test.tsx`, `test/settings-pane.test.tsx`). Each has 1-2 direct importers. | scan; first audit's "0 each" counted direct importers by a pattern that cannot see the chain root |
+| `panels/Property{Editor,List,Grip,Type,TypeIcon,Default,PanelContent}.tsx` | **Live** as a chain: `PropertyGrip`/`PropertyType`/`PropertyDefault` -> `PropertyList`/`PropertyEditor` -> `PropertyPanelContent` -> `ComponentPropertiesPanel` -> `SettingsPane` -> `App.tsx` (also `test/panels/component-properties-panel.test.tsx`, `test/settings-pane.test.tsx`). Each has 1-2 direct importers. | scan; first audit's "0 each" counted direct importers by a pattern that cannot see the chain root |
 | `ui/PanelRail`, `ui/InsertSearch` | **Live.** `App.tsx` lines 40, 48 (and 65 for `InsertSearch`) | scan |
 | `src/style-panel/tokens.css` (0 bytes) | unchanged from first audit (no importer) | first audit |
 

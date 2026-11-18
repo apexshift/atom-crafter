@@ -7,12 +7,12 @@ import { act } from 'react';
 import {
   parseOrigin, serializeOrigin, originPreset, ORIGIN_PRESETS,
   takeSelfPerspective, withSelfPerspective,
-} from '../src/style-panel/lib/transform-settings.js';
-import { parseTransforms, serializeTransforms, type Transform } from '../src/style-panel/lib/transform.js';
-import { parseHideable, serializeHideable, type Hideable } from '../src/style-panel/lib/hideable.js';
-import EffectsSection from '../src/style-panel/EffectsSection.tsx';
-import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
-import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
+} from '../../src/style-panel/lib/transform-settings.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../../src/style-panel/lib/transform.js';
+import { parseHideable, serializeHideable, type Hideable } from '../../src/style-panel/lib/hideable.js';
+import EffectsSection from '../../src/style-panel/EffectsSection.tsx';
+import { StylePanelContext } from '../../src/style-panel/StylePanelContext.tsx';
+import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {
     expect(JSON.stringify(parseOrigin('left top')) === JSON.stringify({ x: '0%', y: '0%', z: '' }), ['left top is the top-left corner', JSON.stringify(parseOrigin('left top'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

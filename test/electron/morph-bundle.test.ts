@@ -9,7 +9,7 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const viteBin = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
 
 describe('morph client bundle', () => {

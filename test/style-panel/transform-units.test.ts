@@ -5,7 +5,7 @@ import {
   retypeTransform,
   parseTransforms,
   serializeTransforms,
-} from '../src/style-panel/lib/transform.js';
+} from '../../src/style-panel/lib/transform.js';
 
 describe('transform-units — what unit a move is written in', () => {
   describe('where a move starts', () => {

@@ -29,7 +29,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `BridgeApi`'s `Invoke<C>` methods all key off it.
   Channel families too big to sit inline live in
-  [ipcContracts/](./ipcContracts/) — [css.ts](./ipcContracts/css.ts)
+  [ipcContracts/](./ipcContracts) — [css.ts](./ipcContracts/css.ts)
   (`css:*` variables and edit envelopes) and
   [wordpress.ts](./ipcContracts/wordpress.ts) (`wp:*` connector) — and are
   re-exported from `ipcContracts.ts`. Always import from `ipcContracts.ts`;
@@ -58,7 +58,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
   the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
   decoder checks against the runtime list, as does main's `page:write`
-  check (`electron/pageModelWire.ts`). Only the kind strings are shared —
+  check (`electron/parse/pageModelWire.ts`). Only the kind strings are shared —
   the two node types stay separate on purpose.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name

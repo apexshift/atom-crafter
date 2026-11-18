@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // Lift gapBandsFor out of the canvas engine without running the full script.
 function loadGapBandsFor(window: Window & typeof globalThis) {
   const src = fs.readFileSync(
-    path.join(__dirname, '..', 'electron', 'canvas', 'spacing.ts'),
+    path.join(__dirname, '..', '..', 'electron', 'canvas', 'spacing.ts'),
     'utf8',
   );
   const start = src.indexOf('const gapBandsFor = (el: Element, cs: CSSStyleDeclaration): GapBand[] => {');

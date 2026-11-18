@@ -4,7 +4,7 @@
 // allowlisted tag, so the preload first asks whether it's editable — and when
 // the answer is no, the double-click must still open the node.
 
-import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from '../loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;

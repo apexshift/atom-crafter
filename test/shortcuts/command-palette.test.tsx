@@ -4,10 +4,10 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import CommandPalette from '../src/shortcuts/CommandPalette.tsx';
-import * as registry from '../src/shortcuts/commandRegistry.ts';
-import type { Shortcut } from '../shared/shortcuts/registry.ts';
-import { queryAs } from './helpers/dom.ts';
+import CommandPalette from '../../src/shortcuts/CommandPalette.tsx';
+import * as registry from '../../src/shortcuts/commandRegistry.ts';
+import type { Shortcut } from '../../shared/shortcuts/registry.ts';
+import { queryAs } from '../helpers/dom.ts';
 
 // Bridge stub — CommandPalette reads ipc.platform for accelerator display.
 const FAKE_BRIDGE = { platform: 'darwin' };

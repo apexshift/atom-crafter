@@ -12,14 +12,14 @@ const require = createRequire(import.meta.url);
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 installTsLoader();
 type StarterModule = {
   createStarter: (options: Record<string, unknown>) => Promise<{ ok: true; projectPath: string }>;
   STARTERS: Record<string, { create: string }>;
 };
 function requireStarter(): StarterModule {
-  const _m = require('../electron/starter.ts');
+  const _m = require('../../electron/project/starter.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as StarterModule;

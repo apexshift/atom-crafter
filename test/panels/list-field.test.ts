@@ -4,13 +4,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import ListField from '../src/panels/ListField.jsx';
+import ListField from '../../src/panels/ListField.jsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const ROW = 30;
 
 describe('list-field — a list of things, as a list of rows', () => {

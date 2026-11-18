@@ -3,7 +3,7 @@
 // the page, and a text cursor only on elements that can be inline-edited —
 // an allowlisted tag holding text of its own.
 
-import { designHash, loadPreload, stubRects, type CanvasCommand } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, type CanvasCommand } from '../loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;

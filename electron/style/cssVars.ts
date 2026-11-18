@@ -13,7 +13,7 @@ import type {
   CssMoveSectionEdit as MoveSectionEdit,
   CssAddVariableEdit as AddVariableEdit,
   CssRenameVariablesPair,
-} from '../shared/ipcContracts.ts';
+} from '../../shared/ipcContracts.ts';
 
 type VarKind = 'color' | 'number' | 'size' | 'font';
 

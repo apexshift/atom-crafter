@@ -7,7 +7,7 @@
 // source spans, branch tests …). Those stay trusted until the renderer's Node
 // union and the parser's AstroNode share one definition (Phase E, #689).
 
-import { NODE_KINDS } from '../shared/nodeKinds.ts';
+import { NODE_KINDS } from '../../shared/nodeKinds.ts';
 import type { AstroNode, PageModel } from './astroParser.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

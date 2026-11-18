@@ -10,9 +10,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { covers } from './buildPatterns';
+import { covers } from '../buildPatterns';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const NODE_PTY = path.join('node_modules', 'node-pty');
 // asarUnpack'd files land here inside the packed .app, and these bundle-relative
 // paths are what @electron/universal matches x64ArchFiles against.

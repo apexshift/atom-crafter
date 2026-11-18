@@ -4,8 +4,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } from '../src/style-panel/lib/grid-template.ts';
-import GridSettings from '../src/style-panel/GridSettings.tsx';
+import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } from '../../src/style-panel/lib/grid-template.ts';
+import GridSettings from '../../src/style-panel/GridSettings.tsx';
 import fs from 'fs';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
@@ -16,7 +16,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 describe('grid-tracks — two ways of writing the same grid', () => {
   test('which form is this written in', () => {
     expect(trackForm('repeat(2, minmax(0, 1fr))') === 'repeat', 'a repeat is a repeat').toBe(true);

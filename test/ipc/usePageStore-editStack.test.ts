@@ -3,7 +3,7 @@
 
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
-vi.mock('../src/ipc/ipc', () => ({
+vi.mock('../../src/ipc/ipc', () => ({
   ipc: {
     project: {
       scan: vi.fn().mockResolvedValue({ ok: true, value: { pages: [], layouts: [], components: [] } }),
@@ -33,7 +33,7 @@ vi.mock('../src/ipc/ipc', () => ({
   },
 }));
 
-import { usePageStore, type EditStackEntry } from '../src/page/usePageStore';
+import { usePageStore, type EditStackEntry } from '../../src/page/usePageStore';
 
 // ---------------------------------------------------------------------------
 // Minimal open-file deps — passed at call time (wire() removed in #705).

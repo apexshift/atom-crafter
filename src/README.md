@@ -29,7 +29,7 @@ component and the biggest file in the codebase). Roughly:
 **IDE mode** — a Monaco-based code editor, assembled in [ide/IdeShell.tsx](./ide/IdeShell.tsx).
 Contains a resizable file tree ([ide/IdeFileTree.tsx](./ide/IdeFileTree.tsx)), a tab
 strip, the Monaco editor, and a Problems panel. Session state (open tabs, active buffer)
-is persisted across app restarts. See [ide/](./ide/) for the full module breakdown.
+is persisted across app restarts. See [ide/](./ide) for the full module breakdown.
 
 `App.tsx` owns the Visual mode shell as `useState`/`useEffect`; cross-cutting state
 lives in a set of Zustand stores extracted from it: `usePageStore`, `useCanvasStore`,
@@ -105,7 +105,7 @@ Each has its own README with the file-level detail:
 - [schema/](./schema/README.md) — parsing component prop types / CMS / content
   schemas.
 - [class/](./class/README.md) — CSS class handling on elements.
-- [ide/](./ide/) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
+- [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [code-dock/](./code-dock/README.md) — the code-editor fallback for complex pages.
 - [asset/](./asset/README.md) — the project's image/asset library.
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔

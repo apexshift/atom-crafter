@@ -79,7 +79,7 @@ class BrowserWindow {
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 installTsLoader();
 const electronStub = { BrowserWindow, app: { on() {}, whenReady: async () => {} }, nativeImage: {} };
 const realRequire = Module.prototype.require;
@@ -93,7 +93,7 @@ type ThumbsModule = {
   thumbPathFor: (userData: string, projectDir: string) => string;
 };
 function requireThumbs(): ThumbsModule {
-  const _m = require('../electron/thumbs.ts');
+  const _m = require('../../electron/preview/thumbs.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as ThumbsModule;

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import postcss from 'postcss'
-import { formatSelectionOutput } from '../src/style-panel/lib/selection-output'
-import type { ResolvedProp, ResolvedStyle } from '../src/style-panel/lib/resolved'
-import type { ParsedRule } from '../src/style-panel/lib/types'
-import { STATES } from '../src/style-panel/lib/resolved'
+import { formatSelectionOutput } from '../../src/style-panel/lib/selection-output'
+import type { ResolvedProp, ResolvedStyle } from '../../src/style-panel/lib/resolved'
+import type { ParsedRule } from '../../src/style-panel/lib/types'
+import { STATES } from '../../src/style-panel/lib/resolved'
 
 function emptyResolved(overrides: Partial<ResolvedStyle> = {}): ResolvedStyle {
   return { props: new Map(), selectedRule: null, contexts: [''], states: STATES, ...overrides }

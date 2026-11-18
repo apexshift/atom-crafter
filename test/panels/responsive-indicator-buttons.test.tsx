@@ -5,11 +5,11 @@ import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, vi } from 'vitest'
-import PreviewPane from '../src/panels/PreviewPane.jsx'
-import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
-import { AppModeContext } from '../src/shortcuts/appModeContext.ts'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
-import { bp } from './helpers/breakpoints'
+import PreviewPane from '../../src/panels/PreviewPane.jsx'
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts'
+import { AppModeContext } from '../../src/shortcuts/appModeContext.ts'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
+import { bp } from '../helpers/breakpoints'
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
 

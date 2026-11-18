@@ -5,7 +5,7 @@
 // first time it's read, the same way a project has a page tree whether or
 // not Framework is on.
 
-import { CACHE_DIR } from '../shared/canvasProtocol.ts';
+import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
@@ -14,10 +14,10 @@ import {
   isValidBreakpointList,
   RESERVED_BREAKPOINT_IDS,
   type Breakpoint,
-} from '../shared/breakpoints.ts';
-import type { BreakpointModelFile, BreakpointsWriteRequest } from '../shared/ipcContracts.ts';
-import { markSelfWrite } from './watch.ts';
-import { BREAKPOINTS_JSON_REL } from './designSystemMigrate.ts';
+} from '../../shared/breakpoints.ts';
+import type { BreakpointModelFile, BreakpointsWriteRequest } from '../../shared/ipcContracts.ts';
+import { markSelfWrite } from '../project/watch.ts';
+import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;
 

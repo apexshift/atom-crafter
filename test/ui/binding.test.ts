@@ -16,8 +16,8 @@ import {
   codeParts,
   templateHoles,
   type CodePart,
-} from '../src/component-model/bindings.js';
-import { deleteChipAtCaret } from '../src/ui/chipKeys.js';
+} from '../../src/component-model/bindings.js';
+import { deleteChipAtCaret } from '../../src/ui/chipKeys.js';
 import {
   autoQueryName,
   dataTree,
@@ -26,16 +26,16 @@ import {
   queriesInScope,
   removeMarkedQuery,
   QUERY_MARK,
-} from '../src/page/dataSuggest.js';
-import BindInput from '../src/ui/BindInput.jsx';
-import ExprInput from '../src/ui/ExprInput.jsx';
+} from '../../src/page/dataSuggest.js';
+import BindInput from '../../src/ui/BindInput.jsx';
+import ExprInput from '../../src/ui/ExprInput.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 type AstroImport = { name: string; imported: string; path: string; quote: string; named: boolean };
 type AstroModel = { imports: AstroImport[]; extraFrontmatter: string; [key: string]: unknown };
 function requireAstroParser() {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -401,7 +401,7 @@ describe('binding — values, chips, and the picker', () => {
         'panels/PropsPanel.tsx',
         'panels/propBindings.tsx',
       ]
-        .map((rel) => fs.readFileSync(path.join(__dirname, '..', 'src', rel), 'utf8'))
+        .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8'))
         .join('\n');
       expect(/const holes = templateHoles\(text\)/.test(panel), 'the code field marks its holes').toBe(true);
       expect(/scopeChips\(text, scopeNames\)/.test(panel), 'and the values the code names').toBe(true);

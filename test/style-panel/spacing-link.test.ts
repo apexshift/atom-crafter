@@ -7,7 +7,7 @@ import {
   planLinkedWrite,
   spacingProp,
   spacingSideLabel,
-} from '../src/style-panel/lib/spacing-link'
+} from '../../src/style-panel/lib/spacing-link'
 
 describe('spacing-link', () => {
   test('linkedSides expands by mode', () => {

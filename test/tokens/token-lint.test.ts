@@ -3,7 +3,7 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../src/tokens/tokenLint';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../../src/tokens/tokenLint';
 
 const SEMANTIC = 'src/tokens/semantic.css';
 const COMPONENT = 'src/ui/Button.css';

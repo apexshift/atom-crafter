@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 type RenameResult = { ok: boolean; files?: number; occurrences?: number; error?: string };
 type MutateResult = { ok: boolean; stale?: boolean; error?: string };
@@ -22,7 +22,7 @@ type CssFile = { groups: CssGroup[] };
 type ReadVariablesResult = { files: CssFile[] };
 
 function requireCssVars() {
-  const _m = require('../electron/cssVars.ts');
+  const _m = require('../../electron/style/cssVars.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

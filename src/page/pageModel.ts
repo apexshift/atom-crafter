@@ -27,7 +27,7 @@ import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, typ
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
 
-// Mirrors electron/astroParser.ts's PropValue: the parser stores exactly these
+// Mirrors electron/parse/astroParser.ts's PropValue: the parser stores exactly these
 // four shapes and nothing else on a prop, so the renderer's copy is the same
 // union. (The bindings panel's narrower `string | expr` view lives in
 // src/panels/propBindings.tsx and is deliberately not this type.)

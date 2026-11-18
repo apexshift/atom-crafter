@@ -2,11 +2,11 @@
 // Unit tests for StyleSectionRegistry — register, query, visibleFor filter.
 
 import { describe, test, expect, beforeEach } from 'vitest'
-import { StyleSectionRegistry, StyleSectionRegistryClass, type StyleSectionEntry } from '../src/style-panel/StyleSectionRegistry'
-import { makeTestCtx } from './helpers/stylePanel'
+import { StyleSectionRegistry, StyleSectionRegistryClass, type StyleSectionEntry } from '../../src/style-panel/StyleSectionRegistry'
+import { makeTestCtx } from '../helpers/stylePanel'
 
 // Eager-load every *Section.tsx so module-level registrations hit the singleton.
-import '../src/style-panel/loadStyleSections'
+import '../../src/style-panel/loadStyleSections'
 
 describe('StyleSectionRegistry', () => {
   let registry: InstanceType<typeof StyleSectionRegistryClass>

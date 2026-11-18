@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const commit = vi.fn();
 const publish = vi.fn();
 
-vi.mock('../src/ipc/ipc', () => ({
+vi.mock('../../src/ipc/ipc', () => ({
   ipc: {
     git: {
       commit: (...args: unknown[]) => commit(...args),
@@ -22,7 +22,7 @@ import {
   createGitHubRepository,
   runGitPublishWorkflow,
   slugifyRepoName,
-} from '../src/git/gitPublishWorkflow.ts';
+} from '../../src/git/gitPublishWorkflow.ts';
 
 beforeEach(() => {
   commit.mockReset();

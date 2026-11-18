@@ -2,7 +2,7 @@
 // isPageModel: the page:write boundary check on the model the renderer sends.
 
 import { describe, test, expect } from 'vitest';
-import { isPageModel } from '../electron/pageModelWire.ts';
+import { isPageModel } from '../../electron/parse/pageModelWire.ts';
 
 const node = (over: Record<string, unknown> = {}) => ({ id: 'n1', kind: 'element', name: 'div', ...over });
 

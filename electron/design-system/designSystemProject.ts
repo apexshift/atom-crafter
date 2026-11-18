@@ -3,10 +3,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { designSystemEntitled } from '../shared/designSystemEntitlement.ts';
-import { scaffoldProject } from './scaffold.ts';
+import { designSystemEntitled } from '../../shared/designSystemEntitlement.ts';
+import { scaffoldProject } from '../project/scaffold.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON } from './designSystemMigrate.ts';
-import { markSelfWrite } from './watch.ts';
+import { markSelfWrite } from '../project/watch.ts';
 
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
 const PROJECT_META = path.join('.atomcrafter', 'project.json');

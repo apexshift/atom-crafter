@@ -2,7 +2,7 @@
 
 **Ticket:** [#506](https://github.com/apexshift/atom-crafter/issues/506) (map [#504](https://github.com/apexshift/atom-crafter/issues/504))  
 **Audited commit:** `7409752` (`origin/main` at branch creation)  
-**Primary sources:** `shared/ipcContracts.ts`, `shared/bridgeApi.ts`, `src/ipc/ipc.ts`, Electron capability handlers (`electron/pages.ts`, `electron/styles.ts`, `electron/assets.ts`, plus host/`register*` modules), Phase 1 research/landing [#483](https://github.com/apexshift/atom-crafter/issues/483) / commit `22e1c6f`.
+**Primary sources:** `shared/ipcContracts.ts`, `shared/bridgeApi.ts`, `src/ipc/ipc.ts`, Electron capability handlers (`electron/parse/pages.ts`, `electron/style/styles.ts`, `electron/assets/assets.ts`, plus host/`register*` modules), Phase 1 research/landing [#483](https://github.com/apexshift/atom-crafter/issues/483) / commit `22e1c6f`.
 
 ## Question
 
@@ -16,7 +16,7 @@ Which IPC channels on the renderer `ipc` object / `AvbBridge` still lack concret
    - **Concretely typed** — non-callback; request and result use named / non-`unknown` types on the bridge (index-signature escape hatches like `PageReadResult`'s `[key: string]: unknown` still count as concrete, matching Phase 1 style).
    - **Loosely typed** — non-callback; `payload?: unknown` and/or `Promise<unknown>` (or partial envelopes such as `Record<string, unknown>` / `unknown[]` nested fields).
    - **Callback / subscription** — `on*` listeners that return an unsubscribe `() => void` (typed or not).
-4. Domain grouping for remaining typing work follows map #504's three repositories. Style includes both `style:*` and `css:*` because `electron/styles.ts` registers them as one capability and shares `css:changed`. Page includes `page.*`, `component.*`, and `template.*` (template codec is bound in `electron/pages.ts`). Everything else is **other**.
+4. Domain grouping for remaining typing work follows map #504's three repositories. Style includes both `style:*` and `css:*` because `electron/style/styles.ts` registers them as one capability and shares `css:changed`. Page includes `page.*`, `component.*`, and `template.*` (template codec is bound in `electron/parse/pages.ts`). Everything else is **other**.
 
 ## Counts
 
@@ -51,7 +51,7 @@ Already concrete in-domain: `page.read` (Phase 1), `template.parseTemplate`, `co
 
 | Channel | Bridge today | Handler shape (promote) | Source |
 | --- | --- | --- | --- |
-| `page.write` | `payload?: unknown` → `unknown` | `{ pagePath: string; model: PageModel }` → `{ ok: true }` | `electron/pages.ts` `page:write` |
+| `page.write` | `payload?: unknown` → `unknown` | `{ pagePath: string; model: PageModel }` → `{ ok: true }` | `electron/parse/pages.ts` `page:write` |
 | `page.writeRaw` | loose | `{ pagePath: string; source: string }` → `{ ok: true }` | `page:writeRaw` |
 | `page.create` | loose | `{ name: string; layout?: { name: string; path: string } \| null }` → `{ pagePath: string }` | `page:create` |
 | `page.delete` | loose | `pagePath: string` → `{ ok: true }` | `page:delete` |
@@ -62,16 +62,16 @@ Already concrete in-domain: `page.read` (Phase 1), `template.parseTemplate`, `co
 | `page.dynamicPaths` | loose | `{ pagePath: string; devUrl?: string }` → `{ entries: …; error?: string }` | `page:dynamicPaths` |
 | `page.importPathFor` | loose | `{ pagePath: string; targetPath: string }` → `{ relative: string; srcRelative: string \| null }` | `page:importPathFor` |
 | `page.rebaseImport` | loose | `{ fromPagePath: string; toPagePath: string; spec: string }` → `{ path: string }` | `page:rebaseImport` |
-| `component.create` | loose | opts object → create result | `electron/project.ts` `component:create` |
+| `component.create` | loose | opts object → create result | `electron/project/project.ts` `component:create` |
 | `component.usage` | loose | payload → usage list | `component:usage` |
-| `template.serializeNodes` | `nodes: unknown[]` → `string` | tighten `nodes` to page-model node array when shared | `electron/pages.ts` template codec |
+| `template.serializeNodes` | `nodes: unknown[]` → `string` | tighten `nodes` to page-model node array when shared | `electron/parse/pages.ts` template codec |
 | `page.onMaybeChanged` | callback `(data?: unknown) => void` | document/empty payload or typed nudge | bridge `onPageMaybeChanged` |
 
 ### StyleRepository — 8 partial mutation envelopes (style file IO already done)
 
 Already concrete in-domain: `style.listFiles`, `style.listAstroFiles`, `style.readFile`, `style.writeFile` (Phase 1), `css.variables`, `css.onChanged`.
 
-Main already types edits via `Parameters<typeof cssVars.*>` aliases in `electron/styles.ts` (`SetVariableEdit`, `AddVariableEdit`, `MoveVariableEdit`, `MoveSectionEdit`, `SectionTitleEdit`, `RemoveSectionEdit`, `MoveHeadingEdit`, `AddSectionEdit`, `RenameVariablesEdit`). Remaining work is promoting those edit types into `shared/ipcContracts.ts` and replacing bridge `Record<string, unknown>` / `unknown[]`:
+Main already types edits via `Parameters<typeof cssVars.*>` aliases in `electron/style/styles.ts` (`SetVariableEdit`, `AddVariableEdit`, `MoveVariableEdit`, `MoveSectionEdit`, `SectionTitleEdit`, `RemoveSectionEdit`, `MoveHeadingEdit`, `AddSectionEdit`, `RenameVariablesEdit`). Remaining work is promoting those edit types into `shared/ipcContracts.ts` and replacing bridge `Record<string, unknown>` / `unknown[]`:
 
 | Channel | Bridge gap |
 | --- | --- |
@@ -92,7 +92,7 @@ Already concrete in-domain (9): `assets.list`, `pickUpload`, `upload`, `move`, `
 
 | Channel | Bridge today | Handler shape (promote) | Source |
 | --- | --- | --- | --- |
-| `assets.readText` | loose | `{ rel: string }` → `{ text: string }` | `electron/assets.ts` `assets:readText` |
+| `assets.readText` | loose | `{ rel: string }` → `{ text: string }` | `electron/assets/assets.ts` `assets:readText` |
 | `assets.writeText` | loose | `{ rel: string; text: string }` → `{ ok: true }` | `assets:writeText` |
 | `assets.getFilePath` | `(file: unknown) => string \| null` | Electron `File` / webUtils path helper — type as `File` (or host-specific) → `string \| null` | preload / bridge |
 
@@ -128,7 +128,7 @@ Evidence:
 
 1. **Small surface** — 12 `ipc.assets.*` callables total (vs Page’s ~20 and Style’s ~14 including css).
 2. **Mostly typed already** — 8 of 9 invoke methods plus `onChanged` are concrete on the bridge; only `readText` / `writeText` / `getFilePath` remain.
-3. **Handlers already have obvious shapes** — `electron/assets.ts` uses `{ rel }`, `{ rel, text }`, `{ destRel, filePaths }`, etc.; promoting the last two text channels is mechanical.
+3. **Handlers already have obvious shapes** — `electron/assets/assets.ts` uses `{ rel }`, `{ rel, text }`, `{ destRel, filePaths }`, etc.; promoting the last two text channels is mechanical.
 4. **No serialization ownership** — Assets copies/renames files and returns list DTOs (`AssetEntry`, `AssetsListResult`); unlike Page (PageModel) or Style (cssVars edit graphs), there is little domain logic for a repository to own beyond wrapping typed `ipc.assets`.
 5. Map #504 fog item (“Whether AssetRepository is thin-wrapper-only given a small IPC surface”) resolves to **yes — thin wrapper**.
 

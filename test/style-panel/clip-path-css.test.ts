@@ -11,7 +11,7 @@ import {
   parseSvgClipPathShape,
   shapesEqual,
   type ClipShape,
-} from '../src/style-panel/clip-path/css'
+} from '../../src/style-panel/clip-path/css'
 
 function parsed(css: string): ClipShape {
   const shape = parseClipPath(css)

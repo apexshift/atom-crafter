@@ -17,10 +17,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 
-import { MODULE_EXT } from './appPaths.ts';
-import { ensureToolPath } from './run.ts';
+import { MODULE_EXT } from '../appPaths.ts';
+import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
-import { atomDesignSystemDir, writeAtomDesignSystemProject } from './designSystemProject.ts';
+import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
@@ -35,7 +35,7 @@ import {
   type AstroNode,
   type PageImport,
   type RootTagResult,
-} from './astroParser.ts';
+} from '../parse/astroParser.ts';
 import {
   findCollections,
   replaceCollection,
@@ -43,10 +43,10 @@ import {
   writeGeneral,
   GENERAL,
   type CollectionScanOpts,
-} from './jsCollections.ts';
-import { aliasMap, importersOf, resolveImport } from './content/cmsRefs.ts';
-import { componentFile, type ComponentFileOpts } from './componentFile.ts';
-import { componentUsage, instancesIn } from './componentUsage.ts';
+} from '../parse/jsCollections.ts';
+import { aliasMap, importersOf, resolveImport } from '../content/cmsRefs.ts';
+import { componentFile, type ComponentFileOpts } from '../properties/componentFile.ts';
+import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 
 const isWin = process.platform === 'win32';
 
@@ -849,13 +849,13 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     // Pages and Dev are lazy-required at the call so CommonJS never sees a
     // half-built exports object, and so capability tests can inject fakes into
     // the module cache before the first scan.
-    const pagesMod: unknown = require(`./pages${MODULE_EXT}`);
+    const pagesMod: unknown = require(`../parse/pages${MODULE_EXT}`);
     if (!isPagesExports(pagesMod)) throw new Error('pages.ts is missing routeForPage');
     const { routeForPage } = pagesMod;
     // Dev and Project on disk call into each other (trailingSlash / install);
     // lazy-required at the call so CommonJS never sees a half-built exports
     // object from either side.
-    const devMod: unknown = require(`./dev${MODULE_EXT}`);
+    const devMod: unknown = require(`../preview/dev${MODULE_EXT}`);
     if (!isDevExports(devMod)) throw new Error('dev.ts is missing trailingSlash');
     const { trailingSlash } = devMod;
 

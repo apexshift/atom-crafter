@@ -4,7 +4,7 @@
 // test edit.
 
 import { describe, expect, test } from 'vitest';
-import { BY_ID, TOURS } from '../shared/tours/tours.ts';
+import { BY_ID, TOURS } from '../../shared/tours/tours.ts';
 
 describe('the tour registry', () => {
   test('every tour carries the required schema fields', () => {

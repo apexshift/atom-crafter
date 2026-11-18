@@ -2,7 +2,7 @@
 // A node answers for the space it is in, not the space above it.
 // Ported from test/hover-within.js
 
-import { designHash, loadPreload, stubRects, type CanvasMessage } from './loadPreload.ts';
+import { designHash, loadPreload, stubRects, type CanvasMessage } from '../loadPreload.ts';
 
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 

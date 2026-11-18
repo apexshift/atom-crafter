@@ -3,7 +3,7 @@ import { build } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', '..');
 const LEAK = /[/\\]src[/\\]catalogue[/\\]|\.examples\.[tj]sx?$|[/\\]ipcFake\.[tj]s$|(^|[/\\])catalogue\.html$/;
 
 let emitted: string[] = [];

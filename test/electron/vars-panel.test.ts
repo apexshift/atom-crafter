@@ -10,17 +10,17 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
-import VariablesPanel, { type VarsGroupSelection } from '../src/panels/VariablesPanel.tsx';
-import Panel from '../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../src/workspace/useWorkspaceStore.ts';
+import VariablesPanel, { type VarsGroupSelection } from '../../src/panels/VariablesPanel.tsx';
+import Panel from '../../src/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 installTsLoader();
-const cssVars = require('../electron/cssVars.ts');
+const cssVars = require('../../electron/style/cssVars.ts');
 restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

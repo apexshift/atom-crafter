@@ -6,17 +6,17 @@ import fs from 'fs';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-import type { AstroNode, PageModel } from '../electron/astroParser.ts';
+import type { AstroNode, PageModel } from '../../electron/parse/astroParser.ts';
 type HtmlTextModule = { decodeEntities: (raw: string) => string; encodeText: (chars: string) => string };
 function requireHtmlText(): HtmlTextModule {
-  const _m = require('../electron/htmlText.ts');
+  const _m = require('../../electron/parse/htmlText.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as HtmlTextModule;
 }
 type AstroParserModule = { parsePage: (src: string) => { model: PageModel }; serializePage: (model: PageModel) => string };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

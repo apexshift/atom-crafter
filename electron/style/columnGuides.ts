@@ -11,8 +11,8 @@ import {
   columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
-} from '../shared/columnGuides.ts';
-import { markSelfWrite } from './watch.ts';
+} from '../../shared/columnGuides.ts';
+import { markSelfWrite } from '../project/watch.ts';
 
 export const COLUMN_GUIDES_JSON = path.join('.atomcrafter', 'column-guides.json');
 

@@ -8,8 +8,8 @@ import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, test } from 'vitest';
 import ts from 'typescript';
 import { createServer, type ViteDevServer } from 'vite';
-import { scaffoldProject } from '../electron/scaffold.ts';
-import { generateWpProjectFiles } from '../electron/wp/wpProjectScaffolder.ts';
+import { scaffoldProject } from '../../electron/project/scaffold.ts';
+import { generateWpProjectFiles } from '../../electron/wp/wpProjectScaffolder.ts';
 
 function writeAstroConfigStub(dir: string): void {
   const astroDir = path.join(dir, 'node_modules', 'astro');

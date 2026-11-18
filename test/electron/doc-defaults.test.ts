@@ -12,7 +12,7 @@ type SchemaUnion = { names: string[]; branches: SchemaBranch[] };
 type SchemaField = { name: string; default?: unknown; hint?: unknown; doc?: string; options?: unknown[]; unions?: SchemaUnion[] };
 
 function requireAstroParser() {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

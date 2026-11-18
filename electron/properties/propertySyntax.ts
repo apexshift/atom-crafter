@@ -2,7 +2,7 @@
 // declarations. No filesystem access, no IPC — pure source manipulation.
 
 import ts from 'typescript';
-import { err, ok, type Result } from '../shared/result.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
 
 export interface SourceEdit {
   start: number;

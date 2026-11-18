@@ -147,7 +147,7 @@ Curated values (labels/hints as shown): `string` (Text / link), `number`, `boole
 
 ### Project-wide rename outcomes (surfaced as panel `role="alert"` errors)
 
-Observed message strings from `electron/propertyRename.ts` / `propertyConsumers.ts` / `propertyDefinitions.ts` (non-exhaustive of codes, exhaustive of user copy found):
+Observed message strings from `electron/properties/propertyRename.ts` / `propertyConsumers.ts` / `propertyDefinitions.ts` (non-exhaustive of codes, exhaustive of user copy found):
 
 | Situation | Message (as authored) |
 |---|---|
@@ -338,5 +338,5 @@ One line per user-visible behaviour for the eventual #379 spec. (Findings invent
 - `/tmp/stacki-research-381/src/panels/ListField.tsx`, `src/ui/ListFieldRow.tsx`, `src/ui/useDismiss.ts`, `src/ui/LeftRail.tsx`
 - `/tmp/stacki-research-381/src/App.tsx`, `src/usePropertySaveGuard.ts`
 - `/tmp/stacki-research-381/shared/component-properties.ts`
-- `/tmp/stacki-research-381/electron/propertyDefinitions.ts`, `propertyContracts.ts`, `propertyRename.ts`, `propertyConsumers.ts`, `propertySyntax.ts`
+- `/tmp/stacki-research-381/electron/properties/propertyDefinitions.ts`, `propertyContracts.ts`, `propertyRename.ts`, `propertyConsumers.ts`, `propertySyntax.ts`
 - `/tmp/stacki-research-381/test/component-properties-panel.test.js`

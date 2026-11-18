@@ -6,7 +6,7 @@ import {
   renameComponentReferences,
   renameComponentOptionValues,
   diffOptionRenames,
-} from '../electron/propertyRename.ts';
+} from '../../electron/properties/propertyRename.ts';
 
 describe('renameComponentReferences — consumer call sites', () => {
   test('renames a quoted attribute', () => {

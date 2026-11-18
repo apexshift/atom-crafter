@@ -25,8 +25,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { parsePage, serializePage } from '../electron/astroParser.ts';
-import type { AstroNode } from '../electron/astroParser.ts';
+import { parsePage, serializePage } from '../../electron/parse/astroParser.ts';
+import type { AstroNode } from '../../electron/parse/astroParser.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

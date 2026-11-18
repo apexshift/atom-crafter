@@ -3,7 +3,7 @@
 // text, never against the repo. Pointing it at the real trees is #149.
 
 import { describe, expect, test } from 'vitest';
-import { scanDeclarations } from '../src/shortcuts/declarationLint';
+import { scanDeclarations } from '../../src/shortcuts/declarationLint';
 
 /** Fixture source — a file's worth of context around the registration under test. */
 const src = (body: string) => `import { useEffect } from 'react';\n\n${body}\n`;

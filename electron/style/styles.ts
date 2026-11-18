@@ -5,15 +5,15 @@
 // Global <style> in .astro files stays here too — Pages owns the page, not
 // its stylesheet.
 
-import { CACHE_DIR } from '../shared/canvasProtocol.ts';
+import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
-import { assertInProject } from './assertInProject.ts';
+import { assertInProject } from '../project/assertInProject.ts';
 import * as cssVars from './cssVars.ts';
-import { handle } from './ipcHandle.ts';
-import type { CssMutationResult } from '../shared/ipcContracts.ts';
-import { markSelfWrite } from './watch.ts';
+import { handle } from '../ipcHandle.ts';
+import type { CssMutationResult } from '../../shared/ipcContracts.ts';
+import { markSelfWrite } from '../project/watch.ts';
 
 // Wire shapes live in shared IpcChannels; only the main-side rename edit
 // (which adds markWrite) is derived here.

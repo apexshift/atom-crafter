@@ -12,7 +12,7 @@ export function usePreviewRecovery(livePathRef: RefObject<string | null>): void 
   // The route is read through `livePathRef` rather than named as a dependency:
   // it is assigned far below this hook in the compositor, so a dep array
   // mentioning it reads it before its declaration and the whole app throws
-  // (see test/app-renders.test.ts). The ref is current by the time a probe
+  // (see test/shell/app-renders.test.ts). The ref is current by the time a probe
   // actually runs, and the watch has no reason to be rebuilt just because
   // the route changed.
   const devUrl = useWorkspaceStore(selectDevUrl);

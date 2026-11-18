@@ -4,7 +4,7 @@
 // Fake I/O only — no Monaco, no App mount.
 
 import { describe, test, expect, vi } from 'vitest';
-import { makeController } from './helpers/ideModeController.ts';
+import { makeController } from '../helpers/ideModeController.ts';
 
 describe('IDE mode controller — File tree CRUD (#594)', () => {
   test('createFile writes an empty file and opens it as the active tab', async () => {

@@ -2,10 +2,10 @@
 // Tests that each repo method calls the underlying API with the correct arguments.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makePageRepo } from '../src/repos/pageRepo';
-import type { IpcError, Result } from '../src/ipc/ipc';
-import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult } from '../src/ipc/ipc';
-import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../src/ipc/ipc';
+import { makePageRepo } from '../../src/repos/pageRepo';
+import type { IpcError, Result } from '../../src/ipc/ipc';
+import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult } from '../../src/ipc/ipc';
+import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 

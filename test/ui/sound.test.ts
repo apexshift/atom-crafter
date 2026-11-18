@@ -16,15 +16,15 @@ import {
   noteToneFor as _noteToneFor,
   rowHzFor,
   clickNote,
-} from '../src/ui/sound.js';
-import Select from '../src/ui/Select.tsx';
-import { SoundHere } from '../src/ui/soundScope.tsx';
+} from '../../src/ui/sound.js';
+import Select from '../../src/ui/Select.tsx';
+import { SoundHere } from '../../src/ui/soundScope.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 // Enough of Web Audio to build one note and see where it went.
 function fakeAudio() {
   type FakeNode = ReturnType<typeof node>;

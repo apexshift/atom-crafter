@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tests for electron/framework.ts — the IPC module that reads/writes
+// Tests for electron/design-system/framework.ts — the IPC module that reads/writes
 // .atomcrafter/design-system.json and framework.css, and auto-injects the @import on
 // first write. ipcMain is stubbed; the real fs is exercised under os.tmpdir().
 
@@ -23,7 +23,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 // --- stubs -----------------------------------------------------------------
 
@@ -46,12 +46,12 @@ installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
+  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
 function requireFramework() {
-  const _m = require('../electron/framework.ts');
+  const _m = require('../../electron/design-system/framework.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -314,7 +314,7 @@ describe('design-system:remove', () => {
 
 describe('module registration', () => {
   test('main.ts registers and cleans up the framework module', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     expect(/registerFramework\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupFramework\(\)/.test(main)).toBe(true);
   });
@@ -324,14 +324,14 @@ describe('module registration', () => {
 
 describe('ipc.designSystem wrappers', () => {
   test('design-system:read wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', { bridge: { designSystemRead: () => Promise.resolve({ colors: [] }) } });
     const result = await ipc.designSystem.read();
     expect(result).toEqual({ ok: true, value: { colors: [] } });
   });
 
   test('design-system:read wrapper returns error on failure', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { designSystemRead: () => Promise.reject(new Error('no project')) }
     });
@@ -340,7 +340,7 @@ describe('ipc.designSystem wrappers', () => {
   });
 
   test('design-system:write wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', { bridge: { designSystemWrite: () => Promise.resolve({ ok: true }) } });
     const result = await ipc.designSystem.write({ settings: { colors: [] }, css: '' });
     expect(result).toEqual({ ok: true, value: { ok: true } });

@@ -5,15 +5,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import React from 'react';
 import { act } from 'react';
 import { vi } from 'vitest';
-import { DEFAULT_COLUMN_GUIDES } from '../shared/columnGuides.ts';
-import { HASH, MSG } from '../shared/canvasProtocol.ts';
-import { installIframeDismissBridge } from '../src/ui/iframeDismissBridge.ts';
-import { PreviewOverlays } from '../src/shell/CanvasOverlays.tsx';
-import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
-import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from './helpers/columnGuideFrame.ts';
-import { SHORTCUTS } from '../shared/shortcuts/registry.ts';
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
+import { HASH, MSG } from '../../shared/canvasProtocol.ts';
+import { installIframeDismissBridge } from '../../src/ui/iframeDismissBridge.ts';
+import { PreviewOverlays } from '../../src/shell/CanvasOverlays.tsx';
+import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
+import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from '../helpers/columnGuideFrame.ts';
+import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import {
   bandColour,
   bridgeCalls,
@@ -28,7 +28,7 @@ import {
   settle,
   tellPreviewReady,
   writes,
-} from './helpers/columnGuideCanvas.tsx';
+} from '../helpers/columnGuideCanvas.tsx';
 
 describe('Column guides on the editing canvas', () => {
   let container: HTMLDivElement;

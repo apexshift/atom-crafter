@@ -7,14 +7,14 @@ import { createRoot } from 'react-dom/client'
 import { act } from 'react'
 import { afterEach, describe, expect, test } from 'vitest'
 import postcss from 'postcss'
-import EmbedEditor from '../src/style-panel/EmbedEditor.tsx'
-import { useStyleStore } from '../src/style-panel/useStyleStore.ts'
-import { breakpointDefsFrom, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../src/style-panel/lib/native-styles'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
+import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx'
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts'
+import { breakpointDefsFrom, mediaParamsForBreakpoint, panelContextKeyForBreakpoint } from '../../src/style-panel/lib/native-styles'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
-import { writeModelValue, readModelFromRoot, getModelValue } from '../src/style-panel/lib/style-model'
-import { bp } from './helpers/breakpoints'
+import { writeModelValue, readModelFromRoot, getModelValue } from '../../src/style-panel/lib/style-model'
+import { bp } from '../helpers/breakpoints'
 
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
 

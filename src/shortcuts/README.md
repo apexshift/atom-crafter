@@ -54,7 +54,7 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
   or (electron/ only) `// key-relay: <reason>` comment (ADR-0007's key-relay
   concept). It fails closed: an unreadable event name or a marker with no reason
   is reported, not skipped, because a lint that silently misses cases can't be
-  trusted. Run against real source trees by `test/declaration-sweep.test.ts`.
+  trusted. Run against real source trees by `test/shortcuts/declaration-sweep.test.ts`.
 
 - **[`focus-context.ts`](./focus-context.ts)** — `isInTextField`, `isInCodeEditor`,
   `isOnActivatable`: the three `not-in-*`/`not-on-*` scope predicates, each taking
@@ -137,6 +137,6 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
 [ADR-0007](../../docs/adr/0007-canvas-keys-relayed-not-matched.md),
 [ADR-0008](../../docs/adr/0008-modal-query-role-plus-aria-modal.md).
 
-Tests: `test/registry-validation.test.ts`, `test/declaration-lint.test.ts`,
-`test/declaration-sweep.test.ts` (the sweep runs the lint against the real
+Tests: `test/shared/registry-validation.test.ts`, `test/shortcuts/declaration-lint.test.ts`,
+`test/shortcuts/declaration-sweep.test.ts` (the sweep runs the lint against the real
 source tree, not fixtures).

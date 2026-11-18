@@ -23,7 +23,7 @@ const Module = requireNodeModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 installTsLoader();
 const electronStub = {
@@ -46,7 +46,7 @@ type WatchModule = {
   markSelfWrite: (p: string) => void;
 };
 function requireWatch(): WatchModule {
-  const _m = require('../electron/watch.ts');
+  const _m = require('../../electron/project/watch.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as WatchModule;
@@ -114,7 +114,7 @@ describe("watch -- the project's files, as a capability", () => {
   });
 
   test('start uses the open project, not the renderer path', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.ts'), 'utf8');
+    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'watch.ts'), 'utf8');
     const at = src.indexOf('function registerWatch');
     const handler = src.slice(at, src.indexOf('function cleanupWatch'));
     expect(at !== -1, 'start is bound inside Watch').toBe(true);
@@ -126,14 +126,14 @@ describe("watch -- the project's files, as a capability", () => {
   });
 
   test('the host registers it, and Watch does not photograph', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
-    const watch = fs.readFileSync(path.join(__dirname, '..', 'electron', 'watch.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const watch = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'watch.ts'), 'utf8');
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     // Every writer has since moved off the host into its own capability --
     // main.ts no longer writes files directly, so the sibling is called from
     // Project on disk (the last one folded in) rather than from here.
-    const project = fs.readFileSync(path.join(__dirname, '..', 'electron', 'project.ts'), 'utf8');
+    const project = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'project.ts'), 'utf8');
     expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);
     expect(
       /markSelfWrite/.test(project) && /from '\.\/watch\.ts'/.test(project),

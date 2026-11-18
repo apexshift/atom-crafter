@@ -3,18 +3,18 @@
 
 import { vi } from 'vitest';
 
-vi.mock('../src/style-panel/lib/embed-sources', () => ({
+vi.mock('../../src/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return Promise.resolve([]);
   },
 }));
 
-import { registerPopupLayer, inOwnedPopup, hasOwnedPopup } from '../src/style-panel/lib/popup-layer.ts';
+import { registerPopupLayer, inOwnedPopup, hasOwnedPopup } from '../../src/style-panel/lib/popup-layer.ts';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { SpacingEditor } from '../src/style-panel/SpacingBox.tsx';
+import { SpacingEditor } from '../../src/style-panel/SpacingBox.tsx';
 import fs from 'fs';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
@@ -23,7 +23,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 describe('popup-layers — ownership, chains, wiring', () => {
   describe('pure logic — the registry', () => {
     let popover: HTMLDivElement;

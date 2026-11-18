@@ -1,12 +1,12 @@
 // Turning a layer off without throwing it away.
 // Ported from test/hideable.js — helpers imported directly; browser probe skipped.
 
-import { parseHideable, serializeHideable, allHidden, type Hideable } from '../src/style-panel/lib/hideable.js';
-import { parseFilters, serializeFilters, type Filter } from '../src/style-panel/lib/filter.js';
-import { parseTransforms, serializeTransforms, type Transform } from '../src/style-panel/lib/transform.js';
-import { parseTransitions, serializeTransitions, type Transition } from '../src/style-panel/lib/transition.js';
-import { parseBoxShadows, serializeBoxShadows, type BoxShadow } from '../src/style-panel/lib/box-shadow.js';
-import { parseShadows, serializeShadows, type Shadow } from '../src/style-panel/lib/text-shadow.js';
+import { parseHideable, serializeHideable, allHidden, type Hideable } from '../../src/style-panel/lib/hideable.js';
+import { parseFilters, serializeFilters, type Filter } from '../../src/style-panel/lib/filter.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../../src/style-panel/lib/transform.js';
+import { parseTransitions, serializeTransitions, type Transition } from '../../src/style-panel/lib/transition.js';
+import { parseBoxShadows, serializeBoxShadows, type BoxShadow } from '../../src/style-panel/lib/box-shadow.js';
+import { parseShadows, serializeShadows, type Shadow } from '../../src/style-panel/lib/text-shadow.js';
 
 // Each kind has its own pair of rowsOf/textOf helpers that keep the item type
 // within the closure — no cross-kind casts needed.

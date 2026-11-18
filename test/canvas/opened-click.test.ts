@@ -2,8 +2,8 @@
 // Clicking the component you have open.
 // Ported from test/opened-click.js
 
-import { canvasClickAction, type CanvasClickResult } from '../src/canvas/canvasClick.ts';
-import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from './loadPreload.ts';
+import { canvasClickAction, type CanvasClickResult } from '../../src/canvas/canvasClick.ts';
+import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from '../loadPreload.ts';
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;
 const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;

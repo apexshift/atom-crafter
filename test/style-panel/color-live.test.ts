@@ -4,11 +4,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import BackgroundSection from '../src/style-panel/BackgroundSection.js';
-import { StylePanelContext } from '../src/style-panel/StylePanelContext.tsx';
-import ColorSwatch from '../src/style-panel/components/ColorSwatch.js';
-import { makeTestCtx, makeTestResolvedProp } from './helpers/stylePanel';
-import type { StylePanelContextValue } from '../src/style-panel/StylePanelContext.tsx';
+import BackgroundSection from '../../src/style-panel/BackgroundSection.js';
+import { StylePanelContext } from '../../src/style-panel/StylePanelContext.tsx';
+import ColorSwatch from '../../src/style-panel/components/ColorSwatch.js';
+import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
+import type { StylePanelContextValue } from '../../src/style-panel/StylePanelContext.tsx';
 // jsdom lays nothing out, and a zero-width track divides to NaN, so the picker
 // is given a geometry to measure.
 const SIZE = 240;

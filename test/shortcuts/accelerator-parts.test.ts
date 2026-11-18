@@ -3,7 +3,7 @@
 // written down, per platform.
 
 import { describe, expect, test } from 'vitest';
-import { acceleratorParts } from '../src/shortcuts/acceleratorParts';
+import { acceleratorParts } from '../../src/shortcuts/acceleratorParts';
 
 describe('acceleratorParts — macOS', () => {
   test('CmdOrCtrl renders as ⌘', () => {

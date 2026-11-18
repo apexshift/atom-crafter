@@ -1,7 +1,7 @@
 // Dropping a variable into a group.
 // Ported from test/vars-drop.js — pure logic, no DOM or jsdom required.
 
-import { movesForDrop, dropPlan, friendlyError, type DropSlot, type VarBlock, type VarRow } from '../src/panels/VariablesView.tsx';
+import { movesForDrop, dropPlan, friendlyError, type DropSlot, type VarBlock, type VarRow } from '../../src/panels/VariablesView.tsx';
 import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';
@@ -179,9 +179,9 @@ describe('vars-drop — what a drop on the variable list means', () => {
       const { install: installTsLoader, restore: restoreTsLoader }: {
         install: () => void;
         restore: () => void;
-      } = require('./loadElectronTs.cjs');
+      } = require('../loadElectronTs.cjs');
       installTsLoader();
-      cssVars = require(path.join(__dirname, '..', 'electron', 'cssVars.ts'));
+      cssVars = require(path.join(__dirname, '..', '..', 'electron', 'style', 'cssVars.ts'));
       restoreTsLoader();
     });
 

@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import DynamicPicker from '../src/ui/DynamicPicker.jsx';
+import DynamicPicker from '../../src/ui/DynamicPicker.jsx';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');

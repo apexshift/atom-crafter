@@ -13,7 +13,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ensureToolPath } from './run.ts';
+import { ensureToolPath } from '../preview/run.ts';
 
 const isWin = process.platform === 'win32';
 

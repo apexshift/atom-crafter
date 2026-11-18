@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
-const REPO = path.join(__dirname, '..');
+const REPO = path.join(__dirname, '..', '..');
 const ICONS = path.join(REPO, 'src', 'icons');
 const BARREL = path.join(ICONS, 'index.ts');
 const SRC = path.join(REPO, 'src');

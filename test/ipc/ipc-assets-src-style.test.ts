@@ -2,9 +2,9 @@
 // Unit tests for the ipc.assets.*, ipc.src.*, and ipc.style.* typed seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../src/ipc/ipc';
-import { ipcFake, makeAssetsFakes, makeSrcFakes, makeStyleFakes } from '../src/ipc/ipcFake';
-import type { BridgeApi } from '../shared/bridgeApi';
+import { ipc } from '../../src/ipc/ipc';
+import { ipcFake, makeAssetsFakes, makeSrcFakes, makeStyleFakes } from '../../src/ipc/ipcFake';
+import type { BridgeApi } from '../../shared/bridgeApi';
 
 function bridge(): BridgeApi {
   const w: unknown = globalThis.window;

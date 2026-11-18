@@ -5,8 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import WelcomeScreen from '../src/panels/WelcomeScreen.jsx';
-import { atomDesignSystemBundle } from '../src/panels/atomDesignSystemBundle.ts';
+import WelcomeScreen from '../../src/panels/WelcomeScreen.jsx';
+import { atomDesignSystemBundle } from '../../src/panels/atomDesignSystemBundle.ts';
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function bridge(): Record<string, unknown> {

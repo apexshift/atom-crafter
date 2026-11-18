@@ -5,18 +5,18 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import Select from '../src/ui/Select.jsx';
+import Select from '../../src/ui/Select.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import { SoundHere } from '../src/ui/soundScope.jsx';
-import { setSoundEnabled } from '../src/ui/sound.js';
+import { SoundHere } from '../../src/ui/soundScope.jsx';
+import { setSoundEnabled } from '../../src/ui/sound.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 function fakeAudio() {
   const played: number[] = [];
   const param = () => ({

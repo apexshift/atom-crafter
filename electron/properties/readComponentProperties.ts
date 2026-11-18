@@ -1,7 +1,7 @@
 // Pure parser: Astro source → ComponentProperties. No filesystem, no IPC.
 
 import ts from 'typescript';
-import type { ComponentProperties, ComponentProperty, PropertyEditing } from '../shared/componentProperties.ts';
+import type { ComponentProperties, ComponentProperty, PropertyEditing } from '../../shared/componentProperties.ts';
 import { extractFrontmatter, isAstroProps } from './propertySyntax.ts';
 import { getPropertyEditing } from './propertyContracts.ts';
 

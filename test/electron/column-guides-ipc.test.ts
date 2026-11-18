@@ -8,7 +8,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { DEFAULT_COLUMN_GUIDES } from '../shared/columnGuides.ts';
+import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -22,7 +22,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
 const selfWritten: string[] = [];
@@ -43,12 +43,12 @@ installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
+  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
 function requireColumnGuides() {
-  const _m = require('../electron/columnGuides.ts');
+  const _m = require('../../electron/style/columnGuides.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -197,7 +197,7 @@ describe('column-guides file', () => {
   });
 
   test('main.ts registers and cleans up column guides', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     expect(/registerColumnGuides\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupColumnGuides\(\)/.test(main)).toBe(true);
   });

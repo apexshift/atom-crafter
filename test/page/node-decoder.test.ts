@@ -7,8 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
-import { parsePage } from '../../electron/astroParser.ts';
-import { parseMarkdownPage } from '../../electron/markdownParser.ts';
+import { parsePage } from '../../electron/parse/astroParser.ts';
+import { parseMarkdownPage } from '../../electron/parse/markdownParser.ts';
 import { asNode, asPageModel, decodePageModel, NODE_KINDS, type Node } from '../../src/page/node';
 
 // One of every live kind, nested the way the parser nests them.

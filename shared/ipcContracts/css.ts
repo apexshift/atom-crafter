@@ -11,7 +11,7 @@ export type CssVariablesResult = {
   [key: string]: unknown;
 };
 
-/** Domain result from css:* mutation handlers — promoted from electron/cssVars.ts (#688 D6b). */
+/** Domain result from css:* mutation handlers — promoted from electron/style/cssVars.ts (#688 D6b). */
 export type CssMutationOk = {
   ok: true;
   /** The file no longer says what the panel was showing; offsets are void. */
@@ -37,7 +37,7 @@ export type CssMutationResult = CssMutationOk | CssMutationFail;
 /** css:variables takes the project path for symmetry; the handler reads requireRoot(). */
 export type CssVariablesRequest = string | undefined;
 
-// CSS edit envelopes — the only declaration; electron/cssVars.ts imports these (#688 D6b).
+// CSS edit envelopes — the only declaration; electron/style/cssVars.ts imports these (#688 D6b).
 // #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
 export type CssSetVariableEdit = {
   file: string;

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 // The column grid is painted in the design iframe, where the page's tokens resolve.
 
-import { EVENT } from '../shared/canvasProtocol.ts';
-import { DEFAULT_COLUMN_GUIDES } from '../shared/columnGuides.ts';
-import { paintColumnGuides } from '../electron/canvas/columnGuidesOverlay.ts';
+import { EVENT } from '../../shared/canvasProtocol.ts';
+import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
+import { paintColumnGuides } from '../../electron/canvas/columnGuidesOverlay.ts';
 
 function page(): Document {
   const doc = document.implementation.createHTMLDocument('page');

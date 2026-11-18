@@ -5,8 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
-import type { FrameworkWriteRequest, FrameworkWriteResult } from '../shared/ipcContracts.ts';
-import { markSelfWrite } from './watch.ts';
+import type { FrameworkWriteRequest, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
+import { markSelfWrite } from '../project/watch.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';
 

@@ -22,7 +22,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
 // the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
@@ -40,7 +40,7 @@ Module.prototype.require = function (id: string) {
   return id === 'electron' ? electronStub : realRequire.call(this, id);
 };
 function requireAssets() {
-  const _m = require('../electron/assets.ts');
+  const _m = require('../../electron/assets/assets.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -87,8 +87,8 @@ describe('assets — public/ and src/ media, as a capability', () => {
   });
 
   test('the host registers it, cleanup is a no-op, and containment is assetAbs not host assertInProject', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'assets', 'assets.ts'), 'utf8');
     expect(
       /registerAssets\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Assets at ready with the full bag', 'Assets is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')
@@ -112,13 +112,13 @@ describe('assets — public/ and src/ media, as a capability', () => {
   });
 
   test('every handle ignores renderer projectPath', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'assets', 'assets.ts'), 'utf8');
     expect(!/\{\s*projectPath/.test(assetsSrc), ['no handle destructures renderer projectPath', 'a handle still trusts the renderer path'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/requireRoot\(\)/.test(assetsSrc), 'handles read identity through requireRoot() instead').toBe(true);
   });
 
   test('upload picker is parented on getWindow, not a bare mainWindow reference', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'assets.ts'), 'utf8');
+    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'assets', 'assets.ts'), 'utf8');
     expect(!/\bmainWindow\b/.test(assetsSrc), 'Assets does not reach for the host window global').toBe(true);
     expect(/getWindow\(\)/.test(assetsSrc), 'the picker asks the bag for the window').toBe(true);
   });

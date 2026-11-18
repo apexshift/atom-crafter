@@ -3,7 +3,7 @@
 // cannot be rewritten after identity is cleared. Scan-to-be can call
 // routeForPage; Pages itself never asks Dev for injected routes.
 
-import { ROUTE } from '../shared/canvasProtocol.ts';
+import { ROUTE } from '../../shared/canvasProtocol.ts';
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -20,9 +20,9 @@ import {
 } from './astroParser.ts';
 import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
-import { markSelfWrite } from './watch.ts';
-import { assertInProject } from './assertInProject.ts';
-import { handle } from './ipcHandle.ts';
+import { markSelfWrite } from '../project/watch.ts';
+import { assertInProject } from '../project/assertInProject.ts';
+import { handle } from '../ipcHandle.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;

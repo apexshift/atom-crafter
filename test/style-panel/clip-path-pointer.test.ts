@@ -3,7 +3,7 @@
 // polygon handle projection, inset modifier modes, percent-shape drags and
 // shape() resize anchor/scale.
 
-import type { ClipShape, InsetShape } from '../src/style-panel/clip-path/css'
+import type { ClipShape, InsetShape } from '../../src/style-panel/clip-path/css'
 import {
   type DragTarget,
   insetCornersForMode,
@@ -14,7 +14,7 @@ import {
   snapDragPointForTarget,
   snappedShapeMoveDelta,
   updatePercentShapeForDrag,
-} from '../src/style-panel/clip-path/pointer'
+} from '../../src/style-panel/clip-path/pointer'
 
 const inset: InsetShape = {
   kind: 'inset',

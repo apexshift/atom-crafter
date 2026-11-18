@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { test, expect } from 'vitest';
-import PopupSurface from '../src/ui/PopupSurface.tsx';
+import PopupSurface from '../../src/ui/PopupSurface.tsx';
 
 test('renders children in the popup-surface skin, keeping the consumer class, style and ref', async () => {
   const host = document.createElement('div');

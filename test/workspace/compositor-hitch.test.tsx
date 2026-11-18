@@ -9,12 +9,12 @@ import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, beforeEach, afterEach } from 'vitest';
-import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
-import { selectAnchorId, useSelectionStore } from '../src/selection/useSelectionStore.ts';
-import { useCanvasStore } from '../src/canvas/useCanvasStore.ts';
-import { usePageStore, selectProject, selectCurrentPage } from '../src/page/usePageStore.ts';
-import { useGitStore } from '../src/git/useGitStore.ts';
-import { Toast, StaleClassesGuard } from '../src/workspace/WorkspaceOverlays.tsx';
+import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
+import { selectAnchorId, useSelectionStore } from '../../src/selection/useSelectionStore.ts';
+import { useCanvasStore } from '../../src/canvas/useCanvasStore.ts';
+import { usePageStore, selectProject, selectCurrentPage } from '../../src/page/usePageStore.ts';
+import { useGitStore } from '../../src/git/useGitStore.ts';
+import { Toast, StaleClassesGuard } from '../../src/workspace/WorkspaceOverlays.tsx';
 
 /** Same store fields App.tsx (the compositor) subscribes to — not toast/hover/tick. */
 function CompositorStandIn({ onRender }: { onRender: () => void }) {
@@ -105,7 +105,7 @@ describe('compositor hitch isolation (Phase A)', () => {
   });
 
   test('App.tsx does not subscribe to toast, classesTick, or hoverNodeId', () => {
-    const app = readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8');
+    const app = readFileSync(path.join(__dirname, '../../src/App.tsx'), 'utf8');
     expect(app).not.toMatch(/useWorkspaceStore\(\s*selectToast/);
     expect(app).not.toMatch(/useWorkspaceStore\(\s*\(s\)\s*=>\s*s\.toast/);
     expect(app).not.toMatch(/useSelectionStore\(\s*selectClassesTick/);

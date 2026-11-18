@@ -1,8 +1,8 @@
 // Unit tests for StyleRepository factory.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makeStyleRepo } from '../src/repos/styleRepo';
-import type { StyleFilesResult, StyleReadResult } from '../src/ipc/ipc';
+import { makeStyleRepo } from '../../src/repos/styleRepo';
+import type { StyleFilesResult, StyleReadResult } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 

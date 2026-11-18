@@ -2,7 +2,7 @@
 // Apply-on-exit dialog path list (#595): cap at 8, then "+N more".
 
 import { describe, test, expect } from 'vitest';
-import { dirtyLeaveBody } from '../src/ide/dirtyPathSummary.ts';
+import { dirtyLeaveBody } from '../../src/ide/dirtyPathSummary.ts';
 
 const paths = (n: number) => Array.from({ length: n }, (_, i) => `src/f${i}.ts`);
 

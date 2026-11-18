@@ -7,7 +7,7 @@ import { fileURLToPath } from 'url';
 import postcss, { type Rule, type Declaration } from 'postcss';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 describe('code-search — find, inside a code block', () => {
   const searchSrc = read('node_modules/@codemirror/search/dist/index.js');

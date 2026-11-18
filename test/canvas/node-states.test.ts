@@ -6,18 +6,18 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import StructurePanel from '../src/panels/StructurePanel.jsx';
-import { contentGeneratesBox } from '../electron/canvas/pageReports.ts';
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../src/canvas/activeBreakpoint.ts';
+import StructurePanel from '../../src/panels/StructurePanel.jsx';
+import { contentGeneratesBox } from '../../electron/canvas/pageReports.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts';
 import {
   acceptsGenerationReport,
   askGeneration,
   generationQuestionKey,
   isEnteringAll,
-} from '../src/canvas/generationReport.ts';
-import type { CanvasCommand } from './loadPreload.ts';
-import { designHash, loadPreload } from './loadPreload.ts';
-import { bp } from './helpers/breakpoints.ts';
+} from '../../src/canvas/generationReport.ts';
+import type { CanvasCommand } from '../loadPreload.ts';
+import { designHash, loadPreload } from '../loadPreload.ts';
+import { bp } from '../helpers/breakpoints.ts';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

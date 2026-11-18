@@ -11,10 +11,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { scanDeclarations, type DeclarationProblem } from '../src/shortcuts/declarationLint';
-import { walkFiles } from './walkFiles';
+import { scanDeclarations, type DeclarationProblem } from '../../src/shortcuts/declarationLint';
+import { walkFiles } from '../walkFiles';
 
-const REPO = path.join(__dirname, '..');
+const REPO = path.join(__dirname, '..', '..');
 
 /** The two trees the lint scans, and what counts as source in each — ADR-0005. */
 const TREES: readonly { dir: string; source: RegExp }[] = [

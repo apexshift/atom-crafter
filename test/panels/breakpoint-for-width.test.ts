@@ -6,9 +6,9 @@
 // the style panel's cascade math (native-styles.ts) always agree.
 
 import { describe, expect, test } from 'vitest';
-import { breakpointForWidth } from '../src/panels/PreviewPane.jsx';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
-import { bp } from './helpers/breakpoints';
+import { breakpointForWidth } from '../../src/panels/PreviewPane.jsx';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { bp } from '../helpers/breakpoints';
 
 describe('breakpointForWidth — Bricks-matched defaults', () => {
   test('a width above every pinned breakpoint is desktop (fills)', () => {

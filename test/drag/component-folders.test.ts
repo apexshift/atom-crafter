@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { rankInsertItems } from '../src/drag/insertRank.js';
+import { rankInsertItems } from '../../src/drag/insertRank.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const listAstroFiles = (dir: string): string[] => {
@@ -101,7 +101,7 @@ describe('component-folders — components in folders, and folders in folders', 
     expect(found('form fields advanced combobox').join() === 'Combobox', ['every segment of the path can be said', found('form fields advanced combobox').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(found('layout input').length === 0, ['a folder that is not on the path finds nothing', found('layout input').join()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PalettePanel.tsx'), 'utf8');
+    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'PalettePanel.tsx'), 'utf8');
     expect(/rankInsertItems\(components, query\)/.test(panel), ['the components panel searches by that rule too', 'the panel has its own idea of what matches'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/const key = c\.folder \|\| '';/.test(panel), ['and still groups what comes back by folder', 'the grouping went with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

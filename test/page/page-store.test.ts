@@ -7,12 +7,12 @@ import { vi, describe, test, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { Node } from '../src/page/pageModel';
+import type { Node } from '../../src/page/pageModel';
 
-vi.mock('../src/ipc/ipc', async () =>
-  (await import('./helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
+vi.mock('../../src/ipc/ipc', async () =>
+  (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../src/page/usePageStore';
+import { usePageStore } from '../../src/page/usePageStore';
 import {
   mockScan,
   mockListClasses,
@@ -20,9 +20,9 @@ import {
   mockPageWriteRaw,
   EMPTY_SCAN,
   resetPageStore,
-} from './helpers/pageStore.ts';
-import { ipcOk, ipcErr } from './helpers/ipcResult.ts';
-import { page } from './helpers/pageModel.ts';
+} from '../helpers/pageStore.ts';
+import { ipcOk, ipcErr } from '../helpers/ipcResult.ts';
+import { page } from '../helpers/pageModel.ts';
 
 beforeEach(resetPageStore);
 
@@ -216,7 +216,7 @@ describe('usePageStore — plain setters', () => {
 // Page store consumes nextSelectedIdAfterReload and must not import selection.
 // ---------------------------------------------------------------------------
 
-const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/page/usePageStore.ts');
+const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/page/usePageStore.ts');
 
 function el(id: string, name: string, children: Node[] = []): Node {
   return { id, kind: 'element', name, children };

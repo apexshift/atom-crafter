@@ -11,10 +11,10 @@ import {
   MAX_PROP_NAME_LENGTH,
   parsePropertyChange,
   type ComponentProperties,
-} from '../shared/componentProperties.ts';
-import { err, ok, type Result } from '../shared/result.ts';
-import { MODULE_EXT } from './appPaths.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
+} from '../../shared/componentProperties.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
+import { MODULE_EXT } from '../appPaths.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
 import { readPropertyConsumers } from './propertyConsumers.ts';
@@ -34,7 +34,7 @@ function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) =>
   );
 }
 function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere(`./watch${MODULE_EXT}`);
+  const mod = requireFromHere(`../project/watch${MODULE_EXT}`);
   if (!isWatchModule(mod)) {
     throw new Error('watch.ts is missing markSelfWrite');
   }

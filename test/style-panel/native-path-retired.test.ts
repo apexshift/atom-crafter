@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { nativeStylingAvailable } from '../src/style-panel/lib/embed-sources'
-import { routeCreateWrite, routeCommitWrite } from '../src/style-panel/lib/style-write'
-import { bp } from './helpers/breakpoints'
+import { nativeStylingAvailable } from '../../src/style-panel/lib/embed-sources'
+import { routeCreateWrite, routeCommitWrite } from '../../src/style-panel/lib/style-write'
+import { bp } from '../helpers/breakpoints'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 
 describe('nativeStylingAvailable forever-false (#797)', () => {

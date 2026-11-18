@@ -8,9 +8,9 @@ import {
   saveLastTool,
   saveStyleSource,
   saveToolOrder,
-} from '../src/style-panel/shared/tool-prefs'
-import { clearSession, loadSession, saveSession } from '../src/style-panel/shared/storage'
-import type { AuthSession } from '../src/style-panel/shared/auth-client'
+} from '../../src/style-panel/shared/tool-prefs'
+import { clearSession, loadSession, saveSession } from '../../src/style-panel/shared/storage'
+import type { AuthSession } from '../../src/style-panel/shared/auth-client'
 
 const store = new Map<string, string>()
 

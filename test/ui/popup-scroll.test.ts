@@ -4,13 +4,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import usePopupOpen from '../src/ui/usePopupOpen.js';
+import usePopupOpen from '../../src/ui/usePopupOpen.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const Panel = () => {
   const host = React.useRef<HTMLDivElement>(null);
   const open = usePopupOpen(host);

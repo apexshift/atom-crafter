@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url);
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 type CssCell = { ref?: string; color?: string; value?: string; file?: string; valueStart?: number; valueEnd?: number; unknownColor?: boolean; name?: string };
 type CssRow = { label: string; cells: (CssCell | null)[]; name?: string };
@@ -25,7 +25,7 @@ type DeclEntry = { kind: string; name: string };
 type DeclRow = { entries: DeclEntry[] };
 
 function requireCssVars() {
-  const _m = require('../electron/cssVars.ts');
+  const _m = require('../../electron/style/cssVars.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

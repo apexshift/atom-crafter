@@ -24,7 +24,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
 // the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
@@ -57,7 +57,7 @@ type PagesModule = {
   writePageText: (pagePath: string, text: string) => void;
 };
 function requirePages(): PagesModule {
-  const _m = require('../electron/pages.ts');
+  const _m = require('../../electron/parse/pages.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as PagesModule;
@@ -243,8 +243,8 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
   });
 
   test('the host registers it, and Pages stays off Dev, selection and injected routes', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
-    const pagesSrc = fs.readFileSync(path.join(__dirname, '..', 'electron', 'pages.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const pagesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'parse', 'pages.ts'), 'utf8');
     expect(
       /registerPages\(\{ send, projectRoot, getWindow \}\)/.test(main),
       ['the host registers Pages at ready with the full bag', 'Pages is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')

@@ -25,29 +25,29 @@ import {
   verifyMacAppCodeSignature,
 } from './autoUpdateSupport.ts';
 import { appRoot, preloadPath } from './appPaths.ts';
-import { locateSelection } from './astroParser.ts';
-import * as thumbs from './thumbs.ts';
-import type { CaptureResult } from './thumbs.ts';
+import { locateSelection } from './parse/astroParser.ts';
+import * as thumbs from './preview/thumbs.ts';
+import type { CaptureResult } from './preview/thumbs.ts';
 import { menuTemplate } from './menuTemplate.ts';
 import { openingBounds } from './windowBounds.ts';
 import type { OpeningBounds } from './windowBounds.ts';
-import { registerTerminal, cleanupTerminal } from './terminal.ts';
-import { registerWatch, cleanupWatch } from './watch.ts';
+import { registerTerminal, cleanupTerminal } from './preview/terminal.ts';
+import { registerWatch, cleanupWatch } from './project/watch.ts';
 import { registerGit, cleanupGit } from './git/git.ts';
-import { registerPages, cleanupPages } from './pages.ts';
-import { registerAssets, cleanupAssets } from './assets.ts';
-import { registerStyles, cleanupStyles } from './styles.ts';
+import { registerPages, cleanupPages } from './parse/pages.ts';
+import { registerAssets, cleanupAssets } from './assets/assets.ts';
+import { registerStyles, cleanupStyles } from './style/styles.ts';
 import { registerContent, cleanupContent } from './content/content.ts';
-import { registerProject, cleanupProject } from './project.ts';
-import { registerDev, cleanupDev } from './dev.ts';
-import { registerFramework, cleanupFramework } from './framework.ts';
-import { migrateDesignSystemFiles } from './designSystemMigrate.ts';
-import { registerBreakpoints, cleanupBreakpoints } from './breakpoints.ts';
-import { registerColumnGuides, cleanupColumnGuides } from './columnGuides.ts';
-import { registerComponentProperties } from './componentPropertiesIpc.ts';
+import { registerProject, cleanupProject } from './project/project.ts';
+import { registerDev, cleanupDev } from './preview/dev.ts';
+import { registerFramework, cleanupFramework } from './design-system/framework.ts';
+import { migrateDesignSystemFiles } from './design-system/designSystemMigrate.ts';
+import { registerBreakpoints, cleanupBreakpoints } from './style/breakpoints.ts';
+import { registerColumnGuides, cleanupColumnGuides } from './style/columnGuides.ts';
+import { registerComponentProperties } from './properties/componentPropertiesIpc.ts';
 import { registerWp, cleanupWp } from './wp/wp.ts';
-import { nodeCliCommand } from './nodeBin.ts';
-import { findFreePort, serverAlive } from './netProbe.ts';
+import { nodeCliCommand } from './project/nodeBin.ts';
+import { findFreePort, serverAlive } from './preview/netProbe.ts';
 let mainWindow: BrowserWindow | null = null;
 
 // --- Dev reload ------------------------------------------------------------

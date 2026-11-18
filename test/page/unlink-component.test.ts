@@ -1,10 +1,10 @@
 // Unlinking a component instance back into the markup it stood for.
 
 import { createRequire } from 'module';
-import { unlinkComponent } from '../src/page/unlinkComponent.ts';
-import type { PageModel } from '../src/page/pageModel.ts';
-import type { PageImport } from '../electron/astroParser.ts';
-import { childrenOf } from '../src/page/node';
+import { unlinkComponent } from '../../src/page/unlinkComponent.ts';
+import type { PageModel } from '../../src/page/pageModel.ts';
+import type { PageImport } from '../../electron/parse/astroParser.ts';
+import { childrenOf } from '../../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = {
@@ -12,7 +12,7 @@ type AstroParserModule = {
   serializePage: (model: PageModel) => string;
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

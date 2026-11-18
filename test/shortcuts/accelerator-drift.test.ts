@@ -15,7 +15,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SRC = (...parts: string[]) => path.join(__dirname, '..', 'src', ...parts);
+const SRC = (...parts: string[]) => path.join(__dirname, '..', '..', 'src', ...parts);
 
 const MIGRATED_FILES = [
   SRC('ui', 'Panel.tsx'),
@@ -48,7 +48,7 @@ function stripComments(source: string): string {
 
 describe('accelerator drift — migrated files carry no hand-written accelerator text', () => {
   for (const filePath of MIGRATED_FILES) {
-    const name = path.relative(path.join(__dirname, '..'), filePath);
+    const name = path.relative(path.join(__dirname, '..', '..'), filePath);
 
     test(`${name} — no accelerator glyphs or shortcuts in markup`, () => {
       const raw = fs.readFileSync(filePath, 'utf8');

@@ -113,7 +113,7 @@ rebuild.
 | Props panel (instance props) | Reads `interface Props` / `Astro.props` destructure; generates typed fields for text, number, boolean, array, enum, discriminated union, image, link | `src/panels/PropsPanel.tsx`, `PropField.tsx` |
 | Prop type catalogue | Searchable catalogue of types (Text, Number, Switch, Choice/literal union, List, Image, Link, Group…); braces toggle for free type expressions | CHANGELOG 0.1.24, `src/panels/PropertyType.tsx` |
 | Prop schema editor (left rail) | While a component or layout definition is open, a Prop Schema tab appears; add/rename/reorder/delete props; type catalogue; Options list for literal unions | `src/panels/ComponentPropertiesPanel.tsx` |
-| Project-wide prop rename | Renaming a prop updates every call site in the project | `electron/propertyRename.ts`, CHANGELOG 0.1.24 |
+| Project-wide prop rename | Renaming a prop updates every call site in the project | `electron/properties/propertyRename.ts`, CHANGELOG 0.1.24 |
 | Restricted/advanced prop modes | Per-prop override, restricted, and advanced degrade paths | CHANGELOG 0.1.24 |
 | Prop binding to data sources | Props, content, and loops can be bound to visible data sources via the bind mechanism | CHANGELOG 0.1.9 |
 | Reorderable list props | Array-valued props edit as a draggable list UI | CHANGELOG 0.1.15 |

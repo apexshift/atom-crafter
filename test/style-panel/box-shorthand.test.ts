@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import postcss, { type Rule } from 'postcss'
-import { collectRules, extractStyleRegions, parseRegion } from '../src/style-panel/lib/css'
-import { resolveStyle } from '../src/style-panel/lib/resolved'
-import type { RuleModel } from '../src/style-panel/lib/cascade'
-import { clearBoxSides, setBoxSide } from '../src/style-panel/lib/box-shorthand'
+import { collectRules, extractStyleRegions, parseRegion } from '../../src/style-panel/lib/css'
+import { resolveStyle } from '../../src/style-panel/lib/resolved'
+import type { RuleModel } from '../../src/style-panel/lib/cascade'
+import { clearBoxSides, setBoxSide } from '../../src/style-panel/lib/box-shorthand'
 
 // #763 — a box shorthand (`padding`, `margin`, `inset`) read as 0 on every side:
 // the panel reads the side longhands, and nothing split the shorthand into them.

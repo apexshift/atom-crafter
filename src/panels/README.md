@@ -32,9 +32,9 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
-- [manager-bodies/](./manager-bodies/) — one file per Manager tab; each registers
+- [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
   `{ id, render }`.
-- [inspector-bodies/](./inspector-bodies/) — style / settings / props.
+- [inspector-bodies/](./inspector-bodies) — style / settings / props.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 

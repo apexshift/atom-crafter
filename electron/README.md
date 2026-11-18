@@ -10,7 +10,7 @@ Most modules follow the same shape: a `register*(bag)` function that wires up
 function `main.ts` calls when the project closes. The `bag` is usually
 `{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
 `projectRoot()` returns the open project's absolute path (or `null`), and
-capabilities call `assertInProject()` (see [assertInProject.ts](./assertInProject.ts))
+capabilities call `assertInProject()` (see [assertInProject.ts](./project/assertInProject.ts))
 before touching any renderer-supplied path.
 
 ## Entry points
@@ -54,24 +54,24 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 ## Core project-model logic
 
-- [project.ts](./project.ts) — project lifecycle: create/scaffold, install
+- [project.ts](./project/project.ts) — project lifecycle: create/scaffold, install
   deps, scan, and everything under `cms:*`/`src:*`/`component:*` (JSON/JS
   collections, not Astro content collections — see `electron/content/`).
-- [pages.ts](./pages.ts) — every `page:*`/`pagefolder:*` handle: reading,
+- [pages.ts](./parse/pages.ts) — every `page:*`/`pagefolder:*` handle: reading,
   writing and moving pages, backed by the parser/serializer in astroParser.ts
   (or markdownParser.ts for `.md`/`.mdx`).
-- [astroParser.ts](./astroParser.ts) — parses `.astro` templates into an
+- [astroParser.ts](./parse/astroParser.ts) — parses `.astro` templates into an
   editable `AstroNode` tree and
   serializes it back to clean source. Pages it can't represent (stray `<`,
   unclosed tags, fragments) come back "not editable" so the UI falls back to
   the code editor — nothing is ever rewritten destructively. `AstroNode.kind`
   is `NodeKind` from `shared/nodeKinds.ts`, the same list the renderer's
   `Node` union (`src/page/node.ts`) is tagged by.
-- [markdownParser.ts](./markdownParser.ts) — parses `.md`/`.mdx` pages into
+- [markdownParser.ts](./parse/markdownParser.ts) — parses `.md`/`.mdx` pages into
   the *same* tree model astroParser.ts produces, so the rest of the app
   (navigator, props panel, undo, insert palette) doesn't need to know
   markdown exists.
-- [dev.ts](./dev.ts) — runs `astro dev` for the canvas and for history
+- [dev.ts](./preview/dev.ts) — runs `astro dev` for the canvas and for history
   previews. Lazily calls `project.ts`'s `install()` when `node_modules` is
   missing, reads injected routes, and asks git.ts for preview worktrees.
   Depends on [morphClient.ts](./morphClient.ts) (its own tsc program — see
@@ -90,47 +90,47 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 ## Other notable files
 
-- [componentPropertiesIpc.ts](./componentPropertiesIpc.ts) — IPC + optimistic
+- [componentPropertiesIpc.ts](./properties/componentPropertiesIpc.ts) — IPC + optimistic
   locking for the Component Properties panel; the actual TS parsing/editing
   lives in the pure `property*.ts` modules (readComponentProperties.ts,
   propertyDefinitions.ts, propertySyntax.ts, propertyRename.ts,
   propertyOrigins.ts, propertyContracts.ts, propertyConsumers.ts) — all
   filesystem-free by design, so they're unit-testable without a project on
   disk.
-- [assets.ts](./assets.ts) — `public/` and imported `src/` media as one
+- [assets.ts](./assets/assets.ts) — `public/` and imported `src/` media as one
   capability (upload/move/rename/trash/mkdir/text IO).
-- [styles.ts](./styles.ts) — CSS custom properties (`css:*`) and stylesheet
-  list/read/write (`style:*`); [cssVars.ts](./cssVars.ts) does the postcss
+- [styles.ts](./style/styles.ts) — CSS custom properties (`css:*`) and stylesheet
+  list/read/write (`style:*`); [cssVars.ts](./style/cssVars.ts) does the postcss
   work underneath.
-- [framework.ts](./framework.ts) / [breakpoints.ts](./breakpoints.ts) —
+- [framework.ts](./design-system/framework.ts) / [breakpoints.ts](./style/breakpoints.ts) —
   read/write `atomcrafter.framework.json` / `atomcrafter.breakpoints.json`.
-- [terminal.ts](./terminal.ts) — a real login shell via node-pty, rendered by
+- [terminal.ts](./preview/terminal.ts) — a real login shell via node-pty, rendered by
   xterm in the bottom dock.
-- [watch.ts](./watch.ts) — fs watchers for `src/`/`public/`; every writer
+- [watch.ts](./project/watch.ts) — fs watchers for `src/`/`public/`; every writer
   calls `markSelfWrite()` before touching disk so its own write doesn't come
   back around as an external-change event.
-- [thumbs.ts](./thumbs.ts) — project thumbnails for the start screen.
-- [scaffold.ts](./scaffold.ts) / [starter.ts](./starter.ts) — "New Project":
+- [thumbs.ts](./preview/thumbs.ts) — project thumbnails for the start screen.
+- [scaffold.ts](./project/scaffold.ts) / [starter.ts](./project/starter.ts) — "New Project":
   scaffold.ts writes a minimal starter directly; starter.ts shells out to a
   framework's own `npm create` scaffolder.
-- [conflicts.ts](./conflicts.ts) — parsing/re-rendering a git-conflicted file
+- [conflicts.ts](./parse/conflicts.ts) — parsing/re-rendering a git-conflicted file
   for the merge-resolution UI.
-- [componentUsage.ts](./componentUsage.ts) / [componentFile.ts](./componentFile.ts)
+- [componentUsage.ts](./properties/componentUsage.ts) / [componentFile.ts](./properties/componentFile.ts)
   — "used in N places" counts, and extracting a piece of a page into a new
   component file.
-- [jsCollections.ts](./jsCollections.ts) — tolerant literal parser for
+- [jsCollections.ts](./parse/jsCollections.ts) — tolerant literal parser for
   `export const X = [{...}]` CMS collections (never evaluates the file).
-  [injectedRoutes.ts](./injectedRoutes.ts) — pages that exist only because an
+  [injectedRoutes.ts](./project/injectedRoutes.ts) — pages that exist only because an
   integration called `injectRoute()`, not as files.
-- [htmlText.ts](./htmlText.ts) — reconciling a text node's rendered
+- [htmlText.ts](./parse/htmlText.ts) — reconciling a text node's rendered
   characters with the file's own entity spelling (`&copy;` vs `©`).
-- [devProbe.ts](./devProbe.ts) / [netProbe.ts](./netProbe.ts) — is the dev
+- [devProbe.ts](./preview/devProbe.ts) / [netProbe.ts](./preview/netProbe.ts) — is the dev
   server serving a real page vs. its error screen; free-port/liveness
   probing shared by the thumbnail server and dev.ts.
-- [nodeBin.ts](./nodeBin.ts) / [run.ts](./run.ts) — locate a real Node binary
+- [nodeBin.ts](./project/nodeBin.ts) / [run.ts](./preview/run.ts) — locate a real Node binary
   and repair `PATH` for the packaged app (launched from Finder, the process
   inherits launchd's minimal PATH, not the shell's).
-- [previewWorktree.ts](./previewWorktree.ts) — git worktree checkouts used to
+- [previewWorktree.ts](./preview/previewWorktree.ts) — git worktree checkouts used to
   run an old commit's dev server for history preview, without touching the
   user's actual working tree.
 - [menuTemplate.ts](./menuTemplate.ts) — the native menu, built from
@@ -139,7 +139,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [windowBounds.ts](./windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
   opening window geometry; resolving app paths correctly whether running from
   source (`.ts`) or the packaged `dist/` emit (`.js`) — see `MODULE_EXT`.
-- [assertInProject.ts](./assertInProject.ts) — the one containment check
+- [assertInProject.ts](./project/assertInProject.ts) — the one containment check
   (`assertInProject`) every capability uses to refuse touching a path outside
   the open project.
 

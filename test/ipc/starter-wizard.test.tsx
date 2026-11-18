@@ -11,12 +11,12 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 const createStarterProject = vi.fn();
 const subscribeCreateLog = vi.fn();
 
-vi.mock('../src/ipc/welcomeBridge.ts', () => ({
+vi.mock('../../src/ipc/welcomeBridge.ts', () => ({
   createStarterProject: (...args: unknown[]) => createStarterProject(...args),
   subscribeCreateLog: (...args: unknown[]) => subscribeCreateLog(...args),
 }));
 
-import StarterWizard from '../src/panels/StarterWizard.tsx';
+import StarterWizard from '../../src/panels/StarterWizard.tsx';
 
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

@@ -3,7 +3,7 @@
 // No React/jsdom needed — uses Zustand's getState/setState API directly.
 
 import { describe, test, expect, beforeEach } from 'vitest';
-import { selectAnchorId, useSelectionStore } from '../src/selection/useSelectionStore';
+import { selectAnchorId, useSelectionStore } from '../../src/selection/useSelectionStore';
 
 // ---------------------------------------------------------------------------
 // Reset before each test

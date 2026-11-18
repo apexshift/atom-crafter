@@ -9,8 +9,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import ContentView from '../src/panels/ContentView.jsx';
-import { queryAs } from './helpers/dom.ts';
+import ContentView from '../../src/panels/ContentView.jsx';
+import { queryAs } from '../helpers/dom.ts';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (typeof c !== 'function') throw new Error('expected component');

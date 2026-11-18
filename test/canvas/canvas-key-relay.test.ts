@@ -4,7 +4,7 @@
 // modifier flags, so the app can replay it through its own listeners.
 
 import fs from 'fs';
-import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasMessage } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasMessage } from '../loadPreload.ts';
 
 function getKeyboardEventCtor(win: Window): typeof KeyboardEvent {
   const ctor: unknown = Reflect.get(win, 'KeyboardEvent');

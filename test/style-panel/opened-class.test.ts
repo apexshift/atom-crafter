@@ -4,7 +4,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { designHash, iframeWindow, loadPreload, canvasEngineSource, CANVAS_DIR, type CanvasMessage } from './loadPreload.ts';
+import { designHash, iframeWindow, loadPreload, canvasEngineSource, CANVAS_DIR, type CanvasMessage } from '../loadPreload.ts';
 const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
 
 const BODY = `

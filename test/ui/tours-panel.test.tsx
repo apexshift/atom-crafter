@@ -8,17 +8,17 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import Panel from '../src/ui/Panel.tsx';
-import { CompassIcon, PagePanelIcon } from '../src/icons/index.ts';
-import { railFooter, railGroups } from '../src/ui/managerGroups.ts';
-import { ManagerRail } from '../src/shell/ManagerRail.tsx';
-import { ToursPanel } from '../src/panels/ToursPanel.tsx';
-import { useTourStore, _tourCompletionStore } from '../src/tours/useTourStore.ts';
-import { useTourSync } from '../src/tours/useTourSync.ts';
-import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
-import { invoke } from '../src/shortcuts/commandRegistry.ts';
-import { registerWaveOneHandlers } from '../src/shortcuts/waveOneHandlers.ts';
-import type { RailTab } from '../src/ui/Rail.tsx';
+import Panel from '../../src/ui/Panel.tsx';
+import { CompassIcon, PagePanelIcon } from '../../src/icons/index.ts';
+import { railFooter, railGroups } from '../../src/ui/managerGroups.ts';
+import { ManagerRail } from '../../src/shell/ManagerRail.tsx';
+import { ToursPanel } from '../../src/panels/ToursPanel.tsx';
+import { useTourStore, _tourCompletionStore } from '../../src/tours/useTourStore.ts';
+import { useTourSync } from '../../src/tours/useTourSync.ts';
+import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
+import { invoke } from '../../src/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../../src/shortcuts/waveOneHandlers.ts';
+import type { RailTab } from '../../src/ui/Rail.tsx';
 
 const PAGES: RailTab = { id: 'pages', commandId: 'togglePagesPanel', Icon: PagePanelIcon };
 const TOURS: RailTab = { id: 'tours', commandId: 'showTours', Icon: CompassIcon };

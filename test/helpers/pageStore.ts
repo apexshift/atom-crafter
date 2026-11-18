@@ -1,6 +1,6 @@
 // Shared fixtures for the usePageStore test files. Each file must register
-//   vi.mock('../src/ipc/ipc', async () =>
-//     (await import('./helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
+//   vi.mock('../../src/ipc/ipc', async () =>
+//     (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 // before importing this, so the refs below are the mocked vi.fn instances.
 
 import { vi } from 'vitest';

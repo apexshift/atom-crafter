@@ -7,7 +7,7 @@ import {
   extractHtmlTemplate,
   parseHtmlErrors,
   attachHtmlMarkers,
-} from '../src/ide/htmlMarkers.ts';
+} from '../../src/ide/htmlMarkers.ts';
 
 // ─── extractHtmlTemplate ─────────────────────────────────────────────────────
 
@@ -148,7 +148,7 @@ beforeAll(async () => {
     });
   }
   monaco = await import('monaco-editor');
-  const { registerAstroLanguage } = await import('../src/ide/astroLanguage.ts');
+  const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
 }, 30_000);
 

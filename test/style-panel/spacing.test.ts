@@ -7,22 +7,22 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { SpacingFill, SpacingLabel } from '../src/style-panel/SpacingBox.tsx';
-import { clampNonNegative, isNonNegative } from '../src/style-panel/lib/css-properties.ts';
-import { stepNumberAtCaret } from '../src/style-panel/lib/number-step.ts';
-import { sectionOf } from '../src/style-panel/lib/sections.ts';
-import { spacingBands } from '../src/canvas/spacingBands.ts';
-import type { ElementSpacing, SpacingKind, SpacingBand } from '../src/canvas/spacingBands.ts';
-import type { SpacingHover } from '../src/style-panel/lib/host.ts';
-import { setModifiers } from '../src/style-panel/lib/modifiers.ts';
-import { HostReaderContext } from '../src/style-panel/styleStoreReader';
-import { fakeHostReader } from './helpers/fakeHostReader';
+import { SpacingFill, SpacingLabel } from '../../src/style-panel/SpacingBox.tsx';
+import { clampNonNegative, isNonNegative } from '../../src/style-panel/lib/css-properties.ts';
+import { stepNumberAtCaret } from '../../src/style-panel/lib/number-step.ts';
+import { sectionOf } from '../../src/style-panel/lib/sections.ts';
+import { spacingBands } from '../../src/canvas/spacingBands.ts';
+import type { ElementSpacing, SpacingKind, SpacingBand } from '../../src/canvas/spacingBands.ts';
+import type { SpacingHover } from '../../src/style-panel/lib/host.ts';
+import { setModifiers } from '../../src/style-panel/lib/modifiers.ts';
+import { HostReaderContext } from '../../src/style-panel/styleStoreReader';
+import { fakeHostReader } from '../helpers/fakeHostReader';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const ROOT = path.join(__dirname, '..', '..');const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('spacing — dragging a side of the spacing box', () => {
   let container: HTMLDivElement;

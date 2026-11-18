@@ -2,10 +2,10 @@
 // setHostCallbacks (no data notify), setDifferingBreakpoints.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStyleStore } from '../src/style-panel/useStyleStore'
-import type { HostCallbacks, HostData } from '../src/style-panel/useStyleStore'
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts'
-import { bp } from './helpers/breakpoints'
+import { useStyleStore } from '../../src/style-panel/useStyleStore'
+import type { HostCallbacks, HostData } from '../../src/style-panel/useStyleStore'
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
+import { bp } from '../helpers/breakpoints'
 
 const INITIAL_DATA: HostData = {
   projectPath: null,

@@ -7,7 +7,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.tsx';
+import PropsPanel from '../../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -20,7 +20,7 @@ type AstroParserModule = {
 };
 
 function requireAstroParser(): AstroParserModule {
-  const m = require('../electron/astroParser.ts');
+  const m = require('../../electron/parse/astroParser.ts');
   if (typeof m !== 'object') throw new Error('astroParser must be an object');
   if (m === null) throw new Error('astroParser must be non-null');
   return m as AstroParserModule;

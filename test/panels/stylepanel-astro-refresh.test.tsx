@@ -4,9 +4,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import StylePanel from '../src/panels/StylePanel.tsx';
-import { useStyleStore } from '../src/style-panel/useStyleStore';
-import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../shared/breakpoints.ts';
+import StylePanel from '../../src/panels/StylePanel.tsx';
+import { useStyleStore } from '../../src/style-panel/useStyleStore';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
 
 describe('StylePanel reloads Astro style files when CSS changes', () => {
   let host: HTMLDivElement;

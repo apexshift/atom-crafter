@@ -1,8 +1,8 @@
 // Unit tests for AssetRepository factory.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makeAssetRepo } from '../src/repos/assetRepo';
-import type { AssetsListResult, AssetsMutationResult, AssetsUploadResult, AssetsMoveRequest, AssetsRenameRequest, AssetsRelRequest, AssetsMkdirRequest, AssetsReadTextRequest, AssetsWriteTextRequest, AssetsDimensionsRequest, AssetsDestRequest, AssetsUploadRequest } from '../src/ipc/ipc';
+import { makeAssetRepo } from '../../src/repos/assetRepo';
+import type { AssetsListResult, AssetsMutationResult, AssetsUploadResult, AssetsMoveRequest, AssetsRenameRequest, AssetsRelRequest, AssetsMkdirRequest, AssetsReadTextRequest, AssetsWriteTextRequest, AssetsDimensionsRequest, AssetsDestRequest, AssetsUploadRequest } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 

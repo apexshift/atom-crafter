@@ -11,10 +11,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
 function requireWindowBounds() {
-  const _m = require('../electron/windowBounds.ts');
+  const _m = require('../../electron/windowBounds.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
-  return _m as typeof import('../electron/windowBounds.ts');
+  return _m as typeof import('../../electron/windowBounds.ts');
 }
 const { openingBounds, MIN_WIDTH, MIN_HEIGHT } = requireWindowBounds();
 describe('window-bounds', () => {
@@ -55,7 +55,7 @@ describe('window-bounds', () => {
   });
 
   test('main.ts uses these bounds', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     expect(/\.\.\.bounds,/.test(main), ['the window is opened with these bounds', 'the window still opens at its own size'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/screen\.getDisplayNearestPoint\(screen\.getCursorScreenPoint\(\)\)\.workArea/.test(main), ['measured from the display the pointer is on', 'a second display would open the window on the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/catch \{[\s\S]{0,200}openingBounds\(\{ width: 1480, height: 940 \}\)/.test(main), ['and a display it cannot ask about still opens one', 'no screen means no window'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -1,13 +1,13 @@
 // What a click on the canvas means.
 // Ported from test/canvas-click.js — no DOM or jsdom required.
 
-import { canvasClickAction } from '../src/canvas/canvasClick.js';
+import { canvasClickAction } from '../../src/canvas/canvasClick.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 const COMPONENT = 'src/components/Button.astro|';
 const inside = { focusPath: '0.3.1', scope: COMPONENT };
 const act = (p: string | null, where: { focusPath: string | null; scope: string; outside: boolean } = { ...inside, outside: false }) => canvasClickAction({ path: p, ...where }).kind;

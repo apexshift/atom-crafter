@@ -3,9 +3,9 @@
 
 import { createRequire } from 'module';
 import { vi, afterEach } from 'vitest';
-import { getTemplateCodec, resetTemplateCodecCache } from '../src/component-model/templateCodec';
-import type { Node } from '../src/page/pageModel';
-import { nameOf } from '../src/page/node';
+import { getTemplateCodec, resetTemplateCodecCache } from '../../src/component-model/templateCodec';
+import type { Node } from '../../src/page/pageModel';
+import { nameOf } from '../../src/page/node';
 
 const require = createRequire(import.meta.url);
 type AstroParserModule = {
@@ -13,7 +13,7 @@ type AstroParserModule = {
   parseTemplate: (source: string) => { nodes: Node[]; clean: boolean };
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

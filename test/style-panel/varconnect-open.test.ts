@@ -3,7 +3,7 @@
 
 import { vi } from 'vitest';
 
-vi.mock('../src/style-panel/lib/embed-sources', () => ({
+vi.mock('../../src/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' });
     return [];
@@ -13,7 +13,7 @@ vi.mock('../src/style-panel/lib/embed-sources', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import VariableConnect from '../src/style-panel/VariableConnect.tsx';
+import VariableConnect from '../../src/style-panel/VariableConnect.tsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('varconnect-open — which press opens what, on a style-panel field', () => {

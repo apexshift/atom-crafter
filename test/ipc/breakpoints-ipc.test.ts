@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Tests for electron/breakpoints.ts (#210) — the IPC module that reads,
+// Tests for electron/style/breakpoints.ts (#210) — the IPC module that reads,
 // writes, and removes atomcrafter.breakpoints.json, seeding Bricks-matched
 // defaults the first time a project is read. ipcMain is stubbed; the real fs
 // is exercised under os.tmpdir().
@@ -10,7 +10,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -24,7 +24,7 @@ const Module = requireModule();
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 
 // --- stubs -----------------------------------------------------------------
 
@@ -47,12 +47,12 @@ installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (id === './watch' || id === './watch.js' || id === './watch.ts') return watchStub;
+  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
 function requireBreakpoints() {
-  const _m = require('../electron/breakpoints.ts');
+  const _m = require('../../electron/style/breakpoints.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -301,7 +301,7 @@ describe('breakpoints:listModelFiles', () => {
 
 describe('module registration', () => {
   test('main.ts registers and cleans up the breakpoints module', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     expect(/registerBreakpoints\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupBreakpoints\(\)/.test(main)).toBe(true);
   });
@@ -311,7 +311,7 @@ describe('module registration', () => {
 
 describe('ipc.breakpoints wrappers', () => {
   test('breakpoints:read wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsRead: () => Promise.resolve(DEFAULT_BREAKPOINTS) },
     });
@@ -320,7 +320,7 @@ describe('ipc.breakpoints wrappers', () => {
   });
 
   test('breakpoints:read wrapper returns error on failure', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsRead: () => Promise.reject(new Error('no project')) },
     });
@@ -329,7 +329,7 @@ describe('ipc.breakpoints wrappers', () => {
   });
 
   test('breakpoints:write wrapper resolves value on success', async () => {
-    const { ipc } = await import('../src/ipc/ipc.ts');
+    const { ipc } = await import('../../src/ipc/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { breakpointsWrite: () => Promise.resolve({ ok: true }) },
     });

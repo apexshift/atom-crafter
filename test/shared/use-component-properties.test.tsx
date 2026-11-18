@@ -12,9 +12,9 @@ import {
   type ReadProperties,
   type ReadSource,
   type RenameProperty,
-} from '../src/panels/useComponentProperties.ts';
-import type { ComponentProperties, PropertyChange } from '../shared/componentProperties.ts';
-import type { AppError, Result } from '../shared/result.ts';
+} from '../../src/panels/useComponentProperties.ts';
+import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
+import type { AppError, Result } from '../../shared/result.ts';
 
 const PROJECT = '/proj';
 const FILE = '/proj/src/components/Button.astro';

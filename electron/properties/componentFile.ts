@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { serializePage, serializeNodes, type AstroNode, type PageImport } from './astroParser.ts';
+import { serializePage, serializeNodes, type AstroNode, type PageImport } from '../parse/astroParser.ts';
 
 const toPosix = (p: string): string => p.split(path.sep).join('/');
 

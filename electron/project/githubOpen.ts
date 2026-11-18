@@ -6,7 +6,7 @@
 import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
-import { run } from './run.ts';
+import { run } from '../preview/run.ts';
 
 const SLUG = /^[A-Za-z0-9._-]+$/;
 const MISSING = 'GitHub CLI (gh) isn’t installed. Install it, then run gh auth login.';

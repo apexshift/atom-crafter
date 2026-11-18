@@ -33,7 +33,7 @@ Converts between "however a value in the page/schema data names an image" and
   bundler can resolve), since that's what Astro's `image()` schema expects.
 
 Everything here is string manipulation over project-relative rels; it never
-touches the filesystem itself (that's `electron/assets.ts` on the main-process
+touches the filesystem itself (that's `electron/assets/assets.ts` on the main-process
 side, via `ipc.ts`).
 
 ### [assetPick.ts](./assetPick.ts)

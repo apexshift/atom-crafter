@@ -12,18 +12,18 @@ import {
   transformAstroWithModels,
   transformFileText,
   transformModelCss,
-} from '../src/breakpoints/breakpointActions.ts';
+} from '../../src/breakpoints/breakpointActions.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
   getModelValue,
   setModelValue,
-} from '../src/style-panel/lib/style-model';
-import { breakpointDefsFrom } from '../src/style-panel/lib/native-styles';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
+} from '../../src/style-panel/lib/style-model';
+import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
-import { bp } from './helpers/breakpoints'
+import { bp } from '../helpers/breakpoints'
 
 const BASE = bp('desktop');
 const TABLET = bp('tablet');

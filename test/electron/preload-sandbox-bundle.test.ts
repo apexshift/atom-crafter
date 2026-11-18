@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = path.join(__dirname, '..', '..');
 
 describe('sandboxed preload bundle', () => {
   test('dev supervisor tsc-watches main and Vite-watches preload, not tsc preload', () => {

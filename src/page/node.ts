@@ -5,7 +5,7 @@
 // The wire (shared/ipcContracts.ts) keeps `kind: string` and `model: unknown`;
 // narrowing happens here, on the renderer side of the boundary, so Electron
 // never imports these types. The variant fields mirror what electron/
-// astroParser.ts and electron/markdownParser.ts actually construct for each
+// astroParser.ts and electron/parse/markdownParser.ts actually construct for each
 // kind — a comment cannot be asked for `src`.
 //
 // The decoder checks, it does not copy: a valid model comes back as the same
@@ -206,7 +206,7 @@ export function setTagKind(n: TagNode, kind: TagNode['kind']): void {
 
 /**
  * A page model whose tree has been through the decoder. The model-level fields
- * mirror electron/astroParser.ts's PageModel, round-trip ones included.
+ * mirror electron/parse/astroParser.ts's PageModel, round-trip ones included.
  */
 export type DecodedPageModel = {
   nodes: Node[];

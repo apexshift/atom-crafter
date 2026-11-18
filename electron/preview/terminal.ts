@@ -19,7 +19,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
-import { appRoot } from './appPaths.ts';
+import { appRoot } from '../appPaths.ts';
 
 const requireFromHere = createRequire(__filename);
 

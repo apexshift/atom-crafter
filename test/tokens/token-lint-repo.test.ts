@@ -4,17 +4,17 @@
 // with teeth — it fails the build when a raw primitive or old-layer token
 // escapes into a component CSS file, or a semantic token lacks a light override.
 //
-// Structural model: test/declaration-sweep.test.ts.
+// Structural model: test/shortcuts/declaration-sweep.test.ts.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../src/tokens/tokenLint';
-import baseline from '../src/tokens/rawColorBaseline.json';
-import scalePxBaseline from '../src/tokens/rawScalePxBaseline.json';
-import { walkFiles } from './walkFiles';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../../src/tokens/tokenLint';
+import baseline from '../../src/tokens/rawColorBaseline.json';
+import scalePxBaseline from '../../src/tokens/rawScalePxBaseline.json';
+import { walkFiles } from '../walkFiles';
 
-const REPO = path.join(__dirname, '..');
+const REPO = path.join(__dirname, '..', '..');
 const SRC_CSS = path.join(REPO, 'src');
 
 const cssFiles = () => walkFiles(SRC_CSS, (n) => n.endsWith('.css'));

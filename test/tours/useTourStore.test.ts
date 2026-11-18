@@ -1,8 +1,8 @@
 // Unit tests for useTourStore — open/close, start/finish/dismiss, step navigation, reset.
 
 import { beforeEach, describe, test, expect, vi } from 'vitest';
-import { useTourStore, _tourCompletionStore } from '../src/tours/useTourStore.ts';
-import { useWorkspaceStore } from '../src/workspace/useWorkspaceStore.ts';
+import { useTourStore, _tourCompletionStore } from '../../src/tours/useTourStore.ts';
+import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
 
 function reset() {
   _tourCompletionStore.resetAll();

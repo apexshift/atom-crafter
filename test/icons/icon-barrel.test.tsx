@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { PlusIcon, astroAssetIcon, elementIcon } from '../src/icons/index.ts';
+import { PlusIcon, astroAssetIcon, elementIcon } from '../../src/icons/index.ts';
 
 let host: HTMLDivElement;
 let root: Root;

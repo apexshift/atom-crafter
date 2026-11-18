@@ -12,7 +12,7 @@ import {
   CATEGORIES,
   SHORTCUTS,
   acceleratorFor,
-} from '../shared/shortcuts/registry.ts';
+} from '../../shared/shortcuts/registry.ts';
 
 describe('the shortcut registry', () => {
   test('every command carries the whole schema', () => {

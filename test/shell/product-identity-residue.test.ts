@@ -4,9 +4,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { walkFiles } from './walkFiles.js'
+import { walkFiles } from '../walkFiles.js'
 
-const ROOT = path.join(__dirname, '..')
+const ROOT = path.join(__dirname, '..', '..')
 const RESIDUE = /\b([Ww]ebflow|moden|Moden|[Ss]tacki)\b|the designer|parity competitor|the the host/
 /** Legacy storage keys kept for one-shot prefs migrate (#799). */
 const LEGACY_KEY = /['"`]moden\.(?:toolOrder|lastTool|embedEditor\.source|session)['"`]/

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, test, vi } from 'vitest';
 
 type Monaco = typeof import('monaco-editor');
 let monaco: Monaco;
-let links: import('../src/ide/importLinkProvider.ts').ImportLinks;
+let links: import('../../src/ide/importLinkProvider.ts').ImportLinks;
 type Model = import('monaco-editor').editor.ITextModel;
 type Link = import('monaco-editor').languages.ILink;
 let services: {
@@ -36,9 +36,9 @@ beforeAll(async () => {
     });
   }
   monaco = await import('monaco-editor');
-  const { registerAstroLanguage } = await import('../src/ide/astroLanguage.ts');
+  const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
-  const { registerImportLinks } = await import('../src/ide/importLinkProvider.ts');
+  const { registerImportLinks } = await import('../../src/ide/importLinkProvider.ts');
   links = registerImportLinks(monaco);
 
   const vs = 'monaco-editor/esm/vs';

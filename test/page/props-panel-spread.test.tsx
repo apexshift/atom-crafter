@@ -5,8 +5,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import PropsPanel from '../src/panels/PropsPanel.tsx';
-import type { TagNode, RawNode } from '../src/page/node.ts';
+import PropsPanel from '../../src/panels/PropsPanel.tsx';
+import type { TagNode, RawNode } from '../../src/page/node.ts';
 
 const noop = () => {};
 

@@ -5,13 +5,13 @@
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-import type { PageModel } from '../electron/astroParser.ts';
+import type { PageModel } from '../../electron/parse/astroParser.ts';
 type AstroParserModule = {
   parsePage: (src: string) => { editable: boolean; model: PageModel };
   serializePageMarked: (model: PageModel) => string;
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

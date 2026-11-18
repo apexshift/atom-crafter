@@ -32,7 +32,7 @@ import {
   type PageNode,
 } from './wpRestClient.ts';
 import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
-import { scaffoldProject } from '../scaffold.ts';
+import { scaffoldProject } from '../project/scaffold.ts';
 import type { WpCollectionGroup } from '../../shared/ipcContracts.ts';
 
 const requireFromHere = createRequire(__filename);
@@ -46,7 +46,7 @@ function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) =>
 }
 
 function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere(`../watch${MODULE_EXT}`);
+  const mod = requireFromHere(`../project/watch${MODULE_EXT}`);
   if (!isWatchModule(mod)) {
     throw new Error('watch.ts is missing markSelfWrite');
   }

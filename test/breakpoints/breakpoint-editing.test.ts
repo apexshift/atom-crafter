@@ -11,10 +11,10 @@ import {
   uniqueBreakpointId,
   updateBreakpoint,
   type Breakpoint,
-} from '../src/breakpoints/breakpointEditing.ts';
-import { DEFAULT_BREAKPOINTS } from '../shared/breakpoints.ts';
-import { isViewMode } from '../src/canvas/activeBreakpoint.ts';
-import { bp } from './helpers/breakpoints'
+} from '../../src/breakpoints/breakpointEditing.ts';
+import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { isViewMode } from '../../src/canvas/activeBreakpoint.ts';
+import { bp } from '../helpers/breakpoints'
 
 const list: Breakpoint[] = DEFAULT_BREAKPOINTS;
 

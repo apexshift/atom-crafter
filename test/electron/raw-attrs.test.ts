@@ -5,8 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.tsx';
-import type { PageModel, AstroNode } from '../electron/astroParser.ts';
+import PropsPanel from '../../src/panels/PropsPanel.tsx';
+import type { PageModel, AstroNode } from '../../electron/parse/astroParser.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(c: unknown): LooseComponent {
@@ -20,7 +20,7 @@ type AstroParserModule = {
   serializePage: (model: PageModel) => string;
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

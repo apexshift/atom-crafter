@@ -128,7 +128,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 | 15 | `+` → New property draft, default `string` | **match** | `EMPTY_PROPERTY` |
 | 16 | Add hidden while draft open; disabled when busy/advanced | **diverge** | `+` stays visible; editor sits below list |
 | 17 | Client-side invalid identifier guidance | **missing** | Empty name blocks Save; no identifier regex/message in editor |
-| 18 | Duplicate / field-count errors visible | **match** | Server/IPC (e.g. `MAX_PROP_COUNT` / limit message in `electron/propertyDefinitions.ts`) |
+| 18 | Duplicate / field-count errors visible | **match** | Server/IPC (e.g. `MAX_PROP_COUNT` / limit message in `electron/properties/propertyDefinitions.ts`) |
 
 ### Property settings (editable)
 
@@ -144,7 +144,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 | 26 | Rename help (site-wide) | **match** | Confirm step copy in `PropertyEditor.tsx` (#274) |
 | 27 | Declaration details tooltip | **missing** | No declaration-info control |
 | 28 | Variant rules summary | **missing** | No variant UI |
-| 29 | Override (inherited HTML) partial edit | **missing** | `getPropertyEditing` is only `advanced → restricted` else `editable` (`electron/propertyContracts.ts`) |
+| 29 | Override (inherited HTML) partial edit | **missing** | `getPropertyEditing` is only `advanced → restricted` else `editable` (`electron/properties/propertyContracts.ts`) |
 | 30 | Restricted opens read-only settings with reason | **diverge** | Whole-panel advanced: row click does not open editor; no per-prop restricted settings chrome |
 
 ### Types and unions
@@ -176,7 +176,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 
 | # | Item | AC status | Note |
 |---:|---|---|---|
-| 56 | In-use delete refused with guidance | **match** | Message in `electron/propertyDefinitions.ts` |
+| 56 | In-use delete refused with guidance | **match** | Message in `electron/properties/propertyDefinitions.ts` |
 | 57 | Ambiguous rename consumers refused with actionable messages | **match** / **unclear** | Rename IPC + `propertyConsumers` / `propertyRename` present; full message parity with Stacki not exhaustively re-audited here |
 | 58 | Default-binding / name-collision refusals | **unclear** | `validatePropertyCode` on save; user-facing matrix vs Stacki not fully mapped |
 | 59 | Inherited HTML refuse delete/rename | **missing** | No override contract in AC `propertyContracts.ts` |
@@ -251,8 +251,8 @@ Highest-impact structural deltas for later map tickets (#383+): (1) right-rail P
 | `src/panels/PropertyPanelContent.tsx`, `PropertyList.tsx`, `PropertyEditor.tsx`, `PropertyType.tsx`, `PropertyDefault.tsx`, `PropertyGrip.tsx` | List/editor behaviour |
 | `src/panels/useComponentProperties.ts` | Load/save/refresh/busy |
 | `src/panels/PropsPanel.tsx` | Instance Content path |
-| `shared/componentProperties.ts`, `electron/propertyContracts.ts`, `electron/propertyDefinitions.ts` | Types, editing kinds, IPC errors |
+| `shared/componentProperties.ts`, `electron/properties/propertyContracts.ts`, `electron/properties/propertyDefinitions.ts` | Types, editing kinds, IPC errors |
 | `shared/shortcuts/registry.ts` | `D` / Escape / left-rail letters |
-| `test/settings-pane.test.tsx`, `test/component-properties-panel.test.tsx` | Observed toggle and panel contracts |
+| `test/settings-pane.test.tsx`, `test/panels/component-properties-panel.test.tsx` | Observed toggle and panel contracts |
 
 Stacki citations: notes on `research/stacki-props-gate` and `research/stacki-component-properties-parity` (map #379).

@@ -4,9 +4,9 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useUndoShortcuts, type UndoShortcutsDeps } from '../src/page/useUndoShortcuts.ts';
-import { UndoRedoGroup } from '../src/shell/UndoRedoGroup.tsx';
-import { invoke, isRegistered, _reset } from '../src/shortcuts/commandRegistry.ts';
+import { useUndoShortcuts, type UndoShortcutsDeps } from '../../src/page/useUndoShortcuts.ts';
+import { UndoRedoGroup } from '../../src/shell/UndoRedoGroup.tsx';
+import { invoke, isRegistered, _reset } from '../../src/shortcuts/commandRegistry.ts';
 
 const nativeUndo = vi.fn();
 const nativeRedo = vi.fn();

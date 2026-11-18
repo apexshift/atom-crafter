@@ -14,14 +14,14 @@ Component token groups roughly track the sibling UI directories: `panels.css` �
 
 ## Lint
 
-[`tokenLint.ts`](./tokenLint.ts) implements four rules (plus the separate `lintScalePx`, `lintTsxColors` and `lintWidgetTokens` rules below), run over every `.css` file in `src/` by `test/token-lint-repo.test.ts` (fixture-level behavior is covered separately by `test/token-lint.test.ts`):
+[`tokenLint.ts`](./tokenLint.ts) implements four rules (plus the separate `lintScalePx`, `lintTsxColors` and `lintWidgetTokens` rules below), run over every `.css` file in `src/` by `test/tokens/token-lint-repo.test.ts` (fixture-level behavior is covered separately by `test/tokens/token-lint.test.ts`):
 
 - `no-old-tokens` — flags `var(--bg-*)`, `var(--text-*)`, `var(--border-*)` (but not `--border-width-*`), `var(--accent-*)` used outside `semantic.css`. These are a pre-refactor token layer being phased out; only `semantic.css` may still reference them.
 - `no-raw-primitives` — flags `var(--primitive-*)` used anywhere outside `semantic.css`. Components must always go through a semantic or component token, never a primitive directly.
 - `light-coverage` — for `semantic.css` only: every `--color-*` token defined in the `:root` block above the light-mode media query must have a matching override inside it. Catches a token added to dark mode and forgotten in light mode.
 - `no-raw-colors` — flags raw hex, `rgb()` and `rgba()` colours in any CSS file except `primitive.css` (which exists to define them). Colours inside `/* */` comments, `#id` selectors and `url(#id)` refs are ignored.
 
-`no-raw-colors` is a ratchet, like the `@ts-nocheck` one in [`scripts/`](../../scripts). Legacy violations are recorded per file in [`rawColorBaseline.json`](./rawColorBaseline.json) and `test/token-lint-repo.test.ts` enforces it: a file whose count rises above its baseline (or a new file with any raw colour) fails; a file whose count falls passes. Workflow: replace raw colours with semantic tokens, then lower the file's number in the baseline to lock the improvement in (delete the entry at 0). Never raise a number.
+`no-raw-colors` is a ratchet, like the `@ts-nocheck` one in [`scripts/`](../../scripts). Legacy violations are recorded per file in [`rawColorBaseline.json`](./rawColorBaseline.json) and `test/tokens/token-lint-repo.test.ts` enforces it: a file whose count rises above its baseline (or a new file with any raw colour) fails; a file whose count falls passes. Workflow: replace raw colours with semantic tokens, then lower the file's number in the baseline to lock the improvement in (delete the entry at 0). Never raise a number.
 
 The same ban covers TSX via `lintTsxColors` (inline style objects, CodeMirror and terminal themes, icon colours), sharing `rawColorBaseline.json` and the same workflow. Excluded: comments, `placeholder="..."` text, and any line marked `// token-lint: user-data` (a colour that is the user's data, such as the default of a colour input).
 

@@ -48,9 +48,9 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 - [ ] Edits `src/kit/**`, the importers of the moved modules, `src/ui/README.md`, and a new `test/kit-boundary.test.ts`.
 - [ ] One change. Move `Button`, `PopupSurface`, `AutoTextarea`, `ConfirmDialog`, `FolderTree`, and `SectionBlock`, with their CSS and `*.examples.tsx` files, from `src/ui` to `src/kit`. Delete the old files in the same change. Add a test that every file in `src/kit` imports only from `react`, `react-dom`, `src/kit`, `src/tokens`, and `src/icons`.
 - [ ] Result you see. A button in the style panel looks the same.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/button.test.tsx test/popup-surface.test.tsx test/folder-tree.test.tsx` passes.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx test/ui/popup-surface.test.tsx test/ui/folder-tree.test.tsx` passes.
 - [ ] Live. Run the editor with the recipe in `.cursor/skills/verify-atomcrafter/SKILL.md`. Open a page, open the style panel, and click a control that uses `Button`. Pass means the control still toggles and the panel does not show an unstyled native button where that control was.
-- [ ] Perf. On trunk, run `pnpm exec vitest run test/button.test.tsx` three times and record the wall times. The decision that would fail the PR is a PR time higher than the trunk maximum by more than the trunk spread. The number mostly measures Vitest startup. Rule that out by comparing the three trunk times before you compare the PR. Record the three trunk times, the spread, and the PR time in the PR.
+- [ ] Perf. On trunk, run `pnpm exec vitest run test/ui/button.test.tsx` three times and record the wall times. The decision that would fail the PR is a PR time higher than the trunk maximum by more than the trunk spread. The number mostly measures Vitest startup. Rule that out by comparing the three trunk times before you compare the PR. Record the three trunk times, the spread, and the PR time in the PR.
 
 ## `popup-box`
 
@@ -130,7 +130,7 @@ Do not start this PR until `pnpm-workspace.yaml` no longer says the repo is a si
 - [ ] Edits `pnpm-workspace.yaml`, a new workspace package, and the app's imports of `src/kit`.
 - [ ] One change. Move `src/kit` and the token CSS those widgets require into a workspace package that depends only on React. The app depends on that package. Icons that the widgets import today move with them, or the widgets take those icons as props. Editor widgets stay in the app.
 - [ ] Result you see. The editor still renders the moved controls. A second package can import `Button` without importing `src/page`.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `src/page`, `src/canvas`, `src/workspace`, `src/ipc`, `src/panels`, `src/style-panel`, `src/shortcuts`, `src/repos`, `src/asset`, or `src/code-dock`.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `src/page`, `src/canvas`, `src/workspace`, `src/ipc`, `src/panels`, `src/style-panel`, `src/shortcuts`, `src/repos`, `src/asset`, or `src/code-dock`.
 - [ ] Live. Same click as `kit-boundary`, plus one `Select` and one segmented control, after the package switch.
 - [ ] Perf. Same probe and fail rule as `kit-boundary`. Also record whether the editor's dev startup command got slower. Three trunk runs, then three PR runs. Fail only when the PR sits above the trunk spread.
 

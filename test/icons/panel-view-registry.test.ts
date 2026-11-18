@@ -2,8 +2,8 @@
 // Unit tests for PanelViewRegistry — register → list → order preserved (#502).
 
 import { describe, test, expect, beforeEach } from 'vitest'
-import { PanelViewRegistryClass, type PanelViewEntry } from '../src/ui/PanelViewRegistry'
-import { PagePanelIcon, NavigatorIcon } from '../src/icons/index.ts'
+import { PanelViewRegistryClass, type PanelViewEntry } from '../../src/ui/PanelViewRegistry'
+import { PagePanelIcon, NavigatorIcon } from '../../src/icons/index.ts'
 
 function mockEntry(partial: Partial<PanelViewEntry> & Pick<PanelViewEntry, 'id'>): PanelViewEntry {
   return {

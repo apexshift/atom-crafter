@@ -8,19 +8,19 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import PropsPanel from '../src/panels/PropsPanel.tsx';
+import PropsPanel from '../../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
-import type { PropSchemaEntry } from '../electron/astroParser.ts';
+import type { PropSchemaEntry } from '../../electron/parse/astroParser.ts';
 type AstroParserModule = {
   parsePropSchema: (src: string) => PropSchemaEntry[];
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;
@@ -217,7 +217,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
   });
 
   test('narrowing asks whether the prop chooses the branch', () => {
-    const panel = fs.readFileSync(path.join(__dirname, '..', 'src', 'panels', 'PropsPanel.tsx'), 'utf8');
+    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'PropsPanel.tsx'), 'utf8');
     expect(/choosesBranch\(union, field\.name\)/.test(panel), ['narrowing asks whether the prop chooses the branch', 'narrowOptions no longer excuses the discriminant'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/pinning > 1/.test(panel), ['and a prop pinned by one branch alone does not count as choosing', 'a single pinned branch would make direction a chooser'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

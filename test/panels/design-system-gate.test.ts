@@ -3,10 +3,10 @@
 // project meta grants entitlement. An open Design System view clears otherwise.
 
 import { describe, expect, test } from 'vitest';
-import { railGroups } from '../src/ui/managerGroups.ts';
-import { commandIsOffered, matchEvent, type AppMode } from '../src/shortcuts/matcher.ts';
-import { BY_ID } from '../shared/shortcuts/registry.ts';
-import { viewWithoutDesignSystem } from '../src/panels/designSystemGate.ts';
+import { railGroups } from '../../src/ui/managerGroups.ts';
+import { commandIsOffered, matchEvent, type AppMode } from '../../src/shortcuts/matcher.ts';
+import { BY_ID } from '../../shared/shortcuts/registry.ts';
+import { viewWithoutDesignSystem } from '../../src/panels/designSystemGate.ts';
 
 const mode = (designSystem: boolean): AppMode => ({
   preview: false,

@@ -11,7 +11,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { aliasMap, boundNames, resolveSpec, type PathAlias } from './content/cmsRefs.ts';
+import { aliasMap, boundNames, resolveSpec, type PathAlias } from '../content/cmsRefs.ts';
 
 const toPosix = (p: string): string => p.split(path.sep).join('/');
 

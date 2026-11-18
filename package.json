@@ -102,8 +102,8 @@
       "node_modules/typescript/**/*"
     ],
     "asarUnpack": [
-      "dist/electron/astroParser.js",
-      "dist/electron/htmlText.js",
+      "dist/electron/parse/astroParser.js",
+      "dist/electron/parse/htmlText.js",
       "dist/shared/canvasProtocol.js",
       "**/node_modules/node-pty/**",
       "**/node_modules/@astrojs/compiler/**"

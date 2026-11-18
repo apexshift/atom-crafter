@@ -13,7 +13,7 @@ import type {
   Node,
   ParentNode,
 } from '@astrojs/compiler/types';
-import { err, ok, type Result } from '../shared/result.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
 import {
   applySourceEdits,
   extractFrontmatter,

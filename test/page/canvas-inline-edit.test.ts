@@ -2,8 +2,8 @@
 // Canvas inline text editing — checkEditable gate and commit round-trip.
 
 import { describe, test, expect } from 'vitest';
-import { checkEditable } from '../src/canvas/checkEditable.js';
-import type { PageModel, Node } from '../src/page/pageModel.js';
+import { checkEditable } from '../../src/canvas/checkEditable.js';
+import type { PageModel, Node } from '../../src/page/pageModel.js';
 
 // Minimal helpers — no parsePage needed for the gate tests.
 const model = (nodes: Node[]): PageModel => ({ nodes, imports: [] });
@@ -57,10 +57,10 @@ describe('checkEditable — allowlist gate', () => {
 
 // ── Seam 2: commit round-trip ────────────────────────────────────────────────
 
-import { setNodeInline } from '../src/page/pageModel.js';
-import { decodePageModel } from '../src/page/node.ts';
-import { parsePage, serializePage } from '../electron/astroParser.ts';
-import { isPageModel } from '../electron/pageModelWire.ts';
+import { setNodeInline } from '../../src/page/pageModel.js';
+import { decodePageModel } from '../../src/page/node.ts';
+import { parsePage, serializePage } from '../../electron/parse/astroParser.ts';
+import { isPageModel } from '../../electron/parse/pageModelWire.ts';
 
 const page = (body: string) => `---\n---\n${body}\n`;
 
@@ -118,8 +118,8 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
 
 // ── Seam 4: the overlay label while editing ──────────────────────────────────
 
-import { inlineEditLabel } from '../src/canvas/checkEditable.js';
-import { ATOMCRAFTER_CLASSES } from '../shared/inlineEditTags.js';
+import { inlineEditLabel } from '../../src/canvas/checkEditable.js';
+import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
 
 describe('overlay label while editing', () => {
   test('the node being edited keeps its name and appends ": editing"', () => {

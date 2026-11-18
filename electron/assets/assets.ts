@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
-import { markSelfWrite } from './watch.ts';
+import { markSelfWrite } from '../project/watch.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;

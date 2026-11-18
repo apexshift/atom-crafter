@@ -15,11 +15,11 @@
 // Pages whose template can't be represented (stray '<', unclosed tags,
 // fragments) are reported as not editable so the UI falls back to code view.
 
-import { ATTR, COMMENT, RAW_QUERY } from '../shared/canvasProtocol.ts';
+import { ATTR, COMMENT, RAW_QUERY } from '../../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { decodeEntities, encodeText } from './htmlText.ts';
-import type { NodeKind } from '../shared/nodeKinds.ts';
+import type { NodeKind } from '../../shared/nodeKinds.ts';
 
 
 export type PropValue =

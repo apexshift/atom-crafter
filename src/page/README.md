@@ -4,8 +4,8 @@ Renderer-side model and mutations for the page being edited: the typed
 `PageModel`/`Node` tree, the pure functions that change it, and the React hook
 that wires those functions to undo/redo and save. This is *not* where `.astro`
 files are parsed or serialized — that lives in the main process, in
-[`electron/astroParser.ts`](../../electron/astroParser.ts) (parse/serialize) and
-[`electron/pages.ts`](../../electron/pages.ts) (IPC handlers, page list, chunk
+[`electron/parse/astroParser.ts`](../../electron/parse/astroParser.ts) (parse/serialize) and
+[`electron/parse/pages.ts`](../../electron/parse/pages.ts) (IPC handlers, page list, chunk
 writes). This directory only edits the in-memory tree the main process already
 produced, and hands mutated models back to be persisted/reserialized over IPC.
 
@@ -47,7 +47,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   state so the title bar can grey out and list them (#761, #762); `goTo(index)`
   undoes or redoes one step at a time until `past.length === index`.
   `canUndo()`/`canRedo()` read the ref and are for handlers, not rendering.
-- **[use-cases/](./use-cases/)** — page use-cases invoked by the compositor
+- **[use-cases/](./use-cases)** — page use-cases invoked by the compositor
   (`src/App.tsx`). Each use-case receives its collaborators (toast, busy,
   `applyMutation`, page repository, etc.) as explicit call-time arguments — no
   singleton wiring. The compositor passes `toast`, `preview`, and `busy`; the
@@ -120,7 +120,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   runtime.
 - **`chunk-group` nodes are read-only from the tree UI.** They represent
   markup that comes from the page's own frontmatter (see
-  `resolveChunks`/`chunkFile` in `electron/pages.ts`); `removeNode` and
+  `resolveChunks`/`chunkFile` in `electron/parse/pages.ts`); `removeNode` and
   `duplicateNode` both refuse them with an explicit toast pointing at the code
   editor instead.
 - **Page edits hold model references, not deep clones.** Because
@@ -138,7 +138,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   still coalesce, 300ms for plain typing so the preview doesn't rebuild per
   keystroke.
 - **The fallback to code view is decided entirely outside this directory.**
-  `electron/astroParser.ts` returns `{ editable: false, reason }` for markup
+  `electron/parse/astroParser.ts` returns `{ editable: false, reason }` for markup
   it can't represent as the flat self-closing-instance model (stray `<`,
   unclosed tags, JSX fragments, arbitrary nested children) — `EditorPageState`
   here just carries that flag and `reason` through; nothing in `src/page`

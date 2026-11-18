@@ -3,16 +3,16 @@
 // Ported from test/slot-markers.js
 
 import { createRequire } from 'module';
-import { designHash, loadPreload } from './loadPreload.ts';
+import { designHash, loadPreload } from '../loadPreload.ts';
 
 const require = createRequire(import.meta.url);
-import type { PageModel } from '../electron/astroParser.ts';
+import type { PageModel } from '../../electron/parse/astroParser.ts';
 type AstroParserModule = {
   parsePage: (src: string) => { editable: boolean; reason?: string; model: PageModel };
   serializePageMarked: (model: PageModel, prefix?: string) => string;
 };
 function requireAstroParser(): AstroParserModule {
-  const _m = require('../electron/astroParser.ts');
+  const _m = require('../../electron/parse/astroParser.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as AstroParserModule;

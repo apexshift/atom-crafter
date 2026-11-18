@@ -51,7 +51,7 @@ fill), and the stroke or fill that drawing uses. The SVG's own `width`/
 2. Import it in `index.ts` and export a named component from the barrel.
    `ui/plus.svg` becomes `PlusIcon`.
 
-That is the whole process. `test/icon-catalog.test.ts` walks `src/icons` on
+That is the whole process. `test/icons/icon-catalog.test.ts` walks `src/icons` on
 disk and fails if a `.svg` file has no matching barrel export — so a seed
 file added without step 2 is caught by the test suite, not by CI convention
 alone. Engineers import named components from the barrel (`PlusIcon`), not a

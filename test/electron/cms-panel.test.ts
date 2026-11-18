@@ -9,11 +9,11 @@ import path from 'path';
 import os from 'os';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import CmsPanel from '../src/panels/CmsPanel.jsx';
+import CmsPanel from '../../src/panels/CmsPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
-const { readContentConfig, stopAllServices } = require('../electron/content/contentConfig.ts');
-const { countEntries, coveredPaths } = require('../electron/content/contentEntries.ts');
+const { readContentConfig, stopAllServices } = require('../../electron/content/contentConfig.ts');
+const { countEntries, coveredPaths } = require('../../electron/content/contentEntries.ts');
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');

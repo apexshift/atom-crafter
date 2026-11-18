@@ -22,7 +22,8 @@ const moduleFile = typeof __filename === 'string' ? __filename : null;
 /**
  * `.js` when running from the dist emit, `.ts` when running from source. tsc
  * rewrites static import specifiers itself but not a lazy `require()`, so a
- * lazy require of a sibling names it as `./x${MODULE_EXT}`.
+ * lazy require names the target relative to the requiring file, with this
+ * extension: `./x${MODULE_EXT}` or `../other/x${MODULE_EXT}`.
  */
 export const MODULE_EXT = moduleFile ? path.extname(moduleFile) : '.ts';
 
@@ -59,7 +60,7 @@ export function preloadPath(): string {
 
 /**
  * The morph client's Vite-bundled ESM output — the page patcher handed to
- * every previewed page as a virtual module (see electron/dev.ts and
+ * every previewed page as a virtual module (see electron/preview/dev.ts and
  * vite.morph.config.mjs). Must be the bundle (canvasProtocol inlined), not a
  * tsc emit: the project's Vite cannot resolve relative imports into
  * AtomCrafter (#767). Resolves the same way preloadPath() does: next to the

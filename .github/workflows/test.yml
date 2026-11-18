@@ -61,7 +61,7 @@ jobs:
       # silently resolves something newer tests a tree nobody has.
       - run: pnpm install --frozen-lockfile
       # `electron/starter.js` makes the new site's first commit with a plain
-      # `git commit`, so test/starter.test.ts needs an identity git will
+      # `git commit`, so test/electron/starter.test.ts needs an identity git will
       # accept. A dev machine has one globally and a runner has none, which is
       # the whole of why that test is green locally and was red here. The app
       # being fragile on a machine with no identity is a real bug, filed as

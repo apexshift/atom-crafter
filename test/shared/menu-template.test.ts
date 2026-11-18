@@ -15,16 +15,16 @@ import { describe, test, expect } from 'vitest';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import path from 'path';
-import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../shared/shortcuts/registry.ts';
+import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../../shared/shortcuts/registry.ts';
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
   install: () => void;
   restore: () => void;
-} = require('./loadElectronTs.cjs');
+} = require('../loadElectronTs.cjs');
 installTsLoader();
-const { menuTemplate } = require(path.join(__dirname, '..', 'electron', 'menuTemplate.ts'));
+const { menuTemplate } = require(path.join(__dirname, '..', '..', 'electron', 'menuTemplate.ts'));
 restoreTsLoader();
 
 // ---------------------------------------------------------------------------

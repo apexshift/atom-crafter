@@ -18,7 +18,7 @@ import {
   ROUTE,
   TEMPLATE_MARKERS_SELECTOR,
   VIRTUAL,
-} from '../shared/canvasProtocol.ts';
+} from '../../shared/canvasProtocol.ts';
 
 describe('canvas protocol', () => {
   test('prefix and message types use atom', () => {

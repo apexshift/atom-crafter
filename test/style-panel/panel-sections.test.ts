@@ -4,8 +4,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { sectionOf, groupDeclarations, groupProps, type SectionGroup, type SectionPropGroup } from '../src/style-panel/lib/sections.js';
-import type { ParsedDeclaration } from '../src/style-panel/lib/types.ts';
+import { sectionOf, groupDeclarations, groupProps, type SectionGroup, type SectionPropGroup } from '../../src/style-panel/lib/sections.js';
+import type { ParsedDeclaration } from '../../src/style-panel/lib/types.ts';
 // Minimal helper — fill in required fields groupDeclarations does not read.
 function toTestDecl(prop: string, value: string): ParsedDeclaration {
   return { prop, value, declId: '', important: false, node: null! };
@@ -45,7 +45,7 @@ describe('panel-sections — every declaration shows up somewhere in the panel',
   });
 
   test('every ordered property is drawn by the section that claims it', () => {
-    const panelDir = path.join(__dirname, '..', 'src', 'style-panel');
+    const panelDir = path.join(__dirname, '..', '..', 'src', 'style-panel');
     const sources: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

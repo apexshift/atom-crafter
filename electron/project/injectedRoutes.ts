@@ -14,7 +14,7 @@
 // is undone by the next install and renaming or deleting is not the editor's
 // business — so these never join the page list the editor writes through.
 
-import { CACHE_DIR, ROUTE } from '../shared/canvasProtocol.ts';
+import { CACHE_DIR, ROUTE } from '../../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 

@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { markSelfWrite } from './watch.ts';
+import { markSelfWrite } from '../project/watch.ts';
 
 export const DESIGN_SYSTEM_JSON = path.join('.atomcrafter', 'design-system.json');
 export const DESIGN_SYSTEM_CSS = path.join('src', 'styles', 'design-system.css');

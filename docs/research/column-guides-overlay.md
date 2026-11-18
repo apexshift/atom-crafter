@@ -2,7 +2,7 @@
 
 **Ticket:** [#846](https://github.com/apexshift/atom-crafter/issues/846) (map [#845](https://github.com/apexshift/atom-crafter/issues/845))  
 **Audited commit:** `31d122b` (`feature/column-guides`)  
-**Primary sources:** `src/panels/PreviewPane.tsx`, `src/panels/PreviewPane.css`, `src/panels/CanvasView.tsx`, `src/shell/CanvasOverlays.tsx`, `electron/canvas/pageQuery.ts`, `electron/canvas/outlines.ts`, `electron/canvas/frameMode.ts`, `electron/canvas/pageModel.ts`, `src/canvas/canvasQuery.ts`, `electron/cssVars.ts`, `electron/breakpoints.ts`, `src/canvas/useCanvasStore.ts`, `src/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `src/panels/FrameworkPanel.tsx`.
+**Primary sources:** `src/panels/PreviewPane.tsx`, `src/panels/PreviewPane.css`, `src/panels/CanvasView.tsx`, `src/shell/CanvasOverlays.tsx`, `electron/canvas/pageQuery.ts`, `electron/canvas/outlines.ts`, `electron/canvas/frameMode.ts`, `electron/canvas/pageModel.ts`, `src/canvas/canvasQuery.ts`, `electron/style/cssVars.ts`, `electron/style/breakpoints.ts`, `src/canvas/useCanvasStore.ts`, `src/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `src/panels/FrameworkPanel.tsx`.
 
 ## Question
 
@@ -30,7 +30,7 @@ The iframe's job is measurement and hit-testing (`electron/canvas/outlines.ts`, 
 
 - Iframe listeners in `electron/canvas/outlines.ts` and `electron/canvas/frameMode.ts` return before posting hover, click, or double-click, and before cancelling navigation. The page receives the pointer.
 - The host drops late `hoverNode`, `clickNode`, `openNode`, `checkEditable`, and `textEditStart` messages (`PreviewPane.tsx`).
-- The host does not render `.node-outline` (`!interaction && …`). Selection state stays. Spacing bands and `.node-focus` are not gated on the flag (`test/interaction-canvas.test.tsx` expects `.spacing-band` to remain).
+- The host does not render `.node-outline` (`!interaction && …`). Selection state stays. Spacing bands and `.node-focus` are not gated on the flag (`test/shared/interaction-canvas.test.tsx` expects `.spacing-band` to remain).
 
 Entering All turns Interaction off (`isAllView` effect in `PreviewPane.tsx`). A route change while it is on turns it off. It is disabled on the All button.
 
@@ -57,7 +57,7 @@ Two readers exist. Neither is a column-count API.
 - `compute`: a hidden span inherits custom properties and the value is assigned to `probe.style.color`. The reply is a computed **colour** (`getComputedStyle(probe).color`), or `null` when the engine rejects the assignment. With no matched element, the host is `document.documentElement`, so this half can ask the page root — but only for colours. A column count such as `12` assigned to `color` stays the sentinel `rgb(1, 2, 3)` and comes back `null`.
 - `props`: `getComputedStyle(element).getPropertyValue(prop)` on the first element for that path. A custom property name is a legal argument, and custom properties inherit, so `--site-columns` on `:root` would come back from an element that inherits it. This half runs only when `elementsForPath` finds an element. The renderer then drops the whole reply when `found` is false (`receiveCanvasReply`), so a query with no node cannot return a root custom property today. Callers (`useComputedValue` in `src/style-panel/lib/computed-style.ts`, `computed-color.ts`) always pass the selected node's path.
 
-**Source parse.** `ipc.css.variables` → `cssVars.readVariables` (`electron/styles.ts`, `electron/cssVars.ts`) walks `.css` files under `src`, `public`, and `styles` (not `.astro` `<style>` blocks). `values` is a flat map of declaration text. Later declarations overwrite earlier ones with no selector or `@media` cascade. `resolveValue` only substitutes `var()` for the variables panel's per-cell `resolved` field. `VariablesPanel` keeps that payload in component state and refreshes on `css:changed`. It is not a computed value from the preview.
+**Source parse.** `ipc.css.variables` → `cssVars.readVariables` (`electron/style/styles.ts`, `electron/style/cssVars.ts`) walks `.css` files under `src`, `public`, and `styles` (not `.astro` `<style>` blocks). `values` is a flat map of declaration text. Later declarations overwrite earlier ones with no selector or `@media` cascade. `resolveValue` only substitutes `var()` for the variables panel's per-cell `resolved` field. `VariablesPanel` keeps that payload in component state and refreshes on `css:changed`. It is not a computed value from the preview.
 
 The Design System document is a third store of tokens, and it is not this property. See below.
 
@@ -69,7 +69,7 @@ There is no Design System Zustand slice. The stores under `src/**/*Store.ts` are
 
 `useWorkspaceStore` holds `designSystemEntitled` only (whether the project may show the Design System UI).
 
-`FrameworkPanel` (`src/panels/FrameworkPanel.tsx`) loads `.atomcrafter/design-system.json` through `ipc.designSystem.read` into local `useState`. The shape is `FrameworkSettings` (`shared/frameworkSettings.ts`): `colors`, `typography`, `spacing`, `preferences` (`rootFontSize`, `minScreenWidth`, `maxScreenWidth`, `isRem`). No column count, gutter, or grid token. An absent file reads as `null` (`electron/framework.ts`); the panel does not invent column fields.
+`FrameworkPanel` (`src/panels/FrameworkPanel.tsx`) loads `.atomcrafter/design-system.json` through `ipc.designSystem.read` into local `useState`. The shape is `FrameworkSettings` (`shared/frameworkSettings.ts`): `colors`, `typography`, `spacing`, `preferences` (`rootFontSize`, `minScreenWidth`, `maxScreenWidth`, `isRem`). No column count, gutter, or grid token. An absent file reads as `null` (`electron/design-system/framework.ts`); the panel does not invent column fields.
 
 `useStyleStore` holds the style-panel host (nodes, selection, breakpoints, spacing hover). It does not hold project custom properties.
 
@@ -77,7 +77,7 @@ Column guides cannot subscribe to a store for `--site-columns`. They read the pr
 
 ## `.atomcrafter/breakpoints.json`
 
-This is the sibling project-file pattern. Path constant: `BREAKPOINTS_JSON_REL` in `electron/designSystemMigrate.ts` (`path.join('.atomcrafter', 'breakpoints.json')`). Handlers live in `electron/breakpoints.ts`. The renderer wrappers are `ipc.breakpoints.read` / `write` / `remove` (`src/ipc/ipc.ts`), bridged as `breakpointsRead` / `breakpointsWrite` / `breakpointsRemove` (`shared/bridgeApi.ts`). `invoke` returns `{ ok: true, value }` unless the handler **throws**. A returned `{ error }` is still `ok: true`.
+This is the sibling project-file pattern. Path constant: `BREAKPOINTS_JSON_REL` in `electron/design-system/designSystemMigrate.ts` (`path.join('.atomcrafter', 'breakpoints.json')`). Handlers live in `electron/style/breakpoints.ts`. The renderer wrappers are `ipc.breakpoints.read` / `write` / `remove` (`src/ipc/ipc.ts`), bridged as `breakpointsRead` / `breakpointsWrite` / `breakpointsRemove` (`shared/bridgeApi.ts`). `invoke` returns `{ ok: true, value }` unless the handler **throws**. A returned `{ error }` is still `ok: true`.
 
 **Read** (`breakpoints:read`):
 
@@ -90,7 +90,7 @@ This is the sibling project-file pattern. Path constant: `BREAKPOINTS_JSON_REL` 
 
 **Remove** (`breakpoints:remove`): `markSelfWrite` then `unlink` if the file exists.
 
-**Self-write.** `markSelfWrite` (`electron/watch.ts`) stamps the path for 1000ms and always calls `notePageMayHaveChanged()`, which sends `page:maybe-changed` with `external: false` after 200ms. The file watchers themselves cover `src` and `public`, not `.atomcrafter`, so a breakpoints write is not an `fs:changed` for that JSON. The stamp still emits the page nudge. Nothing re-reads `breakpoints.json` when the file changes on disk; the store loads it on project open.
+**Self-write.** `markSelfWrite` (`electron/project/watch.ts`) stamps the path for 1000ms and always calls `notePageMayHaveChanged()`, which sends `page:maybe-changed` with `external: false` after 200ms. The file watchers themselves cover `src` and `public`, not `.atomcrafter`, so a breakpoints write is not an `fs:changed` for that JSON. The stamp still emits the page nudge. Nothing re-reads `breakpoints.json` when the file changes on disk; the store loads it on project open.
 
 This repo's `.gitignore` does not ignore `.atomcrafter/`.
 
