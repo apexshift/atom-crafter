@@ -87,7 +87,7 @@ export function EditorTitlebar({
 
   return (
     <div className="titlebar titlebar--editor">
-      <div className="titlebar__place">
+      <div className="titlebar__leading">
         <ShortcutTooltip commandId="closeProject" side="bottom">
           <button
             type="button"
@@ -100,7 +100,6 @@ export function EditorTitlebar({
             <HomeIcon size={14} />
           </button>
         </ShortcutTooltip>
-        <span className="titlebar__title">{project.name}</span>
         {!ideMode && (
           drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
@@ -127,6 +126,18 @@ export function EditorTitlebar({
             />
           )
         )}
+        {dynamic ? (
+          <DynamicPicker
+            entries={dynamic.entries}
+            index={dynamic.index}
+            onPick={dynamic.onPick}
+            error={dynamic.error}
+            pattern={dynamic.pattern}
+          />
+        ) : null}
+      </div>
+      <div className="titlebar__place">
+      <span className="titlebar__title">{project.name}</span>
         {!ideMode && (
           <Titlebar
             liveUrl={liveUrl}
@@ -140,15 +151,6 @@ export function EditorTitlebar({
             onExitCommitPreview={exitCommitPreview}
           />
         )}
-        {dynamic ? (
-          <DynamicPicker
-            entries={dynamic.entries}
-            index={dynamic.index}
-            onPick={dynamic.onPick}
-            error={dynamic.error}
-            pattern={dynamic.pattern}
-          />
-        ) : null}
       </div>
       <div className="titlebar__trailing">
         <ShortcutTooltip commandId="toggleIdeMode" side="bottom">

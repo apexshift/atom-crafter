@@ -24,12 +24,21 @@
 /* Editor bar: the place cluster on the left, the mode toggle beside the git chip on the right. */
 .titlebar--editor {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* grid-template-columns: minmax(0, 1fr) auto; */
+  grid-template-columns: auto 1fr auto;
 }
+
+.titlebar__leading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .titlebar__place {
   display: flex;
   align-items: center;
-  justify-self: start;
+  justify-self: center;
   gap: 8px;
   min-width: 0;
 }
@@ -41,9 +50,16 @@
   justify-self: end;
 }
 .titlebar__title {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-4);
   font-weight: 600;
   font-size: 12px;
-  color: var(--color-text-secondary);
+  color: var(--color-component-tag);
+  background-color: var(--color-component-tag-bg);
+  border: 1px solid var(--color-component-tag);
+  border-radius: var(--space-2);
   -webkit-app-region: drag;
 }
 .titlebar__git {
@@ -87,7 +103,7 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border-control);
   color: var(--color-text-secondary);
   border-radius: 4px;
 }
