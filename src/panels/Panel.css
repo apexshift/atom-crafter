@@ -188,9 +188,9 @@
   min-width: 0;
   position: relative;
   overflow: hidden;
+  padding-block: var(--space-4, 8px);
 }
 .panel__body__view-root {
-  position: absolute;
   inset: 0;
   overflow: auto;
   display: flex;
@@ -198,6 +198,11 @@
   /* Scrollbar takes layout space; keep the gutter so content does not jog
      sideways when it crosses the fold (worst while typing in a growing field). */
   scrollbar-gutter: stable both-edges;
+}
+
+.panel__body__search {
+  position: relative;
+  padding-bottom: var(--space-4, 8px);
 }
 [hidden] {
   display: none !important;
@@ -263,7 +268,6 @@
    Scroll lives on .panel__body__view-root; this class is content-sized. */
 .panel__body__view {
   min-width: 0;
-  padding: var(--space-4) 0;
 }
 
 .panel-notice {
@@ -398,9 +402,43 @@
 }
 
 .props-empty {
-  padding: 24px 16px;
+  padding: var(--space-6, 16px) 0;
   text-align: center;
   color: var(--color-text-tertiary);
   font-size: 11.5px;
   line-height: 1.5;
+}
+
+.structure-node.frontmatter-node {
+  position: relative;
+  background-color: var(--primitive-blue-600);
+  color: var(--color-accent);
+  transition: all var(--ui-anim);
+}
+
+.structure-node.frontmatter-node:hover, 
+.structure-node.frontmatter-node:active, 
+.structure-node.frontmatter-node:focus,
+.structure-node.frontmatter-node.selected {
+  background-color: var(--primitive-blue-700);
+  color: var(--color-accent);
+}
+
+.structure-node.frontmatter-node .drag-handle {
+  display: none;
+  visibility: hidden;
+}
+
+.structure-node.frontmatter-node .icon,
+.structure-node.frontmatter-node .prop-preview {
+  color: inherit;
+}
+
+.structure-node.frontmatter-node:hover .icon,
+.structure-node.frontmatter-node:hover .prop-preview,
+.structure-node.frontmatter-node:active .icon,
+.structure-node.frontmatter-node:active .prop-preview,
+.structure-node.frontmatter-node:focus .icon,
+.structure-node.frontmatter-node:focus .prop-preview {
+  color: inherit;
 }

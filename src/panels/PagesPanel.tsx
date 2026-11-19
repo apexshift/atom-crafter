@@ -374,7 +374,7 @@ export default function PagesPanel({
 
   return (
     <>
-      <div style={{ padding: '0 12px 8px' }}>
+      <div className={`panel__body__search`}>
         <input
           value={query}
           placeholder="Search pages and folders"
