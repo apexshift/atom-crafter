@@ -4,7 +4,7 @@
 // current page through refs at call time and hands the use-case its
 // collaborators (applyMutation, page repository, toast, selection).
 
-import { useCallback, useRef, type RefObject } from "react";
+import React, { useCallback, useRef, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
 import { pageRepo } from "../repos/pageRepo";
 import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "./usePageStore";
@@ -31,7 +31,7 @@ import {
 } from "./use-cases/structureEdits.ts";
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "./pageModel";
-import type { PaletteComponent, ComponentUsageResult } from "../panels/PalettePanel.tsx";
+import type { ComponentUsageResult, PaletteComponent } from "../panels/PalettePanel.tsx";
 import { isParent } from './node';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -190,6 +190,138 @@ export function usePageEditActions({
     [componentUsage, showToast, projectRef, openFileDepsRef],
   );
 
+  const folderMoveTarget = useRef("");
+
+  const moveComponent = useCallback(
+    async (comp: PaletteComponent, folder: string) => {
+      const proj = projectRef.current;
+      if (!proj) return false;
+      if ((comp.folder || "") === folder) return true;
+      await openFileDepsRef.current.flushSave();
+      const moved = await ipc.component.move({ projectPath: proj.path, fromPath: comp.path, folder });
+      if (!moved.ok) {
+        showToast(moved.error.message, "error");
+        return false;
+      }
+      const newPath = moved.value.path;
+      await usePageStore.getState().rescan(proj.path);
+      const { editStack, currentPage } = usePageStore.getState();
+      const next: { editStack?: typeof editStack; currentPage?: CurrentPage } = {};
+      if (editStack.some((e) => e.path === comp.path)) {
+        next.editStack = editStack.map((e) => (e.path === comp.path ? { ...e, path: newPath } : e));
+      }
+      if (
+        currentPage &&
+        (currentPage.kind === "page" || currentPage.kind === "component") &&
+        currentPage.path === comp.path
+      ) {
+        next.currentPage = { ...currentPage, path: newPath };
+      }
+      if (next.editStack || next.currentPage) usePageStore.setState(next);
+      const state = pageStateRef.current.pageState;
+      const readPath = state?.path === comp.path ? newPath : state?.path;
+      if (state && readPath) {
+        const rr = await pageRepo.read(readPath);
+        if (rr.ok) {
+          openFileDepsRef.current.setPageState({ ...rr.value, dirty: false, path: readPath });
+          if (rr.value.editable && rr.value.model && state.model) {
+            usePageStore.getState().publishReloadSelection(
+              state.model.nodes,
+              rr.value.model.nodes,
+              selectedIdRef.current,
+            );
+          }
+        } else if (state.path === comp.path) {
+          openFileDepsRef.current.setPageState({ ...state, path: newPath });
+        }
+      }
+      return true;
+    },
+    [showToast, projectRef, openFileDepsRef, pageStateRef, selectedIdRef],
+  );
+
+  const deleteComponentFolder = useCallback(
+    async (folder: string) => {
+      const proj = projectRef.current;
+      if (!proj || !folder) return;
+      const scan = usePageStore.getState().scan;
+      const inside = scan.components.filter((comp) => {
+        const home = comp.folder || "";
+        return home === folder || home.startsWith(`${folder}/`);
+      });
+      if (inside.length === 0) {
+        if (!(await confirmDialog({ title: `Delete ${folder}?`, confirmLabel: "Delete folder", danger: true }))) return;
+        const dr = await ipc.component.deleteFolder({ projectPath: proj.path, dir: folder });
+        if (!dr.ok) { showToast(dr.error.message, "error"); return; }
+        await usePageStore.getState().rescan(proj.path);
+        return;
+      }
+      folderMoveTarget.current = "";
+      const destinations = (scan.componentFolders ?? []).filter(
+        (entry) => entry && entry !== folder && !entry.startsWith(`${folder}/`),
+      );
+      const answer = await confirmDialog({
+        title: `Delete ${folder}?`,
+        confirmLabel: "Delete components",
+        secondaryLabel: "Move components",
+        danger: true,
+        body: React.createElement(
+          React.Fragment,
+          null,
+          React.createElement("p", null, `${inside.length} component${inside.length === 1 ? "" : "s"} in this folder.`),
+          React.createElement(
+            "label",
+            { className: "confirm-move" },
+            "Move components to",
+            React.createElement(
+              "select",
+              {
+                "aria-label": "Move components to",
+                defaultValue: "",
+                onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {
+                  folderMoveTarget.current = event.target.value;
+                },
+              },
+              React.createElement("option", { value: "" }, "src/components"),
+              ...destinations.map((entry) => React.createElement("option", { key: entry, value: entry }, entry)),
+            ),
+          ),
+        ),
+      });
+      if (answer === "secondary") {
+        for (const comp of inside) {
+          const moved = await moveComponent(comp, folderMoveTarget.current);
+          if (!moved) return;
+        }
+        const dr = await ipc.component.deleteFolder({ projectPath: proj.path, dir: folder });
+        if (!dr.ok) { showToast(dr.error.message, "error"); return; }
+        await usePageStore.getState().rescan(proj.path);
+        return;
+      }
+      if (answer !== true) return;
+      const paths = new Set(inside.map((comp) => comp.path));
+      const { editStack: stack } = usePageStore.getState();
+      if (stack.some((e) => paths.has(e.path))) {
+        const root = stack[0]!;
+        const opened = await usePageStore.getState().openFile(root, openFileDepsRef.current);
+        if (!opened) return;
+        usePageStore.setState({ editStack: [root] });
+      }
+      for (const comp of inside) {
+        const dr = await pageRepo.delete(comp.path);
+        if (!dr.ok) {
+          showToast(dr.error.message, "error");
+          await usePageStore.getState().rescan(proj.path);
+          return;
+        }
+      }
+      const removed = await ipc.component.deleteFolder({ projectPath: proj.path, dir: folder });
+      if (!removed.ok) { showToast(removed.error.message, "error"); return; }
+      await usePageStore.getState().rescan(proj.path);
+    },
+    [showToast, projectRef, openFileDepsRef, moveComponent],
+  );
+
   const pageInstancesOf = useCallback((name: string) => {
     const model = pageStateRef.current.pageState?.model;
     if (!model) return [];
@@ -308,6 +440,8 @@ export function usePageEditActions({
     canUnlinkNode,
     unlinkNode,
     deleteComponent,
+    moveComponent,
+    deleteComponentFolder,
     pageInstancesOf,
     copyNode,
     pasteNode,

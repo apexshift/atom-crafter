@@ -18,6 +18,8 @@ function ComponentsBody() {
     createBlankComponent,
     createComponentFolder,
     deleteComponent,
+    moveComponent,
+    deleteComponentFolder,
     componentUsage,
     pageInstancesOf,
     setManagerView,
@@ -43,6 +45,8 @@ function ComponentsBody() {
         void createComponentFolder(name);
       }}
       onDeleteComponent={deleteComponent}
+      onMoveComponent={moveComponent}
+      onDeleteFolder={deleteComponentFolder}
       onUsage={componentUsage}
       pageInstances={pageInstancesOf}
       onSelectInstance={(id) => {

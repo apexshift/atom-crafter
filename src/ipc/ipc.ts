@@ -123,6 +123,9 @@ import type {
   ComponentCreateRequest,
   ComponentCreateResult,
   ComponentFolderCreateRequest,
+  ComponentFolderDeleteRequest,
+  ComponentMoveRequest,
+  ComponentMoveResult,
   ComponentUsageRequest,
   ComponentUsageResult,
   FrameworkWriteRequest,
@@ -246,6 +249,8 @@ export const ipc = {
   component: {
     create: (payload: ComponentCreateRequest) => invoke<ComponentCreateResult>(() => window.bridge.createComponent(payload), 'page/unknown'),
     createFolder: (payload: ComponentFolderCreateRequest) => invoke<PageOkResult>(() => window.bridge.createComponentFolder(payload), 'page/unknown'),
+    move: (payload: ComponentMoveRequest) => invoke<ComponentMoveResult>(() => window.bridge.moveComponent(payload), 'page/unknown'),
+    deleteFolder: (payload: ComponentFolderDeleteRequest) => invoke<PageOkResult>(() => window.bridge.deleteComponentFolder(payload), 'page/unknown'),
     usage:  (payload: ComponentUsageRequest) => invoke<ComponentUsageResult>(() => window.bridge.componentUsage(payload), 'page/unknown'),
     readProperties: (payload: Parameters<BridgeApi['readComponentProperties']>[0]) => window.bridge.readComponentProperties(payload),
     editProperties: (payload: Parameters<BridgeApi['editComponentProperties']>[0]) => window.bridge.editComponentProperties(payload),

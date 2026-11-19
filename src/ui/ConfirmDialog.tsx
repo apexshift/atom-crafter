@@ -137,7 +137,7 @@ export function ConfirmHost(): React.JSX.Element | null {
         const dialog = dialogRef.current;
         if (!dialog) return;
         const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ));
         if (focusable.length === 0) return;
         // eslint-disable-next-line local/no-unvalidated-assertion

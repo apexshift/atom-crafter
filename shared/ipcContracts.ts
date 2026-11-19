@@ -487,6 +487,8 @@ export type IpcChannels = {
   'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
   'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
   'componentfolder:create': { req: ComponentFolderCreateRequest; res: PageOkResult };
+  'component:move':         { req: ComponentMoveRequest;         res: ComponentMoveResult };
+  'componentfolder:delete': { req: ComponentFolderDeleteRequest; res: PageOkResult };
   'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
   'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
 
@@ -512,6 +514,9 @@ export type PageMaybeChangedData = { external?: boolean; styles?: boolean; path?
 
 // Component create / usage
 export type ComponentFolderCreateRequest = { projectPath?: string; dir: string };
+export type ComponentFolderDeleteRequest = { projectPath?: string; dir: string };
+export type ComponentMoveRequest = { projectPath?: string; fromPath: string; folder: string };
+export type ComponentMoveResult = { path: string; rel: string };
 export type ComponentCreateRequest = {
   projectPath?: string | undefined;
   pagePath?: string | undefined;

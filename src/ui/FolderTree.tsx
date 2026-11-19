@@ -1,5 +1,5 @@
 // consumer: shared expand/collapse primitive used by FileBrowser and catalogue rail
-import React, { useState } from 'react';
+import React, { useState, type DragEvent } from 'react';
 import { ChevronDownIcon, ChevronRightIcon } from '../icons/index.ts';
 import './FolderTree.css';
 
@@ -28,6 +28,11 @@ export interface FolderTreeProps<T> {
   isLeafEnabled?: (data: T) => boolean;
   defaultOpen?: boolean;
   className?: string;
+  /** Keep a folder that has no matching files, such as an empty folder whose name matches the search. */
+  showFolder?: (path: string, label: string) => boolean;
+  onFolderDragOver?: (event: DragEvent, path: string) => void;
+  onFolderDrop?: (event: DragEvent, path: string) => void;
+  dropPath?: string | null;
 }
 
 export function collectLeaves<T>(nodes: FolderTreeNode<T>[]): T[] {
@@ -64,6 +69,10 @@ function FolderItem<T>({
   isVisible,
   isLeafEnabled,
   defaultOpen,
+  showFolder,
+  onFolderDragOver,
+  onFolderDrop,
+  dropPath,
 }: {
   node: FolderTreeNode<T> & { kind: 'folder' };
   renderLeaf: (data: T, label: string) => React.ReactNode;
@@ -71,6 +80,10 @@ function FolderItem<T>({
   isVisible?: (data: T) => boolean;
   isLeafEnabled?: (data: T) => boolean;
   defaultOpen: boolean;
+  showFolder?: (path: string, label: string) => boolean;
+  onFolderDragOver?: (event: DragEvent, path: string) => void;
+  onFolderDrop?: (event: DragEvent, path: string) => void;
+  dropPath?: string | null;
 }): React.ReactNode {
   const leaves = collectLeaves(node.children);
   const visibleLeaves = isVisible ? leaves.filter(isVisible) : leaves;
@@ -80,13 +93,16 @@ function FolderItem<T>({
   // useState must come before any conditional return to satisfy Rules of Hooks.
   const [open, setOpen] = useState(node.defaultOpen ?? defaultOpen);
 
-  // Hide folders that have no visible leaves while an external filter is active.
-  if (isVisible && visibleLeaves.length === 0) return null;
-  // Force-expand when filtering so matches are always reachable.
-  const effectiveOpen = (isVisible !== undefined && visibleLeaves.length > 0) || open;
+  const named = showFolder?.(node.path, node.label) ?? false;
+  if (isVisible && visibleLeaves.length === 0 && !named) return null;
+  const effectiveOpen = (isVisible !== undefined && (visibleLeaves.length > 0 || named)) || open;
 
   return (
-    <li className={`folder-tree-folder${isEmpty ? ' folder-tree-folder--empty' : ''}`}>
+    <li
+      className={`folder-tree-folder${isEmpty ? ' folder-tree-folder--empty' : ''}${dropPath === node.path ? ' is-drop' : ''}`}
+      onDragOver={onFolderDragOver ? (event) => { event.stopPropagation(); onFolderDragOver(event, node.path); } : undefined}
+      onDrop={onFolderDrop ? (event) => { event.preventDefault(); event.stopPropagation(); onFolderDrop(event, node.path); } : undefined}
+    >
       {renderFolderHead({
         label: node.label,
         path: node.path,
@@ -108,6 +124,10 @@ function FolderItem<T>({
                   isVisible={isVisible}
                   isLeafEnabled={isLeafEnabled}
                   defaultOpen={defaultOpen}
+                  showFolder={showFolder}
+                  onFolderDragOver={onFolderDragOver}
+                  onFolderDrop={onFolderDrop}
+                  dropPath={dropPath}
                 />
               );
             }
@@ -132,6 +152,10 @@ export default function FolderTree<T>({
   isLeafEnabled,
   defaultOpen = true,
   className,
+  showFolder,
+  onFolderDragOver,
+  onFolderDrop,
+  dropPath,
 }: FolderTreeProps<T>): React.ReactNode {
   // eslint-disable-next-line local/no-unvalidated-assertion
   const resolvedHead = renderFolderHead ?? (DefaultFolderHead<T> as (props: FolderHeadProps<T>) => React.ReactNode);
@@ -148,6 +172,10 @@ export default function FolderTree<T>({
               isVisible={isVisible}
               isLeafEnabled={isLeafEnabled}
               defaultOpen={defaultOpen}
+              showFolder={showFolder}
+              onFolderDragOver={onFolderDragOver}
+              onFolderDrop={onFolderDrop}
+              dropPath={dropPath}
             />
           );
         }

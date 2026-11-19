@@ -485,9 +485,10 @@ describe('component-create — making a component out of what is selected', () =
         await new Promise((r) => setTimeout(r, 10));
       });
       expect(container.querySelector('button[aria-label="New folder"]')).not.toBeNull();
-      expect(container.textContent).toContain('marketing');
-      expect(container.textContent).toContain('Form/Fields');
-      expect(container.textContent?.match(/Empty/g)).toEqual(['Empty']);
+      expect(container.querySelector('button[aria-label="Delete marketing folder"]')).not.toBeNull();
+      expect(container.querySelector('button[aria-label="Delete Form folder"]')).not.toBeNull();
+      expect(container.querySelector('button[aria-expanded="false"]')).not.toBeNull();
+      expect(container.textContent).not.toContain('Input');
       await act(async () => {
         container.querySelector<HTMLButtonElement>('button[aria-label="New folder"]')!.click();
         await new Promise((r) => setTimeout(r, 10));

@@ -46,6 +46,7 @@ import {
 } from '../parse/jsCollections.ts';
 import { aliasMap, importersOf, resolveImport } from '../content/cmsRefs.ts';
 import { componentFile, parseComponentFolder, type ComponentFileOpts } from '../properties/componentFile.ts';
+import { moveComponentFile } from '../properties/componentMove.ts';
 import { handle } from '../ipcHandle.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 
@@ -1304,6 +1305,28 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const folder = parseComponentFolder(payload.dir);
     const dest = path.join(requireRoot(), 'src', 'components', ...folder.split('/').filter(Boolean));
     fs.mkdirSync(dest, { recursive: true });
+    return { ok: true };
+  });
+
+  handle('component:move', async (payload) => {
+    return moveComponentFile({
+      projectPath: requireRoot(),
+      fromPath: payload.fromPath,
+      folder: payload.folder,
+      markWrite: markSelfWrite,
+    });
+  });
+
+  handle('componentfolder:delete', async (payload) => {
+    const folder = parseComponentFolder(payload.dir);
+    if (!folder) throw new Error('Invalid folder.');
+    const componentsDir = path.resolve(requireRoot(), 'src', 'components');
+    const full = path.resolve(componentsDir, ...folder.split('/'));
+    if (full === componentsDir || !full.startsWith(componentsDir + path.sep)) {
+      throw new Error('Invalid folder.');
+    }
+    markSelfWrite(full);
+    fs.rmSync(full, { recursive: true, force: true });
     return { ok: true };
   });
 

@@ -228,7 +228,7 @@ export default function FileBrowser({
             onClick={(e) => e.stopPropagation()}
           />
         )}
-        <button className="fb-folder-head" onClick={toggleOpen}>
+        <button className="fb-folder-head ghost" onClick={toggleOpen}>
           <span className="fb-caret">
             {open ? <ChevronDownIcon size={11} /> : <ChevronRightIcon size={11} />}
           </span>

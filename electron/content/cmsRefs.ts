@@ -10,7 +10,7 @@ const CODE_EXT = /\.(astro|[cm]?[jt]sx?)$/i;
 // `import <clause> from '<spec>'` — the only form that binds a name to JSON.
 // The clause can't hold a quote or a semicolon, so a side-effect import above
 // it (`import './styles.css';`) can't be swallowed into this one's clause.
-const IMPORT_RE = /^([ \t]*)import\s+([^;'"]*?)\s+from\s*['"]([^'"]+)['"]\s*;?[ \t]*\r?\n?/gm;
+export const IMPORT_RE = /^([ \t]*)import\s+([^;'"]*?)\s+from\s*['"]([^'"]+)['"]\s*;?[ \t]*\r?\n?/gm;
 
 export interface PathAlias {
   prefix: string;

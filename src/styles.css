@@ -973,6 +973,13 @@
   color: var(--color-text-primary);
   font-weight: 600;
 }
+.confirm-move {
+  display: block;
+  margin-top: 10px;
+}
+.confirm-move select {
+  margin-top: 6px;
+}
 /* A decision that belongs with the question rather than after it. */
 .confirm-check {
   display: flex;
@@ -2219,18 +2226,25 @@
   flex-shrink: 0;
 }
 
-.fb-folder-head {
+button.fb-folder-head {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 5px;
   flex: 1;
   min-width: 0;
-  background: none;
-  border: none;
+  background: transparent;
+  border-color: transparent;
   padding: 0;
   color: inherit;
   font-size: inherit;
+  font-weight: inherit;
   cursor: pointer;
+}
+button.fb-folder-head.ghost:hover:not(:disabled),
+button.fb-folder-head.ghost:focus-visible {
+  background: transparent;
+  color: inherit;
 }
 .fb-caret {
   display: flex;

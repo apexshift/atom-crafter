@@ -244,6 +244,8 @@ export function useEditorSession(deps: EditorSessionDeps) {
     addComponent: edits.addComponent,
     historyTick,
     deleteComponent: edits.deleteComponent,
+    moveComponent: edits.moveComponent,
+    deleteComponentFolder: edits.deleteComponentFolder,
     componentUsage: edits.componentUsage,
     pageInstancesOf: edits.pageInstancesOf,
     createComponentFromSelection: canvasHandlers.createComponentFromSelection,
