@@ -248,6 +248,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     pageInstancesOf: edits.pageInstancesOf,
     createComponentFromSelection: canvasHandlers.createComponentFromSelection,
     createBlankComponent: canvasHandlers.createBlankComponent,
+    createComponentFolder: canvasHandlers.createComponentFolder,
     refreshGit,
     previewCommit,
     exitCommitPreview,

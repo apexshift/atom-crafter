@@ -78,6 +78,7 @@ export type EditorPanelContextValue = {
   pageInstancesOf: NonNullable<PaletteProps['pageInstances']>;
   createComponentFromSelection: PaletteProps['onCreateComponent'];
   createBlankComponent: PaletteProps['onCreateBlankComponent'];
+  createComponentFolder: NonNullable<PaletteProps['onCreateFolder']>;
   refreshGit: NonNullable<HistoryProps['onRefreshGit']>;
   previewCommit: NonNullable<HistoryProps['onPreviewCommit']>;
   exitCommitPreview: NonNullable<HistoryProps['onExitPreview']>;

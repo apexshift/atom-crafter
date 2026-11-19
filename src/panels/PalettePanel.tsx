@@ -1,7 +1,7 @@
 import { DND, ROUTE } from '../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
+import { CloseIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderPlusIcon, LayoutIcon, TrashIcon } from '../icons/index.ts';
 import { rankInsertItems } from '../drag/insertRank.js';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { setDrag, clearDrag } from '../drag/dragState.js';
@@ -64,6 +64,7 @@ export interface CreateFromSelection {
 
 export interface CreateComponentOptions {
   withProps: boolean;
+  folder?: string;
 }
 
 export interface PalettePanelProps {
@@ -73,7 +74,9 @@ export interface PalettePanelProps {
   onDragBegin?: () => void;
   onCreateComponent: (name: string, options: CreateComponentOptions) => void;
   // A new component from nothing, opened for editing once it exists.
-  onCreateBlankComponent: (name: string) => void;
+  onCreateBlankComponent: (name: string, options?: { folder?: string }) => void;
+  folders?: string[];
+  onCreateFolder?: (name: string) => void;
   // Removes a component's file, after asking.
   onDeleteComponent?: (comp: PaletteComponent) => void;
   // Where a component is used: `onUsage(comp)` answers with the files holding
@@ -111,6 +114,8 @@ export default function PalettePanel({
   onCreateComponent,
   // A new component from nothing, opened for editing once it exists.
   onCreateBlankComponent,
+  folders = [],
+  onCreateFolder,
   // Removes a component's file, after asking.
   onDeleteComponent,
   // Where a component is used: `onUsage(comp)` answers with the files holding
@@ -129,6 +134,7 @@ export default function PalettePanel({
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [creatingBlank, setCreatingBlank] = useState(false);
+  const [newFolder, setNewFolder] = useState(false);
 
   // The open instances popup: which component, where to draw it, and what the
   // scan came back with (null while it is still running).
@@ -205,6 +211,20 @@ export default function PalettePanel({
     return [...byFolder.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : a.localeCompare(b)));
   }, [components, query]);
 
+  const emptyFolders = React.useMemo(() => {
+    const occupied = components.map((c) => c.folder).filter((folder): folder is string => !!folder);
+    const q = query.trim().toLowerCase();
+    return folders
+      .filter((folder) => {
+        if (!folder) return false;
+        if (q && !folder.toLowerCase().includes(q)) return false;
+        const prefix = `${folder}/`;
+        if (folders.some((other) => other.startsWith(prefix))) return false;
+        return !occupied.some((home) => home === folder || home.startsWith(prefix));
+      })
+      .sort((a, b) => a.localeCompare(b));
+  }, [components, folders, query]);
+
   const schedulePreview = (comp: PaletteComponent) => (e: MouseEvent<HTMLDivElement>) => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     const rect = e.currentTarget.getBoundingClientRect();
@@ -229,6 +249,17 @@ export default function PalettePanel({
       delay={{ open: TOOLTIP_OPEN_DELAY, close: TOOLTIP_CLOSE_DELAY }}
       timeoutMs={TOOLTIP_WARMUP_MS}
     >
+      <Tooltip content={tipBody('New folder')} side="bottom">
+        <span className="tip-anchor">
+          <button
+            className="ghost"
+            aria-label="New folder"
+            onClick={() => setNewFolder(true)}
+          >
+            <FolderPlusIcon size={14} />
+          </button>
+        </span>
+      </Tooltip>
       <Tooltip content={tipBody('New component')} side="bottom">
         <span className="tip-anchor">
           <button
@@ -267,6 +298,27 @@ export default function PalettePanel({
       </div>
 
       <div className="panel__body__view" onMouseLeave={cancelPreview}>
+        {newFolder && (
+          <div className="asset-folder">
+            <input
+              autoFocus
+              placeholder="Folder name"
+              aria-label="New folder name"
+              onBlur={(e) => {
+                setNewFolder(false);
+                const name = e.target.value.trim().replace(/^\/+|\/+$/g, '');
+                if (name) onCreateFolder?.(name);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') {
+                  e.currentTarget.value = '';
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+          </div>
+        )}
         {groups.map(([folder, items]) => (
           <SectionBlock key={folder || '__root'} label={folder || 'Components'} defaultOpen={groups.length === 1}>
             {items.map((comp) => (
@@ -332,7 +384,12 @@ export default function PalettePanel({
             ))}
           </SectionBlock>
         ))}
-        {list.length === 0 && (
+        {emptyFolders.map((folder) => (
+          <SectionBlock key={folder} label={folder} defaultOpen>
+            <div className="sub">Empty</div>
+          </SectionBlock>
+        ))}
+        {list.length === 0 && emptyFolders.length === 0 && (
           <div className="props-empty">
             {components.length === 0 ? (
               <>
@@ -349,6 +406,7 @@ export default function PalettePanel({
         <CreateComponentModal
           suggested={createFrom?.name || ''}
           taken={components.map((c) => c.name)}
+          folders={folders}
           from={createFrom?.label || 'the selection'}
           onClose={() => setCreating(false)}
           props={createFrom?.props || []}
@@ -364,10 +422,11 @@ export default function PalettePanel({
           blank
           suggested=""
           taken={components.map((c) => c.name)}
+          folders={folders}
           onClose={() => setCreatingBlank(false)}
-          onCreate={(name) => {
+          onCreate={(name, options) => {
             setCreatingBlank(false);
-            onCreateBlankComponent(name);
+            onCreateBlankComponent(name, options.folder ? { folder: options.folder } : undefined);
           }}
         />
       )}
@@ -409,6 +468,7 @@ export default function PalettePanel({
 interface CreateComponentModalProps {
   suggested: string;
   taken: string[];
+  folders?: string[];
   from?: string;
   props?: string[];
   blank?: boolean;
@@ -420,8 +480,9 @@ interface CreateComponentModalProps {
 // is a filename, an import and a tag all at once — so the field shows the name
 // it will actually be given as you type, and won't create one that collides
 // with a component already in the project.
-function CreateComponentModal({ suggested, taken, from, props = [], blank = false, onClose, onCreate }: CreateComponentModalProps) {
+function CreateComponentModal({ suggested, taken, folders = [], from, props = [], blank = false, onClose, onCreate }: CreateComponentModalProps) {
   const [text, setText] = useState(suggested);
+  const [folder, setFolder] = useState('');
   const [withProps, setWithProps] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -434,7 +495,11 @@ function CreateComponentModal({ suggested, taken, from, props = [], blank = fals
   // Only once there's something to say about: an empty field on the way to a
   // name isn't a mistake yet.
   const shown = text.trim() ? error : null;
-  const submit = () => { if (!error) onCreate(name, { withProps }); };
+  const dest = folder.trim().replace(/^\/+|\/+$/g, '');
+  const hintPath = dest
+    ? `src/components/${dest}/${name || 'Name'}.astro`
+    : `src/components/${name || 'Name'}.astro`;
+  const submit = () => { if (!error) onCreate(name, { withProps, ...(dest ? { folder: dest } : {}) }); };
 
   return (
     <div
@@ -466,9 +531,28 @@ function CreateComponentModal({ suggested, taken, from, props = [], blank = fals
                 ) : (
                   <>{from} becomes <code>&lt;{name || 'Name'} /&gt;</code>, saved as{' '}</>
                 )}
-                <code>src/components/{name || 'Name'}.astro</code>
+                <code>{hintPath}</code>
               </div>
             )}
+          </div>
+          <div>
+            <label htmlFor="component-folder">Folder</label>
+            <input
+              id="component-folder"
+              aria-label="Folder"
+              value={folder}
+              list="component-folders"
+              spellCheck={false}
+              placeholder="src/components"
+              onChange={(e) => setFolder(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submit();
+                else if (e.key === 'Escape') onClose();
+              }}
+            />
+            <datalist id="component-folders">
+              {folders.map((entry) => <option key={entry} value={entry} />)}
+            </datalist>
           </div>
           {/* What the markup reads from the page it's leaving. Moved as-is it
               would name values that aren't there any more; taken as props, the

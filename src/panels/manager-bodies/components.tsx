@@ -16,6 +16,7 @@ function ComponentsBody() {
     createFrom,
     createComponentFromSelection,
     createBlankComponent,
+    createComponentFolder,
     deleteComponent,
     componentUsage,
     pageInstancesOf,
@@ -26,6 +27,7 @@ function ComponentsBody() {
   return (
     <PalettePanel
       components={scan.components}
+      folders={scan.componentFolders ?? []}
       devUrl={devUrl}
       onInsert={insertNamedComponent}
       onDragBegin={beginNavigatorDrag}
@@ -34,8 +36,11 @@ function ComponentsBody() {
       onCreateComponent={(name, options) => {
         void createComponentFromSelection(name, options);
       }}
-      onCreateBlankComponent={(name) => {
-        void createBlankComponent(name);
+      onCreateBlankComponent={(name, options) => {
+        void createBlankComponent(name, options);
+      }}
+      onCreateFolder={(name) => {
+        void createComponentFolder(name);
       }}
       onDeleteComponent={deleteComponent}
       onUsage={componentUsage}

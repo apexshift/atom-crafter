@@ -269,6 +269,44 @@ describe('component-create — making a component out of what is selected', () =
       expect(/<div><\/div>|<div>\s*<\/div>/.test(plain.text), ['and is still the markup', plain.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
+    test('a folder under src/components', () => {
+      const nested = componentFile({
+        projectPath: project,
+        pagePath,
+        name: 'NestedCard',
+        folder: 'marketing',
+        nodes: [card],
+        imports,
+      });
+      expect(nested.rel).toBe('src/components/marketing/NestedCard.astro');
+      expect(nested.text).toMatch(/import Button from '\.\.\/Button\.astro'/);
+
+      const node = { id: 'z', kind: 'element', name: 'div', props: {}, children: [] };
+      const rooted = componentFile({ projectPath: project, pagePath, name: 'RootTwin', folder: '', nodes: [node] });
+      const plain = componentFile({ projectPath: project, pagePath, name: 'RootTwin', nodes: [node] });
+      expect(rooted).toEqual(plain);
+      expect(rooted.rel).toBe('src/components/RootTwin.astro');
+
+      for (const folder of ['..', 'ui/../secret', '/tmp', 'ui\\secret', '.']) {
+        expect(() => componentFile({
+          projectPath: project, pagePath, name: 'Nope', folder, blank: true,
+        })).toThrow(/invalid folder/i);
+      }
+
+      const widgets = path.join(project, 'src', 'components', 'widgets', 'Button.astro');
+      const forms = path.join(project, 'src', 'components', 'forms', 'Button.astro');
+      fs.mkdirSync(path.dirname(widgets), { recursive: true });
+      fs.mkdirSync(path.dirname(forms), { recursive: true });
+      fs.writeFileSync(widgets, '<button>widgets</button>\n');
+      fs.writeFileSync(forms, '<button>forms</button>\n');
+      expect(() => componentFile({
+        projectPath: project, pagePath, name: 'Button', folder: 'marketing', nodes: [card],
+      })).toThrow(/already/i);
+      expect(fs.readFileSync(widgets, 'utf8')).toBe('<button>widgets</button>\n');
+      expect(fs.readFileSync(forms, 'utf8')).toBe('<button>forms</button>\n');
+      expect(fs.existsSync(path.join(project, 'src', 'components', 'marketing', 'Button.astro'))).toBe(false);
+    });
+
     test('a converted component gets a style block and a script block', () => {
       expect(/<style>\s*<\/style>/.test(made.text) && /<script>\s*<\/script>/.test(made.text), ['both blocks are added', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(made.text.indexOf('</article>') < made.text.indexOf('<style>') && made.text.indexOf('<style>') < made.text.indexOf('<script>'), ['after the markup, style before script', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -417,19 +455,25 @@ describe('component-create — making a component out of what is selected', () =
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
-    const blanks: string[] = [];
+    const blanks: { name: string; folder?: string }[] = [];
+    const foldersMade: string[] = [];
     try {
       await act(async () => {
         root.render(
           React.createElement(WithPanelView, null,
             React.createElement(PalettePanel, {
-              components: [{ path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 }],
+              components: [
+                { path: '/p/src/components/Button.astro', name: 'Button', folder: '', instances: 0 },
+                { path: '/p/src/components/Form/Fields/Input.astro', name: 'Input', folder: 'Form/Fields', instances: 0 },
+              ],
+              folders: ['marketing', 'Form', 'Form/Fields'],
               devUrl: null,
               onInsert: () => {},
               onDragBegin: () => {},
               createFrom: { reason: 'Select an element on the canvas first.' },
               onCreateComponent: () => {},
-              onCreateBlankComponent: (name: string) => blanks.push(name),
+              onCreateBlankComponent: (name: string, options?: { folder?: string }) => blanks.push({ name, folder: options?.folder }),
+              onCreateFolder: (name: string) => foldersMade.push(name),
               onDeleteComponent: () => {},
               onUsage: async () => ({ files: [] }),
               pageInstances: () => [],
@@ -440,21 +484,46 @@ describe('component-create — making a component out of what is selected', () =
         );
         await new Promise((r) => setTimeout(r, 10));
       });
+      expect(container.querySelector('button[aria-label="New folder"]')).not.toBeNull();
+      expect(container.textContent).toContain('marketing');
+      expect(container.textContent).toContain('Form/Fields');
+      expect(container.textContent?.match(/Empty/g)).toEqual(['Empty']);
+      await act(async () => {
+        container.querySelector<HTMLButtonElement>('button[aria-label="New folder"]')!.click();
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      const folderName = container.querySelector<HTMLInputElement>('input[aria-label="New folder name"]')!;
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      await act(async () => {
+        setter!.call(folderName, 'widgets');
+        folderName.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await new Promise((r) => setTimeout(r, 10));
+      });
+      expect(foldersMade).toEqual(['widgets']);
       const btn = container.querySelector<HTMLButtonElement>('button[aria-label="New component"]')!;
       expect(btn.disabled, 'it needs no selection').toBe(false);
       await act(async () => { btn.click(); await new Promise((r) => setTimeout(r, 10)); });
       const field = document.querySelector<HTMLInputElement>('.modal input')!;
       expect(field.value).toBe('');
       expect(document.querySelector('.modal .check-row'), 'no props offer for a blank one').toBeNull();
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      const folderField = document.querySelector<HTMLInputElement>('input[aria-label="Folder"]')!;
+      expect(folderField).not.toBeNull();
+      expect([...document.querySelectorAll('#component-folders option')].map((o) => o.getAttribute('value'))).toEqual(['marketing', 'Form', 'Form/Fields']);
       await act(async () => {
         setter!.call(field, 'hero box');
         field.dispatchEvent(new Event('input', { bubbles: true }));
         await new Promise((r) => setTimeout(r, 5));
       });
+      expect(document.querySelector('.modal .hint-text code')?.textContent).toBe('src/components/HeroBox.astro');
+      await act(async () => {
+        setter!.call(folderField, 'marketing');
+        folderField.dispatchEvent(new Event('input', { bubbles: true }));
+        await new Promise((r) => setTimeout(r, 5));
+      });
+      expect(document.querySelector('.modal .hint-text code')?.textContent).toBe('src/components/marketing/HeroBox.astro');
       const create = [...document.querySelectorAll<HTMLButtonElement>('.modal-footer button')].find((b) => /Create/.test(b.textContent || ''))!;
       await act(async () => { create.click(); await new Promise((r) => setTimeout(r, 10)); });
-      expect(blanks).toEqual(['HeroBox']);
+      expect(blanks).toEqual([{ name: 'HeroBox', folder: 'marketing' }]);
       expect(document.querySelector('.modal')).toBeNull();
       expect(container.querySelector('button[aria-label="Convert to component"]')).not.toBeNull();
     } finally {

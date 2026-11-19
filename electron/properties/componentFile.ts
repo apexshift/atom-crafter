@@ -23,6 +23,44 @@ const toPosix = (p: string): string => p.split(path.sep).join('/');
 // `<card />` renders a literal <card> and the component never appears.
 const VALID_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
+// '' is the root. A segment is [A-Za-z0-9][A-Za-z0-9._-]*. '.', '..', an empty
+// segment, a leading slash, and a backslash are refused.
+const FOLDER_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+
+export function parseComponentFolder(raw: string): string {
+  if (raw.includes('\\')) throw new Error('Invalid folder.');
+  const folder = raw.trim();
+  if (folder === '') return '';
+  if (folder.startsWith('/')) throw new Error('Invalid folder.');
+  const segments = folder.split('/');
+  if (segments.some((segment) => !FOLDER_SEGMENT.test(segment))) {
+    throw new Error('Invalid folder.');
+  }
+  return segments.join('/');
+}
+
+function componentDir(componentsDir: string, folder: string): string {
+  const segments = folder.split('/').filter(Boolean);
+  return segments.length ? path.join(componentsDir, ...segments) : componentsDir;
+}
+
+function astroBasenameClash(dir: string, name: string): string | null {
+  if (!fs.existsSync(dir)) return null;
+  const want = `${name.toLowerCase()}.astro`;
+  const walk = (d: string): string | null => {
+    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        const hit = walk(path.join(d, entry.name));
+        if (hit) return hit;
+      } else if (entry.name.toLowerCase() === want) {
+        return entry.name;
+      }
+    }
+    return null;
+  };
+  return walk(dir);
+}
+
 // The style and script blocks every new component starts with, so the first
 // edit is typing rather than adding them.
 const STARTER_BLOCKS = '<style>\n</style>\n\n<script>\n</script>\n';
@@ -40,6 +78,8 @@ export type ComponentFileOpts = {
   imports?: PageImport[];
   props?: string[];
   blank?: boolean;
+  /** Posix path under src/components. '' and omitted both mean the root. */
+  folder?: string;
 };
 
 export type ComponentFileResult = {
@@ -48,7 +88,7 @@ export type ComponentFileResult = {
   text: string;
 };
 
-export function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [], blank = false }: ComponentFileOpts): ComponentFileResult {
+export function componentFile({ projectPath, pagePath, name, nodes, imports = [], props = [], blank = false, folder = '' }: ComponentFileOpts): ComponentFileResult {
   if (!VALID_NAME.test(String(name || ''))) {
     throw new Error('A component name has to be a word starting with a capital letter.');
   }
@@ -56,13 +96,13 @@ export function componentFile({ projectPath, pagePath, name, nodes, imports = []
     throw new Error('Nothing to make a component from.');
   }
 
+  const destFolder = parseComponentFolder(folder);
   const componentsDir = path.join(projectPath, 'src', 'components');
-  const target = path.join(componentsDir, `${name}.astro`);
-  // Case-insensitively: on a Mac, Card.astro and card.astro are the same file,
-  // and writing the second silently replaces the first.
-  const clash = fs.existsSync(componentsDir)
-    ? fs.readdirSync(componentsDir).find((f: string) => f.toLowerCase() === `${name.toLowerCase()}.astro`)
-    : null;
+  const targetDir = componentDir(componentsDir, destFolder);
+  const target = path.join(targetDir, `${name}.astro`);
+  // Case-insensitively, across every folder: on a Mac, Card.astro and
+  // card.astro are the same file, and two folders must not both gain one.
+  const clash = astroBasenameClash(componentsDir, name);
   if (clash) {
     throw new Error(`There's already a component called ${path.basename(clash, '.astro')}.`);
   }
@@ -85,12 +125,12 @@ export function componentFile({ projectPath, pagePath, name, nodes, imports = []
 
   // `@/components/Button.astro` and bare package names mean the same thing from
   // any file and travel untouched. A relative path was written from the page's
-  // folder and has to be re-aimed from src/components.
+  // folder and has to be re-aimed from the file we're about to write.
   const pageDir = path.dirname(pagePath);
   const moved = used.map((imp: PageImport): PageImport => {
     const spec = String(imp.path || '');
     if (!spec.startsWith('.')) return { ...imp };
-    const rel = toPosix(path.relative(componentsDir, path.resolve(pageDir, spec)));
+    const rel = toPosix(path.relative(targetDir, path.resolve(pageDir, spec)));
     return { ...imp, path: rel.startsWith('.') ? rel : './' + rel };
   });
 

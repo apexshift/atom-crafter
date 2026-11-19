@@ -486,6 +486,7 @@ export type IpcChannels = {
   'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
   'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
   'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
+  'componentfolder:create': { req: ComponentFolderCreateRequest; res: PageOkResult };
   'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
   'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
 
@@ -510,6 +511,7 @@ export type Invoke<C extends IpcChannel> = (payload: IpcRequest<C>) => Promise<I
 export type PageMaybeChangedData = { external?: boolean; styles?: boolean; path?: string };
 
 // Component create / usage
+export type ComponentFolderCreateRequest = { projectPath?: string; dir: string };
 export type ComponentCreateRequest = {
   projectPath?: string | undefined;
   pagePath?: string | undefined;
@@ -518,6 +520,7 @@ export type ComponentCreateRequest = {
   imports?: unknown[];
   props?: string[];
   blank?: boolean;
+  folder?: string;
 };
 /** `text` is exactly what was written — convert's undo compares against it (#724). */
 export type ComponentCreateResult = { path: string; rel: string; name: string; text: string };

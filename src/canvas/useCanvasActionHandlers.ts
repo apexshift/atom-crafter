@@ -430,7 +430,7 @@ export function useCanvasActionHandlers({
   const createComponentFromSelection = useCallback(
     async (
       name: string,
-      { withProps = true }: { withProps?: boolean } = {},
+      { withProps = true, folder }: { withProps?: boolean; folder?: string } = {},
     ) => {
       const { currentPage, project } = usePageStore.getState();
       const model = pageStateRef.current?.model;
@@ -447,6 +447,7 @@ export function useCanvasActionHandlers({
         nodes: [node],
         imports: model.imports || [],
         props,
+        ...(folder ? { folder } : {}),
       });
       if (!cr.ok) {
         showToast(cr.error.message, 'error');
@@ -504,13 +505,15 @@ export function useCanvasActionHandlers({
 
   // ---- Exposed: create a blank component and open it immediately ----
   const createBlankComponent = useCallback(
-    async (name: string) => {
+    async (name: string, options?: { folder?: string }) => {
       const { currentPage, project } = usePageStore.getState();
+      const folder = options?.folder;
       const cr = await ipc.component.create({
         projectPath: project?.path,
         pagePath: filePathOf(currentPage) ?? undefined,
         name,
         blank: true,
+        ...(folder ? { folder } : {}),
       });
       if (!cr.ok) {
         showToast(cr.error.message, 'error');
@@ -577,11 +580,26 @@ export function useCanvasActionHandlers({
     [openComponent, showToast, resolveImportPath, applyMutation],
   );
 
+  const createComponentFolder = useCallback(
+    async (dir: string) => {
+      const project = usePageStore.getState().project;
+      if (!project) return;
+      const cr = await ipc.component.createFolder({ projectPath: project.path, dir });
+      if (!cr.ok) {
+        showToast(cr.error.message, 'error');
+        return;
+      }
+      await usePageStore.getState().rescan(project.path);
+    },
+    [showToast],
+  );
+
   return {
     onSelectPath,
     insertItem,
     insertTargetFor,
     createComponentFromSelection,
     createBlankComponent,
+    createComponentFolder,
   };
 }
