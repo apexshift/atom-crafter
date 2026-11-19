@@ -133,16 +133,18 @@
 }
 .titlebar__field {
   flex: 0 0 auto;
-  width: min(280px, 21vw);
-  min-width: 0;
+  position: absolute;
+  left: 50%;
   display: flex;
+  width: min(300px, 21vw);
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   height: 28px;
-  padding: 0 2px 0 8px;
+  padding: 0 var(--space-1) 0 var(--space-4);
   background: var(--color-bg-inset);
   border: 1px solid var(--color-border-control);
-  border-radius: 4px;
+  border-radius: var(--space-2);
+  transform: translateX(-50%);
 }
 .titlebar__field:focus-within {
   border-color: var(--color-selection-bg);
@@ -746,6 +748,7 @@
   padding: 5px 10px;
   border-radius: 4px;
   max-width: 220px;
+  height: 28px;
 }
 .page-switch-btn:hover:not(:disabled) {
   background: var(--color-bg-hover);
@@ -2290,14 +2293,11 @@
    settings and does not belong to this interface. Set here so a selected value
    looks the same in a panel field, a name in the navigator and a line of code.
    The canvas is an iframe rendering someone's own site and is not touched. */
-::selection {
-  background: var(--color-selection-bg);
-  color: var(--color-accent);
-}
+::selection,
 input::selection,
 textarea::selection {
   background: var(--color-selection-bg);
-  color: var(--color-accent);
+  color: var(--color-text-inverse);
 }
 
 /* Start from a template: a name, where it goes, and what that means. */
