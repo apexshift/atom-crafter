@@ -86,7 +86,7 @@ describe('title-bar home button', () => {
 
     const leading = document.querySelector('.titlebar__leading');
     const place = document.querySelector('.titlebar__place');
-    const title = place?.querySelector('.titlebar__title');
+    const title = leading?.querySelector('.titlebar__title');
     expect(leading?.contains(home)).toBe(true);
     expect(place?.contains(home)).toBe(false);
     expect(title?.textContent).toBe('Site');

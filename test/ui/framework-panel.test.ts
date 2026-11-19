@@ -1008,10 +1008,10 @@ describe('framework-panel — left rail command', () => {
     const buttons = [...host.querySelectorAll('[role="tab"][data-tab]')];
     expect(buttons.length).toBe(10);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
-      'pages', 'navigator',
-      'layouts', 'components',
-      'design-system', 'variables',
-      'assets', 'cms', 'data-sources',
+      'navigator',
+      'pages', 'layouts', 'components',
+      'assets', 'design-system', 'variables',
+      'cms', 'data-sources',
       'history',
     ]);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).not.toContain('integrations');

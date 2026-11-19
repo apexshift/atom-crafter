@@ -17,7 +17,7 @@ function railEntry(
 ) {
   return {
     id,
-    group: 'nav' as const,
+    group: 'library' as const,
     priority: extra.priority ?? 10,
     commandId: `toggle-${id}`,
     Icon: id === 'navigator' ? NavigatorIcon : PagePanelIcon,
