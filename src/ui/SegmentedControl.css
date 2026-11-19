@@ -83,7 +83,6 @@
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 12px;
   height: var(--segmented-control-button-height);
   border: 0;
   border-radius: var(--segmented-control-button-radius);

@@ -329,6 +329,16 @@ export function StyleCard({
       </div>
       {sourceNote ? <p className="embed-editor_source-note">{sourceNote}</p> : null}
 
+      {/* Own card before category stack — inspect the 
+      result of edits without sitting in the primary control path. */}
+      <div className="embed-editor_output">
+        <SectionBlock label="CSS Output" defaultOpen={true} mark={outputMark}>
+          <div className="embed-editor_output-code" role="region" aria-label="CSS output for selection">
+            <Code language="css" text={outputCss} maxHeight={220} />
+          </div>
+        </SectionBlock>
+      </div>
+
       {rawOpen && selectedRule ? (
         <div className="embed-editor_rule-edit">
           <CodeEditor
@@ -386,16 +396,6 @@ export function StyleCard({
           })()}
         </div>
       )}
-
-      {/* Own card after the category stack — collapsed by default; inspect the
-          result of edits without sitting in the primary control path. */}
-      <div className="embed-editor_output">
-        <SectionBlock label="CSS Output" mark={outputMark}>
-          <div className="embed-editor_output-code" role="region" aria-label="CSS output for selection">
-            <Code language="css" text={outputCss} maxHeight={220} />
-          </div>
-        </SectionBlock>
-      </div>
 
       {provenance && resolved.props.get(provenance.prop) ? (
         <ProvenancePopover prop={provenance.prop} anchor={provenance.rect} resolved={resolved.props.get(provenance.prop)!} onClose={closeProvenance} onAnchorReclick={suppressProvenanceReopen} onSelectSelector={onSelectSelector} />

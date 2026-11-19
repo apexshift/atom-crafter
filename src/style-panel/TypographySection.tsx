@@ -300,6 +300,7 @@ export function StackedField({ prop, label, placeholder, read, busy, setProp, cl
   const external = d.present ? joinImportant(d.value, d.important) : ''
   return (
     <div className="embed-editor_type-cell">
+      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
       <LiveInput
         value={external}
         busy={busy}
@@ -312,7 +313,6 @@ export function StackedField({ prop, label, placeholder, read, busy, setProp, cl
         onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
         onClear={() => clearProp(prop)}
       />
-      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
     </div>
   )
 }
