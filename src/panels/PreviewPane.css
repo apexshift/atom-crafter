@@ -49,7 +49,7 @@
 /* ------------------------------------------------------------------ */
 
 .preview-toolbar {
-  height: 40px;
+  height: calc(var(--space-10) + 1px);
   flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
