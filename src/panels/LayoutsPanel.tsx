@@ -48,7 +48,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: Layouts
 
   return (
     <>
-      <div style={{ padding: '0 12px 8px' }}>
+      <div className={`panel__body__search`}>
         <input
           value={query}
           placeholder="Search layouts"

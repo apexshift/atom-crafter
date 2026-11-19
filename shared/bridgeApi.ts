@@ -222,6 +222,9 @@ export interface BridgeApi {
   importPathFor: (payload: PageImportPathForRequest) => Promise<PageImportPathForResult>;
   rebaseImport: (payload: PageRebaseImportRequest) => Promise<PageRebaseImportResult>;
   createComponent: (payload: ComponentCreateRequest) => Promise<ComponentCreateResult>;
+  createComponentFolder: Invoke<'componentfolder:create'>;
+  moveComponent: Invoke<'component:move'>;
+  deleteComponentFolder: Invoke<'componentfolder:delete'>;
   componentUsage: (payload: ComponentUsageRequest) => Promise<ComponentUsageResult>;
   readComponentProperties: (payload: { projectPath: string; file: string }) => Promise<ComponentProperties>;
   editComponentProperties: (payload: { projectPath: string; file: string; source: string; change: PropertyChange }) => Promise<SharedResult<ComponentProperties>>;

@@ -74,10 +74,13 @@ export type EditorPanelContextValue = {
   addComponent: StructureProps['onDropComponent'];
   historyTick: number;
   deleteComponent: NonNullable<PaletteProps['onDeleteComponent']>;
+  moveComponent: NonNullable<PaletteProps['onMoveComponent']>;
+  deleteComponentFolder: NonNullable<PaletteProps['onDeleteFolder']>;
   componentUsage: NonNullable<PaletteProps['onUsage']>;
   pageInstancesOf: NonNullable<PaletteProps['pageInstances']>;
   createComponentFromSelection: PaletteProps['onCreateComponent'];
   createBlankComponent: PaletteProps['onCreateBlankComponent'];
+  createComponentFolder: NonNullable<PaletteProps['onCreateFolder']>;
   refreshGit: NonNullable<HistoryProps['onRefreshGit']>;
   previewCommit: NonNullable<HistoryProps['onPreviewCommit']>;
   exitCommitPreview: NonNullable<HistoryProps['onExitPreview']>;

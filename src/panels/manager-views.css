@@ -1240,6 +1240,34 @@
   padding-top: 2px;
 }
 
+.palette-search {
+  position: relative;
+}
+.palette-search > svg {
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+.palette-search input {
+  padding-left: 28px;
+}
+.palette-tree .folder-tree-folder.is-drop > .fb-folder {
+  background: var(--list-item-bg-active);
+  box-shadow: inset 0 0 0 1px var(--color-selection-bg);
+}
+
+.palette-folder-delete {
+  flex: 0 0 auto;
+  padding: 3px;
+  color: var(--color-text-tertiary);
+}
+.palette-folder-delete:hover {
+  color: var(--color-danger);
+}
+
 .palette-item {
   display: flex;
   align-items: center;

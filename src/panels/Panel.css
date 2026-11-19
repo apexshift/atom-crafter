@@ -16,7 +16,7 @@
 }
 
 .panel[data-panel="manager"] > .rail {
-  border-left: 1px solid var(--rail-border);
+  border-right: 1px solid var(--rail-border);
 }
 
 .rail-spacer {
@@ -59,17 +59,17 @@
   overflow: hidden;
 }
 .panel[data-panel="manager"] {
-  grid-area: zone2;
+  grid-area: zone1;
   /* DOM is rail then panel__main; reverse so content sits left, rail right. */
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: row;
   order: 3;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
 /* Owns zone1 so the animations prototype can overlay without tearing down Panel. */
 .inspector-slot {
-  grid-area: zone1;
+  grid-area: zone2;
   order: 1;
   position: relative;
   min-height: 0;
@@ -83,12 +83,12 @@
   min-height: 0;
   /* DOM is rail then panel__main → rail left, content right. */
   display: flex;
-  flex-direction: row;
+  flex-direction: row-reverse;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
 .panel[data-panel="inspector"] > .rail {
-  border-right: 1px solid var(--rail-border);
+  border-left: 1px solid var(--rail-border);
 }
 /* Hold the grid column while the page state loads — prevents layout jump. */
 .panel[data-panel="inspector"][data-panel-state="inactive"] {
@@ -188,9 +188,9 @@
   min-width: 0;
   position: relative;
   overflow: hidden;
+  padding-block: var(--space-4, 8px);
 }
 .panel__body__view-root {
-  position: absolute;
   inset: 0;
   overflow: auto;
   display: flex;
@@ -198,6 +198,11 @@
   /* Scrollbar takes layout space; keep the gutter so content does not jog
      sideways when it crosses the fold (worst while typing in a growing field). */
   scrollbar-gutter: stable both-edges;
+}
+
+.panel__body__search {
+  position: relative;
+  padding-bottom: var(--space-4, 8px);
 }
 [hidden] {
   display: none !important;
@@ -263,7 +268,6 @@
    Scroll lives on .panel__body__view-root; this class is content-sized. */
 .panel__body__view {
   min-width: 0;
-  padding: var(--space-4) 0;
 }
 
 .panel-notice {
@@ -398,9 +402,43 @@
 }
 
 .props-empty {
-  padding: 24px 16px;
+  padding: var(--space-6, 16px) 0;
   text-align: center;
   color: var(--color-text-tertiary);
   font-size: 11.5px;
   line-height: 1.5;
+}
+
+.structure-node.frontmatter-node {
+  position: relative;
+  background-color: var(--color-info);
+  color: var(--color-accent);
+  transition: all var(--ui-anim);
+}
+
+.structure-node.frontmatter-node:hover, 
+.structure-node.frontmatter-node:active, 
+.structure-node.frontmatter-node:focus,
+.structure-node.frontmatter-node.selected {
+  background-color: color-mix(in srgb, var(--color-info) 82%, var(--color-bg-surface));
+  color: var(--color-accent);
+}
+
+.structure-node.frontmatter-node .drag-handle {
+  display: none;
+  visibility: hidden;
+}
+
+.structure-node.frontmatter-node .icon,
+.structure-node.frontmatter-node .prop-preview {
+  color: inherit;
+}
+
+.structure-node.frontmatter-node:hover .icon,
+.structure-node.frontmatter-node:hover .prop-preview,
+.structure-node.frontmatter-node:active .icon,
+.structure-node.frontmatter-node:active .prop-preview,
+.structure-node.frontmatter-node:focus .icon,
+.structure-node.frontmatter-node:focus .prop-preview {
+  color: inherit;
 }

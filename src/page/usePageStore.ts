@@ -127,6 +127,7 @@ export type ProjectScan = {
   layouts: ScanLayoutEntry[];
   components: ScanComponent[];
   pageFolders?: string[];
+  componentFolders?: string[];
   trailingSlash?: string;
 };
 

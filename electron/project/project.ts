@@ -45,7 +45,9 @@ import {
   type CollectionScanOpts,
 } from '../parse/jsCollections.ts';
 import { aliasMap, importersOf, resolveImport } from '../content/cmsRefs.ts';
-import { componentFile, type ComponentFileOpts } from '../properties/componentFile.ts';
+import { componentFile, parseComponentFolder, type ComponentFileOpts } from '../properties/componentFile.ts';
+import { moveComponentFile } from '../properties/componentMove.ts';
+import { handle } from '../ipcHandle.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 
 const isWin = process.platform === 'win32';
@@ -664,6 +666,7 @@ function receiveComponentCreateOpts(opts: unknown, projectPath: string): Compone
     out.props = opts['props'].filter((p): p is string => typeof p === 'string');
   }
   if (typeof opts['blank'] === 'boolean') out.blank = opts['blank'];
+  if (typeof opts['folder'] === 'string') out.folder = parseComponentFolder(opts['folder']);
   return out;
 }
 
@@ -870,19 +873,23 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       route: routeForPage(p),
     }));
 
-    // Folders under src/pages (including empty ones) for the pages tree.
-    const pageFolders: string[] = [];
-    if (fs.existsSync(pagesDir)) {
+    // Including empty directories: pages for the pages tree, components for the list.
+    const listSubdirs = (rootDir: string): string[] => {
+      const folders: string[] = [];
+      if (!fs.existsSync(rootDir)) return folders;
       const walkDirs = (d: string): void => {
         for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
           if (!entry.isDirectory()) continue;
           const full = path.join(d, entry.name);
-          pageFolders.push(toPosix(path.relative(pagesDir, full)));
+          folders.push(toPosix(path.relative(rootDir, full)));
           walkDirs(full);
         }
       };
-      walkDirs(pagesDir);
-    }
+      walkDirs(rootDir);
+      return folders;
+    };
+    const pageFolders = listSubdirs(pagesDir);
+    const componentFolders = listSubdirs(componentsDir);
 
     // `folder` groups these in the components panel. Layouts are relative to
     // src, so they read as the folder they're actually in ("layouts", or
@@ -931,7 +938,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       );
     }
 
-    return { pages, layouts, components, pageFolders, trailingSlash: trailingSlash() };
+    return { pages, layouts, components, pageFolders, componentFolders, trailingSlash: trailingSlash() };
   });
 
   // Every CSS class name used anywhere under src/ — class attributes in markup
@@ -1292,6 +1299,35 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     markSelfWrite(target);
     fs.writeFileSync(target, text, 'utf8');
     return { path: target, rel, name: createOpts.name, text };
+  });
+
+  handle('componentfolder:create', async (payload) => {
+    const folder = parseComponentFolder(payload.dir);
+    const dest = path.join(requireRoot(), 'src', 'components', ...folder.split('/').filter(Boolean));
+    fs.mkdirSync(dest, { recursive: true });
+    return { ok: true };
+  });
+
+  handle('component:move', async (payload) => {
+    return moveComponentFile({
+      projectPath: requireRoot(),
+      fromPath: payload.fromPath,
+      folder: payload.folder,
+      markWrite: markSelfWrite,
+    });
+  });
+
+  handle('componentfolder:delete', async (payload) => {
+    const folder = parseComponentFolder(payload.dir);
+    if (!folder) throw new Error('Invalid folder.');
+    const componentsDir = path.resolve(requireRoot(), 'src', 'components');
+    const full = path.resolve(componentsDir, ...folder.split('/'));
+    if (full === componentsDir || !full.startsWith(componentsDir + path.sep)) {
+      throw new Error('Invalid folder.');
+    }
+    markSelfWrite(full);
+    fs.rmSync(full, { recursive: true, force: true });
+    return { ok: true };
   });
 
   // Which files hold instances of a component — the list behind the palette's

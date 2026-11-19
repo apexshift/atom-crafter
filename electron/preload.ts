@@ -44,10 +44,14 @@ if (process.isMainFrame) {
     createPageFolder: relay('pagefolder:create'),
     renamePageFolder: relay('pagefolder:rename'),
     deletePageFolder: relay('pagefolder:delete'),
+    createComponentFolder: relay('componentfolder:create'),
+    moveComponent: relay('component:move'),
+    deleteComponentFolder: relay('componentfolder:delete'),
   } satisfies Pick<
     BridgeApi,
     | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
     | 'movePage' | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
+    | 'createComponentFolder' | 'moveComponent' | 'deleteComponentFolder'
   >;
 
   const cssVariables = {
