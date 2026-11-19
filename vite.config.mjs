@@ -76,7 +76,11 @@ export default defineConfig({
     environmentOptions: {
       jsdom: { pretendToBeVisual: true, url: `http://localhost:4321/#${HASH.design}` },
     },
-    exclude: ['**/node_modules/**', '**/dist/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      ...(process.env.VERIFY_SELECTION ? [] : ['scripts/**']),
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],

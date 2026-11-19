@@ -14,6 +14,7 @@
     "dev:inspect": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 node scripts/dev-electron.mjs --remote-debugging-port=9222\"",
     "build": "vite build && vite build --config vite.preload.config.mjs && vite build --config vite.morph.config.mjs && tsc -b tsconfig.main.json",
     "test": "vitest run",
+    "verify:selection": "VERIFY_SELECTION=1 vitest run scripts/verify-selection-ranges.test.ts",
     "test:watch": "vitest",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "typecheck": "node scripts/typecheck.mjs",
