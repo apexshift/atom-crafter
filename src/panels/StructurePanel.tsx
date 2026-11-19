@@ -303,7 +303,7 @@ export default function StructurePanel({
   };
 
   usePanelViewHead(
-    pageState && !pageState.editable ? <h2>Code</h2> : <h2>Navigator</h2>,
+    pageState && !pageState.editable ? <h2>Code</h2> : <h2>Structure</h2>,
     editableModel ? (
       <Tooltip content={allExpanded ? 'Collapse all' : 'Expand all'} side="bottom" align="center">
         <button className="ghost" onClick={toggleAll}>

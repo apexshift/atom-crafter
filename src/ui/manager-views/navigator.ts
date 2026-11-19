@@ -4,8 +4,8 @@ import { NavigatorIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
   id: 'navigator',
-  group: 'nav',
-  priority: 20,
+  group: 'definition',
+  priority: 10,
   commandId: 'toggleNavigatorPanel',
   Icon: NavigatorIcon,
 })

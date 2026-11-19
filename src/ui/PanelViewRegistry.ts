@@ -5,20 +5,18 @@ import type { RailTab } from './Rail.tsx'
 /** Stable rail group keys. Order in GROUP_ORDER controls divider placement. */
 export type ManagerViewGroup =
   | 'definition'
-  | 'nav'
   | 'library'
   | 'design'
-  | 'media'
+  | 'data'
   | 'history'
   | 'footer'
 
 /** Fixed left-to-right / top-to-bottom group order for the Manager rail. */
 export const MANAGER_VIEW_GROUP_ORDER: readonly ManagerViewGroup[] = [
   'definition',
-  'nav',
   'library',
   'design',
-  'media',
+  'data',
   'history',
 ] as const
 

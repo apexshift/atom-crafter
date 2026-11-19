@@ -4,8 +4,8 @@ import { PagePanelIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
   id: 'pages',
-  group: 'nav',
-  priority: 10,
+  group: 'library',
+  priority: 20,
   commandId: 'togglePagesPanel',
   Icon: PagePanelIcon,
 })
