@@ -16,7 +16,7 @@
 }
 
 .panel[data-panel="manager"] > .rail {
-  border-left: 1px solid var(--rail-border);
+  border-right: 1px solid var(--rail-border);
 }
 
 .rail-spacer {
@@ -59,17 +59,17 @@
   overflow: hidden;
 }
 .panel[data-panel="manager"] {
-  grid-area: zone2;
+  grid-area: zone1;
   /* DOM is rail then panel__main; reverse so content sits left, rail right. */
   display: flex;
-  flex-direction: row-reverse;
+  flex-direction: row;
   order: 3;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
 /* Owns zone1 so the animations prototype can overlay without tearing down Panel. */
 .inspector-slot {
-  grid-area: zone1;
+  grid-area: zone2;
   order: 1;
   position: relative;
   min-height: 0;
@@ -83,12 +83,12 @@
   min-height: 0;
   /* DOM is rail then panel__main → rail left, content right. */
   display: flex;
-  flex-direction: row;
+  flex-direction: row-reverse;
   border: 1px solid var(--color-border-default);
   border-radius: var(--space-2);
 }
 .panel[data-panel="inspector"] > .rail {
-  border-right: 1px solid var(--rail-border);
+  border-left: 1px solid var(--rail-border);
 }
 /* Hold the grid column while the page state loads — prevents layout jump. */
 .panel[data-panel="inspector"][data-panel-state="inactive"] {
