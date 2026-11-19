@@ -267,9 +267,9 @@
 
   /* Border radius */
   --radius-xs: 4px;
-  --radius-sm: 4px;
-  --radius-md: 4px;
-  --radius-lg: 4px;
+  --radius-sm: var(--space-2);
+  --radius-md: var(--space-3);
+  --radius-lg: var(--space-4);
   --radius-xl: 4px;
   --radius-2xl: 4px;
   --radius-pill: 4px;

@@ -131,7 +131,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 40px;
+  height: calc(var(--space-10, 40px) + 1px);
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--color-border-default);
   flex-shrink: 0;
