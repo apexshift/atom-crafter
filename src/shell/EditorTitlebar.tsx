@@ -88,6 +88,7 @@ export function EditorTitlebar({
   return (
     <div className="titlebar titlebar--editor">
       <div className="titlebar__leading">
+        {/* Home Button: close the project */}
         <ShortcutTooltip commandId="closeProject" side="bottom">
           <button
             type="button"
@@ -100,6 +101,9 @@ export function EditorTitlebar({
             <HomeIcon size={14} />
           </button>
         </ShortcutTooltip>
+        {/* Project name */}
+        <span className="titlebar__title">{project.name}</span>
+        {/* Page switcher and component drill-in controls */}
         {!ideMode && (
           drilledIn ? (
             <ShortcutTooltip commandId="backOutOfComponent" side="bottom">
@@ -126,6 +130,7 @@ export function EditorTitlebar({
             />
           )
         )}
+        {/* Dynamic path picker */}
         {dynamic ? (
           <DynamicPicker
             entries={dynamic.entries}
@@ -137,7 +142,6 @@ export function EditorTitlebar({
         ) : null}
       </div>
       <div className="titlebar__place">
-      <span className="titlebar__title">{project.name}</span>
         {!ideMode && (
           <Titlebar
             liveUrl={liveUrl}

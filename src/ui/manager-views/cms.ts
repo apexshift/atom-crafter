@@ -4,7 +4,7 @@ import { CmsIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
   id: 'cms',
-  group: 'media',
+  group: 'data',
   priority: 80,
   commandId: 'toggleCmsPanel',
   Icon: CmsIcon,

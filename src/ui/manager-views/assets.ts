@@ -4,8 +4,8 @@ import { AssetManagerIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
   id: 'assets',
-  group: 'media',
-  priority: 70,
+  group: 'design',
+  priority: 0,
   commandId: 'toggleAssetsPanel',
   Icon: AssetManagerIcon,
 })

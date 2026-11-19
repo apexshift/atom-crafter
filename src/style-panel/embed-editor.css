@@ -4040,7 +4040,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_type-cell {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
@@ -4050,7 +4050,7 @@ textarea.embed-editor_value-input.is-expanded {
    cramped into a third of the width while a 2-button bar has room to spare. */
 .embed-editor_type-triple.embed-editor_type-segs {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: start;
   gap: var(--space-3);
@@ -4093,6 +4093,7 @@ textarea.embed-editor_value-input.is-expanded {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
+  order: -1;
 }
 
 /* ── Advanced "…" option rows + popover (Columns, Decoration) ──

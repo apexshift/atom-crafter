@@ -5,7 +5,7 @@ import { FrameworkIcon } from '../../icons/index.ts'
 PanelViewRegistry.register({
   id: 'design-system',
   group: 'design',
-  priority: 50,
+  priority: 10,
   commandId: 'toggleDesignSystemPanel',
   Icon: FrameworkIcon,
   visibleFor: (ctx) => ctx.designSystem === true,

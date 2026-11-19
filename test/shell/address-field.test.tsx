@@ -245,7 +245,7 @@ function renderPlacedTitlebar(ideMode: boolean) {
 }
 
 describe('address group beside the git chip', () => {
-  test('in Visual mode puts the page switcher and route picker in the leading group, and the project name with the address field in the center', async () => {
+  test('in Visual mode puts the project name, page switcher, and route picker in the leading group, and the address field in the center', async () => {
     usePageStore.setState({
       dynamicPaths: [{ label: 'hello', route: '/posts/hello' }],
       dynamicIndex: 0,
@@ -263,14 +263,14 @@ describe('address group beside the git chip', () => {
       el.querySelector('.titlebar__home') ? 'titlebar__home' : el.classList.item(0);
     expect([...leading!.children].map(mark)).toEqual([
       'titlebar__home',
+      'titlebar__title',
       'page-switch-btn',
       'route-picker',
     ]);
     expect([...place!.children].map((el) => el.classList.item(0))).toEqual([
-      'titlebar__title',
       'titlebar__field',
     ]);
-    expect(place!.querySelector('.titlebar__title')?.textContent).toBe('Site');
+    expect(leading!.querySelector('.titlebar__title')?.textContent).toBe('Site');
     const css = readFileSync('src/styles.css', 'utf8');
     const bar = document.querySelector('.titlebar--editor');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
@@ -283,7 +283,7 @@ describe('address group beside the git chip', () => {
     follows(field!, git);
     expect(field!.contains(place!.querySelector('.route-picker'))).toBe(false);
     const block = css.match(/\.titlebar__field \{[^}]*\}/)?.[0] ?? '';
-    expect(block).toContain('width: min(280px, 21vw)');
+    expect(block).toContain('width: min(300px, 21vw)');
     const columns = css.match(/\.titlebar--editor \{[^}]*\}/)?.[0] ?? '';
     expect(columns).toContain('grid-template-columns: auto 1fr auto');
   });

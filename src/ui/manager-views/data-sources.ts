@@ -4,7 +4,7 @@ import { IntegrationsIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
   id: 'data-sources',
-  group: 'media',
+  group: 'data',
   priority: 85,
   commandId: 'toggleDataSourcesPanel',
   Icon: IntegrationsIcon,

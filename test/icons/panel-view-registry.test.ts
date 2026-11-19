@@ -7,7 +7,7 @@ import { PagePanelIcon, NavigatorIcon } from '../../src/icons/index.ts'
 
 function mockEntry(partial: Partial<PanelViewEntry> & Pick<PanelViewEntry, 'id'>): PanelViewEntry {
   return {
-    group: 'nav',
+    group: 'library',
     priority: 10,
     commandId: `toggle-${partial.id}`,
     Icon: PagePanelIcon,
@@ -31,8 +31,8 @@ describe('PanelViewRegistry', () => {
 
   test('getViews preserves registration order by priority ascending', () => {
     registry.register(mockEntry({ id: 'components', group: 'library', priority: 40, Icon: NavigatorIcon }))
-    registry.register(mockEntry({ id: 'pages', group: 'nav', priority: 10 }))
-    registry.register(mockEntry({ id: 'navigator', group: 'nav', priority: 20, Icon: NavigatorIcon }))
+    registry.register(mockEntry({ id: 'pages', group: 'library', priority: 10 }))
+    registry.register(mockEntry({ id: 'navigator', group: 'library', priority: 20, Icon: NavigatorIcon }))
 
     const ids = registry.getViews({ definitionOpen: false }).map((e) => e.id)
     expect(ids).toEqual(['pages', 'navigator', 'components'])
@@ -74,8 +74,8 @@ describe('PanelViewRegistry', () => {
 
   test('getRailGroups groups visible views in stable group order', () => {
     registry.register(mockEntry({ id: 'history', group: 'history', priority: 90 }))
-    registry.register(mockEntry({ id: 'pages', group: 'nav', priority: 10 }))
-    registry.register(mockEntry({ id: 'navigator', group: 'nav', priority: 20, Icon: NavigatorIcon }))
+    registry.register(mockEntry({ id: 'pages', group: 'library', priority: 10 }))
+    registry.register(mockEntry({ id: 'navigator', group: 'library', priority: 20, Icon: NavigatorIcon }))
     registry.register(mockEntry({ id: 'framework', group: 'design', priority: 50 }))
     registry.register(
       mockEntry({

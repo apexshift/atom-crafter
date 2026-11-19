@@ -10,8 +10,8 @@ const PROPS_TAB: RailTab = { id: 'props', commandId: 'showPropsPanel', Icon: Com
 /** Right-rail groups. Props tab leads when a component or layout is selected. */
 export function inspectorRailGroups(propsEnabled: boolean): RailTab[][] {
   return [
-    ...(propsEnabled ? [[PROPS_TAB]] : []),
     [STYLE_TAB],
+    ...(propsEnabled ? [[PROPS_TAB]] : []),
     [SETTINGS_TAB],
   ];
 }

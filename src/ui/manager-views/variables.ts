@@ -5,7 +5,7 @@ import { VariableIcon } from '../../icons/index.ts'
 PanelViewRegistry.register({
   id: 'variables',
   group: 'design',
-  priority: 60,
+  priority: 20,
   commandId: 'toggleVariablesPanel',
   Icon: VariableIcon,
 })

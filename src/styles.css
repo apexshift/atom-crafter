@@ -8,6 +8,7 @@
   height: 100%;
 }
 
+/* Titlebar: the top bar of the editor. */
 .titlebar {
   height: 40px;
   flex-shrink: 0;
@@ -21,7 +22,7 @@
 .titlebar > * {
   -webkit-app-region: no-drag;
 }
-/* Editor bar: the place cluster on the left, the mode toggle beside the git chip on the right. */
+
 .titlebar--editor {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -55,9 +56,6 @@
   padding: 0 var(--space-4);
   font-weight: 600;
   font-size: 12px;
-  color: var(--color-component-tag);
-  background-color: var(--color-component-tag-bg);
-  border: 1px solid var(--color-component-tag);
   border-radius: var(--space-2);
   -webkit-app-region: drag;
 }
@@ -110,8 +108,7 @@
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
-/* Mode toggle (#590, #861): compact hug control beside the git chip.
-   Segmented buttons force every glyph to 14px; these two stay 13px, beside the word. */
+
 .titlebar__mode {
   display: inline-flex;
   align-items: center;
@@ -133,16 +130,18 @@
 }
 .titlebar__field {
   flex: 0 0 auto;
-  width: min(280px, 21vw);
-  min-width: 0;
+  position: absolute;
+  left: 50%;
   display: flex;
+  width: min(300px, 21vw);
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   height: 28px;
-  padding: 0 2px 0 8px;
-  background: var(--color-bg-inset);
+  padding: 0 var(--space-1) 0 var(--space-4);
+  background: var(--color-bg-surface);
   border: 1px solid var(--color-border-control);
-  border-radius: 4px;
+  border-radius: var(--space-2);
+  transform: translateX(-50%);
 }
 .titlebar__field:focus-within {
   border-color: var(--color-selection-bg);
@@ -746,6 +745,7 @@
   padding: 5px 10px;
   border-radius: 4px;
   max-width: 220px;
+  height: 28px;
 }
 .page-switch-btn:hover:not(:disabled) {
   background: var(--color-bg-hover);
@@ -2290,14 +2290,11 @@
    settings and does not belong to this interface. Set here so a selected value
    looks the same in a panel field, a name in the navigator and a line of code.
    The canvas is an iframe rendering someone's own site and is not touched. */
-::selection {
-  background: var(--color-selection-bg);
-  color: var(--color-accent);
-}
+::selection,
 input::selection,
 textarea::selection {
   background: var(--color-selection-bg);
-  color: var(--color-accent);
+  color: var(--color-text-inverse);
 }
 
 /* Start from a template: a name, where it goes, and what that means. */

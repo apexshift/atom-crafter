@@ -76,12 +76,12 @@ describe('Prop Schema rail (#393)', () => {
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
-      'pages',
       'navigator',
+      'pages',
       'layouts',
       'components',
-      'variables',
       'assets',
+      'variables',
       'cms',
       'data-sources',
       'history',
@@ -101,27 +101,27 @@ describe('Prop Schema rail (#393)', () => {
     expect(usePanelStore.getState().manager.view).toBe('navigator');
   });
 
-  test('Prop Schema leads the rail in its own group at the top', async () => {
+  test('Prop Schema leads the definition group at the top of the rail', async () => {
     await mount(true);
     const tabs = [...host.querySelectorAll('[role="tab"][data-tab]')].map((b) =>
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
       'prop-schema',
-      'pages',
       'navigator',
+      'pages',
       'layouts',
       'components',
-      'variables',
       'assets',
+      'variables',
       'cms',
       'data-sources',
       'history',
     ]);
     expect(tabs).not.toContain('integrations');
     expect(tabs).not.toContain('sitemap');
-    // Prop Schema is the first group, followed by Nav and the rest — 6 groups → 5 inter-group dividers.
-    expect(host.querySelectorAll('.rail-divider').length).toBe(5);
+    // Prop Schema leads the definition group, then library, design, data, and history — 5 groups, 4 dividers.
+    expect(host.querySelectorAll('.rail-divider').length).toBe(4);
     const propBtn = host.querySelector<HTMLElement>('[data-tab="prop-schema"]')!;
     expect(propBtn).toBeTruthy();
     await act(async () => {
