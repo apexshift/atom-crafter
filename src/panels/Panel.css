@@ -411,7 +411,7 @@
 
 .structure-node.frontmatter-node {
   position: relative;
-  background-color: var(--primitive-blue-600);
+  background-color: var(--color-info);
   color: var(--color-accent);
   transition: all var(--ui-anim);
 }
@@ -420,7 +420,7 @@
 .structure-node.frontmatter-node:active, 
 .structure-node.frontmatter-node:focus,
 .structure-node.frontmatter-node.selected {
-  background-color: var(--primitive-blue-700);
+  background-color: color-mix(in srgb, var(--color-info) 82%, var(--color-bg-surface));
   color: var(--color-accent);
 }
 

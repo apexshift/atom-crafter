@@ -103,6 +103,6 @@ describe('component-folders — components in folders, and folders in folders', 
 
     const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'PalettePanel.tsx'), 'utf8');
     expect(/rankInsertItems\(components, query\)/.test(panel), ['the components panel searches by that rule too', 'the panel has its own idea of what matches'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/const key = c\.folder \|\| '';/.test(panel), ['and still groups what comes back by folder', 'the grouping went with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/\(comp\.folder \|\| ''\) === parent/.test(panel), ['and still groups what comes back by folder', 'the grouping went with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

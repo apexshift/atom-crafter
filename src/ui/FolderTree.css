@@ -33,7 +33,3 @@
   flex-shrink: 0;
   display: flex;
 }
-.folder-tree-folder.is-drop > .fb-folder {
-  background: var(--list-item-bg-active);
-  box-shadow: inset 0 0 0 1px var(--color-selection-bg);
-}
