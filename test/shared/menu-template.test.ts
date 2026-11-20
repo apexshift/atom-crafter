@@ -168,6 +168,27 @@ describe('menu template', () => {
     }
   });
 
+  test('a command that stands down in a text field has no native accelerator', () => {
+    // The native menu cannot see focus. A binding scoped not-in-text-field
+    // must stay on the DOM matcher, which can. Registering it here swallows
+    // the key while the user is typing.
+    const sent: string[] = [];
+    const template = menuTemplate(true, true, false, (channel: string) => sent.push(channel), noopHandlers);
+    const items = flatItems(template);
+    for (const id of [...INSPECTOR_MENU_IDS, ...MANAGER_MENU_IDS]) {
+      const command = BY_ID[id];
+      const item = items.find((entry) => entry.label === command?.label);
+      expect(item, id).toBeTruthy();
+      if (command?.scope?.includes('not-in-text-field')) {
+        expect(item?.accelerator, id).toBeUndefined();
+      } else {
+        expect(item?.accelerator, id).toBe(acceleratorFor(id));
+      }
+      item?.click?.({ checked: false });
+      expect(sent.at(-1), id).toBe(`menu:${id}`);
+    }
+  });
+
   test('View keeps reload, and there is no Developer menu', () => {
     for (const isMac of [true, false]) {
       const devRaw: unknown = menuTemplate(isMac, true, false, () => {}, noopHandlers);
