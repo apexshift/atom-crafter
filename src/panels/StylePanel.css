@@ -138,8 +138,6 @@ body > .embed-editor_provenance {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  /* padding: var(--space-5, 16px); */
-  padding-block: var(--space-3, 6px);
   overflow-x: clip;
   overflow-y: auto;
   /* Same gutter as the Settings tab: opening a section pushes past the fold,
