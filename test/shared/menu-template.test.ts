@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The menu template as a pure function (#158).
 //
-// Four properties are asserted:
+// Five properties are asserted:
 //   1. Every command-backed accelerator in the template equals the registry's
 //      primary binding, for both platform values and both dev values,
 //      with modifier order normalised before comparing.
@@ -10,6 +10,8 @@
 //      correctly have no registry entry.
 //   3. Every send channel except `sound` resolves to a registry command id.
 //   4. devOnly items appear only in dev builds.
+//   5. A command scoped `not-in-text-field` has no native accelerator. The
+//      menu item still sends its channel. The DOM matcher owns that key.
 
 import { describe, test, expect } from 'vitest';
 import { createRequire } from 'module';

@@ -17,11 +17,19 @@ import type { MenuItem, MenuItemConstructorOptions } from 'electron';
 export type MenuSend = (channel: string, payload?: unknown) => void;
 
 function commandItems(ids: readonly string[], send: MenuSend): MenuItemConstructorOptions[] {
-  return ids.map((id) => ({
-    label: BY_ID[id]?.label ?? id,
-    accelerator: acceleratorFor(id),
-    click: () => send(`menu:${id}`),
-  }));
+  return ids.map((id) => {
+    const command = BY_ID[id];
+    // The native menu cannot see the caret. A binding scoped
+    // `not-in-text-field` stays on the DOM matcher, which can.
+    const accelerator = command?.scope?.includes('not-in-text-field')
+      ? undefined
+      : acceleratorFor(id);
+    return {
+      label: command?.label ?? id,
+      ...(accelerator ? { accelerator } : {}),
+      click: () => send(`menu:${id}`),
+    };
+  });
 }
 
 export interface MenuHandlers {
