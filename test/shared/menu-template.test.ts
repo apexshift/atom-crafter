@@ -1,7 +1,7 @@
 // @vitest-environment node
 // The menu template as a pure function (#158).
 //
-// Four properties are asserted:
+// Five properties are asserted:
 //   1. Every command-backed accelerator in the template equals the registry's
 //      primary binding, for both platform values and both dev values,
 //      with modifier order normalised before comparing.
@@ -10,6 +10,8 @@
 //      correctly have no registry entry.
 //   3. Every send channel except `sound` resolves to a registry command id.
 //   4. devOnly items appear only in dev builds.
+//   5. A command scoped `not-in-text-field` has no native accelerator. The
+//      menu item still sends its channel. The DOM matcher owns that key.
 
 import { describe, test, expect } from 'vitest';
 import { createRequire } from 'module';
@@ -165,6 +167,27 @@ describe('menu template', () => {
           `isMac=${isMac} isDev=${isDev}: channel "${channel}" does not resolve to a registry id`
         ).toBeTruthy();
       }
+    }
+  });
+
+  test('a command that stands down in a text field has no native accelerator', () => {
+    // The native menu cannot see focus. A binding scoped not-in-text-field
+    // must stay on the DOM matcher, which can. Registering it here swallows
+    // the key while the user is typing.
+    const sent: string[] = [];
+    const template = menuTemplate(true, true, false, (channel: string) => sent.push(channel), noopHandlers);
+    const items = flatItems(template);
+    for (const id of [...INSPECTOR_MENU_IDS, ...MANAGER_MENU_IDS]) {
+      const command = BY_ID[id];
+      const item = items.find((entry) => entry.label === command?.label);
+      expect(item, id).toBeTruthy();
+      if (command?.scope?.includes('not-in-text-field')) {
+        expect(item?.accelerator, id).toBeUndefined();
+      } else {
+        expect(item?.accelerator, id).toBe(acceleratorFor(id));
+      }
+      item?.click?.({ checked: false });
+      expect(sent.at(-1), id).toBe(`menu:${id}`);
     }
   });
 
