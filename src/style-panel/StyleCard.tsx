@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Code from '../ui/Code'
 import CodeEditor from '../ui/CodeEditor'
-import SegmentedControl from '../ui/SegmentedControl'
 import Select from '../ui/Select'
 import ElementTokenPicker from './ElementTokenPicker'
 import './loadStyleSections'
@@ -19,7 +18,8 @@ import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
 import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
-import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
+import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, SaveIcon, CheckIcon } from '../icons/index.ts'
+import { useStyleViewStore, type StyleView } from './useStyleViewStore'
 import { StylePanelContext } from './StylePanelContext'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
@@ -54,12 +54,6 @@ export type SourceOption = {
   triggerLabel?: string
 }
 
-type StyleView = 'tokens' | 'css'
-
-const STYLE_VIEW_OPTIONS: { value: StyleView; label: string }[] = [
-  { value: 'tokens', label: 'Tokens' },
-  { value: 'css', label: 'CSS' },
-]
 
 export function StyleCard({
   snapshot,
@@ -180,7 +174,10 @@ export function StyleCard({
   }, [])
   const closeProvenance = useCallback(() => setProvenance(null), [])
   const suppressProvenanceReopen = useCallback((prop: string) => { suppressProvenance.current = prop }, [])
-  const [view, setView] = useState<StyleView>('tokens')
+  const view = useStyleViewStore((s) => s.view)
+  const setView = useStyleViewStore.getState()._setView
+  const [saveFeedback, setSaveFeedback] = useState<'idle' | 'saved' | 'error'>('idle')
+  const saveFeedbackTimer = useRef<number | null>(null)
   const [rawDraft, setRawDraft] = useState('')
   const cssHold = useRef<{ rule: ParsedRule; seeded: string } | null>(null)
   const selectedRuleRef = useRef(selectedRule)
@@ -239,14 +236,30 @@ export function StyleCard({
     void leaveCss()
   }
 
+  // Register this card's view-change handler in the store so the panel-header
+  // toggle (which lives outside StyleCard) can trigger it. The ref ensures the
+  // store always calls the latest closure without re-registering on every render.
+  const onStyleViewRef = useRef(onStyleView)
+  onStyleViewRef.current = onStyleView
+  useEffect(() => {
+    const handler = (v: StyleView) => onStyleViewRef.current(v)
+    useStyleViewStore.getState()._setRequestView(handler)
+    return () => useStyleViewStore.getState()._setRequestView(null)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const saveCss = () => {
     const rule = selectedRuleRef.current
     const draft = rawDraftRef.current
     if (!rule) return
+    if (saveFeedbackTimer.current != null) window.clearTimeout(saveFeedbackTimer.current)
     void onSaveRaw(rule, draft).then((ok) => {
-      if (!ok) return
-      const current = selectedRuleRef.current
-      if (current && current.ruleId === rule.ruleId) cssHold.current = { rule: current, seeded: draft }
+      setSaveFeedback(ok ? 'saved' : 'error')
+      if (ok) {
+        saveFeedbackTimer.current = window.setTimeout(() => setSaveFeedback('idle'), 2000)
+        const current = selectedRuleRef.current
+        if (current && current.ruleId === rule.ruleId) cssHold.current = { rule: current, seeded: draft }
+      }
     })
   }
 
@@ -304,15 +317,6 @@ export function StyleCard({
       {/* The query/context selector leads the panel (and sticks to the top on
           scroll); its "Add query" option opens the form right below it. */}
       <div className="embed-editor_head">
-      <SegmentedControl
-        className="embed-editor_view"
-        ariaLabel="Style view"
-        widthMode="hug"
-        value={view}
-        options={STYLE_VIEW_OPTIONS}
-        onChange={onStyleView}
-        disabled={busy}
-      />
       <div className="embed-editor_switchers">
         {/* Always shown (even with only "Base") for a stable panel layout. The last
             option opens a form to add a custom query to the current selector. */}
@@ -443,22 +447,34 @@ export function StyleCard({
       </div>
 
       {view === 'css' ? (
-        selectedRule ? (
-          <div className="embed-editor_rule-edit">
-            <CodeEditor
-              value={rawDraft}
-              language="css"
-              ariaLabel={`CSS for ${selectedRule.selectorText}`}
-              onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
-              className="embed-editor_rule-code"
-            />
-            <div className="embed-editor_rule-actions">
-              <button className="u-button is-primary is-small" type="button" disabled={busy} onClick={saveCss}>Save rule</button>
-            </div>
-          </div>
-        ) : (
-          <p className="embed-editor_decls-empty">No rule for this selector yet.</p>
-        )
+        <div className="embed-editor_output">
+          <SectionBlock label="Edit Rule" defaultOpen={true} mark={selectedRule ? 'own' : null}>
+            {selectedRule ? (
+              <>
+                <CodeEditor
+                  value={rawDraft}
+                  language="css"
+                  ariaLabel={`CSS for ${selectedRule.selectorText}`}
+                  onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
+                  className="embed-editor_rule-code"
+                />
+                <div className="embed-editor_rule-actions">
+                  {saveFeedback === 'saved' && (
+                    <span className="embed-editor_rule-saved" aria-live="polite"><CheckIcon size={11} /> Saved</span>
+                  )}
+                  {saveFeedback === 'error' && (
+                    <span className="embed-editor_rule-error" aria-live="polite">Save failed</span>
+                  )}
+                  <button className="u-button is-primary is-small" type="button" disabled={busy} onClick={saveCss}>
+                    <SaveIcon size={12} /> Save
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className="embed-editor_decls-empty">No rule for this selector yet.</p>
+            )}
+          </SectionBlock>
+        </div>
       ) : (
         <div className="embed-editor_decls">
           {registrySections.map((entry) => {

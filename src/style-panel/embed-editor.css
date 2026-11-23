@@ -3084,8 +3084,25 @@ textarea.embed-editor_value-input.is-expanded {
 
 .embed-editor_rule-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+.embed-editor_rule-saved,
+.embed-editor_rule-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
+.embed-editor_rule-saved {
+  color: var(--color-text-success, var(--color-text-secondary));
+}
+
+.embed-editor_rule-error {
+  color: var(--color-text-error, var(--color-text-danger, red));
 }
 
 /* ── Empty / errors ── */

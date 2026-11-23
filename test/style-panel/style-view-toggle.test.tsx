@@ -11,6 +11,7 @@ import { EditorView } from '@codemirror/view'
 import postcss from 'postcss'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { StyleCard } from '../../src/style-panel/StyleCard.tsx'
+import { useStyleViewStore } from '../../src/style-panel/useStyleViewStore.ts'
 import { STATES } from '../../src/style-panel/lib/resolved'
 import type { ResolvedStyle } from '../../src/style-panel/lib/resolved'
 import type { ParsedRule } from '../../src/style-panel/lib/types'
@@ -50,6 +51,8 @@ describe('Style view toggle', () => {
     host = document.createElement('div')
     document.body.appendChild(host)
     root = createRoot(host)
+    useStyleViewStore.getState()._setView('tokens')
+    useStyleViewStore.getState()._setRequestView(null)
   })
   afterEach(async () => {
     await act(async () => { root.unmount() })
@@ -67,16 +70,14 @@ describe('Style view toggle', () => {
       .join('\n')
       .trim()
 
-  const styleView = () => host.querySelector<HTMLElement>('[aria-label="Style view"]')
-
-  const radio = (label: string) =>
-    [...(styleView()?.querySelectorAll<HTMLButtonElement>('[role="radio"]') ?? [])]
-      .find((el) => el.textContent?.trim() === label)
-
-  const click = (label: string) => act(async () => {
-    radio(label)?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    await settle(0)
+  // The toggle lives in the panel header outside StyleCard. Drive it via the
+  // store's requestView handler that StyleCard registers on mount.
+  const switchView = (next: 'tokens' | 'css') => act(async () => {
+    useStyleViewStore.getState().requestView?.(next)
+    await settle(20)
   })
+
+  const currentView = () => useStyleViewStore.getState().view
 
   const replaceEditor = (text: string) => act(async () => {
     const content = ruleEditor()?.querySelector('.cm-content')
@@ -134,14 +135,14 @@ describe('Style view toggle', () => {
 
   test('starts on Tokens with the declaration stack', async () => {
     await render(card(vi.fn(async () => true)))
-    expect(styleView()?.getAttribute('role')).toBe('radiogroup')
-    expect(radio('Tokens')?.getAttribute('aria-checked')).toBe('true')
+    expect(currentView()).toBe('tokens')
     expect(host.querySelector('.embed-editor_decls')).not.toBeNull()
   })
 
   test('CSS shows the selected rule and hides the declaration stack', async () => {
     await render(card(vi.fn(async () => true)))
-    await click('CSS')
+    await switchView('css')
+    expect(currentView()).toBe('css')
     expect(host.querySelector('.embed-editor_decls')).toBeNull()
     expect(editorText()).toContain('color: red')
   })
@@ -150,10 +151,11 @@ describe('Style view toggle', () => {
     const onSaveRaw = vi.fn(async () => true)
     const edited = '.card {\n  color: blue;\n}'
     await render(card(onSaveRaw))
-    await click('CSS')
+    await switchView('css')
     await replaceEditor(edited)
-    await click('Tokens')
+    await switchView('tokens')
     expect(onSaveRaw).toHaveBeenCalledWith(rule, edited)
+    expect(currentView()).toBe('tokens')
     expect(host.querySelector('.embed-editor_decls')).not.toBeNull()
     expect(ruleEditor()).toBeNull()
   })
@@ -162,11 +164,11 @@ describe('Style view toggle', () => {
     const onSaveRaw = vi.fn(async () => false)
     const edited = '.card {\n  color: blue;\n}'
     await render(card(onSaveRaw))
-    await click('CSS')
+    await switchView('css')
     await replaceEditor(edited)
-    await click('Tokens')
+    await switchView('tokens')
     expect(onSaveRaw).toHaveBeenCalledWith(rule, edited)
-    expect(radio('CSS')?.getAttribute('aria-checked')).toBe('true')
+    expect(currentView()).toBe('css')
     expect(host.querySelector('.embed-editor_decls')).toBeNull()
     expect(editorText()).toContain('color: blue')
   })
