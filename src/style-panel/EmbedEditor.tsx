@@ -67,12 +67,12 @@ export default function EmbedEditor({
   const { busy, saveError, nativeFallback, setNativeFallback, pendingKeys } = save
   const { selectedTokens, selectedSelectorText, context } = target
   const { nativeModel } = native
-  const { phase, scan: scanState, scanningMore, resolving, rawRuleId } = scan
+  const { phase, scan: scanState, scanningMore, resolving } = scan
   const { snapshot, model, selectorSuggestions, activeSelector, selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector } = choice
   const { styleContexts, contextInfos, onContextChange } = contexts
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
-  const { toggleRaw, onSaveRaw, onRemoveRule } = edits
+  const { onSaveRaw, onRemoveRule } = edits
   const { selectedRule, setProp, clearProp, patchProps, liveSetProp } = writes
   const { onAddQuery, queryUses, onRenameQuery, querySuggestions } = queries
   const breakpoints = useStyleStore((s) => s.breakpoints)
@@ -169,8 +169,6 @@ export default function EmbedEditor({
               liveSetProp={liveSetProp}
               onSelectSelector={onSelectSelector}
               onAdd={setProp}
-              rawOpen={selectedRule != null && rawRuleId === selectedRule.ruleId}
-              onToggleRaw={() => selectedRule && toggleRaw(selectedRule.ruleId)}
               onSaveRaw={onSaveRaw}
               onRemoveRule={onRemoveRule}
               sourceSel={sourceSel}
