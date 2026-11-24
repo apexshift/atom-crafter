@@ -23,8 +23,8 @@ import { ListIcon, CodeIcon } from '../../icons/index.ts';
 import { useStyleViewStore, type StyleView } from '../../style-panel/useStyleViewStore.ts';
 
 const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [
-  { value: 'tokens', label: <ListIcon size={12} />, ariaLabel: 'Tokens', tooltip: 'Tokens' },
-  { value: 'css', label: <CodeIcon size={12} />, ariaLabel: 'CSS', tooltip: 'CSS' },
+  { value: 'tokens', label: <><ListIcon size={12} /> Tokens</>, ariaLabel: 'Tokens', tooltip: 'Tokens' },
+  { value: 'css', label: <><CodeIcon size={12} /> CSS</>, ariaLabel: 'CSS', tooltip: 'CSS' },
 ];
 
 function StyleBody() {
@@ -90,18 +90,16 @@ function StyleBody() {
   const { view, requestView } = useStyleViewStore();
   usePanelViewHead(
     <h2>Style</h2>,
-    <>
+    <StyleHonestyLegend open={signalsOpen} onToggle={toggleSignals} />,
+    <div className="style-view-foot">
       <SegmentedControl
-        className="style-view-toggle"
         ariaLabel="Style view"
-        widthMode="hug"
         value={view}
         options={STYLE_VIEW_OPTIONS}
         onChange={(next) => requestView?.(next)}
         disabled={!requestView}
       />
-      <StyleHonestyLegend open={signalsOpen} onToggle={toggleSignals} />
-    </>,
+    </div>,
   );
 
   return (

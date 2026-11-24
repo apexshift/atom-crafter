@@ -3078,8 +3078,18 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_rule-code {
   border-radius: var(--radius-sm);
   background: var(--color-bg-page);
-  min-height: 90px;
   overflow: hidden;
+}
+.embed-editor_rule-code .cm-scroller {
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* Save button in the Edit Rule accordion header — hug the icon, not the full control size. */
+.embed-editor_output .section-block-header .u-button.is-icon {
+  width: auto;
+  height: auto;
+  padding: 2px;
 }
 
 .embed-editor_rule-actions {

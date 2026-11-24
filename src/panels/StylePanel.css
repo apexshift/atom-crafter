@@ -1,10 +1,9 @@
 /* Style panel host and portal hooks.
    Imported by StylePanel.tsx so these rules travel with the component. */
 
-/* Force 1:1 square segments on the Tokens/CSS panel-header toggle. */
-.style-view-toggle .u-segmented-button {
-  width: var(--segmented-control-button-height);
-  padding: 0;
+/* Tokens/CSS view toggle in the panel footer. */
+.style-view-foot {
+  padding: var(--space-2) var(--space-3);
 }
 
 /* Palette */
