@@ -1,6 +1,12 @@
 /* Style panel host and portal hooks.
    Imported by StylePanel.tsx so these rules travel with the component. */
 
+/* Force 1:1 square segments on the Tokens/CSS panel-header toggle. */
+.style-view-toggle .u-segmented-button {
+  width: var(--segmented-control-button-height);
+  padding: 0;
+}
+
 /* Palette */
 /* Style-panel popups (clip path, transitions, background, grid) portal to
    <body> and share one backdrop. predecessor sized them to the window because there

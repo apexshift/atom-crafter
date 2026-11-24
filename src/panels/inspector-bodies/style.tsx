@@ -92,6 +92,7 @@ function StyleBody() {
     <h2>Style</h2>,
     <>
       <SegmentedControl
+        className="style-view-toggle"
         ariaLabel="Style view"
         widthMode="hug"
         value={view}

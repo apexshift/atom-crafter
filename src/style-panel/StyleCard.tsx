@@ -18,8 +18,9 @@ import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
 import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
-import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, SaveIcon, CheckIcon } from '../icons/index.ts'
+import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, SaveIcon } from '../icons/index.ts'
 import { useStyleViewStore, type StyleView } from './useStyleViewStore'
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore'
 import { StylePanelContext } from './StylePanelContext'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
@@ -176,8 +177,6 @@ export function StyleCard({
   const suppressProvenanceReopen = useCallback((prop: string) => { suppressProvenance.current = prop }, [])
   const view = useStyleViewStore((s) => s.view)
   const setView = useStyleViewStore.getState()._setView
-  const [saveFeedback, setSaveFeedback] = useState<'idle' | 'saved' | 'error'>('idle')
-  const saveFeedbackTimer = useRef<number | null>(null)
   const [rawDraft, setRawDraft] = useState('')
   const cssHold = useRef<{ rule: ParsedRule; seeded: string } | null>(null)
   const selectedRuleRef = useRef(selectedRule)
@@ -248,17 +247,26 @@ export function StyleCard({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const isDirty = view === 'css' && rawDraft !== (cssHold.current?.seeded ?? '')
+  const toastTimerRef = useRef<number | null>(null)
+
+  const showToast = (msg: string, kind: 'info' | 'success' | 'error' = 'info') => {
+    useWorkspaceStore.getState().setToast({ msg, kind })
+    if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => useWorkspaceStore.getState().setToast(null), 5000)
+  }
+
   const saveCss = () => {
     const rule = selectedRuleRef.current
     const draft = rawDraftRef.current
     if (!rule) return
-    if (saveFeedbackTimer.current != null) window.clearTimeout(saveFeedbackTimer.current)
     void onSaveRaw(rule, draft).then((ok) => {
-      setSaveFeedback(ok ? 'saved' : 'error')
       if (ok) {
-        saveFeedbackTimer.current = window.setTimeout(() => setSaveFeedback('idle'), 2000)
+        showToast('Rule saved', 'success')
         const current = selectedRuleRef.current
         if (current && current.ruleId === rule.ruleId) cssHold.current = { rule: current, seeded: draft }
+      } else {
+        showToast('Save failed', 'error')
       }
     })
   }
@@ -448,28 +456,30 @@ export function StyleCard({
 
       {view === 'css' ? (
         <div className="embed-editor_output">
-          <SectionBlock label="Edit Rule" defaultOpen={true} mark={selectedRule ? 'own' : null}>
+          <SectionBlock
+            label="Edit Rule"
+            defaultOpen={true}
+            mark={selectedRule ? 'own' : null}
+            headerAction={selectedRule ? (
+              <button
+                type="button"
+                className="u-button is-ghost is-icon"
+                aria-label="Save rule"
+                disabled={busy || !isDirty}
+                onClick={saveCss}
+              >
+                <SaveIcon size={12} />
+              </button>
+            ) : null}
+          >
             {selectedRule ? (
-              <>
-                <CodeEditor
-                  value={rawDraft}
-                  language="css"
-                  ariaLabel={`CSS for ${selectedRule.selectorText}`}
-                  onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
-                  className="embed-editor_rule-code"
-                />
-                <div className="embed-editor_rule-actions">
-                  {saveFeedback === 'saved' && (
-                    <span className="embed-editor_rule-saved" aria-live="polite"><CheckIcon size={11} /> Saved</span>
-                  )}
-                  {saveFeedback === 'error' && (
-                    <span className="embed-editor_rule-error" aria-live="polite">Save failed</span>
-                  )}
-                  <button className="u-button is-primary is-small" type="button" disabled={busy} onClick={saveCss}>
-                    <SaveIcon size={12} /> Save
-                  </button>
-                </div>
-              </>
+              <CodeEditor
+                value={rawDraft}
+                language="css"
+                ariaLabel={`CSS for ${selectedRule.selectorText}`}
+                onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
+                className="embed-editor_rule-code"
+              />
             ) : (
               <p className="embed-editor_decls-empty">No rule for this selector yet.</p>
             )}
