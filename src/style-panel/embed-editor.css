@@ -3085,11 +3085,11 @@ textarea.embed-editor_value-input.is-expanded {
   overflow: auto;
 }
 
-/* Save button in the Edit Rule accordion header — hug the icon, not the full control size. */
+/* Save button in the Edit Rule accordion header — 1:1 square, icon footprint only. */
 .embed-editor_output .section-block-header .u-button.is-icon {
-  width: auto;
-  height: auto;
-  padding: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
 }
 
 .embed-editor_rule-actions {
