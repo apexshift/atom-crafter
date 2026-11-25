@@ -8,6 +8,7 @@ import {
 import { stripAnsi } from '../shell/cleanError.ts';
 import type { Toast as PageToast } from '../page/pageModel.js';
 import type { AssetPickRequest } from '../asset/assetPick.ts';
+import { STRUCTURE_TAB } from '../ui/managerViewIds.ts';
 
 // ---------------------------------------------------------------------------
 // Panel types (previously in src/store/panels.ts)
@@ -180,7 +181,7 @@ export interface WorkspaceStore extends PanelSlices {
 
 export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
   // Panel state
-  manager: { view: 'navigator' },
+  manager: { view: STRUCTURE_TAB },
   inspector: { view: 'style' },
   designSystemEntitled: false,
   setDesignSystemEntitled: (entitled) => set({ designSystemEntitled: entitled }),

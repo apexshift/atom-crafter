@@ -38,6 +38,6 @@ describe('Design System entitlement gate', () => {
   test('an open Design System view clears when entitlement is absent', () => {
     expect(viewWithoutDesignSystem('design-system', false)).toBeNull();
     expect(viewWithoutDesignSystem('design-system', true)).toBe('design-system');
-    expect(viewWithoutDesignSystem('navigator', false)).toBe('navigator');
+    expect(viewWithoutDesignSystem('structure', false)).toBe('structure');
   });
 });

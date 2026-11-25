@@ -68,11 +68,11 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
     test('the first copy is the one a selection with no occurrence means', () => {
       expect(hoverIsSelection(at('0.1', 0), { path: '0.1' }), 'the first copy is the one a selection with no occurrence means').toBe(true);
     });
-    test('a navigator hover on the selected node draws nothing extra', () => {
-      expect(hoverIsSelection({ path: '0.1', occ: null }, at('0.1', 2)), 'a navigator hover on the selected node draws nothing extra').toBe(true);
+    test('a structure hover on the selected node draws nothing extra', () => {
+      expect(hoverIsSelection({ path: '0.1', occ: null }, at('0.1', 2)), 'a structure hover on the selected node draws nothing extra').toBe(true);
     });
-    test('a navigator hover on another node still draws', () => {
-      expect(!hoverIsSelection({ path: '0.1', occ: null }, at('0.2', 0)), 'a navigator hover on another node still draws').toBe(true);
+    test('a structure hover on another node still draws', () => {
+      expect(!hoverIsSelection({ path: '0.1', occ: null }, at('0.2', 0)), 'a structure hover on another node still draws').toBe(true);
     });
     test('nothing hovered is not the selection', () => {
       expect(!hoverIsSelection(null, at('0.1', 0)), 'nothing hovered is not the selection').toBe(true);
@@ -117,8 +117,8 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
   describe('the overlay uses it', () => {
     const pane = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'PreviewPane.tsx'), 'utf8');
-    test('a navigator hover draws one box per place', () => {
-      expect(/o\.occ == null \? onePerPlace\(all\)/.test(pane), ['a navigator hover draws one box per place', 'the hover outlines are back to one box per run'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    test('a structure hover draws one box per place', () => {
+      expect(/o\.occ == null \? onePerPlace\(all\)/.test(pane), ['a structure hover draws one box per place', 'the hover outlines are back to one box per run'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
     test('the overlay asks it rather than comparing paths', () => {
       expect(/!hoverIsSelection\(\{ path: hoverPath, occ: hoverOccUsed \}/.test(pane), ['the overlay asks it rather than comparing paths', 'the hover outline is back to comparing paths, which a loop breaks'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

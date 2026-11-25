@@ -82,7 +82,7 @@ export const rectsForPath = (p: string): Rect[] | null => {
 
 // The classes this file puts on the page itself, which the app must never see
 // among the element's own: they would show up in the class picker, in the
-// selector well, and in the navigator's labels as if the project had written
+// selector well, and in the structure's labels as if the project had written
 // them.
 export const ownClasses = (el: Element): string[] => [...el.classList].filter((c) => !ATOMCRAFTER_CLASSES.has(c));
 

@@ -401,7 +401,7 @@ export function useCanvasActionHandlers({
         const store = useSelectionStore.getState();
         if (info?.shiftKey) store.toggleSelectedId(node.id);
         else store.setSelectedId(node.id);
-        useWorkspaceStore.getState().setView('manager', 'navigator');
+        useWorkspaceStore.getState().setView('manager', 'structure');
         store.setRevealTick((t) => t + 1);
       };
 

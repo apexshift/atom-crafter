@@ -392,7 +392,7 @@ export default function PropsPanel({
             ) : (
               '; nothing renders otherwise.'
             )}{' '}
-            Drop elements into either branch in the navigator.
+            Drop elements into either branch in the structure.
           </div>
         </div>
         {onToggleElse && (
@@ -1356,7 +1356,7 @@ function PropsPanelHostFields({
 }
 
 
-// The HTML comment directly above this node — the note the navigator shows
+// The HTML comment directly above this node — the note the structure shows
 // beside its name. Written as you type, so that label keeps up with the field:
 // the write is coalesced and the save debounced (see setComment), so a burst of
 // typing is still one save and one undo step. Clearing the field removes the

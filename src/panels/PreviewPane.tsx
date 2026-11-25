@@ -178,13 +178,13 @@ const EMPTY_HISTORY: HistoryControls = {
   goTo: async () => {},
 };
 
-// The overlay label wears the same icon the Navigator row does, so a node
+// The overlay label wears the same icon the Structure row does, so a node
 // looks the same wherever you meet it.
 function outlineIcon(info: OverlayInfo): React.ReactNode {
   const size = 11;
   if (info.isLayout) return <LayoutIcon size={size} />;
   if (info.nodeKind === 'component') {
-    // Same order the Navigator uses: a dynamic tag (`const Tag = tag`) is an
+    // Same order the Structure uses: a dynamic tag (`const Tag = tag`) is an
     // element with no file behind it, then astro:assets, then real components.
     if (info.dynamicTag) return <CustomIcon size={size} />;
     return info.astroAsset
@@ -597,11 +597,11 @@ export default function PreviewPane({
   // skip can't be a path comparison.
   const clickedPathRef = React.useRef<string | null | undefined>(undefined);
   // Which instance of a repeated node is outlined. A canvas click picks the one
-  // under the pointer; every other route to a selection — the navigator, the
+  // under the pointer; every other route to a selection — the structure, the
   // arrow keys, an edit — means the NODE, and null says so: the node is
   // wherever it is on the page, so all of it is outlined. It used to fall back
   // to the first copy, which read as the page ignoring the rest of them: a
-  // marquee renders its strip twice, and selecting an icon in the navigator
+  // marquee renders its strip twice, and selecting an icon in the structure
   // outlined the copy in the first panel whichever one you were looking at.
   const lastClickRef = React.useRef<{ path: string | null; occ: number } | null>(null);
   const [selOcc, setSelOcc] = React.useState<number | null>(null);
@@ -703,11 +703,11 @@ export default function PreviewPane({
           }
         }
       } else if (d?.type === MSG.nodeClasses) {
-        // What each node's classes resolved to — the navigator labels rows
+        // What each node's classes resolved to — the structure labels rows
         // with them when the source only has an expression.
         onNodeClassesRef.current?.(d.classes || {});
       } else if (d?.type === MSG.renderedNodes) {
-        // Which nodes actually reached the page — the navigator marks the rest.
+        // Which nodes actually reached the page — the structure marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);
       } else if (d?.type === MSG.modifiers) {
         // Keys pressed while the canvas has focus never reach the app's own
@@ -787,7 +787,7 @@ export default function PreviewPane({
   const navHoverResolved =
     navHoverPath !== undefined ? navHoverPath : (pathOfNode?.(hoverNodeId) ?? null);
   const hoverPath = navHoverResolved || canvasHover;
-  // A navigator hover means "the node", so every instance lights up; a canvas
+  // A structure hover means "the node", so every instance lights up; a canvas
   // hover means the one under the pointer.
   const hoverOccUsed = navHoverResolved ? null : hoverOcc;
   // Newline-joined: a namespaced path (src/…/Card.astro|0.1) contains a pipe,
@@ -859,7 +859,7 @@ export default function PreviewPane({
     if (interactionRef.current) setInteraction(false);
   }, [route]);
 
-  // Selecting in the navigator (or via a breadcrumb) smooth-scrolls the page
+  // Selecting in the structure (or via a breadcrumb) smooth-scrolls the page
   // to the node. A selection that came from clicking the page is skipped —
   // it's already on screen, and moving it would yank it out from under the
   // pointer. Not sent on reload: the frame has no regions mapped yet.
@@ -1459,7 +1459,7 @@ export default function PreviewPane({
                   const info = overlayInfo ? overlayInfo(o.path) : null;
                   if (!all || !info) return [];
                   // One box, not one per loop item, unless the hover came from
-                  // the navigator (which points at the node, not an instance) —
+                  // the structure (which points at the node, not an instance) —
                   // and then one per place, since the same place reported twice
                   // would paint the fill twice (see onePerPlace).
                   const list =

@@ -21,7 +21,7 @@ Preconditions:
 
 - **Open the menu.** Choose the chevron. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Other ways to start"`. A menu named `Start a project` appears.
 - **Items.** Read the menu. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/start-menu/menu.aria.txt`. The tree contains a `menu` named `Start a project` and menuitems named `Atom Design System`, `Start from Lumos`, `WordPress Headless`, and `Empty Astro`.
-- **Current item.** Do not require a current property in the snapshot. A run on 15 Nov 2026 captured the four menuitems and no `current` property, even though the menu button sets `aria-current`.
+- **Current item.** Do not require a current property in the snapshot. A run on 25 Nov 2026 captured the four menuitems and no `current` property. `aria-current` is on the Atom Design System menuitem, not on the chevron.
 - **Proof.** Capture the open menu. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/start-menu/menu.png`. The picture shows the four starter names.
 
 ## Gotchas

@@ -4,3 +4,6 @@ export const PROP_SCHEMA_TAB = 'prop-schema' as const
 
 /** Manager view id for Tours. The compass sits in the rail footer, not a rail group. */
 export const TOURS_TAB = 'tours' as const
+
+/** Manager view id for the page tree. */
+export const STRUCTURE_TAB = 'structure' as const

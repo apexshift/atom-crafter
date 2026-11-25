@@ -1,6 +1,6 @@
 # Components
 
-Components is the library of Astro components in the open project. The disposable site starts with none. The panel is closed when the editor first opens. Navigator is the selected tab.
+Components is the library of Astro components in the open project. The disposable site starts with none. The panel is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Components is the library of Astro components in the open project. The disposabl
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Components tab on the manager rail. That rail is on the right. The tab’s accessible name is `Components`.
+- Run `open`, then choose the Components tab on the manager rail. That rail is on the left. The tab’s accessible name is `Components`.
 - With a project open and focus outside a text field, press `Shift+A`. The registry binding is `Shift+A`.
 - New component is the button in the Components heading.
 
@@ -21,11 +21,11 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Components tab is not selected. Navigator is selected after `open`.
-- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- The Components tab is not selected. Structure is selected after `open`.
+- The page has finished loading. Snapshot until the Structure tree is present, and until `Installing dependencies` is gone.
 
 - **Open.** Choose the Components tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Components"`. The tab is selected and a heading `Components` appears.
-- **Empty.** Confirm the generated site has no components. Snapshot `artifacts/components/open.aria.txt` and screenshot `artifacts/components/open.png`. The snapshot contains `tab "Components"` with `selected=true`, `heading "Components"`, the textbox `Search components`, and, inside `tabpanel "Components"`, the text `No components found in` and `src/components`.
+- **Empty.** Confirm the generated site has no components. Snapshot `artifacts/components/open.aria.txt` and screenshot `artifacts/components/open.png`. The snapshot contains `tab "Components"` with `selected=true`, `heading "Components"`, the textbox `Search components`, and a button named `components 0`. `No components found in` is absent until a search matches nothing.
 - **New component.** Choose New component. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "New component"`. A dialog named `New component` appears. The name field is a textbox named `Card`. Create is disabled until that field has text. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Card" --value "VerifyCard"`, then `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Create"`. The dialog closes. The file `.run/site/src/components/VerifyCard.astro` exists. Snapshot `artifacts/components/created.aria.txt` and screenshot `artifacts/components/created.png`. Prefer that file path as proof. Creating a blank component may insert it on the page and open the component file; do not require the Components list to stay visible.
 - **Back out.** If create drilled into the component, leave it. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Back Out of Component"`. Then open Components again with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Components"`. Snapshot until `tab "Components"` is `selected=true` and `Search components` is present; if the first click lands while the titlebar is still settling, click the tab once more. The tabpanel lists `Verify Card`.
 - **Search miss.** Type a query that matches nothing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search components" --value "zzzz"`. Snapshot `artifacts/components/search-miss.aria.txt` and screenshot `artifacts/components/search-miss.png`. The tabpanel contains `No components match` and `zzzz`. That miss copy is not the empty-library text `No components found in`.
@@ -37,7 +37,7 @@ Preconditions:
 - The Components control is a `tab`, not a `button`. The heading inside the panel is also named `Components`. `click` targets `role tab`.
 - The search field has no separate aria-label. Its accessible name is the placeholder `Search components`.
 - The new-component name field has no separate aria-label. Its accessible name is the placeholder `Card`. The file name is PascalCase `VerifyCard.astro`; the list shows the pretty name `Verify Card`.
-- Search miss copy is `No components match` with the query. Empty-library copy is `No components found in` / `src/components`. Do not treat one as the other.
+- Search miss copy is `No components match` with the query. An empty library with an empty search shows the folder button `components 0`, not `No components found in`.
 - After New component, the titlebar may show `Back Out of Component`. Search needs that back-out and a Components tab reopen so the library list is visible again. Do not treat a post-back-out snapshot with no selected manager tab as proof that Components is open.
 - The create button is named `Create`, not `Create Page`.
 - The shortcut is `Shift+A`. Bare `A` opens the Props inspector, not Components. Do not count a bare `A` as this feature.

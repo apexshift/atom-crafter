@@ -5,6 +5,7 @@ import { useEditorPanel } from '../editorPanelContext.tsx';
 import { usePageStore, selectScan } from '../../page/usePageStore.ts';
 import { useWorkspaceStore, selectDevUrl, selectCreateRequest } from '../../workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../selection/useSelectionStore.ts';
+import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 
 function ComponentsBody() {
   const scan = usePageStore(selectScan);
@@ -12,7 +13,7 @@ function ComponentsBody() {
   const createRequest = useWorkspaceStore(selectCreateRequest);
   const {
     insertNamedComponent,
-    beginNavigatorDrag,
+    beginStructureDrag,
     createFrom,
     createComponentFromSelection,
     createBlankComponent,
@@ -32,7 +33,7 @@ function ComponentsBody() {
       folders={scan.componentFolders ?? []}
       devUrl={devUrl}
       onInsert={insertNamedComponent}
-      onDragBegin={beginNavigatorDrag}
+      onDragBegin={beginStructureDrag}
       createFrom={createFrom}
       createRequest={createRequest}
       onCreateComponent={(name, options) => {
@@ -50,7 +51,7 @@ function ComponentsBody() {
       onUsage={componentUsage}
       pageInstances={pageInstancesOf}
       onSelectInstance={(id) => {
-        setManagerView('manager', 'navigator');
+        setManagerView('manager', STRUCTURE_TAB);
         useSelectionStore.getState().setSelectedId(id);
       }}
       onOpenUsage={(entry) => {

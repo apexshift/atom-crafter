@@ -21,7 +21,7 @@ describe('Prop Schema rail (#393)', () => {
 
   beforeEach(() => {
     vi.stubGlobal('bridge', { platform: 'darwin' });
-    usePanelStore.setState({ manager: { view: 'navigator' }, inspector: { view: null } });
+    usePanelStore.setState({ manager: { view: 'structure' }, inspector: { view: null } });
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
@@ -76,7 +76,7 @@ describe('Prop Schema rail (#393)', () => {
       b.getAttribute('data-tab'),
     );
     expect(tabs).toEqual([
-      'navigator',
+      'structure',
       'pages',
       'layouts',
       'components',
@@ -98,7 +98,7 @@ describe('Prop Schema rail (#393)', () => {
       cancelable: true,
     });
     window.dispatchEvent(e);
-    expect(usePanelStore.getState().manager.view).toBe('navigator');
+    expect(usePanelStore.getState().manager.view).toBe('structure');
   });
 
   test('Prop Schema leads the definition group at the top of the rail', async () => {
@@ -108,7 +108,7 @@ describe('Prop Schema rail (#393)', () => {
     );
     expect(tabs).toEqual([
       'prop-schema',
-      'navigator',
+      'structure',
       'pages',
       'layouts',
       'components',

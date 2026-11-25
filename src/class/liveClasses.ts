@@ -12,7 +12,7 @@
 // slot finds its way back to the node that put it there.
 //
 // So the canvas cannot tell them apart, and it should not have to. The model
-// knows: a Fragment is a Fragment. Without that, the navigator labelled the
+// knows: a Fragment is a Fragment. Without that, the structure labelled the
 // Fragment's row `feature-image_wrap` and drew the component beneath it — a
 // component's own root shown as a page element wrapping the component.
 
@@ -26,7 +26,7 @@ export function rendersOwnElement(node: Node | null | undefined): boolean {
 }
 
 /**
- * What each node rendered with, keyed by node id — the map the navigator labels
+ * What each node rendered with, keyed by node id — the map the structure labels
  * its rows from, and the breadcrumb and the canvas chip after it.
  *
  * `classesByPath` is what the page reported; `prefix` is the open component's

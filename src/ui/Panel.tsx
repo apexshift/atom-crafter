@@ -117,7 +117,7 @@ function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer }: PanelRai
         }
       }
     };
-    // global-shortcut: panel tab toggles — dispatches togglePagesPanel, toggleNavigatorPanel, etc. through the matcher.
+    // global-shortcut: panel tab toggles — dispatches togglePagesPanel, toggleStructurePanel, etc. through the matcher.
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [name, toggleView]);

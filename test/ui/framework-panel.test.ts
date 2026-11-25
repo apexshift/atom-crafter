@@ -975,7 +975,7 @@ describe('framework-panel — left rail command', () => {
   test('the left rail offers a framework tab and the command selects it', async () => {
     vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({
-      manager: { view: 'navigator' },
+      manager: { view: 'structure' },
       inspector: { view: null },
       designSystemEntitled: true,
     });
@@ -1008,7 +1008,7 @@ describe('framework-panel — left rail command', () => {
     const buttons = [...host.querySelectorAll('[role="tab"][data-tab]')];
     expect(buttons.length).toBe(10);
     expect(buttons.map((b) => b.getAttribute('data-tab'))).toEqual([
-      'navigator',
+      'structure',
       'pages', 'layouts', 'components',
       'assets', 'design-system', 'variables',
       'cms', 'data-sources',

@@ -249,7 +249,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     }
   });
 
-  test('what the navigator draws', async () => {
+  test('what the structure draws', async () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
 

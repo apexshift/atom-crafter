@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Pseudo layers on an element: rows, selection, and scope. The Navigator seam.
+// Pseudo layers on an element: rows, selection, and scope. The Structure seam.
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';

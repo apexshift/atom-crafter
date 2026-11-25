@@ -1,6 +1,6 @@
 import { rectsForPath } from './nodeMeasures.js';
 
-// Selecting a node in the navigator brings it onto the page. Only scrolls
+// Selecting a node in the structure brings it onto the page. Only scrolls
 // when the node is actually out of sight — re-selecting something already
 // on screen shouldn't move the page under the user.
 const SCROLL_MARGIN = 24;

@@ -14,6 +14,7 @@ import { railFooter, railGroups } from "../ui/managerGroups.ts";
 import { viewWithoutDesignSystem } from "../panels/designSystemGate.ts";
 import {
   PROP_SCHEMA_TAB,
+  STRUCTURE_TAB,
   onPropSchemaGateEnter,
   onPropSchemaGateLeave,
 } from "../panels/propSchemaGate.ts";
@@ -109,7 +110,7 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
 
   const leftTabRef = useRef<string | null>(leftTab);
   leftTabRef.current = leftTab;
-  const propSchemaRestoreRef = useRef<string | null>("navigator");
+  const propSchemaRestoreRef = useRef<string | null>(STRUCTURE_TAB);
   const definitionGateRef = useRef<{ open: boolean; path: string | null }>({ open: false, path: null });
 
   useEffect(() => {

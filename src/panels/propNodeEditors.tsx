@@ -375,7 +375,7 @@ export function MapEditor({
 }
 
 // Tag switcher for plain elements: free text with a suggestion list of
-// standard HTML tags. Committing renames the element — the navigator icon
+// standard HTML tags. Committing renames the element — the structure icon
 // follows the tag, and attributes invalid for the new tag are dropped.
 // The glyph an option wears in the tag list — the same ones the insert
 // palette uses, so a component reads as a component in both places.

@@ -253,7 +253,7 @@
 .asset-tile:hover .asset-badge {
   opacity: 0;
 }
-/* A folded-in HTML comment beside a node's name in the navigator. */
+/* A folded-in HTML comment beside a node's name in the structure. */
 /* White, thinned — not a grey. A folded comment sits on whatever row it belongs
    to, and a component's row is green: #666 against the panel is 3.1:1 and
    against the selected green row only 2.1:1, because a flat grey can't lift
@@ -270,7 +270,7 @@
 /* A node that renders nothing: the label keeps its colour (it's a real node
    in the file, not disabled) and the struck-through eye rides the right edge,
    the way a hidden layer reads. */
-/* The markers at the end of a navigator row: renders nothing, display:none,
+/* The markers at the end of a structure row: renders nothing, display:none,
    pointer-events:none. More than one can be true at once (a hidden element that
    is also inert), so they sit in a row with a gap rather than one slot. */
 .node-empty {
@@ -1469,7 +1469,7 @@
   transform-origin: 0 0;
 }
 
-/* Structure tree (Navigator) */
+/* Structure tree (Structure) */
 
 /* Structure tree — flat Framer-style layer rows */
 .structure-node {
@@ -1599,7 +1599,7 @@
   background: var(--nav-node-bg-component-selected);
 }
 
-/* Drop gaps between navigator rows. Where a deep subtree ends, the trailing
+/* Drop gaps between structure rows. Where a deep subtree ends, the trailing
    gaps of every ancestor level are adjacent in the DOM — collapse all but
    the first so they don't stack into a large blank strip (each stays a
    distinct drop target for its own nesting level). */
@@ -1672,8 +1672,8 @@
   color: var(--color-text-primary);
 }
 
-/* Navigator right-click context menu */
-/* Right-click context menu (navigator) */
+/* Structure right-click context menu */
+/* Right-click context menu (structure) */
 .ctx-menu {
   position: fixed;
   z-index: 500;

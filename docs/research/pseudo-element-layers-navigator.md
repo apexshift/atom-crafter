@@ -2,7 +2,7 @@
 
 **Wayfinder:** phase-1 / 1.5 (pseudo-element layers in the Navigator)  
 **Audited commit:** `a141422` (`feature/pseudo-element-layers`)  
-**Primary sources:** `src/panels/manager-bodies/navigator.tsx`, `src/panels/StructurePanel.tsx`, `src/git/branches.ts`, `src/shell/sessionTreeView.ts`, `src/shell/useSessionView.ts`, `src/class/liveClasses.ts`, `electron/canvas/pageModel.ts`, `electron/canvas/pageReports.ts`, `electron/canvas/nodeMeasures.ts`, `electron/canvas/pageQuery.ts`, `src/canvas/canvasQuery.ts`, `src/canvas/activeBreakpoint.ts`, `src/panels/PreviewPane.tsx`, `src/panels/CanvasView.tsx`, `src/selection/useSelectionStore.ts`, `src/canvas/canvasClick.ts`, `src/canvas/useCanvasActionHandlers.ts`, `src/panels/inspector-bodies/style.tsx`, `src/panels/StylePanel.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/lib/embed-sources.ts`, `src/style-panel/lib/css.ts`, `src/style-panel/lib/selectors.ts`, `src/style-panel/lib/cascade.ts`, `src/style-panel/lib/resolved.ts`, `src/style-panel/useSelectorChoice.ts`, `src/style-panel/useEditTarget.ts`, `src/style-panel/useSelectorChips.ts`, `src/style-panel/SelectorPicker.tsx`, `src/style-panel/EmbedEditor.tsx`, `src/style-panel/lib/computed-style.ts`.
+**Primary sources:** `src/panels/manager-bodies/structure.tsx`, `src/panels/StructurePanel.tsx`, `src/git/branches.ts`, `src/shell/sessionTreeView.ts`, `src/shell/useSessionView.ts`, `src/class/liveClasses.ts`, `electron/canvas/pageModel.ts`, `electron/canvas/pageReports.ts`, `electron/canvas/nodeMeasures.ts`, `electron/canvas/pageQuery.ts`, `src/canvas/canvasQuery.ts`, `src/canvas/activeBreakpoint.ts`, `src/panels/PreviewPane.tsx`, `src/panels/CanvasView.tsx`, `src/selection/useSelectionStore.ts`, `src/canvas/canvasClick.ts`, `src/canvas/useCanvasActionHandlers.ts`, `src/panels/inspector-bodies/style.tsx`, `src/panels/StylePanel.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/lib/embed-sources.ts`, `src/style-panel/lib/css.ts`, `src/style-panel/lib/selectors.ts`, `src/style-panel/lib/cascade.ts`, `src/style-panel/lib/resolved.ts`, `src/style-panel/useSelectorChoice.ts`, `src/style-panel/useEditTarget.ts`, `src/style-panel/useSelectorChips.ts`, `src/style-panel/SelectorPicker.tsx`, `src/style-panel/EmbedEditor.tsx`, `src/style-panel/lib/computed-style.ts`.
 
 ## Question
 
@@ -10,7 +10,7 @@ How does the Navigator build its tree, how does a click become the Style panel's
 
 ## Navigator data model
 
-The Navigator body does not build a tree. `NavigatorBody` (`src/panels/manager-bodies/navigator.tsx`) reads the open page from `usePageStore` and the selected id from `useSelectionStore`, then renders `StructurePanel` with the editor's `pageState`. A click calls `setSelectedId(id)`. A row hover calls `setHoverNodeId`.
+The Navigator body does not build a tree. `StructureBody` (`src/panels/manager-bodies/structure.tsx`) reads the open page from `usePageStore` and the selected id from `useSelectionStore`, then renders `StructurePanel` with the editor's `pageState`. A click calls `setSelectedId(id)`. A row hover calls `setHoverNodeId`.
 
 `StructurePanel` (`src/panels/StructurePanel.tsx`) draws `pageState.model.nodes` when the page is editable. The comment at the top of that component calls it the page structure tree: layout wrapper plus nested nodes (components, elements, text, comments). Each row is a page-model `Node` (`src/page/pageModel.js`, imported by `StructurePanel`). The row is a `role="treeitem"` div with `data-node-id={node.id}`. Its label and icon come from `describeNode` in the same file: kind, tag or component name, and — for an element whose source label is only the tag — the first class the preview reported (`liveClassesById`). Selection is `selectedId === node.id`. The class `selected` and `aria-selected` use that comparison and nothing else.
 
@@ -24,7 +24,7 @@ The tree is the parsed page model. It is not the live DOM of the preview iframe.
 | Hidden / inert paths | `nodeStates`, from `MSG.nodeStates` | `stateIdsOf` maps those paths to node ids. The row shows display:none or pointer-events:none. |
 | Classes per path | `nodeClasses`, from `MSG.nodeClasses` | `liveClassesById` (`src/class/liveClasses.ts`) labels a row when the source class is an expression. |
 
-`useSessionView` (`src/shell/useSessionView.ts`) computes those three and `useEditorSession` passes them into the editor panel, which `NavigatorBody` forwards. Paths are index trails (`0.2.1`), optionally prefixed with the open component file (`src/x.astro|0.2.1`). `stateIdsOf` walks the model in the same index order and keeps an id only when the path hits a node. A path with no node is dropped.
+`useSessionView` (`src/shell/useSessionView.ts`) computes those three and `useEditorSession` passes them into the editor panel, which `StructureBody` forwards. Paths are index trails (`0.2.1`), optionally prefixed with the open component file (`src/x.astro|0.2.1`). `stateIdsOf` walks the model in the same index order and keeps an id only when the path hits a node. A path with no node is dropped.
 
 There is no **pseudo layer** row. Nothing in `StructurePanel` mentions `::before` or `::after`.
 

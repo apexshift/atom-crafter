@@ -1,4 +1,4 @@
-// Tree questions the navigator and the editor both ask, kept apart from both
+// Tree questions the structure and the editor both ask, kept apart from both
 // so they can be reasoned about (and tested) on their own: which nodes get a
 // row, and where the selection goes when one of them is deleted.
 
@@ -6,7 +6,7 @@ import type { Node, PageModel } from '../page/pageModel.js';
 import { isParent } from '../page/node.js';
 
 // Children the Content field fully covers: plain text and simple {expr}
-// interpolations (single braces, no JSX). These get no navigator rows.
+// interpolations (single braces, no JSX). These get no structure rows.
 export function isContentOnlyChild(c: Node): boolean {
   return (
     c.kind === 'text' ||
@@ -56,7 +56,7 @@ export function isInlineRun(nodes: Node[] | null | undefined): boolean {
 }
 
 // The comment sitting directly above `index` in its own sibling list — the
-// note the navigator folds into that node's row. Moves and deletes carry it
+// note the structure folds into that node's row. Moves and deletes carry it
 // along: the two read as one row, so leaving it behind would silently re-attach
 // someone else's note to whatever ends up next.
 export function noteIndexAbove(list: Node[], index: number): number {
@@ -86,7 +86,7 @@ export function findWithParent(nodes: Node[], id: string, parent: Node | null = 
 // Where the selection lands when a node is deleted: the row below it, else the
 // row above, else the parent. Deleting shouldn't drop you back to nothing —
 // you're usually working in one part of the tree and about to act again, and
-// the list carries on downward from the hole. Reckoned in navigator rows, not
+// the list carries on downward from the hole. Reckoned in structure rows, not
 // raw nodes: a comment folded into the row beneath it isn't somewhere the
 // selection can go.
 export function selectionAfterDelete(model: Pick<PageModel, 'nodes'>, nodeId: string): string | null {
@@ -118,7 +118,7 @@ export function selectionAfterDelete(model: Pick<PageModel, 'nodes'>, nodeId: st
 
 // A note is often written as a divider — `--------------- CTA` — which is a
 // rule drawn in front of a label. The label is the part worth reading, so it
-// is the part shown in the navigator and in the comments box.
+// is the part shown in the structure and in the comments box.
 //
 // Nothing is thrown away: the rule is put back when the note is written, and
 // kept to the same overall width, so a column of dividers stays lined up as

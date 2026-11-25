@@ -48,7 +48,7 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
     expect(/const answers = \(n(?:: Node)?\) => MARKABLE\.has\(n\.kind\) && rendersOwnElement\(n\)/.test(src), ['and the same question decides what "renders nothing" is a fact about', 'the two places disagree about what a Fragment renders'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
-  test('the navigator, with the map the app would build', async () => {
+  test('the structure, with the map the app would build', async () => {
     const image: Node = { id: 'img', kind: 'component', name: 'FeatureImage', props: {} };
     const fragment: Node = {
       id: 'frag',

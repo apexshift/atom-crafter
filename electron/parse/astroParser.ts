@@ -340,7 +340,7 @@ function findMatchingParen(str: string, start: number): number {
 }
 
 // Recognizes {items.map((item) => ( <JSX/> ))} and turns it into a 'map'
-// node whose JSX body is a parsed child tree (editable in the navigator).
+// node whose JSX body is a parsed child tree (editable in the structure).
 // Returns null when the expression doesn't fit the pattern.
 // The head as one line, for the Loop panel's field and for comparing an edited
 // head against the source it came from.
@@ -638,7 +638,7 @@ const branchIsMarkup = (kids: AstroNode[] | null | undefined): boolean =>
 // an expression child.
 //
 // `{href ? (<a …>{heading}</a>) : (heading)}` — the LinkCard pattern — used to
-// be code in the navigator, whole, because one of its branches was a bare name
+// be code in the structure, whole, because one of its branches was a bare name
 // rather than a tag. Which meant a conditional around an anchor read as a wall
 // of JSX, and neither the anchor nor the fallback could be selected.
 //
@@ -1783,7 +1783,7 @@ const markerFor = (path: string, kind: 's' | 'e', inSlotContent: boolean): strin
 //   const content = await slots.render('default');
 //   return content.replace(/<!--[\s\S]*?-->/g, '').trim();  // ← markers gone
 //
-// Nothing on the page then answers to those paths. The navigator reported
+// Nothing on the page then answers to those paths. The structure reported
 // every row inside such a component as rendering nothing, on a page where they
 // were plainly on screen, and nothing in there could be clicked or outlined.
 //
@@ -1800,7 +1800,7 @@ const markerFor = (path: string, kind: 's' | 'e', inSlotContent: boolean): strin
 // name they were called by, alongside their own (`atRoot`). Waiting for the
 // author to spread `{...rest}` was not good enough: a slider written without
 // one, placed in a <Section> that scrubs comments, had no marker left and no
-// attribute either, so nothing on the page answered to it. The navigator
+// attribute either, so nothing on the page answered to it. The structure
 // showed it as rendering nothing while it was plainly on screen, it drew no
 // outline, and it could not be clicked.
 //
@@ -3028,7 +3028,7 @@ export function serializeNodes(nodes: AstroNode[]): string {
 // ---------------------------------------------------------------------------
 // Pages built as <Fragment set:html={x} /> where x is an import of
 // "chunks/foo.html?raw" (or a joined array of them). The chunk files' markup
-// is parsed into the Fragment's children so it's editable in the navigator;
+// is parsed into the Fragment's children so it's editable in the structure;
 // edits are written back to the chunk file, never the page.
 
 let chunkGroupId = 1;

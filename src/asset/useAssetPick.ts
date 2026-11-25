@@ -2,11 +2,12 @@
 //
 // A field asks through assetPick.ts; this hook answers by switching the
 // Manager to Assets, and switches back to wherever the user was once they
-// pick (to the Navigator, revealing the node) or cancel.
+// pick (to the Structure, revealing the node) or cancel.
 
 import { useCallback, useEffect, useRef } from "react";
 import { onAssetRequest, clearAssetRequest } from "./assetPick.js";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { STRUCTURE_TAB } from "../ui/managerViewIds.ts";
 import { useSelectionStore } from "../selection/useSelectionStore";
 
 export function useAssetPick() {
@@ -16,7 +17,7 @@ export function useAssetPick() {
     clearAssetRequest();
     useWorkspaceStore.getState().setAssetPick(null);
     if (useWorkspaceStore.getState().manager.view === "assets") {
-      useWorkspaceStore.getState().setView("manager", picked === true ? "navigator" : tabBeforePick.current || "navigator");
+      useWorkspaceStore.getState().setView("manager", picked === true ? STRUCTURE_TAB : tabBeforePick.current || STRUCTURE_TAB);
     }
     tabBeforePick.current = null;
     if (picked === true) useSelectionStore.getState().setRevealTick((n) => n + 1);

@@ -10,7 +10,7 @@ Keyboard shortcuts lists the commands the editor offers in a dialog, with a filt
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Keyboard Shortcuts button at the foot of the manager rail. That rail is on the right.
+- Run `open`, then choose the Keyboard Shortcuts button at the foot of the manager rail. That rail is on the left.
 - With a project open, press Cmd+/ on macOS or Ctrl+/ on Windows and Linux. The registry binding is `CmdOrCtrl+/`.
 
 ## Driving it with control-atomcrafter

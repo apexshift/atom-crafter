@@ -1,6 +1,6 @@
 # Assets
 
-Assets browses the open project’s `public/` and `src/` roots, enters folders, and can create a folder. The disposable site starts with both roots and one placeholder PNG in each: `public/verify-public.png` and `src/assets/verify-src.png`. The panel is closed when the editor first opens. Navigator is the selected tab.
+Assets browses the open project’s `public/` and `src/` roots, enters folders, and can create a folder. The disposable site starts with both roots and one placeholder PNG in each: `public/verify-public.png` and `src/assets/verify-src.png`. The panel is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@ Assets browses the open project’s `public/` and `src/` roots, enters folders, 
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Assets tab on the manager rail. That rail is on the right. The tab’s accessible name is `Assets`.
+- Run `open`, then choose the Assets tab on the manager rail. That rail is on the left. The tab’s accessible name is `Assets`.
 - With a project open and focus outside a text field, press `J`. The registry binding is the bare letter `J`.
 - New folder and Upload assets are the buttons in the Assets heading after a root is open.
 
@@ -25,8 +25,8 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Assets tab is not selected. Navigator is selected after `open`.
-- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- The Assets tab is not selected. Structure is selected after `open`.
+- The page has finished loading. Snapshot until the Structure tree is present, and until `Installing dependencies` is gone.
 - The disposable site includes `.run/site/public/verify-public.png` and `.run/site/src/assets/verify-src.png`.
 
 - **Open.** Choose the Assets tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Assets"`. The tab is selected and a heading `Assets` appears.

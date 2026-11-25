@@ -282,7 +282,7 @@ describe('useCanvasActionHandlers — onSelectPath', () => {
     expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'a']);
     expect(useSelectionStore.getState().pseudoScope).toBe('before');
     expect(useSelectionStore.getState().revealTick).toBe(1);
-    expect(useWorkspaceStore.getState().manager.view).toBe('navigator');
+    expect(useWorkspaceStore.getState().manager.view).toBe('structure');
 
     act(() => {
       result.current.onSelectPath(null, { shiftKey: true });

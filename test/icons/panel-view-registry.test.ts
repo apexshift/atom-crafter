@@ -3,7 +3,7 @@
 
 import { describe, test, expect, beforeEach } from 'vitest'
 import { PanelViewRegistryClass, type PanelViewEntry } from '../../src/ui/PanelViewRegistry'
-import { PagePanelIcon, NavigatorIcon } from '../../src/icons/index.ts'
+import { PagePanelIcon, StructureIcon } from '../../src/icons/index.ts'
 
 function mockEntry(partial: Partial<PanelViewEntry> & Pick<PanelViewEntry, 'id'>): PanelViewEntry {
   return {
@@ -30,12 +30,12 @@ describe('PanelViewRegistry', () => {
   })
 
   test('getViews preserves registration order by priority ascending', () => {
-    registry.register(mockEntry({ id: 'components', group: 'library', priority: 40, Icon: NavigatorIcon }))
+    registry.register(mockEntry({ id: 'components', group: 'library', priority: 40, Icon: StructureIcon }))
     registry.register(mockEntry({ id: 'pages', group: 'library', priority: 10 }))
-    registry.register(mockEntry({ id: 'navigator', group: 'library', priority: 20, Icon: NavigatorIcon }))
+    registry.register(mockEntry({ id: 'structure', group: 'library', priority: 20, Icon: StructureIcon }))
 
     const ids = registry.getViews({ definitionOpen: false }).map((e) => e.id)
-    expect(ids).toEqual(['pages', 'navigator', 'components'])
+    expect(ids).toEqual(['pages', 'structure', 'components'])
   })
 
   test('getViews filters entries where visibleFor returns false', () => {
@@ -75,7 +75,7 @@ describe('PanelViewRegistry', () => {
   test('getRailGroups groups visible views in stable group order', () => {
     registry.register(mockEntry({ id: 'history', group: 'history', priority: 90 }))
     registry.register(mockEntry({ id: 'pages', group: 'library', priority: 10 }))
-    registry.register(mockEntry({ id: 'navigator', group: 'library', priority: 20, Icon: NavigatorIcon }))
+    registry.register(mockEntry({ id: 'structure', group: 'library', priority: 20, Icon: StructureIcon }))
     registry.register(mockEntry({ id: 'framework', group: 'design', priority: 50 }))
     registry.register(
       mockEntry({
@@ -87,10 +87,10 @@ describe('PanelViewRegistry', () => {
     )
 
     const closed = registry.getRailGroups({ definitionOpen: false }).map((g) => g.map((t) => t.id))
-    expect(closed).toEqual([['pages', 'navigator'], ['framework'], ['history']])
+    expect(closed).toEqual([['pages', 'structure'], ['framework'], ['history']])
 
     const open = registry.getRailGroups({ definitionOpen: true }).map((g) => g.map((t) => t.id))
-    expect(open).toEqual([['prop-schema'], ['pages', 'navigator'], ['framework'], ['history']])
+    expect(open).toEqual([['prop-schema'], ['pages', 'structure'], ['framework'], ['history']])
   })
 
   test('a footer slot stays out of the grouped rail and is listed as a footer tab', () => {

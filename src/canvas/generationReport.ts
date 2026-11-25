@@ -1,4 +1,4 @@
-// consumer: which preview document the Navigator reads generated ::before / ::after from.
+// consumer: which preview document the Structure reads generated ::before / ::after from.
 // A project breakpoint and a custom width are the design iframe. While All is
 // showing, that document is the base-width frame (the width of the editing
 // breakpoint), not the breakpoint that was open before All and not the

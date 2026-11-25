@@ -772,7 +772,7 @@ const atomSatteriMarkers = () => {
 // fallback: on Astro 7 it needs @astrojs/markdown-remark installed, and setting
 // it without that fails config validation — the dev server wouldn't start at
 // all. A project this can't reach simply gets no markdown outlines; editing
-// through the navigator is unaffected.
+// through the structure is unaffected.
 let atomMarkdownProcessor = null;
 try {
   const { satteri } = await import('@astrojs/markdown-satteri');

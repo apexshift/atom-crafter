@@ -19,7 +19,7 @@ type IconComponent = ComponentType<IconProps>;
 /** Every icon id the picker offers, in the order the grid shows them. */
 export const BREAKPOINT_ICON_IDS = [
   'desktop', 'tablet', 'mobile-landscape', 'phone', 'phone-call', 'canvas', 'layout',
-  'component', 'element-component', 'layers', 'navigator', 'page-panel',
+  'component', 'element-component', 'layers', 'structure', 'page-panel',
   'arrow-down', 'braces', 'branch', 'calendar', 'check', 'chevron-down',
   'chevron-left', 'chevron-right', 'chevron-up', 'close', 'cms', 'code',
   'collapse-vertical', 'collection', 'comment', 'component-fill', 'component-plus',
@@ -48,10 +48,16 @@ const BY_ID = new Map<string, IconComponent>(
   BREAKPOINT_ICON_IDS.map((id) => [id, (Icons as unknown as Record<string, IconComponent>)[`${pascalCase(id)}Icon`]])
 );
 
+/** Breakpoint icon ids saved before the page-tree glyph was renamed. */
+const LEGACY_BREAKPOINT_ICON_IDS: Record<string, BreakpointIconId> = {
+  navigator: 'structure',
+};
+
 /** The component for a catalog id, or the default glyph for an id that isn't
  *  (or is no longer) in the catalog — never null, so a button always draws. */
 export function breakpointIconComponent(id: string | undefined | null): IconComponent {
-  return (id && BY_ID.get(id)) || DesktopIcon;
+  const resolved = id ? (LEGACY_BREAKPOINT_ICON_IDS[id] ?? id) : id;
+  return (resolved && BY_ID.get(resolved)) || DesktopIcon;
 }
 
 // The icon each *default* breakpoint id shipped with before this ticket

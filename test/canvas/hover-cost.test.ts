@@ -55,7 +55,7 @@ describe('hover-cost — the pointer does not pay for the page', () => {
     const beforeEdit = pageAnswers();
     document.querySelector('[data-box="rest"]')!.classList.add('is-new');
     await settle(400);
-    expect(pageAnswers() > beforeEdit, ['a change to the page asks again', 'an edit leaves the navigator describing the page as it was'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(pageAnswers() > beforeEdit, ['a change to the page asks again', 'an edit leaves the structure describing the page as it was'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('stepping into a component asks again', async () => {

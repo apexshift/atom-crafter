@@ -312,7 +312,7 @@ describe('nextSelectedIdAfterReload', () => {
 describe('describeNode', () => {
   const str = (value: string) => ({ type: 'string' as const, value });
 
-  test('takes the note above it, the way the Navigator reads "Section / hero"', () => {
+  test('takes the note above it, the way the Structure reads "Section / hero"', () => {
     const hero = component('Section');
     const m = model([{ id: id(), kind: 'comment', value: ' hero ' }, hero]);
     expect(describeNode(m, hero.id)).toBe('Section / hero');

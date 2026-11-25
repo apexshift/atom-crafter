@@ -357,7 +357,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
     const source = fs.readFileSync(abs, 'utf8');
     // Markdown builds the same tree from a different syntax, so everything
-    // downstream — navigator, props, text editing, undo — is unchanged. Only
+    // downstream — structure, props, text editing, undo — is unchanged. Only
     // the writer has to know which one it is; model.format carries that.
     if (isMarkdownPage(abs)) {
       return { ...parseMarkdownPage(source, { mdx: isMdx(abs) }), source };

@@ -1,6 +1,6 @@
 # Variables
 
-Variables lists CSS custom properties from the open project’s stylesheets and opens a sheet to edit them. The disposable site seeds `:root { --verify-ink: #111; }` in `src/styles/verify.css`. The panel is closed when the editor first opens. Navigator is the selected tab.
+Variables lists CSS custom properties from the open project’s stylesheets and opens a sheet to edit them. The disposable site seeds `:root { --verify-ink: #111; }` in `src/styles/verify.css`. The panel is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@ Variables lists CSS custom properties from the open project’s stylesheets and 
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Variables tab on the manager rail. That rail is on the right. The tab’s accessible name is `Variables`.
+- Run `open`, then choose the Variables tab on the manager rail. That rail is on the left. The tab’s accessible name is `Variables`.
 - With a project open and focus outside a text field, press `Alt+V`. The registry binding is `Alt+V`.
 
 ## Driving it with control-atomcrafter
@@ -24,8 +24,8 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Variables tab is not selected. Navigator is selected after `open`.
-- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- The Variables tab is not selected. Structure is selected after `open`.
+- The page has finished loading. Snapshot until the Structure tree is present, and until `Installing dependencies` is gone.
 - `.run/site/src/styles/verify.css` contains `--verify-ink: #111`.
 
 - **Open.** Choose the Variables tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Variables"`. The tab is selected and a heading `Variables` appears.

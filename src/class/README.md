@@ -15,13 +15,13 @@ Three files, no barrel/index — each is imported directly (`App.tsx`, `page/pag
 ### [liveClasses.ts](./liveClasses.ts)
 Maps the class list the running Astro preview reports per DOM path (`classesByPath`,
 keyed by `"1.0.2"`-style child-index paths) back onto page-model node ids
-(`liveClassesById`). This is what the structure panel/navigator uses to label a node with
+(`liveClassesById`). This is what Structure uses to label a node with
 its *actual* rendered classes rather than just its source.
 
 The non-obvious part: `<Fragment>` and `<slot>` don't render an element of their own — the
 DOM path the preview reports for them actually belongs to whatever element is nested
 inside. `rendersOwnElement(node)` is the guard used to skip attributing that element's
-classes to the Fragment/slot node itself. Without it, the navigator would draw a
+classes to the Fragment/slot node itself. Without it, the structure would draw a
 component's own root as if it were a child of the Fragment that placed it.
 
 ### [classNames.ts](./classNames.ts)

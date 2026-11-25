@@ -8,7 +8,7 @@
 // be resolved from source alone.
 //
 // (The style panel shows the dynamic ones too — it merges in the classes the
-// preview reports for the selected element. The navigator labels every node in
+// preview reports for the selected element. The structure labels every node in
 // the tree, most of which were never rendered as the selection, so it has no
 // DOM to ask and stays with what the source guarantees.)
 

@@ -14,7 +14,7 @@ function reset() {
     tourDomTick: 0,
     tourResolved: null,
   });
-  useWorkspaceStore.setState({ manager: { view: 'navigator' } });
+  useWorkspaceStore.setState({ manager: { view: 'structure' } });
 }
 
 beforeEach(reset);
