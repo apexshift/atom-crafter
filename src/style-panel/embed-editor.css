@@ -3729,6 +3729,43 @@ textarea.embed-editor_value-input.is-expanded {
   cursor: not-allowed;
   opacity: 0.6;
 }
+/* Pseudo-state preset buttons (:hover, :focus, :active) below the chip row. */
+.embed-editor_selector-presets {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1) 0 0;
+}
+.embed-editor_selector-preset {
+  position: relative;
+  padding: 1px var(--space-1);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.embed-editor_selector-preset:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-secondary);
+}
+.embed-editor_selector-preset.is-active {
+  color: var(--color-info);
+  border-color: var(--color-info);
+}
+/* Magenta dot when a matching chip exists but is not the active scope. */
+.embed-editor_selector-preset.is-has-chip::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-magenta);
+}
 /* The add input has no chrome of its own — just a text line at the bottom of the
    well. Scoped under the well so it wins over `.u-input`'s inset background. */
 .embed-editor_selector-field {

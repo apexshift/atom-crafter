@@ -22,6 +22,16 @@ import { useStyleWrites } from './useStyleWrites'
 import { useQueryEdits } from './useQueryEdits'
 import { useRemovedClasses, useClassChangeNudge } from './useClassSync'
 import { SaveIndicator } from './SaveIndicator'
+import { SelectorPresets, STATE_PRESETS, type SelectorPresetItem } from './SelectorPresets'
+import { selectorsMatch } from './lib/resolved'
+
+/** Strip any STATE_PRESETS suffix from the end of a selector. */
+function stripPresetSuffix(selector: string): string {
+  for (const p of STATE_PRESETS) {
+    if (selector.endsWith(p.suffix)) return selector.slice(0, -p.suffix.length)
+  }
+  return selector
+}
 
 // Placeholder resolved-style so the panel frame (chips, selectors, sections) can
 // render immediately while embeds are still scanning — every section shows unset
@@ -89,6 +99,25 @@ export default function EmbedEditor({
     : null
   const sourceNote: string | null = null
   const nativeHasAny = (nativeModel?.styles.some((style) => style.propsByContext.size > 0)) ?? false
+
+  // Selector presets — derive items and handler, mount only for single-select.
+  const presetsBase = stripPresetSuffix(activeSelector)
+  const presetItems: SelectorPresetItem[] = STATE_PRESETS.map((p) => {
+    const target = presetsBase + p.suffix
+    const isActive = selectorsMatch(activeSelector, target)
+    const hasChip = selectorChips.some((c) => selectorsMatch(c.text, target))
+    return { label: p.label, suffix: p.suffix, state: isActive ? 'active' : hasChip ? 'has-chip' : 'normal' }
+  })
+  const handlePreset = (suffix: string) => {
+    if (activeSelector.endsWith(suffix)) {
+      selectActiveSelector(presetsBase)
+    } else {
+      addTypedSelector(presetsBase + suffix)
+    }
+  }
+  const presetsSlot = snapshot != null
+    ? <SelectorPresets items={presetItems} onPreset={handlePreset} />
+    : null
 
   return (
     <ProvenanceEmbedNav.Provider value={embedNav}>
@@ -175,6 +204,7 @@ export default function EmbedEditor({
               editingBreakpoint={editingBreakpoint}
               effectiveSource={effectiveSource}
               embedList={embedList}
+              presetsSlot={presetsSlot}
             />
           </div>
         </section>
