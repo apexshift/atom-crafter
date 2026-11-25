@@ -1,5 +1,6 @@
 // consumer: IPC boundary for all page read/write operations — used by App.tsx and usePageStore.
 import { ipc, type IpcError, type Result } from '../ipc/ipc';
+import { err } from '../../shared/result.ts';
 import type { PageReadResult } from '../../shared/ipcContracts';
 import { decodePageModel, type DecodedPageModel } from '../page/node';
 
@@ -40,6 +41,14 @@ export function makePageRepo(api: PageSlice) {
     create:        (payload: Parameters<PageSlice['create']>[0]) => api.create(payload),
     delete:        (pagePath: string) => api.delete(pagePath),
     move:          (payload: Parameters<PageSlice['move']>[0]) => api.move(payload),
+    rename:        async (payload: Parameters<PageSlice['rename']>[0]) => {
+      try {
+        return await api.rename(payload);
+      } catch (e) {
+        const message = e instanceof Error ? e.message : String(e);
+        return err({ code: 'INVALID' as const, message });
+      }
+    },
     importPathFor: (payload: Parameters<PageSlice['importPathFor']>[0]) => api.importPathFor(payload),
     rebaseImport:  (payload: Parameters<PageSlice['rebaseImport']>[0]) => api.rebaseImport(payload),
     dynamicPaths:  (payload: Parameters<PageSlice['dynamicPaths']>[0]) => api.dynamicPaths(payload),

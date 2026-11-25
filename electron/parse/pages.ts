@@ -23,6 +23,10 @@ import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { assertInProject } from '../project/assertInProject.ts';
 import { handle } from '../ipcHandle.ts';
+import { writeFilesAtomic } from '../atomCrafter.ts';
+import { rewritePageReferences } from './pageLinkRewrite.ts';
+import { err, ok } from '../../shared/result.ts';
+import type { PageRenameRequest, PageRenameResult } from '../../shared/ipcContracts.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;
@@ -89,6 +93,103 @@ export function routeForPage(pagePath: string): string {
   if (rel === 'index') return '/';
   if (rel.endsWith('/index')) rel = rel.slice(0, -'/index'.length);
   return '/' + rel;
+}
+
+function routeVariants(route: string): string[] {
+  if (route.includes('[')) return [];
+  if (route === '/') return ['/'];
+  const bare = route.endsWith('/') ? route.slice(0, -1) : route;
+  return [bare, `${bare}/`];
+}
+
+function listMarkupFiles(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (current: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (ent.name === 'node_modules' || ent.name === '.git') continue;
+      const full = path.join(current, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile() && /\.(astro|mdx)$/i.test(ent.name)) out.push(full);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+// Same directory-change import rebase as page:move. Kept here so that handler
+// stays the cross-folder drag path, byte for byte.
+function rebaseDirectoryImports(source: string, fromDir: string, toDir: string): string {
+  if (fromDir === toDir) return source;
+  return source.replace(
+    /(import\s[^'"]*?from\s*['"])(\.\.?\/[^'"]+)(['"])/g,
+    (_m: string, pre: string, spec: string, post: string) => {
+      const abs = path.resolve(fromDir, spec);
+      let rel = toPosix(path.relative(toDir, abs));
+      if (!rel.startsWith('.')) rel = './' + rel;
+      return pre + rel + post;
+    }
+  );
+}
+
+function renamePage(payload: PageRenameRequest): PageRenameResult {
+  const from = typeof payload.from === 'string' ? payload.from : '';
+  const to = typeof payload.to === 'string' ? payload.to : '';
+  if (!from || !to) return err({ code: 'INVALID', message: 'Invalid page name' });
+
+  const root = requireRoot();
+  const source0 = assertInProject(from, root);
+  const pagesDir = path.join(root, 'src', 'pages');
+  const dest = path.resolve(pagesDir, to);
+  if (!dest.startsWith(pagesDir + path.sep)) return err({ code: 'INVALID', message: 'Invalid destination.' });
+  if (source0 === dest) return ok({ renamedFile: dest, updatedFiles: [] });
+  if (fs.existsSync(dest)) {
+    return err({ code: 'CONFLICT', existing: dest, message: 'name already in use' });
+  }
+
+  const oldRoute = routeForPage(source0);
+  const newRoute = routeForPage(dest);
+  const ctxBase = {
+    oldPagePath: source0,
+    newPagePath: dest,
+    oldRoutes: routeVariants(oldRoute),
+    newRoute,
+  };
+
+  const srcDir = path.join(root, 'src');
+  const rewritten = new Map<string, string>();
+  for (const file of listMarkupFiles(srcDir)) {
+    const source = fs.readFileSync(file, 'utf8');
+    const next = rewritePageReferences(source, { ...ctxBase, importerPath: file });
+    if (next !== source) rewritten.set(file, next);
+  }
+
+  let pageSource = rewritten.get(source0) ?? fs.readFileSync(source0, 'utf8');
+  const pageRewritten = rewritten.has(source0);
+  pageSource = rebaseDirectoryImports(pageSource, path.dirname(source0), path.dirname(dest));
+
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  markSelfWrite(source0);
+  markSelfWrite(dest);
+  fs.writeFileSync(dest, pageSource, 'utf8');
+  fs.rmSync(source0);
+
+  const others = new Map<string, string>();
+  for (const [file, next] of rewritten) {
+    if (file === source0) continue;
+    markSelfWrite(file);
+    others.set(file, next);
+  }
+  writeFilesAtomic(others);
+
+  const updatedFiles = [...others.keys()];
+  if (pageRewritten) updatedFiles.push(dest);
+  return ok({ renamedFile: dest, updatedFiles });
 }
 
 // ---------------------------------------------------------------------------
@@ -329,6 +430,18 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     fs.writeFileSync(dest, source, 'utf8');
     fs.rmSync(source0);
     return { newPath: dest };
+  });
+
+  // Renames a page and rewrites static hrefs and relative imports that pointed
+  // at it. Conflict and invalid names return a Result and write nothing.
+  // page:move is unchanged and still serves cross-folder drags.
+  handle('page:rename', async (payload) => {
+    try {
+      return renamePage(payload);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      return err({ code: 'INVALID', message });
+    }
   });
 
   handle('pagefolder:create', async (payload) => {

@@ -111,6 +111,7 @@ import type {
   PageCreateResult,
   PageMoveRequest,
   PageMoveResult,
+  PageRenameRequest,
   PageFolderDirRequest,
   PageFolderRenameRequest,
   PageDynamicPathsRequest,
@@ -238,6 +239,8 @@ export const ipc = {
     create:        (payload: PageCreateRequest) => invoke<PageCreateResult>(() => window.bridge.createPage(payload), 'page/unknown'),
     delete:        (pagePath: string) => invoke<PageOkResult>(() => window.bridge.deletePage(pagePath), 'page/unknown'),
     move:          (payload: PageMoveRequest) => invoke<PageMoveResult>(() => window.bridge.movePage(payload), 'page/unknown'),
+    // The handler already returns a Result. invoke() would wrap it again.
+    rename:        (payload: PageRenameRequest) => window.bridge.renamePage(payload),
     importPathFor: (payload: PageImportPathForRequest) => invoke<PageImportPathForResult>(() => window.bridge.importPathFor(payload), 'page/unknown'),
     rebaseImport:  (payload: PageRebaseImportRequest) => invoke<PageRebaseImportResult>(() => window.bridge.rebaseImport(payload), 'page/unknown'),
     dynamicPaths:  (payload: PageDynamicPathsRequest) => invoke<PageDynamicPathsResult>(() => window.bridge.dynamicPaths(payload), 'page/unknown'),

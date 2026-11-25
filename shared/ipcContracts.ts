@@ -455,6 +455,18 @@ export type PageCreateRequest = {
 export type PageCreateResult = { pagePath: string };
 export type PageMoveRequest = { projectPath?: string; from: string; to: string };
 export type PageMoveResult = { newPath: string };
+/** Page `name` values, posix, relative to src/pages, with extension. */
+export type PagesOrder = { order: string[] };
+export type PageRenameRequest = { from: string; to: string };
+export type PageRenameSuccess = { renamedFile: string; updatedFiles: string[] };
+export type PageRenameError =
+  | { code: 'CONFLICT'; existing: string; message: string }
+  | { code: 'INVALID'; message: string };
+export type PageRenameResult =
+  | { ok: true; value: PageRenameSuccess }
+  | { ok: false; error: PageRenameError };
+export type PageReorderRequest = { order: string[] };
+export type PageOrderResult = { order: string[] };
 export type PageFolderDirRequest = { projectPath?: string; dir: string };
 export type PageFolderRenameRequest = { projectPath?: string; from: string; to: string };
 export type PageDynamicPathsRequest = { projectPath?: string; pagePath: string; devUrl?: string };
@@ -485,6 +497,7 @@ export type IpcChannels = {
   'page:create':       { req: PageCreateRequest;       res: PageCreateResult };
   'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
   'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
+  'page:rename':       { req: PageRenameRequest;       res: PageRenameResult };
   'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
   'componentfolder:create': { req: ComponentFolderCreateRequest; res: PageOkResult };
   'component:move':         { req: ComponentMoveRequest;         res: ComponentMoveResult };
