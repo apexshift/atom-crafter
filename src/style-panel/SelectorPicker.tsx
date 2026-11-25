@@ -1,7 +1,7 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../icons/index.ts'
@@ -55,7 +55,7 @@ export function isGlobalSelector(text: string): boolean {
 // input offers an autocomplete list of the element's targetable selectors:
 // ↑/↓ move, Enter applies the highlighted one (or the typed text), Tab fills it
 // into the input to keep typing.
-export function SelectorPicker({ selectors, suggestions, activeSelector, activePicked, busy, loading, onSelect, onDeselect, onAdd }: {
+export function SelectorPicker({ selectors, suggestions, activeSelector, activePicked, busy, loading, onSelect, onDeselect, onAdd, presetsSlot }: {
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
@@ -68,6 +68,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
   onSelect: (selector: string) => void
   onDeselect: () => void
   onAdd: (selector: string) => void
+  /** Optional slot rendered between the chip row and the add input. */
+  presetsSlot?: ReactNode
 }) {
   const [draft, setDraft] = useState('')
   const [open, setOpen] = useState(false)
@@ -251,6 +253,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
             })}
           </div>
         ) : null}
+        {presetsSlot}
         {showInput ? (
           <div className="embed-editor_selector-field">
             <input

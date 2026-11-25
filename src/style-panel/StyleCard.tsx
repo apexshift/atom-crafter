@@ -99,6 +99,7 @@ export function StyleCard({
   editingBreakpoint,
   effectiveSource,
   embedList,
+  presetsSlot,
 }: {
   snapshot: ElementSnapshot | undefined
   selectedNames: string[]
@@ -155,6 +156,7 @@ export function StyleCard({
   editingBreakpoint: BreakpointId
   effectiveSource: SourceKey
   embedList: StyleDoc[]
+  presetsSlot?: ReactNode
 }) {
   const selectedRule = resolved.selectedRule
   // Whether the "Add query" form is open (below the context dropdown).
@@ -402,6 +404,7 @@ export function StyleCard({
         onSelect={onSelectActive}
         onDeselect={onDeselect}
         onAdd={onAddSelector}
+        presetsSlot={presetsSlot}
       />
       {/* Where edits go: Style surface picker (stylesheet / style block). */}
       <div className="embed-editor_selector-head">

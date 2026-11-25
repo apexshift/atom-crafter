@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { saveStyleSource } from './shared/tool-prefs'
 import { ProvenanceEmbedNav } from './ProvenanceList'
 import { STATES, type ResolvedStyle } from './lib/resolved'
@@ -22,6 +22,16 @@ import { useStyleWrites } from './useStyleWrites'
 import { useQueryEdits } from './useQueryEdits'
 import { useRemovedClasses, useClassChangeNudge } from './useClassSync'
 import { SaveIndicator } from './SaveIndicator'
+import { SelectorPresets, STATE_PRESETS, PSEUDO_PRESETS, type SelectorPresetItem } from './SelectorPresets'
+import { selectorsMatch } from './lib/resolved'
+
+/** Strip any preset suffix (state or pseudo) from the end of a selector. */
+function stripPresetSuffix(selector: string): string {
+  for (const p of [...STATE_PRESETS, ...PSEUDO_PRESETS]) {
+    if (selector.endsWith(p.suffix)) return selector.slice(0, -p.suffix.length)
+  }
+  return selector
+}
 
 // Placeholder resolved-style so the panel frame (chips, selectors, sections) can
 // render immediately while embeds are still scanning — every section shows unset
@@ -89,6 +99,48 @@ export default function EmbedEditor({
     : null
   const sourceNote: string | null = null
   const nativeHasAny = (nativeModel?.styles.some((style) => style.propsByContext.size > 0)) ?? false
+
+  // Selector presets — derive items and handler, mount only for single-select.
+  const endsWithPseudo = activeSelector.endsWith('::before') || activeSelector.endsWith('::after')
+  const presetsBase = stripPresetSuffix(activeSelector)
+  const presetItems: SelectorPresetItem[] = [
+    ...STATE_PRESETS,
+    ...(endsWithPseudo ? [] : PSEUDO_PRESETS),
+  ].map((p) => {
+    const chipTarget = presetsBase + p.suffix
+    const isActive = selectorsMatch(activeSelector, chipTarget)
+    const hasChip = selectorChips.some((c) => selectorsMatch(c.text, chipTarget))
+    return { label: p.label, suffix: p.suffix, state: isActive ? 'active' : hasChip ? 'has-chip' : 'normal' }
+  })
+
+  // Keep a stable ref to setProp to avoid stale closure in the seed effect.
+  const setPropRef = useRef(setProp)
+  useEffect(() => { setPropRef.current = setProp })
+
+  // Seed content: "" after the selector state has settled for new ::before/::after chips.
+  const pendingSeed = useRef<string | null>(null)
+  useEffect(() => {
+    if (pendingSeed.current && activeSelector === pendingSeed.current) {
+      pendingSeed.current = null
+      setPropRef.current('content', '""')
+    }
+  }, [activeSelector])
+
+  const handlePreset = (suffix: string) => {
+    if (activeSelector.endsWith(suffix)) {
+      selectActiveSelector(presetsBase)
+    } else {
+      const chipTarget = presetsBase + suffix
+      const isNew = !selectorChips.some((c) => selectorsMatch(c.text, chipTarget))
+      addTypedSelector(chipTarget)
+      if (isNew && (suffix === '::before' || suffix === '::after')) {
+        pendingSeed.current = chipTarget
+      }
+    }
+  }
+  const presetsSlot = snapshot != null
+    ? <SelectorPresets items={presetItems} onPreset={handlePreset} />
+    : null
 
   return (
     <ProvenanceEmbedNav.Provider value={embedNav}>
@@ -175,6 +227,7 @@ export default function EmbedEditor({
               editingBreakpoint={editingBreakpoint}
               effectiveSource={effectiveSource}
               embedList={embedList}
+              presetsSlot={presetsSlot}
             />
           </div>
         </section>
