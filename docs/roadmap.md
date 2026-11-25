@@ -9,8 +9,8 @@
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
-> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7) and style selector presets (Phase 1.11) are now on `main` (unreleased).
-> AtomCrafter sits at 44.0 of 111; the rounded score is 40%.
+> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7), style selector presets (Phase 1.11), and page rename with in-folder reorder (Phase 1.9) are on `main` (unreleased). The page tree is named Structure.
+> AtomCrafter sits at 45.5 of 111. The rounded score is 41%.
 >
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
@@ -40,7 +40,7 @@
 | Canvas inline text editing (double-click) | ✅ 0.2.9; Shift+Enter → `<br />`; dynamic `{expr}` blocked | ❌ unconfirmed | ✅ v0.1.94 | ✅ v0.0.4 |
 | Canvas interaction toggle (click links freely) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
 | Column guides overlay | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v0.1.59 | ❌ unconfirmed |
-| Pseudo-element layers (::before/::after in navigator) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
+| Pseudo-element layers (::before/::after in Structure) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
 | Multi-select (apply class to multiple elements) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.21 |
 | Panel undocking (floating panels) | ❌ | ❌ unconfirmed | ⚠️ Variables window only | ✅ v0.0.18 |
 | URL-deep-linkable workspace state | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ per-workspace query string |
@@ -132,13 +132,13 @@
 | Pages panel (browse, create, delete, nested routes) | ✅ incl. injected routes | ✅ | ✅ | ✅ |
 | Dynamic route preview | ✅ [slug].astro resolves | ❌ unconfirmed | ❌ unconfirmed | — |
 | Markdown page editing | ✅ .md/.mdx | ❌ unconfirmed | ❌ unconfirmed | — |
-| Page rename with link updates | ❌ | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
-| Page/folder drag-reorder | ❌ | ❌ unconfirmed | ✅ v0.1.66 | ❌ unconfirmed |
+| Page rename with link updates | ✅ unreleased (on main after 0.3.4). Double-click a page. Static `a` and `Link` hrefs and relative imports that point at that page update. A folder rename only renames the directory. A dynamic route, one whose path contains `[`, does not rewrite hrefs. | ❌ unconfirmed | ✅ v0.1.94 | ❌ unconfirmed |
+| Page/folder drag-reorder | ⚠️ pages inside one folder, stored in `.atom-crafter/pages.json`. A drop in another folder moves the page. Folders are not dragged. | ❌ unconfirmed | ✅ v0.1.66 | ❌ unconfirmed |
 | Assets browser (dual-scope: src/ + public/) | ✅ | ✅ media library | ✅ | ✅ media workspace |
 | Bulk WebP/AVIF conversion | ❌ | ❌ unconfirmed | ✅ v0.1.57 | ⚠️ server-side WebP via sharp |
 | Automatic image optimisation (srcset, BlurHash) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ auto-derived sizes |
 | npm Dependencies panel (in-editor) | ❌ | ❌ unconfirmed | ❌ unconfirmed | ✅ v0.0.20 |
-| **Grade** | **4.0/9 · 44%** | **2.0/9 · 22%** | **5.0/9 · 56%** | **4.5/9 · 50%** |
+| **Grade** | **5.5/9 · 61%** | **2.0/9 · 22%** | **5.0/9 · 56%** | **4.5/9 · 50%** |
 
 ### AI and MCP
 
@@ -264,9 +264,9 @@ is not an undo step.
   visible while Interaction is on and takes no pointer events. It is not drawn on the
   full-site preview, and opening that preview does not change the file.
 
-### 1.5 Pseudo-element layers in Navigator — ✅ shipped (unreleased)
+### 1.5 Pseudo-element layers in Structure — ✅ shipped (unreleased)
 
-Generated `::before` and `::after` boxes appear as Navigator children of the page node whose
+Generated `::before` and `::after` boxes appear as Structure children of the page node whose
 rendered element generates them. Selecting a row scopes the Style panel to that
 pseudo-element. The canvas outline stays on the element.
 
@@ -281,7 +281,7 @@ pseudo-element. The canvas outline stays on the element.
 Shift+click adds or removes a page node. The selection is one list, `selectedIds`. The anchor
 is the last id, and a Shift+click does not move it. A plain click replaces the list.
 
-- The Navigator highlights every selected row. The canvas outlines each path. The anchor keeps
+- Structure highlights every selected row. The canvas outlines each path. The anchor keeps
   the clicked copy.
 - More than one id shows Multi-select mode in the Style panel. Add class, Hide, and Show each
   write once for the whole list. Hide sets or clears the `hidden` attribute.
@@ -319,13 +319,21 @@ to the stylesheet.
 **Undo while typing** — undo/redo work while typing in any style field, not only after
 committing.
 
-### 1.9 Page rename and drag-reorder
+### 1.9 Page rename and drag-reorder — ⚠️ partial (unreleased)
 
-**Page rename** (Stacki v0.1.94): double-click a page in the Pages panel to rename. Live
-conflict check. On commit: updates all `<a>`, `<Link>`, and import paths in the project.
+**Page rename.** Double-click a page in the Pages panel. The draft checks the project's
+page list for a name conflict, and the write rejects a destination that already exists.
+On commit, a quoted `a` or `Link` href updates when it equals the old route, and a relative
+import updates when it resolves to the old page file. A route whose path contains `[` has
+no route strings, so its hrefs stay. Double-click a folder to rename that directory only.
+The renamed page stays selected when it was the open page.
 
-**Page/folder drag-reorder** (Stacki v0.1.66): drag pages and folder groups to change display
-order. Persisted in `.atom-crafter/pages.json`.
+**Page order.** Drag a page onto another page in the same folder to change that folder's
+display order. The order is stored in `.atom-crafter/pages.json`. Names absent from that
+list keep the default sort and follow the listed names. A drop onto a different folder
+moves the page. Folder rows are not dragged. `index` stays above the child folders while
+every non-index sibling in the stored order comes after it. Once a non-index page is
+ordered ahead of `index`, every page in that folder renders under the folders.
 
 ### 1.10 Complete the Command Palette (Waves 2–3)
 
@@ -335,7 +343,7 @@ remaining dock/preview and canvas editing commands into the palette where handle
 
 ### 1.11 Style selector presets (states and pseudo-elements) — ✅ shipped (unreleased)
 
-Authors can click an existing `.class:hover` chip or a generated Navigator **pseudo layer**,
+Authors can click an existing `.class:hover` chip or a generated Structure **pseudo layer**,
 but creating hover, focus, active, `::before`, or `::after` still means typing CSS into
 **Add a selector**. Ship a thin **selector preset** control beside the selector well.
 
@@ -351,7 +359,7 @@ edit target. A Bricks-style Selectors menu as a second system beside chips. Wiri
 **Data shape.** A small preset registry (kind + CSS suffix + label) that calls the existing
 selector-choice and **pseudo-element scope** APIs. No parallel state machine.
 
-**Depends on.** Selector chips and typed add (in tree). **Pseudo layers** (1.5) for Navigator
+**Depends on.** Selector chips and typed add (in tree). **Pseudo layers** (1.5) for Structure
 rows once a box is generated. `STATES` / `StateKey` already encode hover, focus, and active.
 
 ---
@@ -850,7 +858,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); ✅ Selector presets (unreleased); external editor sync dropped; remaining: style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); ✅ Selector presets (unreleased); ✅ Page rename and in-folder reorder (unreleased); external editor sync dropped; remaining: style panel depth, Command Palette Waves 2–3 | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -905,14 +913,14 @@ a true capability ceiling.
 | Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
 | CMS & content | 13 | 2.0 | 4.0 | 2.5 | 9.0 |
 | Design system | 6 | 4.5 | 4.0 | 1.5 | 3.5 |
-| Pages & assets | 9 | 4.0 | 2.0 | 5.0 | 4.5 |
+| Pages & assets | 9 | 5.5 | 2.0 | 5.0 | 4.5 |
 | AI & MCP | 5 | 1.0 | 1.0 | 3.0 | 4.0 |
 | Deploy & publishing | 13 | 2.0 | 7.0 | 8.0 | 1.0 |
 | Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
-| **Total** | **111** | **44.0** | **35.0** | **65.0** | **48.0** |
-| **Score** | | **40%** | **32%** ⚑ | **59%** | **43%** |
+| **Total** | **111** | **45.5** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **41%** | **32%** ⚑ | **59%** | **43%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -924,18 +932,17 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **43%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **40%** (44.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, and selector presets are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **41%** (45.5/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, selector presets, and page rename with in-folder reorder are on main (unreleased). External editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 40% is 44.0 of 111 after this refresh: UX infrastructure (shortcuts,
-tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
-with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
-Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, and selector
-presets). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
+polish. AtomCrafter's 41% is 45.5 of 111 after this refresh. That score covers UX infrastructure (shortcuts,
+tokens, accessibility), deep WordPress integration, and the editing work already on main
+(inline text, style responsive dots, Interaction, column guides, pseudo layers, multi-select,
+the raw CSS toggle, selector presets, and page rename with in-folder reorder). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
 still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
