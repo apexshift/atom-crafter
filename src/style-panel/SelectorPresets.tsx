@@ -7,6 +7,11 @@ export const STATE_PRESETS = [
   { suffix: ':active', label: ':active' },
 ] as const
 
+export const PSEUDO_PRESETS = [
+  { suffix: '::before', label: '::before' },
+  { suffix: '::after',  label: '::after'  },
+] as const
+
 export type PresetState = 'normal' | 'has-chip' | 'active'
 
 export interface SelectorPresetItem {
