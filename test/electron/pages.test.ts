@@ -283,6 +283,25 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(fs.readFileSync(nav, 'utf8')).toBe(navAfter);
   });
 
+  test('page:getOrder is empty when pages.json is missing or unreadable, and page:reorder reads back', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const missing: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(missing).toEqual({ order: [] });
+
+    fs.mkdirSync(path.join(dir, '.atom-crafter'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.atom-crafter', 'pages.json'), '{');
+    const broken: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(broken).toEqual({ order: [] });
+
+    const written: unknown = await invokeHandlers['page:reorder'](null, {
+      order: ['team.astro', 'about.astro', 3],
+    });
+    expect(written).toEqual({ order: ['team.astro', 'about.astro'] });
+    const again: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(again).toEqual({ order: ['team.astro', 'about.astro'] });
+  });
+
   test('routeForPage formats index and nested routes', () => {
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));

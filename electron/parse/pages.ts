@@ -23,10 +23,10 @@ import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { assertInProject } from '../project/assertInProject.ts';
 import { handle } from '../ipcHandle.ts';
-import { writeFilesAtomic } from '../atomCrafter.ts';
+import { readAtomCrafterJson, writeAtomCrafterJson, writeFilesAtomic } from '../atomCrafter.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok } from '../../shared/result.ts';
-import type { PageRenameRequest, PageRenameResult } from '../../shared/ipcContracts.ts';
+import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;
@@ -190,6 +190,30 @@ function renamePage(payload: PageRenameRequest): PageRenameResult {
   const updatedFiles = [...others.keys()];
   if (pageRewritten) updatedFiles.push(dest);
   return ok({ renamedFile: dest, updatedFiles });
+}
+
+function readOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === 'string');
+}
+
+function readPageOrder(): PageOrderResult {
+  try {
+    const root = projectRoot();
+    if (!root) return { order: [] };
+    const fallback: string[] = [];
+    const data = readAtomCrafterJson(root, 'pages.json', { order: fallback });
+    return { order: readOrder(data.order) };
+  } catch {
+    return { order: [] };
+  }
+}
+
+function writePageOrder(payload: PageReorderRequest): PageOrderResult {
+  const root = requireRoot();
+  const order = readOrder(payload.order);
+  writeAtomCrafterJson(root, 'pages.json', { order });
+  return { order };
 }
 
 // ---------------------------------------------------------------------------
@@ -443,6 +467,11 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
       return err({ code: 'INVALID', message });
     }
   });
+
+  // Missing or unreadable pages.json is an empty order, never an error.
+  handle('page:getOrder', async () => readPageOrder());
+
+  handle('page:reorder', async (payload) => writePageOrder(payload));
 
   handle('pagefolder:create', async (payload) => {
     fs.mkdirSync(resolvePagesDir(requireRoot(), String(payload.dir ?? '')), { recursive: true });

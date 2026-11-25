@@ -2,7 +2,7 @@ import { DND } from '../../shared/canvasProtocol.ts';
 import type { PageRenameResult } from '../../shared/ipcContracts.ts';
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { comparePageNames, isCollectionRoute, leadsFolders } from '../page/pageOrder.js';
+import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../page/pageOrder.js';
 import Select from '../ui/Select.jsx';
 import {
   FileIcon,
@@ -57,6 +57,9 @@ export interface PagesPanelProps {
   onRescan: () => void;
   onMovePage: (page: { path: string; name: string }, to: string) => void;
   onRenamePage: (page: { path: string; name: string }, to: string) => Promise<PageRenameResult>;
+  /** Stored page names. An empty list keeps today's sort. */
+  pageOrder?: string[];
+  onReorder?: (order: string[]) => void;
   onCreateFolder: () => Promise<string | null | undefined> | string | null | undefined;
   onRenameFolder: (from: string, to: string) => void;
   onDeleteFolder: (rel: string, count: number) => void;
@@ -175,6 +178,8 @@ export default function PagesPanel({
   onRescan,
   onMovePage,
   onRenamePage = async () => ({ ok: false, error: { code: 'INVALID', message: 'Rename is not available.' } }),
+  pageOrder = [],
+  onReorder = () => {},
   onCreateFolder,
   onRenameFolder,
   onDeleteFolder,
@@ -252,7 +257,29 @@ export default function PagesPanel({
     onRenameFolder(rel, [...parts.slice(0, -1), name].join('/'));
   };
 
-  const renderPage = (page: PageTreeEntry, depth: number) => {
+  const dropOnPage = (e: DragEvent<HTMLDivElement>, page: PageTreeEntry, siblings: PageTreeEntry[]) => {
+    if (!isPagePayload(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDropDir(null);
+    const payload = parsePageDragPayload(e.dataTransfer.getData(DND.page));
+    if (!payload?.name || payload.name === page.name) return;
+    const targetDir = dirOf(page.name);
+    if (dirOf(payload.name) !== targetDir) {
+      const base = payload.name.split('/').pop() ?? '';
+      onMovePage(payload, targetDir ? `${targetDir}/${base}` : base);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const before = e.clientY < rect.top + rect.height / 2;
+    const names = siblings.map((sibling) => sibling.name).filter((name) => name !== payload.name);
+    const index = names.indexOf(page.name);
+    if (index < 0) return;
+    names.splice(before ? index : index + 1, 0, payload.name);
+    onReorder(splicePageOrder(pageOrder, names));
+  };
+
+  const renderPage = (page: PageTreeEntry, depth: number, siblings: PageTreeEntry[]) => {
     const isEditing = editing?.type === 'page' && editing.key === page.path;
     // A bracketed route is one Astro renders per collection entry, so it gets
     // the collection glyph rather than the page one.
@@ -266,6 +293,12 @@ export default function PagesPanel({
         style={{ paddingLeft: 8 + depth * 14 }}
         title={page.route}
         draggable={!isEditing}
+        onDragOver={(e) => {
+          if (!isPagePayload(e)) return;
+          e.preventDefault();
+          e.stopPropagation();
+        }}
+        onDrop={(e) => dropOnPage(e, page, siblings)}
         onDragStart={(e) => {
           e.dataTransfer.setData(
             DND.page,
@@ -387,20 +420,22 @@ export default function PagesPanel({
   };
 
   const renderChildren = (node: TreeNode, rel: string, depth: number) => {
-    const pages = node.pages.slice().sort((a, b) => comparePageNames(a.base, b.base));
-    // The folder's own page goes above the folders — see leadsFolders. The
-    // rest sit below them, which is where a page under a folder belongs.
-    const lead = pages.filter((p) => leadsFolders(p.base));
-    const rest = pages.filter((p) => !leadsFolders(p.base));
+    const sequence = applyPageOrder(node.pages, pageOrder);
+    // A stored order keeps a dragged index page where it was dropped, so the
+    // lead/folder split only applies when this folder has no stored names.
+    const orderedHere = node.pages.some((p) => pageOrder.includes(p.name));
+    const lead = orderedHere ? [] : sequence.filter((p) => leadsFolders(p.base));
+    const rest = orderedHere ? sequence : sequence.filter((p) => !leadsFolders(p.base));
     return (
       <>
-        {lead.map((p) => renderPage(p, depth))}
+        {lead.map((p) => renderPage(p, depth, sequence))}
+        {orderedHere && rest.map((p) => renderPage(p, depth, sequence))}
         {[...node.dirs.entries()]
           .sort(([a], [b]) => a.localeCompare(b))
           .map(([name, child]) =>
             renderFolder(name, child, rel ? `${rel}/${name}` : name, depth)
           )}
-        {rest.map((p) => renderPage(p, depth))}
+        {!orderedHere && rest.map((p) => renderPage(p, depth, sequence))}
       </>
     );
   };

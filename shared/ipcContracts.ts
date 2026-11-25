@@ -466,6 +466,7 @@ export type PageRenameResult =
   | { ok: true; value: PageRenameSuccess }
   | { ok: false; error: PageRenameError };
 export type PageReorderRequest = { order: string[] };
+export type PageGetOrderRequest = { projectPath?: string };
 export type PageOrderResult = { order: string[] };
 export type PageFolderDirRequest = { projectPath?: string; dir: string };
 export type PageFolderRenameRequest = { projectPath?: string; from: string; to: string };
@@ -498,6 +499,8 @@ export type IpcChannels = {
   'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
   'page:move':         { req: PageMoveRequest;         res: PageMoveResult };
   'page:rename':       { req: PageRenameRequest;       res: PageRenameResult };
+  'page:reorder':      { req: PageReorderRequest;      res: PageOrderResult };
+  'page:getOrder':     { req: PageGetOrderRequest;     res: PageOrderResult };
   'pagefolder:create': { req: PageFolderDirRequest;    res: PageOkResult };
   'componentfolder:create': { req: ComponentFolderCreateRequest; res: PageOkResult };
   'component:move':         { req: ComponentMoveRequest;         res: ComponentMoveResult };

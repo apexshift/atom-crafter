@@ -49,6 +49,8 @@ export function makePageRepo(api: PageSlice) {
         return err({ code: 'INVALID' as const, message });
       }
     },
+    reorder:       (payload: Parameters<PageSlice['reorder']>[0]) => api.reorder(payload),
+    getOrder:      (payload?: Parameters<PageSlice['getOrder']>[0]) => api.getOrder(payload),
     importPathFor: (payload: Parameters<PageSlice['importPathFor']>[0]) => api.importPathFor(payload),
     rebaseImport:  (payload: Parameters<PageSlice['rebaseImport']>[0]) => api.rebaseImport(payload),
     dynamicPaths:  (payload: Parameters<PageSlice['dynamicPaths']>[0]) => api.dynamicPaths(payload),
