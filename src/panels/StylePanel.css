@@ -1,6 +1,21 @@
 /* Style panel host and portal hooks.
    Imported by StylePanel.tsx so these rules travel with the component. */
 
+/* Tokens/CSS view toggle in the panel footer — icon-only square segments. */
+.style-view-foot {
+  padding: var(--space-2) var(--space-3);
+  display: flex;
+  justify-content: center;
+}
+.style-view-foot .u-segmented {
+  width: fit-content;
+}
+.style-view-foot .u-segmented-button {
+  flex: 0 0 auto;
+  width: var(--segmented-control-button-height);
+  padding: 0;
+}
+
 /* Palette */
 /* Style-panel popups (clip path, transitions, background, grid) portal to
    <body> and share one backdrop. predecessor sized them to the window because there

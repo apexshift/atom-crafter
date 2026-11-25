@@ -3078,14 +3078,41 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_rule-code {
   border-radius: var(--radius-sm);
   background: var(--color-bg-page);
-  min-height: 90px;
   overflow: hidden;
+}
+.embed-editor_rule-code .cm-scroller {
+  max-height: 220px;
+  overflow: auto;
+}
+
+/* Save button in the Edit Rule accordion header — 1:1 square, icon footprint only. */
+.embed-editor_output .section-block-header .u-button.is-icon {
+  width: 20px;
+  height: 20px;
+  padding: 0;
 }
 
 .embed-editor_rule-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
+}
+
+.embed-editor_rule-saved,
+.embed-editor_rule-error {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-xs);
+}
+
+.embed-editor_rule-saved {
+  color: var(--color-text-success, var(--color-text-secondary));
+}
+
+.embed-editor_rule-error {
+  color: var(--color-text-error, var(--color-text-danger, red));
 }
 
 /* ── Empty / errors ── */
@@ -3312,6 +3339,10 @@ textarea.embed-editor_value-input.is-expanded {
   /* border-bottom: var(--border-width-thin) solid var(--color-border-default); */
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-md);
+}
+.embed-editor_view {
+  align-self: flex-start;
+  flex: none;
 }
 /* Extend the opaque background up over the scroll container's top padding
    (`.app_body` has padding: --space-5) — otherwise content scrolled up peeks through

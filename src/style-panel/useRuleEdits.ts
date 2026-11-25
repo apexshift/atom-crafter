@@ -1,5 +1,5 @@
 // consumer: style-panel rule edits — writes to an EXISTING embed rule: set, clear,
-// live-set and revert a property, replace or remove the rule, and the raw-CSS toggle.
+// live-set and revert a property, replace or remove the rule, and raw CSS.
 // Grouped selectors are split first so an edit only touches the picked one.
 import { useCallback, useRef } from 'react'
 import { selectorsMatch } from './lib/resolved'
@@ -28,7 +28,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
   target: EditTarget
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
-  const { docByKey, refreshDerived, inComponentRef, setRawRuleId, pageInstancesRef } = scan
+  const { docByKey, refreshDerived, inComponentRef, pageInstancesRef } = scan
   const { activeSelectorRef } = target
   // True when the active selector is ONE splittable member of a grouped rule
   // (`.a::before, .b::after { … }`) — i.e. an edit should be scoped to just that
@@ -76,16 +76,16 @@ export function useRuleEdits({ reader, save, scan, target }: {
     return { rule: editRule, remap }
   }, [])
   // Run a synchronous AST mutation, refresh the model, then persist the embed.
-  const applyEdit = useCallback(async (rule: ParsedRule, mutate: () => boolean | void) => {
+  const applyEdit = useCallback(async (rule: ParsedRule, mutate: () => boolean | void): Promise<boolean> => {
     const doc = docByKey.get(rule.embedKey)
-    if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return }
+    if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return false }
     setBusyBoth(true)
     setStatus('Saving…')
     // try/finally so `busy` ALWAYS clears — a throw here (e.g. materializing a complex
     // nested selector) must not leave the panel stuck busy, which disables every button.
     try {
       const result = mutate()
-      if (result === false) { setStatus('Nothing to save.'); return }
+      if (result === false) { setStatus('Nothing to save.'); return false }
       // Persist FIRST, then rebuild the panel's own model. The write is what the canvas
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
@@ -98,15 +98,16 @@ export function useRuleEdits({ reader, save, scan, target }: {
         if (inComponentRef.current && !doc.source.fromComponent) {
           markPending(doc.source.key)
           setStatus('Held — this rule lives in the page, so the canvas shows it once you leave the component.')
-          return
+          return false
         }
         setSaveError(res.error)
-        return
+        return false
       }
       clearPending(doc.source.key)
       setStatus(rule.fromComponent
         ? `Saved. This style block is shared by every instance of ${rule.componentName ?? 'the component'}.`
         : 'Saved to Style surface.')
+      return true
     } finally {
       setBusyBoth(false)
     }
@@ -309,10 +310,9 @@ export function useRuleEdits({ reader, save, scan, target }: {
     void applyEdit(rule, () => removeRule(splitForEdit(rule).rule))
   }, [applyEdit, splitForEdit])
   const onSaveRaw = useCallback((rule: ParsedRule, css: string) => {
-    void applyEdit(rule, () => {
+    return applyEdit(rule, () => {
       const result = replaceRuleCss(rule, css)
       if (!result.ok) { setSaveError(`Invalid CSS: ${result.error}`); return false }
-      setRawRuleId(null)
       return true
     })
   }, [applyEdit])
@@ -326,11 +326,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
       if (!res.ok) setStatus(`Couldn't open it on the canvas: ${res.error}`)
     })
   }, [docByKey])
-  const toggleRaw = useCallback((ruleId: string) => {
-    setRawRuleId((cur) => (cur === ruleId ? null : ruleId))
-  }, [])
 
-  return { onSetProp, onClearProp, onPatchProps, onLiveSetProp, onRevertProp, liveOriginRef, onRemoveRule, onSaveRaw, openEmbedByKey, toggleRaw }
+  return { onSetProp, onClearProp, onPatchProps, onLiveSetProp, onRevertProp, liveOriginRef, onRemoveRule, onSaveRaw, openEmbedByKey }
 }
 
 export type RuleEdits = ReturnType<typeof useRuleEdits>

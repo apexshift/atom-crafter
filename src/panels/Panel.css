@@ -188,11 +188,12 @@
   min-width: 0;
   position: relative;
   overflow: hidden;
-  padding-block: var(--space-4, 8px);
 }
 .panel__body__view-root {
+  position: absolute;
   inset: 0;
   overflow: auto;
+  padding-block: var(--space-4, 8px);
   display: flex;
   flex-direction: column;
   /* Scrollbar takes layout space; keep the gutter so content does not jog

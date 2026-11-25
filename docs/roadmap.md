@@ -1,6 +1,6 @@
 # AtomCrafter — Competitive Parity Roadmap
 
-**Updated:** 2026-11-17  
+**Updated:** 2026-11-25  
 **Reference competitors:**
 - [SiteReal v1.0.1](https://sitereal.app/) → `docs/app/competitive-benchmarks/sitereal-audit.md`
 - [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/app/competitive-benchmarks/stacki-audit.md`
@@ -9,6 +9,9 @@
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
+> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7) is now on `main` (unreleased).
+> AtomCrafter sits at 43.0 of 111; the rounded score is 39%.
+>
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
 > External editor sync (Phase 1.2) is dropped. Interaction (Phase 1.3), column guides
@@ -16,9 +19,7 @@
 > and not yet in a release.
 > After 0.3.4, main also asks before a dirty code dock is left, reloads Astro `<style>`
 > blocks when a stylesheet changes, and labels an unresolved calculated class `unknown`. The next
-> release waits until Phase 1 is complete. Product grades below are re-counted from these
-> tables. Each baseline table now carries a Grade row scored from its cells. Atom Crafter
-> sits at 42.0 of 111. The rounded score is 38%. Grid / easing / clip-path editors remain confirmed in-tree. The
+> release waits until Phase 1 is complete. Grid / easing / clip-path editors remain confirmed in-tree. The
 > variables panel is still a left-rail matrix view — dockable/floating is Phase 2.1. Site Map and Integrations
 > panels were removed; Pages and Data Sources cover those jobs. Refresh this file as part of
 > release prep whenever an Unreleased changelog item closes a roadmap row.
@@ -55,7 +56,7 @@
 | Responsive indicator on breakpoint buttons | ✅ magenta dot | ✅ unconfirmed | ✅ | ❌ unconfirmed |
 | Grid, easing, clip-path visual editors | ✅ GridControls, EasingEditor, clip-path/ | ❌ unconfirmed | ✅ pop-up editors | ❌ unconfirmed |
 | Gradient and shadow visual editors | ✅ GradientEditor, ShadowFields | ❌ unconfirmed | ✅ | ❌ unconfirmed |
-| Raw CSS toggle (token ↔ raw CSS views) | ❌ | ✅ | ❌ unconfirmed | ❌ unconfirmed |
+| Raw CSS toggle (token ↔ raw CSS views) | ✅ unreleased (on main after 0.3.4) | ✅ | ❌ unconfirmed | ❌ unconfirmed |
 | Variable chooser (live preview, context-filtered) | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Fuzzy class suggestions across `src/` | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Nested selector authoring | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
@@ -63,7 +64,7 @@
 | Responsive indicator dots on style properties | ✅ magenta property-row dots + Style Signals legend | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Dockable / floating variables panel | ❌ (left-rail matrix view exists) | ❌ unconfirmed | ✅ v0.1.84 dockable window | ❌ unconfirmed |
 | Selector presets (hover / focus / active / before / after) | ❌ Phase 1.11 | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
-| **Grade** | **5.0/12 · 42%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
+| **Grade** | **6.0/12 · 50%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
 
 ### Components and props
 
@@ -289,15 +290,18 @@ is the last id, and a Shift+click does not move it. A plain click replaces the l
   A right-click still replaces the selection with that row, so the row menu hides or deletes
   that row.
 
-### 1.7 Style panel — raw CSS toggle
+### 1.7 Style panel — raw CSS toggle — ✅ shipped (unreleased)
 
-SiteReal: two views of one stylesheet — token controls and raw CSS. Add a `Tokens | CSS`
-toggle to the style panel header.
+Two views of the Style panel: token controls and a raw CSS editor. A two-segment icon toggle
+sits in the panel footer (not the header as originally scoped).
 
-- In CSS mode: Monaco mini-editor pre-filled with the computed rule for the selected element's
-  primary class.
-- Changes write back to the same file/rule as token-mode changes.
-- Exiting CSS mode re-parses the rule and refreshes token controls.
+- In CSS mode: a CodeMirror editor (not Monaco) pre-filled with the raw CSS of the selected
+  rule; `useStyleViewStore` owns `view: 'tokens' | 'css'` and the `requestView` callback.
+- A ghost save icon button in the "Edit Rule" accordion header enables only when the draft
+  differs from the seeded value. Save writes back to the same file/rule as token-mode changes.
+- Switching back to Tokens while dirty auto-saves before changing view.
+- Toast feedback (success / failure) via `useWorkspaceStore.getState().setToast()`.
+- CSS Output accordion (read-only CodeMirror) remains in both views.
 
 ### 1.8 Style panel depth (variable chooser, fuzzy classes, nested selectors)
 
@@ -846,7 +850,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); external editor sync dropped; remaining: raw CSS toggle, style panel depth, page rename/reorder, Command Palette Waves 2–3, selector presets (1.11) | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); external editor sync dropped; remaining: style panel depth, page rename/reorder, Command Palette Waves 2–3, selector presets (1.11) | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -896,7 +900,7 @@ a true capability ceiling.
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
 | Canvas & editing | 14 | 9.5 | 4.5 | 9.0 | 10.0 |
-| Style panel | 12 | 5.0 | 3.0 | 10.0 | 1.0 |
+| Style panel | 12 | 6.0 | 3.0 | 10.0 | 1.0 |
 | Components & props | 11 | 2.5 | 2.0 | 9.0 | 2.5 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
 | CMS & content | 13 | 2.0 | 4.0 | 2.5 | 9.0 |
@@ -907,8 +911,8 @@ a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
-| **Total** | **111** | **42.0** | **35.0** | **65.0** | **48.0** |
-| **Score** | | **38%** | **32%** ⚑ | **59%** | **43%** |
+| **Total** | **111** | **43.0** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **39%** | **32%** ⚑ | **59%** | **43%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -920,18 +924,19 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **43%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **38%** (42.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, and multi-select are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **39%** (43.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, and the raw CSS toggle are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 38% is 42.0 of 111 after this refresh: UX infrastructure (shortcuts,
+polish. AtomCrafter's 39% is 43.0 of 111 after this refresh: UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
 with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
-Interaction, column guides, pseudo layers, and multi-select). Deploy, CMS breadth, collaboration, selector
-presets (1.11), and the remaining canvas/style depth items still dominate the open roadmap.
+Interaction, column guides, pseudo layers, multi-select, and the raw CSS toggle). Deploy,
+CMS breadth, collaboration, selector presets (1.11), and the remaining canvas/style depth
+items still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
 55–60% — peer with or ahead of Stacki across the full capability set.

@@ -543,6 +543,22 @@ missing-provider bugs are caught at runtime, not silently. Sections call this in
 of receiving a `Props` argument — the returned object is structurally compatible with
 each section's local `Props` type so existing `{...props}` spreads continue to work.
 
+**`useStyleViewStore`**:
+The Zustand store at `src/style-panel/useStyleViewStore.ts` that owns the active view
+mode for the inspector's Style tab. Fields: `view: 'tokens' | 'css'` and `requestView`
+(a callback set by `StyleCard` so the inspector body can ask for a view change without
+knowing `StyleCard`'s internals). The inspector body (`src/panels/inspector-bodies/style.tsx`)
+reads `view` and `requestView` from this store and renders a two-segment icon toggle in the
+panel footer via `usePanelViewHead`'s third `foot` argument.
+In `'css'` view, `StyleCard` renders an "Edit Rule" accordion containing a CodeMirror
+editor pre-seeded with the raw CSS for the selected rule. A ghost save icon button in the
+accordion header is enabled only when the editor content differs from the seeded value
+(`isDirty`). Switching back to `'tokens'` while the editor is dirty triggers an automatic
+save attempt before the view changes. Toast feedback for save success and failure is fired
+via `useWorkspaceStore.getState().setToast()` directly (no prop threading).
+_Avoid_: calling this "the view store" without qualification — `useStyleStore` is a
+different store that owns host-data, not view mode.
+
 ### Component props
 
 **Prop**:

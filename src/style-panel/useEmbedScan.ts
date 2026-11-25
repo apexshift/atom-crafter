@@ -170,7 +170,6 @@ export function useEmbedScan({ reader, save, target, native }: {
   const [quickSnapshot, setQuickSnapshot] = useState<ElementSnapshot | null>(restoredRef.current?.quick ?? null)
   // True between showing page-level rules and the component embeds finishing.
   const [scanningMore, setScanningMore] = useState(false)
-  const [rawRuleId, setRawRuleId] = useState<string | null>(null)
   const docByKey = useMemo(() => {
     const map = new Map<string, StyleDoc>()
     docsRef.current.forEach((doc) => map.set(doc.source.key, doc))
@@ -411,7 +410,6 @@ export function useEmbedScan({ reader, save, target, native }: {
       }, opts.force)
       if (seq !== seqRef.current) return
       await applyResolve(element, content, seq)
-      setRawRuleId(null)
     } catch (error) {
       if (seq !== seqRef.current) return
       setPhase('ready')
@@ -546,7 +544,7 @@ export function useEmbedScan({ reader, save, target, native }: {
 
   return {
     selectedRef, inComponentRef, pageInstancesRef, primedRef,
-    phase, scan, quickSnapshot, scanningMore, resolving, rawRuleId, setRawRuleId,
+    phase, scan, quickSnapshot, scanningMore, resolving,
     docByKey, refresh, refreshDerived, syncFromDesigner,
   }
 }

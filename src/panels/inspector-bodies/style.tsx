@@ -1,5 +1,5 @@
 // consumer: Inspector body for the Style view
-import { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import StylePanel from '../StylePanel.tsx';
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
@@ -18,6 +18,14 @@ import { findNodeById } from '../../page/pageModelQueries.ts';
 import { hasProps } from '../../page/node.js';
 import { usePanelViewHead } from '../../ui/Panel.tsx';
 import { StyleHonestyLegend } from '../../style-panel/StyleHonestyLegend.tsx';
+import SegmentedControl from '../../ui/SegmentedControl.tsx';
+import { ListIcon, CodeIcon } from '../../icons/index.ts';
+import { useStyleViewStore, type StyleView } from '../../style-panel/useStyleViewStore.ts';
+
+const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [
+  { value: 'tokens', label: <ListIcon size={12} />, ariaLabel: 'Tokens', tooltip: 'Tokens' },
+  { value: 'css', label: <CodeIcon size={12} />, ariaLabel: 'CSS', tooltip: 'CSS' },
+];
 
 function StyleBody() {
   const project = usePageStore(selectProject);
@@ -79,11 +87,19 @@ function StyleBody() {
 
   const [signalsOpen, setSignalsOpen] = useState(false);
   const toggleSignals = useCallback(() => setSignalsOpen((v) => !v), []);
-  // Title-header action: Signals drop-down belongs next to “Style”, not in the
-  // context switchers row (#800 / #803 placement).
+  const { view, requestView } = useStyleViewStore();
   usePanelViewHead(
     <h2>Style</h2>,
     <StyleHonestyLegend open={signalsOpen} onToggle={toggleSignals} />,
+    <div className="style-view-foot">
+      <SegmentedControl
+        ariaLabel="Style view"
+        value={view}
+        options={STYLE_VIEW_OPTIONS}
+        onChange={(next) => requestView?.(next)}
+        disabled={!requestView}
+      />
+    </div>,
   );
 
   return (

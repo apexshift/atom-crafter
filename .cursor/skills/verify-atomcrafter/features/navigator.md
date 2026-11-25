@@ -10,7 +10,7 @@ Navigator is the structure tree for the open page. After `open` it is already th
 
 ## How to get to it (user POV)
 
-- Run `open`. The Navigator tab is already selected. Its accessible name is `Navigator`. The rail is on the right.
+- Run `open`. The Navigator tab is already selected. Its accessible name is `Structure`. The rail is on the right.
 - With a project open and focus outside a text field, press `Z`. The registry binding is the bare letter `Z`. That key hides the panel when it is open.
 
 ## Driving it with control-atomcrafter
@@ -19,15 +19,15 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Navigator tab is already selected. Do not click it, and do not press `Z`, before the first snapshot. Both hide the panel.
+- The Structure tab is already selected. Do not click it, and do not press `Z`, before the first snapshot. Both hide the panel.
 
-- **Open tree.** Look at the panel that is already open. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/navigator/open.aria.txt`. If the tabpanel says `Select a page to edit`, snapshot again until `tree "Page structure"` is present. `editorButton` can be true while `npm install` is still running. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/navigator/open.png`. The snapshot contains `tab "Navigator"` with `selected=true`, `heading "Navigator"`, and `tree "Page structure"`. Inside that tree, the text `Frontmatter` and `0 imports` are present, and a button named `Expand html`. The word `Verify` is not a tree row.
-- **Hide.** Choose the Navigator tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Navigator"`. Snapshot `artifacts/navigator/hidden.aria.txt`. `tab "Navigator"` is not selected. The heading `Navigator` is gone.
-- **Show.** Choose the Navigator tab again. Run the same click. Snapshot `artifacts/navigator/shown.aria.txt`. `tab "Navigator"` has `selected=true`, and `heading "Navigator"` and `tree "Page structure"` are back.
+- **Open tree.** Look at the panel that is already open. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/navigator/open.aria.txt`. If the tabpanel says `Select a page to edit`, snapshot again until `tree "Page structure"` is present. `editorButton` can be true while `npm install` is still running. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/navigator/open.png`. The snapshot contains `tab "Structure"` with `selected=true`, `heading "Navigator"`, and `tree "Page structure"`. Inside that tree, the text `Frontmatter` and `0 imports` are present, and a button named `Expand html`. The word `Verify` is not a tree row.
+- **Hide.** Choose the Structure tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Structure"`. Snapshot `artifacts/navigator/hidden.aria.txt`. `tab "Structure"` is not selected. The heading `Navigator` is gone.
+- **Show.** Choose the Structure tab again. Run the same click. Snapshot `artifacts/navigator/shown.aria.txt`. `tab "Structure"` has `selected=true`, and `heading "Navigator"` and `tree "Page structure"` are back.
 
 ## Gotchas
 
-- The tab and the heading share the name `Navigator`. `click` targets `role tab`.
+- The tab's accessible name is `Structure` (the shortcut registry label). The heading inside the panel is `Navigator`. `click` targets `role tab --name "Structure"`.
 - Rows in the tree have no separate aria-label. Do not click a treeitem by a guessed name. Read any `Expand` button name from the open snapshot.
 - Parents start collapsed. The first paint shows Frontmatter and the root row. Expanding `html` shows `head` and `body`, both still collapsed. `title` stays inside `head`, and `h1` stays inside `body`, until those rows are expanded.
 - The expand-all control in the heading has no accessible name. Do not click it.

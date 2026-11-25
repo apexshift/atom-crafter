@@ -1,7 +1,7 @@
 // consumer: style-panel style card — the selector picker, source and context
 // dropdowns, registered style sections and declaration rows for one element.
 // Provides StylePanelContext to the sections (ADR-0011).
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Code from '../ui/Code'
 import CodeEditor from '../ui/CodeEditor'
@@ -18,7 +18,9 @@ import { useStyleStore } from './useStyleStore'
 import { queryKey } from './lib/css'
 import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
-import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon } from '../icons/index.ts'
+import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, SaveIcon } from '../icons/index.ts'
+import { useStyleViewStore, type StyleView } from './useStyleViewStore'
+import { useWorkspaceStore } from '../workspace/useWorkspaceStore'
 import { StylePanelContext } from './StylePanelContext'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
@@ -52,6 +54,7 @@ export type SourceOption = {
    *  list row stays the group-scoped "Embed #1". */
   triggerLabel?: string
 }
+
 
 export function StyleCard({
   snapshot,
@@ -90,8 +93,6 @@ export function StyleCard({
   liveSetProp,
   onSelectSelector,
   onAdd,
-  rawOpen,
-  onToggleRaw,
   onSaveRaw,
   onRemoveRule,
   sourceSel,
@@ -148,9 +149,7 @@ export function StyleCard({
   ) => void
   onSelectSelector: (selector: string, prop?: string) => void
   onAdd: (prop: string, value: string, important: boolean) => void
-  rawOpen: boolean
-  onToggleRaw: () => void
-  onSaveRaw: (rule: ParsedRule, css: string) => void
+  onSaveRaw: (rule: ParsedRule, css: string) => Promise<boolean>
   onRemoveRule: (rule: ParsedRule) => void
   sourceSel: string | null
   editingBreakpoint: BreakpointId
@@ -176,13 +175,129 @@ export function StyleCard({
   }, [])
   const closeProvenance = useCallback(() => setProvenance(null), [])
   const suppressProvenanceReopen = useCallback((prop: string) => { suppressProvenance.current = prop }, [])
+  const view = useStyleViewStore((s) => s.view)
+  const setView = useStyleViewStore.getState()._setView
   const [rawDraft, setRawDraft] = useState('')
-
-  const beginRaw = () => {
-    if (!selectedRule) return
-    setRawDraft(selectedRule.node.toString())
-    onToggleRaw()
+  const cssHold = useRef<{ rule: ParsedRule; seeded: string } | null>(null)
+  const selectedRuleRef = useRef(selectedRule)
+  const rawDraftRef = useRef(rawDraft)
+  selectedRuleRef.current = selectedRule
+  rawDraftRef.current = rawDraft
+  const held = cssHold.current
+  if (view === 'css' && selectedRule && held && held.rule.ruleId === selectedRule.ruleId && held.rule !== selectedRule) {
+    cssHold.current = { rule: selectedRule, seeded: held.seeded }
   }
+
+  const seedHold = (rule: ParsedRule) => {
+    const seeded = rule.node.toString()
+    cssHold.current = { rule, seeded }
+    rawDraftRef.current = seeded
+    setRawDraft(seeded)
+  }
+
+  const leaveCss = async () => {
+    const current = selectedRuleRef.current
+    const draft = rawDraftRef.current
+    const hold = cssHold.current
+    if (!current) {
+      cssHold.current = null
+      setView('tokens')
+      return
+    }
+    if (hold && hold.rule.ruleId !== current.ruleId) {
+      if (draft !== hold.seeded) {
+        const ok = await onSaveRaw(hold.rule, draft)
+        if (!ok) return
+      }
+      cssHold.current = null
+      setView('tokens')
+      return
+    }
+    if (draft === current.node.toString()) {
+      cssHold.current = null
+      setView('tokens')
+      return
+    }
+    const ok = await onSaveRaw(current, draft)
+    if (!ok) return
+    cssHold.current = null
+    setView('tokens')
+  }
+
+  const onStyleView = (next: StyleView) => {
+    if (next === view || busy) return
+    if (next === 'css') {
+      if (selectedRule) seedHold(selectedRule)
+      else cssHold.current = null
+      setView('css')
+      return
+    }
+    void leaveCss()
+  }
+
+  // Register this card's view-change handler in the store so the panel-header
+  // toggle (which lives outside StyleCard) can trigger it. The ref ensures the
+  // store always calls the latest closure without re-registering on every render.
+  const onStyleViewRef = useRef(onStyleView)
+  onStyleViewRef.current = onStyleView
+  useEffect(() => {
+    const handler = (v: StyleView) => onStyleViewRef.current(v)
+    useStyleViewStore.getState()._setRequestView(handler)
+    return () => useStyleViewStore.getState()._setRequestView(null)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const isDirty = view === 'css' && rawDraft !== (cssHold.current?.seeded ?? '')
+  const toastTimerRef = useRef<number | null>(null)
+
+  const showToast = (msg: string, kind: 'info' | 'success' | 'error' = 'info') => {
+    useWorkspaceStore.getState().setToast({ msg, kind })
+    if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current)
+    toastTimerRef.current = window.setTimeout(() => useWorkspaceStore.getState().setToast(null), 5000)
+  }
+
+  const saveCss = () => {
+    const rule = selectedRuleRef.current
+    const draft = rawDraftRef.current
+    if (!rule) return
+    void onSaveRaw(rule, draft).then((ok) => {
+      if (ok) {
+        showToast('Rule saved', 'success')
+        const current = selectedRuleRef.current
+        if (current && current.ruleId === rule.ruleId) cssHold.current = { rule: current, seeded: draft }
+      } else {
+        showToast('Save failed', 'error')
+      }
+    })
+  }
+
+  const selectedRuleId = selectedRule?.ruleId ?? null
+  useEffect(() => {
+    if (view !== 'css') return
+    const next = selectedRuleRef.current
+    const hold = cssHold.current
+    if (!next) return
+    if (!hold) {
+      seedHold(next)
+      return
+    }
+    if (hold.rule.ruleId === next.ruleId) return
+    const draft = rawDraftRef.current
+    const previous = hold
+    if (draft === previous.seeded) {
+      seedHold(next)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const ok = await onSaveRaw(previous.rule, draft)
+      if (cancelled || !ok) return
+      const current = selectedRuleRef.current
+      if (!current || current.ruleId !== next.ruleId) return
+      seedHold(current)
+    })()
+    return () => { cancelled = true }
+  }, [view, selectedRuleId, onSaveRaw])
 
   const read = (prop: string) => resolved.props.get(prop)
 
@@ -339,19 +454,36 @@ export function StyleCard({
         </SectionBlock>
       </div>
 
-      {rawOpen && selectedRule ? (
-        <div className="embed-editor_rule-edit">
-          <CodeEditor
-            value={rawDraft}
-            language="css"
-            ariaLabel={`CSS for ${selectedRule.selectorText}`}
-            onChange={setRawDraft}
-            className="embed-editor_rule-code"
-          />
-          <div className="embed-editor_rule-actions">
-            <button className="u-button is-ghost is-small" type="button" onClick={onToggleRaw} disabled={busy}>Cancel</button>
-            <button className="u-button is-primary is-small" type="button" onClick={() => onSaveRaw(selectedRule, rawDraft)} disabled={busy}>Save rule</button>
-          </div>
+      {view === 'css' ? (
+        <div className="embed-editor_output">
+          <SectionBlock
+            label="Edit Rule"
+            defaultOpen={true}
+            mark={selectedRule ? 'own' : null}
+            headerAction={selectedRule ? (
+              <button
+                type="button"
+                className="u-button is-ghost is-icon"
+                aria-label="Save rule"
+                disabled={busy || !isDirty}
+                onClick={saveCss}
+              >
+                <SaveIcon size={12} />
+              </button>
+            ) : null}
+          >
+            {selectedRule ? (
+              <CodeEditor
+                value={rawDraft}
+                language="css"
+                ariaLabel={`CSS for ${selectedRule.selectorText}`}
+                onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
+                className="embed-editor_rule-code"
+              />
+            ) : (
+              <p className="embed-editor_decls-empty">No rule for this selector yet.</p>
+            )}
+          </SectionBlock>
         </div>
       ) : (
         <div className="embed-editor_decls">
