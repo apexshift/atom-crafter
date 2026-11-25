@@ -1,6 +1,6 @@
 # Layouts
 
-Layouts lists Astro layout files from the open project’s `src/layouts/`. The disposable site seeds `src/layouts/VerifyLayout.astro`. The panel is closed when the editor first opens. Navigator is the selected tab.
+Layouts lists Astro layout files from the open project’s `src/layouts/`. The disposable site seeds `src/layouts/VerifyLayout.astro`. The panel is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -10,7 +10,7 @@ Layouts lists Astro layout files from the open project’s `src/layouts/`. The d
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Layouts tab on the manager rail. That rail is on the right. The tab’s accessible name is `Layouts`.
+- Run `open`, then choose the Layouts tab on the manager rail. That rail is on the left. The tab’s accessible name is `Layouts`.
 - With a project open and focus outside a text field, press `Shift+L`. The registry binding is `Shift+L`.
 
 ## Driving it with control-atomcrafter
@@ -19,8 +19,8 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Layouts tab is not selected. Navigator is selected after `open`.
-- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- The Layouts tab is not selected. Structure is selected after `open`.
+- The page has finished loading. Snapshot until the Structure tree is present, and until `Installing dependencies` is gone.
 - `.run/site/src/layouts/VerifyLayout.astro` exists.
 
 - **Open.** Choose the Layouts tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Layouts"`. The tab is selected and a heading `Layouts` appears.

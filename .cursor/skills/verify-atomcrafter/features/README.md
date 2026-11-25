@@ -9,7 +9,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 - That directory starts empty, so the window opens on the welcome screen and the Recent projects strip is absent.
 - Run `doctor` and require `ok: true`, `viteUrl` of `http://localhost:5174`, and `userData` ending in `.run/user-data`.
 - Welcome, the starter menu, and Open from GitHub start from that welcome screen. `welcomeButton` is true.
-- Navigator, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, Assets, Variables, Layouts, Tours, and the Code dock start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Navigator tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, the Variables tab, the Layouts tab, the Tours tab, and the Show Settings Panel tab are not. The Code dock is closed (`Show Code`). Fresh user-data auto-starts the Getting Started tour; dismiss it with the button named `Dismiss tour` before driving other editor journeys that need a clear shell.
+- Structure, Style, Settings, Keyboard shortcuts, breakpoints, Pages, Components, Assets, Variables, Layouts, Tours, and the Code dock start after `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open`. That command writes `.run/site`, reloads, and opens it. `editorButton` is then true. The Structure tab and the Show Style Panel tab are already selected. The Pages tab, the Components tab, the Assets tab, the Variables tab, the Layouts tab, the Tours tab, and the Show Settings Panel tab are not. The Code dock is closed (`Show Code`). Fresh user-data auto-starts the Getting Started tour; dismiss it with the button named `Dismiss tour` before driving other editor journeys that need a clear shell.
 - Never drive an Atom Crafter window that this verification run did not start. Never open a project outside `.run/site`.
 
 ## Driving conventions
@@ -46,7 +46,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
-- [Navigator](./navigator.md) covers the structure tree that is already open after `open`.
+- [Structure](./navigator.md) covers the page tree that is already open after `open`.
 - [Style](./style.md) covers the inspector that is already open after `open`, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, and a tablet color written into `src/styles/verify.css`.
 - [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment, class, attribute add, attribute delete, and Tag rename writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
@@ -58,3 +58,8 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Code dock](./code-dock.md) covers Show Code / Hide Code after `open`, and the prompt before a dirty dock is left for IDE mode.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
+- [CMS](./cms.md) covers the CMS tab after `open`. The seed site has no content collections.
+- [Data Sources](./data-sources.md) covers the Data Sources tab after `open`. The seed site has none.
+- [History](./history.md) covers the History tab after `open`.
+- [Terminal](./terminal.md) covers Show Terminal after `open`.
+- [IDE mode](./ide-mode.md) covers the title-bar Code radio after `open`.

@@ -356,7 +356,7 @@ The list of recorded **UndoCommand**s, opened from the third button in the live 
 toolbar's undo/redo group. Newest first; undone steps (the redo side) show dimmed above the current
 point. Clicking a row undoes or redoes one step at a time until that step is the last one
 applied; the bottom **Start** row undoes everything. A coalesced burst is one row.
-Rows name the element the way the Navigator does ("Edit theme on Section / hero"). A
+Rows name the element the way **Structure** does ("Edit theme on Section / hero"). A
 dropdown's hover previews are not steps: only the pick is, and its undo goes back past them.
 _Avoid_: History (that is the git timeline panel, ⌥H), undo stack (the data, not the list)
 
@@ -366,6 +366,14 @@ _Avoid_: History (that is the git timeline panel, ⌥H), undo stack (the data, n
 The default editor surface: canvas, manager rail, and visual panels against the live
 preview. One of two top-level modes; the other is **IDE mode**.
 _Avoid_: Design mode, canvas mode, builder mode
+
+**Structure**:
+The tree of the open page on the manager rail. A row is a page-model node, or a
+**pseudo layer**, and it is named the way **Undo history** names that element
+("Section / hero"). The rail tab and the panel heading both read Structure.
+Keyboard commands that edit that tree (delete, duplicate, convert, and the rest)
+share this name as their shortcut category. The in-memory tree is the **page model**.
+_Avoid_: Navigator
 
 **Interaction**:
 A canvas behaviour in **Visual mode**. On, the previewed page receives pointer input as a
@@ -403,7 +411,7 @@ bad part until the next successful edit, which writes a valid file.
 _Avoid_: guides preferences, localStorage guides, session guides
 
 **Pseudo layer**:
-A synthetic Navigator row labelled `::before` or `::after`, for one generated box,
+A synthetic **Structure** row labelled `::before` or `::after`, for one generated box,
 drawn as a child of the page node whose rendered element generates it. A
 component instance gets one only when it renders exactly one top-level element
 and that element generates the box. `::before` is the first child and

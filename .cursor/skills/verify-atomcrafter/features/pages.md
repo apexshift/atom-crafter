@@ -1,6 +1,6 @@
 # Pages
 
-Pages lists the Astro pages in the open project, filters that list, and can add a page or a folder. The disposable site starts with one page, `index`. The panel is closed when the editor first opens. Navigator is the selected tab.
+Pages lists the Astro pages in the open project, filters that list, and can add a page or a folder. The disposable site starts with one page, `index`. The manager body is already open. Structure is the selected tab.
 
 ## Sub-features
 
@@ -12,7 +12,7 @@ Pages lists the Astro pages in the open project, filters that list, and can add 
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Pages tab on the manager rail. That rail is on the right. The tab's accessible name is `Pages`.
+- Run `open`, then choose the Pages tab on the manager rail. That rail is on the left. The tab's accessible name is `Pages`.
 - With a project open and focus outside a text field, press `P`. The registry binding is the bare letter `P`.
 - New page and New folder are the buttons in the Pages heading.
 
@@ -22,7 +22,7 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Pages tab is not selected. Navigator is selected after `open`.
+- The Pages tab is not selected. Structure is selected after `open`.
 - The search field is empty before New folder. A query hides folders.
 
 - **Open.** Choose the Pages tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Pages"`. The tab is selected and a heading `Pages` appears.

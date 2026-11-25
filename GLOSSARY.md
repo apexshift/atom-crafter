@@ -8,6 +8,10 @@ The domain vocabulary for the Atom Crafter Electron app — a visual Astro site 
 The in-memory tree representing the currently open Astro page: its nodes, their props, and their source spans. The authoritative mutable state of the editor session.
 _Avoid_: page tree, AST, DOM
 
+**Structure**:
+The manager-rail tree of the open page. Each row is a page-model node or a pseudo layer, named the way undo history names that element.
+_Avoid_: Navigator
+
 **Viewing · Editing**:
 Canvas honesty chrome when the highlighted width band and the **editing breakpoint** diverge (All / custom view-modes, or drag/squeeze). Full definition in CONTEXT.md.
 _Avoid_: current breakpoint, device mode

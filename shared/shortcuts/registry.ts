@@ -320,7 +320,7 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: 'toggleNavigatorPanel',
     label: 'Structure',
-    description: 'Show or hide the Navigator panel.',
+    description: 'Show or hide the Structure panel.',
     keys: ['Z'],
     category: 'leftRail',
     scope: ['not-in-text-field', 'not-in-code-editor'],

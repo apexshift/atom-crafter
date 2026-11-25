@@ -405,7 +405,7 @@ export default function PalettePanel({
             <div
               className="palette-item"
               draggable
-              title="Drag into a folder, the Navigator, or double-click to add to the page"
+              title="Drag into a folder, into Structure, or double-click to add to the page"
               onMouseEnter={schedulePreview(comp)}
               onMouseLeave={cancelPreview}
               onDragStart={(e) => {

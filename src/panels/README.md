@@ -41,12 +41,12 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 `src/panels/manager-bodies/foo.tsx`. Do not edit the compositor.
 
-## Left rail / navigator
+## Left rail / Structure
 
 - [PagesPanel.tsx](./PagesPanel.tsx) — the page tree from a `project:scan`, plus folders, injected (non-file) routes, and page CRUD.
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
-- [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (the "Navigator"): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.
+- [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (Structure): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.
 - [AssetsPanel.tsx](./AssetsPanel.tsx) — project file browser scoped to assets, with upload, thumbnailing, and asset-pick mode for other fields to drive.
 - [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself). CmsPanel's grouping and WordPress-row logic is pure, in [cmsPanelModel.ts](./cmsPanelModel.ts); its two non-folder groups are [CmsContentSection.tsx](./CmsContentSection.tsx) and [CmsWordPressSection.tsx](./CmsWordPressSection.tsx).
 - [WpCollectionView.tsx](./WpCollectionView.tsx) — center-frame view of one WordPress collection, Browse and Fields tabs. Browse detail is [WpEntryDetail.tsx](./WpEntryDetail.tsx); the Fields tab is [WpFieldsTab.tsx](./WpFieldsTab.tsx), with its state in [useWpFieldMappings.ts](./useWpFieldMappings.ts) (called by the view, so unsaved mappings survive tab switches); which entry fields show or can be mapped is [wpEntryFields.ts](./wpEntryFields.ts).

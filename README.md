@@ -23,7 +23,7 @@ Current release: **0.3.4**. See [CHANGELOG.md](CHANGELOG.md) for the full versio
 - **Code dock** — edit the open page's source in a staged dock editor with an explicit Apply (and undo/redo that patches the canvas in place). The dock keeps current after canvas edits and warns if the page moved under you. Switching pages or entering the code editor with unapplied dock text asks you to apply, discard, or stay.
 - **Code fallback** — pages with markup too complex for the visual model open in a built-in code editor, still with live preview.
 - **Astro Islands & Slots** — the canvas identifies client directive islands (`client:load`, `client:idle`, etc.) and named slots, so the visual structure stays accurate for component-heavy pages.
-- **Undo / Redo** — title-bar Undo and Redo, Command Palette / keyboard bindings, and an Undo history list that names each recorded edit (with the element named the way the Navigator does).
+- **Undo / Redo** — title-bar Undo and Redo, Command Palette / keyboard bindings, and an Undo history list that names each recorded edit (with the element named the way Structure does).
 
 ### Code editor
 
@@ -44,8 +44,8 @@ Switch to a full Monaco-based code editor with **⌘\\**. The same toggle return
 - **All breakpoints** — an All mode lays out every breakpoint side by side on a pannable canvas.
 - **Interaction** — a toolbar control lets the previewed page take the pointer the way a visitor would. Selection and hover hide while it is on. Escape turns it off. All turns it off.
 - **Column guides** — a Guides control draws a column grid in the preview. Count can follow `--site-columns`. Gutter, colour, and opacity are project settings in `.atomcrafter/column-guides.json`.
-- **Pseudo layers** — generated `::before` and `::after` boxes appear as Navigator rows. Selecting one scopes the Style panel to that box.
-- **Multi-select** — Shift+click adds or removes an element. The Navigator highlights every selected row, and the canvas outlines each one. With more than one element, the Style panel shows Multi-select mode: add a class, or hide and show, for the whole selection in one undo step. Delete does the same. Escape clears the selection when it is not already leaving a component, preview, or code fullscreen.
+- **Pseudo layers** — generated `::before` and `::after` boxes appear as Structure rows. Selecting one scopes the Style panel to that box.
+- **Multi-select** — Shift+click adds or removes an element. Structure highlights every selected row, and the canvas outlines each one. With more than one element, the Style panel shows Multi-select mode: add a class, or hide and show, for the whole selection in one undo step. Delete does the same. Escape clears the selection when it is not already leaving a component, preview, or code fullscreen.
 - **Responsive indicators** — magenta dots mark breakpoint chips and style-panel property rows when a breakpoint owns a value that differs from the cascade you are looking at.
 - **Patch-based preview updates** — most edits diff and patch the live DOM in place rather than reloading the iframe, preserving scroll position, open dropdowns, and running animations.
 

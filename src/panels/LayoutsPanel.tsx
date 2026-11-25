@@ -65,7 +65,7 @@ export default function LayoutsPanel({ layouts, onInsert, onDragBegin }: Layouts
                 key={layout.path}
                 className="palette-item"
                 draggable
-                title="Drag into the Navigator, or double-click to add to the page"
+                title="Drag into Structure, or double-click to add to the page"
                 onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
                   e.dataTransfer.setData(DND.component, layout.name);
                   e.dataTransfer.effectAllowed = 'copy';

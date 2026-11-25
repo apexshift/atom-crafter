@@ -1,6 +1,6 @@
 # Tours
 
-Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcuts. Fresh user-data can auto-start Getting Started. The Tours tab itself is closed when the editor first opens. Navigator is the selected tab.
+Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcuts. Fresh user-data can auto-start Getting Started. The Tours tab itself is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -11,7 +11,7 @@ Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcu
 ## How to get to it (user POV)
 
 - Run `open`. Getting Started may start on first launch while the completion store is empty.
-- Choose the Tours tab on the manager rail footer. That rail is on the right. The tab’s accessible name is `Tours`. It sits above the Keyboard Shortcuts button.
+- Choose the Tours tab on the manager rail footer. That rail is on the left. The tab’s accessible name is `Tours`. It sits above the Keyboard Shortcuts button.
 - With a project open, press `Shift+Cmd+T` on macOS or `Shift+Ctrl+T` on Windows and Linux. The registry binding is `Shift+CmdOrCtrl+T`.
 
 ## Driving it with control-atomcrafter
@@ -20,8 +20,8 @@ Preconditions:
 
 - `launch` has finished and `doctor` has reported `ok: true`.
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
-- The Tours tab is not selected. Navigator is selected after `open`.
-- The page has finished loading. Snapshot until the Navigator tree is present, and until `Installing dependencies` is gone.
+- The Tours tab is not selected. Structure is selected after `open`.
+- The page has finished loading. Snapshot until the Structure tree is present, and until `Installing dependencies` is gone.
 
 - **Dismiss.** If a coach mark is open, close it. Snapshot once. When the tree contains `button "Dismiss tour"`, run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Dismiss tour"`. When that button is absent, skip this step. Getting Started may already show a checkmark if the tour finished during settle.
 - **Open.** Choose the Tours tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Tours"`. The tab is selected and a heading `Tours` appears.

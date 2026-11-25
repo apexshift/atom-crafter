@@ -60,9 +60,9 @@ export const TOURS: readonly Tour[] = [
         ringTarget: '[data-tab="navigator"]',
         cardSide: 'right',
         shortcutId: 'toggleNavigatorPanel',
-        title: 'The navigator',
-        body: "The navigator shows your page's element tree. It's the fastest way to find and select deeply nested elements.",
-        fallback: 'Open the Navigator panel to continue.',
+        title: 'Structure',
+        body: "Structure shows your page's element tree. It's the fastest way to find and select deeply nested elements.",
+        fallback: 'Open the Structure panel to continue.',
       },
       {
         target: 'inspector-pane',
