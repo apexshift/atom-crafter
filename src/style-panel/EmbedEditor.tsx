@@ -138,7 +138,7 @@ export default function EmbedEditor({
       }
     }
   }
-  const presetsSlot = snapshot != null
+  const presetsSlot = snapshot != null && presetsBase
     ? <SelectorPresets items={presetItems} onPreset={handlePreset} />
     : null
 
