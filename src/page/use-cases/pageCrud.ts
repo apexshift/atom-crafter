@@ -1,4 +1,3 @@
-// consumer: create, delete, move, and rename page use-cases (#704, #938)
 import type { PageRepo } from '../../repos/pageRepo.ts';
 import type { PageRenameResult } from '../../../shared/ipcContracts.ts';
 import { err } from '../../../shared/result.ts';
@@ -153,10 +152,6 @@ export async function movePage(
     if (np) deps.selectPage(np);
   }
 }
-
-// ----------------------------------------------------------------
-// renamePage
-// ----------------------------------------------------------------
 
 export type RenamePageCollaborators = {
   pageRepo: Pick<PageRepo, 'rename'>;

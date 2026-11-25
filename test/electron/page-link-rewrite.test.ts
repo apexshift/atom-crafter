@@ -1,7 +1,4 @@
 // @vitest-environment node
-// rewritePageReferences is a pure source-to-source function. These cases are
-// the ones a disk rename hides: slash variants, extension-preserving imports,
-// and a second run that must change nothing.
 
 import path from 'node:path';
 import { rewritePageReferences, type PageLinkRewriteContext } from '../../electron/parse/pageLinkRewrite.ts';

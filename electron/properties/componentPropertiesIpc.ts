@@ -4,7 +4,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { ipcMain } from 'electron';
 import {
@@ -14,6 +13,7 @@ import {
 } from '../../shared/componentProperties.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { MODULE_EXT } from '../appPaths.ts';
+import { writeFilesAtomic } from '../atomCrafter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
@@ -64,42 +64,9 @@ function readFileSource(abs: string): string {
   return fs.readFileSync(abs, 'utf8');
 }
 
-/** Commits every write via a same-directory temp file + rename, so a
- *  mid-batch failure (permissions, disk full) never leaves a target file
- *  holding a half-written rename — the write that lands is always whole.
- *  Not a cross-file transaction (a crash between renames can still leave
- *  some files done and others not), but each individual file either keeps
- *  its old content or gets its full new content, never something in between.
- *  The rename replaces the target's inode with the temp file's, so the temp
- *  file is chmod'd to match the original before that swap — otherwise every
- *  write through here would quietly reset the file's mode to the process
- *  umask default instead of preserving whatever it was. */
 function writeAllOrNothing(writes: Map<string, string>): void {
-  const staged: { target: string; temp: string }[] = [];
-  try {
-    for (const [target, content] of writes) {
-      stampSelfWrite(target);
-      const temp = path.join(path.dirname(target), `.${path.basename(target)}.${crypto.randomUUID()}.tmp`);
-      fs.writeFileSync(temp, content, 'utf8');
-      try {
-        fs.chmodSync(temp, fs.statSync(target).mode);
-      } catch {
-        // best-effort — an unreadable mode isn't worth failing the write over
-      }
-      staged.push({ target, temp });
-    }
-    for (const { target, temp } of staged) {
-      fs.renameSync(temp, target);
-    }
-  } finally {
-    for (const { temp } of staged) {
-      try {
-        if (fs.existsSync(temp)) fs.unlinkSync(temp);
-      } catch {
-        // best-effort cleanup only
-      }
-    }
-  }
+  for (const target of writes.keys()) stampSelfWrite(target);
+  writeFilesAtomic(writes);
 }
 
 export function loadComponentProperties(

@@ -1,8 +1,6 @@
-// Pure rewrite of static page hrefs and import specifiers. No filesystem access.
-// The page:rename handler reads files, calls this, and writes the results.
-
 import { parse } from '@astrojs/compiler/sync';
-import type { AttributeNode, Node, ParentNode } from '@astrojs/compiler/types';
+import { is } from '@astrojs/compiler/utils';
+import type { AttributeNode, Node } from '@astrojs/compiler/types';
 import path from 'node:path';
 import ts from 'typescript';
 import { applySourceEdits, extractFrontmatter, type SourceEdit } from '../properties/propertySyntax.ts';
@@ -24,15 +22,10 @@ export interface PageLinkRewriteContext {
   newRoute: string;
 }
 
-function hasChildren(node: Node): node is ParentNode {
-  // eslint-disable-next-line local/no-unvalidated-assertion -- compiler nodes are a union; an array `children` is the parent case
-  return Array.isArray((node as ParentNode).children);
-}
-
 function walk(nodes: readonly Node[], visit: (node: Node) => void): void {
   for (const node of nodes) {
     visit(node);
-    if (hasChildren(node)) walk(node.children, visit);
+    if (is.parent(node)) walk(node.children, visit);
   }
 }
 
@@ -70,7 +63,7 @@ function hrefEdits(source: string, ctx: PageLinkRewriteContext, ast: Node): Sour
   if (ctx.oldRoutes.length === 0) return [];
   const routes = new Set(ctx.oldRoutes);
   const edits: SourceEdit[] = [];
-  const children = hasChildren(ast) ? ast.children : [];
+  const children = is.parent(ast) ? ast.children : [];
   walk(children, (node) => {
     if (!isNamedLink(node)) return;
     for (const attr of node.attributes) {

@@ -122,8 +122,6 @@ function listMarkupFiles(dir: string): string[] {
   return out;
 }
 
-// Same directory-change import rebase as page:move. Kept here so that handler
-// stays the cross-folder drag path, byte for byte.
 function rebaseDirectoryImports(source: string, fromDir: string, toDir: string): string {
   if (fromDir === toDir) return source;
   return source.replace(
@@ -435,20 +433,11 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     if (fs.existsSync(dest)) throw new Error('A page with that name already exists there.');
     fs.mkdirSync(path.dirname(dest), { recursive: true });
 
-    let source = fs.readFileSync(source0, 'utf8');
-    const fromDir = path.dirname(source0);
-    const toDir = path.dirname(dest);
-    if (fromDir !== toDir) {
-      source = source.replace(
-        /(import\s[^'"]*?from\s*['"])(\.\.?\/[^'"]+)(['"])/g,
-        (m: string, pre: string, spec: string, post: string) => {
-          const abs = path.resolve(fromDir, spec);
-          let rel = toPosix(path.relative(toDir, abs));
-          if (!rel.startsWith('.')) rel = './' + rel;
-          return pre + rel + post;
-        }
-      );
-    }
+    const source = rebaseDirectoryImports(
+      fs.readFileSync(source0, 'utf8'),
+      path.dirname(source0),
+      path.dirname(dest),
+    );
     markSelfWrite(source0);
     markSelfWrite(dest);
     fs.writeFileSync(dest, source, 'utf8');
@@ -456,9 +445,6 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { newPath: dest };
   });
 
-  // Renames a page and rewrites static hrefs and relative imports that pointed
-  // at it. Conflict and invalid names return a Result and write nothing.
-  // page:move is unchanged and still serves cross-folder drags.
   handle('page:rename', async (payload) => {
     try {
       return renamePage(payload);
@@ -468,7 +454,6 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     }
   });
 
-  // Missing or unreadable pages.json is an empty order, never an error.
   handle('page:getOrder', async () => readPageOrder());
 
   handle('page:reorder', async (payload) => writePageOrder(payload));

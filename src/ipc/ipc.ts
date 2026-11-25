@@ -242,7 +242,6 @@ export const ipc = {
     create:        (payload: PageCreateRequest) => invoke<PageCreateResult>(() => window.bridge.createPage(payload), 'page/unknown'),
     delete:        (pagePath: string) => invoke<PageOkResult>(() => window.bridge.deletePage(pagePath), 'page/unknown'),
     move:          (payload: PageMoveRequest) => invoke<PageMoveResult>(() => window.bridge.movePage(payload), 'page/unknown'),
-    // The handler already returns a Result. invoke() would wrap it again.
     rename:        (payload: PageRenameRequest) => window.bridge.renamePage(payload),
     reorder:       (payload: PageReorderRequest) => invoke<PageOrderResult>(() => window.bridge.reorderPages(payload), 'page/unknown'),
     getOrder:      (payload?: PageGetOrderRequest) => invoke<PageOrderResult>(() => window.bridge.getPageOrder(payload ?? {}), 'page/unknown'),

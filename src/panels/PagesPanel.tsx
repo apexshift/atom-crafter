@@ -90,7 +90,6 @@ function isPageDragPayload(value: unknown): value is PageDragPayload {
   return typeof name === 'string' && !!name && (path === undefined || typeof path === 'string');
 }
 
-/** Index stays above child folders until a stored name puts a normal page ahead of it. */
 function indexStaysAboveFolders(
   pages: readonly { name: string; base: string }[],
   order: readonly string[],
@@ -169,7 +168,6 @@ function renamedTarget(pageName: string, text: string): string {
   return `${dir ? `${dir}/` : ''}${base}${extOf(file)}`;
 }
 
-/** True when another page in the same directory already uses this name. */
 function pageNameTaken(
   page: { path: string; name: string },
   text: string,

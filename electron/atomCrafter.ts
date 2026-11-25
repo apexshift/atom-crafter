@@ -1,7 +1,3 @@
-// `.atom-crafter/` JSON files. Read falls back when the file is missing or the
-// wrong shape. Write is a same-directory temp file plus rename, so a reader
-// never sees a half-written file.
-
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,10 +30,7 @@ export function readAtomCrafterJson<T>(projectRoot: string, name: string, fallba
   }
 }
 
-/**
- * Each target keeps its old bytes or receives `content` in full. Temps are
- * written first, then renamed, matching the component-property batch write.
- */
+/** Each target keeps its old bytes or receives its new content in full. */
 export function writeFilesAtomic(writes: ReadonlyMap<string, string>): void {
   const staged: { target: string; temp: string }[] = [];
   try {
@@ -46,12 +39,12 @@ export function writeFilesAtomic(writes: ReadonlyMap<string, string>): void {
       fs.mkdirSync(dir, { recursive: true });
       const temp = path.join(dir, `.${path.basename(target)}.${crypto.randomUUID()}.tmp`);
       fs.writeFileSync(temp, content, 'utf8');
+      staged.push({ target, temp });
       try {
         fs.chmodSync(temp, fs.statSync(target).mode);
-      } catch {
-        // a new file has no mode to copy
+      } catch (error) {
+        if (errorCode(error) !== 'ENOENT') throw error;
       }
-      staged.push({ target, temp });
     }
     for (const { target, temp } of staged) fs.renameSync(temp, target);
   } finally {
@@ -59,10 +52,15 @@ export function writeFilesAtomic(writes: ReadonlyMap<string, string>): void {
       try {
         if (fs.existsSync(temp)) fs.unlinkSync(temp);
       } catch {
-        // best-effort cleanup only
+        // already gone
       }
     }
   }
+}
+
+function errorCode(error: unknown): string | undefined {
+  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
+  return typeof error.code === 'string' ? error.code : undefined;
 }
 
 export function writeAtomCrafterJson<T>(projectRoot: string, name: string, value: T): void {

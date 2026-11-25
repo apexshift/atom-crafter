@@ -1,5 +1,3 @@
-// Same-folder drags reorder. A drop into another folder still moves the file.
-
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';

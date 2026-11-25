@@ -1,6 +1,3 @@
-// Double-click rename in the Pages panel (#938). The input stays open when the
-// typed name is already a sibling, and Escape never reaches onRenamePage.
-
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
