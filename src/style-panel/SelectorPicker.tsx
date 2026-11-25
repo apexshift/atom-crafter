@@ -174,6 +174,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
     // Clicking a chip selects/deselects it — don't let the input's blur restore the
     // previously-active selector over that choice.
     if (target.closest('.embed-editor_selector-chip')) { restoreRef.current = null; return }
+    if (target.closest('.embed-editor_selector-presets')) return
     if (target.closest('.embed-editor_selector-suggest')) return
     if (inputRef.current && target === inputRef.current) return
     event.preventDefault() // keep focus on the input rather than blurring it

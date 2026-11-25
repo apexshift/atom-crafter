@@ -9,8 +9,8 @@
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
-> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7) is now on `main` (unreleased).
-> AtomCrafter sits at 43.0 of 111; the rounded score is 39%.
+> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7) and style selector presets (Phase 1.11) are now on `main` (unreleased).
+> AtomCrafter sits at 44.0 of 111; the rounded score is 40%.
 >
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
@@ -63,8 +63,8 @@
 | Undo while typing in style fields | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Responsive indicator dots on style properties | ✅ magenta property-row dots + Style Signals legend | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Dockable / floating variables panel | ❌ (left-rail matrix view exists) | ❌ unconfirmed | ✅ v0.1.84 dockable window | ❌ unconfirmed |
-| Selector presets (hover / focus / active / before / after) | ❌ Phase 1.11 | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
-| **Grade** | **6.0/12 · 50%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
+| Selector presets (hover / focus / active / before / after) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
+| **Grade** | **7.0/12 · 58%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
 
 ### Components and props
 
@@ -333,7 +333,7 @@ The Command Palette (⌘K) shipped in 0.2.0 with Wave 1 store-backed handlers
 (`waveOneHandlers.ts`). Shortcut registry lists ~54 commands; Waves 2–3 still need to wire
 remaining dock/preview and canvas editing commands into the palette where handlers are missing.
 
-### 1.11 Style selector presets (states and pseudo-elements)
+### 1.11 Style selector presets (states and pseudo-elements) — ✅ shipped (unreleased)
 
 Authors can click an existing `.class:hover` chip or a generated Navigator **pseudo layer**,
 but creating hover, focus, active, `::before`, or `::after` still means typing CSS into
@@ -850,7 +850,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); external editor sync dropped; remaining: style panel depth, page rename/reorder, Command Palette Waves 2–3, selector presets (1.11) | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); ✅ Selector presets (unreleased); external editor sync dropped; remaining: style panel depth, page rename/reorder, Command Palette Waves 2–3 | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -900,7 +900,7 @@ a true capability ceiling.
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
 | Canvas & editing | 14 | 9.5 | 4.5 | 9.0 | 10.0 |
-| Style panel | 12 | 6.0 | 3.0 | 10.0 | 1.0 |
+| Style panel | 12 | 7.0 | 3.0 | 10.0 | 1.0 |
 | Components & props | 11 | 2.5 | 2.0 | 9.0 | 2.5 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
 | CMS & content | 13 | 2.0 | 4.0 | 2.5 | 9.0 |
@@ -911,8 +911,8 @@ a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
-| **Total** | **111** | **43.0** | **35.0** | **65.0** | **48.0** |
-| **Score** | | **39%** | **32%** ⚑ | **59%** | **43%** |
+| **Total** | **111** | **44.0** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **40%** | **32%** ⚑ | **59%** | **43%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -924,19 +924,19 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **43%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **39%** (43.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, and the raw CSS toggle are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **40%** (44.0/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, and selector presets are on main (unreleased) and external editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
 | **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 39% is 43.0 of 111 after this refresh: UX infrastructure (shortcuts,
+polish. AtomCrafter's 40% is 44.0 of 111 after this refresh: UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and architecturally deliberate editing —
 with Phases 1–2 daily-use gaps starting to close (inline text, style responsive dots,
-Interaction, column guides, pseudo layers, multi-select, and the raw CSS toggle). Deploy,
-CMS breadth, collaboration, selector presets (1.11), and the remaining canvas/style depth
-items still dominate the open roadmap.
+Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, and selector
+presets). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
+still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
 55–60% — peer with or ahead of Stacki across the full capability set.
