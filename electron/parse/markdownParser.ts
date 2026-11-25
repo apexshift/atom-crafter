@@ -2,7 +2,7 @@
 // and serializes the model back to markdown.
 //
 // The tree uses the node kinds the rest of the app already understands, so the
-// navigator, the props panel, text editing, undo, copy/paste and the insert
+// structure, the props panel, text editing, undo, copy/paste and the insert
 // palette all work without knowing markdown exists:
 //
 //   heading      → element h1…h6      paragraph  → element p

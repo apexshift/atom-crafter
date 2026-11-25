@@ -46,7 +46,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
-- [Structure](./navigator.md) covers the page tree that is already open after `open`.
+- [Structure](./structure.md) covers the page tree that is already open after `open`.
 - [Style](./style.md) covers the inspector that is already open after `open`, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, and a tablet color written into `src/styles/verify.css`.
 - [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment, class, attribute add, attribute delete, and Tag rename writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.

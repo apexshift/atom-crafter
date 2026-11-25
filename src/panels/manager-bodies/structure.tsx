@@ -1,11 +1,12 @@
-// consumer: Manager body for the Navigator view
+// consumer: Manager body for the Structure view
 import StructurePanel from '../StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../page/usePageStore.ts';
 import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../selection/useSelectionStore.ts';
 
-function NavigatorBody() {
+function StructureBody() {
   const scan = usePageStore(selectScan);
   const currentPage = usePageStore(selectCurrentPage);
   const selectedId = useSelectionStore(selectAnchorId);
@@ -85,7 +86,7 @@ function NavigatorBody() {
 }
 
 ManagerBodyRegistry.register({
-  id: 'navigator',
-  dataTour: 'navigator-panel',
-  render: () => <NavigatorBody />,
+  id: STRUCTURE_TAB,
+  dataTour: 'structure-panel',
+  render: () => <StructureBody />,
 });

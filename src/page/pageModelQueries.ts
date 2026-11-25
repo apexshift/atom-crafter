@@ -83,7 +83,7 @@ const NOTE_MAX = 32;
 /**
  * How the Undo history names a node (#762): its tag, plus what tells it apart
  * from its siblings. The note written above it first, read the way the
- * Navigator reads it ("Section / hero"); else its id ("div#main"); else its
+ * Structure reads it ("Section / hero"); else its id ("div#main"); else its
  * first class ("div.card"). `editing` names props the edit itself is changing,
  * so a half-typed id or class never names the row.
  */

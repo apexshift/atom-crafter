@@ -1,11 +1,12 @@
-// consumer: Manager rail self-registration for the Navigator view
+// consumer: Manager rail self-registration for the Structure view
+import { STRUCTURE_TAB } from '../managerViewIds.ts'
 import { PanelViewRegistry } from '../PanelViewRegistry.ts'
-import { NavigatorIcon } from '../../icons/index.ts'
+import { StructureIcon } from '../../icons/index.ts'
 
 PanelViewRegistry.register({
-  id: 'navigator',
+  id: STRUCTURE_TAB,
   group: 'definition',
   priority: 10,
-  commandId: 'toggleNavigatorPanel',
-  Icon: NavigatorIcon,
+  commandId: 'toggleStructurePanel',
+  Icon: StructureIcon,
 })

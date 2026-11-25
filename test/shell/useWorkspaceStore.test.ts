@@ -6,7 +6,7 @@ import { DEFAULT_DOCK_HEIGHT } from '../../src/shell/bottomDockHeight.ts';
 
 function reset() {
   useWorkspaceStore.setState({
-    manager: { view: 'navigator' },
+    manager: { view: 'structure' },
     inspector: { view: 'style' },
     devUrl: null,
     trailingSlash: 'ignore',
@@ -34,9 +34,9 @@ function reset() {
 beforeEach(reset);
 
 describe('useWorkspaceStore — panel views', () => {
-  test('default views are navigator and style', () => {
+  test('default views are structure and style', () => {
     const s = useWorkspaceStore.getState();
-    expect(s.manager.view).toBe('navigator');
+    expect(s.manager.view).toBe('structure');
     expect(s.inspector.view).toBe('style');
   });
 
@@ -52,18 +52,18 @@ describe('useWorkspaceStore — panel views', () => {
 
   test('toggleView opens a closed panel', () => {
     useWorkspaceStore.getState().setView('manager', null);
-    useWorkspaceStore.getState().toggleView('manager', 'navigator');
-    expect(useWorkspaceStore.getState().manager.view).toBe('navigator');
+    useWorkspaceStore.getState().toggleView('manager', 'structure');
+    expect(useWorkspaceStore.getState().manager.view).toBe('structure');
   });
 
   test('toggleView closes the active view (sets null)', () => {
-    useWorkspaceStore.getState().setView('manager', 'navigator');
-    useWorkspaceStore.getState().toggleView('manager', 'navigator');
+    useWorkspaceStore.getState().setView('manager', 'structure');
+    useWorkspaceStore.getState().toggleView('manager', 'structure');
     expect(useWorkspaceStore.getState().manager.view).toBeNull();
   });
 
   test('toggleView switches to a different view', () => {
-    useWorkspaceStore.getState().setView('manager', 'navigator');
+    useWorkspaceStore.getState().setView('manager', 'structure');
     useWorkspaceStore.getState().toggleView('manager', 'components');
     expect(useWorkspaceStore.getState().manager.view).toBe('components');
   });

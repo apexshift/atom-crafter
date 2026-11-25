@@ -45,7 +45,7 @@ type DropTarget =
 
 type CtxMenuPos = { x: number; y: number; nodeId: string };
 
-/** Minimal page identity the navigator reads for injected routes. */
+/** Minimal page identity the structure reads for injected routes. */
 type CurrentPageInfo = {
   kind?: string;
   route?: string;
@@ -487,7 +487,7 @@ interface ContextMenuProps {
   onAction: (action: CtxAction) => void;
 }
 
-// Right-click menu for navigator nodes.
+// Right-click menu for structure nodes.
 function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose, onAction }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 

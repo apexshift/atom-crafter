@@ -190,7 +190,7 @@ describe('Show Tours from the menu and the command palette', () => {
   beforeEach(() => {
     menuShowTours = undefined;
     _tourCompletionStore.markComplete('gettingStarted');
-    useWorkspaceStore.setState({ manager: { view: 'navigator' }, shortcutsOpen: false });
+    useWorkspaceStore.setState({ manager: { view: 'structure' }, shortcutsOpen: false });
     useTourStore.setState({ tourRunning: false, activeTourId: null, tourStepIndex: 0, tourResolved: null });
     vi.stubGlobal('bridge', {
       platform: 'darwin',

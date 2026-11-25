@@ -8,7 +8,7 @@
 
   /* ── StructurePanel ─────────────────────────────────────────────────────── */
 
-  /* Default text color for navigator tree rows. */
+  /* Default text color for structure tree rows. */
   --nav-node-color: var(--color-text-secondary);
   /* Selected-row background for default (element) nodes. */
   --nav-node-bg-selected: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);

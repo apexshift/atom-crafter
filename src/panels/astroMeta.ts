@@ -1,5 +1,5 @@
-// consumer: Astro-specific metadata helpers — island badges and slot dividers in the Navigator
-// Astro-specific metadata helpers for Navigator visualisation.
+// consumer: Astro-specific metadata helpers — island badges and slot dividers in the Structure
+// Astro-specific metadata helpers for Structure visualisation.
 //
 // Pure functions — no React, no store imports. Read from the Node model only.
 

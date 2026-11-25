@@ -15,6 +15,7 @@ import { useAssetPick } from "../asset/useAssetPick.ts";
 import { useIdeModeSwitch } from "../ide/useIdeModeSwitch.ts";
 import { useTourSession } from "../tours/useTourSession.ts";
 import { useComponentDrilling } from "../page/useComponentDrilling.ts";
+import { STRUCTURE_TAB } from "../ui/managerViewIds.ts";
 import { usePageEditActions } from "../page/usePageEditActions.ts";
 import { usePageFileActions } from "../page/usePageFileActions.ts";
 import { useHistoryActions } from "../git/useHistoryActions.ts";
@@ -206,7 +207,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
           : null;
       void edits.addComponent(name, target);
     },
-    beginNavigatorDrag: () => useWorkspaceStore.getState().setView("manager", "navigator"),
+    beginStructureDrag: () => useWorkspaceStore.getState().setView("manager", STRUCTURE_TAB),
     openComponentAtNode: (name, nodeId) => { void openComponent(name, pathFor(nodeId)); },
     openComponentFile: (name, filePath) => { void openComponent(name, undefined, 0, filePath); },
     applyLayout: (layout: unknown) => {

@@ -52,13 +52,13 @@ describe('usePageStore — loadProject', () => {
     expect(deps.showBaseBreakpoint).toHaveBeenCalledTimes(1);
   });
 
-  test('calls setManagerView to navigator', async () => {
+  test('calls setManagerView to structure', async () => {
     const deps = makeLoadDeps();
     mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
 
     await loadProject('/my/project', deps);
 
-    expect(deps.setManagerView).toHaveBeenCalledWith('manager', 'navigator');
+    expect(deps.setManagerView).toHaveBeenCalledWith('manager', 'structure');
   });
 
   test('shows toast and aborts when scan fails', async () => {

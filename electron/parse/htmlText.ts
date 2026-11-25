@@ -1,6 +1,6 @@
 // Text as the page shows it, and as the file writes it.
 //
-// `<p>&copy;&#160;{SITE_NAME}</p>` renders as "© Remarkable". The navigator drew
+// `<p>&copy;&#160;{SITE_NAME}</p>` renders as "© Remarkable". The structure drew
 // the row as `&copy;`, the Content field offered `&#160;` to edit, and both were
 // showing the source's spelling of a character rather than the character. An
 // editor over a rendered page has to say what the page says.

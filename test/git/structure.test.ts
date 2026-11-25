@@ -1,4 +1,4 @@
-// The navigator's rows for a condition.
+// The structure's rows for a condition.
 // Ported from test/navigator.js — uses Vitest jsdom + React.
 
 import React from 'react';
@@ -86,7 +86,7 @@ const panelProps = (nodes: Node[], extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-describe('navigator — the rows for a condition', () => {
+describe('structure — the rows for a condition', () => {
   test('the rule itself', () => {
     expect(thenBranch(AND)?.id === 'and-then', 'a then is the condition itself').toBe(true);
     expect(rowChildren(AND)[0]?.id === 'hero-command', 'what is in it is what the condition holds').toBe(true);
@@ -262,7 +262,7 @@ describe('navigator — the rows for a condition', () => {
   });
 });
 
-describe('navigator — the context menu', () => {
+describe('structure — the context menu', () => {
   const rightClick = async (container: HTMLElement, id: string) =>
     act(async () => {
       container
@@ -319,7 +319,7 @@ describe('navigator — the context menu', () => {
   });
 });
 
-describe('navigator — unlinking a component', () => {
+describe('structure — unlinking a component', () => {
   const comp: Node = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: null };
   // ShortcutTooltip reads the platform off the bridge.
   beforeEach(() => {
@@ -397,7 +397,7 @@ describe('navigator — unlinking a component', () => {
   });
 });
 
-describe('navigator — multi-select highlight', () => {
+describe('structure — multi-select highlight', () => {
   beforeEach(() => {
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
   });

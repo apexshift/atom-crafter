@@ -4,7 +4,7 @@
 
 import { describe, test, expect, beforeEach } from 'vitest';
 import { PanelViewRegistryClass } from '../../src/ui/PanelViewRegistry.ts';
-import { PagePanelIcon, NavigatorIcon } from '../../src/icons/index.ts';
+import { PagePanelIcon, StructureIcon } from '../../src/icons/index.ts';
 import {
   PanelBodyRegistryClass,
   listPanelBodies,
@@ -20,7 +20,7 @@ function railEntry(
     group: 'library' as const,
     priority: extra.priority ?? 10,
     commandId: `toggle-${id}`,
-    Icon: id === 'navigator' ? NavigatorIcon : PagePanelIcon,
+    Icon: id === 'structure' ? StructureIcon : PagePanelIcon,
     ...(extra.visibleFor ? { visibleFor: extra.visibleFor } : {}),
   };
 }
@@ -45,13 +45,13 @@ describe('PanelBodyRegistry', () => {
   test('listing follows rail priority order', () => {
     rail.register(railEntry('components', { priority: 40 }));
     rail.register(railEntry('pages', { priority: 10 }));
-    rail.register(railEntry('navigator', { priority: 20 }));
-    bodies.register({ id: 'navigator', render: () => null });
+    rail.register(railEntry('structure', { priority: 20 }));
+    bodies.register({ id: 'structure', render: () => null });
     bodies.register({ id: 'components', render: () => null });
     bodies.register({ id: 'pages', render: () => null });
     expect(listPanelBodies(rail, bodies, { definitionOpen: false }).map((b) => b.id)).toEqual([
       'pages',
-      'navigator',
+      'structure',
       'components',
     ]);
   });

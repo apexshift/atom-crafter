@@ -507,7 +507,7 @@
   line-height: 1.4;
 }
 
-/* {expression} chips in the content editor — the same purple the navigator
+/* {expression} chips in the content editor — the same purple the structure
    uses for loops, so a value coming from a loop reads as one. */
 .expr-chip {
   display: inline-block;

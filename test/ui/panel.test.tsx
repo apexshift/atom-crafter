@@ -125,7 +125,7 @@ describe('Panel.View (#426/#434/#435)', () => {
           ),
           React.createElement(
             Panel.View,
-            { id: 'navigator', title: 'Navigator' },
+            { id: 'structure', title: 'Structure' },
             React.createElement('span', null, 'nav content'),
           ),
         ),
@@ -137,11 +137,11 @@ describe('Panel.View (#426/#434/#435)', () => {
   test('active view is visible; inactive views stay mounted with [hidden]', async () => {
     await mountWithView('pages');
     const pages = host.querySelector('[data-panel-view="pages"]');
-    const navigator = host.querySelector('[data-panel-view="navigator"]');
+    const structure = host.querySelector('[data-panel-view="structure"]');
     expect(pages).toBeTruthy();
-    expect(navigator).toBeTruthy();
+    expect(structure).toBeTruthy();
     expect(pages?.hasAttribute('hidden')).toBe(false);
-    expect(navigator?.hasAttribute('hidden')).toBe(true);
+    expect(structure?.hasAttribute('hidden')).toBe(true);
     expect(host.textContent).toContain('pages content');
     expect(host.textContent).toContain('nav content');
   });
@@ -171,8 +171,8 @@ describe('Panel.View (#426/#434/#435)', () => {
   });
 
   test('data-panel-view reflects each view id; active view has no hidden', async () => {
-    await mountWithView('navigator');
-    const active = host.querySelector('[data-panel-view="navigator"]');
+    await mountWithView('structure');
+    const active = host.querySelector('[data-panel-view="structure"]');
     expect(active).toBeTruthy();
     expect(active?.hasAttribute('hidden')).toBe(false);
   });
@@ -212,10 +212,10 @@ describe('Panel.View (#426/#434/#435)', () => {
     expect(host.querySelector('.panel__head')?.textContent).toContain('Pages');
 
     await act(async () => {
-      usePanelStore.setState({ manager: { view: 'navigator' } });
+      usePanelStore.setState({ manager: { view: 'structure' } });
       await settle(0);
     });
-    expect(host.querySelector('.panel__head')?.textContent).toContain('Navigator');
+    expect(host.querySelector('.panel__head')?.textContent).toContain('Structure');
     expect(host.querySelector('.panel__head')?.textContent).not.toContain('Pages');
   });
 

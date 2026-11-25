@@ -6,6 +6,7 @@ import { ipc } from '../../ipc/ipc.ts';
 import { usePageStore } from '../usePageStore.ts';
 import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
 import { viewWithoutDesignSystem } from '../../panels/designSystemGate.ts';
+import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 import type { ScanPage } from '../../panels/PagesPanel.tsx';
 
 export type LoadProjectDeps = {
@@ -31,7 +32,7 @@ export async function loadProject(
   const name =
     projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
   usePageStore.getState().setProject({ path: projectPath, name });
-  deps.setManagerView('manager', 'navigator');
+  deps.setManagerView('manager', STRUCTURE_TAB);
   deps.showBaseBreakpoint();
   useWorkspaceStore.getState().setDesignSystemEntitled(false);
   await ipc.recents.add(projectPath);

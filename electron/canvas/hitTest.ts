@@ -35,7 +35,7 @@ const occurrenceOf = (path: string, target: Node): number => {
 // children are all absolutely positioned. They have a box, and the app draws
 // it, but nothing can be *inside* something zero pixels tall, so the hit test
 // below always lands on the parent and they'd be reachable only from the
-// navigator. Hit-test those with a few pixels of slack instead, which is how
+// structure. Hit-test those with a few pixels of slack instead, which is how
 // wide the outline looks anyway.
 const THIN = 3; // a box this flat can't be entered
 const THIN_SLACK = 5; // …so accept the cursor this near it

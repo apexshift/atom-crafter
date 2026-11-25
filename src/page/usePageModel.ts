@@ -142,7 +142,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const insertablesRef = useRef(insertables);
   insertablesRef.current = insertables;
   // The node an edit is about, named for its Undo history row the way the
-  // Navigator names it ("Section / hero") — read before the edit runs.
+  // Structure names it ("Section / hero") — read before the edit runs.
   const noun = (nodeId: string, editing?: readonly string[]) =>
     describeNode(pageStateRef.current?.model, nodeId, editing);
 

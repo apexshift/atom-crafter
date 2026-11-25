@@ -159,7 +159,7 @@ export const sendRendered = () => {
 // Nodes that are on the page but not taking part in it: `display: none` (there
 // and not drawn) and `pointer-events: none` (drawn and not clickable). Both
 // are true of the element as the page computes it — they can arrive from any
-// rule in any stylesheet, so the source cannot answer and the navigator has
+// rule in any stylesheet, so the source cannot answer and the structure has
 // no way to ask per row.
 //
 // Read in the same pass, and only for nodes that put an element on the page:
@@ -214,7 +214,7 @@ const sendStates = (rendered: string[]) => {
 
 // The classes each node actually ended up with. `class:list={[...]}` and
 // `class={expr}` are expressions, so the source can't say what they resolve
-// to — only the rendered element knows, and the navigator has no way to ask
+// to — only the rendered element knows, and the structure has no way to ask
 // per row. Reported for every node in the open file, first instance only:
 // a label needs one answer, and where instances differ the first is the one
 // the outline and the props panel are already showing.

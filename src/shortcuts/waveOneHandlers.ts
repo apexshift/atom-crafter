@@ -6,7 +6,7 @@ import { register } from './commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useGitStore } from '../git/useGitStore.ts';
 import { anchorId, useSelectionStore } from '../selection/useSelectionStore.ts';
-import { TOURS_TAB } from '../ui/managerViewIds.ts';
+import { TOURS_TAB, STRUCTURE_TAB } from '../ui/managerViewIds.ts';
 
 const tv = (panel: 'manager' | 'inspector', view: string) => () =>
   useWorkspaceStore.getState().toggleView(panel, view);
@@ -14,7 +14,7 @@ const tv = (panel: 'manager' | 'inspector', view: string) => () =>
 export function registerWaveOneHandlers(): void {
   // Left rail — manager panel toggles
   register('togglePagesPanel',        tv('manager', 'pages'));
-  register('toggleNavigatorPanel',    tv('manager', 'navigator'));
+  register('toggleStructurePanel',    tv('manager', STRUCTURE_TAB));
   register('togglePropSchemaPanel',   tv('manager', 'prop-schema'));
   register('toggleLayoutsPanel',      tv('manager', 'layouts'));
   register('toggleComponentsPanel',   tv('manager', 'components'));

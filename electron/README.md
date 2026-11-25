@@ -69,7 +69,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   `Node` union (`src/page/node.ts`) is tagged by.
 - [markdownParser.ts](./parse/markdownParser.ts) — parses `.md`/`.mdx` pages into
   the *same* tree model astroParser.ts produces, so the rest of the app
-  (navigator, props panel, undo, insert palette) doesn't need to know
+  (structure, props panel, undo, insert palette) doesn't need to know
   markdown exists.
 - [dev.ts](./preview/dev.ts) — runs `astro dev` for the canvas and for history
   previews. Lazily calls `project.ts`'s `install()` when `node_modules` is

@@ -751,8 +751,8 @@
   background: var(--color-bg-hover);
 }
 /* Editing a component: the switcher becomes a way back out, in the same
-   green the navigator and canvas use for components. */
-/* Same green as a selected component row in the Navigator, so "inside a
+   green the structure and canvas use for components. */
+/* Same green as a selected component row in the Structure, so "inside a
    component" reads as one colour across the app. */
 .page-switch-btn.comp-back {
   background: var(--color-component-tag-bg);
@@ -2302,7 +2302,7 @@ button.fb-folder-head.ghost:focus-visible {
 /* Selection, app-wide.
    Chromium's default is the system accent, which changes with the user's OS
    settings and does not belong to this interface. Set here so a selected value
-   looks the same in a panel field, a name in the navigator and a line of code.
+   looks the same in a panel field, a name in the structure and a line of code.
    The canvas is an iframe rendering someone's own site and is not touched. */
 ::selection,
 input::selection,

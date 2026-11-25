@@ -6,12 +6,12 @@ import { usePageStore, selectScan } from '../../page/usePageStore.ts';
 
 function LayoutsBody() {
   const scan = usePageStore(selectScan);
-  const { insertNamedComponent, beginNavigatorDrag } = useEditorPanel();
+  const { insertNamedComponent, beginStructureDrag } = useEditorPanel();
   return (
     <LayoutsPanel
       layouts={scan.layouts}
       onInsert={insertNamedComponent}
-      onDragBegin={beginNavigatorDrag}
+      onDragBegin={beginStructureDrag}
     />
   );
 }

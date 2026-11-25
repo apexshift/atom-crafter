@@ -113,7 +113,7 @@ export function usePageEditActions({
   }, [projectRef]);
 
   // The Components panel owns the create dialog (it also opens from the
-  // Navigator), and it only notices a request that arrives after it has
+  // Structure), and it only notices a request that arrives after it has
   // mounted — so the bump waits a tick for the tab to switch.
   const requestConvert = useCallback(() => {
     useWorkspaceStore.getState().setView("manager", "components");

@@ -231,7 +231,7 @@ describe('ShortcutTooltip', () => {
         <ShortcutTooltip commandId="togglePagesPanel">
           <button id="btn-a">P</button>
         </ShortcutTooltip>
-        <ShortcutTooltip commandId="toggleNavigatorPanel">
+        <ShortcutTooltip commandId="toggleStructurePanel">
           <button id="btn-b">N</button>
         </ShortcutTooltip>
       </FloatingDelayGroup>
@@ -267,7 +267,7 @@ describe('ShortcutTooltip', () => {
         <ShortcutTooltip commandId="togglePagesPanel">
           <button id="btn-a">P</button>
         </ShortcutTooltip>
-        <ShortcutTooltip commandId="toggleNavigatorPanel">
+        <ShortcutTooltip commandId="toggleStructurePanel">
           <button id="btn-b">N</button>
         </ShortcutTooltip>
       </FloatingDelayGroup>

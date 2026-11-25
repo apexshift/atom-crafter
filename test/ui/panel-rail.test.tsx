@@ -13,7 +13,7 @@ import type { RailTab } from '../../src/ui/Rail.tsx';
 const MockIcon = () => React.createElement('span', null, 'i');
 
 const PAGES_TAB: RailTab = { id: 'pages', commandId: 'togglePagesPanel', Icon: MockIcon };
-const NAV_TAB: RailTab = { id: 'navigator', commandId: 'toggleNavigatorPanel', Icon: MockIcon };
+const NAV_TAB: RailTab = { id: 'structure', commandId: 'toggleStructurePanel', Icon: MockIcon };
 
 const GROUPS: RailTab[][] = [[PAGES_TAB], [NAV_TAB]];
 
@@ -74,7 +74,7 @@ describe('Panel.Rail (#426, #433)', () => {
     await mountRail();
     const ids = tabs().map((b) => b.getAttribute('data-tab'));
     expect(ids).toContain('pages');
-    expect(ids).toContain('navigator');
+    expect(ids).toContain('structure');
   });
 
   test('clicking a rail button calls toggleView on the store', async () => {
@@ -105,18 +105,18 @@ describe('Panel.Rail (#426, #433)', () => {
     expect(usePanelStore.getState().manager.view).toBe('pages');
   });
 
-  test('Z key (toggleNavigatorPanel) calls toggleView via matchEvent', async () => {
+  test('Z key (toggleStructurePanel) calls toggleView via matchEvent', async () => {
     await mountRail();
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', bubbles: true, cancelable: true }));
     });
-    expect(usePanelStore.getState().manager.view).toBe('navigator');
+    expect(usePanelStore.getState().manager.view).toBe('structure');
   });
 
   test('active rail button matches the store view', async () => {
-    usePanelStore.setState({ manager: { view: 'navigator' } });
+    usePanelStore.setState({ manager: { view: 'structure' } });
     await mountRail();
-    const navBtn = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
+    const navBtn = host.querySelector<HTMLElement>('[data-tab="structure"]')!;
     expect(navBtn.classList.contains('is-active')).toBe(true);
     const pagesBtn = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
     expect(pagesBtn.classList.contains('is-active')).toBe(false);
@@ -149,16 +149,16 @@ describe('Panel.Rail (#426, #433)', () => {
     }
 
     const pages = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
-    const nav = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
+    const nav = host.querySelector<HTMLElement>('[data-tab="structure"]')!;
     expect(pages.getAttribute('aria-selected')).toBe('true');
     expect(nav.getAttribute('aria-selected')).toBe('false');
   });
 
   test('roving tabindex: active tab is 0, others are -1', async () => {
-    usePanelStore.setState({ manager: { view: 'navigator' } });
+    usePanelStore.setState({ manager: { view: 'structure' } });
     await mountRail();
     const pages = host.querySelector<HTMLElement>('[data-tab="pages"]')!;
-    const nav = host.querySelector<HTMLElement>('[data-tab="navigator"]')!;
+    const nav = host.querySelector<HTMLElement>('[data-tab="structure"]')!;
     expect(nav.tabIndex).toBe(0);
     expect(pages.tabIndex).toBe(-1);
   });
@@ -214,7 +214,7 @@ describe('Panel.Rail (#426, #433)', () => {
   });
 
   test('arrow navigation wraps around', async () => {
-    usePanelStore.setState({ manager: { view: 'navigator' } });
+    usePanelStore.setState({ manager: { view: 'structure' } });
     await mountRail();
     const [pages, nav] = tabs();
     const tablist = host.querySelector<HTMLElement>('[role="tablist"]')!;

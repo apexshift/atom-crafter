@@ -7,7 +7,7 @@
 // cloned, a piece that measures to the same rect as the whole. Drawing those
 // is not just redundant, it is wrong: the overlays are translucent, so two of
 // them over the same pixels is twice the tint and fourteen is a wash. A
-// section hovered from the navigator turned solid green that way — 14% painted
+// section hovered from the structure turned solid green that way — 14% painted
 // fourteen times is 88%, which is a page you can no longer read.
 //
 // So a box is dropped when a box already kept covers it. Separate instances
@@ -57,8 +57,8 @@ export function onePerPlace(boxes: OutlineBox[] | null | undefined): OutlineBox[
  * of it too.
  *
  * No occurrence on either side means the node rather than one copy of it, and
- * the node is every copy: a hover from the navigator is about the selection
- * whichever copy is selected, and a selection from the navigator — which
+ * the node is every copy: a hover from the structure is about the selection
+ * whichever copy is selected, and a selection from the structure — which
  * outlines all of them — already covers whichever copy is hovered.
  */
 export interface PathOccurrence {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Phase A chrome-hitch proof (#685 mop-up): toast / class-report / navigator
+// Phase A chrome-hitch proof (#685 mop-up): toast / class-report / structure
 // hover must not re-render a parent that only uses compositor selectors —
 // those updates live on hitch islands (Toast, StaleClassesGuard, panels).
 
@@ -94,7 +94,7 @@ describe('compositor hitch isolation (Phase A)', () => {
     expect(useSelectionStore.getState().classesTick).toBeGreaterThan(0);
   });
 
-  test('navigator hover id does not re-render the compositor stand-in', async () => {
+  test('structure hover id does not re-render the compositor stand-in', async () => {
     await mount();
     const afterMount = renders;
     await act(async () => {

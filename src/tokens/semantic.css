@@ -112,7 +112,7 @@
   ); /* collection route page labels */
   --color-loop-tag: var(
     --primitive-purple-500
-  ); /* loop/map navigator node tags */
+  ); /* loop/map structure node tags */
   --color-loop-tag-bg: var(
     --primitive-purple-400-32
   ); /* loop/map selected background */

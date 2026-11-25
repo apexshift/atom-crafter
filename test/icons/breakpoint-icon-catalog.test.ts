@@ -35,6 +35,10 @@ describe('breakpoint icon catalog', () => {
     expect(breakpointIconComponent(undefined)).toBe(DesktopIcon);
     expect(breakpointIconComponent(null)).toBe(DesktopIcon);
   });
+
+  test('a breakpoint saved with the old page-tree icon id still draws that glyph', () => {
+    expect(breakpointIconComponent('navigator')).toBe(breakpointIconComponent('structure'));
+  });
 });
 
 describe('breakpointIconComponentFor', () => {

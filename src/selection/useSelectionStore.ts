@@ -22,9 +22,9 @@ export interface SelectionStore {
   // Incremented each time receiveClasses fires; lets the stale-classes guard
   // distinguish a fresh report from silence after a selection change.
   classesTick: number;
-  // Navigator row the pointer is hovering over (drives canvas hover-highlight)
+  // Structure row the pointer is hovering over (drives canvas hover-highlight)
   hoverNodeId: string | null;
-  // Bumped when selection originates from the canvas; tells the navigator tree
+  // Bumped when selection originates from the canvas; tells the structure tree
   // to scroll the row into view (same-element re-click still scrolls).
   revealTick: number;
   // Bumped by ⌘Enter; asks the Style panel selector add input to take focus.

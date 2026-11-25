@@ -318,7 +318,7 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['not-in-text-field', 'not-in-code-editor'],
   },
   {
-    id: 'toggleNavigatorPanel',
+    id: 'toggleStructurePanel',
     label: 'Structure',
     description: 'Show or hide the Structure panel.',
     keys: ['Z'],
@@ -545,7 +545,7 @@ export const BY_ID: Record<string, Shortcut> = Object.fromEntries(
 export const MANAGER_MENU_IDS = [
   'togglePropSchemaPanel',
   'togglePagesPanel',
-  'toggleNavigatorPanel',
+  'toggleStructurePanel',
   'toggleLayoutsPanel',
   'toggleComponentsPanel',
   'toggleVariablesPanel',

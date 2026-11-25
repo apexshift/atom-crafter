@@ -4,9 +4,9 @@ Structure is the tree of the open page. After `open` it is already the selected 
 
 ## Sub-features
 
-- `navigator-open` shows the Structure panel as the default tab after `open`.
-- `navigator-tree` shows the tree named Page structure, with Frontmatter and 0 imports.
-- `navigator-toggle` hides the panel by clicking the selected tab, then shows it again.
+- `structure-open` shows the Structure panel as the default tab after `open`.
+- `structure-tree` shows the tree named Page structure, with Frontmatter and 0 imports.
+- `structure-toggle` hides the panel by clicking the selected tab, then shows it again.
 
 ## How to get to it (user POV)
 
@@ -21,9 +21,9 @@ Preconditions:
 - `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs open` has finished and `doctor` reports `editorButton: true`.
 - The Structure tab is already selected. Do not click it, and do not press `Z`, before the first snapshot. Both hide the panel.
 
-- **Open tree.** Look at the panel that is already open. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/navigator/open.aria.txt`. If the tabpanel says `Select a page to edit`, snapshot again until `tree "Page structure"` is present. `editorButton` can be true while `npm install` is still running. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/navigator/open.png`. The snapshot contains `tab "Structure"` with `selected=true`, `heading "Structure"`, and `tree "Page structure"`. Inside that tree, the text `Frontmatter` and `0 imports` are present, and a button named `Expand html`. The word `Verify` is not a tree row.
-- **Hide.** Choose the Structure tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Structure"`. Snapshot `artifacts/navigator/hidden.aria.txt`. `tab "Structure"` is not selected. The heading `Structure` is gone.
-- **Show.** Choose the Structure tab again. Run the same click. Snapshot `artifacts/navigator/shown.aria.txt`. `tab "Structure"` has `selected=true`, and `heading "Structure"` and `tree "Page structure"` are back.
+- **Open tree.** Look at the panel that is already open. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser snapshot --aria --path artifacts/structure/open.aria.txt`. If the tabpanel says `Select a page to edit`, snapshot again until `tree "Page structure"` is present. `editorButton` can be true while `npm install` is still running. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser screenshot --path artifacts/structure/open.png`. The snapshot contains `tab "Structure"` with `selected=true`, `heading "Structure"`, and `tree "Page structure"`. Inside that tree, the text `Frontmatter` and `0 imports` are present, and a button named `Expand html`. The word `Verify` is not a tree row.
+- **Hide.** Choose the Structure tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Structure"`. Snapshot `artifacts/structure/hidden.aria.txt`. `tab "Structure"` is not selected. The heading `Structure` is gone.
+- **Show.** Choose the Structure tab again. Run the same click. Snapshot `artifacts/structure/shown.aria.txt`. `tab "Structure"` has `selected=true`, and `heading "Structure"` and `tree "Page structure"` are back.
 
 ## Gotchas
 
