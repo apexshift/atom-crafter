@@ -26,6 +26,7 @@ function PagesBody() {
     createPage,
     deletePage,
     movePageTo,
+    renamePageTo,
     createPageFolder,
     renamePageFolder,
     deletePageFolder,
@@ -43,6 +44,7 @@ function PagesBody() {
         if (project?.path) void usePageStore.getState().rescan(project.path);
       }}
       onMovePage={movePageTo}
+      onRenamePage={renamePageTo}
       onCreateFolder={createPageFolder}
       onRenameFolder={renamePageFolder}
       onDeleteFolder={deletePageFolder}
