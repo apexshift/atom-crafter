@@ -333,7 +333,7 @@ The Command Palette (⌘K) shipped in 0.2.0 with Wave 1 store-backed handlers
 (`waveOneHandlers.ts`). Shortcut registry lists ~54 commands; Waves 2–3 still need to wire
 remaining dock/preview and canvas editing commands into the palette where handlers are missing.
 
-### 1.11 Style selector presets (states and pseudo-elements)
+### 1.11 Style selector presets (states and pseudo-elements) — ✅ shipped (unreleased)
 
 Authors can click an existing `.class:hover` chip or a generated Navigator **pseudo layer**,
 but creating hover, focus, active, `::before`, or `::after` still means typing CSS into
