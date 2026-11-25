@@ -41,6 +41,9 @@ if (process.isMainFrame) {
     createPage: relay('page:create'),
     deletePage: relay('page:delete'),
     movePage: relay('page:move'),
+    renamePage: relay('page:rename'),
+    reorderPages: relay('page:reorder'),
+    getPageOrder: relay('page:getOrder'),
     createPageFolder: relay('pagefolder:create'),
     renamePageFolder: relay('pagefolder:rename'),
     deletePageFolder: relay('pagefolder:delete'),
@@ -50,7 +53,8 @@ if (process.isMainFrame) {
   } satisfies Pick<
     BridgeApi,
     | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
-    | 'movePage' | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
+    | 'movePage' | 'renamePage' | 'reorderPages' | 'getPageOrder'
+    | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
     | 'createComponentFolder' | 'moveComponent' | 'deleteComponentFolder'
   >;
 

@@ -234,6 +234,74 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     vi.useRealTimers();
   });
 
+  test('page:rename rewrites a static href and an import, and a conflict writes nothing', async () => {
+    const dir = project();
+    const about = path.join(dir, 'src', 'pages', 'about.astro');
+    const team = path.join(dir, 'src', 'pages', 'team.astro');
+    const nav = path.join(dir, 'src', 'layouts', 'Nav.astro');
+    fs.mkdirSync(path.dirname(nav), { recursive: true });
+    fs.writeFileSync(about, '<a href="/about">About</a>\n');
+    const navBefore = [
+      '---',
+      "import About from '../pages/about';",
+      '---',
+      '<a href="/about">About</a>',
+      '<a href="/about/">About</a>',
+      '<a href="/about-us">Us</a>',
+      '',
+    ].join('\n');
+    fs.writeFileSync(nav, navBefore);
+    registerPages(bag({ projectRoot: () => dir }));
+
+    const renamed: unknown = await invokeHandlers['page:rename'](null, { from: about, to: 'team.astro' });
+    expect(renamed).toMatchObject({ ok: true, value: { renamedFile: team } });
+    expect(fs.existsSync(about), 'the old page file is gone').toBe(false);
+    expect(fs.readFileSync(team, 'utf8')).toBe('<a href="/team">About</a>\n');
+    const navAfter = fs.readFileSync(nav, 'utf8');
+    expect(navAfter).toContain("from '../pages/team'");
+    expect(navAfter).toContain('href="/team"');
+    expect(navAfter).not.toMatch(/href="\/about"/);
+    expect(navAfter).not.toMatch(/href="\/about\/"/);
+    expect(navAfter).toContain('href="/about-us"');
+    if (typeof renamed !== 'object' || renamed === null || !('value' in renamed)) throw new Error('expected a rename result');
+    const value = renamed.value;
+    if (typeof value !== 'object' || value === null || !('updatedFiles' in value) || !Array.isArray(value.updatedFiles)) {
+      throw new Error('expected updatedFiles');
+    }
+    expect(value.updatedFiles).toContain(nav);
+    expect(value.updatedFiles).toContain(team);
+
+    fs.writeFileSync(about, '<a href="/about">About</a>\n');
+    const teamBefore = fs.readFileSync(team, 'utf8');
+    const conflict: unknown = await invokeHandlers['page:rename'](null, { from: about, to: 'team.astro' });
+    expect(conflict).toMatchObject({
+      ok: false,
+      error: { code: 'CONFLICT', existing: team, message: 'name already in use' },
+    });
+    expect(fs.readFileSync(about, 'utf8')).toBe('<a href="/about">About</a>\n');
+    expect(fs.readFileSync(team, 'utf8')).toBe(teamBefore);
+    expect(fs.readFileSync(nav, 'utf8')).toBe(navAfter);
+  });
+
+  test('page:getOrder is empty when pages.json is missing or unreadable, and page:reorder reads back', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const missing: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(missing).toEqual({ order: [] });
+
+    fs.mkdirSync(path.join(dir, '.atom-crafter'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.atom-crafter', 'pages.json'), '{');
+    const broken: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(broken).toEqual({ order: [] });
+
+    const written: unknown = await invokeHandlers['page:reorder'](null, {
+      order: ['team.astro', 'about.astro', 3],
+    });
+    expect(written).toEqual({ order: ['team.astro', 'about.astro'] });
+    const again: unknown = await invokeHandlers['page:getOrder'](null, {});
+    expect(again).toEqual({ order: ['team.astro', 'about.astro'] });
+  });
+
   test('routeForPage formats index and nested routes', () => {
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));

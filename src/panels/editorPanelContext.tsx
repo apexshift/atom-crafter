@@ -43,6 +43,7 @@ export type EditorPanelContextValue = {
   createPage: PagesProps['onCreate'];
   deletePage: PagesProps['onDelete'];
   movePageTo: PagesProps['onMovePage'];
+  renamePageTo: PagesProps['onRenamePage'];
   createPageFolder: PagesProps['onCreateFolder'];
   renamePageFolder: PagesProps['onRenameFolder'];
   deletePageFolder: PagesProps['onDeleteFolder'];

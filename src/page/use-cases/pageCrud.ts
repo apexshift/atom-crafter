@@ -1,5 +1,6 @@
-// consumer: create, delete, and move page use-cases (#704)
 import type { PageRepo } from '../../repos/pageRepo.ts';
+import type { PageRenameResult } from '../../../shared/ipcContracts.ts';
+import { err } from '../../../shared/result.ts';
 
 type ToastKind = 'info' | 'error' | 'success';
 
@@ -150,4 +151,54 @@ export async function movePage(
     const np = result.pages.find((p) => p.path === newPath);
     if (np) deps.selectPage(np);
   }
+}
+
+export type RenamePageCollaborators = {
+  pageRepo: Pick<PageRepo, 'rename'>;
+  showToast: (msg: string, kind: ToastKind) => void;
+  rescan: (projectPath: string) => Promise<RescanResult>;
+  selectPage: (page: ScanPage) => void;
+};
+
+export type RenamePageContext = {
+  projectPath: string;
+  page: { path: string; name: string };
+  to: string;
+  currentPagePath: string | null;
+};
+
+function fileBase(filePath: string): string {
+  const parts = filePath.split(/[/\\]/);
+  return parts[parts.length - 1] || filePath;
+}
+
+export async function renamePage(
+  deps: RenamePageCollaborators,
+  ctx: RenamePageContext,
+): Promise<PageRenameResult> {
+  let result: PageRenameResult;
+  try {
+    result = await deps.pageRepo.rename({ from: ctx.page.path, to: ctx.to });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    return err({ code: 'INVALID', message });
+  }
+  if (!result.ok) {
+    if (result.error.code !== 'CONFLICT') deps.showToast(result.error.message, 'error');
+    return result;
+  }
+  const renamedFile = result.value.renamedFile;
+  const scanned = await deps.rescan(ctx.projectPath);
+  if (scanned && ctx.currentPagePath === ctx.page.path) {
+    const next = scanned.pages.find((p) => p.path === renamedFile);
+    if (next) deps.selectPage(next);
+  }
+  const files = result.value.updatedFiles;
+  const count = files.length;
+  const names = files.map(fileBase).join(', ');
+  deps.showToast(
+    count === 0 ? 'Renamed page' : `Updated ${count} ${count === 1 ? 'file' : 'files'}: ${names}`,
+    'success',
+  );
+  return result;
 }

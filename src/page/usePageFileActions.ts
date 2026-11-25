@@ -11,7 +11,9 @@ import {
   createPage as createPageUseCase,
   deletePage as deletePageUseCase,
   movePage as movePageUseCase,
+  renamePage as renamePageUseCase,
 } from "./use-cases/pageCrud.ts";
+import { err } from "../../shared/result.ts";
 import {
   createFolder as createFolderUseCase,
   renameFolder as renameFolderUseCase,
@@ -72,6 +74,17 @@ export function usePageFileActions({ showToast, selectPage, setPageState, pageSt
     [project, selectPage, showToast, pageStateRef],
   );
 
+  const renamePageTo = useCallback(
+    async (page: { path: string; name: string }, to: string) => {
+      if (!project) return err({ code: 'INVALID' as const, message: 'No project is open.' });
+      return renamePageUseCase(
+        { pageRepo, showToast, rescan, selectPage },
+        { projectPath: project.path, page, to, currentPagePath: filePathOf(pageStateRef.current?.currentPage) },
+      );
+    },
+    [project, selectPage, showToast, pageStateRef],
+  );
+
   const createPageFolder = useCallback(async () => {
     if (!project) return null;
     return createFolderUseCase(
@@ -102,5 +115,5 @@ export function usePageFileActions({ showToast, selectPage, setPageState, pageSt
     [project, selectPage, setNoPage, showToast, pageStateRef],
   );
 
-  return { createPage, deletePage, movePageTo, createPageFolder, renamePageFolder, deletePageFolder };
+  return { createPage, deletePage, movePageTo, renamePageTo, createPageFolder, renamePageFolder, deletePageFolder };
 }

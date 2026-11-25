@@ -4,8 +4,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { makePageRepo } from '../../src/repos/pageRepo';
 import type { IpcError, Result } from '../../src/ipc/ipc';
-import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult } from '../../src/ipc/ipc';
-import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../src/ipc/ipc';
+import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../src/ipc/ipc';
+import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 
@@ -17,6 +17,9 @@ function makeApi() {
     create:         vi.fn(async (_p: PageCreateRequest) => ok<PageCreateResult>({ pagePath: '/new.astro' })),
     delete:         vi.fn(async (_p: string) => ok<PageOkResult>({ ok: true })),
     move:           vi.fn(async (_p: PageMoveRequest) => ok<PageMoveResult>({ newPath: '/moved.astro' })),
+    rename:         vi.fn(async (_p: PageRenameRequest): Promise<PageRenameResult> => ({ ok: true, value: { renamedFile: '/team.astro', updatedFiles: [] } })),
+    reorder:        vi.fn(async (_p: PageReorderRequest) => ok<PageOrderResult>({ order: ['a.astro'] })),
+    getOrder:       vi.fn(async (_p?: PageGetOrderRequest) => ok<PageOrderResult>({ order: [] })),
     importPathFor:  vi.fn(async (_p: PageImportPathForRequest) => ok<PageImportPathForResult>({ relative: '../comp.astro', srcRelative: null })),
     rebaseImport:   vi.fn(async (_p: PageRebaseImportRequest) => ok<PageRebaseImportResult>({ path: '../comp.astro' })),
     dynamicPaths:   vi.fn(async (_p: PageDynamicPathsRequest) => ok<PageDynamicPathsResult>({ entries: [] })),

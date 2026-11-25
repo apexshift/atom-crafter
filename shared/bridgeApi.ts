@@ -216,6 +216,9 @@ export interface BridgeApi {
   createPage: Invoke<'page:create'>;
   deletePage: Invoke<'page:delete'>;
   movePage: Invoke<'page:move'>;
+  renamePage: Invoke<'page:rename'>;
+  reorderPages: Invoke<'page:reorder'>;
+  getPageOrder: Invoke<'page:getOrder'>;
   createPageFolder: Invoke<'pagefolder:create'>;
   renamePageFolder: Invoke<'pagefolder:rename'>;
   deletePageFolder: Invoke<'pagefolder:delete'>;

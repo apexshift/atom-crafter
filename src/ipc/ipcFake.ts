@@ -30,7 +30,8 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
 
 type PageChannels = Pick<BridgeApi,
   | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
-  | 'movePage' | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
+  | 'movePage' | 'renamePage' | 'reorderPages' | 'getPageOrder'
+  | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
   | 'onPageMaybeChanged' | 'createPageFolder' | 'renamePageFolder'
   | 'deletePageFolder' | 'createComponent' | 'componentUsage' | 'createComponentFolder'
   | 'moveComponent' | 'deleteComponentFolder'
@@ -39,7 +40,8 @@ type PageChannels = Pick<BridgeApi,
 export function makePageFakes(overrides: Partial<PageChannels> = {}): PageChannels {
   return {
     readPage: resolve, writePage: resolve, writePageRaw: resolve,
-    createPage: resolve, deletePage: resolve, movePage: resolve,
+    createPage: resolve, deletePage: resolve, movePage: resolve, renamePage: resolve,
+    reorderPages: resolve, getPageOrder: resolve,
     importPathFor: resolve, rebaseImport: resolve, dynamicPaths: resolve,
     onPageMaybeChanged: unsub,
     createPageFolder: resolve, renamePageFolder: resolve, deletePageFolder: resolve,
@@ -383,6 +385,9 @@ export const ipcFake: BridgeApi = {
   createPage: resolve,
   deletePage: resolve,
   movePage: resolve,
+  renamePage: resolve,
+  reorderPages: resolve,
+  getPageOrder: resolve,
   createPageFolder: resolve,
   renamePageFolder: resolve,
   deletePageFolder: resolve,

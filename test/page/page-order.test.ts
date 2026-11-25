@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { comparePageNames, leadsFolders, pageRank } from '../../src/page/pageOrder.js';
+import { applyPageOrder, comparePageNames, leadsFolders, pageRank, splicePageOrder } from '../../src/page/pageOrder.js';
 import PagesPanel from '../../src/panels/PagesPanel.jsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -19,6 +19,28 @@ describe('page-order — the front door is not filed under the furniture', () =>
     expect(['story.astro', '404.astro'].sort(comparePageNames)[1] === '404.astro', 'with the numbered ones last').toBe(true);
     expect(['page-10.astro', 'page-2.astro'].sort(comparePageNames)[0] === 'page-2.astro', 'naturally, not asciibetically').toBe(true);
     expect(pageRank('index.astro') === 0 && pageRank('about.astro') === 1, 'the rank is what says so').toBe(true);
+  });
+
+  test('a stored order overrides the index-first sort inside a folder', () => {
+    const pages = [
+      { name: 'about/story.astro' },
+      { name: 'about/index.astro' },
+      { name: 'about/404.astro' },
+    ];
+    expect(applyPageOrder(pages, []).map((p) => p.name)).toEqual([
+      'about/index.astro',
+      'about/story.astro',
+      'about/404.astro',
+    ]);
+    expect(applyPageOrder(pages, ['about/404.astro', 'about/index.astro']).map((p) => p.name)).toEqual([
+      'about/404.astro',
+      'about/index.astro',
+      'about/story.astro',
+    ]);
+    expect(splicePageOrder(
+      ['about/story.astro', 'index.astro', 'about/index.astro'],
+      ['about/index.astro', 'about/story.astro'],
+    )).toEqual(['about/index.astro', 'about/story.astro', 'index.astro']);
   });
 
   test('the panel that draws it', async () => {

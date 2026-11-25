@@ -7,9 +7,11 @@ import {
   createPage,
   deletePage,
   movePage,
+  renamePage,
   type CreatePageCollaborators,
   type DeletePageCollaborators,
   type MovePageCollaborators,
+  type RenamePageCollaborators,
   type ScanPage,
 } from '../../src/page/use-cases/pageCrud.ts';
 import {
@@ -210,6 +212,57 @@ describe('movePage', () => {
     const d = deps();
     await movePage(d, { ...ctx, currentPagePath: PAGE_B.path });
     expect(d.selectPage).not.toHaveBeenCalled();
+  });
+});
+
+describe('renamePage', () => {
+  const renamedFile = '/proj/src/pages/team.astro';
+
+  function deps(overrides: Partial<RenamePageCollaborators> = {}): RenamePageCollaborators {
+    return {
+      pageRepo: {
+        rename: vi.fn(async () => ({
+          ok: true as const,
+          value: { renamedFile, updatedFiles: ['/proj/src/layouts/Nav.astro'] },
+        })),
+      },
+      showToast: vi.fn(),
+      rescan: vi.fn(async () => ({ pages: [{ path: renamedFile, name: 'team.astro', route: '/team' }] })),
+      selectPage: vi.fn(),
+      ...overrides,
+    };
+  }
+
+  const ctx = {
+    projectPath: PROJECT,
+    page: PAGE_A,
+    to: 'team.astro',
+    currentPagePath: PAGE_A.path,
+  };
+
+  test('rescans and toasts the relinked files', async () => {
+    const d = deps();
+    const result = await renamePage(d, ctx);
+    expect(result.ok).toBe(true);
+    expect(d.pageRepo.rename).toHaveBeenCalledWith({ from: PAGE_A.path, to: 'team.astro' });
+    expect(d.rescan).toHaveBeenCalledWith(PROJECT);
+    expect(d.showToast).toHaveBeenCalledWith('Updated 1 file: Nav.astro', 'success');
+    expect(d.selectPage).toHaveBeenCalledWith({ path: renamedFile, name: 'team.astro', route: '/team' });
+  });
+
+  test('does not rescan when the name is already in use', async () => {
+    const d = deps({
+      pageRepo: {
+        rename: vi.fn(async () => ({
+          ok: false as const,
+          error: { code: 'CONFLICT' as const, existing: renamedFile, message: 'name already in use' },
+        })),
+      },
+    });
+    const result = await renamePage(d, ctx);
+    expect(result.ok).toBe(false);
+    expect(d.rescan).not.toHaveBeenCalled();
+    expect(d.showToast).not.toHaveBeenCalled();
   });
 });
 
