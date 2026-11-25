@@ -97,7 +97,7 @@ describe('PagesPanel drag reorder', () => {
       );
     });
     const labels = [...container.querySelectorAll('.list-item .label')].map((el) => el.textContent?.trim());
-    expect(labels).toEqual(['404', 'about', 'index']);
+    expect(labels).toEqual(['index', '404', 'about']);
     await act(async () => { root.unmount(); });
     container.remove();
   });
@@ -133,5 +133,43 @@ describe('PagesPanel drag reorder', () => {
     expect(h.onReorder).toHaveBeenCalledTimes(1);
     await act(async () => { h.root.unmount(); });
     h.container.remove();
+  });
+
+  test('reordering two pages under a folder leaves index above that folder', async () => {
+    const pages = [
+      { path: '/p/src/pages/blog/index.astro', name: 'blog/index.astro', route: '/blog' },
+      { path: '/p/src/pages/blog/a.astro', name: 'blog/a.astro', route: '/blog/a' },
+      { path: '/p/src/pages/blog/b.astro', name: 'blog/b.astro', route: '/blog/b' },
+      { path: '/p/src/pages/blog/drafts/note.astro', name: 'blog/drafts/note.astro', route: '/blog/drafts/note' },
+    ];
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        React.createElement(asLoose(PagesPanel), {
+          scan: { pages, pageFolders: ['blog', 'blog/drafts'] },
+          currentPage: null,
+          pageOrder: ['blog/b.astro', 'blog/a.astro'],
+          onSelect: () => {},
+          onCreate: () => {},
+          onDelete: () => {},
+          onRescan: () => {},
+          onMovePage: () => {},
+          onRenamePage: async () => ({ ok: false, error: { code: 'INVALID', message: 'no' } }),
+          onReorder: () => {},
+          onCreateFolder: () => {},
+          onRenameFolder: () => {},
+          onDeleteFolder: () => {},
+        })
+      );
+    });
+    const labels = [...container.querySelectorAll('.list-item')].map((el) => {
+      const label = el.querySelector('.label')?.textContent?.trim() || '';
+      return el.classList.contains('folder') ? `${label}/` : label;
+    });
+    expect(labels).toEqual(['blog/', 'index', 'drafts/', 'note', 'b', 'a']);
+    await act(async () => { root.unmount(); });
+    container.remove();
   });
 });

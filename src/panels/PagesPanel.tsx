@@ -90,6 +90,25 @@ function isPageDragPayload(value: unknown): value is PageDragPayload {
   return typeof name === 'string' && !!name && (path === undefined || typeof path === 'string');
 }
 
+/** Index stays above child folders until a stored name puts a normal page ahead of it. */
+function indexStaysAboveFolders(
+  pages: readonly { name: string; base: string }[],
+  order: readonly string[],
+): boolean {
+  const byName = new Map(pages.map((page) => [page.name, page]));
+  let seenRest = false;
+  for (const name of order) {
+    const page = byName.get(name);
+    if (!page) continue;
+    if (leadsFolders(page.base)) {
+      if (seenRest) return false;
+    } else {
+      seenRest = true;
+    }
+  }
+  return true;
+}
+
 function parsePageDragPayload(raw: string): PageDragPayload | null {
   let parsed: unknown;
   try {
@@ -420,22 +439,35 @@ export default function PagesPanel({
   };
 
   const renderChildren = (node: TreeNode, rel: string, depth: number) => {
-    const sequence = applyPageOrder(node.pages, pageOrder);
-    // A stored order keeps a dragged index page where it was dropped, so the
-    // lead/folder split only applies when this folder has no stored names.
-    const orderedHere = node.pages.some((p) => pageOrder.includes(p.name));
-    const lead = orderedHere ? [] : sequence.filter((p) => leadsFolders(p.base));
-    const rest = orderedHere ? sequence : sequence.filter((p) => !leadsFolders(p.base));
+    const split = indexStaysAboveFolders(node.pages, pageOrder);
+    const leadPages = node.pages.filter((p) => leadsFolders(p.base));
+    const restPages = node.pages.filter((p) => !leadsFolders(p.base));
+    const lead = applyPageOrder(leadPages, pageOrder);
+    const rest = applyPageOrder(restPages, pageOrder);
+    const flat = applyPageOrder(node.pages, pageOrder);
+    const folders = [...node.dirs.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, child]) => renderFolder(name, child, rel ? `${rel}/${name}` : name, depth));
+    if (!split) {
+      const first = flat.find((p) => pageOrder.includes(p.name)) ?? flat[0];
+      const rows = flat.map((p) => renderPage(p, depth, flat));
+      return first && leadsFolders(first.base) ? (
+        <>
+          {rows}
+          {folders}
+        </>
+      ) : (
+        <>
+          {folders}
+          {rows}
+        </>
+      );
+    }
     return (
       <>
-        {lead.map((p) => renderPage(p, depth, sequence))}
-        {orderedHere && rest.map((p) => renderPage(p, depth, sequence))}
-        {[...node.dirs.entries()]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([name, child]) =>
-            renderFolder(name, child, rel ? `${rel}/${name}` : name, depth)
-          )}
-        {!orderedHere && rest.map((p) => renderPage(p, depth, sequence))}
+        {lead.map((p) => renderPage(p, depth, lead))}
+        {folders}
+        {rest.map((p) => renderPage(p, depth, rest))}
       </>
     );
   };
