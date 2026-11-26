@@ -5,6 +5,7 @@
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { EditorView } from '@codemirror/view'
 import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx'
 import { useStyleStore } from '../../src/style-panel/useStyleStore.ts'
 import { useStyleViewStore } from '../../src/style-panel/useStyleViewStore.ts'
@@ -287,5 +288,113 @@ describe('undo while typing in a token value field', () => {
     const shown = [...document.querySelectorAll('[role="menuitem"]')].map((row) => row.textContent)
     expect(shown.filter((label) => label?.startsWith('Edit styles'))).toEqual([rowsBeforeLeave[1]])
     expect(shown).toContain('Insert div')
+  })
+})
+
+function rawCssContent() {
+  const content = host.querySelector('[aria-label^="CSS for"] .cm-content')
+  return content instanceof HTMLElement ? content : null
+}
+
+function rawCssText() {
+  const content = rawCssContent()
+  return content ? EditorView.findFromDOM(content).state.doc.toString() : null
+}
+
+function fontSizeOf(text: string | null) {
+  return text?.match(/font-size:\s*(\S+?);/)?.[1] ?? null
+}
+
+async function switchStyleView(next: 'tokens' | 'css') {
+  await act(async () => { useStyleViewStore.getState().requestView?.(next); await wait(40) })
+}
+
+async function replaceRawCss(text: string) {
+  const content = rawCssContent()
+  if (!content) throw new Error('raw CSS editor missing')
+  const view = EditorView.findFromDOM(content)
+  content.focus()
+  await act(async () => {
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+    await wait(40)
+  })
+}
+
+describe('undo while typing in the raw CSS view', () => {
+  test('a burst is one Undo history row before save, and switching views keeps it', async () => {
+    await act(async () => { root.render(<Harness />) })
+    let inserted = true
+    await act(async () => {
+      latest.push({
+        label: 'Insert div',
+        undo: () => { inserted = false },
+        redo: () => { inserted = true },
+      })
+    })
+    await openTypography()
+    await until(() => {
+      useStyleViewStore.getState().requestView?.('css')
+      return fontSizeOf(rawCssText()) != null
+    }, 'raw CSS editor did not show the rule')
+    const seeded = rawCssText() ?? ''
+    const seededSize = fontSizeOf(seeded)
+    if (!seededSize) throw new Error('raw CSS editor missing')
+    const burstSize = seededSize === '22px' ? '24px' : '22px'
+    const mid = seeded.replace(seededSize, seededSize === '18px' ? '19px' : '18px')
+    const burst = seeded.replace(seededSize, burstSize)
+    const fileBefore = css
+    await replaceRawCss(mid)
+    await replaceRawCss(burst)
+    await until(() => rawCssText() === burst, `draft did not take the burst: ${rawCssText()}`)
+    expect(css).toBe(fileBefore)
+    expect(latest.steps.past[0]).toBe('Insert div')
+    expect(styleRows()).toHaveLength(1)
+    const content = rawCssContent()
+    if (!content) throw new Error('raw CSS editor missing')
+    content.focus()
+    nativeUndo.mockClear()
+    await act(async () => { menus.get('undo')?.() })
+    await until(() => rawCssText() === seeded, `undo did not restore the rule text: ${rawCssText()}`)
+    expect(nativeUndo).not.toHaveBeenCalled()
+    expect(css).toBe(fileBefore)
+    expect(latest.steps.past).toEqual(['Insert div'])
+    expect(latest.steps.future[0]).toMatch(/^Edit styles /)
+    nativeRedo.mockClear()
+    content.focus()
+    await act(async () => {
+      content.dispatchEvent(new KeyboardEvent('keydown', { key: 'y', metaKey: true, bubbles: true }))
+      await wait(40)
+    })
+    await until(() => rawCssText() === burst, `redo did not restore the burst: ${rawCssText()}`)
+    expect(nativeRedo).not.toHaveBeenCalled()
+    expect(css).toBe(fileBefore)
+    expect(styleRows()).toHaveLength(1)
+    const rowsAfterBurst = latest.steps.past.slice()
+    await switchStyleView('tokens')
+    await until(
+      () => useStyleViewStore.getState().view === 'tokens' && css.includes(burstSize),
+      () => `leaving the raw CSS view did not save the burst: ${css}`,
+    )
+    expect(latest.steps.past).toEqual(rowsAfterBurst)
+    expect(inserted).toBe(true)
+    await switchStyleView('css')
+    await until(() => rawCssText()?.includes(burstSize) === true, 'raw CSS view did not keep the burst')
+    expect(latest.steps.past).toEqual(rowsAfterBurst)
+    nativeUndo.mockClear()
+    rawCssContent()?.focus()
+    await act(async () => { menus.get('undo')?.() })
+    await until(
+      () => css.includes(seededSize) && !css.includes(burstSize),
+      () => `undo did not restore the saved rule: ${css}`,
+    )
+    expect(nativeUndo).not.toHaveBeenCalled()
+    expect(latest.steps.past).toEqual(['Insert div'])
+    await until(() => rawCssText()?.includes(seededSize) === true, `editor still shows ${rawCssText()}`)
+    nativeRedo.mockClear()
+    await act(async () => { menus.get('redo')?.() })
+    await until(() => css.includes(burstSize), () => `redo did not restore the saved burst: ${css}`)
+    expect(nativeRedo).not.toHaveBeenCalled()
+    expect(styleRows()).toHaveLength(1)
+    expect(inserted).toBe(true)
   })
 })

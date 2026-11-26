@@ -137,7 +137,7 @@ export const SHORTCUTS: Shortcut[] = [
     id: 'undo',
     label: 'Undo',
     description:
-      "Undo the last change. A Style panel token value field uses the app history. Any other focused text field uses its own.",
+      "Undo the last change. A Style panel token value field or the raw CSS view uses the app history. Any other focused text field uses its own.",
     keys: ['CmdOrCtrl+Z'],
     category: 'editing',
   },

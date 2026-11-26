@@ -435,6 +435,8 @@ export async function writeStyleDoc(
    *  ones around it instead of saving the page per tick. A committed edit saves at once,
    *  so the canvas doesn't wait out a typing debounce for a single click. */
   live = false,
+  /** False when a raw CSS draft already recorded this burst. The save still writes. */
+  recordHistory = true,
 ): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
   const code = serializeDoc(doc)
   // What the file held before this write — the undo target, captured before
@@ -449,7 +451,7 @@ export async function writeStyleDoc(
       }
       // A <style> node's write goes through the page model, which the app
       // already snapshots — only stylesheets need their own history entry.
-      if (before !== code) {
+      if (before !== code && recordHistory) {
         reader.getState().recordUndo?.({
           label: `Edit styles (${doc.source.label})`,
           // One step per file per burst: a slider drag writes on every tick.

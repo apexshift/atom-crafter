@@ -15,6 +15,7 @@ import { formatSelectionOutput } from './lib/selection-output'
 import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey, StyleContext } from './lib/resolved'
 import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts'
 import { useStyleStore } from './useStyleStore'
+import { COALESCE_MS } from '../page/history.ts'
 import { queryKey } from './lib/css'
 import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
@@ -22,7 +23,7 @@ import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, Sav
 import { useStyleViewStore, type StyleView } from './useStyleViewStore'
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore'
 import { StylePanelContext } from './StylePanelContext'
-import { styleTokenValueMarker } from './styleFieldUndo'
+import { styleRawCssMarker, styleTokenValueMarker } from './styleFieldUndo'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
 import { AddPropertyRow, ResolvedRow } from './DeclarationRows'
@@ -151,7 +152,7 @@ export function StyleCard({
   ) => void
   onSelectSelector: (selector: string, prop?: string) => void
   onAdd: (prop: string, value: string, important: boolean) => void
-  onSaveRaw: (rule: ParsedRule, css: string) => Promise<boolean>
+  onSaveRaw: (rule: ParsedRule, css: string, recordHistory?: boolean) => Promise<boolean>
   onRemoveRule: (rule: ParsedRule) => void
   sourceSel: string | null
   editingBreakpoint: BreakpointId
@@ -191,12 +192,68 @@ export function StyleCard({
     cssHold.current = { rule: selectedRule, seeded: held.seeded }
   }
 
+  const onSaveRawRef = useRef(onSaveRaw)
+  onSaveRawRef.current = onSaveRaw
+  // One cell per typing burst. A save turns every open cell on so that burst's
+  // undo rewrites the rule, and the save itself does not push a second row.
+  const rawBursts = useRef<{ on: boolean }[]>([])
+  const rawBurstAt = useRef(0)
+  const suppressRawEcho = useRef<string | null>(null)
+
   const seedHold = (rule: ParsedRule) => {
     const seeded = rule.node.toString()
     cssHold.current = { rule, seeded }
+    suppressRawEcho.current = seeded
     rawDraftRef.current = seeded
     setRawDraft(seeded)
   }
+
+  const applyDraft = (text: string) => {
+    suppressRawEcho.current = text
+    rawDraftRef.current = text
+    setRawDraft(text)
+  }
+
+  const rawBurst = () => {
+    const now = Date.now()
+    const latest = rawBursts.current[rawBursts.current.length - 1]
+    if (latest && now - rawBurstAt.current < COALESCE_MS) return latest
+    const next = { on: false }
+    rawBursts.current.push(next)
+    return next
+  }
+
+  const rememberRaw = (before: string, after: string) => {
+    const rule = selectedRuleRef.current
+    const record = useStyleStore.getState().recordUndo
+    if (!rule || !record || before === after) return
+    const burst = rawBurst()
+    rawBurstAt.current = Date.now()
+    const apply = (text: string) => async () => {
+      rawBurstAt.current = 0
+      applyDraft(text)
+      if (!burst.on) return
+      const live = selectedRuleRef.current
+      const target = live && live.ruleId === rule.ruleId ? live : rule
+      await onSaveRawRef.current(target, text, false)
+    }
+    record({
+      label: `Edit styles (${rule.embedLabel})`,
+      coalesceKey: `css-raw:${rule.embedKey}:${rule.ruleId}`,
+      undo: apply(before),
+      redo: apply(after),
+    })
+  }
+
+  const persistRaw = useCallback(async (rule: ParsedRule, draft: string) => {
+    const armed = rawBursts.current.length > 0
+    const ok = await onSaveRawRef.current(rule, draft, !armed)
+    if (!ok || !armed) return ok
+    for (const burst of rawBursts.current) burst.on = true
+    const latest = rawBursts.current[rawBursts.current.length - 1]
+    rawBursts.current = latest ? [latest] : []
+    return true
+  }, [])
 
   const leaveCss = async () => {
     const current = selectedRuleRef.current
@@ -209,7 +266,7 @@ export function StyleCard({
     }
     if (hold && hold.rule.ruleId !== current.ruleId) {
       if (draft !== hold.seeded) {
-        const ok = await onSaveRaw(hold.rule, draft)
+        const ok = await persistRaw(hold.rule, draft)
         if (!ok) return
       }
       cssHold.current = null
@@ -221,7 +278,7 @@ export function StyleCard({
       setView('tokens')
       return
     }
-    const ok = await onSaveRaw(current, draft)
+    const ok = await persistRaw(current, draft)
     if (!ok) return
     cssHold.current = null
     setView('tokens')
@@ -263,7 +320,7 @@ export function StyleCard({
     const rule = selectedRuleRef.current
     const draft = rawDraftRef.current
     if (!rule) return
-    void onSaveRaw(rule, draft).then((ok) => {
+    void persistRaw(rule, draft).then((ok) => {
       if (ok) {
         showToast('Rule saved', 'success')
         const current = selectedRuleRef.current
@@ -293,14 +350,14 @@ export function StyleCard({
     }
     let cancelled = false
     void (async () => {
-      const ok = await onSaveRaw(previous.rule, draft)
+      const ok = await persistRaw(previous.rule, draft)
       if (cancelled || !ok) return
       const current = selectedRuleRef.current
       if (!current || current.ruleId !== next.ruleId) return
       seedHold(current)
     })()
     return () => { cancelled = true }
-  }, [view, selectedRuleId, onSaveRaw])
+  }, [view, selectedRuleId, persistRaw])
 
   const read = (prop: string) => resolved.props.get(prop)
 
@@ -459,7 +516,7 @@ export function StyleCard({
       </div>
 
       {view === 'css' ? (
-        <div className="embed-editor_output">
+        <div className="embed-editor_output" {...styleRawCssMarker()}>
           <SectionBlock
             label="Edit Rule"
             defaultOpen={true}
@@ -481,7 +538,20 @@ export function StyleCard({
                 value={rawDraft}
                 language="css"
                 ariaLabel={`CSS for ${selectedRule.selectorText}`}
-                onChange={(text) => { rawDraftRef.current = text; setRawDraft(text) }}
+                onChange={(text) => {
+                  if (suppressRawEcho.current != null) {
+                    const echo = suppressRawEcho.current
+                    suppressRawEcho.current = null
+                    if (echo === text) {
+                      rawDraftRef.current = text
+                      return
+                    }
+                  }
+                  const before = rawDraftRef.current
+                  rawDraftRef.current = text
+                  setRawDraft(text)
+                  rememberRaw(before, text)
+                }}
                 className="embed-editor_rule-code"
               />
             ) : (

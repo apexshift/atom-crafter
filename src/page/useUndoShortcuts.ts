@@ -71,7 +71,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       switch (command) {
         case 'redo': {
           e.preventDefault();
-          // A token value field's burst is already one app command. Redo that,
+          // A token value or raw CSS burst is already one app command. Redo that,
           // and leave every other text field on its own text history.
           if (styleFieldOwnsAppUndo(e.target)) {
             void redo();
@@ -162,9 +162,9 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       // typed — a rename half-finished in a text box is not an entry on the
       // app's stack. So a field gets its own undo handed back to it.
       //
-      // A Style panel token value field is the exception. Its burst is one
-      // command on this stack, recorded while the field still has focus, so
-      // the shortcut must not walk the field's own text history.
+      // A Style panel token value field or the raw CSS editor is the exception.
+      // Its burst is one command on this stack, recorded while it still has
+      // focus, so the shortcut must not walk that field's own text history.
       //
       // Everything else is the app's. It used to run only while a page was open
       // and the CMS was closed, which left every view that ISN'T a page unable
