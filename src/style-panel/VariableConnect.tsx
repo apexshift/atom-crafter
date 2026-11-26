@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, MutableRefObject, ReactElement, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { ProjectVariable } from './lib/embed-sources'
 import { panelBox, panelSpan } from './lib/panel-box'
@@ -7,6 +7,7 @@ import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } fro
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
 import { STYLE_TOKEN_VALUE_SELECTOR } from './styleFieldUndo'
 import { insertBinding } from './lib/insert-binding'
+import { UNTYPED_VARIABLE_TYPE } from './lib/variable-type'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
 import {
   ensureSharedProjectVars,
@@ -92,14 +93,12 @@ const STRING_PROPS = new Set([
   'backface-visibility', 'transform-style', 'will-change',
 ])
 function varTypeAllowed(prop: string | undefined, type: string): boolean {
-  if (!prop) return true
+  // No property to filter, or a custom property with no known syntax.
+  // String is a known type and stays on the rules below.
+  if (!prop || type === UNTYPED_VARIABLE_TYPE) return true
   const p = prop.toLowerCase()
   if (COLOR_PROP_RE.test(p) || p === 'fill' || p === 'stroke') return type === 'Color'
-  // Keyword/string props (incl. font-family) take a FontFamily or String variable —
-  // both are "not a length, not a colour". A font stack that isn't named …font-family
-  // (`--font-display: "Inter", sans-serif`) types as String, and a keyword variable
-  // (`--h6-text-transform: none`) can only ever be String, so requiring FontFamily here
-  // left those fields with an empty picker.
+  // A keyword field takes FontFamily or String. CSS-wide keywords are String.
   if (STRING_PROPS.has(p)) return type === 'FontFamily' || type === 'String'
   return type !== 'Color' && type !== 'FontFamily'
 }
@@ -542,6 +541,14 @@ function jumpCaretPastChip(root: HTMLElement, dir: 'left' | 'right'): boolean {
 // The keys bracket-matching cares about (see the handler below).
 const BRACKET_KEYS = new Set(['(', ')', 'Backspace'])
 
+// `var(` or `--` just typed in front of the caret. The range is the prefix to
+// take back out, measured in the field text before this key lands.
+function typedChooserPrefix(text: string, caret: number, key: string): { from: number; to: number } | null {
+  if (key === '(' && text.slice(0, caret).toLowerCase().endsWith('var')) return { from: caret - 3, to: caret }
+  if (key === '-' && caret > 0 && text[caret - 1] === '-') return { from: caret - 1, to: caret }
+  return null
+}
+
 function TokenField({
   value, chips, chipBare, chipVar, className, ariaLabel, placeholder, disabled, code, stepMin,
   editorRef, onFocusField, onCommit, onDraft, onChipClick,
@@ -714,8 +721,8 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   ariaLabel?: string
   /** Layout modifier for the wrapper (e.g. 'is-fill' to grow inside a flex row). */
   className?: string
-  /** The CSS property being edited — filters the list to variable types that fit it
-   *  (color props → Color only; font-family → FontFamily; else no color/font). */
+  /** The CSS property being edited. A known type is offered only when it fits.
+   *  A custom property with no known syntax is offered for every property. */
   prop?: string
   /** Edit the value as code: syntax colouring, and arrow keys that step the
    *  number under the caret. Implies the rich field even for a value with no
@@ -919,6 +926,50 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
     if (el) setBig(el.getBoundingClientRect())
   }
 
+  // var( or two hyphens opens this field's picker. The prefix comes back out
+  // of the value first, so the pick writes through the same path as the dot.
+  const summonChooser = (e: ReactKeyboardEvent) => {
+    if (disabled || e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key !== '(' && e.key !== '-') return
+    const target = e.target
+    if (!(target instanceof Node)) return
+    const editor = editorRef.current
+    if (editor && editor.contains(target)) {
+      const sel = editor.ownerDocument.getSelection()
+      if (!sel?.isCollapsed) return
+      const at = caretOffset(editor)
+      if (at == null) return
+      const text = fieldText(editor)
+      const hit = typedChooserPrefix(text, at, e.key)
+      if (!hit) return
+      e.preventDefault()
+      e.stopPropagation()
+      paint(editor, text.slice(0, hit.from) + text.slice(hit.to), hit.from, chipsOf(editor))
+      const bare = binding ?? varText
+      const serialized = serializeTokens(editor, bare, bare)
+      if (onDraft) onDraft(serialized)
+      else pushDraft(serialized)
+      readCaret()
+      setOpen(true)
+      return
+    }
+    const input = inputRef.current
+    if (!input || target !== input) return
+    const at = input.selectionStart
+    if (at == null || at !== input.selectionEnd) return
+    const hit = typedChooserPrefix(input.value, at, e.key)
+    if (!hit) return
+    e.preventDefault()
+    e.stopPropagation()
+    const next = input.value.slice(0, hit.from) + input.value.slice(hit.to)
+    setInputValue(input, next)
+    input.setSelectionRange(hit.from, hit.from)
+    if (onDraft) onDraft(next)
+    else childHandlersRef.current?.onChange?.(fakeEvent())
+    caretRef.current = hit.from
+    setOpen(true)
+  }
+
   return (
     <span
       ref={wrapRef}
@@ -948,7 +999,9 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
           e.preventDefault()
           e.stopPropagation()
           openBig()
+          return
         }
+        summonChooser(e)
       }}
       onMouseDownCapture={(e) => {
         // …or while the picker is up. It portals to <body>, but a portal is still a

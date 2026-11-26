@@ -26,6 +26,7 @@ import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../repos/styleRepo'
 import { assetRepo } from '../../repos/assetRepo'
+import { UNTYPED_VARIABLE_TYPE } from './variable-type'
 
 type AnyEl = unknown
 
@@ -821,11 +822,10 @@ export type ProjectVariable = {
   type: string
 }
 
-// The panel filters the picker by variable type, and it speaks the editor's
-// vocabulary — notably 'Color' and 'FontFamily', which it treats specially
-// (a colour field offers only Color variables, font-family only FontFamily).
-// A custom property has no declared type, so infer one; CSS.supports is the
-// accurate test, with a regex fallback for non-DOM contexts.
+// The panel filters the picker by variable type. A known type is offered only
+// when it fits the property. A value with no known syntax stays untyped, and
+// every field still offers it. CSS.supports is the test, with a regex fallback
+// where there is no DOM.
 const supports = (prop: string, value: string): boolean => {
   try {
     return typeof CSS !== 'undefined' && CSS.supports(prop, value)
@@ -839,7 +839,7 @@ const supports = (prop: string, value: string): boolean => {
 const CSS_WIDE_RE = /^(inherit|initial|unset|revert|revert-layer)$/i
 
 
-const varKind = (name: string, value: string): string => {
+export function inferVariableType(name: string, value: string): string {
   const v = value.trim()
   if (CSS_WIDE_RE.test(v)) return 'String'
   // A value that still carries a var() reference (an alias into CSS we never read, or a
@@ -856,15 +856,14 @@ const varKind = (name: string, value: string): string => {
   if (/^(calc|clamp|min|max)\(/i.test(v)) return 'Size'
   if ((!unresolved && supports('width', v)) || /^-?[\d.]+(px|rem|em|%|vw|vh|vmin|vmax|ch|ex|pt|cm|mm|in)$/i.test(v)) return 'Size'
   if (/^-?[\d.]+$/.test(v)) return 'Number'
-  // Nothing in the value to go on — a font stack has no distinguishing syntax, so the
-  // last hint is the name it was given.
+  // No syntax left. A font-family name is a known type. Everything else is untyped.
   if (/font-?family/i.test(name)) return 'FontFamily'
-  return 'String'
+  return UNTYPED_VARIABLE_TYPE
 }
 
 // Follow a variable that is nothing but a reference to another one
 // (`--h6-letter-spacing: var(--letter-spacing-tight)`) to the literal value at the end
-// of the chain, so varKind has real syntax to read. Falls back to the var()'s own
+// of the chain, so inferVariableType has real syntax to read. Falls back to the var()'s own
 // fallback, then gives up and returns what it was handed.
 const ALIAS_RE = /^var\(\s*(--[A-Za-z0-9_-]+)\s*(?:,([\s\S]*))?\)$/
 function resolveAlias(value: string, values: Map<string, string>, depth = 0): string {
@@ -1009,7 +1008,7 @@ export async function streamProjectVariables(
         name,
         value: decl.value.trim(),
         binding: `var(${decl.prop})`,
-        type: varKind(name, resolveAlias(decl.value, values)),
+        type: inferVariableType(name, resolveAlias(decl.value, values)),
       }
       all.push(v)
       onAdd(v)
