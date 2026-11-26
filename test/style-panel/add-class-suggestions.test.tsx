@@ -1,0 +1,231 @@
+// Add class offers names from markup and scripts under src/ and public/.
+// Typing btnprim offers button-primary. The selector field and the Settings
+// class field still offer a stylesheet class from the mixed list.
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { readMarkupClasses } from '../../electron/project/markupClasses.ts';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
+import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../src/page/usePageStore.ts';
+import StylePanel from '../../src/panels/StylePanel.tsx';
+import { SelectorPicker } from '../../src/style-panel/SelectorPicker.tsx';
+import { useStyleStore } from '../../src/style-panel/useStyleStore.ts';
+import ClassInput from '../../src/ui/ClassInput.tsx';
+
+const MIXED = ['only-in-sheet', 'button-primary'];
+
+function writeProject(root: string) {
+  const files: Record<string, string> = {
+    'src/pages/index.astro': [
+      '---',
+      "const kind = 'x'",
+      '---',
+      '<div class="button-primary"></div>',
+      '<div class:list={["from-list"]}></div>',
+      '<div class={`not-a-real-${kind}`}></div>',
+      '<div class={`from-static-template`}></div>',
+    ].join('\n'),
+    'src/components/Button.tsx': 'export function Button() { return <div className="from-classname" /> }\n',
+    'src/scripts/toggle.ts': [
+      'export function mark(el: Element, id: string) {',
+      '  el.classList.add("from-script")',
+      '  el.classList.add(`skip-${id}`)',
+      '}',
+    ].join('\n'),
+    'public/widget.js': 'document.body.classList.add("from-public")\n',
+    'public/snippet.html': '<div class="from-public-markup"></div>\n',
+    'src/styles/app.css': '.only-in-sheet { color: red; }\n',
+  };
+  for (const [rel, text] of Object.entries(files)) {
+    const file = path.join(root, rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+}
+
+function Fields({
+  selectedCount,
+  onAdd,
+}: {
+  selectedCount: number;
+  onAdd: (className: string) => void;
+}) {
+  const markupClasses = usePageStore(selectMarkupClasses);
+  const projectClasses = usePageStore(selectProjectClasses);
+  const node = selectedCount === 1 ? { id: 'n1' } : null;
+  return (
+    <>
+      <StylePanel
+        project={{ path: '/tmp/demo' }}
+        model={{ nodes: [{ id: 'n1', kind: 'element', name: 'div' }] }}
+        node={node}
+        selectedCount={selectedCount}
+        activeBreakpoint={baseBreakpoint(DEFAULT_BREAKPOINTS).id}
+        breakpoints={DEFAULT_BREAKPOINTS}
+        onAddClass={onAdd}
+        projectClasses={projectClasses}
+        markupClasses={markupClasses}
+        hasStyleSurface={false}
+      />
+      <SelectorPicker
+        selectors={[]}
+        suggestions={[]}
+        activeSelector=""
+        activePicked={false}
+        busy={false}
+        loading={false}
+        onSelect={() => {}}
+        onDeselect={() => {}}
+        onAdd={() => {}}
+      />
+      <label>
+        Class
+        <ClassInput value="" suggestions={projectClasses} onChange={() => {}} />
+      </label>
+    </>
+  );
+}
+
+const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+
+async function typeInto(input: HTMLInputElement, value: string) {
+  if (!valueSetter) throw new Error('input value setter missing');
+  await act(async () => {
+    input.focus();
+    valueSetter.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+function optionTexts(root: ParentNode, label: string): string[] {
+  const list = root.querySelector(`[aria-label="${label}"]`);
+  if (!list) return [];
+  return [...list.querySelectorAll('[role="option"]')].map((el) => (el.textContent ?? '').trim());
+}
+
+describe('Add class suggestions', () => {
+  let rootDir: string;
+  let host: HTMLDivElement;
+  let root: Root;
+  const added: string[] = [];
+
+  afterEach(async () => {
+    await act(async () => { root.unmount(); });
+    host.remove();
+    fs.rmSync(rootDir, { recursive: true, force: true });
+    vi.unstubAllGlobals();
+    usePageStore.setState({ projectClasses: [], markupClasses: [] });
+    useStyleStore.getState().setHostData({ projectPath: null, projectClasses: [], selectedId: null, nodes: [] });
+  });
+
+  test('typing in Add class offers markup and script classes, and the other fields keep a stylesheet class', async () => {
+    rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'add-class-'));
+    writeProject(rootDir);
+    usePageStore.setState({
+      markupClasses: readMarkupClasses(rootDir),
+      projectClasses: MIXED,
+    });
+    vi.stubGlobal('bridge', {
+      platform: 'darwin',
+      onCssChanged: () => () => {},
+      listStyleFiles: async () => ({ files: [] }),
+      listAstroStyleFiles: async () => ({ files: [] }),
+      listAssets: async () => ({ entries: [] }),
+      readStyleFile: async () => ({ css: '' }),
+    });
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    added.length = 0;
+
+    const show = (selectedCount: number) => act(async () => {
+      root.render(<Fields selectedCount={selectedCount} onAdd={(name) => added.push(name)} />);
+    });
+    await show(1);
+
+    const classInput = () => {
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Class name"]');
+      if (!input) throw new Error('Add class field missing');
+      return input;
+    };
+    const offered = () => optionTexts(host, 'Class suggestions');
+
+    await typeInto(classInput(), 'btnprim');
+    expect(offered()).toContain('button-primary');
+
+    await typeInto(classInput(), 'fromclass');
+    expect(offered()).toContain('from-classname');
+
+    await typeInto(classInput(), 'fromlist');
+    expect(offered()).toContain('from-list');
+
+    await typeInto(classInput(), 'fromscript');
+    expect(offered()).toContain('from-script');
+
+    await typeInto(classInput(), 'frompublic');
+    expect(offered()).toContain('from-public');
+
+    await typeInto(classInput(), 'frompublicmarkup');
+    expect(offered()).toContain('from-public-markup');
+
+    await typeInto(classInput(), 'fromstatictemplate');
+    expect(offered()).toContain('from-static-template');
+
+    await typeInto(classInput(), 'notareal');
+    expect(offered()).toEqual([]);
+
+    await typeInto(classInput(), 'onlyinsheet');
+    expect(offered()).toEqual([]);
+
+    await typeInto(classInput(), 'btnprim');
+    const pick = [...host.querySelectorAll('[aria-label="Class suggestions"] [role="option"]')]
+      .find((el) => el.textContent === 'button-primary');
+    if (!(pick instanceof HTMLButtonElement)) throw new Error('button-primary was not offered');
+    await act(async () => { pick.click(); });
+    expect(added).toEqual(['button-primary']);
+
+    await typeInto(classInput(), 'brand-new');
+    expect(offered()).toEqual([]);
+    const submit = [...host.querySelectorAll('button')].find((el) => el.textContent === 'Add class');
+    if (!(submit instanceof HTMLButtonElement)) throw new Error('Add class button missing');
+    await act(async () => { submit.click(); });
+    expect(added).toEqual(['button-primary', 'brand-new']);
+
+    await typeInto(classInput(), 'zzzznotaclass');
+    expect(offered()).toEqual([]);
+
+    const well = host.querySelector('.embed-editor_selector-well');
+    if (!(well instanceof HTMLElement)) throw new Error('selector field missing');
+    await act(async () => {
+      well.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    const selector = host.querySelector<HTMLInputElement>('input[aria-label="Add a selector"]');
+    if (!selector) throw new Error('selector field did not open');
+    await typeInto(selector, 'sheet');
+    const selectorNames = [...host.querySelectorAll('.embed-editor_suggest-sel')].map((el) => (el.textContent ?? '').trim());
+    expect(selectorNames).toContain('.only-in-sheet');
+
+    const settings = host.querySelector<HTMLInputElement>('.class-input-field');
+    if (!settings) throw new Error('Settings class field missing');
+    await typeInto(settings, 'sheet');
+    const settingsList = host.querySelector('.class-suggest');
+    expect(settingsList?.textContent ?? '').toContain('only-in-sheet');
+
+    await show(2);
+    expect(host.textContent ?? '').toContain('Multi-select mode');
+    await typeInto(classInput(), 'btnprim');
+    expect(offered()).toContain('button-primary');
+    await typeInto(classInput(), 'onlyinsheet');
+    expect(offered()).toEqual([]);
+    await typeInto(classInput(), 'btnprim');
+    const multiPick = [...host.querySelectorAll('[aria-label="Class suggestions"] [role="option"]')]
+      .find((el) => el.textContent === 'button-primary');
+    if (!(multiPick instanceof HTMLButtonElement)) throw new Error('multi-select did not offer button-primary');
+    await act(async () => { multiPick.click(); });
+    expect(added).toEqual(['button-primary', 'brand-new', 'button-primary']);
+  });
+});

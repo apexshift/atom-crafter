@@ -8,6 +8,7 @@ vi.mock('../../src/ipc/ipc', () => ({
     project: {
       scan: vi.fn().mockResolvedValue({ ok: true, value: { pages: [], layouts: [], components: [] } }),
       listClasses: vi.fn().mockResolvedValue({ ok: true, value: [] }),
+      listMarkupClasses: vi.fn().mockResolvedValue({ ok: true, value: [] }),
       close: vi.fn().mockResolvedValue({ ok: true }),
       watch: vi.fn().mockResolvedValue({ ok: true }),
       hasNodeModules: vi.fn().mockResolvedValue({ ok: true, value: true }),

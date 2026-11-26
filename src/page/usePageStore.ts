@@ -210,6 +210,7 @@ export interface PageStore {
   project: ProjectRef | null;
   scan: ProjectScan;
   projectClasses: string[];
+  markupClasses: string[];
   currentPage: CurrentPage | null;
   editStack: EditStackEntry[];
   dynamicPaths: DynamicEntry[];
@@ -263,6 +264,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   project: null,
   scan: EMPTY_SCAN,
   projectClasses: [],
+  markupClasses: [],
   currentPage: null,
   editStack: [],
   dynamicPaths: [],
@@ -333,6 +335,16 @@ export const usePageStore = create<PageStore>()((set, get) => ({
             ? rc.value.filter((c): c is string => typeof c === 'string')
             : [];
         set({ projectClasses: classes });
+      })
+      .catch(() => {});
+    ipc.project
+      .listMarkupClasses(projectPath)
+      .then((rc) => {
+        const classes =
+          rc.ok && Array.isArray(rc.value)
+            ? rc.value.filter((c): c is string => typeof c === 'string')
+            : [];
+        set({ markupClasses: classes });
       })
       .catch(() => {});
     return result;
@@ -443,6 +455,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
 export const selectProject = (s: PageStore) => s.project;
 export const selectScan = (s: PageStore) => s.scan;
 export const selectProjectClasses = (s: PageStore) => s.projectClasses;
+export const selectMarkupClasses = (s: PageStore) => s.markupClasses;
 export const selectCurrentPage = (s: PageStore) => s.currentPage;
 export const selectEditStack = (s: PageStore) => s.editStack;
 export const selectDynamicPaths = (s: PageStore) => s.dynamicPaths;

@@ -92,6 +92,7 @@ if (process.isMainFrame) {
     installDeps: invoke('project:install'),
     scanProject: invoke('project:scan'),
     listProjectClasses: invoke('project:classes'),
+    listMarkupClasses: invoke('project:markupClasses'),
     watchProject: invoke('watch:start'),
 
     // Assets (public/)

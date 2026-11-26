@@ -14,6 +14,7 @@ import { styleRepo } from '../repos/styleRepo';
 import { ipc } from '../ipc/ipc';
 import { useSelectionStore, selectSelectedClasses } from '../selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../canvas/activeBreakpoint';
+import { AddClassField } from '../style-panel/AddClassField.tsx';
 
 // Host for the Styles Panel: pushes app state into useStyleStore / host.ts, and
 // lets lib/embed-sources.ts resolve selection + Style surface sources (project
@@ -55,6 +56,7 @@ export interface StylePanelProps {
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
   renderedClasses?: string[];
   projectClasses?: string[];
+  markupClasses?: string[];
   historyTick?: number;
   openFilePath?: string | null;
   hasStyleSurface?: boolean;
@@ -80,6 +82,7 @@ export default function StylePanel({
   onSpacingHover,
   renderedClasses,
   projectClasses,
+  markupClasses,
   historyTick,
   openFilePath,
   hasStyleSurface,
@@ -225,32 +228,26 @@ export default function StylePanel({
           {selectedCount > 1 ? (
             <div className="props-empty">
               <div>Multi-select mode</div>
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const name = String(new FormData(event.currentTarget).get('class') || '').trim();
-                  if (!name || !onAddClass) return;
-                  onAddClass(name);
-                  event.currentTarget.reset();
-                }}
-              >
-                <input name="class" aria-label="Class name" />
-                <button type="submit">Add class</button>
-              </form>
+              <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass} />
               <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
                 {selectionHidden ? 'Show' : 'Hide'}
               </button>
             </div>
-          ) : hasStyleSurface === false ? (
-            <EmbedEditor
-              hasStyleSurface={false}
-              onCreateStylesheet={onCreateStylesheet}
-              onCreateStyleBlock={onCreateStyleBlock}
-            />
-          ) : !node ? (
-            <div className="props-empty">Select an element to style it.</div>
           ) : (
-            <EmbedEditor />
+            <>
+              {node ? <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass} /> : null}
+              {hasStyleSurface === false ? (
+                <EmbedEditor
+                  hasStyleSurface={false}
+                  onCreateStylesheet={onCreateStylesheet}
+                  onCreateStyleBlock={onCreateStyleBlock}
+                />
+              ) : !node ? (
+                <div className="props-empty">Select an element to style it.</div>
+              ) : (
+                <EmbedEditor />
+              )}
+            </>
           )}
         </div>
       </SoundHere>

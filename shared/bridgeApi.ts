@@ -138,6 +138,7 @@ export interface BridgeApi {
   installDeps: (payload?: unknown) => Promise<unknown>;
   scanProject: (payload?: unknown) => Promise<unknown>;
   listProjectClasses: (payload?: unknown) => Promise<unknown>;
+  listMarkupClasses: (payload?: unknown) => Promise<unknown>;
   watchProject: (payload?: unknown) => Promise<unknown>;
 
   // Assets (public/)

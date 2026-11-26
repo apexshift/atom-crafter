@@ -10,7 +10,7 @@ const unsub = () => noop;
 type ProjectChannels = Pick<BridgeApi,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
   | 'parentDialog' | 'createStarter' | 'createAtomDesignSystem' | 'listGithubRepos' | 'cloneGithub' | 'hasNodeModules' | 'installDeps'
-  | 'scanProject' | 'listProjectClasses' | 'watchProject' | 'resolveImport'
+  | 'scanProject' | 'listProjectClasses' | 'listMarkupClasses' | 'watchProject' | 'resolveImport'
   | 'injectedRoutes' | 'pendingProject' | 'closeProject'
 >;
 
@@ -22,7 +22,7 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
     listGithubRepos: resolve,
     cloneGithub: resolve,
     hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
-    listProjectClasses: resolve, watchProject: resolve, resolveImport: resolve,
+    listProjectClasses: resolve, listMarkupClasses: resolve, watchProject: resolve, resolveImport: resolve,
     injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
     ...overrides,
   };
@@ -307,6 +307,7 @@ export const ipcFake: BridgeApi = {
   installDeps: resolve,
   scanProject: resolve,
   listProjectClasses: resolve,
+  listMarkupClasses: resolve,
   watchProject: resolve,
 
   // Assets (public/)
