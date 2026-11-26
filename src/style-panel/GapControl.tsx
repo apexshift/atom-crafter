@@ -6,6 +6,7 @@ import useScrub from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
 import { isNonNegative } from './lib/css-properties'
 import VariableConnect from './VariableConnect'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import { useGapHover, type GapAxis } from './lib/gap-hover'
@@ -112,7 +113,7 @@ function GapInput({ prop, value, busy, ariaLabel, axes, onLive, onCommit }: {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
   const scheduleLive = (text: string) => {

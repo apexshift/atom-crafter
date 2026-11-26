@@ -13,6 +13,7 @@ import { filterCssProperties } from './lib/css-properties'
 import { panelSpan } from './lib/panel-box'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { ResolvedProp } from './lib/resolved'
 
 function parseImportant(input: string): { value: string; important: boolean } {
@@ -51,7 +52,7 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
   const liveTimer = useRef<number | null>(null)
 
   // Mirror external edits, but never clobber what the user is typing.
-  useEffect(() => { if (!focused.current) setDraft(external) }, [value, important])
+  useStyleFieldDraft(focused, external, setDraft)
 
   // Push the current draft to the embed as you type/scrub — debounced so the
   // canvas updates in near-real-time without a write per keystroke.

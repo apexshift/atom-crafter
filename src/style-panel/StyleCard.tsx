@@ -22,6 +22,7 @@ import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, Sav
 import { useStyleViewStore, type StyleView } from './useStyleViewStore'
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore'
 import { StylePanelContext } from './StylePanelContext'
+import { styleTokenValueMarker } from './styleFieldUndo'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
 import { AddPropertyRow, ResolvedRow } from './DeclarationRows'
@@ -489,7 +490,7 @@ export function StyleCard({
           </SectionBlock>
         </div>
       ) : (
-        <div className="embed-editor_decls">
+        <div className="embed-editor_decls" {...styleTokenValueMarker()}>
           {registrySections.map((entry) => {
             const group = groupById.get(entry.id)
             if (!group) return null

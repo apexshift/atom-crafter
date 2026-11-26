@@ -10,6 +10,7 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import Select, { type SelectOption } from '../ui/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import { handleArrowStep } from './lib/number-step'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
@@ -114,7 +115,7 @@ function LivePropField({ prop, label, placeholder, read, busy, setProp, clearPro
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
 
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
 
   const cancelLive = () => {
     if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null }
@@ -358,7 +359,7 @@ function RatioNumberInput({ value, busy, ariaLabel, onLive, onCommit }: {
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const sanitize = (raw: string) => raw.replace(/[^\d.]/g, '')
   const scrub = useScrub({
     value: draft,
@@ -418,7 +419,7 @@ export function RatioOtherInput({ value, busy, prop, autoFocus = false, onCommit
   const inputRef = useRef<HTMLInputElement>(null)
   const didFocus = useRef(false)
 
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
 
@@ -631,7 +632,7 @@ function PosInput({ value, busy, label, onLive, onCommit }: {
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const isBareNum = (s: string) => /^-?[\d.]+$/.test(s.trim())
   const norm = (t: string) => { const s = t.trim(); return s === '' ? '' : isBareNum(s) ? `${s}%` : s }
   const scrub = useScrub({

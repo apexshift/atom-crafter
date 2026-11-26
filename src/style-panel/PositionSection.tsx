@@ -10,6 +10,7 @@ import { useHighlight } from './lib/computed-style'
 import useScrub from './components/useScrub'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import { SpacingFill, useSpacingBox } from './SpacingBox'
 import { handleArrowStep } from './lib/number-step'
 import type { ResolvedProp } from './lib/resolved'
@@ -68,7 +69,7 @@ function LiveField({ prop, placeholder, ariaLabel, read, busy, setProp, clearPro
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
   const timer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
   const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
   useEffect(() => cancel, [])
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
@@ -142,7 +143,7 @@ function PositionCustomField({ read, busy, setProp }: { read: Read; busy: boolea
   const external = d.present ? joinImportant(d.value, d.important) : ''
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
   const commit = () => {
     const parsed = parseImportant(draft)
     if (parsed.value && (parsed.value !== d.value.trim() || parsed.important !== d.important)) setProp('position', parsed.value, parsed.important)

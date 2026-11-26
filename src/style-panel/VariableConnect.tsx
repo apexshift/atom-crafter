@@ -5,6 +5,7 @@ import type { ProjectVariable } from './lib/embed-sources'
 import { panelBox, panelSpan } from './lib/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
+import { STYLE_TOKEN_VALUE_SELECTOR } from './styleFieldUndo'
 import { insertBinding } from './lib/insert-binding'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
 import {
@@ -1051,6 +1052,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
           label={prop || ariaLabel}
           anchor={big}
           anchorEl={wrapRef.current}
+          styleTokenValue={wrapRef.current?.closest(STYLE_TOKEN_VALUE_SELECTOR) != null}
           onCancel={() => setBig(null)}
           onSave={(next: string) => {
             setBig(null)

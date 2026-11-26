@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import VariableConnect from '../style-panel/VariableConnect';
 import { registerPopupLayer } from '../style-panel/lib/popup-layer';
 import { popupBox } from './Select.jsx';
+import { styleTokenValueMarker } from '../style-panel/styleFieldUndo';
 
 // The whole value, in a box big enough to read it.
 //
@@ -46,6 +47,8 @@ export interface CustomValueProps {
   label?: string;
   anchor?: DOMRect | { left: number; top: number; bottom: number; right?: number; width?: number; height?: number } | null;
   anchorEl?: HTMLElement | null;
+  /** Opened from a Style panel token value field, so undo stays on the app stack. */
+  styleTokenValue?: boolean;
   onCancel: () => void;
   onSave: (value: string) => void;
 }
@@ -70,7 +73,7 @@ type PopupPos = {
  * name in the sheet, a property's in the style panel), `anchor` the rectangle
  * of the field it came from.
  */
-function CustomValue({ value: initial, label, anchor, anchorEl, onCancel, onSave }: CustomValueProps): React.JSX.Element {
+function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue = false, onCancel, onSave }: CustomValueProps): React.JSX.Element {
   const [draft, setDraft] = useState(initial);
   const [pos, setPos] = useState<PopupPos | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -224,6 +227,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, onCancel, onSave
     <div
       ref={boxRef}
       className="var-custom"
+      {...(styleTokenValue ? styleTokenValueMarker() : {})}
       style={{ left: pos?.left ?? -9999, top: pos?.top, bottom: pos?.bottom, maxHeight: pos?.maxHeight }}
     >
       <div className="var-custom-head">

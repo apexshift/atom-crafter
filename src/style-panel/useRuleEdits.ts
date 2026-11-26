@@ -3,19 +3,35 @@
 // Grouped selectors are split first so an edit only touches the picked one.
 import { useCallback, useRef } from 'react'
 import { selectorsMatch } from './lib/resolved'
-import type { Declaration } from 'postcss'
+import type { Declaration, Rule } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
 import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
 import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
-import { navigateToStyleSource, writeStyleDoc } from './lib/embed-sources'
+import { navigateToStyleSource, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import type { StyleScanState } from './useEmbedScan'
+
+// A model write rebuilds the rule, so the node the panel is holding can leave the
+// tree before the next keystroke. Edit the rule that is still there, matched by
+// selector, so the rest of a burst updates the file instead of a detached copy.
+function ruleStillInTree(doc: StyleDoc, rule: ParsedRule): ParsedRule {
+  if (rule.node.parent) return rule
+  const want = rule.selectorText.trim()
+  for (const region of doc.regions) {
+    let found: Rule | null = null
+    region.root?.walkRules((node) => {
+      if (!found && node.selector.trim() === want) found = node
+    })
+    if (found) return { ...rule, node: found }
+  }
+  return rule
+}
 
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
 const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
@@ -223,25 +239,26 @@ export function useRuleEdits({ reader, save, scan, target }: {
   const onLiveSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean, clear: readonly string[] = []): 'applied' | 'suppress-grouped' => {
     const props = Array.isArray(prop) ? prop : [prop]
     const defs = hostBreakpointDefs(reader.getState())
-    const ctx = modelEditContext(rule, defs)
+    const doc = docByKey.get(rule.embedKey)
+    if (!doc) return 'applied'
+    const liveRule = ruleStillInTree(doc, rule)
+    const ctx = modelEditContext(liveRule, defs)
     const liveRoute = routeLiveWrite({
       modelEligible: ctx != null,
       breakpointMismatch: false, // caller gates mismatch before invoking
-      groupedSplittable: isGroupedSplittable(rule),
+      groupedSplittable: isGroupedSplittable(liveRule),
     })
     if (liveRoute.path === 'suppress') return 'suppress-grouped'
-    const doc = docByKey.get(rule.embedKey)
-    if (!doc) return 'applied'
 
-    if (clear.length) clearPropsInRule(rule, [...clear], defs, ctx)
+    if (clear.length) clearPropsInRule(liveRule, [...clear], defs, ctx)
 
     for (const one of props) {
       if (liveRoute.path === 'model' && ctx) {
         // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
         // until claimed — same gate as commit.
         if (!modelOwns(ctx, one, defs)) {
-          const fromShorthand = boxSideValue(rule.node, one)
-          if (setBoxSide(rule.node, one, value, important)) {
+          const fromShorthand = boxSideValue(liveRule.node, one)
+          if (setBoxSide(liveRule.node, one, value, important)) {
             if (!liveOriginRef.current.has(one)) liveOriginRef.current.set(one, fromShorthand)
             continue
           }
@@ -255,15 +272,15 @@ export function useRuleEdits({ reader, save, scan, target }: {
         continue
       }
 
-      const matches = declsFor(rule, one)
+      const matches = declsFor(liveRule, one)
       const target = matches.length ? matches[matches.length - 1] : null
-      const fromShorthand = boxSideValue(rule.node, one)
+      const fromShorthand = boxSideValue(liveRule.node, one)
       if (!liveOriginRef.current.has(one)) {
         liveOriginRef.current.set(one, fromShorthand ?? (target ? { value: target.value, important: !!target.important } : null))
       }
-      if (setBoxSide(rule.node, one, value, important)) { /* written inside the shorthand */ }
+      if (setBoxSide(liveRule.node, one, value, important)) { /* written inside the shorthand */ }
       else if (target) { target.value = value; target.important = important }
-      else appendDecl(rule.node, one, value, important)
+      else appendDecl(liveRule.node, one, value, important)
     }
     void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)

@@ -13,6 +13,7 @@ import useScrub from './components/useScrub'
 import { ShadowNum, ShadowColorRow } from './ShadowFields'
 import { handleArrowStep } from './lib/number-step'
 import { getProjectFontFamilies } from './lib/embed-sources'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import { parseShadows, serializeShadows, blankShadow, shadowLabel, type Shadow } from './lib/text-shadow'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import LayerList from './LayerList'
@@ -175,7 +176,7 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
 
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
 
