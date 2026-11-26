@@ -1,11 +1,11 @@
 # CMS
 
-CMS lists content collections for the open project. The disposable site has none. The tab is closed when the editor first opens. Structure is the selected tab.
+CMS lists JSON and JavaScript data under `src/`, Astro content collections, and WordPress sources. The disposable site has none of those. The tab is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
 - `cms-open` shows the CMS panel from its rail tab.
-- `cms-empty` shows the empty state for a site with no content collections.
+- `cms-empty` shows the empty state when JSON data, content collections, and WordPress sources are all absent.
 
 ## How to get to it (user POV)
 

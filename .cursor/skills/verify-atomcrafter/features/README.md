@@ -47,7 +47,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
 - [Structure](./structure.md) covers the page tree that is already open after `open`.
-- [Style](./style.md) covers the inspector that is already open after `open`, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, and a tablet color written into `src/styles/verify.css`.
+- [Style](./style.md) covers the inspector that is already open after `open`, on the right of the canvas, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, a tablet color written into `src/styles/verify.css`, Add class suggestions, a nested selector, one Undo history row for a value burst, and the variable chooser.
 - [Settings](./settings.md) covers the Show Settings Panel tab after `open`, including Comment, class, attribute add, attribute delete, and Tag rename writes into the page file.
 - [Pages](./pages.md) covers the Pages tab after `open`, including a new page and a new folder.
 - [Components](./components.md) covers the Components tab after `open`, including an empty library, a new blank component file, and search.
@@ -58,7 +58,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Code dock](./code-dock.md) covers Show Code / Hide Code after `open`, and the prompt before a dirty dock is left for IDE mode.
 - [Keyboard shortcuts](./shortcuts.md) covers the shortcuts panel after `open`.
 - [Breakpoints](./breakpoints.md) covers the canvas breakpoint controls after `open`.
-- [CMS](./cms.md) covers the CMS tab after `open`. The seed site has no content collections.
+- [CMS](./cms.md) covers the CMS tab after `open`. The seed site has no JSON data, content collections, or WordPress sources.
 - [Data Sources](./data-sources.md) covers the Data Sources tab after `open`. The seed site has none.
 - [History](./history.md) covers the History tab after `open`.
 - [Terminal](./terminal.md) covers Show Terminal after `open`.

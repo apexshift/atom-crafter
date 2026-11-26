@@ -1,6 +1,6 @@
 # Style
 
-Style is the inspector for the selected element. After `open` it is already the selected tab, on the left of the canvas. The disposable site imports `src/styles/verify.css`. A lone class typed into the selector field is added to the element, and property edits are written into that stylesheet.
+Style is the inspector for the selected element. After `open` it is already the selected tab, on the right of the canvas. The disposable site imports `src/styles/verify.css`. A lone class typed into the selector field is added to the element, and property edits are written into that stylesheet. Add class offers names found in markup and scripts. Typing a nested selector shows a chip of that name. A burst of keystrokes in a value field is one Undo history row. Typing `var` and then `(` opens Connect to variable.
 
 ## Sub-features
 
@@ -28,6 +28,12 @@ Style is the inspector for the selected element. After `open` it is already the 
 - `style-css-save` saves edits made in the Edit Rule editor by clicking the ghost save icon button in the Edit Rule accordion header. The button is disabled until the draft differs from the seeded text. A success toast `Rule saved` appears on save.
 - `style-css-auto-save` saves a dirty Edit Rule draft automatically when the user switches back to Tokens view.
 - `style-css-save-rejected` keeps the CSS view open when the save fails, allowing the user to retry. This requires a save failure; it is not reachable in a standard verification run.
+- `style-add-class` offers `button-primary` when Add class is given `btnprim`, and does not offer the stylesheet-only name `only-in-sheet`.
+- `style-nested` shows a chip named `.parent { &:hover }` after that text is entered on Add a selector.
+- `style-undo` adds one Undo history row named Edit styles when Backspace and a digit are typed in Color and then committed.
+- `style-var-open` opens Connect to variable when `(` is pressed after `var` in a value field.
+- `style-var-preview` is the ArrowDown highlight inside Connect to variable. This run did not isolate it. Opening the chooser had already rewritten `verify.css`.
+- `style-undo-raw` would make a raw CSS burst one Undo history row. The Edit Rule editor has no accessible name, so this run cannot type into it.
 
 ## How to get to it (user POV)
 
@@ -66,6 +72,11 @@ Preconditions:
 - **Switch to CSS view.** With the editor open and `.verify` added, click the `CSS` radio in the panel footer. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "CSS"`. Snapshot `artifacts/style/css-view.aria.txt` and screenshot `artifacts/style/css-view.png`. The snapshot contains `button "Edit Rule"`, `button "Save rule"`, and `region "CSS output for selection"`. It does not contain `region "Edit Rule"` or a textbox named `CSS for .verify`. `Save rule` is disabled until the draft differs from the rule.
 - **Switch back to Tokens.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Tokens"`. Snapshot `artifacts/style/tokens-view.aria.txt`. `button "Edit Rule"` is gone. The property sections are back.
 - **Tablet color.** Run `open` again and wait until the surface names `src/styles/verify.css`. Repeat the class step and the color step, so `.verify` contains `color: #c00` and `html { color: #111; }` is still the first rule. The button `.verify` is present. Do not click `Tablet portrait` while the combobox `Add a selector` is still focused. Click the button `Tablet portrait`. Snapshot `artifacts/style/tablet.aria.txt`. The style context text is `Tablet portrait`, and the button `.verify` is still present. Fill Color with `#0c0` and press Enter. `verify.css` still has `html { color: #111; }` and `.verify { color: #c00; }`. It also contains `@media (max-width: 991px)` with `.verify { color: #0c0; }` inside it.
+- **Add class.** On a fresh `open`, with the page loaded and the tour dismissed, fill the combobox `Class name` with `btnprim`. Snapshot `artifacts/style/add-class.aria.txt` and screenshot `artifacts/style/add-class.png`. The list `Class suggestions` contains an option `button-primary`. It does not contain `only-in-sheet`. Click that option. The page file `.run/site/src/pages/index.astro` contains `button-primary`. Fill `Class name` with `onlyinsheet`. The list `Class suggestions` is absent.
+- **Nested selector.** Press `Cmd+Enter`, fill `Add a selector` with `.parent`, and press Enter. Press `Cmd+Enter` again, fill `Add a selector` with `.parent { &:hover }`, and press Enter. Snapshot `artifacts/style/nested.aria.txt` and screenshot `artifacts/style/nested.png` while the button `.parent { &:hover }` is present. Stop there. A Color edit after that chip is a product gap: this run wrote `.button-primary` and the nested chip was gone. Do not treat that write as the nested rule.
+- **Undo a value burst.** With Typography open and a Color value already committed, click the textbox `Color`. Press Backspace, then a digit, then Enter. Click the button `Undo history`. Snapshot `artifacts/style/undo.aria.txt` and screenshot `artifacts/style/undo.png`. The newest menuitem is `Edit styles (src/styles/verify.css)`. `verify.css` contains the edited color. A separate Enter for a second full value is another row. The one row is the keystroke burst before Enter.
+- **Open the variable chooser.** Fill the textbox `Color` with `var`, then press `(`. Snapshot `artifacts/style/var-open.aria.txt` and screenshot `artifacts/style/var-open.png`. A dialog named `Connect to variable` is present and lists `verify-ink`. This open can also drop the current color rule. Do not read that as the arrow preview.
+- **Preview a variable.** Do not treat ArrowDown in this run as proof. Filling `var` and pressing `(` opened the dialog `Connect to variable` and listed `verify-ink`, and that open already removed the `.button-primary` color rule and added an Edit styles row. Snapshot `artifacts/style/var-open.aria.txt` is the proof of the open. Press Escape to close the dialog before leaving Style.
 
 ## Gotchas
 
@@ -92,5 +103,8 @@ Preconditions:
 - Edit Rule is a button, not a region. It appears in CSS view, next to `button "Save rule"`. The output region is `CSS output for selection`. The label `CSS for .verify` sits on a div with no role, so the editor textbox does not have that name. This CLI has no `type` command, and a keypress does not edit that CodeMirror field. Do not drive a raw-CSS save from here. A successful save shows the text `Rule saved` with no role.
 - Switching from CSS back to Tokens auto-saves a dirty draft. The file write happens before the view switches; read the file after the Tokens snapshot.
 - `style-css-save-rejected` is `verified-unreachable`: a save failure requires the IPC write to return an error, which cannot be triggered in a standard run.
-- `verify.css` starts as `html { color: #111; }` plus `:root { --verify-ink: #111; }`. The new rules are additional. Do not treat that first rule, or the seeded custom property, as the proof of a later step. After Backgrounds is open, Typography’s `Color` is `--index 1`. A fill of `Color` with no index stops.
+- `verify.css` starts as `html { color: #111; }`, `:root { --verify-ink: #111; }`, and `.only-in-sheet { color: red; }`. The new rules are additional. Do not treat that first rule, the seeded custom property, or `.only-in-sheet` as the proof of a later step.
+- Add class is the combobox `Class name`, above the selector well. The seed script `src/scripts/verify-classes.ts` is why `btnprim` offers `button-primary`. `.only-in-sheet` is only in the stylesheet, so Add class does not offer it. Add a selector still can.
+- The raw CSS editor has no accessible name. `style-undo-raw` is `verified-unreachable` in this harness. Do not invent a keypress sequence for that CodeMirror field.
+- ArrowDown inside Connect to variable paints the canvas iframe, which this CLI does not snapshot. Opening the chooser by filling `var` and pressing `(` rewrote `verify.css` in this run, so that arrow was not an isolated preview. After Backgrounds is open, Typography’s `Color` is `--index 1`. A fill of `Color` with no index stops.
 - Clicking `Tablet portrait` before the `.verify` chip exists writes the next color as `html` inside `@media (max-width: 991px)`. Wait for the button `.verify`. The base `html { color: #111; }` rule is the proof that the tablet edit did not change every width.

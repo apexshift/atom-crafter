@@ -173,6 +173,11 @@ async function setValue(cdp, node, value) {
     objectId,
     functionDeclaration: `function (next) {
       this.focus();
+      if (this.isContentEditable) {
+        this.textContent = next;
+        this.dispatchEvent(new InputEvent('input', { bubbles: true, data: next, inputType: 'insertReplacementText' }));
+        return;
+      }
       const proto = this instanceof HTMLTextAreaElement
         ? HTMLTextAreaElement.prototype
         : HTMLInputElement.prototype;
@@ -425,7 +430,14 @@ export default defineConfig({});
 :root {
   --verify-ink: #111;
 }
+
+.only-in-sheet { color: red; }
 `);
+  fs.mkdirSync(path.join(siteDir, 'src', 'scripts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(siteDir, 'src', 'scripts', 'verify-classes.ts'),
+    'export function mark(el: Element) { el.classList.add("button-primary") }\n',
+  );
   fs.writeFileSync(path.join(siteDir, 'src', 'pages', 'index.astro'), `---
 import '../styles/verify.css';
 ---
