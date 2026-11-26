@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { ProjectVariable } from './lib/embed-sources'
@@ -17,6 +17,7 @@ import {
 import './embed-editor.css'
 import { useHostReader } from './styleStoreReader'
 import { useStyleStore } from './useStyleStore'
+import { tellStylePreview } from '../canvas/canvasQuery'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
@@ -164,7 +165,7 @@ function pickerSpan(anchor: HTMLElement): { left: number; width: number } {
 
 // The picker popup: search field + grouped variable list (name + value). Portaled to
 // <body>, anchored to the dot and clamped into the viewport.
-export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, onPick, onClose }: {
+export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, onPick, onClose, onHighlight }: {
   anchor: HTMLElement
   vars: ProjectVariable[]
   loading: boolean
@@ -173,6 +174,8 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   selectedBinding?: string
   onPick: (binding: string) => void
   onClose: () => void
+  /** The row the arrow keys are on. `null` is no row. */
+  onHighlight?: (binding: string | null) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -181,6 +184,11 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   // blurs that field.
   useLayoutEffect(() => registerPopupLayer(ref.current, anchor), [anchor])
   const [q, setQ] = useState('')
+  const [highlight, setHighlight] = useState<number | null>(null)
+  const highlightRef = useRef(highlight)
+  const visibleRef = useRef<ProjectVariable[]>([])
+  const onPickRef = useRef(onPick)
+  const onHighlightRef = useRef(onHighlight)
   // Scroll the selected item to the middle of the list, once, when it first mounts.
   const scrolledToSelected = useRef(false)
   const selectedItemRef = (el: HTMLButtonElement | null) => {
@@ -266,12 +274,39 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
       document.addEventListener('click', swallowClick, true)
       window.setTimeout(() => { if (swallowClick) { document.removeEventListener('click', swallowClick, true); swallowClick = null } }, 300)
     }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return }
+      const list = visibleRef.current
+      if (e.key === 'Enter') {
+        const row = highlightRef.current == null ? undefined : list[highlightRef.current]
+        if (!row) return
+        e.preventDefault()
+        e.stopPropagation()
+        onPickRef.current(row.binding)
+        return
+      }
+      const down = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+      const up = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+      if ((!down && !up) || !list.length) return
+      e.preventDefault()
+      e.stopPropagation()
+      setHighlight((i) => (down
+        ? (i == null ? 0 : Math.min(list.length - 1, i + 1))
+        : (i == null ? list.length - 1 : Math.max(0, i - 1))))
+    }
+    const onFocusIn = (e: FocusEvent) => {
+      const t = e.target
+      if (!(t instanceof Node)) return
+      if (ref.current?.contains(t) || anchor.contains(t)) return
+      onClose()
+    }
     document.addEventListener('pointerdown', onDown, true)
-    document.addEventListener('keydown', onKey, true) // widget-local: Escape closes the variable picker.
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('focusin', onFocusIn, true)
     return () => {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('focusin', onFocusIn, true)
       // NOTE: deliberately do NOT remove the swallow-click listener here. Closing the
       // popup unmounts this picker (running cleanup) BEFORE the pending click fires, so
       // removing it here would let that click through to the element underneath. It
@@ -300,6 +335,27 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   const sorted = [...typed].sort((a, b) => a.collection.localeCompare(b.collection) || a.group.localeCompare(b.group) || a.name.localeCompare(b.name))
   const query = q.trim().toLowerCase()
   const filtered = query ? sorted.filter((v) => `${v.collection}/${v.group}/${v.name} ${v.value}`.toLowerCase().includes(query)) : sorted
+  const visible = byCollection(filtered).flatMap(({ collection, groups }) => (
+    query || !collapsed.has(collection) ? groups.flatMap((g) => g.items) : []
+  ))
+  visibleRef.current = visible
+  highlightRef.current = highlight
+  onPickRef.current = onPick
+  onHighlightRef.current = onHighlight
+  const highlightedBinding = highlight != null && highlight < visible.length ? visible[highlight].binding : null
+
+  useLayoutEffect(() => {
+    if (highlight != null && highlight >= visible.length) setHighlight(null)
+  }, [highlight, visible.length])
+
+  useLayoutEffect(() => {
+    onHighlightRef.current?.(highlightedBinding)
+  }, [highlightedBinding])
+
+  useLayoutEffect(() => {
+    if (highlight == null) return
+    ref.current?.querySelectorAll<HTMLElement>('.embed-editor_varpicker-item')[highlight]?.scrollIntoView({ block: 'nearest' })
+  }, [highlight])
 
   return createPortal(
     <div ref={ref} className="embed-editor_varpicker" role="dialog" aria-label="Connect to variable" style={style}>
@@ -310,7 +366,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
         placeholder="Search variables, functions"
         spellCheck={false}
         autoFocus
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => { setQ(e.target.value); setHighlight(null) }}
         aria-label="Search variables"
       />
       <div className="embed-editor_varpicker-list">
@@ -333,8 +389,9 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
                     {group ? <div className="embed-editor_varpicker-group-name">{group}</div> : null}
                     {items.map((v) => {
                       const selected = !!selectedBinding && v.binding === selectedBinding
+                      const highlighted = highlight != null && visible[highlight] === v
                       return (
-                        <button key={v.binding} ref={selected ? selectedItemRef : undefined} type="button" className={`embed-editor_varpicker-item ${selected ? 'is-selected' : ''}`} aria-current={selected || undefined} onClick={() => onPick(v.binding)} title={`${collection} / ${group ? `${group} / ` : ''}${v.name}${v.value ? ` — ${v.value}` : ''}`}>
+                        <button key={v.binding} ref={selected ? selectedItemRef : undefined} type="button" className={`embed-editor_varpicker-item${selected ? ' is-selected' : ''}${highlighted ? ' is-highlighted' : ''}`} aria-current={selected || undefined} onClick={() => onPick(v.binding)} title={`${collection} / ${group ? `${group} / ` : ''}${v.name}${v.value ? ` — ${v.value}` : ''}`}>
                           <span className="embed-editor_varpicker-item-icon" aria-hidden="true"><VariableTypeIcon type={v.type} /></span>
                           <span className="embed-editor_varpicker-item-name">{v.name}</span>
                           <span className="embed-editor_varpicker-item-value">{v.value}</span>
@@ -746,6 +803,24 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
   const editorRef = useRef<HTMLDivElement | null>(null)
   // The wrapped child: an <input> in a panel field, a <textarea> in the big editor.
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null)
+  const reader = useHostReader()
+  const showOnCanvas = useCallback((binding: string | null) => {
+    if (!binding || !prop) {
+      tellStylePreview(null)
+      return
+    }
+    const host = reader.getState()
+    const path = host.selectedId ? (host.pathOf?.(host.selectedId) ?? '') : ''
+    if (!path) {
+      tellStylePreview(null)
+      return
+    }
+    tellStylePreview({ path, prop, value: binding })
+  }, [prop, reader])
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    return () => { tellStylePreview(null) }
+  }, [open])
 
   // A variable is applied when the value contains a var(…) — pure, or inside an expression
   // like calc(var(…) + 10px) — or when a bare value equals a project variable's NAME (a
@@ -1097,6 +1172,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
           // throws the calc away. See insert-binding.ts.
           onPick={(b) => { onPick(insertBinding(liveValue(), b, caretRef.current)); setOpen(false) }}
           onClose={() => setOpen(false)}
+          onHighlight={showOnCanvas}
         />
       ) : null}
       {big ? (

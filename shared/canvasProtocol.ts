@@ -30,6 +30,7 @@ export const MSG = {
   renderedNodes: 'atom:rendered-nodes',
   scrollTo: 'atom:scroll-to',
   setVh: 'atom:set-vh',
+  stylePreview: 'atom:style-preview',
   textEditCancel: 'atom:text-edit-cancel',
   textEditCommit: 'atom:text-edit-commit',
   textEditStart: 'atom:text-edit-start',
