@@ -9,6 +9,7 @@ import { withBoxSides } from './box-shorthand'
 import { compareCascade } from './cascade'
 import type { RuleModel } from './cascade'
 import { canonicalCompound, compareSpecificity, normalizePseudoElement } from './selectors'
+import { nestKey, nestPathsEqual, type NestStep } from './nest-identity'
 import type { BreakpointId, ParsedRule, Specificity } from './types'
 
 export type ContextKey = string // '' = Base; else the joined atContext
@@ -229,6 +230,9 @@ export type MatchedSelector = {
   /** Nested display with an `@` at the query's position (`.hero {@ .title}`), shown
    *  when viewing that query, else undefined. */
   queryDisplay?: string
+  /** Nest path when this chip is a nested selector. The chip key is this path,
+   *  not selectorKey of the flattened selector. */
+  nest?: NestStep[]
 }
 
 const normalizeSelectorText = (text: string) =>
@@ -268,8 +272,8 @@ export function listMatchedSelectors(model: RuleModel, context: ContextKey): Mat
   const all = [...model.base, ...model.conditional]
   const byKey = new Map<string, MatchedSelector>()
   let order = 0 // source-order rank, assigned on first appearance
-  const addChip = (text: string, simple: boolean, state: StateKey, specificity: Specificity, inContext: boolean, display?: string, queryDisplay?: string) => {
-    const key = selectorKey(text)
+  const addChip = (text: string, simple: boolean, state: StateKey, specificity: Specificity, inContext: boolean, display?: string, queryDisplay?: string, nest?: NestStep[]) => {
+    const key = nest && nest.length >= 2 ? nestKey(nest) : selectorKey(text)
     const existing = byKey.get(key)
     if (existing) {
       // A selector styled in several contexts is one chip. When a later match lives in
@@ -281,7 +285,7 @@ export function listMatchedSelectors(model: RuleModel, context: ContextKey): Mat
       }
       return
     }
-    byKey.set(key, { text, specificity, state, simple, key, inContext, order: order++, display, queryDisplay })
+    byKey.set(key, { text, specificity, state, simple, key, inContext, order: order++, display, queryDisplay, nest })
   }
 
   for (const matched of all) {
@@ -302,14 +306,14 @@ export function listMatchedSelectors(model: RuleModel, context: ContextKey): Mat
       // a state, or a pseudo-element makes it non-bare, so it isn't caught here).
       if (canon.universal && canon.oneCompound && canon.tokens.length === 0 && !canon.pseudoElement && canon.pseudoClasses.length === 0) continue
       if (canon.splittable) {
-        addChip(sel.text, canon.simple, stateOf(canon.pseudoClasses), sel.specificity, inContext, matched.rule.nestedDisplay, matched.rule.queryDisplay)
+        addChip(sel.text, canon.simple, stateOf(canon.pseudoClasses), sel.specificity, inContext, matched.rule.nestedDisplay, matched.rule.queryDisplay, matched.rule.nest)
       } else if (!complexSpec || compareSpecificity(sel.specificity, complexSpec) > 0) {
         complexSpec = sel.specificity
       }
     }
     if (complexSpec) {
       const canon = canonicalCompound(matched.rule.selectorText)
-      addChip(matched.rule.selectorText, false, stateOf(canon.pseudoClasses), complexSpec, inContext, matched.rule.nestedDisplay, matched.rule.queryDisplay)
+      addChip(matched.rule.selectorText, false, stateOf(canon.pseudoClasses), complexSpec, inContext, matched.rule.nestedDisplay, matched.rule.queryDisplay, matched.rule.nest)
     }
   }
   return [...byKey.values()].sort(
@@ -322,6 +326,7 @@ export function resolveStyle(
   context: ContextKey,
   activeSelector: string,
   native?: NativeResolveInput,
+  activeNest?: NestStep[] | null,
 ): ResolvedStyle {
   const all = [...model.base, ...model.conditional]
 
@@ -343,6 +348,14 @@ export function resolveStyle(
 
   const byProp = new Map<string, Contributor[]>()
   let selectedRule: ParsedRule | null = null
+  // A flat rule and a nest can share a resolved selector (`.parent:hover`).
+  // When no nest is picked, the flat rule is the edit target if one exists.
+  const flatKeys = new Set<string>()
+  for (const matched of all) {
+    if (contextKeyOf(matched.rule) !== context) continue
+    if (matched.rule.nest && matched.rule.nest.length >= 2) continue
+    flatKeys.add(selectorKey(matched.rule.selectorText))
+  }
 
   for (const matched of all) {
     const ruleCtx = contextKeyOf(matched.rule)
@@ -384,12 +397,19 @@ export function resolveStyle(
     // Only a rule IN the current context is editable-here (blue) / the selectedRule.
     // An inherited (base/ancestor) rule shows as orange; editing it creates an override
     // in the current context rather than mutating the inherited rule.
-    const isSelected = atContext && (
-      selectorsMatch(matched.rule.selectorText, activeSelector) ||
+    const selectorHit = selectorsMatch(matched.rule.selectorText, activeSelector) ||
       matched.matchedSelectors.some((sel) =>
         normalizePseudoElement(sel.pseudoElement) === activePseudo &&
         stateOf(canonicalCompound(sel.text).pseudoClasses) === state &&
-        selectorsMatch(sel.text, activeSelector)))
+        selectorsMatch(sel.text, activeSelector))
+    const ruleNest = matched.rule.nest
+    const isNest = !!(ruleNest && ruleNest.length >= 2)
+    let isSelected = false
+    if (atContext && selectorHit) {
+      if (activeNest && activeNest.length >= 2) isSelected = isNest && nestPathsEqual(ruleNest, activeNest)
+      else if (isNest) isSelected = !flatKeys.has(selectorKey(matched.rule.selectorText))
+      else isSelected = true
+    }
     if (isSelected && !selectedRule) selectedRule = matched.rule
 
     // One contributor per (rule, prop) — the last decl wins within a rule. Box

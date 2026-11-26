@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { stateForSelector } from './lib/resolved'
-import { parseNestedInput } from './lib/css'
+import { chooseTypedSelector } from './lib/css'
+import { formatNestSource } from './lib/nest-identity'
 import { canonicalCompound, scopeForSelector, selectorForScope } from './lib/selectors'
 import { useSelectionStore, selectPseudoScope } from '../selection/useSelectionStore'
 import type { SelectorSuggestion } from './SelectorPicker'
@@ -29,7 +30,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const {
     selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
     selectedSelectorText, setSelectedSelectorText, setStateKey, activeSelectorRef,
-    setContext, setTypedContexts, typedPathRef,
+    setContext, setTypedContexts, typedPathRef, setActiveNest,
   } = target
   // Prefer the scan's full rootSnapshot; fall back to the fast quick snapshot so
   // the chips show while the scan is still running. Either can still carry a class
@@ -84,6 +85,8 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     const next = defaultSelectorTokens(tokens)
     setSelectedTokens(next)
     setSelectedSelectorText(null)
+    setActiveNest(null)
+    typedPathRef.current = null
     defaultTokensRef.current = next
     pendingDefaultRef.current = true
     // Keep the current query (context) — switching elements stays on the same
@@ -110,10 +113,12 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
     pendingDefaultRef.current = false
+    setActiveNest(null)
+    typedPathRef.current = null
     setSelectedTokens(names)
     setSelectedSelectorText(null)
     setStateKey('')
-  }, [])
+  }, [setActiveNest])
   // Pick any matched selector (a chip, an override-note jump, or a typed one) as the
   // edit target. Sync the token pick + interaction state so native editing (class +
   // pseudo) still resolves; a complex selector clears the tokens (embed-only) and
@@ -121,16 +126,26 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const selectActiveSelector = useCallback((text: string) => {
     const trimmed = text.trim()
     if (!trimmed) return
+    const choice = chooseTypedSelector(trimmed)
+    if (choice.kind === 'refuse') return
+    const nest = choice.kind === 'nest' ? choice.path : null
+    const flat = choice.selector
     pendingDefaultRef.current = false
-    typedPathRef.current = null // a manual pick cancels a typed nesting path
-    setPseudoScope(scopeForSelector(trimmed, useSelectionStore.getState().pseudoScope))
-    setSelectedSelectorText(trimmed)
-    const simple = canonicalCompound(trimmed).simple
-    const matchedTokens = simple ? selectorToClassTokens(trimmed, tokens) : null
-    const standalone = !selectedRef.current ? standaloneNativeClass(trimmed) : null
+    if (nest) {
+      setActiveNest(nest)
+      typedPathRef.current = { selector: choice.selector, ctx: choice.atContext.join(' › '), path: nest }
+    } else {
+      setActiveNest(null)
+      typedPathRef.current = null
+    }
+    setPseudoScope(scopeForSelector(flat, useSelectionStore.getState().pseudoScope))
+    setSelectedSelectorText(flat)
+    const simple = canonicalCompound(flat).simple
+    const matchedTokens = simple ? selectorToClassTokens(flat, tokens) : null
+    const standalone = !selectedRef.current ? standaloneNativeClass(flat) : null
     setSelectedTokens(matchedTokens ?? (standalone ? [`class:${standalone}`] : []))
-    setStateKey(stateForSelector(trimmed))
-  }, [tokens, setPseudoScope])
+    setStateKey(stateForSelector(flat))
+  }, [tokens, setPseudoScope, setActiveNest])
   // Add a selector typed in the field — supports CSS nesting / a query, e.g.
   // `.hero { .title }`, `.hero { @container (width < 50em) { .title } }`, or
   // `.hero { @container (width < 50em) }`: resolve to the deepest selector + its query
@@ -138,21 +153,19 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const addTypedSelector = useCallback((input: string) => {
     const trimmed = typedClassSelector(input)
     if (!trimmed) return
-    if (trimmed.includes('{')) {
-      const parsed = parseNestedInput(trimmed)
-      if (parsed) {
-        const ctxKey = parsed.atContext.join(' › ')
-        if (ctxKey) {
-          setTypedContexts((prev) => (prev.includes(ctxKey) ? prev : [...prev, ctxKey]))
-          setContext(ctxKey)
-        } else {
-          setContext('')
-        }
-        selectActiveSelector(parsed.selector)
-        // Remember the path so the first edit writes NESTED source, not a flat rule.
-        if (parsed.path.length >= 2) typedPathRef.current = { selector: parsed.selector, ctx: ctxKey, path: parsed.path }
-        return
+    const choice = chooseTypedSelector(trimmed)
+    if (choice.kind === 'refuse') return
+    if (choice.kind === 'nest') {
+      const ctxKey = choice.atContext.join(' › ')
+      if (ctxKey) {
+        setTypedContexts((prev) => (prev.includes(ctxKey) ? prev : [...prev, ctxKey]))
+        setContext(ctxKey)
+      } else {
+        setContext('')
       }
+      // The chip identity is the nest source, not the flattened selector.
+      selectActiveSelector(formatNestSource(choice.path))
+      return
     }
     if (addLoneClass(reader, trimmed)) {
       // The element itself changed, so the matches the canvas gave us for these
@@ -166,10 +179,12 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // default target (see autoSelectForEdit).
   const deselect = useCallback(() => {
     pendingDefaultRef.current = false
+    setActiveNest(null)
+    typedPathRef.current = null
     setSelectedTokens([])
     setSelectedSelectorText(null)
     setStateKey('')
-  }, [])
+  }, [setActiveNest])
   // A pending "focus this property's input" request — set when you click an override
   // tag, consumed once the newly-picked selector has rendered.
   const [focusProp, setFocusProp] = useState<string | null>(null)

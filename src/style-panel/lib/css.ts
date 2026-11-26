@@ -10,6 +10,7 @@ import postcss, { type Root, type Rule, type AtRule, type ChildNode, type Declar
 import type { ParsedDeclaration, ParsedRule, StyleRegion } from './types'
 import { parseSelectorList } from './selectors'
 import { selectorKey } from './resolved'
+import { formatNestSource, type NestStep } from './nest-identity'
 
 // A direct child rule of `container` whose selector is the SAME target as `selector`
 // (by selectorKey, so `.a.b` === `.b.a`) — used to merge into an existing rule rather
@@ -247,23 +248,28 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
     atContext: string[],
     parentSelectors: string[] | null,
     ancestorDisplay: string[],
+    nestPath: NestStep[],
   ) => {
     container.each((child: ChildNode) => {
       if (child.type === 'rule') {
         // eslint-disable-next-line local/no-unvalidated-assertion
         const node = child as Rule
         const raw = node.selector.trim()
+        const path: NestStep[] = [...nestPath, { kind: 'selector', selector: raw }]
+        const nest = path.length >= 2 ? path : undefined
         const resolved = parentSelectors ? resolveNestedSelectors(node.selector, parentSelectors) : null
         // Display path: enclosing selectors + `@` query markers. `&` collapses to the
         // parent (its decls belong to the enclosing selector).
         const displayPath = raw === '&' ? ancestorDisplay : [...ancestorDisplay, raw]
         const selectorsOnly = displayPath.filter((p) => p !== '@')
-        // nestedDisplay: selector nesting only (Base view). queryDisplay: with `@` at
-        // the query position (shown when viewing that query).
-        const nestedDisplay = selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined
+        // A nest's chip label is the nest source (`.parent { &:hover }`), not the
+        // flat selector combining `&` produces.
+        const nestedDisplay = nest
+          ? formatNestSource(path)
+          : (selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined)
         const queryDisplay = displayPath.includes('@') ? renderNestedPath(displayPath) : undefined
-        rules.push(buildRule(node, atContext, ctx, ruleCounter++, resolved, nestedDisplay, queryDisplay))
-        walk(node, atContext, resolved ?? splitTopLevelCommas(node.selector), displayPath)
+        rules.push(buildRule(node, atContext, ctx, ruleCounter++, resolved, nestedDisplay, queryDisplay, nest))
+        walk(node, atContext, resolved ?? splitTopLevelCommas(node.selector), displayPath, path)
       } else if (child.type === 'atrule') {
         // eslint-disable-next-line local/no-unvalidated-assertion
         const at = child as AtRule
@@ -272,6 +278,9 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
         // descend, carry the condition into the cascade context, and mark the query
         // position (`@`) in the display path so the chip can show WHERE the query sits.
         if (name === 'media' || name === 'supports' || name === 'container') {
+          const step: NestStep = { kind: 'atrule', name, params: at.params.trim() }
+          const path: NestStep[] = [...nestPath, step]
+          const nest = path.length >= 2 ? path : undefined
           const nextCtx = [...atContext, `@${at.name} ${at.params}`.trim()]
           const nextDisplay = [...ancestorDisplay, '@']
           // A nested query's OWN bare declarations style the ENCLOSING selector within
@@ -279,14 +288,16 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
           // direct decls), so the authored bare form round-trips without an `& { }`.
           if (parentSelectors && parentSelectors.length && at.some((n) => n.type === 'decl')) {
             const selectorsOnly = nextDisplay.filter((p) => p !== '@')
-            const nestedDisplay = selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined
+            const nestedDisplay = nest
+              ? formatNestSource(path)
+              : (selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined)
             const queryDisplay = renderNestedPath(nextDisplay)
             // eslint-disable-next-line local/no-unvalidated-assertion
-            rules.push(buildRule(at as unknown as Rule, nextCtx, ctx, ruleCounter++, parentSelectors, nestedDisplay, queryDisplay))
+            rules.push(buildRule(at as unknown as Rule, nextCtx, ctx, ruleCounter++, parentSelectors, nestedDisplay, queryDisplay, nest))
           }
-          walk(at, nextCtx, parentSelectors, nextDisplay)
+          walk(at, nextCtx, parentSelectors, nextDisplay, path)
         } else if (name === 'layer' && at.nodes) {
-          walk(at, atContext, parentSelectors, ancestorDisplay)
+          walk(at, atContext, parentSelectors, ancestorDisplay, nestPath)
         }
         // @keyframes / @font-face / @import etc. inject no element styles — skip.
       }
@@ -294,7 +305,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
   }
 
 
-  walk(region.root, [], null, [])
+  walk(region.root, [], null, [], [])
   return rules
 }
 
@@ -306,10 +317,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
  * at-rule (query) context, or null when unparseable. A flat selector (no braces) is
  * left for the caller to use as-is.
  */
-/** One step of a typed nesting path: a selector level or a query (at-rule) level. */
-export type NestStep =
-  | { kind: 'selector'; selector: string }
-  | { kind: 'atrule'; name: string; params: string }
+export type { NestStep } from './nest-identity'
 
 export function parseNestedInput(
   input: string,
@@ -366,6 +374,24 @@ export function parseNestedInput(
     }
   }
   return { selector, atContext, path }
+}
+
+/** What Add a selector does with typed text. A braced input that does not parse
+ *  is refused, and the caller leaves the previous rule in place. A selector
+ *  preset has no braces, so it stays a flat selector. */
+export type TypedSelectorChoice =
+  | { kind: 'refuse' }
+  | { kind: 'flat'; selector: string }
+  | { kind: 'nest'; path: NestStep[]; selector: string; atContext: string[] }
+
+export function chooseTypedSelector(input: string): TypedSelectorChoice {
+  const trimmed = input.trim()
+  if (!trimmed) return { kind: 'refuse' }
+  if (!trimmed.includes('{')) return { kind: 'flat', selector: trimmed }
+  const parsed = parseNestedInput(trimmed)
+  if (!parsed) return { kind: 'refuse' }
+  if (parsed.path.length < 2) return { kind: 'flat', selector: parsed.selector }
+  return { kind: 'nest', path: parsed.path, selector: parsed.selector, atContext: parsed.atContext }
 }
 
 
@@ -695,6 +721,7 @@ function buildRule(
   resolvedSelectors?: string[] | null,
   nestedDisplay?: string,
   queryDisplay?: string,
+  nest?: NestStep[],
 ): ParsedRule {
   const ruleId = `${ctx.idSeed}:${ctx.regionIndex}:${index}`
   const declarations: ParsedDeclaration[] = []
@@ -730,6 +757,7 @@ function buildRule(
     selectorText,
     nestedDisplay,
     queryDisplay,
+    nest,
     atContext,
     selectors: parseSelectorList(selectorText),
     declarations,

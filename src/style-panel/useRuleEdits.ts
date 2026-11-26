@@ -6,7 +6,8 @@ import { selectorsMatch } from './lib/resolved'
 import type { Declaration, Rule } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
-import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
+import { clearModelEdit, modelEditContext, nestPathFromNode, readOwnedValue, writeModelEdit } from './lib/style-model'
+import { nestPathsEqual } from './lib/nest-identity'
 import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
@@ -22,11 +23,18 @@ import type { StyleScanState } from './useEmbedScan'
 // selector, so the rest of a burst updates the file instead of a detached copy.
 function ruleStillInTree(doc: StyleDoc, rule: ParsedRule): ParsedRule {
   if (rule.node.parent) return rule
+  const wantNest = rule.nest
   const want = rule.selectorText.trim()
   for (const region of doc.regions) {
     let found: Rule | null = null
     region.root?.walkRules((node) => {
-      if (!found && node.selector.trim() === want) found = node
+      if (found) return
+      if (wantNest && wantNest.length >= 2) {
+        const path = nestPathFromNode(node)
+        if (path && nestPathsEqual(path, wantNest)) found = node
+        return
+      }
+      if (node.selector.trim() === want) found = node
     })
     if (found) return { ...rule, node: found }
   }
@@ -35,7 +43,7 @@ function ruleStillInTree(doc: StyleDoc, rule: ParsedRule): ParsedRule {
 
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
 const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
-  ctx != null && getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
+  ctx != null && readOwnedValue(ctx, prop, defs) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
@@ -150,7 +158,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return true
     // Ordinary in-scope commit goes through the style-write façade → model (#794).
     if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
-      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+      writeModelEdit(ctx, prop, { value, important }, defs)
       return true
     }
     const target = lastDeclFor(editRule, prop)
@@ -167,7 +175,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     // Sides a box shorthand decides: the shorthand splits into the sides left over.
     const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
     if (ctx) {
-      return !!(clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) || viaShorthand.length)
+      return !!(clearModelEdit(ctx, props, defs) || viaShorthand.length)
     }
     const targets: Declaration[] = []
     directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
@@ -263,12 +271,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
             continue
           }
         }
-        const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, one)
+        const prior = readOwnedValue(ctx, one, defs)
         if (!liveOriginRef.current.has(one)) {
           liveOriginRef.current.set(one, prior ? { value: prior.value, important: prior.important } : null)
         }
         liveModelPropsRef.current.add(one)
-        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, one, { value, important }, defs)
+        writeModelEdit(ctx, one, { value, important }, defs)
         continue
       }
 
@@ -302,8 +310,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(rule, defs)
       if (ctx) {
-        if (origin) writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, origin, defs)
-        else clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, [prop], defs)
+        if (origin) writeModelEdit(ctx, prop, origin, defs)
+        else clearModelEdit(ctx, [prop], defs)
         void writeStyleDoc(reader, doc, true).then((res) => {
           if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
         })

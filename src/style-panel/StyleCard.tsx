@@ -77,6 +77,7 @@ export function StyleCard({
   selectors,
   suggestions,
   activeSelector,
+  activeNestKey = null,
   onSelectActive,
   onDeselect,
   onAddSelector,
@@ -123,6 +124,8 @@ export function StyleCard({
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
+  /** nestKey of the selected nested selector, or null for a flat selector. */
+  activeNestKey?: string | null
   onSelectActive: (selector: string) => void
   onDeselect: () => void
   onAddSelector: (selector: string) => void
@@ -456,6 +459,7 @@ export function StyleCard({
         selectors={selectors}
         suggestions={suggestions}
         activeSelector={activeSelector}
+        activeNestKey={activeNestKey}
         activePicked={activePicked}
         busy={busy}
         loading={resolving}

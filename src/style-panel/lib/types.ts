@@ -8,6 +8,7 @@
 
 import type { ProjectBreakpointId } from '../../../shared/breakpoints'
 import type { Root, Rule, Declaration as PostcssDeclaration } from 'postcss'
+import type { NestStep } from './nest-identity'
 
 /** A `<style>...</style>` region located inside an embed's code string. */
 export type StyleRegion = {
@@ -59,6 +60,9 @@ export type ParsedRule = {
   /** Nested display with an `@` marking the query's position (`.hero {@ .title}`),
    *  shown when viewing that query, else undefined. */
   queryDisplay?: string
+  /** Nest path when this rule is CSS nesting. Absent for a flat selector.
+   *  This is the nested selector's identity, not the flattened selector text. */
+  nest?: NestStep[]
   /** At-rule chain wrapping the rule, e.g. `['@media (max-width: 767px)']`. */
   atContext: string[]
   selectors: SelectorInfo[]

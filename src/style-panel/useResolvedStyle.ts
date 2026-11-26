@@ -21,7 +21,7 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
   source: StyleSourceState
 }) {
   const { model, activeSelector } = choice
-  const { selectedTokens, stateKey } = target
+  const { selectedTokens, stateKey, activeNest } = target
   const { nativeModel } = native
   const { currentContext } = contexts
   const { selectedEmbedKey } = source
@@ -72,8 +72,9 @@ export function useResolvedStyle({ choice, target, native, contexts, source }: {
         selectedEmbedKey,
         currentTier: currentContext.breakpoint ? breakpointTier(currentContext.breakpoint, defs) : undefined,
       },
+      activeNest,
     ),
-    [model, currentContext, activeSelector, effectiveSource, nativeContribs, selectedNativeIndex, selectedEmbedKey, defs],
+    [model, currentContext, activeSelector, effectiveSource, nativeContribs, selectedNativeIndex, selectedEmbedKey, defs, activeNest],
   )
 
   return { resolved, effectiveSource, selectedNativeIndex, nativeContextOk, canNative, creatableClass }

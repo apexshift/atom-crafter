@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
+import { formatNestSource } from './lib/nest-identity'
 import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../icons/index.ts'
 import { useHostReader } from './styleStoreReader'
@@ -55,10 +56,12 @@ export function isGlobalSelector(text: string): boolean {
 // input offers an autocomplete list of the element's targetable selectors:
 // ↑/↓ move, Enter applies the highlighted one (or the typed text), Tab fills it
 // into the input to keep typing.
-export function SelectorPicker({ selectors, suggestions, activeSelector, activePicked, busy, loading, onSelect, onDeselect, onAdd, presetsSlot }: {
+export function SelectorPicker({ selectors, suggestions, activeSelector, activeNestKey = null, activePicked, busy, loading, onSelect, onDeselect, onAdd, presetsSlot }: {
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
+  /** nestKey of the selected nested selector, or null when a flat selector is selected. */
+  activeNestKey?: string | null
   /** True when the active selector is one the user clicked or typed, rather than
    *  the panel's auto-composed default. */
   activePicked: boolean
@@ -116,7 +119,10 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
   // whole class list would bury the handful that describe this element.
   // Selectors already in the well aren't suggestions — picking one would just be the
   // chip that's already sitting above the input.
-  const chipKeys = useMemo(() => new Set(selectors.map((sel) => selectorKey(sel.text))), [selectors])
+  const chipKeys = useMemo(
+    () => new Set(selectors.filter((sel) => !(sel.nest && sel.nest.length >= 2)).map((sel) => selectorKey(sel.text))),
+    [selectors],
+  )
   const filtered = useMemo(() => {
     const own = suggestions.filter(
       (s) => (!q || s.selector.toLowerCase().includes(q)) && !chipKeys.has(selectorKey(s.selector)),
@@ -233,11 +239,13 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
         {shownSelectors.length ? (
           <div className="embed-editor_selector-chips">
             {shownSelectors.map((sel) => {
-              const active = selectorsMatch(sel.text, activeSelector)
+              const nestIdentity = sel.nest && sel.nest.length >= 2 ? formatNestSource(sel.nest) : null
+              const active = nestIdentity
+                ? activeNestKey === sel.key
+                : !activeNestKey && selectorsMatch(sel.text, activeSelector)
               const dimmed = sel.inContext === false
-              // Nested rules show their nesting (`.hero { .title }`); selection/matching
-              // still uses the resolved selector (sel.text).
-              const label = sel.display ?? sel.text
+              // A nested chip's label and click identity are the nest source.
+              const label = nestIdentity ?? sel.display ?? sel.text
               return (
                 <button
                   key={sel.key}
@@ -245,7 +253,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeP
                   className={`embed-editor_selector-chip ${active ? 'is-active' : ''} ${sel.pending ? 'is-pending' : ''} ${dimmed ? 'is-dimmed' : ''}`}
                   disabled={busy}
                   // Click the active chip again to deselect (show all winners read-only).
-                  onClick={() => (active ? onDeselect() : onSelect(sel.text))}
+                  onClick={() => (active ? onDeselect() : onSelect(nestIdentity ?? sel.text))}
                   title={active ? `${label} — click to deselect` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
                 >
                   {label}
