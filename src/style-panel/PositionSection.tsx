@@ -10,7 +10,7 @@ import { useHighlight } from './lib/computed-style'
 import useScrub from './components/useScrub'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
-import { useStyleFieldDraft } from './useStyleFieldDraft'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { SpacingFill, useSpacingBox } from './SpacingBox'
 import { handleArrowStep } from './lib/number-step'
 import type { ResolvedProp } from './lib/resolved'
@@ -107,7 +107,12 @@ function LiveField({ prop, placeholder, ariaLabel, read, busy, setProp, clearPro
       disabled={busy}
       onChange={(event) => { setDraft(event.target.value); live(event.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancel(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancel()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+        commit()
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
         const stepped = handleArrowStep(event)
@@ -158,7 +163,11 @@ function PositionCustomField({ read, busy, setProp }: { read: Read; busy: boolea
       disabled={busy}
       onChange={(event) => setDraft(event.target.value)}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+        commit()
+      }}
       onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
       aria-label="Position value"
     />

@@ -9,7 +9,7 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 import Select from '../ui/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
-import { useStyleFieldDraft } from './useStyleFieldDraft'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { handleArrowStep } from './lib/number-step'
 import ProvenanceList from './ProvenanceList'
 import { blankLayer, colorOverlayImage, colorOverlayOf, layerKind, layerLabel, parseLayers, serializeLayers, splitBackgroundShorthand, splitTopLevelSpaces, type BgLayer, type LayerKind } from './lib/background'
@@ -155,7 +155,12 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
       value={shown}
       onChange={(event) => { noteLive(null); setDraft(event.target.value); scheduleLive(event.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancelLive(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancelLive()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+        commit()
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
         const stepped = handleArrowStep(event)

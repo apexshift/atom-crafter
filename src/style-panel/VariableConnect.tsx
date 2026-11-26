@@ -6,6 +6,7 @@ import { panelBox, panelSpan } from './lib/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
 import CustomValue, { doesNotFit } from '../ui/CustomValueEditor.jsx'
 import { STYLE_TOKEN_VALUE_SELECTOR } from './styleFieldUndo'
+import { consumeChooserHold, markChooserHold } from './useStyleFieldDraft'
 import { insertBinding } from './lib/insert-binding'
 import { UNTYPED_VARIABLE_TYPE } from './lib/variable-type'
 import { inOwnedPopup, registerPopupLayer } from './lib/popup-layer'
@@ -301,6 +302,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
       onClose()
     }
     document.addEventListener('pointerdown', onDown, true)
+    // widget-local: Arrow keys, Enter, and Escape move inside the open variable chooser.
     document.addEventListener('keydown', onKey, true)
     document.addEventListener('focusin', onFocusIn, true)
     return () => {
@@ -608,7 +610,7 @@ function typedChooserPrefix(text: string, caret: number, key: string): { from: n
 
 function TokenField({
   value, chips, chipBare, chipVar, className, ariaLabel, placeholder, disabled, code, stepMin,
-  editorRef, onFocusField, onCommit, onDraft, onChipClick,
+  editorRef, onFocusField, onCommit, onAbandon, onDraft, onChipClick,
 }: {
   value: string
   chips: Chip[]
@@ -626,6 +628,8 @@ function TokenField({
    *  is invalid CSS and the host coerces it to 0 on the canvas. The finished value applies
    *  on blur instead. */
   onCommit: (value: string) => void
+  /** The chooser took focus. Put the committed value back. Do not store the strip. */
+  onAbandon: () => void
   /** The value as it is being typed. Nothing is written — this is for whatever
    *  is watching the field rather than storing it. */
   onDraft?: (value: string) => void
@@ -688,6 +692,12 @@ function TokenField({
       onFocus={onFocusField}
       onBlur={() => {
         const el = editorRef.current
+        // Opening the chooser moves focus to its search field. The text left
+        // after the prefix is stripped is not a value to store.
+        if (el && consumeChooserHold(el)) {
+          onAbandon()
+          return
+        }
         onCommit(el ? serializeTokens(el, chipBare, chipVar) : '')
       }}
       onInput={(e) => {
@@ -1025,6 +1035,8 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
       if (onDraft) onDraft(serialized)
       else pushDraft(serialized)
       readCaret()
+      // The search field takes focus, and that blur is not the author leaving.
+      markChooserHold(editor)
       setOpen(true)
       return
     }
@@ -1042,6 +1054,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
     if (onDraft) onDraft(next)
     else childHandlersRef.current?.onChange?.(fakeEvent())
     caretRef.current = hit.from
+    markChooserHold(input)
     setOpen(true)
   }
 
@@ -1111,6 +1124,12 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
           disabled={disabled}
           editorRef={editorRef}
           onFocusField={() => { setActive(true); childHandlers?.onFocus?.(fakeEvent()) }}
+          onAbandon={() => {
+            const input = inputRef.current
+            markChooserHold(input)
+            childHandlersRef.current?.onBlur?.(fakeEvent())
+            setActive(false)
+          }}
           onCommit={(final) => {
             const el = inputRef.current
             if (el) {

@@ -4,7 +4,7 @@ import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import TransformSettings from './TransformSettings'
-import { useStyleFieldDraft } from './useStyleFieldDraft'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settings'
 import { createPortal } from 'react-dom'
 import FieldLabel from './components/FieldLabel'
@@ -161,7 +161,12 @@ function LiveText({ prop, placeholder, props, dragging }: { prop: string; placeh
       value={draft}
       onChange={(e) => { setDraft(e.target.value); live(e.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancel(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancel()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+        commit()
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') { commitInPlace(e.currentTarget); return }
         const stepped = handleArrowStep(e)
@@ -258,7 +263,12 @@ function CustomInput({ prop, value, placeholder, busy, autoFocus, setProp, liveS
       autoFocus={autoFocus}
       onChange={(e) => { setDraft(e.target.value); live(e.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancel(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancel()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+        commit()
+      }}
       onKeyDown={(e) => { if (e.key === 'Enter') commitInPlace(e.currentTarget) }}
       disabled={busy}
       spellCheck={false}
@@ -553,7 +563,12 @@ function AxisInput({ type, label, value, placeholder, busy, onPreview, onLive, o
           value={draft}
           onChange={(e) => { setDraft(e.target.value); live(e.target.value) }}
           onFocus={() => { focused.current = true }}
-          onBlur={() => { focused.current = false; cancel(); commit() }}
+          onBlur={(event) => {
+            focused.current = false
+            cancel()
+            if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+            commit()
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') { commitInPlace(e.currentTarget); return }
             const stepped = handleArrowStep(e)

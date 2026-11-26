@@ -4,6 +4,19 @@
 import { useEffect, useRef } from 'react'
 import { useStyleStore } from './useStyleStore'
 
+// Set on the field that is about to lose focus to the variable chooser.
+// The blur that follows is the chooser opening, not the author leaving the field.
+export function markChooserHold(el: HTMLElement | null | undefined): void {
+  if (el) el.dataset.chooserHold = '1'
+}
+
+/** True when this blur is the chooser taking focus. The hold is consumed. */
+export function consumeChooserHold(el: EventTarget | null): boolean {
+  if (!(el instanceof HTMLElement) || el.dataset.chooserHold !== '1') return false
+  delete el.dataset.chooserHold
+  return true
+}
+
 export function useStyleFieldDraft(
   focused: { current: boolean },
   external: string,

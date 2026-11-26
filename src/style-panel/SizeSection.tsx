@@ -10,7 +10,7 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import SegmentedControl, { type SegmentedFieldOption } from '../ui/SegmentedControl'
 import Select, { type SelectOption } from '../ui/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
-import { useStyleFieldDraft } from './useStyleFieldDraft'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { handleArrowStep } from './lib/number-step'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
@@ -162,7 +162,12 @@ function LivePropField({ prop, label, placeholder, read, busy, setProp, clearPro
         value={draft}
         onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
         onFocus={() => { focused.current = true }}
-        onBlur={() => { focused.current = false; cancelLive(); commit() }}
+        onBlur={(event) => {
+          focused.current = false
+          cancelLive()
+          if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+          commit()
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
           const stepped = handleArrowStep(event)
@@ -473,7 +478,12 @@ export function RatioOtherInput({ value, busy, prop, autoFocus = false, onCommit
       value={draft}
       onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancelLive(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancelLive()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+        commit()
+      }}
       onKeyDown={(event) => { if (event.key === 'Enter') commitInPlace(event.currentTarget) }}
       disabled={busy}
       spellCheck={false}
