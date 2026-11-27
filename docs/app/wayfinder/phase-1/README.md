@@ -15,5 +15,5 @@ Canvas fidelity and editing UX. Run each prompt with `/wayfinder` before opening
 | complete | 1.7 Style panel — raw CSS toggle | Removed. Current behavior is `CONTEXT.md`. |
 | complete | 1.8 Style panel depth (variable chooser, fuzzy classes, nested selectors, undo while typing) | Removed. Current behavior is `CONTEXT.md`. |
 | complete | 1.9 Page rename and drag-reorder | Removed. Page rename and in-folder page order are in `docs/roadmap.md` Phase 1.9. Folder rows are not dragged. |
-| pending | 1.10 Complete the Command Palette (Waves 2–3) | [1.10-command-palette-waves-2-3.md](1.10-command-palette-waves-2-3.md) |
+| active | 1.10 Complete the Command Palette (Waves 2–3) | [1.10-command-palette-waves-2-3.md](1.10-command-palette-waves-2-3.md) |
 | complete | 1.11 Style selector presets (states and pseudo-elements) | Removed. Current behavior is `CONTEXT.md`. |
