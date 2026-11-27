@@ -1,6 +1,6 @@
 # AtomCrafter — Competitive Parity Roadmap
 
-**Updated:** 2026-11-25  
+**Updated:** 2026-11-27  
 **Reference competitors:**
 - [SiteReal v1.0.1](https://sitereal.app/) → `docs/app/competitive-benchmarks/sitereal-audit.md`
 - [Stacki v1.0.7](https://github.com/flowtricks/stacki) → `docs/app/competitive-benchmarks/stacki-audit.md`
@@ -9,8 +9,8 @@
 
 **Status key:** ✅ confirmed shipped · ⚠️ partial · ❌ not shipped · — not applicable
 
-> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7), style selector presets (Phase 1.11), and page rename with in-folder reorder (Phase 1.9) are on `main` (unreleased). The page tree is named Structure.
-> AtomCrafter sits at 45.5 of 111. The rounded score is 41%.
+> **Since the 2026-11-25 refresh:** The raw CSS toggle (Phase 1.7), style selector presets (Phase 1.11), page rename with in-folder reorder (Phase 1.9), and style panel depth (Phase 1.8) are on `main` (unreleased). The page tree is named Structure.
+> AtomCrafter sits at 49.5 of 111. The rounded score is 45%.
 >
 > **Since the 2026-11-11 refresh:** 0.3.0–0.3.4 shipped style and breakpoint honesty, title-bar
 > undo history, light-mode contrast, and the Design System rename plus Welcome starter.
@@ -57,14 +57,14 @@
 | Grid, easing, clip-path visual editors | ✅ GridControls, EasingEditor, clip-path/ | ❌ unconfirmed | ✅ pop-up editors | ❌ unconfirmed |
 | Gradient and shadow visual editors | ✅ GradientEditor, ShadowFields | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Raw CSS toggle (token ↔ raw CSS views) | ✅ unreleased (on main after 0.3.4) | ✅ | ❌ unconfirmed | ❌ unconfirmed |
-| Variable chooser (live preview, context-filtered) | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
-| Fuzzy class suggestions across `src/` | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
-| Nested selector authoring | ❌ | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
-| Undo while typing in style fields | ❌ | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
+| Variable chooser (live preview, context-filtered) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
+| Fuzzy class suggestions across `src/` | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
+| Nested selector authoring | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.2 | ❌ unconfirmed |
+| Undo while typing in style fields | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ✅ v1.0.4 | ❌ unconfirmed |
 | Responsive indicator dots on style properties | ✅ magenta property-row dots + Style Signals legend | ❌ unconfirmed | ✅ | ❌ unconfirmed |
 | Dockable / floating variables panel | ❌ (left-rail matrix view exists) | ❌ unconfirmed | ✅ v0.1.84 dockable window | ❌ unconfirmed |
 | Selector presets (hover / focus / active / before / after) | ✅ unreleased (on main after 0.3.4) | ❌ unconfirmed | ❌ unconfirmed | ❌ unconfirmed |
-| **Grade** | **7.0/12 · 58%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
+| **Grade** | **11.0/12 · 92%** | **3.0/12 · 25%** | **10.0/12 · 83%** | **1.0/12 · 8%** |
 
 ### Components and props
 
@@ -303,21 +303,17 @@ sits in the panel footer (not the header as originally scoped).
 - Toast feedback (success / failure) via `useWorkspaceStore.getState().setToast()`.
 - CSS Output accordion (read-only CodeMirror) remains in both views.
 
-### 1.8 Style panel depth (variable chooser, fuzzy classes, nested selectors)
+### 1.8 Style panel depth — ✅ shipped (unreleased)
 
-Three Stacki v1.0.4 improvements that significantly lower daily friction:
+Four Style panel behaviours. The terms are in `CONTEXT.md`.
 
-**Variable chooser** — triggered by typing `var(` or `--` in a value field. ↑/↓ previews
-variables live on the canvas. Only variables compatible with the current property are offered.
+**Variable chooser.** Typing `var(` or `--` in a value field opens the chooser. Arrow keys and a hovered row preview that variable on the canvas. The preview does not write the style surface and is not an undo step. Opening the chooser does not write either. A variable with a known type is offered only when it fits the property. A custom property with no known type is still offered. The committed pick writes the style surface.
 
-**Fuzzy class suggestions** — typing `btnprim` finds `button-primary`; classes matched from
-markup and scripts across `src/` and `public/`.
+**Fuzzy class suggestion.** Add a selector offers class names from markup and scripts under `src/` and `public/`. Typing `btnprim` can offer `.button-primary`. A name that appears only in a stylesheet stays on substring match. The Settings class field is not this offer. Multi-select has no selector field, so Add class there is this offer.
 
-**Nested selectors** — author `.parent{&:hover}` from the selector chip UI; serialised back
-to the stylesheet.
+**Nested selector.** Typing `.parent { &:hover }` on Add a selector stores CSS nesting. A later edit keeps that nesting while the chip stays selected. A selector preset stays a flat selector.
 
-**Undo while typing** — undo/redo work while typing in any style field, not only after
-committing.
+**Undo while typing.** A burst of typing in a token value field or the raw CSS view is one Undo history row, recorded before the file changes. Undo and redo use the editor stack while that field has focus.
 
 ### 1.9 Page rename and drag-reorder — ⚠️ partial (unreleased)
 
@@ -858,7 +854,7 @@ Licence verified with a lightweight online check-in; cached locally for offline 
 
 | Phase | Theme | Key deliverables | Size |
 |---|---|---|---|
-| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); ✅ Selector presets (unreleased); ✅ Page rename and in-folder reorder (unreleased); external editor sync dropped; remaining: style panel depth, Command Palette Waves 2–3 | L |
+| **1** | Canvas fidelity & editing UX | ✅ Inline text (0.2.9); ✅ Interaction (unreleased); ✅ Column guides (unreleased); ✅ Pseudo layers (unreleased); ✅ Multi-select (unreleased); ✅ Raw CSS toggle (unreleased); ✅ Selector presets (unreleased); ✅ Page rename and in-folder reorder (unreleased); ✅ Style panel depth (unreleased); external editor sync dropped; remaining: Command Palette Waves 2–3 | L |
 | **2** | Style panel & props maturity | ✅ Responsive property dots; remaining: dockable variables panel, designer prop vocabulary, bind dot, enum hover preview, bulk WebP conversion | M |
 | **3** | Deploy pipeline | Deploy panel, provider autodiscovery, Vercel/Netlify/Cloudflare/FTP targets, OS keychain, PR publishing, publish hooks, incoming-changes check | L |
 | **4** | MCP server & AI | Full MCP tool surface, AI chat panel (multi-provider, vision, voice), TypeScript language service in scripts | M |
@@ -908,7 +904,7 @@ a true capability ceiling.
 | Capability area | Caps | AtomCrafter | SiteReal | Stacki | Instatic |
 |---|---|---|---|---|---|
 | Canvas & editing | 14 | 9.5 | 4.5 | 9.0 | 10.0 |
-| Style panel | 12 | 7.0 | 3.0 | 10.0 | 1.0 |
+| Style panel | 12 | 11.0 | 3.0 | 10.0 | 1.0 |
 | Components & props | 11 | 2.5 | 2.0 | 9.0 | 2.5 |
 | Loops & data binding | 5 | 2.0 | 1.0 | 5.0 | 3.0 |
 | CMS & content | 13 | 2.0 | 4.0 | 2.5 | 9.0 |
@@ -919,8 +915,8 @@ a true capability ceiling.
 | Collaboration | 7 | 0.0 | 0.0 | 4.0 | 5.0 |
 | Distribution & extensibility | 8 | 3.0 | 6.0 | 6.0 | 3.0 |
 | UX & shortcuts | 8 | 6.5 | 0.5 | 2.0 | 1.5 |
-| **Total** | **111** | **45.5** | **35.0** | **65.0** | **48.0** |
-| **Score** | | **41%** | **32%** ⚑ | **59%** | **43%** |
+| **Total** | **111** | **49.5** | **35.0** | **65.0** | **48.0** |
+| **Score** | | **45%** | **32%** ⚑ | **59%** | **43%** |
 
 ⚑ *SiteReal score is a confirmed-evidence floor. Estimated true score: ~45% if internals were
 auditable. The audit source had access only to the marketing site, one third-party review, and
@@ -932,17 +928,17 @@ release metadata for a closed-source binary.*
 |---|---|---|---|
 | **Stacki** | v1.0.7 | **59%** | Strongest style panel and props system of any builder here; loop binding is the best in class; weaker on CMS depth, design system, and collaboration |
 | **Instatic** | v0.0.21 | **43%** | Deepest CMS, richest AI tooling, strongest collaboration; weaker on canvas UX and deploy (self-hosted model); not Astro-native |
-| **AtomCrafter** | v0.3.4 | **41%** (45.5/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, selector presets, and page rename with in-folder reorder are on main (unreleased). External editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and the remaining canvas/style depth items |
+| **AtomCrafter** | v0.3.4 | **45%** (49.5/111) | Strongest UX/shortcut system, deepest WordPress integration, formal three-tier token spec. Interaction, column guides, pseudo layers, multi-select, the raw CSS toggle, selector presets, page rename with in-folder reorder, and style panel depth are on main (unreleased). External editor sync is dropped. Major gaps remain in deploy, collaboration, CMS breadth, and Command Palette Waves 2–3 |
 | **SiteReal** | v1.0.1 | **32%** ⚑ | Best direct-deploy story; pricing model and Linux support lead the field; score understated by limited audit access |
 
 ### Reading the numbers
 
 No product scores above 60%. This is a young space — every tool here shipped its v1.0 within the
 last three months. The scores reflect breadth of confirmed shipped features, not quality or
-polish. AtomCrafter's 41% is 45.5 of 111 after this refresh. That score covers UX infrastructure (shortcuts,
+polish. AtomCrafter's 45% is 49.5 of 111 after this refresh. That score covers UX infrastructure (shortcuts,
 tokens, accessibility), deep WordPress integration, and the editing work already on main
 (inline text, style responsive dots, Interaction, column guides, pseudo layers, multi-select,
-the raw CSS toggle, selector presets, and page rename with in-folder reorder). Deploy, CMS breadth, collaboration, and the remaining canvas/style depth items
+the raw CSS toggle, selector presets, page rename with in-folder reorder, and style panel depth). Deploy, CMS breadth, collaboration, and Command Palette Waves 2–3
 still dominate the open roadmap.
 
 The 8-phase roadmap above closes the gap. Finishing Phases 1–3 would bring AtomCrafter to roughly
