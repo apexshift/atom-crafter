@@ -180,6 +180,27 @@ describe('variable chooser preview', () => {
     await done();
   });
 
+  test('hovering a row previews that variable and does not write it', async () => {
+    const el = probe();
+    const { host, surface, history, picked, done } = await mount();
+    await openChooser(host);
+    const rows = [...document.querySelectorAll('.embed-editor_varpicker-item')];
+    const ink = rows.find((row) => row.textContent?.includes('ink'));
+    expect(ink, 'the ink row is in the list').toBeTruthy();
+    await act(async () => {
+      ink!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    });
+    expect(el.style.getPropertyValue('color')).toBe('var(--ink)');
+    expect(el.style.getPropertyPriority('color')).toBe('important');
+    expect(surface.decl).toBe('color: red');
+    expect(history).toEqual([]);
+    expect(picked).toEqual([]);
+    expect(hostUndos).toEqual([]);
+    expect(writeStyleDoc).not.toHaveBeenCalled();
+    expect(liveWrite).not.toHaveBeenCalled();
+    await done();
+  });
+
   test('escape restores the committed value', async () => {
     const el = probe();
     const { host, surface, history, done } = await mount();

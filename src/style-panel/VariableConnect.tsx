@@ -393,7 +393,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
                       const selected = !!selectedBinding && v.binding === selectedBinding
                       const highlighted = highlight != null && visible[highlight] === v
                       return (
-                        <button key={v.binding} ref={selected ? selectedItemRef : undefined} type="button" className={`embed-editor_varpicker-item${selected ? ' is-selected' : ''}${highlighted ? ' is-highlighted' : ''}`} aria-current={selected || undefined} onClick={() => onPick(v.binding)} title={`${collection} / ${group ? `${group} / ` : ''}${v.name}${v.value ? ` — ${v.value}` : ''}`}>
+                        <button key={v.binding} ref={selected ? selectedItemRef : undefined} type="button" className={`embed-editor_varpicker-item${selected ? ' is-selected' : ''}${highlighted ? ' is-highlighted' : ''}`} aria-current={selected || undefined} onMouseEnter={() => { const index = visible.indexOf(v); if (index >= 0) setHighlight(index) }} onClick={() => onPick(v.binding)} title={`${collection} / ${group ? `${group} / ` : ''}${v.name}${v.value ? ` — ${v.value}` : ''}`}>
                           <span className="embed-editor_varpicker-item-icon" aria-hidden="true"><VariableTypeIcon type={v.type} /></span>
                           <span className="embed-editor_varpicker-item-name">{v.name}</span>
                           <span className="embed-editor_varpicker-item-value">{v.value}</span>
