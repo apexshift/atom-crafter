@@ -195,7 +195,7 @@ async function clickNode(cdp, node) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: 'function () { this.click(); }',
+    functionDeclaration: 'function () { if (typeof this.focus === "function") this.focus(); this.click(); }',
   });
 }
 
@@ -557,6 +557,8 @@ const KEY_EVENT = {
   Backspace: { code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 },
   ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 },
   ArrowUp: { code: 'ArrowUp', windowsVirtualKeyCode: 38, nativeVirtualKeyCode: 38 },
+  '-': { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
+  Minus: { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
 };
 
 async function press(argv) {
