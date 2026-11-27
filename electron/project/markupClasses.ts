@@ -97,14 +97,15 @@ function readTemplate(text: string, i: number): ReadTemplate | null {
 function readStatic(text: string): ReadTemplate | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
-  const read = trimmed[0] === '`'
-    ? readTemplate(trimmed, 0)
-    : trimmed[0] === '"' || trimmed[0] === "'"
-      ? readQuoted(trimmed, 0)
-      : null;
-  if (!read) return null;
-  if (read.end !== trimmed.length) return null;
-  return 'static' in read ? read : { value: read.value, static: true, end: read.end };
+  if (trimmed[0] === '`') {
+    const read = readTemplate(trimmed, 0);
+    if (!read || read.end !== trimmed.length) return null;
+    return read;
+  }
+  if (trimmed[0] !== '"' && trimmed[0] !== "'") return null;
+  const read = readQuoted(trimmed, 0);
+  if (!read || read.end !== trimmed.length) return null;
+  return { value: read.value, static: true, end: read.end };
 }
 
 function collectStaticStrings(text: string, out: Set<string>): void {

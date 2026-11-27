@@ -155,13 +155,13 @@ body > .embed-editor_provenance {
 }
 
 .style-panel-add-class {
-  padding: 8px 12px 0;
+  padding: var(--space-4) var(--space-5) 0;
   text-align: left;
 }
 
 .style-panel-add-class form {
   display: flex;
-  gap: 8px;
+  gap: var(--space-4);
   align-items: center;
 }
 
@@ -170,13 +170,13 @@ body > .embed-editor_provenance {
   min-width: 0;
   border: 1px solid var(--color-border);
   border-radius: 4px;
-  padding: 4px 8px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .style-panel-add-class-suggest {
   display: flex;
   flex-direction: column;
-  margin-top: 4px;
+  margin-top: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   max-height: 160px;
@@ -185,11 +185,11 @@ body > .embed-editor_provenance {
 
 .style-panel-add-class-suggest button {
   text-align: left;
-  padding: 4px 8px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .style-panel-add-class-suggest button.is-active {
-  background: var(--color-bg-hover, rgba(255, 255, 255, 0.06));
+  background: var(--color-bg-hover);
 }
 
 .style-panel-host > * {
