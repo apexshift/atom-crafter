@@ -7,6 +7,7 @@ import { formatNestSource } from './lib/nest-identity'
 import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../icons/index.ts'
 import { useHostReader } from './styleStoreReader'
+import { suggestMarkupClasses } from './lib/class-suggest'
 import { useSelectionStore, selectSelectorFocus } from '../selection/useSelectionStore'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
@@ -16,17 +17,17 @@ export type SelectorSuggestion = { selector: string; kind: 'tag' | 'class' | 'at
 
 // Every class in the project, kept in step with the app (the same list the Settings
 // panel's class field autocompletes from).
-function useProjectClasses(): string[] {
+function useHostClassList(key: 'projectClasses' | 'markupClasses'): string[] {
   const reader = useHostReader()
-  const [list, setList] = useState<string[]>(() => reader.getState().projectClasses ?? [])
+  const [list, setList] = useState<string[]>(() => reader.getState()[key] ?? [])
   useEffect(() => {
     const sync = () => setList((prev) => {
-      const next = reader.getState().projectClasses ?? []
+      const next = reader.getState()[key] ?? []
       return next.length === prev.length && next.every((c, i) => c === prev[i]) ? prev : next
     })
     sync()
     return reader.subscribe(sync)
-  }, [reader])
+  }, [reader, key])
   return list
 }
 
@@ -110,13 +111,14 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     [selectors, showGlobals, activeSelector, activePicked],
   )
 
-  const projectClasses = useProjectClasses()
+  const projectClasses = useHostClassList('projectClasses')
+  const markupClasses = useHostClassList('markupClasses')
   const q = draft.trim().toLowerCase()
-  // The element's own tokens first — they're what you're usually reaching for — then,
-  // once you've typed something, every other class in the project (the Settings
-  // panel's list), so styling a class this element doesn't carry yet is a matter of
-  // typing its first letters. They're held back while the box is empty: a project's
-  // whole class list would bury the handful that describe this element.
+  // The element's own tokens first. Once something is typed, markup and script
+  // names follow (subsequence, so `btnprim` reaches `button-primary`), then the
+  // rest of the project classes by substring, including a stylesheet-only name.
+  // Held back while the box is empty so the whole project list does not bury
+  // the handful that describe this element.
   // Selectors already in the well aren't suggestions — picking one would just be the
   // chip that's already sitting above the input.
   const chipKeys = useMemo(
@@ -130,16 +132,26 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     if (!q) return own
     const taken = new Set(own.map((s) => s.selector))
     const extra: SelectorSuggestion[] = []
-    for (const cls of projectClasses) {
+    const bare = q.replace(/^\./, '')
+    // Markup and script names first. `btnprim` reaches `button-primary`.
+    // A stylesheet-only name is not in this set, so it waits for the substring pass.
+    for (const cls of suggestMarkupClasses(bare, markupClasses)) {
       const selector = `.${cls}`
       if (taken.has(selector) || chipKeys.has(selectorKey(selector))) continue
-      if (!cls.toLowerCase().includes(q.replace(/^\./, ''))) continue
       taken.add(selector)
       extra.push({ selector, kind: 'class' })
       if (extra.length >= PROJECT_CLASS_LIMIT) break
     }
+    for (const cls of projectClasses) {
+      if (extra.length >= PROJECT_CLASS_LIMIT) break
+      const selector = `.${cls}`
+      if (taken.has(selector) || chipKeys.has(selectorKey(selector))) continue
+      if (!cls.toLowerCase().includes(bare)) continue
+      taken.add(selector)
+      extra.push({ selector, kind: 'class' })
+    }
     return [...own, ...extra]
-  }, [suggestions, projectClasses, q, chipKeys])
+  }, [suggestions, projectClasses, markupClasses, q, chipKeys])
   const showList = open && filtered.length > 0
 
 

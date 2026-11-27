@@ -455,7 +455,7 @@ The list of custom properties the Style panel offers while the author types `var
 _Avoid_: variables panel (the left-rail matrix), variable dot
 
 **Fuzzy class suggestion**:
-A class name drawn from markup or scripts under `src/` or `public/`, offered as the author types in Add class. Typing a fragment such as `btnprim` can offer `button-primary`. A class name that appears only in a stylesheet is not part of this set. The selector field and the Settings class field are not this offer. They keep the list they filter today, including stylesheet classes.
+A class name drawn from markup or scripts under `src/` or `public/`, offered as the author types in Add a selector. Typing a fragment such as `btnprim` can offer `button-primary`. A class name that appears only in a stylesheet is not part of this set. The selector field still offers those names by substring. The Settings class field is not this offer. Multi-select has no selector field, so Add class there is this offer.
 _Avoid_: stylesheet selector, class index (that is the store, not the offer), selector field, Settings class field
 
 **Nested selector**:

@@ -1,6 +1,7 @@
-// Add class offers names from markup and scripts under src/ and public/.
-// Typing btnprim offers button-primary. The selector field and the Settings
-// class field still offer a stylesheet class from the mixed list.
+// Add a selector offers names from markup and scripts under src/ and public/.
+// Typing btnprim offers .button-primary. A stylesheet class stays on the
+// substring list. Multi-select has no selector field, so Add class there
+// keeps the same markup offer. The Settings class field is unchanged.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -80,7 +81,7 @@ function Fields({
         loading={false}
         onSelect={() => {}}
         onDeselect={() => {}}
-        onAdd={() => {}}
+        onAdd={onAdd}
       />
       <label>
         Class
@@ -122,7 +123,7 @@ describe('Add class suggestions', () => {
     useStyleStore.getState().setHostData({ projectPath: null, projectClasses: [], selectedId: null, nodes: [] });
   });
 
-  test('typing in Add class offers markup and script classes, and the other fields keep a stylesheet class', async () => {
+  test('Add a selector offers markup and script classes, and a stylesheet class stays on substring match', async () => {
     rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'add-class-'));
     writeProject(rootDir);
     usePageStore.setState({
@@ -146,68 +147,69 @@ describe('Add class suggestions', () => {
       root.render(<Fields selectedCount={selectedCount} onAdd={(name) => added.push(name)} />);
     });
     await show(1);
+    expect(host.querySelector('input[aria-label="Class name"]'), 'the single-element panel has no second class field').toBeNull();
 
-    const classInput = () => {
-      const input = host.querySelector<HTMLInputElement>('input[aria-label="Class name"]');
-      if (!input) throw new Error('Add class field missing');
+    const openSelector = async () => {
+      const well = host.querySelector('.embed-editor_selector-well');
+      if (!(well instanceof HTMLElement)) throw new Error('selector field missing');
+      await act(async () => {
+        well.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      });
+    };
+    const selector = () => {
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Add a selector"]');
+      if (!input) throw new Error('selector field did not open');
       return input;
     };
-    const offered = () => optionTexts(host, 'Class suggestions');
+    const offered = () => [...host.querySelectorAll('.embed-editor_suggest-sel')].map((el) => (el.textContent ?? '').trim());
 
-    await typeInto(classInput(), 'btnprim');
-    expect(offered()).toContain('button-primary');
+    await openSelector();
+    await typeInto(selector(), 'btnprim');
+    expect(offered()).toContain('.button-primary');
 
-    await typeInto(classInput(), 'fromclass');
-    expect(offered()).toContain('from-classname');
+    await typeInto(selector(), 'fromclass');
+    expect(offered()).toContain('.from-classname');
 
-    await typeInto(classInput(), 'fromlist');
-    expect(offered()).toContain('from-list');
+    await typeInto(selector(), 'fromlist');
+    expect(offered()).toContain('.from-list');
 
-    await typeInto(classInput(), 'fromscript');
-    expect(offered()).toContain('from-script');
+    await typeInto(selector(), 'fromscript');
+    expect(offered()).toContain('.from-script');
 
-    await typeInto(classInput(), 'frompublic');
-    expect(offered()).toContain('from-public');
+    await typeInto(selector(), 'frompublic');
+    expect(offered()).toContain('.from-public');
 
-    await typeInto(classInput(), 'frompublicmarkup');
-    expect(offered()).toContain('from-public-markup');
+    await typeInto(selector(), 'frompublicmarkup');
+    expect(offered()).toContain('.from-public-markup');
 
-    await typeInto(classInput(), 'fromstatictemplate');
-    expect(offered()).toContain('from-static-template');
+    await typeInto(selector(), 'fromstatictemplate');
+    expect(offered()).toContain('.from-static-template');
 
-    await typeInto(classInput(), 'notareal');
+    await typeInto(selector(), 'notareal');
     expect(offered()).toEqual([]);
 
-    await typeInto(classInput(), 'onlyinsheet');
-    expect(offered()).toEqual([]);
+    await typeInto(selector(), 'onlyinsheet');
+    expect(offered()).not.toContain('.only-in-sheet');
 
-    await typeInto(classInput(), 'btnprim');
-    const pick = [...host.querySelectorAll('[aria-label="Class suggestions"] [role="option"]')]
-      .find((el) => el.textContent === 'button-primary');
+    await typeInto(selector(), 'btnprim');
+    const pick = [...host.querySelectorAll('[aria-label="Selector suggestions"] [role="option"]')]
+      .find((el) => el.textContent?.includes('button-primary'));
     if (!(pick instanceof HTMLButtonElement)) throw new Error('button-primary was not offered');
     await act(async () => { pick.click(); });
-    expect(added).toEqual(['button-primary']);
+    expect(added).toEqual(['.button-primary']);
 
-    await typeInto(classInput(), 'brand-new');
+    await typeInto(selector(), 'brand-new');
     expect(offered()).toEqual([]);
-    const submit = [...host.querySelectorAll('button')].find((el) => el.textContent === 'Add class');
-    if (!(submit instanceof HTMLButtonElement)) throw new Error('Add class button missing');
-    await act(async () => { submit.click(); });
-    expect(added).toEqual(['button-primary', 'brand-new']);
-
-    await typeInto(classInput(), 'zzzznotaclass');
-    expect(offered()).toEqual([]);
-
-    const well = host.querySelector('.embed-editor_selector-well');
-    if (!(well instanceof HTMLElement)) throw new Error('selector field missing');
     await act(async () => {
-      well.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      selector().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
-    const selector = host.querySelector<HTMLInputElement>('input[aria-label="Add a selector"]');
-    if (!selector) throw new Error('selector field did not open');
-    await typeInto(selector, 'sheet');
-    const selectorNames = [...host.querySelectorAll('.embed-editor_suggest-sel')].map((el) => (el.textContent ?? '').trim());
-    expect(selectorNames).toContain('.only-in-sheet');
+    expect(added).toEqual(['.button-primary', 'brand-new']);
+
+    await typeInto(selector(), 'zzzznotaclass');
+    expect(offered()).toEqual([]);
+
+    await typeInto(selector(), 'sheet');
+    expect(offered()).toContain('.only-in-sheet');
 
     const settings = host.querySelector<HTMLInputElement>('.class-input-field');
     if (!settings) throw new Error('Settings class field missing');
@@ -217,15 +219,21 @@ describe('Add class suggestions', () => {
 
     await show(2);
     expect(host.textContent ?? '').toContain('Multi-select mode');
+    const classInput = () => {
+      const input = host.querySelector<HTMLInputElement>('input[aria-label="Class name"]');
+      if (!input) throw new Error('Add class field missing');
+      return input;
+    };
+    const classOffers = () => optionTexts(host, 'Class suggestions');
     await typeInto(classInput(), 'btnprim');
-    expect(offered()).toContain('button-primary');
+    expect(classOffers()).toContain('button-primary');
     await typeInto(classInput(), 'onlyinsheet');
-    expect(offered()).toEqual([]);
+    expect(classOffers()).toEqual([]);
     await typeInto(classInput(), 'btnprim');
     const multiPick = [...host.querySelectorAll('[aria-label="Class suggestions"] [role="option"]')]
       .find((el) => el.textContent === 'button-primary');
     if (!(multiPick instanceof HTMLButtonElement)) throw new Error('multi-select did not offer button-primary');
     await act(async () => { multiPick.click(); });
-    expect(added).toEqual(['button-primary', 'brand-new', 'button-primary']);
+    expect(added).toEqual(['.button-primary', 'brand-new', 'button-primary']);
   });
 });

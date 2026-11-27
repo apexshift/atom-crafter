@@ -143,6 +143,7 @@ export default function StylePanel({
       openFilePath: openFilePath || null,
       renderedClasses: liveRenderedClasses?.length ? liveRenderedClasses : EMPTY_CLASSES,
       projectClasses: projectClasses?.length ? projectClasses : EMPTY_CLASSES,
+      markupClasses: markupClasses?.length ? markupClasses : EMPTY_CLASSES,
       historyTick: historyTick || 0,
     });
     useStyleStore.getState().setHostCallbacks({
@@ -164,6 +165,7 @@ export default function StylePanel({
     openFilePath,
     liveRenderedClasses,
     projectClasses,
+    markupClasses,
     historyTick,
     pathOf,
     onWriteStyleNode,
@@ -235,7 +237,6 @@ export default function StylePanel({
             </div>
           ) : (
             <>
-              {node ? <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass} /> : null}
               {hasStyleSurface === false ? (
                 <EmbedEditor
                   hasStyleSurface={false}

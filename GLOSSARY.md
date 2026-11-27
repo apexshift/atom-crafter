@@ -53,7 +53,7 @@ The Style panel offer of custom properties while a value is being typed. A known
 _Avoid_: variables panel, variable dot
 
 **Fuzzy class suggestion**:
-A class name found in markup or a script under `src/` or `public/`, offered while Add class is being typed. A name that appears only in a stylesheet is not one. Full definition in CONTEXT.md.
+A class name found in markup or a script under `src/` or `public/`, offered while Add a selector is typed. A name that appears only in a stylesheet is not one. Full definition in CONTEXT.md.
 _Avoid_: stylesheet selector, selector field, Settings class field
 
 **Nested selector**:
