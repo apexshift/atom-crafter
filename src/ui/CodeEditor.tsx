@@ -213,6 +213,7 @@ export default function CodeEditor({
       }),
     });
     viewRef.current = view;
+    if (ariaLabel) view.contentDOM.setAttribute('aria-label', ariaLabel);
 
     const onMetaDown = (e: KeyboardEvent) => {
       if (e.key === 'Meta' && onImportClickRef.current) host.classList.add('meta-held');
@@ -236,7 +237,7 @@ export default function CodeEditor({
       viewRef.current = null;
     };
 
-  }, [language]);
+  }, [language, ariaLabel]);
 
   // Apply external value changes (file reloads, undo from app level).
   useEffect(() => {

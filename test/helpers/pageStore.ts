@@ -44,6 +44,7 @@ export function resetPageStore() {
     project: null,
     scan: EMPTY_SCAN,
     projectClasses: [],
+    markupClasses: [],
     currentPage: null,
     editStack: [],
     dynamicPaths: [],

@@ -24,6 +24,7 @@ import { useRemovedClasses, useClassChangeNudge } from './useClassSync'
 import { SaveIndicator } from './SaveIndicator'
 import { SelectorPresets, STATE_PRESETS, PSEUDO_PRESETS, type SelectorPresetItem } from './SelectorPresets'
 import { selectorsMatch } from './lib/resolved'
+import { nestKey } from './lib/nest-identity'
 
 /** Strip any preset suffix (state or pseudo) from the end of a selector. */
 function stripPresetSuffix(selector: string): string {
@@ -101,6 +102,8 @@ export default function EmbedEditor({
   const nativeHasAny = (nativeModel?.styles.some((style) => style.propsByContext.size > 0)) ?? false
 
   // Selector presets — derive items and handler, mount only for single-select.
+  const activeNest = target.activeNest
+  const nestSelected = !!(activeNest && activeNest.length >= 2)
   const endsWithPseudo = activeSelector.endsWith('::before') || activeSelector.endsWith('::after')
   const presetsBase = stripPresetSuffix(activeSelector)
   const presetItems: SelectorPresetItem[] = [
@@ -108,8 +111,9 @@ export default function EmbedEditor({
     ...(endsWithPseudo ? [] : PSEUDO_PRESETS),
   ].map((p) => {
     const chipTarget = presetsBase + p.suffix
-    const isActive = selectorsMatch(activeSelector, chipTarget)
-    const hasChip = selectorChips.some((c) => selectorsMatch(c.text, chipTarget))
+    // A preset stays the flat chip. A selected nest does not light that preset.
+    const isActive = !nestSelected && selectorsMatch(activeSelector, chipTarget)
+    const hasChip = selectorChips.some((c) => !(c.nest && c.nest.length >= 2) && selectorsMatch(c.text, chipTarget))
     return { label: p.label, suffix: p.suffix, state: isActive ? 'active' : hasChip ? 'has-chip' : 'normal' }
   })
 
@@ -131,7 +135,7 @@ export default function EmbedEditor({
       selectActiveSelector(presetsBase)
     } else {
       const chipTarget = presetsBase + suffix
-      const isNew = !selectorChips.some((c) => selectorsMatch(c.text, chipTarget))
+      const isNew = !selectorChips.some((c) => !(c.nest && c.nest.length >= 2) && selectorsMatch(c.text, chipTarget))
       addTypedSelector(chipTarget)
       if (isNew && (suffix === '::before' || suffix === '::after')) {
         pendingSeed.current = chipTarget
@@ -203,6 +207,7 @@ export default function EmbedEditor({
               selectors={selectorChips}
               suggestions={selectorSuggestions}
               activeSelector={activeSelector}
+              activeNestKey={nestSelected && activeNest ? nestKey(activeNest) : null}
               onSelectActive={selectActiveSelector}
               onDeselect={deselect}
               onAddSelector={addTypedSelector}

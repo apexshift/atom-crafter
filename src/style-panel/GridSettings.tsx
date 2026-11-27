@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 import useScrub from './components/useScrub'
 import VariableConnect from './VariableConnect'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import { GroupLabel } from './TypographySection'
 import { handleArrowStep } from './lib/number-step'
 import { panelSpan } from './lib/panel-box'
@@ -52,7 +53,7 @@ function TrackInput({ value, placeholder, ariaLabel, busy, onCommit }: {
 }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  useStyleFieldDraft(focused, value, setText)
   // No onInput: a track list has no preview channel, only the real write, so the drag
   // moves the field's text and writes once on release rather than at pointer speed.
   const scrub = useScrub({
@@ -231,7 +232,7 @@ function ExpressionField({ prop, value, title, busy, onCommit }: {
 }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  useStyleFieldDraft(focused, value, setText)
   // Whatever is in the field is the value, `!important` included — this is the
   // way in for everything the track controls have no way to say.
   const commit = (typed: string) => {
@@ -541,7 +542,7 @@ function AutoSection({ title, prop, axis, setProp, labels }: {
 function AreaNameInput({ value, busy, onCommit }: { value: string; busy: boolean; onCommit: (v: string) => void }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  useStyleFieldDraft(focused, value, setText)
   const commit = () => { const t = text.trim(); if (t) onCommit(t); else setText(value) }
   return (
     <input
@@ -562,7 +563,7 @@ function AreaNameInput({ value, busy, onCommit }: { value: string; busy: boolean
 function AreaNumInput({ value, ariaLabel, busy, onCommit }: { value: number; ariaLabel: string; busy: boolean; onCommit: (n: number) => void }) {
   const [text, setText] = useState(String(value))
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(String(value)) }, [value])
+  useStyleFieldDraft(focused, String(value), setText)
   const clampN = (n: number) => Math.max(1, Math.min(999, n))
   const commit = (t: string) => { const n = parseInt(t, 10); if (Number.isNaN(n)) { setText(String(value)); return } onCommit(clampN(n)) }
   return (

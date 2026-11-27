@@ -224,6 +224,7 @@ export const ipc = {
     installDeps:    (payload?: unknown) => invoke(() => window.bridge.installDeps(payload), 'project/unknown'),
     scan:           (payload?: unknown) => invoke(() => window.bridge.scanProject(payload), 'project/unknown'),
     listClasses:    (payload?: unknown) => invoke(() => window.bridge.listProjectClasses(payload), 'project/unknown'),
+    listMarkupClasses: (payload?: unknown) => invoke(() => window.bridge.listMarkupClasses(payload), 'project/unknown'),
     watch:          (payload?: unknown) => invoke(() => window.bridge.watchProject(payload), 'project/unknown'),
     resolveImport:  (payload?: unknown) => invoke(() => window.bridge.resolveImport(payload), 'project/unknown'),
     injectedRoutes: (payload?: unknown) => invoke(() => window.bridge.injectedRoutes(payload), 'project/unknown'),

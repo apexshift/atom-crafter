@@ -9,7 +9,7 @@ import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { writeStyleDoc } from './lib/embed-sources'
-import { writeModelValue } from './lib/style-model'
+import { writeModelValue, writeNestModelValue } from './lib/style-model'
 import {
   liveSuppressMessage,
   restoreRegionCss,
@@ -133,8 +133,11 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
             defs(),
           )
           oneOk = true
+        } else if (typedNested && typed && region.root && currentContext.breakpoint) {
+          writeNestModelValue(region.root, typed.path, currentContext.breakpoint, prop, { value, important }, defs())
+          oneOk = true
         } else if (typedNested && typed) {
-          // Typed nested syntax → write real nested source into the embed.
+          // A nest under a custom query stays on the AST path. It is not a flat rule.
           oneOk = createNestedRule(region, typed.path, prop, value, important)
         } else if (bpMedia) {
           oneOk = createRuleInMedia(region, bpMedia, fullSelector, prop, value, important)
@@ -148,7 +151,6 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         }
         if (oneOk) ok = true
       }
-      if (typedNested) typedPathRef.current = null
       if (!ok) { setStatus('Nothing to save.'); return }
       if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
         restoreRegionCss(region.root, priorCss, postcss.parse)

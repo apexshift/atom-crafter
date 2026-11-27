@@ -3,23 +3,47 @@
 // Grouped selectors are split first so an edit only touches the picked one.
 import { useCallback, useRef } from 'react'
 import { selectorsMatch } from './lib/resolved'
-import type { Declaration } from 'postcss'
+import type { Declaration, Rule } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
-import { clearProps as clearModelProps, getModelValue, modelEditContext, readModelFromRoot, writeModelValue } from './lib/style-model'
+import { clearModelEdit, modelEditContext, nestPathFromNode, readOwnedValue, writeModelEdit } from './lib/style-model'
+import { nestPathsEqual } from './lib/nest-identity'
 import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
-import { navigateToStyleSource, writeStyleDoc } from './lib/embed-sources'
+import { navigateToStyleSource, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
 import type { StyleScanState } from './useEmbedScan'
 
+// A model write rebuilds the rule, so the node the panel is holding can leave the
+// tree before the next keystroke. Edit the rule that is still there, matched by
+// selector, so the rest of a burst updates the file instead of a detached copy.
+function ruleStillInTree(doc: StyleDoc, rule: ParsedRule): ParsedRule {
+  if (rule.node.parent) return rule
+  const wantNest = rule.nest
+  const want = rule.selectorText.trim()
+  for (const region of doc.regions) {
+    let found: Rule | null = null
+    region.root?.walkRules((node) => {
+      if (found) return
+      if (wantNest && wantNest.length >= 2) {
+        const path = nestPathFromNode(node)
+        if (path && nestPathsEqual(path, wantNest)) found = node
+        return
+      }
+      if (node.selector.trim() === want) found = node
+    })
+    if (found) return { ...rule, node: found }
+  }
+  return rule
+}
+
 // Whether the style model (not the hand-authored CSS) holds `prop` for this edit.
 const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
-  ctx != null && getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, prop) !== undefined
+  ctx != null && readOwnedValue(ctx, prop, defs) !== undefined
 
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
@@ -76,7 +100,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     return { rule: editRule, remap }
   }, [])
   // Run a synchronous AST mutation, refresh the model, then persist the embed.
-  const applyEdit = useCallback(async (rule: ParsedRule, mutate: () => boolean | void): Promise<boolean> => {
+  const applyEdit = useCallback(async (rule: ParsedRule, mutate: () => boolean | void, recordHistory = true): Promise<boolean> => {
     const doc = docByKey.get(rule.embedKey)
     if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return false }
     setBusyBoth(true)
@@ -90,7 +114,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
       // between the click and the canvas, so the edit showed up seconds late.
-      const res = await writeStyleDoc(reader, doc)
+      const res = await writeStyleDoc(reader, doc, false, recordHistory)
       await refreshDerived()
       if (!res.ok) {
         // A page-level embed can't be written while a component is open. Keep the
@@ -134,7 +158,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!modelOwns(ctx, prop, defs) && setBoxSide(editRule.node, prop, value, important)) return true
     // Ordinary in-scope commit goes through the style-write façade → model (#794).
     if (routeCommitWrite({ modelEligible: ctx != null }).path === 'model' && ctx) {
-      writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, { value, important }, defs)
+      writeModelEdit(ctx, prop, { value, important }, defs)
       return true
     }
     const target = lastDeclFor(editRule, prop)
@@ -151,7 +175,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     // Sides a box shorthand decides: the shorthand splits into the sides left over.
     const viaShorthand = clearBoxSides(editRule.node, props.filter((p) => !modelOwns(ctx, p, defs)))
     if (ctx) {
-      return !!(clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs) || viaShorthand.length)
+      return !!(clearModelEdit(ctx, props, defs) || viaShorthand.length)
     }
     const targets: Declaration[] = []
     directDecls(editRule.node).forEach((decl) => { if (props.includes(decl.prop)) targets.push(decl) })
@@ -223,47 +247,48 @@ export function useRuleEdits({ reader, save, scan, target }: {
   const onLiveSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean, clear: readonly string[] = []): 'applied' | 'suppress-grouped' => {
     const props = Array.isArray(prop) ? prop : [prop]
     const defs = hostBreakpointDefs(reader.getState())
-    const ctx = modelEditContext(rule, defs)
+    const doc = docByKey.get(rule.embedKey)
+    if (!doc) return 'applied'
+    const liveRule = ruleStillInTree(doc, rule)
+    const ctx = modelEditContext(liveRule, defs)
     const liveRoute = routeLiveWrite({
       modelEligible: ctx != null,
       breakpointMismatch: false, // caller gates mismatch before invoking
-      groupedSplittable: isGroupedSplittable(rule),
+      groupedSplittable: isGroupedSplittable(liveRule),
     })
     if (liveRoute.path === 'suppress') return 'suppress-grouped'
-    const doc = docByKey.get(rule.embedKey)
-    if (!doc) return 'applied'
 
-    if (clear.length) clearPropsInRule(rule, [...clear], defs, ctx)
+    if (clear.length) clearPropsInRule(liveRule, [...clear], defs, ctx)
 
     for (const one of props) {
       if (liveRoute.path === 'model' && ctx) {
         // Box-shorthand sides still owned by hand-authored shorthand stay on the AST
         // until claimed — same gate as commit.
         if (!modelOwns(ctx, one, defs)) {
-          const fromShorthand = boxSideValue(rule.node, one)
-          if (setBoxSide(rule.node, one, value, important)) {
+          const fromShorthand = boxSideValue(liveRule.node, one)
+          if (setBoxSide(liveRule.node, one, value, important)) {
             if (!liveOriginRef.current.has(one)) liveOriginRef.current.set(one, fromShorthand)
             continue
           }
         }
-        const prior = getModelValue(readModelFromRoot(ctx.root, defs), ctx.selector, ctx.breakpoint, ctx.state, one)
+        const prior = readOwnedValue(ctx, one, defs)
         if (!liveOriginRef.current.has(one)) {
           liveOriginRef.current.set(one, prior ? { value: prior.value, important: prior.important } : null)
         }
         liveModelPropsRef.current.add(one)
-        writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, one, { value, important }, defs)
+        writeModelEdit(ctx, one, { value, important }, defs)
         continue
       }
 
-      const matches = declsFor(rule, one)
+      const matches = declsFor(liveRule, one)
       const target = matches.length ? matches[matches.length - 1] : null
-      const fromShorthand = boxSideValue(rule.node, one)
+      const fromShorthand = boxSideValue(liveRule.node, one)
       if (!liveOriginRef.current.has(one)) {
         liveOriginRef.current.set(one, fromShorthand ?? (target ? { value: target.value, important: !!target.important } : null))
       }
-      if (setBoxSide(rule.node, one, value, important)) { /* written inside the shorthand */ }
+      if (setBoxSide(liveRule.node, one, value, important)) { /* written inside the shorthand */ }
       else if (target) { target.value = value; target.important = important }
-      else appendDecl(rule.node, one, value, important)
+      else appendDecl(liveRule.node, one, value, important)
     }
     void writeStyleDoc(reader, doc, true).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
@@ -285,8 +310,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(rule, defs)
       if (ctx) {
-        if (origin) writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, origin, defs)
-        else clearModelProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, [prop], defs)
+        if (origin) writeModelEdit(ctx, prop, origin, defs)
+        else clearModelEdit(ctx, [prop], defs)
         void writeStyleDoc(reader, doc, true).then((res) => {
           if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
         })
@@ -309,12 +334,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
   const onRemoveRule = useCallback((rule: ParsedRule) => {
     void applyEdit(rule, () => removeRule(splitForEdit(rule).rule))
   }, [applyEdit, splitForEdit])
-  const onSaveRaw = useCallback((rule: ParsedRule, css: string) => {
+  const onSaveRaw = useCallback((rule: ParsedRule, css: string, recordHistory = true) => {
     return applyEdit(rule, () => {
       const result = replaceRuleCss(rule, css)
       if (!result.ok) { setSaveError(`Invalid CSS: ${result.error}`); return false }
       return true
-    })
+    }, recordHistory)
   }, [applyEdit])
   // Select the source embed on the host canvas (from a provenance embed chip).
   // Component embeds carry no page instance, so pass the current page's instances

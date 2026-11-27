@@ -32,12 +32,14 @@
 // root-level `@media` block matching a project breakpoint, with a "simple"
 // selector (a lone tag/class/attr compound, optionally with exactly one state
 // pseudo) — exactly what the panel itself scaffolds for an "ordinary" edit.
-// Nested CSS, custom queries, grouped/complex selectors, and selectors chaining
-// more than one state pseudo (`:active:hover`, unrepresentable as a single
-// StateKey) keep using the old AST-patch path, unaffected by anything here.
+// Hand-authored nested CSS, custom queries, grouped/complex selectors, and
+// selectors chaining more than one state pseudo (`:active:hover`, unrepresentable
+// as a single StateKey) keep using the old AST-patch path. A nested selector
+// typed on Add a selector is stored here as its nest path and compiled as CSS nesting.
 
 import postcss, { type AtRule, type ChildNode, type Comment, type Declaration, type Rule, type Root } from 'postcss'
-import { directDecls } from './css'
+import { directDecls, type NestStep } from './css'
+import { nestPathsEqual } from './nest-identity'
 import { canonicalCompound } from './selectors'
 import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, nativeContextKey, normalizeMedia, type BreakpointDef } from './native-styles'
@@ -46,8 +48,17 @@ import { findBreakpointId } from '../../../shared/breakpoints'
 
 export type StyleValue = { value: string; important: boolean }
 
-/** selector → `${breakpoint}|${state}` → prop → value. Mirrors NativeStyle.propsByContext. */
-export type StyleModel = Map<string, Map<string, Map<string, StyleValue>>>
+/** selector → `${breakpoint}|${state}` → prop → value. Mirrors NativeStyle.propsByContext.
+ *  Flat selectors use the map key. A nested selector is not that key. Its identity
+ *  is the `NestStep[]` on `nests`, and compile emits CSS nesting for that path. */
+export type NestRule = {
+  path: NestStep[]
+  byContext: Map<string, Map<string, StyleValue>>
+}
+
+export type StyleModel = Map<string, Map<string, Map<string, StyleValue>>> & {
+  nests: NestRule[]
+}
 
 const MODEL_MARKER_START = 'atomcrafter:model'
 const MODEL_MARKER_END = '/atomcrafter:model'
@@ -58,7 +69,54 @@ const STATE_SUFFIXES: StateKey[] = STATES.filter((s): s is Exclude<StateKey, ''>
 // ─────────────────────────── Model: read / write in memory ───────────────────────────
 
 export function emptyStyleModel(): StyleModel {
-  return new Map()
+  const model = new Map() as StyleModel
+  model.nests = []
+  return model
+}
+
+function nestBucket(model: StyleModel, path: NestStep[]): NestRule {
+  const found = model.nests.find((nest) => nestPathsEqual(nest.path, path))
+  if (found) return found
+  const created: NestRule = { path, byContext: new Map() }
+  model.nests.push(created)
+  return created
+}
+
+export function getNestValue(
+  model: StyleModel,
+  path: NestStep[],
+  breakpoint: BreakpointId,
+  prop: string,
+): StyleValue | undefined {
+  const bucket = model.nests.find((nest) => nestPathsEqual(nest.path, path))
+  return bucket?.byContext.get(nativeContextKey(breakpoint, ''))?.get(prop.trim().toLowerCase())
+}
+
+export function setNestValue(
+  model: StyleModel,
+  path: NestStep[],
+  breakpoint: BreakpointId,
+  prop: string,
+  value: StyleValue,
+): void {
+  const ctxKey = nativeContextKey(breakpoint, '')
+  const bucket = nestBucket(model, path)
+  let props = bucket.byContext.get(ctxKey)
+  if (!props) { props = new Map(); bucket.byContext.set(ctxKey, props) }
+  props.set(prop.trim().toLowerCase(), value)
+}
+
+function clearNestValue(model: StyleModel, path: NestStep[], breakpoint: BreakpointId, prop: string): boolean {
+  const bucket = model.nests.find((nest) => nestPathsEqual(nest.path, path))
+  if (!bucket) return false
+  const ctxKey = nativeContextKey(breakpoint, '')
+  const props = bucket.byContext.get(ctxKey)
+  const key = prop.trim().toLowerCase()
+  if (!props?.has(key)) return false
+  props.delete(key)
+  if (!props.size) bucket.byContext.delete(ctxKey)
+  if (!bucket.byContext.size) model.nests = model.nests.filter((nest) => nest !== bucket)
+  return true
 }
 
 export function getModelValue(
@@ -117,6 +175,12 @@ export function clearBreakpointFromModel(model: StyleModel, breakpoint: Breakpoi
     }
     if (!byContext.size) model.delete(selector)
   }
+  for (const nest of model.nests) {
+    for (const ctxKey of [...nest.byContext.keys()]) {
+      if (ctxKey.startsWith(prefix)) nest.byContext.delete(ctxKey)
+    }
+  }
+  model.nests = model.nests.filter((nest) => nest.byContext.size > 0)
 }
 
 /** How many selector×state maps carry at least one property for `breakpoint`
@@ -126,6 +190,11 @@ export function countModelRulesForBreakpoint(model: StyleModel, breakpoint: Brea
   let n = 0
   for (const byContext of model.values()) {
     for (const [ctxKey, props] of byContext) {
+      if (ctxKey.startsWith(prefix) && props.size) n += 1
+    }
+  }
+  for (const nest of model.nests) {
+    for (const [ctxKey, props] of nest.byContext) {
       if (ctxKey.startsWith(prefix) && props.size) n += 1
     }
   }
@@ -162,6 +231,23 @@ function breakpointIdFromPausedMedia(params: string, defs: readonly BreakpointDe
  * under a never-matching `(atomcrafter-paused: <id>)` query instead of their real
  * `@media`, so the browser never sees them.
  */
+function emitNest(container: Root | AtRule, path: NestStep[], props: Map<string, StyleValue>): void {
+  let cursor: Root | Rule | AtRule = container
+  for (const step of path) {
+    if (step.kind === 'selector') {
+      const rule = postcss.rule({ selector: step.selector })
+      cursor.append(rule)
+      cursor = rule
+    } else {
+      const at = postcss.atRule({ name: step.name, params: step.params })
+      cursor.append(at)
+      cursor = at
+    }
+  }
+  for (const [prop, { value, important }] of props) cursor.append({ prop, value, important })
+  if (cursor !== container) cursor.raws.semicolon = true
+}
+
 function buildModelRoot(model: StyleModel, defs: readonly BreakpointDef[]): Root {
   const root = postcss.root()
   for (const bp of orderedBreakpoints(defs)) {
@@ -179,6 +265,12 @@ function buildModelRoot(model: StyleModel, defs: readonly BreakpointDef[]): Root
         container.append(rule)
         any = true
       }
+    }
+    for (const nest of model.nests) {
+      const props = nest.byContext.get(nativeContextKey(bp.id, ''))
+      if (!props?.size) continue
+      emitNest(container, nest.path, props)
+      any = true
     }
     if (!bp.base && any) root.append(container)
   }
@@ -232,20 +324,43 @@ function splitStateSuffix(selector: string): { selector: string; state: StateKey
 
 /** Read the model currently compiled into `root` (empty if the marker isn't
  *  there yet — a file the engine has never written into). */
+const NEST_QUERY = new Set(['media', 'container', 'supports'])
+
+function readDecl(decl: Declaration): StyleValue {
+  return { value: decl.value.trim(), important: decl.important === true }
+}
+
 export function readModelFromRoot(root: Root, defs: readonly BreakpointDef[]): StyleModel {
   const model = emptyStyleModel()
   let inModel = false
-  const ingest = (node: ChildNode, breakpoint: BreakpointId): void => {
-    if (node.type !== 'rule') return
+  const ingestNode = (node: ChildNode, breakpoint: BreakpointId, path: NestStep[]): void => {
+    if (node.type === 'rule') {
+      // eslint-disable-next-line local/no-unvalidated-assertion
+      const rule = node as Rule
+      const next: NestStep[] = [...path, { kind: 'selector', selector: rule.selector.trim() }]
+      const decls = directDecls(rule)
+      if (decls.length && next.length >= 2) {
+        for (const decl of decls) setNestValue(model, next, breakpoint, decl.prop, readDecl(decl))
+      } else if (decls.length) {
+        const { selector, state } = splitStateSuffix(rule.selector.trim())
+        for (const decl of decls) setModelValue(model, selector, breakpoint, state, decl.prop, readDecl(decl))
+      }
+      rule.each((child) => ingestNode(child, breakpoint, next))
+      return
+    }
+    if (node.type !== 'atrule') return
     // eslint-disable-next-line local/no-unvalidated-assertion
-    const { selector, state } = splitStateSuffix((node as Rule).selector.trim())
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    directDecls(node as Rule).forEach((decl) => {
-      setModelValue(model, selector, breakpoint, state, decl.prop, {
-        value: decl.value.trim(),
-        important: decl.important === true,
-      })
-    })
+    const at = node as AtRule
+    const name = at.name.toLowerCase()
+    // A root @media is the breakpoint wrapper, handled by the caller.
+    if (path.length === 0 && name === 'media') return
+    if (!NEST_QUERY.has(name)) return
+    const next: NestStep[] = [...path, { kind: 'atrule', name, params: at.params.trim() }]
+    const decls = directDecls(at)
+    if (decls.length && next.length >= 2) {
+      for (const decl of decls) setNestValue(model, next, breakpoint, decl.prop, readDecl(decl))
+    }
+    at.each((child) => ingestNode(child, breakpoint, next))
   }
   root.each((node) => {
     if (isMarker(node, MODEL_MARKER_START)) { inModel = true; return }
@@ -259,10 +374,10 @@ export function readModelFromRoot(root: Root, defs: readonly BreakpointDef[]): S
       const bp = pausedId ?? breakpointForAtContext(`@media ${params}`, defs)
       if (!bp) return
       // eslint-disable-next-line local/no-unvalidated-assertion
-      ;(node as AtRule).each((child) => ingest(child, bp))
+      ;(node as AtRule).each((child) => ingestNode(child, bp, []))
       return
     }
-    ingest(node, baseBreakpoint(defs).id)
+    ingestNode(node, baseBreakpoint(defs).id, [])
   })
   return model
 }
@@ -378,18 +493,64 @@ export function claimDeclaration(
 
 // ─────────────────────────── The write path ───────────────────────────
 
+export type ModelEdit = {
+  root: Root
+  selector: string
+  breakpoint: BreakpointId
+  state: StateKey
+  /** Set when the edit targets a nested selector. The path is the identity. */
+  nest: NestStep[] | null
+}
+
+/** Nest path of a rule that lives inside another rule. A root-level breakpoint
+ *  `@media` is not part of the path. */
+export function nestPathFromNode(node: Rule): NestStep[] | null {
+  const steps: NestStep[] = []
+  let current: Rule | AtRule = node
+  for (;;) {
+    if (current.type === 'rule') {
+      steps.unshift({ kind: 'selector', selector: current.selector.trim() })
+    } else {
+      const name = current.name.toLowerCase()
+      if (current.parent?.type === 'root' && name === 'media') break
+      if (!NEST_QUERY.has(name)) return null
+      steps.unshift({ kind: 'atrule', name, params: current.params.trim() })
+    }
+    const parent = current.parent
+    if (!parent || parent.type === 'root') break
+    if (parent.type !== 'rule' && parent.type !== 'atrule') return null
+    current = parent
+  }
+  return steps.length >= 2 ? steps : null
+}
+
+function breakpointWrapping(node: Rule, defs: readonly BreakpointDef[]): BreakpointId | null {
+  let top: ChildNode = node
+  // eslint-disable-next-line local/no-unvalidated-assertion
+  while (top.parent && top.parent.type !== 'root') top = top.parent as ChildNode
+  if (top.type === 'atrule' && (top as AtRule).name.toLowerCase() === 'media') {
+    // eslint-disable-next-line local/no-unvalidated-assertion
+    const params = (top as AtRule).params
+    return breakpointIdFromPausedMedia(params, defs) ?? breakpointForAtContext(`@media ${params}`, defs)
+  }
+  return baseBreakpoint(defs).id
+}
+
 /** Which breakpoint/state/selector an "ordinary" edit on `rule` targets, and the
  *  Root to write into — or null when the rule is outside the engine's scope
- *  (nested CSS, a custom query, a grouped/complex selector, or a selector
- *  chaining more than one state pseudo), so the caller should fall back to the
- *  old AST-patch path. */
-export function modelEditContext(
-  rule: ParsedRule,
-  defs: readonly BreakpointDef[],
-): { root: Root; selector: string; breakpoint: BreakpointId; state: StateKey } | null {
+ *  (hand-authored nested CSS, a custom query, a grouped/complex selector, or a
+ *  selector chaining more than one state pseudo), so the caller should fall back
+ *  to the old AST-patch path. A nest stored in the model block stays on its path. */
+export function modelEditContext(rule: ParsedRule, defs: readonly BreakpointDef[]): ModelEdit | null {
   const node = rule.node
   const parent = node.parent
   if (!parent) return null
+  const nest = nestPathFromNode(node)
+  if (nest && isModelOwned(node.root(), node)) {
+    const breakpoint = breakpointWrapping(node, defs)
+    if (!breakpoint) return null
+    return { root: node.root(), selector: rule.selectorText, breakpoint, state: '', nest }
+  }
   let breakpoint: BreakpointId
   if (parent.type === 'root') {
     breakpoint = baseBreakpoint(defs).id
@@ -409,7 +570,7 @@ export function modelEditContext(
   if (!canon.simple || canon.pseudoClasses.length > 1) return null
   const state = stateForSelector(rule.selectorText)
   const selector = state ? rule.selectorText.slice(0, -state.length) : rule.selectorText
-  return { root: node.root(), selector, breakpoint, state }
+  return { root: node.root(), selector, breakpoint, state, nest: null }
 }
 
 /** Set one property through the model — claiming its hand-authored declaration
@@ -430,6 +591,56 @@ export function writeModelValue(
   }
   setModelValue(model, selector, breakpoint, state, propKey, value)
   applyModelToRoot(root, model, defs)
+}
+
+/** Write one property on a nest path and compile that path as CSS nesting. */
+export function writeNestModelValue(
+  root: Root,
+  path: NestStep[],
+  breakpoint: BreakpointId,
+  prop: string,
+  value: StyleValue,
+  defs: readonly BreakpointDef[],
+): void {
+  const model = readModelFromRoot(root, defs)
+  setNestValue(model, path, breakpoint, prop, value)
+  applyModelToRoot(root, model, defs)
+}
+
+export function readOwnedValue(ctx: ModelEdit, prop: string, defs: readonly BreakpointDef[]): StyleValue | undefined {
+  const model = readModelFromRoot(ctx.root, defs)
+  if (ctx.nest) return getNestValue(model, ctx.nest, ctx.breakpoint, prop)
+  return getModelValue(model, ctx.selector, ctx.breakpoint, ctx.state, prop)
+}
+
+/** Later edits of a nested selector go through the same path. Flat edits stay flat. */
+export function writeModelEdit(ctx: ModelEdit, prop: string, value: StyleValue, defs: readonly BreakpointDef[]): void {
+  if (ctx.nest) {
+    writeNestModelValue(ctx.root, ctx.nest, ctx.breakpoint, prop, value, defs)
+    return
+  }
+  writeModelValue(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, prop, value, defs)
+}
+
+export function clearNestProps(
+  root: Root,
+  path: NestStep[],
+  breakpoint: BreakpointId,
+  props: string[],
+  defs: readonly BreakpointDef[],
+): boolean {
+  const model = readModelFromRoot(root, defs)
+  let changed = false
+  for (const prop of props) {
+    if (clearNestValue(model, path, breakpoint, prop)) changed = true
+  }
+  if (changed) applyModelToRoot(root, model, defs)
+  return changed
+}
+
+export function clearModelEdit(ctx: ModelEdit, props: string[], defs: readonly BreakpointDef[]): boolean {
+  if (ctx.nest) return clearNestProps(ctx.root, ctx.nest, ctx.breakpoint, props, defs)
+  return clearProps(ctx.root, ctx.selector, ctx.breakpoint, ctx.state, props, defs)
 }
 
 /**

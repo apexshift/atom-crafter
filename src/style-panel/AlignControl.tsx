@@ -10,6 +10,7 @@ import { GroupLabel } from './TypographySection'
 import type { ResolvedProp } from './lib/resolved'
 import { useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 
 // the editor's flex-alignment control: a live preview grid on the left (3×3 click
 // targets under a real-flex bar preview) plus the X / Y axis dropdowns. The X axis
@@ -111,7 +112,7 @@ function CustomInput({ value, busy, ariaLabel, autoFocus, onCommit, onLive, onCl
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
   const scheduleLive = (text: string) => {

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
+import { styleFieldOwnsAppUndo } from '../style-panel/styleFieldUndo';
 import { register } from '../shortcuts/commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../selection/useSelectionStore.ts';
@@ -70,7 +71,11 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       switch (command) {
         case 'redo': {
           e.preventDefault();
-          if (isInTextField(e.target)) {
+          // A token value or raw CSS burst is already one app command. Redo that,
+          // and leave every other text field on its own text history.
+          if (styleFieldOwnsAppUndo(e.target)) {
+            void redo();
+          } else if (isInTextField(e.target)) {
             void ipc.native.redo();
           } else {
             void redo();
@@ -157,6 +162,10 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       // typed — a rename half-finished in a text box is not an entry on the
       // app's stack. So a field gets its own undo handed back to it.
       //
+      // A Style panel token value field or the raw CSS editor is the exception.
+      // Its burst is one command on this stack, recorded while it still has
+      // focus, so the shortcut must not walk that field's own text history.
+      //
       // Everything else is the app's. It used to run only while a page was open
       // and the CMS was closed, which left every view that ISN'T a page unable
       // to undo anything it had recorded: the variables panel, the assets
@@ -164,6 +173,10 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       // page — and a snapshot without one is dropped rather than applied, which
       // undo already does.
       ipc.menu.on('undo', () => {
+        if (styleFieldOwnsAppUndo(document.activeElement)) {
+          undo();
+          return;
+        }
         if (isInTextField(document.activeElement)) {
           ipc.native.undo();
           return;
@@ -171,6 +184,10 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         undo();
       }),
       ipc.menu.on('redo', () => {
+        if (styleFieldOwnsAppUndo(document.activeElement)) {
+          redo();
+          return;
+        }
         if (isInTextField(document.activeElement)) {
           ipc.native.redo();
           return;

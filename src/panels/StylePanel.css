@@ -149,6 +149,49 @@ body > .embed-editor_provenance {
 .style-panel-host.is-locked > * {
   overflow-y: hidden;
 }
+.style-panel-host > .style-panel-add-class {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.style-panel-add-class {
+  padding: var(--space-4) var(--space-5) 0;
+  text-align: left;
+}
+
+.style-panel-add-class form {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.style-panel-add-class input[name="class"] {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.style-panel-add-class-suggest {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.style-panel-add-class-suggest button {
+  text-align: left;
+  padding: var(--space-2) var(--space-4);
+}
+
+.style-panel-add-class-suggest button.is-active {
+  background: var(--color-bg-hover);
+}
+
 .style-panel-host > * {
   flex: 1;
   min-width: 0;

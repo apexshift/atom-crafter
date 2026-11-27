@@ -4,6 +4,7 @@ import VariableConnect from '../VariableConnect'
 import { handleArrowStep } from '../lib/number-step'
 import { commitInPlace } from '../lib/commit-in-place'
 import useScrub from './useScrub'
+import { consumeChooserHold, useStyleFieldDraft } from '../useStyleFieldDraft'
 
 // The panel's value field.
 //
@@ -50,7 +51,7 @@ export default function LiveInput({
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
   const scheduleLive = (text: string) => {
@@ -73,7 +74,12 @@ export default function LiveInput({
           value={draft}
           onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
           onFocus={() => { focused.current = true }}
-          onBlur={() => { focused.current = false; cancelLive(); onCommit(draft) }}
+          onBlur={(event) => {
+            focused.current = false
+            cancelLive()
+            if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+            onCommit(draft)
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
             const stepped = handleArrowStep(event, min)

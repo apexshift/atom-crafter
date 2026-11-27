@@ -4,6 +4,7 @@ import { colorMode, formatColor, formatHex, hsvaToRgba, parseColor, rgbaToHsl, r
 import { dragNote, endDragNotes } from '../../ui/sound.js'
 import { registerPopupLayer } from '../lib/popup-layer'
 import { EyedropperIcon } from '../../icons/index.ts'
+import { useStyleFieldDraft } from '../useStyleFieldDraft'
 
 // A classic color chooser popover: a saturation/brightness square, hue and
 // alpha sliders, an eyedropper, and hex / RGB / HSB inputs. Portaled to <body> and
@@ -63,7 +64,7 @@ function useDrag(onMove: (fx: number, fy: number, live: boolean) => void, tall =
 function Field({ label, value, onChange, wide }: { label: string; value: string; onChange: (v: string) => void; wide?: boolean }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  useStyleFieldDraft(focused, value, setText)
   return (
     <label className={`u-color-field ${wide ? 'is-wide' : ''}`}>
       <input

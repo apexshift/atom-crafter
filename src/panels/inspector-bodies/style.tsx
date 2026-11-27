@@ -11,7 +11,7 @@ import {
   pageHasStyleSurface,
   stylesheetRel,
 } from '../../style-panel/lib/style-surface.ts';
-import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../selection/useSelectionStore.ts';
 import { findNodeById } from '../../page/pageModelQueries.ts';
@@ -30,6 +30,7 @@ const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel:
 function StyleBody() {
   const project = usePageStore(selectProject);
   const projectClasses = usePageStore(selectProjectClasses);
+  const markupClasses = usePageStore(selectMarkupClasses);
   const currentPage = usePageStore(selectCurrentPage);
   const editStack = usePageStore(selectEditStack);
   const activeBreakpoint = useCanvasStore(selectActiveBreakpoint);
@@ -129,6 +130,7 @@ function StyleBody() {
       onSpacingHover={setSpacingHover}
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}
+      markupClasses={markupClasses}
       historyTick={historyTick}
       openFilePath={openPath}
       hasStyleSurface={hasStyleSurface}

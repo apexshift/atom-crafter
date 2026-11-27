@@ -9,6 +9,7 @@ import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip
 import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 import Select from '../ui/Select'
 import useScrub, { type ScrubHandlers } from './components/useScrub'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { handleArrowStep } from './lib/number-step'
 import ProvenanceList from './ProvenanceList'
 import { blankLayer, colorOverlayImage, colorOverlayOf, layerKind, layerLabel, parseLayers, serializeLayers, splitBackgroundShorthand, splitTopLevelSpaces, type BgLayer, type LayerKind } from './lib/background'
@@ -117,7 +118,7 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
 
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
@@ -154,7 +155,12 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
       value={shown}
       onChange={(event) => { noteLive(null); setDraft(event.target.value); scheduleLive(event.target.value) }}
       onFocus={() => { focused.current = true }}
-      onBlur={() => { focused.current = false; cancelLive(); commit() }}
+      onBlur={(event) => {
+        focused.current = false
+        cancelLive()
+        if (consumeChooserHold(event.currentTarget)) { setDraft(external); return }
+        commit()
+      }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
         const stepped = handleArrowStep(event)
@@ -241,7 +247,7 @@ function LayerLonghandField({ layers, index, field, prop, label, placeholder, bu
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
 
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
 
   const listFor = (text: string): string => {
     const next = layers.map((l, i) => (i === index ? { ...l, [field]: text } : l))
@@ -310,7 +316,7 @@ function BgPartInput({ value, placeholder, label, busy, disabled, onLive, onComm
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const scrub = useScrub({
     value: draft,
     disabled: busy || disabled,
@@ -565,7 +571,7 @@ function LayerColorField({ layers, index, busy, setProp, liveSetProp }: {
   const external = colorOverlayOf(layers[index]?.image ?? '') ?? ''
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(external) }, [external])
+  useStyleFieldDraft(focused, external, setDraft)
 
   const listFor = (color: string): string => {
     const image = colorOverlayImage(color)

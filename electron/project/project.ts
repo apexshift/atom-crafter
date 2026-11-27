@@ -20,6 +20,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { MODULE_EXT } from '../appPaths.ts';
 import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
+import { readMarkupClasses } from './markupClasses.ts';
 import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
@@ -997,6 +998,10 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     }
     return [...out].sort();
   });
+
+  // Class names Add class suggests. Markup and scripts under src/ and public/.
+  // Stylesheet-only names stay on project:classes for the selector and Settings.
+  ipcMain.handle('project:markupClasses', async () => readMarkupClasses(requireRoot()));
 
   // Where an import in a page actually points. The tag name is only a local
   // binding — `import Layout from '@/layouts/BaseLayout.astro'` renders as

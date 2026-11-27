@@ -112,6 +112,12 @@ export function tellFrameworkPreview(css: string): boolean {
   return tellCanvas({ type: MSG.frameworkPreview, css });
 }
 
+/** One canvas preview of a property. `null` drops it. Does not write a stylesheet. */
+export function tellStylePreview(patch: { path: string; prop: string; value: string } | null): boolean {
+  if (!patch) return tellCanvas({ type: MSG.stylePreview, path: '', prop: '', value: '' });
+  return tellCanvas({ type: MSG.stylePreview, path: patch.path, prop: patch.prop, value: patch.value });
+}
+
 // Ask the page for one computed custom property on the document. The answer
 // does not need a selected node: `found` may be false and the value still counts.
 // Resolves null when the canvas can't answer. An empty string is an answer.

@@ -9,6 +9,7 @@ import { paintColumnGuides } from './columnGuidesOverlay.js';
 import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
+import { applyCanvasStylePreview } from './stylePreview.js';
 
 // The shape of a message this frame's parent (the app) sends it. Every field
 // is optional and re-checked at the point of use — the parent is another
@@ -27,6 +28,8 @@ interface CanvasInboundMessage {
   focusOcc?: number;
   occ?: number;
   px?: number;
+  prop?: string;
+  value?: string;
   editable?: boolean;
   reason?: string;
   on?: boolean;
@@ -40,6 +43,14 @@ export const listenForApp = () => {
     if (typeof e.data !== 'object') return;
     if (e.data === null) return;
     const d = e.data as CanvasInboundMessage;
+    if (d.type === MSG.stylePreview) {
+      applyCanvasStylePreview(
+        typeof d.path === 'string' ? d.path : '',
+        typeof d.prop === 'string' ? d.prop : '',
+        typeof d.value === 'string' ? d.value : '',
+      );
+      return;
+    }
     if (d.type === MSG.columnGuides) {
       paintColumnGuides(document, d.settings);
       return;

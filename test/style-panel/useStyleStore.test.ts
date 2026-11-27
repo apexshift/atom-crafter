@@ -19,6 +19,7 @@ const INITIAL_DATA: HostData = {
   historyTick: 0,
   renderedClasses: [],
   projectClasses: [],
+  markupClasses: [],
   differingBreakpoints: [],
   differingProperties: [],
 }

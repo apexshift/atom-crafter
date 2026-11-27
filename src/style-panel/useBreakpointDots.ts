@@ -27,7 +27,7 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
   source: StyleSourceState
 }) {
   const { model, activeSelector } = choice
-  const { stateKey } = target
+  const { stateKey, activeNest } = target
   const { nativeModel } = native
   const { allContextKeys } = contexts
   const { effectiveSource, selectedNativeIndex } = style
@@ -54,10 +54,11 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
             selectedEmbedKey,
             currentTier: breakpointTier(bp.id, defs),
           },
+          activeNest,
         ),
       }
     })
-  ), [defs, model, nativeModel, allContextKeys, activeSelector, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
+  ), [defs, model, nativeModel, allContextKeys, activeSelector, activeNest, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
   useEffect(() => {
     const viewedId = findBreakpointId(defs, activeBreakpoint) ?? baseBreakpoint(defs).id
     const pausedIds = defs.filter((bp) => bp.paused).map((bp) => bp.id)

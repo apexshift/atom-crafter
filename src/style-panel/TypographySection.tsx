@@ -13,6 +13,7 @@ import useScrub from './components/useScrub'
 import { ShadowNum, ShadowColorRow } from './ShadowFields'
 import { handleArrowStep } from './lib/number-step'
 import { getProjectFontFamilies } from './lib/embed-sources'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 import { parseShadows, serializeShadows, blankShadow, shadowLabel, type Shadow } from './lib/text-shadow'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
 import LayerList from './LayerList'
@@ -175,7 +176,7 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
   const focused = useRef(false)
   const liveTimer = useRef<number | null>(null)
 
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
   useEffect(() => cancelLive, [])
 
@@ -216,7 +217,12 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
         value={draft}
         onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
         onFocus={() => { focused.current = true }}
-        onBlur={() => { focused.current = false; cancelLive(); commit() }}
+        onBlur={(event) => {
+          focused.current = false
+          cancelLive()
+          if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+          commit()
+        }}
         onKeyDown={(event) => {
           if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
           const stepped = handleArrowStep(event)

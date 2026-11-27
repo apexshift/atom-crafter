@@ -173,6 +173,11 @@ async function setValue(cdp, node, value) {
     objectId,
     functionDeclaration: `function (next) {
       this.focus();
+      if (this.isContentEditable) {
+        this.textContent = next;
+        this.dispatchEvent(new InputEvent('input', { bubbles: true, data: next, inputType: 'insertReplacementText' }));
+        return;
+      }
       const proto = this instanceof HTMLTextAreaElement
         ? HTMLTextAreaElement.prototype
         : HTMLInputElement.prototype;
@@ -190,7 +195,7 @@ async function clickNode(cdp, node) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: 'function () { this.click(); }',
+    functionDeclaration: 'function () { if (typeof this.focus === "function") this.focus(); this.click(); }',
   });
 }
 
@@ -425,7 +430,14 @@ export default defineConfig({});
 :root {
   --verify-ink: #111;
 }
+
+.only-in-sheet { color: red; }
 `);
+  fs.mkdirSync(path.join(siteDir, 'src', 'scripts'), { recursive: true });
+  fs.writeFileSync(
+    path.join(siteDir, 'src', 'scripts', 'verify-classes.ts'),
+    'export function mark(el: Element) { el.classList.add("button-primary") }\n',
+  );
   fs.writeFileSync(path.join(siteDir, 'src', 'pages', 'index.astro'), `---
 import '../styles/verify.css';
 ---
@@ -545,6 +557,8 @@ const KEY_EVENT = {
   Backspace: { code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 },
   ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 },
   ArrowUp: { code: 'ArrowUp', windowsVirtualKeyCode: 38, nativeVirtualKeyCode: 38 },
+  '-': { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
+  Minus: { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
 };
 
 async function press(argv) {

@@ -5,6 +5,7 @@ import { useEffect, useMemo } from 'react'
 import type { RuleModel } from './lib/cascade'
 import { tokensToSelector } from './lib/element-tokens'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
+import { formatNestSource, nestKey } from './lib/nest-identity'
 import { baseBreakpoint, nativeSelectorChips, type BreakpointDef } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, chipInLayerView, compareSpecificity } from './lib/selectors'
@@ -101,7 +102,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   removedClasses: ReadonlySet<string>
 }): MatchedSelector[] {
   const { model, activeSelector, tokens, snapshot } = choice
-  const { selectedSelectorText } = target
+  const { selectedSelectorText, activeNest } = target
   const { nativeModel } = native
   const { currentContext } = contexts
   const breakpoints = useStyleStore((s) => s.breakpoints)
@@ -134,7 +135,22 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // (`.card`, `div`) stays hidden since its token chip already indicates the pick.
     // Switching elements/selectors clears `selectedSelectorText` + the active selector,
     // so the pending chip disappears on its own when you move on without adding styles.
-    if (activeSelector && !list.some((s) => selectorsMatch(s.text, activeSelector))) {
+    if (activeNest && activeNest.length >= 2) {
+      const key = nestKey(activeNest)
+      if (!list.some((s) => s.key === key)) {
+        list.push({
+          text: activeSelector,
+          display: formatNestSource(activeNest),
+          nest: activeNest,
+          specificity: [0, 0, 0],
+          state: stateForSelector(activeSelector),
+          simple: false,
+          key,
+          pending: true,
+          inContext: true,
+        })
+      }
+    } else if (activeSelector && !list.some((s) => selectorsMatch(s.text, activeSelector))) {
       const canon = canonicalCompound(activeSelector)
       const own = canon.simple && canon.tokens.every((tok) => ownTokens.has(tok))
       if (!own || selectedSelectorText != null) {
@@ -158,7 +174,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [defs, model, nativeModel, currentContext, activeSelector, selectedSelectorText, tokens, snapshot, removedClasses])
+  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses])
   return selectorChips
 }
 

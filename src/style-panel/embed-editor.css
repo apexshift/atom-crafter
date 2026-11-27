@@ -5355,6 +5355,10 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_varpicker-item.is-selected .embed-editor_varpicker-item-name {
   color: var(--color-varconnect-text);
 }
+.embed-editor_varpicker-item.is-highlighted {
+  background: var(--color-bg-hover);
+  box-shadow: inset 0 0 0 1px var(--color-varconnect);
+}
 .embed-editor_varpicker-item-check {
   flex: none;
   display: inline-flex;

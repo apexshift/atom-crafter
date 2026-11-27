@@ -1,5 +1,6 @@
 import Button from '../ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { CSSProperties, ReactNode } from 'react'
 import {
   RowWrapIcon, ColumnWrapIcon,
@@ -187,7 +188,7 @@ const isUniformTracks = (value: string) => {
 function TemplateField({ value, busy, ariaLabel, onCommit }: { value: string; busy: boolean; ariaLabel: string; onCommit: (v: string) => void }) {
   const [text, setText] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value) }, [value])
+  useStyleFieldDraft(focused, value, setText)
   return (
     <VariableConnect code ariaLabel={`Connect ${ariaLabel} to a variable`} disabled={busy} prop="grid-template-columns" onPick={(binding) => onCommit(binding)}>
       <input
@@ -236,7 +237,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
   const wantFocus = useRef(false)
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
 
   useEffect(() => {
     if (!open) return
@@ -310,7 +311,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
 function CountField({ value, busy, ariaLabel, onCommit }: { value: number; busy: boolean; ariaLabel: string; onCommit: (n: number) => void }) {
   const [text, setText] = useState(value > 0 ? String(value) : '')
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setText(value > 0 ? String(value) : '') }, [value])
+  useStyleFieldDraft(focused, value > 0 ? String(value) : '', setText)
   const clampN = (n: number) => Math.min(500, Math.max(1, n))
   const commit = (t: string) => {
     const n = parseInt(t, 10)
@@ -413,7 +414,7 @@ function GridAxisCustomInput({ value, busy, ariaLabel, autoFocus, onCommit, onCl
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const commit = () => { const t = draft.trim(); if (t) onCommit(t); else onClear() }
   return (
     <input

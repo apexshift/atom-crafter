@@ -446,6 +446,22 @@ presets that create a missing pseudo seed enough `content` for a **pseudo layer*
 to appear when the box was not generated yet.
 _Avoid_: state switch, Bricks selectors menu, pseudo picker (prefer this term)
 
+**Undo while typing**:
+An **UndoCommand** on the editor's single undo stack, recorded while a Style panel field still has focus. That includes a token value field and the raw CSS view. A burst of typing collapses to one **Undo history** row. The field does not keep a second undo stack of its own.
+_Avoid_: native field undo, contentEditable history
+
+**Variable chooser**:
+The list of custom properties the Style panel offers while the author types `var(` or `--` in a value field. The picker already on that field stays. A variable with a known type is offered only when it fits the property being edited. A custom property with no known type is still offered. Moving through the list patches the canvas in place. That patch does not write the **style surface** and is not an **UndoCommand**. The committed pick writes the style surface, and that write is the step.
+_Avoid_: variables panel (the left-rail matrix), variable dot
+
+**Fuzzy class suggestion**:
+A class name drawn from markup or scripts under `src/` or `public/`, offered as the author types in Add a selector. Typing a fragment such as `btnprim` can offer `button-primary`. A class name that appears only in a stylesheet is not part of this set. The selector field still offers those names by substring. The Settings class field is not this offer. Multi-select has no selector field, so Add class there is this offer.
+_Avoid_: stylesheet selector, class index (that is the store, not the offer), selector field, Settings class field
+
+**Nested selector**:
+A selector written with CSS nesting, such as `.parent { &:hover }`, typed on the same chip path as **Add a selector**. The **style surface** stores it as nesting. It is not a **Selector preset**, and it does not add a second control beside that preset.
+_Avoid_: Selector preset, state switch
+
 **IDE mode**:
 The Monaco-centred editor surface: **File tree** plus whole-file buffers, entered via the
 **Mode toggle**. Syncs back to the **page model** on apply-on-exit (see the IDE-mode map).

@@ -38,8 +38,11 @@ export function useEditTarget() {
   // Queries typed into the add-selector field that may not exist in an embed yet —
   // kept so they're selectable in the dropdown until the rule is created.
   const [typedContexts, setTypedContexts] = useState<string[]>([])
-  // The nesting path from a typed selector (`.hero { @container { .title } }`), so the
-  // first edit writes NESTED source into the embed rather than a flat selector.
+  // The nest path of the selector being edited. A nested selector's identity is
+  // this path, kept for later edits. Null for a flat selector or a preset.
+  const [activeNest, setActiveNest] = useState<NestStep[] | null>(null)
+  // The nesting path from a typed selector (`.hero { @container { .title } }`), so
+  // the edit writes NESTED source into the style surface rather than a flat selector.
   const typedPathRef = useRef<{ selector: string; ctx: string; path: NestStep[] } | null>(null)
 
   // A new element must not inherit the previous one's picked selector. Called the
@@ -50,6 +53,8 @@ export function useEditTarget() {
     setSelectedSelectorText(null)
     setSelectedTokens([])
     setStateKey('')
+    setActiveNest(null)
+    typedPathRef.current = null
     tokenIdentityRef.current = ''
     pendingDefaultRef.current = true
   }, [])
@@ -58,6 +63,7 @@ export function useEditTarget() {
     selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
     selectedSelectorText, setSelectedSelectorText, context, setContext, stickyContextRef,
     stateKey, setStateKey, activeSelectorRef, typedContexts, setTypedContexts, typedPathRef,
+    activeNest, setActiveNest,
     resetEditTarget,
   }
 }

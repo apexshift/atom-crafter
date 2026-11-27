@@ -45,8 +45,11 @@ export type HostData = {
    *  when nothing is selected or the node isn't rendered. */
   renderedClasses: string[]
   /** Every class name used anywhere in the project, for the selector input's
-   *  suggestions. */
+   *  suggestions. Includes names that appear only in a stylesheet. */
   projectClasses: string[]
+  /** Class names found in markup and scripts under src/ and public/. The
+   *  selector field offers these with a subsequence match, ahead of projectClasses. */
+  markupClasses: string[]
   /** Project breakpoint ids whose resolved values for the selected element
    *  differ from the active breakpoint — drives the magenta overlay on the
    *  canvas breakpoint buttons. Written by EmbedEditor; read by PreviewPane. */
@@ -137,6 +140,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   historyTick: 0,
   renderedClasses: [],
   projectClasses: [],
+  markupClasses: [],
   differingBreakpoints: [],
   differingProperties: [],
   ...NULL_HOST_CALLBACKS,

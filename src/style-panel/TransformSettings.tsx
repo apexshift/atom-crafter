@@ -9,6 +9,7 @@ import { useHighlight } from './lib/computed-style'
 import { handleArrowStep } from './lib/number-step'
 import { commitInPlace } from './lib/commit-in-place'
 import { parseOrigin, serializeOrigin, type Origin } from './lib/transform-settings'
+import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { ResolvedProp } from './lib/resolved'
 import { HelpCircleIcon } from '../icons/index.ts'
 
@@ -120,7 +121,7 @@ function DistanceRow({ value, busy, ariaLabel, onLive, onCommit }: {
   const num = pxNumber(value)
   const [draft, setDraft] = useState(value || '0')
   const focused = useRef(false)
-  useEffect(() => { if (!focused.current) setDraft(value || '0') }, [value])
+  useStyleFieldDraft(focused, value || '0', setDraft)
   return (
     <div className="embed-editor_size-row">
       <span className="embed-editor_size-label embed-editor_bg-caption">Distance</span>

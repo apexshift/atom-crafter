@@ -11,6 +11,7 @@ IDE mode replaces the visual canvas with the file tree and the code editor. The 
 
 - Run `open`. The title bar has a radio group named `Editor mode`, with `Visual` and `Code`.
 - Choose `Code` to enter IDE mode. Choose `Visual` to leave it.
+- `Cmd+\` on macOS and `Ctrl+\` on Windows and Linux (`CmdOrCtrl+\`) runs the same enter and leave path.
 
 ## Driving it with control-atomcrafter
 
@@ -20,9 +21,9 @@ Preconditions:
 - The code dock is clean. A dirty dock asks before leaving Visual. This journey does not dirty the dock.
 
 - **Enter.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Code"`. Snapshot `artifacts/code-dock/leave-prompt.aria.txt`. `radio "Code"` is checked. The file tree is showing. `doctor` reports `editorButton: false` because the Keyboard Shortcuts button is not mounted.
-- **Leave.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Visual"`. Snapshot `artifacts/code-dock/back-visual.aria.txt`. `radio "Visual"` is checked. `doctor` reports `editorButton: true`.
+- **Leave.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Visual"`. Snapshot `artifacts/ide/after-visual.aria.txt`. `radio "Visual"` is checked and `button "Keyboard Shortcuts"` is back. `doctor` can still report `editorButton: false` in the same breath as the click. Snapshot first, then `doctor` again. `editorButton` is true once that button is in the tree.
 
 ## Gotchas
 
-- `editorButton` means the visual editor, not IDE mode. A false value here is the IDE shell.
+- `editorButton` is true when the tree contains exactly one button named `Keyboard Shortcuts`. After `open`, choosing Code unmounts that button, so the flag becomes false. The same false value is also the welcome screen, where that rail is absent.
 - Do not enter Code while the code dock shows `Code •`. That path asks `Apply code dock edits?`. This CLI has not produced that dirty dock.

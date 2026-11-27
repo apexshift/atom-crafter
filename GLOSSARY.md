@@ -44,6 +44,22 @@ _Avoid_: store subscriber, store effect
 Retired name. The hand-rolled singleton (`setHost` / `getHost` / `onHostChange`) was deleted in #713. Style panel host state now lives in `useStyleStore` (`HostData` + `HostCallbacks`), and lib code reads it through the host reader (`style-panel/lib/host-reader.ts`). `style-panel/lib/host.ts` now holds only host types and page-model utilities. See CONTEXT.md's "Style panel host".
 _Avoid_: HostState (for the live concept say "style panel host")
 
+**Undo while typing**:
+An **UndoCommand** recorded while a Style panel field still has focus, including a token value field and the raw CSS view. A burst of typing is one **Undo history** row. Full definition in CONTEXT.md.
+_Avoid_: native field undo, contentEditable history
+
+**Variable chooser**:
+The Style panel offer of custom properties while a value is being typed. A known type is offered only when it fits the property. An untyped custom property is still offered. Arrow-key preview patches the canvas and does not write the **style surface**. It is not an **UndoCommand**. Full definition in CONTEXT.md.
+_Avoid_: variables panel, variable dot
+
+**Fuzzy class suggestion**:
+A class name found in markup or a script under `src/` or `public/`, offered while Add a selector is typed. A name that appears only in a stylesheet is not one. Full definition in CONTEXT.md.
+_Avoid_: stylesheet selector, selector field, Settings class field
+
+**Nested selector**:
+A selector that uses CSS nesting, typed on the same path as **Add a selector** and stored on the **style surface**. It is not a **Selector preset**. Full definition in CONTEXT.md.
+_Avoid_: Selector preset, state switch
+
 **Marker**:
 Monaco's raw diagnostic unit (`editor.IMarker`): severity, message, file URI, and position range. The authoritative source of truth for IDE diagnostics; never rendered directly.
 _Avoid_: diagnostic, error, lint result

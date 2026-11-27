@@ -1,22 +1,35 @@
 // Which press opens what, on a style-panel field.
 // Ported from test/varconnect-open.js — uses Vitest jsdom + React + vi.mock.
 
-import { vi } from 'vitest';
+import { beforeEach, vi } from 'vitest';
+
+const { catalog } = vi.hoisted(() => {
+  const catalog: Array<Record<string, unknown>> = [];
+  return { catalog };
+});
+
+const BRAND = { name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' };
 
 vi.mock('../../src/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
-    onAdd({ name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' });
+    for (const v of catalog) onAdd(v);
     return [];
   },
 }));
 
 import React from 'react';
+import { resetSharedVarsCache } from '../../src/style-panel/lib/shared-project-vars';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import VariableConnect from '../../src/style-panel/VariableConnect.tsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('varconnect-open — which press opens what, on a style-panel field', () => {
+  beforeEach(() => {
+    catalog.splice(0, catalog.length, BRAND);
+    resetSharedVarsCache();
+  });
+
   const setOverflow = (root: Element, over: boolean) => {
     for (const el of root.querySelectorAll('input, .embed-editor_varconnect-editor')) {
       Object.defineProperty(el, 'clientWidth', { value: 100, configurable: true });
@@ -276,6 +289,157 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
       await act(async () => { clickIt(row); });
       expect(picked[0] === 'calc(2rem + var(--brand))', ['the variable goes in at the caret, not on the end', JSON.stringify(picked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
+    await done();
+  });
+
+  const chooserCount = () => document.querySelectorAll('.embed-editor_varpicker').length;
+  const offeredNames = () => [...document.querySelectorAll('.embed-editor_varpicker-item-name')].map((el) => el.textContent ?? '');
+
+  function setCaret(field: HTMLElement, text: string) {
+    field.textContent = text;
+    const node = field.firstChild;
+    if (!(node instanceof Text)) throw new Error('field has no text');
+    const range = document.createRange();
+    range.setStart(node, text.length);
+    range.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  }
+
+  async function pressKey(field: EventTarget, key: string) {
+    await act(async () => {
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    });
+  }
+
+  async function pickNamed(name: string) {
+    const row = [...document.querySelectorAll('button')].find((b) => (
+      b.querySelector('.embed-editor_varpicker-item-name')?.textContent === name
+    ));
+    expect(row, `the chooser lists ${name}`).toBeTruthy();
+    await act(async () => { clickIt(row!); });
+  }
+
+  let typed: Array<{ name: string; type: string }> = [];
+
+  async function loadTypedCatalog() {
+    const sources = await vi.importActual<typeof import('../../src/style-panel/lib/embed-sources')>(
+      '../../src/style-panel/lib/embed-sources',
+    );
+    const row = (name: string, value: string) => ({
+      name,
+      collection: 'Tokens',
+      group: '',
+      value,
+      binding: `var(--${name})`,
+      type: sources.inferVariableType(name, value),
+    });
+    const vars = [
+      row('ink', '#00f'),
+      row('space', '12px'),
+      row('label', 'inherit'),
+      row('token', 'hello'),
+      row('font-family', '"Inter", sans-serif'),
+    ];
+    typed = vars.map((v) => ({ name: v.name, type: v.type }));
+    catalog.splice(0, catalog.length, ...vars);
+    resetSharedVarsCache();
+  }
+
+  test('typing var( opens the chooser and the pick writes one value', async () => {
+    const { host, picked, done } = await mount('calc(100% - )', { code: true });
+    const field = host.querySelector<HTMLElement>('.embed-editor_varconnect-editor');
+    expect(field, 'the value edits in the rich field').toBeTruthy();
+    field!.focus();
+    setCaret(field!, 'calc(100% - )var');
+    await pressKey(field!, '(');
+    expect(chooserCount(), 'typing var( opens the chooser').toBe(1);
+    await pickNamed('brand');
+    expect(picked).toEqual(['calc(100% - )var(--brand)']);
+    expect(chooserCount(), 'the chooser closes after the pick').toBe(0);
+    await done();
+  });
+
+  test('typing -- opens the chooser and the pick writes one value', async () => {
+    const { host, picked, done } = await mount('calc(100% - )', { code: true });
+    const field = host.querySelector<HTMLElement>('.embed-editor_varconnect-editor');
+    expect(field, 'the value edits in the rich field').toBeTruthy();
+    field!.focus();
+    setCaret(field!, 'calc(100% - )-');
+    await pressKey(field!, '-');
+    expect(chooserCount(), 'typing -- opens the chooser').toBe(1);
+    await pickNamed('brand');
+    expect(picked).toEqual(['calc(100% - )var(--brand)']);
+    expect(chooserCount(), 'the chooser closes after the pick').toBe(0);
+    await done();
+  });
+
+  test('a parenthesis or one hyphen does not open the chooser', async () => {
+    const { host, done } = await mount('16px', { code: true });
+    const field = host.querySelector<HTMLElement>('.embed-editor_varconnect-editor')!;
+    field.focus();
+    setCaret(field, '16px');
+    await pressKey(field, '(');
+    expect(chooserCount(), 'a parenthesis without var does not open the chooser').toBe(0);
+    setCaret(field, '16px');
+    await pressKey(field, '-');
+    expect(chooserCount(), 'one hyphen does not open the chooser').toBe(0);
+    await done();
+  });
+
+  test('the chooser already open from the dot stays the only one', async () => {
+    const { host, done } = await mount('16px', { code: true });
+    await act(async () => { clickIt(host.querySelector('.embed-editor_varconnect-dot')!); });
+    expect(chooserCount(), 'the dot opens the chooser').toBe(1);
+    const field = host.querySelector<HTMLElement>('.embed-editor_varconnect-editor')!;
+    field.focus();
+    setCaret(field, '16pxvar');
+    await pressKey(field, '(');
+    expect(chooserCount(), 'typing var( does not open a second chooser').toBe(1);
+    await done();
+  });
+
+  test('a plain value field opens the chooser from var(', async () => {
+    const { host, done } = await mount('16px');
+    const input = host.querySelector<HTMLInputElement>('input');
+    expect(input, 'the plain field is the input').toBeTruthy();
+    input!.focus();
+    input!.value = '16pxvar';
+    input!.setSelectionRange('16pxvar'.length, '16pxvar'.length);
+    await pressKey(input!, '(');
+    expect(chooserCount(), 'typing var( in a plain field opens the chooser').toBe(1);
+    await done();
+  });
+
+  test('a color field offers an untyped custom property and hides a known type that does not fit', async () => {
+    await loadTypedCatalog();
+    const { host, picked, done } = await mount('#0af', { code: true, prop: 'background-color' });
+    const field = host.querySelector<HTMLElement>('.embed-editor_varconnect-editor')!;
+    field.focus();
+    setCaret(field, '#0afvar');
+    await pressKey(field, '(');
+    expect(offeredNames().sort(), JSON.stringify(typed)).toEqual(['ink', 'token']);
+    await pickNamed('token');
+    expect(picked).toEqual(['var(--token)']);
+    expect(chooserCount(), 'the chooser closes after the pick').toBe(0);
+    await done();
+  });
+
+  test('a length field offers a size and an untyped custom property, and the dot still opens the chooser', async () => {
+    await loadTypedCatalog();
+    const { host, done } = await mount('16px', { code: true, prop: 'height' });
+    await act(async () => { clickIt(host.querySelector('.embed-editor_varconnect-dot')!); });
+    expect(chooserCount(), 'the dot opens the chooser').toBe(1);
+    expect(offeredNames().sort(), JSON.stringify(typed)).toEqual(['label', 'space', 'token']);
+    await done();
+  });
+
+  test('a font-family field offers a string, a font stack, and an untyped custom property', async () => {
+    await loadTypedCatalog();
+    const { host, done } = await mount('serif', { code: true, prop: 'font-family' });
+    await act(async () => { clickIt(host.querySelector('.embed-editor_varconnect-dot')!); });
+    expect(offeredNames().sort(), JSON.stringify(typed)).toEqual(['font-family', 'label', 'token']);
     await done();
   });
 });

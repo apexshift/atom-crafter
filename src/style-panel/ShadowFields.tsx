@@ -5,6 +5,7 @@ import useScrub from './components/useScrub'
 import VariableConnect from './VariableConnect'
 import { handleArrowStep } from './lib/number-step'
 import { useLiveColor } from './lib/live-color'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
 
 // Shared building blocks for the shadow editors (text-shadow + box-shadow): a labelled
 // length row (drag slider + number field) and the full-width popup modal. Both editors
@@ -47,7 +48,7 @@ function ShadowTextInput({ value, busy, ariaLabel, placeholder, className, prop,
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
   const timer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(value) }, [value])
+  useStyleFieldDraft(focused, value, setDraft)
   const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
   useEffect(() => cancel, [])
   const liveNow = (text: string) => { const t = text.trim(); if (t) onLive(t) }
@@ -68,7 +69,12 @@ function ShadowTextInput({ value, busy, ariaLabel, placeholder, className, prop,
         value={draft}
         onChange={(e) => { setDraft(e.target.value); live(e.target.value) }}
         onFocus={() => { focused.current = true }}
-        onBlur={() => { focused.current = false; cancel(); commit() }}
+        onBlur={(event) => {
+          focused.current = false
+          cancel()
+          if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+          commit()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') { e.currentTarget.blur(); return }
           const stepped = handleArrowStep(e)

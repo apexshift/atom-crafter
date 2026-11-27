@@ -262,6 +262,7 @@ describe('project on disk — create/install, as a capability', () => {
       'project:hasNodeModules',
       'project:scan',
       'project:classes',
+      'project:markupClasses',
       'cms:list',
       'src:writeText',
       'component:usage',
