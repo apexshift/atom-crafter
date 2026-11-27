@@ -1,6 +1,6 @@
 # Style
 
-Style is the inspector for the selected element. After `open` it is already the selected tab, on the right of the canvas. The disposable site imports `src/styles/verify.css`. A lone class typed into the selector field is added to the element, and property edits are written into that stylesheet. Add a selector offers names found in markup and scripts. Typing a nested selector shows a chip of that name. A burst of keystrokes in a value field is one Undo history row. Typing `var` and then `(` opens Connect to variable.
+Style is the inspector for the selected element. After `open` it is already the selected tab, on the right of the canvas. The disposable site imports `src/styles/verify.css`. A lone class typed into the selector field is added to the element, and property edits are written into that stylesheet. Add a selector offers names found in markup and scripts. Typing a nested selector shows a chip of that name. A burst of keystrokes in a value field is one Undo history row. Typing `var` and then `(`, or two hyphens, opens Connect to variable.
 
 ## Sub-features
 
@@ -31,7 +31,7 @@ Style is the inspector for the selected element. After `open` it is already the 
 - `style-add-class` offers `.button-primary` when Add a selector is given `btnprim`, and does not offer the stylesheet-only name `only-in-sheet` for `onlyinsheet`.
 - `style-nested` shows a chip named `.parent { &:hover }` after that text is entered on Add a selector.
 - `style-undo` adds one Undo history row named Edit styles when Backspace and a digit are typed in Color and then committed.
-- `style-var-open` opens Connect to variable when `(` is pressed after `var` in a value field.
+- `style-var-open` opens Connect to variable when `(` is pressed after `var` in a value field, and when `-` is pressed twice.
 - `style-var-preview` is the ArrowDown highlight inside Connect to variable. Opening the chooser leaves `verify.css` and the Undo history unchanged.
 - `style-undo-raw` makes a burst of typing in the Edit Rule textbox one Undo history row before the file changes. Undo removes that burst. Redo puts it back.
 
