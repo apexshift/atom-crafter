@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import { HASH } from './shared/canvasProtocol.ts';
 
+const ShardBalanceSequencer = process.env.VITEST
+  ? (await import('./scripts/vitest-shard-sequencer.mjs')).default
+  : undefined;
+
 const nodeProjectFiles = JSON.parse(
   readFileSync(new URL('./test/vitest-node-project.json', import.meta.url), 'utf8'),
 );
@@ -87,6 +91,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'lcov'],
     },
+    ...(ShardBalanceSequencer ? { sequence: { sequencer: ShardBalanceSequencer } } : {}),
     projects: [
       {
         extends: true,

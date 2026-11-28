@@ -31,8 +31,7 @@ jobs:
     # ~2s against a warm pnpm cache, and `vitest run` was 165s of a 179s run.
     # A runner has 4 cores to a dev machine's 8+, so the suite does not get
     # slower in CI so much as less parallel — which is what splitting it across
-    # runners buys back. Vitest shards by file, and the split is even (37/37/
-    # 37/36 of 147).
+    # runners buys back.
     #
     # Not `isolate: false` or `pool: 'vmThreads'`, which is what Vitest's own
     # run summary suggests: measured on this suite, the first fails 14 files on
