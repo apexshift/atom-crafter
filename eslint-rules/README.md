@@ -21,6 +21,12 @@ conversion-quality bar.
   needs cleverer reasoning than that to justify, the fix is a real type or an
   explicit guard, not a smarter rule.
 
+Counts of this rule that were already on main are in
+`eslint-suppressions.json` at the repo root. `pnpm lint` reads that file on
+its own. A file that gains another violation fails. A count that outlives
+the assertion also fails. After you remove one, run
+`pnpm exec eslint . --prune-suppressions` and commit the lower count.
+
 ## Why this exists as a separate file from eslint.config.js
 
 `eslint.config.js` deliberately does **not** enable

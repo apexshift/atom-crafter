@@ -11,12 +11,16 @@ name: Test
 # records decisions — and each waited on 147 test files that could not fail.
 # Verified before narrowing: no test reads a `.md` or anything under `docs/`,
 # and the declaration lint walks `src/` and `electron/` only.
+#
+# `lint` runs on every pull request and every push to main. `test` and
+# `build-types` skip a change whose files are all `.md` or under `docs/`.
+# The skip is on those two jobs. A workflow-level path filter would skip
+# `lint` as well, and a required check that never reports blocks the pull
+# request.
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**']
 
 # A push that supersedes an earlier one on the same ref makes the earlier run
 # moot — the suite only ever gates the tip.
@@ -25,7 +29,54 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # True when any changed file would have started the old workflow. An empty
+  # list, or a compare truncated at 300 files, runs the suite. Skipping on a
+  # guess would let a code change merge with no test run.
+  code-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename')
+          elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            payload=$(gh api "repos/${REPO}/compare/${BEFORE}...${SHA}")
+            if printf '%s' "$payload" | jq -e '.files | length >= 300' >/dev/null; then
+              echo "code=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            files=$(printf '%s' "$payload" | jq -r '.files[].filename')
+          fi
+          if [ -z "$files" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code=false
+          while IFS= read -r f; do
+            [ -z "$f" ] && continue
+            case "$f" in
+              *.md|docs/*) ;;
+              *) code=true ;;
+            esac
+          done <<< "$files"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: code-changes
+    if: needs.code-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     # Sharded because the suite is the whole of this workflow's cost: install is
     # ~2s against a warm pnpm cache, and `vitest run` was 165s of a 179s run.
@@ -87,6 +138,8 @@ jobs:
   # was pushed (v0.2.9: cmsSchema.ts under exactOptionalPropertyTypes). Same
   # command as the build, minus the vite bundle, so a PR finds out first.
   build-types:
+    needs: code-changes
+    if: needs.code-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -99,3 +152,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc -b tsconfig.main.json tsconfig.preload.json tsconfig.morphClient.json
+
+  # Same command as local `pnpm lint`. Checkout stamps every file with the
+  # current time, so ESLint's metadata cache misses on every run. The content
+  # strategy hashes the file. The Actions key includes the lockfile so a new
+  # ESLint does not reuse a cache written by the old one.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.3.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', 'eslint-rules/**', 'eslint-suppressions.json') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', 'eslint-rules/**', 'eslint-suppressions.json') }}-
+      - run: pnpm lint

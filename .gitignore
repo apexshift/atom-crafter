@@ -18,6 +18,9 @@ release/
 # Vitest reporter dumps. Regenerated locally, never commit.
 .vitest/
 
+# ESLint result cache. Regenerated locally and in CI, never commit.
+.eslintcache
+
 # Verification skill runtime and proof. The skill files stay tracked.
 .cursor/skills/verify-atomcrafter/.run/
 .cursor/skills/verify-atomcrafter/artifacts/

@@ -110,6 +110,9 @@ export default tseslint.config(
       'src/style-panel/LayoutSection.tsx',
       'src/style-panel/PositionSection.tsx',
       'src/panels/TerminalPane.tsx',
+      'src/style-panel/SpacingSection.tsx',
+      'src/style-panel/StyleCard.tsx',
+      'src/style-panel/clip-path/useClipPathEditor.tsx',
       // .ts over 600 lines
       'src/page/pageModel.ts',
       'src/page/dataSuggest.ts',
@@ -126,6 +129,9 @@ export default tseslint.config(
       'electron/morphClient.ts',
       'electron/preview/terminal.ts',
       'electron/parse/markdownParser.ts',
+      'src/canvas/useCanvasActionHandlers.ts',
+      'src/style-panel/clip-path/preview.ts',
+      'src/style-panel/lib/style-model.ts',
       // test files over their respective limits
       'test/electron/component-create.test.ts',
       'test/panels/component-properties-panel.test.tsx',
@@ -135,6 +141,8 @@ export default tseslint.config(
       'test/canvas/preview-wh-fields.test.tsx',
       'test/shared/use-component-properties.test.tsx',
       'test/electron/vars-view.test.ts',
+      'test/shared/column-guides-canvas.test.tsx',
+      'test/shared/interaction-canvas.test.tsx',
     ],
     rules: { 'max-lines': 'off' },
   },

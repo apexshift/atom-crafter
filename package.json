@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "typecheck": "node scripts/typecheck.mjs",
-    "lint": "eslint . && node scripts/ts-nocheck-ratchet.mjs",
+    "lint": "eslint . --cache --cache-strategy content && node scripts/ts-nocheck-ratchet.mjs",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",

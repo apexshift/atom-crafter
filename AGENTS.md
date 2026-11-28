@@ -17,7 +17,7 @@ The skills you may use are listed in `CLAUDE.md`.
 | Do not write `any`. | `pnpm lint`, ESLint rule `@typescript-eslint/no-explicit-any` |
 | Do not write `@ts-ignore`. Do not write `@ts-expect-error` outside `test/`. Inside `test/`, `@ts-expect-error` needs a description. | `pnpm lint`, ESLint rule `@typescript-eslint/ban-ts-comment` |
 | Do not add `@ts-nocheck`. | `pnpm lint` runs `scripts/ts-nocheck-ratchet.mjs` |
-| A type assertion needs a guard that the lint rule recognizes. | `pnpm lint`, ESLint rule `local/no-unvalidated-assertion` |
+| A type assertion needs a guard that the lint rule recognizes. | `pnpm lint`, ESLint rule `local/no-unvalidated-assertion`. Counts already on main are in `eslint-suppressions.json`. A higher count fails, and so does a count left behind after the assertion is gone. |
 | A new `.tsx` file is at most 400 lines. A new `.ts` file is at most 600 lines. Files listed in `eslint.config.js` are exempt. | `pnpm lint`, ESLint rule `max-lines` |
 | Files in `src/ui` do not import `src/panels`, `App.tsx`, or `src/ipc`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
 | Files in `electron/` and `shared/` do not import `src/`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
@@ -26,4 +26,4 @@ The skills you may use are listed in `CLAUDE.md`.
 | The test suite passes on `main` and on a pull request. | CI job `test` in `.github/workflows/test.yml` |
 | `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.morphClient.json` typecheck on `main` and on a pull request. | CI job `build-types` in `.github/workflows/test.yml` |
 
-`pnpm lint` is not a CI job. `.github/workflows/test.yml` does not start when a change only touches `**.md` or `docs/**`, so jobs `test` and `build-types` do not run for that change. `pnpm check` runs `pnpm typecheck`, then `pnpm lint`, then `pnpm test`.
+CI job `lint` in `.github/workflows/test.yml` runs `pnpm lint` on every pull request and on every push to `main`. Jobs `test` and `build-types` do not run when every changed file is a `.md` or sits under `docs/`. `pnpm check` runs `pnpm typecheck`, then `pnpm lint`, then `pnpm test`.
