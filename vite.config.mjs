@@ -1,7 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import svgr from 'vite-plugin-svgr';
 import { HASH } from './shared/canvasProtocol.ts';
+
+const nodeProjectFiles = JSON.parse(
+  readFileSync(new URL('./test/vitest-node-project.json', import.meta.url), 'utf8'),
+);
+const testExclude = [
+  '**/node_modules/**',
+  '**/dist/**',
+  ...(process.env.VERIFY_SELECTION ? [] : ['scripts/**']),
+];
 
 // Compile-time only — SVGO output is never written back to the files in
 // src/icons. Keep currentColor, view box, opacity, and evenodd fills.
@@ -70,20 +80,33 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
     globals: true,
     setupFiles: ['./test/setup.ts'],
-    environmentOptions: {
-      jsdom: { pretendToBeVisual: true, url: `http://localhost:4321/#${HASH.design}` },
-    },
-    exclude: [
-      '**/node_modules/**',
-      '**/dist/**',
-      ...(process.env.VERIFY_SELECTION ? [] : ['scripts/**']),
-    ],
+    exclude: testExclude,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
     },
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          include: nodeProjectFiles,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          environmentOptions: {
+            jsdom: { pretendToBeVisual: true, url: `http://localhost:4321/#${HASH.design}` },
+          },
+          exclude: [...testExclude, ...nodeProjectFiles],
+        },
+      },
+    ],
   },
 });
