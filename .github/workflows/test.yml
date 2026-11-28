@@ -78,11 +78,7 @@ jobs:
       # and the shard runs the WHOLE suite — four times over, green, for four
       # times the minutes. Verified: with `--` this reports 147 files, without
       # it 37.
-      - run: SHARD_WEIGHTS_OUT=shard-costs.json pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=default --reporter=scripts/vitest-file-cost.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shard-costs-${{ matrix.shard }}
-          path: shard-costs.json
+      - run: pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The release build type-checks the main, preload and morph-client programs
   # (`tsc -b` in `pnpm run build`) — and nothing else in CI did. A type error
