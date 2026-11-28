@@ -17,13 +17,13 @@ The skills you may use are listed in `CLAUDE.md`.
 | Do not write `any`. | `pnpm lint`, ESLint rule `@typescript-eslint/no-explicit-any` |
 | Do not write `@ts-ignore`. Do not write `@ts-expect-error` outside `test/`. Inside `test/`, `@ts-expect-error` needs a description. | `pnpm lint`, ESLint rule `@typescript-eslint/ban-ts-comment` |
 | Do not add `@ts-nocheck`. | `pnpm lint` runs `scripts/ts-nocheck-ratchet.mjs` |
-| A type assertion needs a guard that the lint rule recognizes. | `pnpm lint`, ESLint rule `local/no-unvalidated-assertion` |
-| A new `.tsx` file is at most 400 lines. A new `.ts` file is at most 600 lines. Files listed in `eslint.config.js` are exempt. | `pnpm lint`, ESLint rule `max-lines` |
+| A type assertion needs a guard that the lint rule recognizes. Existing violations are counted in `scripts/check-ratchet.baseline.json` and that count may only fall. | `pnpm lint` runs `scripts/lint-ratchet.mjs` |
+| A new `.tsx` file is at most 400 lines. A new `.ts` file is at most 600 lines. Files listed in `eslint.config.js` are exempt. Files already over the cap are counted in `scripts/check-ratchet.baseline.json` and that count may only fall. | `pnpm lint` runs `scripts/lint-ratchet.mjs` |
 | Files in `src/ui` do not import `src/panels`, `App.tsx`, or `src/ipc`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
 | Files in `electron/` and `shared/` do not import `src/`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
 | `THIRD_PARTY_NOTICES.md` keeps the Stacki MIT notice, and `LICENSE` points at that notice. | `test/shell/stacki-mit-notice.test.ts` calls `scripts/check-stacki-notice.mjs`. CI job `test` runs that test. |
-| `pnpm typecheck` passes for `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, `tsconfig.morphClient.json`, and `tsconfig.tests.json`. It does not check `tsconfig.renderer.json`. | `scripts/typecheck.mjs` |
+| `pnpm typecheck` is a hard pass for `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.morphClient.json`. `tsconfig.tests.json` diagnostic counts live in `scripts/check-ratchet.baseline.json` and may only fall. It does not check `tsconfig.renderer.json`. | `scripts/typecheck.mjs` |
 | The test suite passes on `main` and on a pull request. | CI job `test` in `.github/workflows/test.yml` |
 | `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.morphClient.json` typecheck on `main` and on a pull request. | CI job `build-types` in `.github/workflows/test.yml` |
 
-`pnpm lint` is not a CI job. `.github/workflows/test.yml` does not start when a change only touches `**.md` or `docs/**`, so jobs `test` and `build-types` do not run for that change. `pnpm check` runs `pnpm typecheck`, then `pnpm lint`, then `pnpm test`.
+CI job `lint` in `.github/workflows/test.yml` runs `pnpm lint` on every pull request and on every push to `main`. Jobs `test` and `build-types` do not run when every changed file is a `.md` or sits under `docs/`. `pnpm check` runs `pnpm typecheck`, then `pnpm lint`, then `pnpm test`. `pnpm lint` runs ESLint, then `scripts/ts-nocheck-ratchet.mjs`. ESLint errors are counted by rule in `scripts/check-ratchet.baseline.json`. A rule with no entry is capped at 0. A count may fall. A count that rises fails the command.

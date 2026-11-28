@@ -140,9 +140,7 @@ export function ConfirmHost(): React.JSX.Element | null {
           'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
         ));
         if (focusable.length === 0) return;
-        // eslint-disable-next-line local/no-unvalidated-assertion
         const first = focusable[0]!;
-        // eslint-disable-next-line local/no-unvalidated-assertion
         const last = focusable[focusable.length - 1]!;
         if (e.shiftKey && document.activeElement === first) {
           e.preventDefault();

@@ -307,7 +307,6 @@ export function StyleCard({
     const handler = (v: StyleView) => onStyleViewRef.current(v)
     useStyleViewStore.getState()._setRequestView(handler)
     return () => useStyleViewStore.getState()._setRequestView(null)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const isDirty = view === 'css' && rawDraft !== (cssHold.current?.seeded ?? '')
