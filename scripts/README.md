@@ -23,11 +23,21 @@ app's runtime.
 - [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) runs `tsc -b` on
   `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and
   `tsconfig.morphClient.json`, then `tsc -p tsconfig.tests.json`. The four
-  strict programs extend `tsconfig.base.json`. `tsconfig.renderer.json` extends
-  that base too, and it is not in this command. On 18 Nov 2026,
-  `tsc -p tsconfig.renderer.json` reported 1050 `error TS` diagnostics.
-  `tsconfig.tests.json` does not extend the base, so test typechecking stays
-  on the wider flag set.
+  strict programs extend `tsconfig.base.json` and are a hard gate.
+  `tsconfig.tests.json` does not extend the base. Its `error TS` diagnostics
+  are counted by code in
+  [check-ratchet.baseline.json](./check-ratchet.baseline.json). The command
+  fails only when a count rises. `tsconfig.renderer.json` extends the base
+  too and is not in this command. On 18 Nov 2026 it reported 1050 `error TS`
+  diagnostics. #973 adds that ratchet.
+- [lint-ratchet.mjs](./lint-ratchet.mjs) (`pnpm lint`, first half) runs
+  ESLint and counts errors by rule against the same baseline. Rules stay at
+  error severity. A rule with no entry is capped at 0. The script fails when
+  a count rises, and it names the new number when a count falls.
+- [count-ratchet.mjs](./count-ratchet.mjs) — the compare shared by the lint
+  and test-typecheck ratchets. Not invoked from `package.json` itself.
+- **check-ratchet.baseline.json** — the locked per-category counts. Lower a
+  number when the script says the count fell. Raise one only with a reason.
 - [ts-nocheck-ratchet.mjs](./ts-nocheck-ratchet.mjs) (`pnpm lint`, second
   half) — the real gate behind the JS-to-TS conversion (#291/#290).
   `eslint.config.js` deliberately leaves `@ts-nocheck` out of
