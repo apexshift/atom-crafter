@@ -19,6 +19,12 @@ This licence is governed by the laws of England and Wales. The courts of
 England and Wales have exclusive jurisdiction over any dispute arising
 from it.
 
+Some of this source is derived from Stacki by Timothy Ricks
+(https://github.com/flowtricks/stacki). That work was published under the
+MIT License, Copyright (c) 2026 Timothy Ricks. The MIT notice is in
+THIRD_PARTY_NOTICES.md. Keep that notice with any copy of the derived
+source. The terms above do not remove it.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
