@@ -61,12 +61,12 @@ try {
 if (!verdict.ok) {
   process.stderr.write(output);
   console.error(verdict.lines.join('\n'));
-  process.exit(1);
+} else {
+  console.log(verdict.lines.join('\n'));
 }
-console.log(verdict.lines.join('\n'));
 
 const renderer = runRendererRatchet();
 if (renderer.showOutput && renderer.output) process.stderr.write(renderer.output);
 const write = renderer.exitCode === 0 ? console.log : console.error;
 if (renderer.lines.length > 0) write(renderer.lines.join('\n'));
-process.exit(renderer.exitCode);
+process.exit(!verdict.ok || renderer.exitCode !== 0 ? 1 : 0);
