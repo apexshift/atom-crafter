@@ -93,5 +93,3 @@ export function assetValueFor(pickedRel: string | null | undefined, baseDir?: st
   if (baseDir) return relativeAssetPath(baseDir, rel);
   return `/${rel}`;
 }
-
-export const rendererRatchetProbe: number = "not-a-number";
