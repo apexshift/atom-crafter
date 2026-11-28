@@ -17,13 +17,20 @@ import {
 } from './count-ratchet.mjs';
 
 export function runEslint(rootDir) {
-  return spawnSync('pnpm', ['exec', 'eslint', '.', '-f', 'json'], {
-    cwd: rootDir,
-    encoding: 'utf8',
-    // The JSON formatter includes source for files with errors. The default
-    // 1 MiB buffer is already close on this tree.
-    maxBuffer: 32 * 1024 * 1024,
-  });
+  // Checkout stamps every mtime, so a metadata cache misses. Content hashing
+  // is what `.eslintcache` in CI actually reuses. The JSON formatter still
+  // prints every file, cached or not, and that is what the counts read.
+  return spawnSync(
+    'pnpm',
+    ['exec', 'eslint', '.', '-f', 'json', '--cache', '--cache-strategy', 'content'],
+    {
+      cwd: rootDir,
+      encoding: 'utf8',
+      // The JSON formatter includes source for files with errors. The default
+      // 1 MiB buffer is already close on this tree.
+      maxBuffer: 32 * 1024 * 1024,
+    },
+  );
 }
 
 function main() {
