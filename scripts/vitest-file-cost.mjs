@@ -1,3 +1,4 @@
+import { writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -21,6 +22,8 @@ export default class VitestFileCostReporter {
       const filePath = relative(root, mod.moduleId).split('\\').join('/');
       files[filePath] = fileCost(diagnostic);
     }
-    console.log(JSON.stringify({ files }));
+    const payload = JSON.stringify({ files });
+    if (process.env.SHARD_WEIGHTS_OUT) writeFileSync(process.env.SHARD_WEIGHTS_OUT, `${payload}\n`);
+    console.log(payload);
   }
 }
