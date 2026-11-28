@@ -15,6 +15,9 @@ release/
 # Local decision trails from long agent runs — never commit
 .audit/
 
+# Vitest reporter dumps. Regenerated locally, never commit.
+.vitest/
+
 # Verification skill runtime and proof. The skill files stay tracked.
 .cursor/skills/verify-atomcrafter/.run/
 .cursor/skills/verify-atomcrafter/artifacts/
