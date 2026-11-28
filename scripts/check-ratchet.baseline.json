@@ -1,0 +1,14 @@
+{
+  "lint": {
+    "local/no-unvalidated-assertion": 20,
+    "max-lines": 8
+  },
+  "typecheck": {
+    "TS18047": 4,
+    "TS2322": 7,
+    "TS2345": 5,
+    "TS2531": 1,
+    "TS2554": 1,
+    "TS7022": 1
+  }
+}

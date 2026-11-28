@@ -128,12 +128,13 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     if (!trimmed) return
     const choice = chooseTypedSelector(trimmed)
     if (choice.kind === 'refuse') return
-    const nest = choice.kind === 'nest' ? choice.path : null
     const flat = choice.selector
     pendingDefaultRef.current = false
-    if (nest) {
-      setActiveNest(nest)
-      typedPathRef.current = { selector: choice.selector, ctx: choice.atContext.join(' › '), path: nest }
+    // `kind: 'nest'` is only returned when the path has two or more steps, so
+    // this is the same branch as treating that path as truthy.
+    if (choice.kind === 'nest') {
+      setActiveNest(choice.path)
+      typedPathRef.current = { selector: choice.selector, ctx: choice.atContext.join(' › '), path: choice.path }
     } else {
       setActiveNest(null)
       typedPathRef.current = null

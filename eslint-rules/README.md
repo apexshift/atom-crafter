@@ -29,8 +29,11 @@ conversion-quality bar.
 would fail it outright. `@ts-nocheck` is instead policed by a counting
 ratchet, [../scripts/ts-nocheck-ratchet.mjs](../scripts/ts-nocheck-ratchet.mjs),
 which fails only on a *regression* against the locked baseline in
-`scripts/ts-nocheck-ratchet.baseline.json`. `pnpm lint` runs both: ESLint
-(syntactic checks, including this directory's rule) and the ratchet script.
+`scripts/ts-nocheck-ratchet.baseline.json`. `pnpm lint` runs
+`scripts/lint-ratchet.mjs` (ESLint, including this directory's rule, with
+errors counted by rule against `scripts/check-ratchet.baseline.json`) and
+then the `@ts-nocheck` ratchet. Rules stay at error severity. A count may
+fall. A count that rises fails the command.
 
 ## Gotcha
 

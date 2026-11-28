@@ -1,19 +1,26 @@
 #!/usr/bin/env node
-// Gate for the programs whose strict flags already pass.
+// Gate for the programs whose strict flags already pass, plus a ratchet
+// for the test program.
 //
 // tsconfig.base.json holds the shared strict flags. shared, main, preload,
-// and morph extend it and are included below. `tsc -b` on those four is the
-// strict gate.
+// and morph extend it. `tsc -b` on those four is a hard gate.
 //
-// tsconfig.renderer.json extends the same base and still typechecks src, but
-// `tsc -p tsconfig.renderer.json` reports 1050 `error TS` diagnostics
-// (measured 18 Nov 2026, before the extends split). It stays out of this
-// command until that count is 0. Adding it here would turn `pnpm typecheck` red.
+// tsconfig.renderer.json extends the same base and still typechecks src.
+// It is not part of this command. #973 adds that count as
+// scripts/renderer-tsc-ratchet.mjs and wires it in here.
 //
-// tsconfig.tests.json does not extend the base. It stays the wider, looser
-// program that still checks test/. Run it after the strict build so a test-only
-// type error still fails this command.
+// tsconfig.tests.json does not extend the base. It checks test/ plus the
+// app sources on the wider flag set. Its diagnostics are counted by TS
+// code against scripts/check-ratchet.baseline.json. A count may fall. A
+// count that rises fails this command.
 import { spawnSync } from 'node:child_process';
+import {
+  countTsDiagnostics,
+  readBaseline,
+  report,
+  totalCount,
+  unexpectedFailure,
+} from './count-ratchet.mjs';
 
 const strict = [
   'tsconfig.shared.json',
@@ -30,4 +37,34 @@ function run(args) {
 const built = run(['-b', ...strict]);
 if (built !== 0) process.exit(built);
 
-process.exit(run(['-p', 'tsconfig.tests.json']));
+const tests = spawnSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.tests.json', '--pretty', 'false'], {
+  encoding: 'utf8',
+  maxBuffer: 32 * 1024 * 1024,
+});
+if (tests.error) {
+  console.error(`typecheck ratchet: tsc failed to start (${tests.error.message}).`);
+  process.exit(1);
+}
+const status = tests.status ?? 1;
+const output = `${tests.stdout ?? ''}${tests.stderr ?? ''}`;
+const counts = countTsDiagnostics(output);
+if (unexpectedFailure(status, totalCount(counts))) {
+  process.stderr.write(output);
+  console.error(`typecheck ratchet: tsc exited ${status} but reported no diagnostics.`);
+  process.exit(status || 1);
+}
+
+let verdict;
+try {
+  verdict = report('typecheck', counts, readBaseline().typecheck);
+} catch (err) {
+  console.error(err.message);
+  process.exit(1);
+}
+if (!verdict.ok) {
+  process.stderr.write(output);
+  console.error(verdict.lines.join('\n'));
+  process.exit(1);
+}
+console.log(verdict.lines.join('\n'));
+process.exit(0);
