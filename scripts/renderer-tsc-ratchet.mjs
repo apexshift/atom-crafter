@@ -142,9 +142,11 @@ function baselinePath() {
 
 function main() {
   const result = runRendererRatchet();
-  if (result.showOutput && result.output) process.stderr.write(result.output);
   const write = result.exitCode === 0 ? console.log : console.error;
   if (result.lines.length > 0) write(result.lines.join('\n'));
+  if (result.showOutput && result.output) {
+    process.stderr.write(result.output.endsWith('\n') ? result.output : `${result.output}\n`);
+  }
   process.exit(result.exitCode);
 }
 

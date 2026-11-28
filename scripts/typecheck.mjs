@@ -66,7 +66,9 @@ if (!verdict.ok) {
 }
 
 const renderer = runRendererRatchet();
-if (renderer.showOutput && renderer.output) process.stderr.write(renderer.output);
 const write = renderer.exitCode === 0 ? console.log : console.error;
 if (renderer.lines.length > 0) write(renderer.lines.join('\n'));
+if (renderer.showOutput && renderer.output) {
+  process.stderr.write(renderer.output.endsWith('\n') ? renderer.output : `${renderer.output}\n`);
+}
 process.exit(!verdict.ok || renderer.exitCode !== 0 ? 1 : 0);
