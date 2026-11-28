@@ -1,0 +1,218 @@
+{
+  "schemaVersion": 1,
+  "collectedAt": "2026-11-28T00:59:46.943Z",
+  "git": {
+    "sha": "67c6d000c2f4d7e6e20ed8aeaa8eb063bed236ab",
+    "dirty": true
+  },
+  "host": {
+    "cores": 8,
+    "loadavg1": 6.46435546875,
+    "platform": "darwin",
+    "node": "v26.13.0"
+  },
+  "ci": {
+    "workflow": "test.yml",
+    "sampleSize": 98,
+    "wallTimeMs": {
+      "n": 98,
+      "median": 138000,
+      "p90": 152000,
+      "min": 108000,
+      "max": 185000
+    },
+    "excluded": {
+      "incomplete": 0,
+      "cancelled": 2,
+      "missingTimestamps": 0
+    }
+  },
+  "vitest": {
+    "shards": [
+      {
+        "shard": "1/4",
+        "durationMs": 20848.15966796875,
+        "durationSource": "testResults endTime-startTime",
+        "files": 85,
+        "tests": 1005,
+        "jsdomFiles": 52,
+        "nodeFiles": 33,
+        "jsdomShare": 0.611764705882353,
+        "failed": 0
+      },
+      {
+        "shard": "2/4",
+        "durationMs": 17458.1787109375,
+        "durationSource": "testResults endTime-startTime",
+        "files": 85,
+        "tests": 981,
+        "jsdomFiles": 47,
+        "nodeFiles": 38,
+        "jsdomShare": 0.5529411764705883,
+        "failed": 0
+      },
+      {
+        "shard": "3/4",
+        "durationMs": 19838.397705078125,
+        "durationSource": "testResults endTime-startTime",
+        "files": 85,
+        "tests": 998,
+        "jsdomFiles": 50,
+        "nodeFiles": 35,
+        "jsdomShare": 0.5882352941176471,
+        "failed": 0
+      },
+      {
+        "shard": "4/4",
+        "durationMs": 20323.158447265625,
+        "durationSource": "testResults endTime-startTime",
+        "files": 85,
+        "tests": 786,
+        "jsdomFiles": 50,
+        "nodeFiles": 35,
+        "jsdomShare": 0.5882352941176471,
+        "failed": 0
+      }
+    ],
+    "totals": {
+      "durationMs": 78467.89453125,
+      "files": 340,
+      "tests": 3770,
+      "jsdomFiles": 199,
+      "jsdomShare": 0.5852941176470589,
+      "failed": 0,
+      "durationMeaning": "sum of per-shard durations, not one wall clock"
+    }
+  },
+  "renderer": {
+    "command": "tsc -p tsconfig.renderer.json --noEmit --extendedDiagnostics",
+    "errorCount": 1061,
+    "checkMs": null,
+    "exitCode": 1
+  },
+  "timings": {
+    "protocol": "three cold runs then three warm runs; cold deletes node_modules/.vite/vitest before each run and leaves the rest of node_modules/.vite; warm leaves caches; median of the three runs in milliseconds",
+    "commands": {
+      "test": {
+        "cold": {
+          "runsMs": [
+            57048,
+            68332,
+            73755
+          ],
+          "medianMs": 68332,
+          "minMs": 57048,
+          "maxMs": 73755,
+          "exitCodes": [
+            0,
+            1,
+            0
+          ]
+        },
+        "warm": {
+          "runsMs": [
+            74926,
+            75500,
+            78431
+          ],
+          "medianMs": 75500,
+          "minMs": 74926,
+          "maxMs": 78431,
+          "exitCodes": [
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "lint": {
+        "cold": {
+          "runsMs": [
+            7233,
+            6851,
+            6861
+          ],
+          "medianMs": 6861,
+          "minMs": 6851,
+          "maxMs": 7233,
+          "exitCodes": [
+            1,
+            1,
+            1
+          ]
+        },
+        "warm": {
+          "runsMs": [
+            6719,
+            6760,
+            7064
+          ],
+          "medianMs": 6760,
+          "minMs": 6719,
+          "maxMs": 7064,
+          "exitCodes": [
+            1,
+            1,
+            1
+          ]
+        }
+      },
+      "typecheck": {
+        "cold": {
+          "runsMs": [
+            2589,
+            2448,
+            2377
+          ],
+          "medianMs": 2448,
+          "minMs": 2377,
+          "maxMs": 2589,
+          "exitCodes": [
+            2,
+            1,
+            1
+          ]
+        },
+        "warm": {
+          "runsMs": [
+            2481,
+            2328,
+            2344
+          ],
+          "medianMs": 2344,
+          "minMs": 2328,
+          "maxMs": 2481,
+          "exitCodes": [
+            1,
+            1,
+            1
+          ]
+        }
+      }
+    }
+  },
+  "counts": {
+    "roots": [
+      "src",
+      "electron",
+      "shared"
+    ],
+    "extensions": [
+      ".ts",
+      ".tsx",
+      ".js",
+      ".mjs",
+      ".jsx",
+      ".cjs"
+    ],
+    "useEffect": 376,
+    "setTimeout": 92,
+    "setInterval": 6,
+    "setImmediate": 0,
+    "timers": 98,
+    "writeFileSync": 59,
+    "lintExemptions": 211,
+    "tsNocheckFiles": 0,
+    "comments": 18382
+  }
+}
