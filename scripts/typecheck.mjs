@@ -5,10 +5,6 @@
 // tsconfig.base.json holds the shared strict flags. shared, main, preload,
 // and morph extend it. `tsc -b` on those four is a hard gate.
 //
-// tsconfig.renderer.json extends the same base and still typechecks src.
-// It is not part of this command. #973 adds that count as
-// scripts/renderer-tsc-ratchet.mjs and wires it in here.
-//
 // tsconfig.tests.json does not extend the base. It checks test/ plus the
 // app sources on the wider flag set. Its diagnostics are counted by TS
 // code against scripts/check-ratchet.baseline.json. A count may fall. A
@@ -21,6 +17,7 @@ import {
   totalCount,
   unexpectedFailure,
 } from './count-ratchet.mjs';
+import { runRendererRatchet } from './renderer-tsc-ratchet.mjs';
 
 const strict = [
   'tsconfig.shared.json',
@@ -64,7 +61,14 @@ try {
 if (!verdict.ok) {
   process.stderr.write(output);
   console.error(verdict.lines.join('\n'));
-  process.exit(1);
+} else {
+  console.log(verdict.lines.join('\n'));
 }
-console.log(verdict.lines.join('\n'));
-process.exit(0);
+
+const renderer = runRendererRatchet();
+const write = renderer.exitCode === 0 ? console.log : console.error;
+if (renderer.lines.length > 0) write(renderer.lines.join('\n'));
+if (renderer.showOutput && renderer.output) {
+  process.stderr.write(renderer.output.endsWith('\n') ? renderer.output : `${renderer.output}\n`);
+}
+process.exit(!verdict.ok || renderer.exitCode !== 0 ? 1 : 0);

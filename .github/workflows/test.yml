@@ -13,7 +13,7 @@ name: Test
 # and the declaration lint walks `src/` and `electron/` only.
 #
 # `lint` runs on every pull request and every push to main. `test` and
-# `build-types` skip a change whose files are all `.md` or under `docs/`.
+# `typecheck` skip a change whose files are all `.md` or under `docs/`.
 # The skip is on those two jobs. A workflow-level path filter would skip
 # `lint` as well, and a required check that never reports blocks the pull
 # request.
@@ -137,12 +137,7 @@ jobs:
       # it 37.
       - run: pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-  # The release build type-checks the main, preload and morph-client programs
-  # (`tsc -b` in `pnpm run build`) — and nothing else in CI did. A type error
-  # there passed every test shard, merged, and only failed when a release tag
-  # was pushed (v0.2.9: cmsSchema.ts under exactOptionalPropertyTypes). Same
-  # command as the build, minus the vite bundle, so a PR finds out first.
-  build-types:
+  typecheck:
     needs: code-changes
     if: needs.code-changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -156,7 +151,13 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc -b tsconfig.main.json tsconfig.preload.json tsconfig.morphClient.json
+      - uses: actions/cache@v4
+        with:
+          path: .cache/renderer.tsbuildinfo
+          key: renderer-tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.base.json', 'tsconfig.renderer.json') }}-${{ github.sha }}
+          restore-keys: |
+            renderer-tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig.base.json', 'tsconfig.renderer.json') }}-
+      - run: pnpm typecheck
 
   # Same command as local `pnpm lint`. Checkout stamps every file with the
   # current time, so ESLint's metadata cache misses on every run. The content

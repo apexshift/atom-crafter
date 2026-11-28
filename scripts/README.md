@@ -28,8 +28,22 @@ app's runtime.
   are counted by code in
   [check-ratchet.baseline.json](./check-ratchet.baseline.json). The command
   fails only when a count rises. `tsconfig.renderer.json` extends the base
-  too and is not in this command. On 18 Nov 2026 it reported 1050 `error TS`
-  diagnostics. #973 adds that ratchet.
+  too. Its diagnostic total is counted by
+  [renderer-tsc-ratchet.mjs](./renderer-tsc-ratchet.mjs) against
+  [renderer-tsc-ratchet.baseline.json](./renderer-tsc-ratchet.baseline.json).
+  The total may only fall. On 28 Nov 2026 a fresh check reported 1060
+  `error TS` headers.
+- [renderer-tsc-ratchet.mjs](./renderer-tsc-ratchet.mjs) (`pnpm typecheck`,
+  after the test ratchet) runs `tsc -p tsconfig.renderer.json` and counts
+  `error TS` headers against
+  **renderer-tsc-ratchet.baseline.json**. A rise fails the command. A fall
+  passes and names the new `maxCount`. A parse error stops the checker, so a
+  fallen count is accepted only when `getSyntacticDiagnostics()` is empty.
+  The tsc invocation writes `.cache/renderer.tsbuildinfo` so CI can restore
+  it after install.
+- **renderer-tsc-ratchet.baseline.json** — the locked renderer diagnostic
+  total (`maxCount`). Lower it when the script says the count fell. Raise it
+  only with a reason.
 - [lint-ratchet.mjs](./lint-ratchet.mjs) (`pnpm lint`, first half) runs
   ESLint and counts errors by rule against the same baseline. Rules stay at
   error severity. A rule with no entry is capped at 0. The script fails when
