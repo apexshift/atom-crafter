@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Gate for the programs whose strict flags already pass, plus a ratchet
-// for the test program.
-//
-// tsconfig.base.json holds the shared strict flags. shared, main, preload,
-// and morph extend it. `tsc -b` on those four is a hard gate.
-//
-// tsconfig.tests.json extends the base, so test/ and the app sources it
-// includes use the same strict flags as the other programs. Its diagnostics
-// are counted by TS code against scripts/check-ratchet.baseline.json. A
-// count may fall. A count that rises fails this command.
 import { spawnSync } from 'node:child_process';
 import {
   countTsDiagnostics,
