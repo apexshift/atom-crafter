@@ -579,6 +579,8 @@ describe('component-create — making a component out of what is selected', () =
 
   test('the panel', async () => {
     // ShortcutTooltip reads the platform off the bridge.
+    // Two opens each wait TOOLTIP_OPEN_DELAY, 2000ms. The 5000ms default
+    // runs out on Windows before the second tip appears.
     vi.stubGlobal('bridge', { platform: 'darwin' });
     usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
     const container = document.createElement('div');
@@ -889,5 +891,5 @@ describe('component-create — making a component out of what is selected', () =
       });
       container.remove();
     }
-  });
+  }, 20_000);
 });

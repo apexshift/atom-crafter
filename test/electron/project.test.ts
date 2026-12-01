@@ -203,8 +203,10 @@ describe('project on disk — create/install, as a capability', () => {
     registerProject(bag());
     const promise = handlers['project:createAstro'](null, { dir, install: false });
     cleanupProject();
-    expect(childWasKilled(spawnedChildren[0]), 'the child is killed without waiting on it').toBe(true);
-    spawnedChildren[0].emit('exit', 1);
+    const child = spawnedChildren[0];
+    if (!child) throw new Error('no child was spawned');
+    expect(childWasKilled(child), 'the child is killed without waiting on it').toBe(true);
+    child.emit('exit', 1);
     await expect(promise).rejects.toThrow();
   });
 
@@ -225,8 +227,10 @@ describe('project on disk — create/install, as a capability', () => {
     registerProject(bag({ projectRoot: () => dir }));
     const promise = install();
     cleanupProject();
-    expect(childWasKilled(spawnedChildren[0]), 'the install child is killed without waiting on it').toBe(true);
-    spawnedChildren[0].emit('exit', 1);
+    const child = spawnedChildren[0];
+    if (!child) throw new Error('no child was spawned');
+    expect(childWasKilled(child), 'the install child is killed without waiting on it').toBe(true);
+    child.emit('exit', 1);
     await expect(promise).rejects.toThrow();
   });
 
