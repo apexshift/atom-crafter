@@ -22,12 +22,13 @@ app's runtime.
   restart Electron on their own.
 - [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) runs `tsc -b` on
   `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and
-  `tsconfig.morphClient.json`, then `tsc -p tsconfig.tests.json`. The four
-  strict programs extend `tsconfig.base.json` and are a hard gate.
-  `tsconfig.tests.json` does not extend the base. Its `error TS` diagnostics
+  `tsconfig.morphClient.json`, then `tsc -p tsconfig.tests.json`. shared,
+  main, preload, and morph extend `tsconfig.base.json` and are a hard gate.
+  `tsconfig.tests.json` extends the base too. Its `error TS` diagnostics
   are counted by code in
   [check-ratchet.baseline.json](./check-ratchet.baseline.json). The command
-  fails only when a count rises. `tsconfig.renderer.json` extends the base
+  fails only when a count rises. On 1 Dec 2026 a fresh check reported 2006
+  `error TS` headers. `tsconfig.renderer.json` extends the base
   too. Its diagnostic total is counted by
   [renderer-tsc-ratchet.mjs](./renderer-tsc-ratchet.mjs) against
   [renderer-tsc-ratchet.baseline.json](./renderer-tsc-ratchet.baseline.json).
