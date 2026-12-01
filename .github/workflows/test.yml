@@ -19,7 +19,7 @@ name: Test
 # request.
 on:
   push:
-    branches: [main, feature/refactor-s0-10-os-matrix]
+    branches: [main]
   pull_request:
   schedule:
     - cron: '17 6 * * *'
