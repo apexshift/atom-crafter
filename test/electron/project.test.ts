@@ -41,6 +41,13 @@ class FakeChild extends EventEmitter {
   kill = vi.fn();
 }
 
+function childWasKilled(proc: FakeChild): boolean {
+  if (process.platform === 'win32') {
+    return spawnCalls.some((call) => call.cmd === 'taskkill' && call.args.includes(String(proc.pid)));
+  }
+  return proc.kill.mock.calls.length > 0;
+}
+
 const spawnCalls: { cmd: string; args: string[] }[] = [];
 const spawnedChildren: FakeChild[] = [];
 function fakeSpawn(cmd: string, args: string[] = []) {
@@ -196,7 +203,7 @@ describe('project on disk — create/install, as a capability', () => {
     registerProject(bag());
     const promise = handlers['project:createAstro'](null, { dir, install: false });
     cleanupProject();
-    expect(spawnedChildren[0].kill, 'the child is killed without waiting on it').toHaveBeenCalled();
+    expect(childWasKilled(spawnedChildren[0]), 'the child is killed without waiting on it').toBe(true);
     spawnedChildren[0].emit('exit', 1);
     await expect(promise).rejects.toThrow();
   });
@@ -218,7 +225,7 @@ describe('project on disk — create/install, as a capability', () => {
     registerProject(bag({ projectRoot: () => dir }));
     const promise = install();
     cleanupProject();
-    expect(spawnedChildren[0].kill).toHaveBeenCalled();
+    expect(childWasKilled(spawnedChildren[0]), 'the install child is killed without waiting on it').toBe(true);
     spawnedChildren[0].emit('exit', 1);
     await expect(promise).rejects.toThrow();
   });

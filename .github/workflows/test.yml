@@ -119,6 +119,11 @@ jobs:
         os: ${{ fromJSON(needs.code-changes.outputs.os) }}
         shard: [1, 2, 3, 4]
     steps:
+      # Git for Windows sets core.autocrlf true for the runner user. Set
+      # false before checkout. A config afterwards does not put the LF blobs
+      # back, and every git init a test runs inherits the same setting.
+      - name: Keep Git from rewriting LF
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       # pnpm before setup-node: `cache: pnpm` resolves the store path by
       # running pnpm, so pnpm has to be on PATH by then. Same pin as

@@ -30,7 +30,7 @@ const retired = [/\bwindow\.avb\b/, /\bavbBridge(\.ts)?\b/, /\bavb\.on/, /\bAvbB
 
 describe('live READMEs name the live bridge', () => {
   it('finds the READMEs it guards', () => {
-    expect(files.map((f) => path.relative(root, f))).toEqual(
+    expect(files.map((f) => path.relative(root, f).split(path.sep).join('/'))).toEqual(
       expect.arrayContaining(['README.md', 'electron/README.md', 'shared/README.md', 'src/README.md', 'src/panels/README.md']),
     );
   });

@@ -24,7 +24,7 @@ const TREES: readonly { dir: string; source: RegExp }[] = [
 
 function sourceFiles(): string[] {
   return TREES.flatMap(({ dir, source }) =>
-    walkFiles(path.join(REPO, dir), (n) => source.test(n)).map((f) => path.relative(REPO, f))
+    walkFiles(path.join(REPO, dir), (n) => source.test(n)).map((f) => path.relative(REPO, f).split(path.sep).join('/'))
   ).sort();
 }
 

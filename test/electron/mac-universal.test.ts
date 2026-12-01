@@ -69,6 +69,7 @@ describe('mac universal — node-pty prebuilds are declared arch-specific', () =
     for (const rel of machO) {
       const packed = path.join(UNPACKED, rel);
       expect(x64ArchFiles != null && covers(x64ArchFiles, packed), [`${packed} is declared arch-specific, so the universal merge skips it`, `build.mac.x64ArchFiles does not cover it — ${x64ArchFiles}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(x64ArchFiles != null && covers(x64ArchFiles, packed.split('/').join('\\')), [`${packed} still matches when the path uses backslashes`, `build.mac.x64ArchFiles does not cover it — ${x64ArchFiles}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 

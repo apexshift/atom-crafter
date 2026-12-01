@@ -42,7 +42,16 @@ ${body}
 `,
     { mode: 0o755 }
   );
-  return file;
+  if (process.platform !== 'win32') return file;
+  // Windows will not execute the shebang. A .cmd on PATH is what `shell`
+  // finds, and `node` keeps the same argv the shebang gives the script.
+  fs.writeFileSync(path.join(root, `${name}.cmd`), `@echo off\r\nnode "%~dp0${name}" %*\r\n`);
+  const key = Object.keys(process.env).find((k) => k.toLowerCase() === 'path') ?? 'Path';
+  const current = process.env[key] ?? '';
+  if (!current.split(path.delimiter).includes(root)) {
+    process.env[key] = `${root}${path.delimiter}${current}`;
+  }
+  return name;
 };
 
 const SCAFFOLD = `
