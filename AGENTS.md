@@ -22,7 +22,7 @@ The skills you may use are listed in `CLAUDE.md`.
 | Files in `src/ui` do not import `src/panels`, `App.tsx`, or `src/ipc`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
 | Files in `electron/` and `shared/` do not import `src/`. | `pnpm lint`, ESLint rule `no-restricted-imports` |
 | `THIRD_PARTY_NOTICES.md` keeps the Stacki MIT notice, and `LICENSE` points at that notice. | `test/shell/stacki-mit-notice.test.ts` calls `scripts/check-stacki-notice.mjs`. CI job `test` runs that test. |
-| `pnpm typecheck` is a hard pass for `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.morphClient.json`. `tsconfig.tests.json` diagnostic counts live in `scripts/check-ratchet.baseline.json` and may only fall. The `tsconfig.renderer.json` diagnostic total lives in `scripts/renderer-tsc-ratchet.baseline.json` and may only fall. | `scripts/typecheck.mjs` runs `scripts/renderer-tsc-ratchet.mjs` for the renderer total. |
+| `pnpm typecheck` is a hard pass for `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and `tsconfig.morphClient.json`. `tsconfig.tests.json` extends `tsconfig.base.json`. Its diagnostic counts live in `scripts/check-ratchet.baseline.json` and may only fall. The `tsconfig.renderer.json` diagnostic total lives in `scripts/renderer-tsc-ratchet.baseline.json` and may only fall. | `scripts/typecheck.mjs` runs `scripts/renderer-tsc-ratchet.mjs` for the renderer total. |
 | The test suite passes on `main` and on a pull request. | CI job `test` in `.github/workflows/test.yml` |
 | `pnpm typecheck` runs on `main` and on a pull request. | CI job `typecheck` in `.github/workflows/test.yml` |
 

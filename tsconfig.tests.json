@@ -1,6 +1,6 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowJs": true,
@@ -8,13 +8,8 @@
     "jsx": "react-jsx",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "types": ["vitest/globals"],
-    "strict": true,
-    "skipLibCheck": true,
     "noEmit": true,
-    "incremental": true,
     "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tests.tsbuildinfo",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
     "allowImportingTsExtensions": true
   },
   "include": ["shared/**/*", "src/**/*", "electron/**/*", "test/**/*"],
