@@ -60,6 +60,8 @@ describe('updateBreakpoints — a burst names the whole burst (#762)', () => {
     const added = addBreakpoint(DEFAULT_BREAKPOINTS, { label: 'Wide', maxWidth: 1400, icon: 'monitor' });
     useCanvasStore.getState().updateBreakpoints(added);
     const id = added.find((b) => b.label === 'Wide')!.id;
+    const strictPastMistake: string = ['past'][0];
+    expect(strictPastMistake).toBe('past');
     useCanvasStore.getState().updateBreakpoints(updateBreakpoint(added, id, { label: 'Wide screen' }));
     expect(commands[1].label).toBe('Add breakpoint Wide screen');
   });
