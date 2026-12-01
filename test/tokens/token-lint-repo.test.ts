@@ -93,7 +93,7 @@ describe('token lint — the real src/**/*.css tree', () => {
   });
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {
-    const files = tsxFiles();
+    const files = tsxFiles().map((f) => f.split(path.sep).join('/'));
     expect(files.some((f) => f.endsWith('src/App.tsx'))).toBe(true);
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);
     expect(files.some((f) => f.includes('/prototypes/'))).toBe(false);
@@ -102,7 +102,7 @@ describe('token lint — the real src/**/*.css tree', () => {
   // A walker that quietly found nothing would make the check above pass while
   // checking nothing — the failure mode the lint exists to prevent.
   test('the sweep reaches all CSS files, including nested ones', () => {
-    const files = cssFiles();
+    const files = cssFiles().map((f) => f.split(path.sep).join('/'));
     expect(files.some((f) => f.endsWith('src/tokens/semantic.css'))).toBe(true);
     expect(files.some((f) => f.endsWith('src/styles.css'))).toBe(true);
     // Nested component CSS is included.

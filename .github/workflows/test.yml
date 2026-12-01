@@ -21,15 +21,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '17 6 * * *'
 
 # A push that supersedes an earlier one on the same ref makes the earlier run
 # moot — the suite only ever gates the tip.
 concurrency:
-  group: test-${{ github.ref }}
+  group: test-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  # True when any changed file would have started the old workflow. An empty
+  # A schedule has no diff and runs the suite before any compare. An empty
   # list, or a compare truncated at 300 files, runs the suite. Skipping on a
   # guess would let a code change merge with no test run.
   code-changes:
@@ -41,6 +43,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      os: ${{ steps.filter.outputs.os }}
     steps:
       - id: filter
         env:
@@ -53,20 +56,33 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
+            os='["ubuntu-latest"]'
+          else
+            os='["ubuntu-latest","macos-latest","windows-latest"]'
+          fi
+          emit() {
+            echo "code=$1" >> "$GITHUB_OUTPUT"
+            echo "os=$os" >> "$GITHUB_OUTPUT"
+          }
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            emit true
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then
             files=$(gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename')
           elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+            emit true
             exit 0
           else
             payload=$(gh api "repos/${REPO}/compare/${BEFORE}...${SHA}")
             if printf '%s' "$payload" | jq -e '.files | length >= 300' >/dev/null; then
-              echo "code=true" >> "$GITHUB_OUTPUT"
+              emit true
               exit 0
             fi
             files=$(printf '%s' "$payload" | jq -r '.files[].filename')
           fi
           if [ -z "$files" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
+            emit true
             exit 0
           fi
           code=false
@@ -77,12 +93,12 @@ jobs:
               *) code=true ;;
             esac
           done <<< "$files"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
+          emit "$code"
 
   test:
     needs: code-changes
     if: needs.code-changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     # Sharded because the suite is the whole of this workflow's cost: install is
     # ~2s against a warm pnpm cache, and `vitest run` was 165s of a 179s run.
     # A runner has 4 cores to a dev machine's 8+, so the suite does not get
@@ -100,8 +116,14 @@ jobs:
       # shard failed and nothing about the rest of the suite.
       fail-fast: false
       matrix:
+        os: ${{ fromJSON(needs.code-changes.outputs.os) }}
         shard: [1, 2, 3, 4]
     steps:
+      # Git for Windows sets core.autocrlf true for the runner user. Set
+      # false before checkout. A config afterwards does not put the LF blobs
+      # back, and every git init a test runs inherits the same setting.
+      - name: Keep Git from rewriting LF
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       # pnpm before setup-node: `cache: pnpm` resolves the store path by
       # running pnpm, so pnpm has to be on PATH by then. Same pin as
@@ -127,15 +149,17 @@ jobs:
         run: |
           git config --global user.email "ci@atomcrafter.invalid"
           git config --global user.name "AtomCrafter CI"
-      # Through the script, not `pnpm exec vitest`, so the one definition of how
-      # tests run stays in package.json. `job-total` comes from the matrix, so
-      # adding a shard to the list above is the only edit a re-split needs.
+      # The denominator is the length of the shard list, written as `4`.
+      # `strategy.job-total` counts every matrix cell, so once `os` is in the
+      # matrix it is 12 on main and the suite would silently run only the first
+      # third of the files, three times. A re-split changes the list and that
+      # `4` together.
       #
       # No `--` before the flag: this pnpm swallows it rather than forwarding,
       # and the shard runs the WHOLE suite — four times over, green, for four
       # times the minutes. Verified: with `--` this reports 147 files, without
       # it 37.
-      - run: pnpm test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: pnpm test --shard=${{ matrix.shard }}/4
 
   typecheck:
     needs: code-changes

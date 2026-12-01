@@ -43,7 +43,7 @@ export function findTsNocheckFiles(rootDir, scanDirs = DEFAULT_SCAN_DIRS) {
     for (const file of files) {
       const contents = readFileSync(file, 'utf8');
       if (contents.split('\n').some((line) => TS_NOCHECK.test(line))) {
-        offenders.push(path.relative(rootDir, file));
+        offenders.push(path.relative(rootDir, file).split(path.sep).join('/'));
       }
     }
   }
