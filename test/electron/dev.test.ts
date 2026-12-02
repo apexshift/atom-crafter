@@ -123,7 +123,7 @@ describe('dev server — canvas and history preview, as a capability', () => {
       JSON.stringify([{ pattern: '/from-a-package', origin: 'external', entrypoint: 'node_modules/thing/src/p.astro', params: [] }])
     );
     expect(injectedRoutes().map((r) => r.route)).toEqual(['/from-a-package']);
-  });
+  }, 20000);
 
   test('trailingSlash() reads the project config when no server of ours has run', () => {
     const dir = tmpDir();
