@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkExemptions, utcToday } from './exemptions.mjs';
 
 function readJson(path) {
@@ -26,6 +26,7 @@ function main() {
   console.log(text);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+const cliArg = process.argv[1];
+if (cliArg && import.meta.url === pathToFileURL(cliArg).href) {
   main();
 }
