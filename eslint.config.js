@@ -10,6 +10,9 @@ import { readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
 import noUnvalidatedAssertion from './eslint-rules/no-unvalidated-assertion.js';
 import { filesForRule } from './scripts/exemptions.mjs';
+import { useEffectBanMessage } from './scripts/use-effect-hooks.mjs';
+
+const useEffectMessage = useEffectBanMessage();
 
 const exemptions = JSON.parse(readFileSync(new URL('./exemptions.json', import.meta.url), 'utf8'));
 const maxLineExemptions = filesForRule(exemptions, 'max-lines');
@@ -59,6 +62,36 @@ export default tseslint.config(
           'ts-ignore': true,
           'ts-expect-error': 'allow-with-description',
           'ts-nocheck': false,
+        },
+      ],
+    },
+  },
+
+  {
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['src/framework/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react',
+              importNames: ['useEffect'],
+              message: useEffectMessage,
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.name='useEffect']",
+          message: useEffectMessage,
+        },
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='useEffect']",
+          message: useEffectMessage,
         },
       ],
     },
