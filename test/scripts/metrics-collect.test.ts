@@ -2,13 +2,17 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import eslintConfig from '../../eslint.config.js';
+import { countLintRules, readRatchetBaselines } from '../../scripts/metrics/guardrails.mjs';
 import { findTsNocheckFiles } from '../../scripts/ts-nocheck-ratchet.mjs';
 import {
   countTree,
   parseRendererOutput,
   summarizeRuns,
   summarizeShard,
+  summarizeSlowestShard,
 } from '../../scripts/metrics/collect.mjs';
 
 let dir: string;
@@ -280,5 +284,166 @@ describe('parseRendererOutput', () => {
 
     expect(parseRendererOutput(text)).toEqual({ errorCount: 2, checkMs: 1250 });
     expect(parseRendererOutput('error TS1: boom\n')).toEqual({ errorCount: 1, checkMs: null });
+  });
+});
+
+describe('countLintRules', () => {
+  it('counts rules that are on in any block and drops rules that are off', () => {
+    expect(
+      countLintRules([
+        {
+          rules: {
+            'dropped-off': 'off',
+            'dropped-zero': 0,
+            'dropped-tuple': ['off', { max: 1 }],
+            'tuple-error': ['error', { max: 400 }],
+            'numeric-two': 2,
+            duplicated: 'error',
+            'off-then-error': 'off',
+          },
+        },
+        { rules: { duplicated: 'warn', 'off-then-error': 'error' } },
+        { rules: { 'numeric-one': 1 } },
+        { plugins: { local: { rules: { 'no-raw-timer': { meta: { type: 'problem' } } } } } },
+      ]),
+    ).toEqual({
+      count: 5,
+      rules: ['duplicated', 'numeric-one', 'numeric-two', 'off-then-error', 'tuple-error'],
+    });
+  });
+
+  it('counts the rules that are on in eslint.config.js', () => {
+    expect(countLintRules(eslintConfig)).toEqual({
+      count: 7,
+      rules: [
+        '@typescript-eslint/ban-ts-comment',
+        '@typescript-eslint/no-explicit-any',
+        'local/no-raw-timer',
+        'local/no-unvalidated-assertion',
+        'max-lines',
+        'no-restricted-imports',
+        'no-restricted-syntax',
+      ],
+    });
+  });
+});
+
+describe('readRatchetBaselines', () => {
+  it('returns maxCount and groups baselines sorted by file and ignores other json', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
+    const groups = { lint: { 'max-lines': 2 }, typecheck: { TS2322: 0 } };
+    makeFile('scripts/alpha.baseline.json', `${JSON.stringify(groups)}\n`);
+    makeFile('scripts/beta.baseline.json', `${JSON.stringify({ maxCount: 4 })}\n`);
+    makeFile('scripts/notes.json', `${JSON.stringify({ maxCount: 9 })}\n`);
+
+    expect(readRatchetBaselines(dir)).toEqual([
+      { file: 'scripts/alpha.baseline.json', kind: 'groups', groups },
+      { file: 'scripts/beta.baseline.json', kind: 'maxCount', maxCount: 4 },
+    ]);
+  });
+
+  it('throws when maxCount is a string', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
+    makeFile('scripts/bad.baseline.json', `${JSON.stringify({ maxCount: '3' })}\n`);
+
+    expect(() => readRatchetBaselines(dir)).toThrow();
+  });
+
+  it('classifies every baseline file in this repo', () => {
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    const entries = readRatchetBaselines(root);
+    const files = fs
+      .readdirSync(path.join(root, 'scripts'))
+      .filter((name) => name.endsWith('.baseline.json'))
+      .map((name) => `scripts/${name}`)
+      .sort();
+
+    expect(entries.map((entry) => entry.file)).toEqual(files);
+    expect(entries.map((entry) => entry.kind)).toEqual(
+      files.map((file) => (file === 'scripts/check-ratchet.baseline.json' ? 'groups' : 'maxCount')),
+    );
+  });
+});
+
+describe('summarizeSlowestShard', () => {
+  it('returns the hand-computed shard sample, runner buckets, and excluded runs', () => {
+    const start = '2024-01-01T00:00:00.000Z';
+    const ended = (seconds: number) => `2024-01-01T00:00:${String(seconds).padStart(2, '0')}.000Z`;
+    const job = (name: string, conclusion: string, seconds: number | null) => ({
+      name,
+      conclusion,
+      startedAt: seconds === null ? null : start,
+      completedAt: seconds === null ? null : ended(seconds),
+    });
+
+    expect(
+      summarizeSlowestShard([
+        {
+          databaseId: 11,
+          url: 'https://example.test/runs/11',
+          jobs: [
+            job('lint', 'success', 5),
+            job('test (windows-latest, 1)', 'success', 10),
+            job('test (windows-latest, 2)', 'success', 50),
+            job('test (macos-latest, 1)', 'success', 50),
+            job('test (1)', 'failure', 20),
+            job('test (ubuntu-latest, 1)', 'skipped', 99),
+          ],
+        },
+        {
+          databaseId: 10,
+          url: 'https://example.test/runs/10',
+          jobs: [job('test (ubuntu-latest, 2)', 'success', 10), job('test (ubuntu-latest, 1)', 'failure', 30)],
+        },
+        {
+          databaseId: 9,
+          url: 'https://example.test/runs/9',
+          jobs: [job('test (ubuntu-latest, 1)', 'success', 10)],
+        },
+        {
+          databaseId: 8,
+          url: 'https://example.test/runs/8',
+          jobs: [job('test (1)', 'success', 40)],
+        },
+        {
+          databaseId: 7,
+          url: 'https://example.test/runs/7',
+          jobs: [job('test (ubuntu-latest, 1)', 'skipped', 15)],
+        },
+        {
+          databaseId: 6,
+          url: 'https://example.test/runs/6',
+          jobs: [job('test (ubuntu-latest, 1)', 'success', null)],
+        },
+      ]),
+    ).toEqual({
+      meaning:
+        "longest job on a completed run whose name starts with 'test ('. Duration is completedAt minus startedAt. The sample is the same runs as wallTimeMs.",
+      jobNamePrefix: 'test (',
+      sampleSize: 4,
+      durationMs: { n: 4, median: 35000, p90: 50000, min: 10000, max: 50000 },
+      byRunner: {
+        'ubuntu-latest': { n: 2, median: 20000, min: 10000, max: 30000 },
+        unspecified: { n: 1, median: 40000, min: 40000, max: 40000 },
+        'windows-latest': { n: 1, median: 50000, min: 50000, max: 50000 },
+      },
+      latest: {
+        databaseId: 11,
+        jobName: 'test (windows-latest, 2)',
+        durationMs: 50000,
+        url: 'https://example.test/runs/11',
+      },
+      excluded: { noTestShard: 1, missingTimestamps: 1 },
+    });
+
+    expect(
+      summarizeSlowestShard([
+        {
+          databaseId: 1,
+          url: 'https://example.test/runs/1',
+          jobs: [job('test (1)', 'skipped', 1)],
+        },
+      ]).latest,
+    ).toBeNull();
   });
 });
