@@ -8,7 +8,7 @@ module.exports = {
         'src/ must not import the electron package or the electron/ tree, including type-only imports. Move the shared type into shared/.',
       from: { path: '^src/' },
       to: {
-        path: ['^electron$', '^electron/', '^node_modules/electron/'],
+        path: ['^electron$', '^electron/', '(^|/)node_modules/electron/'],
       },
     },
     {

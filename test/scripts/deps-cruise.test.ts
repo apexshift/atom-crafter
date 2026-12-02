@@ -64,6 +64,18 @@ function writeTree() {
   );
   writeFile('src/panels/panel.ts', 'export type Panel = { id: string };\n');
   writeFile('scripts/known.json', '[]\n');
+  const electronPkg = path.join(
+    dir,
+    'node_modules/.pnpm/electron@1.0.0/node_modules/electron',
+  );
+  fs.mkdirSync(electronPkg, { recursive: true });
+  fs.writeFileSync(
+    path.join(electronPkg, 'package.json'),
+    JSON.stringify({ name: 'electron', main: 'index.js', types: 'electron.d.ts' }),
+  );
+  fs.writeFileSync(path.join(electronPkg, 'index.js'), 'export {}\n');
+  fs.writeFileSync(path.join(electronPkg, 'electron.d.ts'), 'export type BrowserWindow = { id: number };\nexport function app(): void;\n');
+  fs.symlinkSync(electronPkg, path.join(dir, 'node_modules/electron'));
 }
 
 function cruise(knownPath: string) {
@@ -81,7 +93,7 @@ describe('dependency cruise', () => {
     const result = cruise(path.join(dir, 'scripts', 'known.json'));
 
     expect(result.status).not.toBe(0);
-    expect(result.output).toMatch(/src-not-to-electron: src\/probe\.ts → /);
+    expect(result.output).toMatch(/src-not-to-electron: src\/probe\.ts → node_modules\/\.pnpm\/electron@1\.0\.0\/node_modules\/electron\//);
     expect(result.output).toMatch(/src-not-to-electron: src\/folder\.ts → electron\/main\.ts/);
     expect(result.output).not.toMatch(/electron\/main\.ts → /);
     expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → src\/probe\.ts/);
