@@ -11,6 +11,7 @@
   "test/electron/column-guides-ipc.test.ts",
   "test/electron/component-properties.test.ts",
   "test/electron/cond-branches.test.ts",
+  "test/electron/confine.test.ts",
   "test/electron/conflicts.test.ts",
   "test/electron/css-vars-rename.test.ts",
   "test/electron/css-vars.test.ts",
