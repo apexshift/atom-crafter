@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import SegmentedControl, { type SegmentedOption } from '../ui/SegmentedControl'
 import DragSlider from './components/DragSlider'
 import { PositionGrid, NumField } from './components/PositionGrid'

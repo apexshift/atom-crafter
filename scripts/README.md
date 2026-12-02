@@ -72,6 +72,18 @@ app's runtime.
 - **ts-nocheck-ratchet.baseline.json** — the locked count (`maxCount`, `0` as
   of writing) consumed by the ratchet script above. Not a script itself, but
   lives here because it's the ratchet's only state.
+- [use-effect-ratchet.mjs](./use-effect-ratchet.mjs) (`pnpm lint`, fourth) counts
+  `src/` files outside `src/framework/` that call `useEffect`. The count is
+  real call expressions, so a comment or a string does not count, and a call
+  after a template literal still does. `src/framework/` is the only place a
+  call is allowed. The message names `useIpcSubscription`, `useDomListener`,
+  and `useCanvasMessage`. The locked file count is
+  **use-effect-ratchet.baseline.json**. A rise fails. A fall passes and names
+  the new `maxCount`. The same ban is an ESLint error (`no-restricted-imports`
+  and `no-restricted-syntax`) whose per-rule counts live in
+  **check-ratchet.baseline.json**.
+- **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
+  Lower it when the script says the count fell. Raise it only with a reason.
 - [roundtrip-report.js](./roundtrip-report.js) (`pnpm roundtrip:report`) — a
   human-readable view of where `electron/parse/astroParser.ts`'s parse/serialize
   round-trip stands against the checked-in corpus (`test/corpus`,
