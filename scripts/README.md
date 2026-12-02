@@ -45,7 +45,14 @@ app's runtime.
 - **renderer-tsc-ratchet.baseline.json** — the locked renderer diagnostic
   total (`maxCount`). Lower it when the script says the count fell. Raise it
   only with a reason.
-- [lint-ratchet.mjs](./lint-ratchet.mjs) (`pnpm lint`, first half) runs
+- [exemptions-ratchet.mjs](./exemptions-ratchet.mjs) (`pnpm lint`, first) reads
+  [../exemptions.json](../exemptions.json). Each entry names a file, a rule,
+  a reason, an issue, and an expiry. The script fails when an entry lacks a
+  reason, the expiry is in the past, or the count is above
+  **exemptions-ratchet.baseline.json**. A fall passes and names the new
+  `maxCount`. `eslint.config.js` reads the same file to turn `max-lines` off.
+  `.github/CODEOWNERS` covers the ledger and the baseline.
+- [lint-ratchet.mjs](./lint-ratchet.mjs) (`pnpm lint`, second) runs
   ESLint and counts errors by rule against the same baseline. Rules stay at
   error severity. A rule with no entry is capped at 0. The script fails when
   a count rises, and it names the new number when a count falls.
@@ -53,8 +60,7 @@ app's runtime.
   and test-typecheck ratchets. Not invoked from `package.json` itself.
 - **check-ratchet.baseline.json** — the locked per-category counts. Lower a
   number when the script says the count fell. Raise one only with a reason.
-- [ts-nocheck-ratchet.mjs](./ts-nocheck-ratchet.mjs) (`pnpm lint`, second
-  half) — the real gate behind the JS-to-TS conversion (#291/#290).
+- [ts-nocheck-ratchet.mjs](./ts-nocheck-ratchet.mjs) (`pnpm lint`, third) — the real gate behind the JS-to-TS conversion (#291/#290).
   `eslint.config.js` deliberately leaves `@ts-nocheck` out of
   `ban-ts-comment` (see [../eslint-rules/README.md](../eslint-rules/README.md));
   this script counts current `@ts-nocheck` suppressions under `src/`,
