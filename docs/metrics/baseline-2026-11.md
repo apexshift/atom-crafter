@@ -1,5 +1,7 @@
 # Baseline, November 2026
 
+Later snapshots for the weekly monitor are defined in [Weekly monitor](weekly-monitor.md).
+
 These are the numbers for issue 967. A later claim compares against this file. The raw snapshot is [baseline-2026-11.json](baseline-2026-11.json). That file combines three runs. Each section names its own clock time.
 
 Regenerate the machine-readable snapshot with `node scripts/metrics/collect.mjs`. Counts alone, run twice, with `node scripts/metrics/collect.mjs --counts-only`.

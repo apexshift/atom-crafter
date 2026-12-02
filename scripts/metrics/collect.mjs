@@ -2,13 +2,15 @@
 // Baseline snapshot for later refactor claims. Prints one JSON object on stdout.
 // Call and comment numbers come from the TypeScript parser. The scanner alone
 // stops at the first template literal, so later calls in the same file vanish.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import ts from 'typescript';
+import eslintConfig from '../../eslint.config.js';
 import { findTsNocheckFiles } from '../ts-nocheck-ratchet.mjs';
+import { countLintRules, readRatchetBaselines } from './guardrails.mjs';
 
 const ROOTS = ['src', 'electron', 'shared'];
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.jsx', '.cjs'];
@@ -21,6 +23,10 @@ const TIMING_PROTOCOL =
   'three cold runs then three warm runs; cold deletes node_modules/.vite/vitest before each run and leaves the rest of node_modules/.vite; warm leaves caches; median of the three runs in milliseconds';
 const DURATION_MEANING = 'sum of per-shard durations, not one wall clock';
 const CHILD_MAX_BUFFER = 64 * 1024 * 1024;
+const JOB_POOL = 8;
+const JOB_PAGE_CAP = 5;
+const SLOWEST_SHARD_MEANING =
+  "longest job on a completed run whose name starts with 'test ('. Duration is completedAt minus startedAt. The sample is the same runs as wallTimeMs.";
 
 function fail(message) {
   console.error(message);
@@ -160,6 +166,107 @@ function nearestRank(sorted, p) {
   return sorted[Math.ceil(p * n) - 1];
 }
 
+function durationStats(sorted) {
+  const n = sorted.length;
+  return {
+    n,
+    median: median(sorted),
+    p90: nearestRank(sorted, 0.9),
+    min: n === 0 ? 0 : sorted[0],
+    max: n === 0 ? 0 : sorted[n - 1],
+  };
+}
+
+function runnerOf(jobName) {
+  if (/^test \(\d+\)$/.test(jobName)) return 'unspecified';
+  const matrix = /^test \(([^,]+), \d+\)$/.exec(jobName);
+  if (matrix) return matrix[1];
+  return 'unparsed';
+}
+
+function countedShard(job) {
+  if (!job || typeof job.name !== 'string' || !job.name.startsWith('test (')) return 'ignore';
+  if (job.conclusion !== 'success' && job.conclusion !== 'failure') return 'ignore';
+  const start = Date.parse(job.startedAt);
+  const end = Date.parse(job.completedAt);
+  if (!job.startedAt || !job.completedAt || Number.isNaN(start) || Number.isNaN(end)) return 'missing';
+  return { durationMs: end - start, jobName: job.name };
+}
+
+function pickShard(jobs) {
+  let best = null;
+  let missing = false;
+  for (const job of jobs) {
+    const counted = countedShard(job);
+    if (counted === 'ignore') continue;
+    if (counted === 'missing') {
+      missing = true;
+      continue;
+    }
+    if (!best || counted.durationMs > best.durationMs) best = counted;
+  }
+  if (best) return best;
+  return missing ? 'missing' : 'none';
+}
+
+export function summarizeSlowestShard(runs) {
+  const excluded = { noTestShard: 0, missingTimestamps: 0 };
+  const samples = [];
+  for (const run of runs) {
+    const picked = pickShard(run.jobs);
+    if (picked === 'none') {
+      excluded.noTestShard += 1;
+      continue;
+    }
+    if (picked === 'missing') {
+      excluded.missingTimestamps += 1;
+      continue;
+    }
+    samples.push({
+      databaseId: run.databaseId,
+      url: run.url,
+      durationMs: picked.durationMs,
+      jobName: picked.jobName,
+      runner: runnerOf(picked.jobName),
+    });
+  }
+  const sorted = samples.map((sample) => sample.durationMs).sort((a, b) => a - b);
+  const byRunner = {};
+  for (const sample of samples) {
+    const bucket = byRunner[sample.runner] ?? [];
+    bucket.push(sample.durationMs);
+    byRunner[sample.runner] = bucket;
+  }
+  const summarized = {};
+  for (const runner of Object.keys(byRunner).sort()) {
+    const values = [...byRunner[runner]].sort((a, b) => a - b);
+    const n = values.length;
+    summarized[runner] = {
+      n,
+      median: median(values),
+      min: values[0],
+      max: values[n - 1],
+    };
+  }
+  const first = samples[0] ?? null;
+  return {
+    meaning: SLOWEST_SHARD_MEANING,
+    jobNamePrefix: 'test (',
+    sampleSize: samples.length,
+    durationMs: durationStats(sorted),
+    byRunner: summarized,
+    latest: first
+      ? {
+          databaseId: first.databaseId,
+          jobName: first.jobName,
+          durationMs: first.durationMs,
+          url: first.url,
+        }
+      : null,
+    excluded,
+  };
+}
+
 function wallTimeMs(run) {
   if (!run.startedAt || !run.updatedAt) return null;
   const start = Date.parse(run.startedAt);
@@ -190,17 +297,11 @@ export function summarizeRuns(runs) {
     durations.push(ms);
   }
   durations.sort((a, b) => a - b);
-  const n = durations.length;
+  const wallTime = durationStats(durations);
   return {
     workflow: CI_WORKFLOW,
-    sampleSize: n,
-    wallTimeMs: {
-      n,
-      median: median(durations),
-      p90: nearestRank(durations, 0.9),
-      min: n === 0 ? 0 : durations[0],
-      max: n === 0 ? 0 : durations[n - 1],
-    },
+    sampleSize: wallTime.n,
+    wallTimeMs: wallTime,
     excluded,
   };
 }
@@ -321,7 +422,92 @@ function spawnCommand(command, args, cwd) {
   return result;
 }
 
-function collectCi() {
+function countsTowardWallTime(run) {
+  if (run.conclusion === 'cancelled' || run.status === 'cancelled') return false;
+  if (run.status !== 'completed' || (run.conclusion !== 'success' && run.conclusion !== 'failure')) return false;
+  return wallTimeMs(run) !== null;
+}
+
+function spawnGh(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('gh', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('error', (err) => {
+      const message = err.code === 'ENOENT' ? 'required command missing: gh' : err.message;
+      console.error(message);
+      const wrapped = new Error(message);
+      wrapped.code = 'METRICS_FAIL';
+      reject(wrapped);
+    });
+    child.on('close', (status) => {
+      resolve({ status: status === null ? 1 : status, stdout, stderr });
+    });
+  });
+}
+
+function parseJobsPage(text) {
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    fail('gh api jobs JSON could not be parsed');
+  }
+  if (!body || !Array.isArray(body.jobs) || !Number.isInteger(body.total_count) || body.total_count < 0) {
+    fail('gh api jobs JSON was missing jobs or total_count');
+  }
+  return body;
+}
+
+function mapJob(job) {
+  if (!job || typeof job !== 'object') fail('gh api jobs JSON had a job that was not an object');
+  return {
+    name: job.name,
+    conclusion: job.conclusion,
+    startedAt: job.started_at,
+    completedAt: job.completed_at,
+  };
+}
+
+async function fetchRunJobs(databaseId) {
+  const jobs = [];
+  for (let page = 1; page <= JOB_PAGE_CAP; page += 1) {
+    const result = await spawnGh([
+      'api',
+      `repos/${CI_REPO}/actions/runs/${databaseId}/jobs?per_page=100&page=${page}`,
+    ]);
+    if (result.status !== 0) fail((result.stderr || '').trim() || `gh api failed (exit ${result.status})`);
+    const body = parseJobsPage(result.stdout);
+    for (const job of body.jobs) jobs.push(mapJob(job));
+    if (jobs.length >= body.total_count) return jobs;
+  }
+  fail(`run ${databaseId} jobs exceeded ${JOB_PAGE_CAP} pages`);
+}
+
+async function mapPool(items, limit, task) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  const workers = Math.min(limit, items.length);
+  const runWorker = async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await task(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: workers }, () => runWorker()));
+  return results;
+}
+
+async function collectCi() {
   console.error(`ci ${CI_WORKFLOW}`);
   const result = spawnCommand('gh', [
     'run', 'list',
@@ -338,7 +524,17 @@ function collectCi() {
     fail('gh run list JSON could not be parsed');
   }
   if (!Array.isArray(runs)) fail('gh run list JSON was not an array');
-  return summarizeRuns(runs);
+  const summary = summarizeRuns(runs);
+  const included = [];
+  for (const run of runs) {
+    if (countsTowardWallTime(run)) included.push(run);
+  }
+  const withJobs = await mapPool(included, JOB_POOL, async (run) => ({
+    databaseId: run.databaseId,
+    url: run.url,
+    jobs: await fetchRunJobs(run.databaseId),
+  }));
+  return { ...summary, slowestShard: summarizeSlowestShard(withJobs) };
 }
 
 function collectVitest(root) {
@@ -481,7 +677,7 @@ function collectTimings(root) {
   return { protocol: TIMING_PROTOCOL, commands };
 }
 
-function run() {
+async function run() {
   const args = process.argv.slice(2);
   let countsOnly = false;
   let timings = false;
@@ -502,9 +698,11 @@ function run() {
     renderer: null,
     timings: null,
     counts: countTree(root),
+    lintRules: countLintRules(eslintConfig),
+    ratchetBaselines: readRatchetBaselines(root),
   };
   if (!countsOnly) {
-    snapshot.ci = collectCi();
+    snapshot.ci = await collectCi();
     snapshot.vitest = collectVitest(root);
     snapshot.renderer = collectRenderer(root);
   }
@@ -523,10 +721,8 @@ function isCli() {
 }
 
 if (isCli()) {
-  try {
-    run();
-  } catch (err) {
+  run().catch((err) => {
     if (err && err.code === 'METRICS_FAIL') process.exit(1);
     throw err;
-  }
+  });
 }
