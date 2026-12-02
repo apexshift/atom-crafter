@@ -141,21 +141,20 @@ export function atomicWrite(
     removeTemp(temp);
     throw ioError(error);
   }
-  if (beforeRename) {
-    try {
-      beforeRename();
-    } catch (error) {
-      removeTemp(temp);
-      throw error;
-    }
+  try {
+    beforeRename?.();
+  } catch (error) {
+    removeTemp(temp);
+    throw error;
   }
   try {
     retryWindowsRename(() => {
+      beforeRename?.();
       fs.renameSync(temp, target);
     }, waitForRename);
   } catch (error) {
     removeTemp(temp);
-    throw ioError(error);
+    throw error;
   }
   if (crashAfter === 'rename') throw new WriteCrashed('rename');
   fsyncDirectory(path.dirname(target));

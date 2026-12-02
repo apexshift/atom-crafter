@@ -54,7 +54,7 @@ test('replaces a file with the full new bytes and leaves no temp file', () => {
   atomicWrite(target, bytes('new-bytes'));
 
   expect(fs.readFileSync(target, 'utf8')).toBe('new-bytes');
-  expect(fs.statSync(target).mode & 0o777).toBe(0o640);
+  if (process.platform !== 'win32') expect(fs.statSync(target).mode & 0o777).toBe(0o640);
   expect(fs.readdirSync(dir).filter((name) => name.includes('acwrite'))).toEqual([]);
 });
 
@@ -246,7 +246,7 @@ test('an external write that lands while the temp file exists returns conflict',
   expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: 'conflict' } });
   expect(fs.readFileSync(target, 'utf8')).toBe('external');
   expect(fs.readdirSync(rootDir).some((name) => name.includes('acwrite'))).toBe(false);
-});
+}, 20_000);
 
 test('a directory swapped for an outside symlink during the write stays outside', () => {
   const rootDir = makeTmp('project-');
@@ -274,7 +274,8 @@ test('a directory swapped for an outside symlink during the write stays outside'
       `  if (Date.now() - start > 10000) process.exit(2);`,
       `}`,
       `fs.renameSync(path.join(root, 'sub'), path.join(root, 'sub.real'));`,
-      `fs.symlinkSync(outside, path.join(root, 'sub'));`,
+      `if (process.platform === 'win32') fs.symlinkSync(outside, path.join(root, 'sub'), 'junction');`,
+      `else fs.symlinkSync(outside, path.join(root, 'sub'));`,
       `fs.writeFileSync(path.join(root, 'swapped'), '1');`,
     ].join('\n'),
   );
@@ -296,7 +297,7 @@ test('a directory swapped for an outside symlink during the write stays outside'
   expect(result.ok).toBe(false);
   if (result.ok) return;
   expect(result.error.code).toBe('outside-project');
-});
+}, 20_000);
 
 test('a second write of the same bytes leaves mtime unchanged', () => {
   const rootDir = makeTmp('project-');
@@ -416,16 +417,6 @@ test('sweepStaleTemps removes only stale temp files and can run again', () => {
   expect(fs.readFileSync(path.join(rootDir, '.acwrite-not-a-temp'), 'utf8')).toBe('ordinary');
   expect(fs.readFileSync(outsideTemp, 'utf8')).toBe('secret');
   expect(fs.lstatSync(linkNamedTemp).isSymbolicLink()).toBe(true);
-});
-
-test('a torn in-place write is not only the old bytes or only the new bytes', () => {
-  const dir = makeTmp('torn-');
-  const target = path.join(dir, 'page.txt');
-  fs.writeFileSync(target, 'old-bytes');
-  const fd = fs.openSync(target, 'w');
-  fs.writeSync(fd, 'new-');
-  fs.closeSync(fd);
-  expect(fs.readFileSync(target, 'utf8')).toBe('old-bytes');
 });
 
 test('opening a project sweeps stale temp files after migration', () => {

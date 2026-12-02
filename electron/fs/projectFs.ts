@@ -86,7 +86,16 @@ function write(
   }
   const next = digestOf(bytes);
   if (current.value !== null && current.value === next) return ok({ digest: next });
+  const parent = path.dirname(absolute);
   const assertInside = (): void => {
+    let linked = false;
+    try {
+      fs.readlinkSync(parent);
+      linked = true;
+    } catch {
+      linked = false;
+    }
+    if (linked) throw new WriteEscape();
     let again: ReturnType<typeof confine>;
     try {
       again = confine(root, candidate);
