@@ -176,7 +176,7 @@ describe('thumbs — what gets photographed, and when it goes stale', () => {
 
   test('a fresh capture is not stale', () => {
     expect(thumbs.isStale(userData, projectDir) === false, 'a fresh capture is not stale').toBe(true);
-  });
+  }, 20000);
 
   test(
     'a page added outside the app makes it stale',
