@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "check": "pnpm typecheck && pnpm lint && pnpm deps && pnpm test",
     "typecheck": "node scripts/typecheck.mjs",
-    "lint": "node scripts/exemptions-ratchet.mjs && node scripts/lint-ratchet.mjs && node scripts/ts-nocheck-ratchet.mjs && node scripts/use-effect-ratchet.mjs",
+    "lint": "node scripts/exemptions-ratchet.mjs && node scripts/lint-ratchet.mjs && node scripts/ts-nocheck-ratchet.mjs && node scripts/use-effect-ratchet.mjs && node scripts/no-new-comments.mjs",
     "deps": "node scripts/deps-cruise.mjs",
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder",

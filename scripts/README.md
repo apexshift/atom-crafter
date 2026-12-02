@@ -84,6 +84,11 @@ app's runtime.
   **check-ratchet.baseline.json**.
 - **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
+- [no-new-comments.mjs](./no-new-comments.mjs) (`pnpm lint`) fails when a
+  diff adds a plain comment in a scanned source file. A leading license
+  header, an `eslint-disable-next-line` with a `--` reason, a described
+  `@ts-expect-error` under `test/`, an ADR pointer `see docs/adr/NNNN`, and
+  a `@vitest-environment` pragma are allowed.
 - [roundtrip-report.js](./roundtrip-report.js) (`pnpm roundtrip:report`) — a
   human-readable view of where `electron/parse/astroParser.ts`'s parse/serialize
   round-trip stands against the checked-in corpus (`test/corpus`,
