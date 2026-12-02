@@ -205,6 +205,21 @@ jobs:
           key: eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', 'eslint-rules/**') }}-${{ github.sha }}
           restore-keys: |
             eslint-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.js', 'eslint-rules/**') }}-
+      - name: Fetch the comment gate base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE"
+            echo "NO_NEW_COMMENTS_BASE=$PR_BASE" >> "$GITHUB_ENV"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            git fetch --no-tags --depth=1 origin "$PUSH_BEFORE"
+            echo "NO_NEW_COMMENTS_BASE=$PUSH_BEFORE" >> "$GITHUB_ENV"
+          else
+            echo "NO_NEW_COMMENTS_BASE=HEAD" >> "$GITHUB_ENV"
+          fi
       - run: pnpm lint
 
   deps:
