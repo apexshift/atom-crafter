@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            os='["ubuntu-latest"]'
+            os='["ubuntu-latest","macos-latest","windows-latest"]'
           else
             os='["ubuntu-latest","macos-latest","windows-latest"]'
           fi

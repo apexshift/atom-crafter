@@ -418,6 +418,16 @@ test('sweepStaleTemps removes only stale temp files and can run again', () => {
   expect(fs.lstatSync(linkNamedTemp).isSymbolicLink()).toBe(true);
 });
 
+test('a torn in-place write is not only the old bytes or only the new bytes', () => {
+  const dir = makeTmp('torn-');
+  const target = path.join(dir, 'page.txt');
+  fs.writeFileSync(target, 'old-bytes');
+  const fd = fs.openSync(target, 'w');
+  fs.writeSync(fd, 'new-');
+  fs.closeSync(fd);
+  expect(fs.readFileSync(target, 'utf8')).toBe('old-bytes');
+});
+
 test('opening a project sweeps stale temp files after migration', () => {
   const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'main.ts'), 'utf8');
   const open = main.slice(main.indexOf('function setProjectRoot'));
