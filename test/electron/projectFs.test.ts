@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
 import { MAX_EDITABLE_BYTES } from '../../electron/project/assertInProject.ts';
 import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron/fs/atomicWrite.ts';
@@ -205,8 +205,8 @@ test('an external write that lands while the temp file exists returns conflict',
     childPath,
     [
       `import fs from 'node:fs';`,
-      `import { projectFs } from ${JSON.stringify(projectFsPath)};`,
-      `import { parseDigest, parseProjectRoot } from ${JSON.stringify(pathsPath)};`,
+      `import { projectFs } from ${JSON.stringify(pathToFileURL(projectFsPath).href)};`,
+      `import { parseDigest, parseProjectRoot } from ${JSON.stringify(pathToFileURL(pathsPath).href)};`,
       `const parsed = parseProjectRoot(fs.realpathSync(${JSON.stringify(rootDir)}));`,
       `if (!parsed.ok) throw new Error(parsed.error.message);`,
       `const digest = parseDigest(${JSON.stringify(created.value.digest)});`,
@@ -222,9 +222,14 @@ test('an external write that lands while the temp file exists returns conflict',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '';
+  let stderr = '';
   child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
   child.stdout.on('data', (chunk: string) => {
     stdout += chunk;
+  });
+  child.stderr.on('data', (chunk: string) => {
+    stderr += chunk;
   });
   const target = path.join(rootDir, 'page.txt');
   const started = Date.now();
@@ -235,13 +240,14 @@ test('an external write that lands while the temp file exists returns conflict',
       wroteExternal = true;
       break;
     }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
   }
   const code = await new Promise<number | null>((resolve) => {
     child.on('close', resolve);
   });
   fs.rmSync(childPath, { force: true });
 
-  expect(wroteExternal).toBe(true);
+  if (!wroteExternal) throw new Error(stderr || 'The temp file was not seen.');
   expect(code).toBe(0);
   expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: 'conflict' } });
   expect(fs.readFileSync(target, 'utf8')).toBe('external');
@@ -259,6 +265,18 @@ test('a directory swapped for an outside symlink during the write stays outside'
   const parsed = parseDigest(digest);
   if (!parsed.ok) throw new Error(parsed.error.code);
   fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
+  if (process.platform === 'win32') {
+    fs.renameSync(path.join(rootDir, 'sub'), path.join(rootDir, 'sub.real'));
+    fs.symlinkSync(outside, path.join(rootDir, 'sub'), 'junction');
+    const result = projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
+    expect(fs.existsSync(path.join(outside, 'page.txt'))).toBe(false);
+    expect(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8')).toBe('secret');
+    expect(fs.readFileSync(path.join(rootDir, 'sub.real', 'page.txt')).subarray(0, 4).toString()).toBe('aaaa');
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.code).toBe('outside-project');
+    return;
+  }
   const childPath = path.join(os.tmpdir(), `ac-escape-${crypto.randomUUID()}.mjs`);
   fs.writeFileSync(
     childPath,
