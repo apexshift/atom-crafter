@@ -41,6 +41,13 @@ function readDigest(absolute: string): Result<Digest | null, WriteError> {
   return ok(digestOf(current));
 }
 
+class WriteConflict extends Error {
+  constructor() {
+    super('The file changed since it was read.');
+    this.name = 'WriteConflict';
+  }
+}
+
 function baseMatches(current: Digest | null, baseDigest: Digest | null): boolean {
   if (current === null) return baseDigest === null;
   if (baseDigest === null) return false;
@@ -73,9 +80,14 @@ function write(
   const next = digestOf(bytes);
   if (current.value !== null && current.value === next) return ok({ digest: next });
   try {
-    atomicWrite(absolute, bytes);
+    atomicWrite(absolute, bytes, undefined, () => {
+      const again = readDigest(absolute);
+      if (!again.ok) throw new Error(again.error.message);
+      if (!baseMatches(again.value, options.baseDigest)) throw new WriteConflict();
+    });
   } catch (error) {
     if (error instanceof WriteCrashed) throw error;
+    if (error instanceof WriteConflict) return err({ code: 'conflict', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
   return ok({ digest: next });

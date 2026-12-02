@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,6 +11,7 @@ import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '
 import { projectFs } from '../../electron/fs/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 
+const here = path.dirname(fileURLToPath(import.meta.url));
 const tmpDirs: string[] = [];
 
 function makeTmp(prefix: string): string {
@@ -188,6 +190,64 @@ test('an external write between the digest and the save returns conflict', () =>
   expect(fs.readFileSync(target, 'utf8')).toBe('external');
 });
 
+test('an external write that lands while the temp file exists returns conflict', async () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const original = bytes('version-one');
+  const created = projectFs.write(root, 'page.txt', original, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+
+  const childPath = path.join(os.tmpdir(), `ac-race-${crypto.randomUUID()}.ts`);
+  const projectFsPath = path.join(here, '..', '..', 'electron', 'fs', 'projectFs.ts');
+  const pathsPath = path.join(here, '..', '..', 'shared', 'domain', 'paths.ts');
+  fs.writeFileSync(
+    childPath,
+    [
+      `import fs from 'node:fs';`,
+      `import { projectFs } from ${JSON.stringify(projectFsPath)};`,
+      `import { parseDigest, parseProjectRoot } from ${JSON.stringify(pathsPath)};`,
+      `const parsed = parseProjectRoot(fs.realpathSync(${JSON.stringify(rootDir)}));`,
+      `if (!parsed.ok) throw new Error(parsed.error.message);`,
+      `const digest = parseDigest(${JSON.stringify(created.value.digest)});`,
+      `if (!digest.ok) throw new Error(digest.error.message);`,
+      `const payload = new Uint8Array(5 * 1024 * 1024);`,
+      `payload.fill(7);`,
+      `const result = projectFs.write(parsed.value, 'page.txt', payload, { baseDigest: digest.value });`,
+      `process.stdout.write(JSON.stringify(result));`,
+    ].join('\n'),
+  );
+
+  const child = spawn(process.execPath, ['--experimental-strip-types', childPath], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let stdout = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', (chunk: string) => {
+    stdout += chunk;
+  });
+  const target = path.join(rootDir, 'page.txt');
+  const started = Date.now();
+  let wroteExternal = false;
+  while (Date.now() - started < 15000) {
+    if (fs.readdirSync(rootDir).some((name) => name.startsWith('.acwrite-') && name.endsWith('.tmp'))) {
+      fs.writeFileSync(target, 'external');
+      wroteExternal = true;
+      break;
+    }
+  }
+  const code = await new Promise<number | null>((resolve) => {
+    child.on('close', resolve);
+  });
+  fs.rmSync(childPath, { force: true });
+
+  expect(wroteExternal).toBe(true);
+  expect(code).toBe(0);
+  expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: 'conflict' } });
+  expect(fs.readFileSync(target, 'utf8')).toBe('external');
+  expect(fs.readdirSync(rootDir).some((name) => name.includes('acwrite'))).toBe(false);
+});
+
 test('a second write of the same bytes leaves mtime unchanged', () => {
   const rootDir = makeTmp('project-');
   const root = projectRoot(rootDir);
@@ -309,7 +369,6 @@ test('sweepStaleTemps removes only stale temp files and can run again', () => {
 });
 
 test('opening a project sweeps stale temp files after migration', () => {
-  const here = path.dirname(fileURLToPath(import.meta.url));
   const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'main.ts'), 'utf8');
   const open = main.slice(main.indexOf('function setProjectRoot'));
   const body = open.slice(0, open.indexOf('\nfunction '));

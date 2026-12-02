@@ -102,7 +102,12 @@ function fsyncDirectory(directory: string): void {
   }
 }
 
-export function atomicWrite(target: string, bytes: Uint8Array, crashAfter?: CrashPoint): void {
+export function atomicWrite(
+  target: string,
+  bytes: Uint8Array,
+  crashAfter?: CrashPoint,
+  beforeRename?: () => void,
+): void {
   const temp = path.join(path.dirname(target), `.acwrite-${crypto.randomUUID()}.tmp`);
   const fd = fs.openSync(temp, exclusiveWriteFlags());
   try {
@@ -130,6 +135,19 @@ export function atomicWrite(target: string, bytes: Uint8Array, crashAfter?: Cras
   closeQuiet(fd);
   try {
     copyTargetMode(target, temp);
+  } catch (error) {
+    removeTemp(temp);
+    throw ioError(error);
+  }
+  if (beforeRename) {
+    try {
+      beforeRename();
+    } catch (error) {
+      removeTemp(temp);
+      throw error;
+    }
+  }
+  try {
     retryWindowsRename(() => {
       fs.renameSync(temp, target);
     }, waitForRename);
