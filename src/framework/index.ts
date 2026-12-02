@@ -1,5 +1,8 @@
 import { useEffect, useRef, type DependencyList } from 'react';
 
+export { delay, debounce, idle, nextFrame } from './schedule';
+export type { Cancel, Debounced } from './schedule';
+
 export type Unsubscribe = () => void;
 
 export type DomListenerOptions = {

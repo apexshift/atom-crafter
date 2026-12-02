@@ -8,6 +8,7 @@
 // useful gates rather than one slow one wearing two names.
 import { readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
+import noRawTimer from './eslint-rules/no-raw-timer.mjs';
 import noUnvalidatedAssertion from './eslint-rules/no-unvalidated-assertion.js';
 import { filesForRule } from './scripts/exemptions.mjs';
 import { useEffectBanMessage } from './scripts/use-effect-hooks.mjs';
@@ -31,7 +32,12 @@ export default tseslint.config(
     },
     plugins: {
       '@typescript-eslint': tseslint.plugin,
-      local: { rules: { 'no-unvalidated-assertion': noUnvalidatedAssertion } },
+      local: {
+        rules: {
+          'no-unvalidated-assertion': noUnvalidatedAssertion,
+          'no-raw-timer': noRawTimer,
+        },
+      },
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -94,6 +100,14 @@ export default tseslint.config(
           message: useEffectMessage,
         },
       ],
+    },
+  },
+
+  {
+    files: ['src/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['src/framework/schedule.ts'],
+    rules: {
+      'local/no-raw-timer': 'error',
     },
   },
 
