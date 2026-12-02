@@ -48,6 +48,8 @@ import { registerComponentProperties } from './properties/componentPropertiesIpc
 import { registerWp, cleanupWp } from './wp/wp.ts';
 import { nodeCliCommand } from './project/nodeBin.ts';
 import { findFreePort, serverAlive } from './preview/netProbe.ts';
+import { readRecents, writeRecents } from './recents.ts';
+import { readSettings, SETTINGS_DEFAULTS, writeSettings, type Settings } from './settings.ts';
 let mainWindow: BrowserWindow | null = null;
 
 // --- Dev reload ------------------------------------------------------------
@@ -227,7 +229,7 @@ function buildMenu(): void {
 function menuSend(channel: string, payload?: unknown): void {
   if (channel === 'menu:sound') {
     settings = { ...settings, sound: payload === true };
-    writeSettings();
+    writeSettings(settingsFile(), settings);
   }
   send(channel, payload);
 }
@@ -304,7 +306,7 @@ ipcMain.handle('native:redo', () => {
 
 void app.whenReady().then(() => {
   // Before the menu, which draws the sound item's tick from it.
-  settings = readSettings();
+  settings = readSettings(settingsFile());
   setApplicationIcon();
   registerAssetProtocol();
   buildMenu();
@@ -732,79 +734,17 @@ function isAstroProject(dir: string): boolean {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Settings
-//
-// One file, read once at startup and written on every change. Only the app's
-// own preferences live here — anything about a project belongs to the project.
-// ---------------------------------------------------------------------------
-
-// Sound is off. An editor that makes a noise the first time somebody touches it
-// is an editor they turn off, so it is asked for rather than opted out of.
-interface Settings {
-  sound: boolean;
-}
-const SETTINGS_DEFAULTS = { sound: false };
 let settings: Settings = { ...SETTINGS_DEFAULTS };
 
 const settingsFile = (): string => path.join(app.getPath('userData'), 'settings.json');
 
-function readSettings(): Settings {
-  try {
-    const saved: unknown = JSON.parse(fs.readFileSync(settingsFile(), 'utf8'));
-    return isRecord(saved) && typeof saved['sound'] === 'boolean' ? { sound: saved['sound'] } : { ...SETTINGS_DEFAULTS };
-  } catch {
-    return { ...SETTINGS_DEFAULTS };
-  }
-}
-
-function writeSettings(): void {
-  try {
-    fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2), 'utf8');
-  } catch {
-    /* non-fatal — the setting still holds for this run */
-  }
-}
-
-// The renderer asks once on load; the menu pushes every change after that.
 ipcMain.handle('settings:get', () => settings);
-
-// ---------------------------------------------------------------------------
-// Recent projects + preview thumbnails
-// ---------------------------------------------------------------------------
-
-// An entry keeps whatever else it was saved with; only `path` is relied on.
-interface Recent {
-  path: string;
-  [key: string]: unknown;
-}
 
 const recentsFile = (): string => path.join(app.getPath('userData'), 'recents.json');
 
-function isRecent(value: unknown): value is Recent {
-  return isRecord(value) && typeof value['path'] === 'string';
-}
-
-function readRecents(): Recent[] {
-  try {
-    const list: unknown = JSON.parse(fs.readFileSync(recentsFile(), 'utf8'));
-    return Array.isArray(list) ? list.filter(isRecent) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeRecents(list: Recent[]): void {
-  try {
-    fs.writeFileSync(recentsFile(), JSON.stringify(list, null, 2), 'utf8');
-  } catch {
-    /* non-fatal */
-  }
-}
-
 ipcMain.handle('recents:list', async () => {
   // Drop entries whose folder is gone or no longer looks like an Astro project.
-  const list = readRecents().filter((r) => {
+  const list = readRecents(recentsFile()).filter((r) => {
     try {
       return fs.existsSync(r.path) && isAstroProject(r.path);
     } catch {
@@ -847,19 +787,22 @@ ipcMain.handle('recents:add', async (_e, arg: unknown) => {
   // loadProject records the recent then scans. Identity has to be set here,
   // before scan and watch run — those handlers must not write it.
   setProjectRoot(projectPath);
-  const list = readRecents().filter((r) => r.path !== projectPath);
+  const list = readRecents(recentsFile()).filter((r) => r.path !== projectPath);
   list.unshift({
     path: projectPath,
     name: path.basename(projectPath),
     openedAt: Date.now(),
   });
-  writeRecents(list.slice(0, 12));
+  writeRecents(recentsFile(), list.slice(0, 12));
   return { ok: true };
 });
 
 ipcMain.handle('recents:remove', async (_e, arg: unknown) => {
   const projectPath = parseProjectPath(arg);
-  writeRecents(readRecents().filter((r) => r.path !== projectPath));
+  writeRecents(
+    recentsFile(),
+    readRecents(recentsFile()).filter((r) => r.path !== projectPath),
+  );
   // The picture and the note about when it was taken both go.
   thumbs.forget(app.getPath('userData'), projectPath);
   return { ok: true };

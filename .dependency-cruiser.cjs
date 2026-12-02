@@ -28,6 +28,38 @@ module.exports = {
       to: { path: ['^src/panels/', '^src/ipc/', '^src/App\\.tsx$'] },
     },
     {
+      name: 'app-settings-setters-only-owner',
+      severity: 'error',
+      comment:
+        'Only electron/main.ts may import electron/settings.ts. That module is the writer for settings.json.',
+      from: { pathNot: '^electron/main\\.ts$' },
+      to: { path: '^electron/settings\\.ts$' },
+    },
+    {
+      name: 'recents-setters-only-owner',
+      severity: 'error',
+      comment:
+        'Only electron/main.ts may import electron/recents.ts. That module is the writer for recents.json.',
+      from: { pathNot: '^electron/main\\.ts$' },
+      to: { path: '^electron/recents\\.ts$' },
+    },
+    {
+      name: 'project-meta-setters-only-owner',
+      severity: 'error',
+      comment:
+        'Only electron/design-system/designSystemProject.ts may import electron/project/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
+      from: { pathNot: '^electron/design-system/designSystemProject\\.ts$' },
+      to: { path: '^electron/project/projectMeta\\.ts$' },
+    },
+    {
+      name: 'zustand-setters-only-owner',
+      severity: 'error',
+      comment:
+        'A Zustand slice owner is its store module. Another store must not import it, because that import takes the slice setters. see docs/adr/0009',
+      from: { path: '(^|/)use[A-Z][A-Za-z0-9]*Store\\.ts$' },
+      to: { path: '(^|/)use[A-Z][A-Za-z0-9]*Store\\.ts$' },
+    },
+    {
       name: 'no-circular',
       severity: 'error',
       comment: 'This cycle is a new dependency loop. Break it instead of adding it to the baseline.',

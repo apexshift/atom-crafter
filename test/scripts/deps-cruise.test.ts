@@ -135,6 +135,44 @@ describe('dependency cruise', () => {
     expect(added.output).toMatch(/src-not-to-electron: src\/again\.ts → /);
   });
 
+  it('rejects a non-owner import of a saved-state setter', () => {
+    writeTree();
+    writeFile('electron/settings.ts', 'export const sound = false;\n');
+    writeFile('electron/recents.ts', 'export const recents: string[] = [];\n');
+    writeFile('electron/project/projectMeta.ts', 'export const meta = true;\n');
+    writeFile(
+      'electron/main.ts',
+      "import { sound } from './settings.ts';\nexport const mainSound = sound;\n",
+    );
+    writeFile(
+      'electron/design-system/designSystemProject.ts',
+      "import { meta } from '../project/projectMeta.ts';\nexport const project = meta;\n",
+    );
+    writeFile(
+      'electron/leak-settings.ts',
+      "import { sound } from './settings.ts';\nimport { recents } from './recents.ts';\nimport { meta } from './project/projectMeta.ts';\nexport const leak = { sound, recents, meta };\n",
+    );
+    writeFile('src/git/useGitStore.ts', 'export const git = true;\n');
+    writeFile(
+      'src/page/usePageStore.ts',
+      "import { git } from '../git/useGitStore.ts';\nexport const page = git;\n",
+    );
+
+    const result = cruise(path.join(dir, 'scripts', 'known.json'));
+
+    expect(result.status).not.toBe(0);
+    expect(result.output).toMatch(/app-settings-setters-only-owner: electron\/leak-settings\.ts → electron\/settings\.ts/);
+    expect(result.output).toMatch(/recents-setters-only-owner: electron\/leak-settings\.ts → electron\/recents\.ts/);
+    expect(result.output).toMatch(
+      /project-meta-setters-only-owner: electron\/leak-settings\.ts → electron\/project\/projectMeta\.ts/,
+    );
+    expect(result.output).toMatch(
+      /zustand-setters-only-owner: src\/page\/usePageStore\.ts → src\/git\/useGitStore\.ts/,
+    );
+    expect(result.output).not.toMatch(/electron\/main\.ts → electron\/settings\.ts/);
+    expect(result.output).not.toMatch(/designSystemProject\.ts → electron\/project\/projectMeta\.ts/);
+  });
+
   it('cruises preload and morphClient', () => {
     const options = repoCruiseOptions();
     const listed = spawnSync(
