@@ -77,7 +77,6 @@ export default tseslint.config(
       // .tsx over 400 lines
       'src/style-panel/clip-path/ClipPath.tsx',
       'src/App.tsx',
-      'src/style-panel/EmbedEditor.tsx',
       'src/panels/VariablesView.tsx',
       'src/style-panel/TypographySection.tsx',
       'src/panels/PropsPanel.tsx',
@@ -107,7 +106,6 @@ export default tseslint.config(
       'src/panels/FrameworkColorsTab.tsx',
       'src/ui/WelcomeBackground.tsx',
       'src/style-panel/FlexChildSection.tsx',
-      'src/style-panel/LayoutSection.tsx',
       'src/style-panel/PositionSection.tsx',
       'src/panels/TerminalPane.tsx',
       // .ts over 600 lines
@@ -118,14 +116,12 @@ export default tseslint.config(
       'src/style-panel/lib/selectors.ts',
       'src/icons/index.ts',
       'electron/parse/astroParser.ts',
-      'electron/preload.ts',
       'electron/style/cssVars.ts',
       'electron/project/project.ts',
       'electron/preview/dev.ts',
       'electron/main.ts',
       'electron/morphClient.ts',
       'electron/preview/terminal.ts',
-      'electron/parse/markdownParser.ts',
       // test files over their respective limits
       'test/electron/component-create.test.ts',
       'test/panels/component-properties-panel.test.tsx',
