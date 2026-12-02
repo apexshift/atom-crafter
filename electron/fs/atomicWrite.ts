@@ -135,6 +135,11 @@ export function atomicWrite(
     throw new WriteCrashed('fsync-file');
   }
   closeQuiet(fd);
+  const hold = process.env.AC_WRITE_HOLD_MS;
+  if (hold !== undefined && hold !== '') {
+    const ms = Number(hold);
+    if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  }
   try {
     copyTargetMode(target, temp);
   } catch (error) {

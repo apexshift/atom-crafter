@@ -220,6 +220,7 @@ test('an external write that lands while the temp file exists returns conflict',
 
   const child = spawn(process.execPath, ['--experimental-strip-types', childPath], {
     stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, AC_WRITE_HOLD_MS: '800' },
   });
   let stdout = '';
   let stderr = '';
