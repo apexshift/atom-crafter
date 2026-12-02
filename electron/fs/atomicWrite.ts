@@ -107,7 +107,9 @@ export function atomicWrite(
   bytes: Uint8Array,
   crashAfter?: CrashPoint,
   beforeRename?: () => void,
+  beforeCreate?: () => void,
 ): void {
+  if (beforeCreate) beforeCreate();
   const temp = path.join(path.dirname(target), `.acwrite-${crypto.randomUUID()}.tmp`);
   const fd = fs.openSync(temp, exclusiveWriteFlags());
   try {

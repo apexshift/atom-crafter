@@ -48,6 +48,13 @@ class WriteConflict extends Error {
   }
 }
 
+class WriteEscape extends Error {
+  constructor() {
+    super('Path is outside the project.');
+    this.name = 'WriteEscape';
+  }
+}
+
 function baseMatches(current: Digest | null, baseDigest: Digest | null): boolean {
   if (current === null) return baseDigest === null;
   if (baseDigest === null) return false;
@@ -79,15 +86,26 @@ function write(
   }
   const next = digestOf(bytes);
   if (current.value !== null && current.value === next) return ok({ digest: next });
+  const assertInside = (): void => {
+    let again: ReturnType<typeof confine>;
+    try {
+      again = confine(root, candidate);
+    } catch (error) {
+      throw new Error(messageOf(error));
+    }
+    if (!again.ok || again.value !== confined.value) throw new WriteEscape();
+  };
   try {
     atomicWrite(absolute, bytes, undefined, () => {
+      assertInside();
       const again = readDigest(absolute);
       if (!again.ok) throw new Error(again.error.message);
       if (!baseMatches(again.value, options.baseDigest)) throw new WriteConflict();
-    });
+    }, assertInside);
   } catch (error) {
     if (error instanceof WriteCrashed) throw error;
     if (error instanceof WriteConflict) return err({ code: 'conflict', message: error.message });
+    if (error instanceof WriteEscape) return err({ code: 'outside-project', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
   return ok({ digest: next });

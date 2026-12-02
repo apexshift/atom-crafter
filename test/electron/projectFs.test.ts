@@ -9,7 +9,7 @@ import { afterEach, expect, test } from 'vitest';
 import { MAX_EDITABLE_BYTES } from '../../electron/project/assertInProject.ts';
 import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron/fs/atomicWrite.ts';
 import { projectFs } from '../../electron/fs/projectFs.ts';
-import { parseProjectRoot } from '../../shared/domain/paths.ts';
+import { parseDigest, parseProjectRoot } from '../../shared/domain/paths.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const tmpDirs: string[] = [];
@@ -246,6 +246,56 @@ test('an external write that lands while the temp file exists returns conflict',
   expect(JSON.parse(stdout)).toMatchObject({ ok: false, error: { code: 'conflict' } });
   expect(fs.readFileSync(target, 'utf8')).toBe('external');
   expect(fs.readdirSync(rootDir).some((name) => name.includes('acwrite'))).toBe(false);
+});
+
+test('a directory swapped for an outside symlink during the write stays outside', () => {
+  const rootDir = makeTmp('project-');
+  const outside = makeTmp('project-out-');
+  const root = projectRoot(rootDir);
+  fs.mkdirSync(path.join(rootDir, 'sub'));
+  const original = Buffer.alloc(32 * 1024 * 1024, 0x61);
+  fs.writeFileSync(path.join(rootDir, 'sub', 'page.txt'), original);
+  const digest = sha256(original);
+  const parsed = parseDigest(digest);
+  if (!parsed.ok) throw new Error(parsed.error.code);
+  fs.writeFileSync(path.join(outside, 'secret.txt'), 'secret');
+  const childPath = path.join(os.tmpdir(), `ac-escape-${crypto.randomUUID()}.mjs`);
+  fs.writeFileSync(
+    childPath,
+    [
+      `import fs from 'node:fs';`,
+      `import path from 'node:path';`,
+      `const root = process.argv[2];`,
+      `const outside = process.argv[3];`,
+      `const go = path.join(root, 'go');`,
+      `fs.writeFileSync(path.join(root, 'armed'), '1');`,
+      `const start = Date.now();`,
+      `while (!fs.existsSync(go)) {`,
+      `  if (Date.now() - start > 10000) process.exit(2);`,
+      `}`,
+      `fs.renameSync(path.join(root, 'sub'), path.join(root, 'sub.real'));`,
+      `fs.symlinkSync(outside, path.join(root, 'sub'));`,
+      `fs.writeFileSync(path.join(root, 'swapped'), '1');`,
+    ].join('\n'),
+  );
+  const child = spawn(process.execPath, [childPath, rootDir, outside], { stdio: 'ignore' });
+  const armedAt = Date.now();
+  while (!fs.existsSync(path.join(rootDir, 'armed'))) {
+    if (Date.now() - armedAt > 10000) throw new Error('The racer did not start.');
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+  }
+  fs.writeFileSync(path.join(rootDir, 'go'), '1');
+  const result = projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
+  child.kill('SIGTERM');
+  fs.rmSync(childPath, { force: true });
+
+  expect(fs.existsSync(path.join(rootDir, 'swapped'))).toBe(true);
+  expect(fs.existsSync(path.join(outside, 'page.txt'))).toBe(false);
+  expect(fs.readFileSync(path.join(outside, 'secret.txt'), 'utf8')).toBe('secret');
+  expect(fs.readFileSync(path.join(rootDir, 'sub.real', 'page.txt')).subarray(0, 4).toString()).toBe('aaaa');
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.code).toBe('outside-project');
 });
 
 test('a second write of the same bytes leaves mtime unchanged', () => {
