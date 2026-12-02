@@ -1,0 +1,380 @@
+[
+  {
+    "file": "src/style-panel/clip-path/ClipPath.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/App.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/VariablesView.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/TypographySection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/PropsPanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/CmsView.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/ContentView.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/PreviewPane.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/EffectsSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/PropField.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/VariableConnect.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/SpacingBox.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/propBindings.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/StructurePanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/BackgroundSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/SizeSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/GridSettings.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/ui/RichContent.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/ui/Select.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/GridControls.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/GitChip.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/PalettePanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/propAttributes.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/BordersSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/propNodeEditors.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/PagesPanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/AssetsPanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/HistoryPanel.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/FrameworkColorsTab.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/ui/WelcomeBackground.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/FlexChildSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/PositionSection.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/panels/TerminalPane.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/page/pageModel.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/page/dataSuggest.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/lib/embed-sources.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/lib/css.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/style-panel/lib/selectors.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "src/icons/index.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/parse/astroParser.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/style/cssVars.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/project/project.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/preview/dev.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/main.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/morphClient.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "electron/preview/terminal.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/electron/component-create.test.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/panels/component-properties-panel.test.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/ui/framework-panel.test.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/page/page-model.test.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/page/use-page-model.test.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/canvas/preview-wh-fields.test.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/shared/use-component-properties.test.tsx",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  },
+  {
+    "file": "test/electron/vars-view.test.ts",
+    "rule": "max-lines",
+    "reason": "Over the max-lines cap. Split the file and delete this entry.",
+    "issue": 977,
+    "expiry": "2027-06-01"
+  }
+]
