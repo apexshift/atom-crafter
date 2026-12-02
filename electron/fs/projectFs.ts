@@ -1,0 +1,121 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
+import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
+import { confine } from './confine.ts';
+import { parseDigest, type Digest, type ProjectRoot } from '../../shared/domain/paths.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
+
+export type WriteError = {
+  code: 'conflict' | 'outside-project' | 'too-large' | 'io';
+  message: string;
+};
+
+const TEMP_BASENAME =
+  /^\.acwrite-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
+
+function isCode(error: unknown, code: string): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
+}
+
+function messageOf(error: unknown): string {
+  if (error instanceof Error && error.message.length > 0) return error.message;
+  return 'The write failed.';
+}
+
+function digestOf(bytes: Uint8Array): Digest {
+  const parsed = parseDigest(createHash('sha256').update(bytes).digest('hex'));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
+
+function readDigest(absolute: string): Result<Digest | null, WriteError> {
+  let current: Buffer;
+  try {
+    current = fs.readFileSync(absolute);
+  } catch (error) {
+    if (isCode(error, 'ENOENT')) return ok(null);
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  return ok(digestOf(current));
+}
+
+function baseMatches(current: Digest | null, baseDigest: Digest | null): boolean {
+  if (current === null) return baseDigest === null;
+  if (baseDigest === null) return false;
+  return current === baseDigest;
+}
+
+function write(
+  root: ProjectRoot,
+  candidate: string,
+  bytes: Uint8Array,
+  options: { baseDigest: Digest | null },
+): Result<{ digest: Digest }, WriteError> {
+  const confined = confine(root, candidate);
+  if (!confined.ok) return err(confined.error);
+  if (bytes.byteLength > MAX_EDITABLE_BYTES) {
+    return err({ code: 'too-large', message: 'The file is larger than the edit limit.' });
+  }
+  let rootReal: string;
+  try {
+    rootReal = fs.realpathSync(root);
+  } catch (error) {
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  const absolute = path.join(rootReal, ...confined.value.split('/'));
+  const current = readDigest(absolute);
+  if (!current.ok) return current;
+  if (!baseMatches(current.value, options.baseDigest)) {
+    return err({ code: 'conflict', message: 'The file changed since it was read.' });
+  }
+  const next = digestOf(bytes);
+  if (current.value !== null && current.value === next) return ok({ digest: next });
+  try {
+    atomicWrite(absolute, bytes);
+  } catch (error) {
+    if (error instanceof WriteCrashed) throw error;
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  return ok({ digest: next });
+}
+
+function sweepDir(dir: string): void {
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const full = path.join(dir, name);
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isSymbolicLink()) continue;
+    if (stat.isDirectory()) {
+      sweepDir(full);
+      continue;
+    }
+    if (!stat.isFile() || !TEMP_BASENAME.test(name)) continue;
+    try {
+      fs.unlinkSync(full);
+    } catch {
+      continue;
+    }
+  }
+}
+
+function sweepStaleTemps(root: ProjectRoot): void {
+  try {
+    sweepDir(root);
+  } catch {
+    return;
+  }
+}
+
+export const projectFs = { write, sweepStaleTemps };

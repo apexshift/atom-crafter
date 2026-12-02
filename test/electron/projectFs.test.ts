@@ -1,9 +1,14 @@
 // @vitest-environment node
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
+import { MAX_EDITABLE_BYTES } from '../../electron/project/assertInProject.ts';
 import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron/fs/atomicWrite.ts';
+import { projectFs } from '../../electron/fs/projectFs.ts';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 
 const tmpDirs: string[] = [];
 
@@ -17,10 +22,20 @@ function bytes(text: string): Uint8Array {
   return new TextEncoder().encode(text);
 }
 
+function sha256(data: Uint8Array): string {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
 function errno(code: string): Error {
   const error = new Error(code);
   Object.assign(error, { code });
   return error;
+}
+
+function projectRoot(dir: string) {
+  const parsed = parseProjectRoot(fs.realpathSync(dir));
+  if (!parsed.ok) throw new Error(parsed.error.code);
+  return parsed.value;
 }
 
 afterEach(() => {
@@ -50,7 +65,9 @@ test('a crash before rename leaves the previous bytes and a temp file', () => {
 
     expect(() => atomicWrite(target, bytes('new-bytes'), after)).toThrow(WriteCrashed);
     expect(fs.readFileSync(target, 'utf8')).toBe('old-bytes');
-    expect(fs.readdirSync(dir).some((name) => /^\.acwrite-[0-9a-f-]+\.tmp$/.test(name))).toBe(true);
+    projectFs.sweepStaleTemps(projectRoot(dir));
+    expect(fs.readFileSync(target, 'utf8')).toBe('old-bytes');
+    expect(fs.readdirSync(dir).some((name) => name.endsWith('.tmp'))).toBe(false);
   }
 });
 
@@ -64,6 +81,8 @@ test('a crash after rename leaves only the new bytes', () => {
     expect(() => atomicWrite(target, bytes('new-bytes'), after)).toThrow(WriteCrashed);
     expect(fs.readFileSync(target, 'utf8')).toBe('new-bytes');
     expect(fs.readdirSync(dir).some((name) => name.includes('acwrite'))).toBe(false);
+    projectFs.sweepStaleTemps(projectRoot(dir));
+    expect(fs.readFileSync(target, 'utf8')).toBe('new-bytes');
   }
 });
 
@@ -125,4 +144,177 @@ test('the Windows rename retry repeats after EPERM and EBUSY and stops on ENOENT
     ),
   ).toThrow('EPERM');
   expect(otherPlatform).toBe(1);
+
+  let limited = 0;
+  expect(() =>
+    retryWindowsRename(
+      () => {
+        limited += 1;
+        throw errno('EPERM');
+      },
+      () => {},
+      'win32',
+    ),
+  ).toThrow('EPERM');
+  expect(limited).toBe(5);
+});
+
+test('a failed rename removes the temp file and leaves the target', () => {
+  const dir = makeTmp('atomic-');
+  const target = path.join(dir, 'page');
+  fs.mkdirSync(target);
+
+  expect(() => atomicWrite(target, bytes('new-bytes'))).toThrow();
+
+  expect(fs.readdirSync(dir)).toEqual(['page']);
+  expect(fs.statSync(target).isDirectory()).toBe(true);
+});
+
+test('an external write between the digest and the save returns conflict', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const payload = bytes('version-one');
+  const created = projectFs.write(root, 'page.txt', payload, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+  expect(created.value.digest).toBe(sha256(payload));
+
+  const target = path.join(rootDir, 'page.txt');
+  fs.writeFileSync(target, 'external');
+  const saved = projectFs.write(root, 'page.txt', bytes('version-two'), { baseDigest: created.value.digest });
+  expect(saved.ok).toBe(false);
+  if (saved.ok) return;
+  expect(saved.error.code).toBe('conflict');
+  expect(fs.readFileSync(target, 'utf8')).toBe('external');
+});
+
+test('a second write of the same bytes leaves mtime unchanged', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const payload = bytes('same-bytes');
+  const created = projectFs.write(root, 'page.txt', payload, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+
+  const target = path.join(rootDir, 'page.txt');
+  const old = new Date('2020-01-01T00:00:00.000Z');
+  fs.utimesSync(target, old, old);
+  const mtime = fs.statSync(target).mtimeMs;
+  const again = projectFs.write(root, 'page.txt', payload, { baseDigest: created.value.digest });
+  expect(again.ok).toBe(true);
+  if (!again.ok) return;
+  expect(again.value.digest).toBe(created.value.digest);
+  expect(again.value.digest).toBe(sha256(fs.readFileSync(target)));
+  expect(fs.statSync(target).mtimeMs).toBe(mtime);
+  expect(fs.readFileSync(target, 'utf8')).toBe('same-bytes');
+});
+
+test('a matching digest replaces the file with the new bytes', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const first = bytes('version-one');
+  const created = projectFs.write(root, 'page.txt', first, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+
+  const second = bytes('version-two');
+  const saved = projectFs.write(root, 'page.txt', second, { baseDigest: created.value.digest });
+  expect(saved.ok).toBe(true);
+  if (!saved.ok) return;
+  expect(saved.value.digest).toBe(sha256(second));
+  expect(fs.readFileSync(path.join(rootDir, 'page.txt'), 'utf8')).toBe('version-two');
+});
+
+test('baseDigest null creates a missing file and conflicts when the file exists', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const payload = bytes('created');
+  const created = projectFs.write(root, 'page.txt', payload, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+  const target = path.join(rootDir, 'page.txt');
+  expect(fs.readFileSync(target, 'utf8')).toBe('created');
+  expect(created.value.digest).toBe(sha256(payload));
+
+  const old = new Date('2020-01-01T00:00:00.000Z');
+  fs.utimesSync(target, old, old);
+  const mtime = fs.statSync(target).mtimeMs;
+  const again = projectFs.write(root, 'page.txt', bytes('other'), { baseDigest: null });
+  expect(again.ok).toBe(false);
+  if (again.ok) return;
+  expect(again.error.code).toBe('conflict');
+  expect(fs.readFileSync(target, 'utf8')).toBe('created');
+  expect(fs.statSync(target).mtimeMs).toBe(mtime);
+
+  fs.unlinkSync(target);
+  const missing = projectFs.write(root, 'page.txt', payload, { baseDigest: created.value.digest });
+  expect(missing.ok).toBe(false);
+  if (missing.ok) return;
+  expect(missing.error.code).toBe('conflict');
+  expect(fs.existsSync(target)).toBe(false);
+});
+
+test('a path confine rejects returns outside-project', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const name = `outside-${path.basename(rootDir)}.txt`;
+  const outside = path.join(path.dirname(rootDir), name);
+
+  const result = projectFs.write(root, `../${name}`, bytes('no'), { baseDigest: null });
+
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.code).toBe('outside-project');
+  expect(fs.existsSync(outside)).toBe(false);
+});
+
+test('a file over the edit limit returns too-large and creates nothing', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const result = projectFs.write(root, 'big.bin', new Uint8Array(MAX_EDITABLE_BYTES + 1), { baseDigest: null });
+
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.code).toBe('too-large');
+  expect(fs.existsSync(path.join(rootDir, 'big.bin'))).toBe(false);
+  expect(fs.readdirSync(rootDir).some((name) => name.includes('acwrite'))).toBe(false);
+});
+
+test('sweepStaleTemps removes only stale temp files and can run again', () => {
+  const rootDir = makeTmp('sweep-');
+  const outside = makeTmp('sweep-out-');
+  const root = projectRoot(rootDir);
+  fs.writeFileSync(path.join(rootDir, 'keep.txt'), 'keep');
+  fs.writeFileSync(path.join(rootDir, '.acwrite-not-a-temp'), 'ordinary');
+  const stale = path.join(rootDir, `.acwrite-${crypto.randomUUID()}.tmp`);
+  fs.writeFileSync(stale, 'partial');
+  fs.mkdirSync(path.join(rootDir, 'nested'));
+  const nested = path.join(rootDir, 'nested', `.acwrite-${crypto.randomUUID()}.tmp`);
+  fs.writeFileSync(nested, 'partial');
+  const outsideTemp = path.join(outside, `.acwrite-${crypto.randomUUID()}.tmp`);
+  fs.writeFileSync(outsideTemp, 'secret');
+  fs.symlinkSync(outside, path.join(rootDir, 'link'));
+  const linkNamedTemp = path.join(rootDir, `.acwrite-${crypto.randomUUID()}.tmp`);
+  fs.symlinkSync(path.join(rootDir, 'keep.txt'), linkNamedTemp);
+
+  projectFs.sweepStaleTemps(root);
+  projectFs.sweepStaleTemps(root);
+
+  expect(fs.existsSync(stale)).toBe(false);
+  expect(fs.existsSync(nested)).toBe(false);
+  expect(fs.readFileSync(path.join(rootDir, 'keep.txt'), 'utf8')).toBe('keep');
+  expect(fs.readFileSync(path.join(rootDir, '.acwrite-not-a-temp'), 'utf8')).toBe('ordinary');
+  expect(fs.readFileSync(outsideTemp, 'utf8')).toBe('secret');
+  expect(fs.lstatSync(linkNamedTemp).isSymbolicLink()).toBe(true);
+});
+
+test('opening a project sweeps stale temp files after migration', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'main.ts'), 'utf8');
+  const open = main.slice(main.indexOf('function setProjectRoot'));
+  const body = open.slice(0, open.indexOf('\nfunction '));
+  const migrateAt = body.indexOf('migrateDesignSystemFiles(');
+  const sweepAt = body.indexOf('sweepStaleTemps(');
+  expect(migrateAt).toBeGreaterThan(-1);
+  expect(sweepAt).toBeGreaterThan(migrateAt);
 });

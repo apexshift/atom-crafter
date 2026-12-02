@@ -42,6 +42,8 @@ import { registerProject, cleanupProject } from './project/project.ts';
 import { registerDev, cleanupDev } from './preview/dev.ts';
 import { registerFramework, cleanupFramework } from './design-system/framework.ts';
 import { migrateDesignSystemFiles } from './design-system/designSystemMigrate.ts';
+import { projectFs } from './fs/projectFs.ts';
+import { parseProjectRoot } from '../shared/domain/paths.ts';
 import { registerBreakpoints, cleanupBreakpoints } from './style/breakpoints.ts';
 import { registerColumnGuides, cleanupColumnGuides } from './style/columnGuides.ts';
 import { registerComponentProperties } from './properties/componentPropertiesIpc.ts';
@@ -685,6 +687,9 @@ function projectRoot(): string | null {
 function setProjectRoot(dir: string): void {
   openProjectRoot = path.resolve(dir);
   migrateDesignSystemFiles(openProjectRoot);
+  const parsed = parseProjectRoot(openProjectRoot);
+  if (!parsed.ok) return;
+  projectFs.sweepStaleTemps(parsed.value);
 }
 
 function send(channel: string, payload?: unknown): void {
