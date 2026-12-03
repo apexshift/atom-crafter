@@ -117,6 +117,24 @@ describe('component:move', () => {
     }
   });
 
+  test('refuses a destination folder that points outside the project', () => {
+    const project = projectWithCard();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-move-out-'));
+    const fromPath = path.join(project, 'src/components/Card.astro');
+    const before = fs.readFileSync(fromPath, 'utf8');
+    const pageBefore = read(project, 'src/pages/index.astro');
+    fs.symlinkSync(outside, path.join(project, 'src/components/marketing'));
+    try {
+      expect(() => moveComponentFile({ projectPath: project, fromPath, folder: 'marketing' })).toThrow(/outside the project/i);
+      expect(fs.readFileSync(fromPath, 'utf8')).toBe(before);
+      expect(read(project, 'src/pages/index.astro')).toBe(pageBefore);
+      expect(fs.existsSync(path.join(outside, 'Card.astro'))).toBe(false);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   test('refuses a destination that already has that file', () => {
     const project = projectWithCard();
     const fromPath = path.join(project, 'src/components/Card.astro');

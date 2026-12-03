@@ -6,7 +6,10 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { IMPORT_RE, aliasMap, resolveSpec } from '../content/cmsRefs.ts';
+import { confine } from '../fs/confine.ts';
+import { projectFs } from '../fs/projectFs.ts';
 import { assertInProject } from '../project/assertInProject.ts';
 import { parseComponentFolder } from './componentFile.ts';
 
@@ -47,6 +50,15 @@ function relativeSpec(fromFile: string, toFile: string): string {
   return rel;
 }
 
+function relInProject(projectPath: string, file: string): string {
+  return toPosix(path.relative(projectPath, path.resolve(file)));
+}
+
+function saveText(root: ProjectRoot, rel: string, text: string): void {
+  const written = projectFs.write(root, rel, Buffer.from(text, 'utf8'), {});
+  if (!written.ok) throw new Error(written.error.message);
+}
+
 function rewriteResolvedSpec(match: string, indent: string, clause: string, spec: string, rel: string): string {
   const quote = match.includes(`'${spec}'`) ? "'" : '"';
   const semi = /['"]\s*;/.test(match) ? ';' : '';
@@ -68,12 +80,24 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
     throw new Error('Invalid destination.');
   }
   const destAbs = path.join(destDir, path.basename(sourceAbs));
-  const relOf = (file: string) => toPosix(path.relative(projectPath, file));
   if (path.resolve(sourceAbs) === path.resolve(destAbs)) {
-    return { path: sourceAbs, rel: relOf(sourceAbs) };
+    return { path: sourceAbs, rel: relInProject(projectPath, sourceAbs) };
   }
   if (fs.existsSync(destAbs)) {
     throw new Error('A file with that name already exists there.');
+  }
+  const parsedRoot = parseProjectRoot(path.resolve(projectPath));
+  if (!parsedRoot.ok) throw new Error(parsedRoot.error.message);
+  const root = parsedRoot.value;
+  let destLinked = false;
+  try {
+    destLinked = fs.lstatSync(destDir).isSymbolicLink();
+  } catch {
+    destLinked = false;
+  }
+  if (destLinked || fs.existsSync(destDir)) {
+    const placed = confine(root, relInProject(projectPath, destAbs));
+    if (!placed.ok) throw new Error(placed.error.message);
   }
 
   const aliases = aliasMap(projectPath);
@@ -95,7 +119,7 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
     });
     if (next === text) continue;
     mark(file);
-    fs.writeFileSync(file, next, 'utf8');
+    saveText(root, relInProject(projectPath, file), next);
   }
 
   const original = fs.readFileSync(sourceAbs, 'utf8');
@@ -115,12 +139,17 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
   }
   if (sourceText !== original) {
     mark(sourceAbs);
-    fs.writeFileSync(sourceAbs, sourceText, 'utf8');
+    saveText(root, relInProject(projectPath, sourceAbs), sourceText);
   }
 
   mark(sourceAbs);
   mark(destAbs);
   fs.mkdirSync(destDir, { recursive: true });
-  fs.renameSync(sourceAbs, destAbs);
-  return { path: destAbs, rel: relOf(destAbs) };
+  const moved = projectFs.move(
+    root,
+    relInProject(projectPath, sourceAbs),
+    relInProject(projectPath, destAbs),
+  );
+  if (!moved.ok) throw new Error(moved.error.message);
+  return { path: destAbs, rel: relInProject(projectPath, destAbs) };
 }

@@ -121,6 +121,42 @@ function write(
   return ok({ digest: next });
 }
 
+function absoluteIn(rootReal: string, confined: string): string {
+  return path.join(rootReal, ...confined.split('/'));
+}
+
+function rootRealPath(root: ProjectRoot): Result<string, WriteError> {
+  try {
+    return ok(fs.realpathSync(root));
+  } catch (error) {
+    return err({ code: 'io', message: messageOf(error) });
+  }
+}
+
+function move(root: ProjectRoot, from: string, to: string): Result<true, WriteError> {
+  const fromConfined = confine(root, from);
+  if (!fromConfined.ok) return err(fromConfined.error);
+  const toConfined = confine(root, to);
+  if (!toConfined.ok) return err(toConfined.error);
+  const rootReal = rootRealPath(root);
+  if (!rootReal.ok) return rootReal;
+  const fromAbs = absoluteIn(rootReal.value, fromConfined.value);
+  const toAbs = absoluteIn(rootReal.value, toConfined.value);
+  if (fromAbs === toAbs) return ok(true);
+  try {
+    fs.lstatSync(toAbs);
+    return err({ code: 'conflict', message: 'A file with that name already exists there.' });
+  } catch (error) {
+    if (!isCode(error, 'ENOENT')) return err({ code: 'io', message: messageOf(error) });
+  }
+  try {
+    fs.renameSync(fromAbs, toAbs);
+  } catch (error) {
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  return ok(true);
+}
+
 function sweepDir(dir: string): void {
   let names: string[];
   try {
@@ -158,4 +194,4 @@ function sweepStaleTemps(root: ProjectRoot): void {
   }
 }
 
-export const projectFs = { write, sweepStaleTemps };
+export const projectFs = { write, move, sweepStaleTemps };
