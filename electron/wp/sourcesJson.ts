@@ -1,11 +1,8 @@
 // sources.json reader/writer — pure FS layer for the WordPress headless connector.
-//
-// All file I/O goes through Node's `fs` module directly. No IPC, no Electron,
-// no UI. The caller (wp.ts) stamps markSelfWrite before calling any write
-// operation so the file watcher does not treat app writes as external edits.
 
 import path from 'node:path';
 import fs from 'node:fs';
+import { writeProjectText } from '../fs/projectText.ts';
 import type { PageNode } from './wpRestClient.ts';
 import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
 
@@ -182,7 +179,7 @@ export function readSources(projectPath: string): SourcesFile {
 export function writeSources(projectPath: string, file: SourcesFile): void {
   const p = sourcesPath(projectPath);
   fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, JSON.stringify(file, null, 2) + '\n', 'utf8');
+  writeProjectText(projectPath, p, JSON.stringify(file, null, 2) + '\n');
 }
 
 export function addSource(projectPath: string, entry: SourceEntry): SourcesFile {

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { ipcMain } from 'electron';
 import { createRequire } from 'node:module';
 import { MODULE_EXT } from '../appPaths.ts';
+import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import {
   readSources,
   addSource,
@@ -137,7 +138,7 @@ function regenerateLoader(root: string): void {
   const loaderAbs = path.join(root, LOADER_REL);
   stampSelfWrite(loaderAbs);
   fs.mkdirSync(path.dirname(loaderAbs), { recursive: true });
-  fs.writeFileSync(loaderAbs, content, 'utf8');
+  writeProjectText(root, loaderAbs, content);
   addWpImportBlock(root);
 }
 
@@ -175,7 +176,7 @@ function removeWpImportBlock(root: string): void {
   const after = src.slice(endIdx + WP_MARKER_END.length).replace(/^\n/, '');
   const updated = (before ? before + '\n' : '') + (after || '');
   stampSelfWrite(cfgPath);
-  fs.writeFileSync(cfgPath, updated, 'utf8');
+  writeProjectText(root, cfgPath, updated);
 }
 
 // Does the config already export a `collections` object (Astro ≤4 / atom-crafter
@@ -196,7 +197,7 @@ function addWpImportBlock(root: string): void {
     // New file: declare a collections object directly from the WP exports.
     const block = `${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
     stampSelfWrite(cfgPath);
-    fs.writeFileSync(cfgPath, block, 'utf8');
+    writeProjectText(root, cfgPath, block);
     return;
   }
   let src: string;
@@ -221,14 +222,14 @@ function addWpImportBlock(root: string): void {
     // mod.collections and breaks CMS panel introspection.
     : `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
   stampSelfWrite(cfgPath);
-  fs.writeFileSync(cfgPath, src + block, 'utf8');
+  writeProjectText(root, cfgPath, src + block);
 }
 
 function deleteLoader(root: string): void {
   const loaderAbs = path.join(root, LOADER_REL);
   if (fs.existsSync(loaderAbs)) {
     stampSelfWrite(loaderAbs);
-    fs.rmSync(loaderAbs, { force: true });
+    removeProjectFile(root, loaderAbs);
   }
   removeWpImportBlock(root);
 }
@@ -427,7 +428,7 @@ export function registerWp({
       const abs = path.join(dir, rel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       stampSelfWrite(abs);
-      fs.writeFileSync(abs, content, 'utf8');
+      writeProjectText(dir, abs, content);
     }
 
     // Initialise a git history if one doesn't exist yet.
