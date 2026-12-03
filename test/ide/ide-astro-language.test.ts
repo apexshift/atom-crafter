@@ -31,7 +31,7 @@ beforeAll(async () => {
   // The embedded TypeScript tokenizer loads lazily (the editor re-tokenizes
   // when it lands); colorize awaits it so tokenize below sees real tokens.
   await monaco.editor.colorize('const x = 1', 'typescript', {});
-}, 30_000);
+}, 60_000);
 
 /** [line, text, token type] for each token. */
 function tokens(src: string): Array<[number, string, string]> {

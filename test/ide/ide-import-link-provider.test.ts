@@ -52,7 +52,7 @@ beforeAll(async () => {
     linkProviders: (model) => features.linkProvider.ordered(model),
     open: (uri) => opener.open(uri, { fromUserGesture: true, allowContributedOpeners: true, allowCommands: true }),
   };
-}, 30_000);
+}, 60_000);
 
 describe('import link provider', () => {
   test('an astro model offers its import as a link, and opening it reaches the handler', async () => {

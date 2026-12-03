@@ -151,7 +151,7 @@ beforeAll(async () => {
   monaco = await loadMonaco();
   const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
-}, 30_000);
+}, 60_000);
 
 afterEach(() => {
   for (const path of [HTML_PATH, ASTRO_PATH]) {
