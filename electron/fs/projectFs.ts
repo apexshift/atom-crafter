@@ -65,7 +65,7 @@ function write(
   root: ProjectRoot,
   candidate: string,
   bytes: Uint8Array,
-  options: { baseDigest: Digest | null },
+  options: { baseDigest?: Digest | null; rewriteIdentical?: boolean },
 ): Result<{ digest: Digest }, WriteError> {
   const confined = confine(root, candidate);
   if (!confined.ok) return err(confined.error);
@@ -81,11 +81,12 @@ function write(
   const absolute = path.join(rootReal, ...confined.value.split('/'));
   const current = readDigest(absolute);
   if (!current.ok) return current;
-  if (!baseMatches(current.value, options.baseDigest)) {
+  const expected = options.baseDigest === undefined ? current.value : options.baseDigest;
+  if (!baseMatches(current.value, expected)) {
     return err({ code: 'conflict', message: 'The file changed since it was read.' });
   }
   const next = digestOf(bytes);
-  if (current.value !== null && current.value === next) return ok({ digest: next });
+  if (!options.rewriteIdentical && current.value !== null && current.value === next) return ok({ digest: next });
   const parent = path.dirname(absolute);
   const assertInside = (): void => {
     let linked = false;
@@ -109,7 +110,7 @@ function write(
       assertInside();
       const again = readDigest(absolute);
       if (!again.ok) throw new Error(again.error.message);
-      if (!baseMatches(again.value, options.baseDigest)) throw new WriteConflict();
+      if (!baseMatches(again.value, expected)) throw new WriteConflict();
     }, assertInside);
   } catch (error) {
     if (error instanceof WriteCrashed) throw error;

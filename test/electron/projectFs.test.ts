@@ -339,6 +339,37 @@ test('a second write of the same bytes leaves mtime unchanged', () => {
   expect(fs.readFileSync(target, 'utf8')).toBe('same-bytes');
 });
 
+test('a missing baseDigest overwrites the bytes on disk', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const created = projectFs.write(root, 'page.txt', bytes('version-one'), { baseDigest: null });
+  expect(created.ok).toBe(true);
+  const saved = projectFs.write(root, 'page.txt', bytes('version-two'), {});
+  expect(saved.ok).toBe(true);
+  if (!saved.ok) return;
+  expect(fs.readFileSync(path.join(rootDir, 'page.txt'), 'utf8')).toBe('version-two');
+});
+
+test('rewriteIdentical of the same bytes moves mtime', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  const payload = bytes('same-bytes');
+  const created = projectFs.write(root, 'page.txt', payload, { baseDigest: null });
+  expect(created.ok).toBe(true);
+  if (!created.ok) return;
+
+  const target = path.join(rootDir, 'page.txt');
+  const old = new Date('2020-01-01T00:00:00.000Z');
+  fs.utimesSync(target, old, old);
+  const again = projectFs.write(root, 'page.txt', payload, {
+    baseDigest: created.value.digest,
+    rewriteIdentical: true,
+  });
+  expect(again.ok).toBe(true);
+  expect(fs.readFileSync(target, 'utf8')).toBe('same-bytes');
+  expect(fs.statSync(target).mtimeMs).toBeGreaterThan(old.getTime());
+});
+
 test('a matching digest replaces the file with the new bytes', () => {
   const rootDir = makeTmp('project-');
   const root = projectRoot(rootDir);

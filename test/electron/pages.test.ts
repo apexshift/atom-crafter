@@ -207,6 +207,34 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     vi.useRealTimers();
   });
 
+  test('a <style> nudge rewrites the same bytes and moves the file mtime', () => {
+    vi.useFakeTimers();
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const file = path.join(dir, 'src', 'pages', 'index.astro');
+    const next = '<div class="bar"></div>\n<style>\n.bar { background: red; }\n</style>\n';
+    fs.writeFileSync(file, '<div class="bar"></div>\n<style>\n.bar { background: white; }\n</style>\n');
+    writePageText(file, next);
+    const frozen = new Date('2020-01-01T00:00:00.000Z');
+    fs.utimesSync(file, frozen, frozen);
+    vi.advanceTimersByTime(150);
+    expect(fs.readFileSync(file, 'utf8')).toBe(next);
+    expect(fs.statSync(file).mtimeMs).toBeGreaterThan(frozen.getTime());
+    vi.useRealTimers();
+  });
+
+  test('page:writeRaw leaves a file outside the project untouched', async () => {
+    const dir = project();
+    const other = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const outside = path.join(other, 'src', 'pages', 'index.astro');
+    const before = fs.readFileSync(outside, 'utf8');
+    const writeRaw = invokeHandlers['page:writeRaw'];
+    if (writeRaw === undefined) throw new Error('page:writeRaw is not registered');
+    await expect(writeRaw(null, { pagePath: outside, source: 'nope\n' })).rejects.toThrow();
+    expect(fs.readFileSync(outside, 'utf8')).toBe(before);
+  });
+
   test('an HTML-only write does not announce a style change', () => {
     vi.useFakeTimers();
     const sent: Array<{ channel: string; payload?: unknown }> = [];
