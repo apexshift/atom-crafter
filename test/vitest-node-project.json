@@ -4,6 +4,7 @@
   "test/content/content-entries.test.ts",
   "test/content/content-refs.test.ts",
   "test/content/content.test.ts",
+  "test/electron/assets-write.test.ts",
   "test/electron/assets.test.ts",
   "test/electron/auto-update-support.test.ts",
   "test/electron/bridge.test.ts",

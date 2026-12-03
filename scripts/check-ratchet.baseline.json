@@ -1,6 +1,6 @@
 {
   "lint": {
-    "local/no-direct-fs-write": 70,
+    "local/no-direct-fs-write": 67,
     "local/no-raw-timer": 90,
     "local/no-unvalidated-assertion": 20,
     "max-lines": 8,
