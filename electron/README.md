@@ -10,7 +10,7 @@ Most modules follow the same shape: a `register*(bag)` function that wires up
 function `main.ts` calls when the project closes. The `bag` is usually
 `{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
 `projectRoot()` returns the open project's absolute path (or `null`), and
-capabilities call `assertInProject()` (see [assertInProject.ts](./project/assertInProject.ts))
+capabilities call `assertInProject()` (see [inProject.ts](./fs/inProject.ts))
 before touching any renderer-supplied path.
 
 ## Entry points
@@ -139,7 +139,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [windowBounds.ts](./windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
   opening window geometry; resolving app paths correctly whether running from
   source (`.ts`) or the packaged `dist/` emit (`.js`) — see `MODULE_EXT`.
-- [assertInProject.ts](./project/assertInProject.ts) — the one containment check
+- [inProject.ts](./fs/inProject.ts) — the one containment check
   (`assertInProject`) every capability uses to refuse touching a path outside
   the open project.
 

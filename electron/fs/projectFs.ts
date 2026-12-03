@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
+import { MAX_EDITABLE_BYTES } from './inProject.ts';
 import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
 import { confine } from './confine.ts';
 import { parseDigest, type Digest, type HostRoot, type ProjectRoot } from '../../shared/domain/paths.ts';

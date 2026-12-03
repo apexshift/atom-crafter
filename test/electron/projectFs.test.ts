@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
-import { MAX_EDITABLE_BYTES } from '../../electron/project/assertInProject.ts';
+import { MAX_EDITABLE_BYTES } from '../../electron/fs/inProject.ts';
 import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron/fs/atomicWrite.ts';
 import { projectFs } from '../../electron/fs/projectFs.ts';
 import { parseDigest, parseProjectRoot } from '../../shared/domain/paths.ts';

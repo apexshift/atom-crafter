@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
 import { projectFs } from '../fs/projectFs.ts';
-import { assertInProject } from '../project/assertInProject.ts';
+import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
 import type { CssMutationResult } from '../../shared/ipcContracts.ts';

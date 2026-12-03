@@ -21,7 +21,7 @@ import {
 import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from '../project/watch.ts';
-import { assertInProject } from '../project/assertInProject.ts';
+import { assertInProject } from '../fs/inProject.ts';
 import { projectFs } from '../fs/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { handle } from '../ipcHandle.ts';
