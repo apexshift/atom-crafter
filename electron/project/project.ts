@@ -24,7 +24,7 @@ import { readMarkupClasses } from './markupClasses.ts';
 import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
 import { markSelfWrite } from './watch.ts';
 import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 import {

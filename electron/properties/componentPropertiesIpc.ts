@@ -14,7 +14,7 @@ import {
 import { err, ok, type Result } from '../../shared/result.ts';
 import { MODULE_EXT } from '../appPaths.ts';
 import { writeProjectFiles } from '../fs/projectText.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
 import { readPropertyConsumers } from './propertyConsumers.ts';

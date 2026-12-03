@@ -10,7 +10,7 @@ import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts
 import { IMPORT_RE, aliasMap, resolveSpec } from '../content/cmsRefs.ts';
 import { confine } from '../fs/confine.ts';
 import { projectFs } from '../fs/projectFs.ts';
-import { assertInProject } from '../project/assertInProject.ts';
+import { assertInProject } from '../fs/inProject.ts';
 import { parseComponentFolder } from './componentFile.ts';
 
 const CODE_EXT = /\.(astro|[cm]?[jt]sx?)$/i;
