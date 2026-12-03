@@ -3,6 +3,7 @@
 // Pure-function tests run without Monaco; attachHtmlMarkers tests use real Monaco.
 
 import { beforeAll, describe, expect, test, afterEach } from 'vitest';
+import { loadMonaco } from './loadMonaco.ts';
 import {
   extractHtmlTemplate,
   parseHtmlErrors,
@@ -147,7 +148,7 @@ beforeAll(async () => {
       }),
     });
   }
-  monaco = await import('monaco-editor');
+  monaco = await loadMonaco();
   const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
 }, 30_000);

@@ -3,6 +3,7 @@
 // Real Monaco under jsdom; no editor mount (mouse handling is Monaco's).
 
 import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { loadMonaco } from './loadMonaco.ts';
 
 type Monaco = typeof import('monaco-editor');
 let monaco: Monaco;
@@ -35,7 +36,7 @@ beforeAll(async () => {
       }),
     });
   }
-  monaco = await import('monaco-editor');
+  monaco = await loadMonaco();
   const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
   const { registerImportLinks } = await import('../../src/ide/importLinkProvider.ts');
