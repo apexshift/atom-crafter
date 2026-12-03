@@ -152,3 +152,57 @@ describe.skipIf(!hasFixture)('content-refs — renaming an entry and the pointer
         '../../../../assets/images/x.png', 'down two folders').toBe(true);
   });
 });
+
+describe('content-refs — moving an entry file', () => {
+  const temps: string[] = [];
+
+  afterEach(() => {
+    for (const dir of temps) fs.rmSync(dir, { recursive: true, force: true });
+    temps.length = 0;
+  });
+
+  function tempDir(prefix: string): string {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+    temps.push(dir);
+    return dir;
+  }
+
+  function filePlan(from: string, to: string) {
+    return {
+      collection: 'blog',
+      from: 'old',
+      to: 'new',
+      entry: {
+        id: 'old',
+        file: from,
+        format: 'md',
+        locator: [],
+        data: {},
+        title: 'Old',
+      },
+      move: { kind: 'file' as const, from, to },
+      pointers: [],
+      imageEdits: [],
+    };
+  }
+
+  test('the file bytes move and a path outside the project is refused', () => {
+    const root = tempDir('content-refs-');
+    const outside = tempDir('content-refs-out-');
+    const from = 'src/content/blog/old.md';
+    const to = 'src/content/notes/new.md';
+    fs.mkdirSync(path.dirname(path.join(root, from)), { recursive: true });
+    fs.writeFileSync(path.join(root, from), 'hello\n');
+
+    applyRename(root, filePlan(from, to));
+
+    expect(fs.readFileSync(path.join(root, to), 'utf8')).toBe('hello\n');
+    expect(fs.existsSync(path.join(root, from))).toBe(false);
+
+    fs.mkdirSync(path.dirname(path.join(root, from)), { recursive: true });
+    fs.writeFileSync(path.join(root, from), 'stay\n');
+    expect(() => applyRename(root, filePlan(from, path.join(outside, 'stolen.md')))).toThrow(/outside the project/);
+    expect(fs.readFileSync(path.join(root, from), 'utf8')).toBe('stay\n');
+    expect(fs.existsSync(path.join(outside, 'stolen.md'))).toBe(false);
+  });
+});
