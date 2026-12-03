@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { writeHostBytes } from './fs/hostFs.ts';
 
 export interface Recent {
   path: string;
@@ -24,7 +26,7 @@ export function readRecents(file: string): Recent[] {
 
 export function writeRecents(file: string, list: Recent[]): void {
   try {
-    fs.writeFileSync(file, JSON.stringify(list, null, 2), 'utf8');
+    writeHostBytes(path.dirname(file), file, Buffer.from(JSON.stringify(list, null, 2), 'utf8'));
   } catch {
     return;
   }
