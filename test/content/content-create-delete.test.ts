@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { createEntry } from '../../electron/content/contentEntries.ts';
+import { createEntry, writeEntry } from '../../electron/content/contentEntries.ts';
 import type { ContentCollection } from '../../electron/content/contentConfig.ts';
 
 function globCollection(base: string, pattern = '**/*.md', overrides: Partial<ContentCollection> = {}): ContentCollection {
@@ -109,6 +109,30 @@ describe('createEntry — schema scaffolding', () => {
     const result = createEntry(tmp, col);
     const text = fs.readFileSync(path.join(tmp, result.file.split('/').pop()!), 'utf8');
     expect(text).toBe('');
+  });
+});
+
+describe('writeEntry', () => {
+  test('replaces one field and leaves the body', () => {
+    fs.writeFileSync(path.join(tmp, 'post.md'), '---\ntitle: Hi\n---\n\nbody\n');
+    const result = writeEntry(tmp, { file: 'post.md' }, [{ path: ['title'], value: 'Hello' }]);
+    const text = fs.readFileSync(path.join(tmp, 'post.md'), 'utf8');
+    expect(result).toEqual({ ok: true, changed: true });
+    expect(text).toContain('title: Hello');
+    expect(text).toContain('\nbody\n');
+  });
+
+  test('leaves a file outside the project unchanged', () => {
+    const name = `escape-${path.basename(tmp)}.md`;
+    const outside = path.join(path.dirname(tmp), name);
+    const before = '---\ntitle: Hi\n---\n\nbody\n';
+    fs.writeFileSync(outside, before);
+    try {
+      expect(() => writeEntry(tmp, { file: `../${name}` }, [{ path: ['title'], value: 'No' }])).toThrow(/outside the project/i);
+      expect(fs.readFileSync(outside, 'utf8')).toBe(before);
+    } finally {
+      fs.rmSync(outside, { force: true });
+    }
   });
 });
 

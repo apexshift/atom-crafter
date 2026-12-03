@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { electronSourceDir } from '../appPaths.ts';
+import { projectFs } from '../fs/projectFs.ts';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -167,18 +169,28 @@ const workDirOf = (projectPath: string): string => path.join(projectPath, 'node_
 // The stubs are copied into the project rather than bundled from where they
 // sit, because in a packaged build they sit inside app.asar, which esbuild (a
 // separate binary) cannot read.
+function writeProjectText(projectPath: string, abs: string, text: string): void {
+  const root = path.resolve(projectPath);
+  const parsed = parseProjectRoot(root);
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const rel = path.relative(root, path.resolve(abs)).split(path.sep).join('/');
+  const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {});
+  if (!written.ok) throw new Error(written.error.message);
+}
+
 function stageRunner(projectPath: string, configAbs: string): { dir: string; entry: string } {
   const dir = workDirOf(projectPath);
   fs.mkdirSync(dir, { recursive: true });
   for (const name of ['stub-astro-content.mjs', 'stub-astro-loaders.mjs', 'introspect.mjs'] as const) {
-    fs.writeFileSync(
+    writeProjectText(
+      projectPath,
       path.join(dir, name),
       fs.readFileSync(path.join(electronSourceDir(), 'content', 'content-config-stubs', name), 'utf8'),
-      'utf8'
     );
   }
   const entry = path.join(dir, 'read-config.entry.mjs');
-  fs.writeFileSync(
+  writeProjectText(
+    projectPath,
     entry,
     [
       `import { describe, validate } from ${JSON.stringify('./introspect.mjs')};`,
@@ -211,7 +223,6 @@ function stageRunner(projectPath: string, configAbs: string): { dir: string; ent
       'process.stdin.resume();',
       '',
     ].join('\n'),
-    'utf8'
   );
   return { dir, entry };
 }
