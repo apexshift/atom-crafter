@@ -157,6 +157,21 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   return ok(true);
 }
 
+function remove(root: ProjectRoot, candidate: string): Result<true, WriteError> {
+  const confined = confine(root, candidate);
+  if (!confined.ok) return err(confined.error);
+  const rootReal = rootRealPath(root);
+  if (!rootReal.ok) return rootReal;
+  const absolute = absoluteIn(rootReal.value, confined.value);
+  try {
+    fs.unlinkSync(absolute);
+  } catch (error) {
+    if (isCode(error, 'ENOENT')) return ok(true);
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  return ok(true);
+}
+
 function sweepDir(dir: string): void {
   let names: string[];
   try {
@@ -194,4 +209,4 @@ function sweepStaleTemps(root: ProjectRoot): void {
   }
 }
 
-export const projectFs = { write, move, sweepStaleTemps };
+export const projectFs = { write, move, remove, sweepStaleTemps };

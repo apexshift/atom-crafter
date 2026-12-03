@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
+import { writeProjectText } from '../fs/projectText.ts';
 import type { ChildNode, Declaration, Root, Rule } from 'postcss';
 import type {
   CssMutationResult as MutationResult,
@@ -818,7 +819,7 @@ function setVariable(projectPath: string, { file, valueStart, valueEnd, expect, 
     return { ok: false, stale: true, error: 'This file changed since the panel read it.' };
   }
   const next = text.slice(0, valueStart) + value + text.slice(valueEnd);
-  fs.writeFileSync(abs, next, 'utf8');
+  writeProjectText(projectPath, abs, next);
   return { ok: true };
 }
 
@@ -844,7 +845,7 @@ function setSectionTitle(projectPath: string, { file, start, end, expect, title 
   if (expect !== undefined && current !== expect) {
     return { ok: false, stale: true, error: 'This file changed since the panel read it.' };
   }
-  fs.writeFileSync(abs, text.slice(0, start) + next + text.slice(end), 'utf8');
+  writeProjectText(projectPath, abs, text.slice(0, start) + next + text.slice(end));
   return { ok: true };
 }
 
@@ -881,7 +882,7 @@ function removeSection(projectPath: string, { file, start, end, expect }: Remove
     from = lineStart;
     to = lineEnd === -1 ? text.length : lineEnd + 1;
   }
-  fs.writeFileSync(abs, text.slice(0, from) + text.slice(to), 'utf8');
+  writeProjectText(projectPath, abs, text.slice(0, from) + text.slice(to));
   return { ok: true };
 }
 
@@ -942,7 +943,7 @@ function moveHeading(projectPath: string, { file, selector, start, end, expect, 
     }
   }
   const indent = leadingWs(cut.slice(cut.lastIndexOf('\n', at - 1) + 1, at)) || '  ';
-  fs.writeFileSync(abs, `${cut.slice(0, at)}${indent}${comment}\n${cut.slice(at)}`, 'utf8');
+  writeProjectText(projectPath, abs, `${cut.slice(0, at)}${indent}${comment}\n${cut.slice(at)}`);
   return { ok: true };
 }
 
@@ -979,7 +980,7 @@ function addSection(projectPath: string, { file, selector, title, before, at }: 
 
   const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
   const indent = leadingWs(text.slice(lineStart, offset));
-  fs.writeFileSync(abs, `${text.slice(0, lineStart)}${indent}/* ${next} */\n${text.slice(lineStart)}`, 'utf8');
+  writeProjectText(projectPath, abs, `${text.slice(0, lineStart)}${indent}/* ${next} */\n${text.slice(lineStart)}`);
   return { ok: true, title: next };
 }
 
@@ -1042,7 +1043,7 @@ function moveVariable(projectPath: string, { file, selector, name, target, at: l
   const insertAt = at > span.from ? at - (span.to - span.from) : at;
   const next = withoutLine.slice(0, insertAt) + line + withoutLine.slice(insertAt);
   if (next === text) return { ok: true, changed: false };
-  fs.writeFileSync(abs, next, 'utf8');
+  writeProjectText(projectPath, abs, next);
   return { ok: true, changed: true };
 }
 
@@ -1121,7 +1122,7 @@ function moveSection(projectPath: string, { file, selector, names, target }: Mov
   const insertAt = at - removedBefore;
   const next = out.slice(0, insertAt) + block + out.slice(insertAt);
   if (next === text) return { ok: true, changed: false };
-  fs.writeFileSync(abs, next, 'utf8');
+  writeProjectText(projectPath, abs, next);
   return { ok: true, changed: true };
 }
 
@@ -1162,7 +1163,7 @@ function addVariable(projectPath: string, { file, selector, name, value = '', af
     at = text.indexOf('{', ruleStart) + 2;
   }
 
-  fs.writeFileSync(abs, text.slice(0, at) + line + text.slice(at), 'utf8');
+  writeProjectText(projectPath, abs, text.slice(0, at) + line + text.slice(at));
   return { ok: true, name };
 }
 
@@ -1315,7 +1316,7 @@ function renameVariables(projectPath: string, { renames, markWrite }: RenameVari
   // back as somebody editing the project from outside.
   for (const [abs, next] of writes) {
     markWrite?.(abs);
-    fs.writeFileSync(abs, next, 'utf8');
+    writeProjectText(projectPath, abs, next);
   }
   return { ok: true, files: writes.length, occurrences };
 }
