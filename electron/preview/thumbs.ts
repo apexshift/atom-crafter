@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
 import { BrowserWindow } from 'electron';
 
 // The picture of a project on the start screen.
@@ -132,8 +133,8 @@ export function readThumb(userDataPath: string, projectPath: string): string | n
 
 export function forget(userDataPath: string, projectPath: string): void {
   try {
-    fs.rmSync(thumbPathFor(userDataPath, projectPath), { force: true });
-    fs.rmSync(metaPathFor(userDataPath, projectPath), { force: true });
+    removeHostFile(thumbsDir(userDataPath), thumbPathFor(userDataPath, projectPath));
+    removeHostFile(thumbsDir(userDataPath), metaPathFor(userDataPath, projectPath));
   } catch {
     /* non-fatal */
   }
@@ -251,13 +252,18 @@ export async function capture(
     if (image.isEmpty()) return { ok: false, error: 'the capture came back empty' };
 
     fs.mkdirSync(thumbsDir(userDataPath), { recursive: true });
-    fs.writeFileSync(
+    writeHostBytes(
+      thumbsDir(userDataPath),
       thumbPathFor(userDataPath, projectPath),
-      image.resize({ width: THUMB_WIDTH }).toPNG()
+      image.resize({ width: THUMB_WIDTH }).toPNG(),
     );
-    fs.writeFileSync(
+    writeHostBytes(
+      thumbsDir(userDataPath),
       metaPathFor(userDataPath, projectPath),
-      JSON.stringify({ fingerprint: fingerprint(projectPath), capturedAt: Date.now(), url }, null, 2)
+      Buffer.from(
+        JSON.stringify({ fingerprint: fingerprint(projectPath), capturedAt: Date.now(), url }, null, 2),
+        'utf8',
+      ),
     );
     return { ok: true };
   } catch (err) {

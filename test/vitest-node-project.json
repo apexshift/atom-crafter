@@ -20,6 +20,7 @@
   "test/electron/design-system-starter.test.ts",
   "test/electron/dev.test.ts",
   "test/electron/doc-defaults.test.ts",
+  "test/electron/fs-writers.test.ts",
   "test/electron/github-open.test.ts",
   "test/electron/html-text.test.ts",
   "test/electron/injected-routes.test.ts",

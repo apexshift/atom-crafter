@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { err, ok, type Result } from '../../shared/result.ts';
-import type { ProjectPath, ProjectRoot } from '../../shared/domain/paths.ts';
+import type { HostRoot, ProjectPath, ProjectRoot } from '../../shared/domain/paths.ts';
 
 export type ConfineError = {
   code: 'outside-project';
@@ -67,7 +67,7 @@ function isLink(target: string): boolean {
   }
 }
 
-function rootRealPath(root: ProjectRoot): string {
+function rootRealPath(root: ProjectRoot | HostRoot): string {
   try {
     return fs.realpathSync(root);
   } catch (error) {
@@ -121,7 +121,7 @@ function hasDotDotSegment(candidate: string): boolean {
   return candidate.split(/[/\\]/).includes('..');
 }
 
-export function confine(root: ProjectRoot, candidate: string): Result<ProjectPath, ConfineError> {
+export function confine(root: ProjectRoot | HostRoot, candidate: string): Result<ProjectPath, ConfineError> {
   if (candidate.length === 0 || candidate.includes('\0') || hasDotDotSegment(candidate)) return err(outside());
   const rootReal = rootRealPath(root);
   const absolute = path.resolve(rootReal, candidate);

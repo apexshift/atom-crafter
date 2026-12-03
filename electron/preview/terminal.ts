@@ -17,6 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { appRoot } from '../appPaths.ts';
@@ -175,7 +176,7 @@ function pruneOldClipboardImages(): void {
   for (const name of names) {
     const full = path.join(CLIPBOARD_DIR, name);
     try {
-      if (now - fs.statSync(full).mtimeMs > CLIPBOARD_TTL_MS) fs.unlinkSync(full);
+      if (now - fs.statSync(full).mtimeMs > CLIPBOARD_TTL_MS) removeHostFile(CLIPBOARD_DIR, full);
     } catch {
       /* vanished or locked */
     }
@@ -578,7 +579,7 @@ export function registerTerminal({
       const ext = (mime && IMAGE_MIME_EXT[mime]) || 'png';
       const name = `clipboard-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const file = path.join(CLIPBOARD_DIR, name);
-      fs.writeFileSync(file, buf);
+      writeHostBytes(CLIPBOARD_DIR, file, buf);
       return { ok: true, path: file };
     } catch (err) {
       return { ok: false, error: errMessage(err) || String(err) };

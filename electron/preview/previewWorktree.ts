@@ -37,6 +37,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { removeProjectTree } from '../fs/projectText.ts';
 
 /** Injected git runner — main repairs PATH; tests call execFile plainly. */
 export type GitRunner = (
@@ -118,7 +119,7 @@ export async function ensureWorktree(
   // behind by a crash is not a worktree, and `worktree add` onto it fails.
   const known = await isRegistered(git, projectPath, dir);
   if (!known && fs.existsSync(dir)) {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeProjectTree(projectPath, dir);
     // Registered-but-missing is the other half of the same mess.
     try {
       await git(projectPath, ['worktree', 'prune']);
@@ -186,7 +187,7 @@ export async function removeWorktree(
     // left behind.
   }
   try {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeProjectTree(projectPath, dir);
     // Leave `.atomcrafter` itself only if something else put something in it.
     const parent = path.join(projectPath, '.atomcrafter');
     if (fs.existsSync(parent) && fs.readdirSync(parent).length === 0) fs.rmdirSync(parent);

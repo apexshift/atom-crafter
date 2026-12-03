@@ -1,6 +1,6 @@
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeProjectFiles } from './fs/projectText.ts';
 
 function atomCrafterDir(projectRoot: string): string {
   return path.join(projectRoot, '.atom-crafter');
@@ -30,41 +30,8 @@ export function readAtomCrafterJson<T>(projectRoot: string, name: string, fallba
   }
 }
 
-/** Each target keeps its old bytes or receives its new content in full. */
-export function writeFilesAtomic(writes: ReadonlyMap<string, string>): void {
-  const staged: { target: string; temp: string }[] = [];
-  try {
-    for (const [target, content] of writes) {
-      const dir = path.dirname(target);
-      fs.mkdirSync(dir, { recursive: true });
-      const temp = path.join(dir, `.${path.basename(target)}.${crypto.randomUUID()}.tmp`);
-      fs.writeFileSync(temp, content, 'utf8');
-      staged.push({ target, temp });
-      try {
-        fs.chmodSync(temp, fs.statSync(target).mode);
-      } catch (error) {
-        if (errorCode(error) !== 'ENOENT') throw error;
-      }
-    }
-    for (const { target, temp } of staged) fs.renameSync(temp, target);
-  } finally {
-    for (const { temp } of staged) {
-      try {
-        if (fs.existsSync(temp)) fs.unlinkSync(temp);
-      } catch {
-        // already gone
-      }
-    }
-  }
-}
-
-function errorCode(error: unknown): string | undefined {
-  if (typeof error !== 'object' || error === null || !('code' in error)) return undefined;
-  return typeof error.code === 'string' ? error.code : undefined;
-}
-
 export function writeAtomCrafterJson<T>(projectRoot: string, name: string, value: T): void {
   const dir = atomCrafterDir(projectRoot);
   fs.mkdirSync(dir, { recursive: true });
-  writeFilesAtomic(new Map([[path.join(dir, name), `${JSON.stringify(value, null, 2)}\n`]]));
+  writeProjectFiles(projectRoot, new Map([[path.join(dir, name), `${JSON.stringify(value, null, 2)}\n`]]));
 }
