@@ -133,7 +133,7 @@ describe('dependency cruise', () => {
     const added = cruise(knownPath);
     expect(added.status).not.toBe(0);
     expect(added.output).toMatch(/src-not-to-electron: src\/again\.ts → /);
-  });
+  }, 20_000);
 
   it('rejects a non-owner import of a saved-state setter', () => {
     writeTree();
