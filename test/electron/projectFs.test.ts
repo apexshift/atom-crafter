@@ -308,17 +308,18 @@ test('a directory swapped for an outside symlink during the write stays outside'
     if (Date.now() - armedAt > 10000) throw new Error('The racer did not start.');
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
   }
-  const previousHold = process.env.AC_WRITE_HOLD_MS;
-  process.env.AC_WRITE_HOLD_MS = '1500';
-  let result: ReturnType<typeof projectFs.write>;
-  try {
-    result = projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
-  } finally {
-    if (previousHold === undefined) delete process.env.AC_WRITE_HOLD_MS;
-    else process.env.AC_WRITE_HOLD_MS = previousHold;
-    child.kill('SIGTERM');
-    fs.rmSync(childPath, { force: true });
-  }
+  const previousHold = process.env['AC_WRITE_HOLD_MS'];
+  process.env['AC_WRITE_HOLD_MS'] = '1500';
+  const result = (() => {
+    try {
+      return projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
+    } finally {
+      if (previousHold === undefined) delete process.env['AC_WRITE_HOLD_MS'];
+      else process.env['AC_WRITE_HOLD_MS'] = previousHold;
+      child.kill('SIGTERM');
+      fs.rmSync(childPath, { force: true });
+    }
+  })();
 
   expect(fs.existsSync(path.join(rootDir, 'swapped'))).toBe(true);
   expect(fs.existsSync(path.join(outside, 'page.txt'))).toBe(false);
