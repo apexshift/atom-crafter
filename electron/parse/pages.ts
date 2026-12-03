@@ -26,7 +26,7 @@ import { projectFs } from '../fs/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { handle } from '../ipcHandle.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
-import { writeProjectFiles } from '../fs/projectText.ts';
+import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok } from '../../shared/result.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
@@ -177,8 +177,8 @@ function renamePage(payload: PageRenameRequest): PageRenameResult {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   markSelfWrite(source0);
   markSelfWrite(dest);
-  fs.writeFileSync(dest, pageSource, 'utf8');
-  fs.rmSync(source0);
+  writeConfined(dest, pageSource);
+  removeProjectFile(root, source0);
 
   const others = new Map<string, string>();
   for (const [file, next] of rewritten) {
@@ -240,7 +240,7 @@ function writeChunks(model: PageModel): void {
         }
         if (!unchanged) {
           markSelfWrite(node.chunkFile);
-          fs.writeFileSync(node.chunkFile, next, 'utf8');
+          writeConfined(node.chunkFile, next);
         }
       }
       if (Array.isArray(node.children)) walk(node.children);
@@ -420,14 +420,15 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
       model.nodes.push({ id: 'layout', kind: 'component', name: layout.name, props: {}, children: [] });
     }
     markSelfWrite(pagePath);
-    fs.writeFileSync(pagePath, serializePage(model), 'utf8');
+    writeConfined(pagePath, serializePage(model));
     return { pagePath };
   });
 
   handle('page:delete', async (pagePath) => {
-    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
+    const root = requireRoot();
+    const abs = assertInProject(String(pagePath ?? ''), root);
     markSelfWrite(abs);
-    fs.rmSync(abs);
+    removeProjectFile(root, abs);
     return { ok: true };
   });
 
@@ -453,8 +454,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     );
     markSelfWrite(source0);
     markSelfWrite(dest);
-    fs.writeFileSync(dest, source, 'utf8');
-    fs.rmSync(source0);
+    writeConfined(dest, source);
+    removeProjectFile(root, source0);
     return { newPath: dest };
   });
 
@@ -481,7 +482,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     const a = resolvePagesDir(root, String(payload.from ?? ''));
     const b = resolvePagesDir(root, String(payload.to ?? ''));
     if (fs.existsSync(b)) throw new Error('A folder with that name already exists.');
-    fs.renameSync(a, b);
+    moveProjectFile(root, a, b);
     return { ok: true };
   });
 
@@ -490,7 +491,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     const full = resolvePagesDir(root, String(payload.dir ?? ''));
     const pagesDir = path.join(root, 'src', 'pages');
     if (full === pagesDir) throw new Error('Invalid folder.');
-    fs.rmSync(full, { recursive: true, force: true });
+    removeProjectTree(root, full);
     return { ok: true };
   });
 
