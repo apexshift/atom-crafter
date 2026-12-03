@@ -415,6 +415,46 @@ test('baseDigest null creates a missing file and conflicts when the file exists'
   expect(fs.existsSync(target)).toBe(false);
 });
 
+test('move relocates a file inside the project and leaves an outside path untouched', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  fs.mkdirSync(path.join(rootDir, 'src', 'marketing'), { recursive: true });
+  fs.writeFileSync(path.join(rootDir, 'src/Card.astro'), 'card');
+
+  const moved = projectFs.move(root, 'src/Card.astro', 'src/marketing/Card.astro');
+
+  expect(moved.ok).toBe(true);
+  expect(fs.readFileSync(path.join(rootDir, 'src/marketing/Card.astro'), 'utf8')).toBe('card');
+  expect(fs.existsSync(path.join(rootDir, 'src/Card.astro'))).toBe(false);
+
+  fs.writeFileSync(path.join(rootDir, 'src/Card.astro'), 'again');
+  const name = `outside-${path.basename(rootDir)}.txt`;
+  const outside = path.join(path.dirname(rootDir), name);
+  const escaped = projectFs.move(root, 'src/Card.astro', `../${name}`);
+
+  expect(escaped.ok).toBe(false);
+  if (escaped.ok) return;
+  expect(escaped.error.code).toBe('outside-project');
+  expect(fs.existsSync(outside)).toBe(false);
+  expect(fs.readFileSync(path.join(rootDir, 'src/Card.astro'), 'utf8')).toBe('again');
+});
+
+test('move leaves both files alone when the destination already exists', () => {
+  const rootDir = makeTmp('project-');
+  const root = projectRoot(rootDir);
+  fs.mkdirSync(path.join(rootDir, 'src', 'marketing'), { recursive: true });
+  fs.writeFileSync(path.join(rootDir, 'src/Card.astro'), 'card');
+  fs.writeFileSync(path.join(rootDir, 'src/marketing/Card.astro'), 'taken');
+
+  const result = projectFs.move(root, 'src/Card.astro', 'src/marketing/Card.astro');
+
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.error.code).toBe('conflict');
+  expect(fs.readFileSync(path.join(rootDir, 'src/Card.astro'), 'utf8')).toBe('card');
+  expect(fs.readFileSync(path.join(rootDir, 'src/marketing/Card.astro'), 'utf8')).toBe('taken');
+});
+
 test('a path confine rejects returns outside-project', () => {
   const rootDir = makeTmp('project-');
   const root = projectRoot(rootDir);
