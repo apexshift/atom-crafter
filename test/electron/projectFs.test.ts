@@ -260,7 +260,7 @@ test('a directory swapped for an outside symlink during the write stays outside'
   const outside = makeTmp('project-out-');
   const root = projectRoot(rootDir);
   fs.mkdirSync(path.join(rootDir, 'sub'));
-  const original = Buffer.alloc(32 * 1024 * 1024, 0x61);
+  const original = Buffer.from('aaaa-stable');
   fs.writeFileSync(path.join(rootDir, 'sub', 'page.txt'), original);
   const digest = sha256(original);
   const parsed = parseDigest(digest);
@@ -286,11 +286,15 @@ test('a directory swapped for an outside symlink during the write stays outside'
       `import path from 'node:path';`,
       `const root = process.argv[2];`,
       `const outside = process.argv[3];`,
-      `const go = path.join(root, 'go');`,
       `fs.writeFileSync(path.join(root, 'armed'), '1');`,
       `const start = Date.now();`,
-      `while (!fs.existsSync(go)) {`,
+      `let seen = false;`,
+      `while (!seen) {`,
       `  if (Date.now() - start > 10000) process.exit(2);`,
+      `  let names = [];`,
+      `  try { names = fs.readdirSync(path.join(root, 'sub')); } catch { names = []; }`,
+      `  seen = names.some((name) => name.startsWith('.acwrite-') && name.endsWith('.tmp'));`,
+      `  if (!seen) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);`,
       `}`,
       `fs.renameSync(path.join(root, 'sub'), path.join(root, 'sub.real'));`,
       `if (process.platform === 'win32') fs.symlinkSync(outside, path.join(root, 'sub'), 'junction');`,
@@ -304,10 +308,17 @@ test('a directory swapped for an outside symlink during the write stays outside'
     if (Date.now() - armedAt > 10000) throw new Error('The racer did not start.');
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
   }
-  fs.writeFileSync(path.join(rootDir, 'go'), '1');
-  const result = projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
-  child.kill('SIGTERM');
-  fs.rmSync(childPath, { force: true });
+  const previousHold = process.env.AC_WRITE_HOLD_MS;
+  process.env.AC_WRITE_HOLD_MS = '1500';
+  let result: ReturnType<typeof projectFs.write>;
+  try {
+    result = projectFs.write(root, 'sub/page.txt', bytes('pwned-outside'), { baseDigest: parsed.value });
+  } finally {
+    if (previousHold === undefined) delete process.env.AC_WRITE_HOLD_MS;
+    else process.env.AC_WRITE_HOLD_MS = previousHold;
+    child.kill('SIGTERM');
+    fs.rmSync(childPath, { force: true });
+  }
 
   expect(fs.existsSync(path.join(rootDir, 'swapped'))).toBe(true);
   expect(fs.existsSync(path.join(outside, 'page.txt'))).toBe(false);
