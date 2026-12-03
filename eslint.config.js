@@ -8,6 +8,7 @@
 // useful gates rather than one slow one wearing two names.
 import { readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
+import noDirectFsWrite from './eslint-rules/no-direct-fs-write.mjs';
 import noRawTimer from './eslint-rules/no-raw-timer.mjs';
 import noUnvalidatedAssertion from './eslint-rules/no-unvalidated-assertion.js';
 import { filesForRule } from './scripts/exemptions.mjs';
@@ -17,6 +18,14 @@ const useEffectMessage = useEffectBanMessage();
 
 const exemptions = JSON.parse(readFileSync(new URL('./exemptions.json', import.meta.url), 'utf8'));
 const maxLineExemptions = filesForRule(exemptions, 'max-lines');
+
+const localPlugin = {
+  rules: {
+    'no-unvalidated-assertion': noUnvalidatedAssertion,
+    'no-raw-timer': noRawTimer,
+    'no-direct-fs-write': noDirectFsWrite,
+  },
+};
 
 export default tseslint.config(
   {
@@ -32,12 +41,7 @@ export default tseslint.config(
     },
     plugins: {
       '@typescript-eslint': tseslint.plugin,
-      local: {
-        rules: {
-          'no-unvalidated-assertion': noUnvalidatedAssertion,
-          'no-raw-timer': noRawTimer,
-        },
-      },
+      local: localPlugin,
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
@@ -108,6 +112,15 @@ export default tseslint.config(
     ignores: ['src/framework/schedule.ts'],
     rules: {
       'local/no-raw-timer': 'error',
+    },
+  },
+
+  {
+    files: ['electron/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    ignores: ['electron/fs/**'],
+    plugins: { local: localPlugin },
+    rules: {
+      'local/no-direct-fs-write': 'error',
     },
   },
 

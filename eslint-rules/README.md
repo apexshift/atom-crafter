@@ -32,7 +32,7 @@ which fails only on a *regression* against the locked baseline in
 `scripts/ts-nocheck-ratchet.baseline.json`. `pnpm lint` runs
 `scripts/lint-ratchet.mjs` (ESLint, including this directory's rule, with
 errors counted by rule against `scripts/check-ratchet.baseline.json`) and
-then the `@ts-nocheck` ratchet, then `scripts/use-effect-ratchet.mjs` (files under `src/` outside `src/framework/` that call `useEffect`), then `scripts/no-new-comments.mjs` (a new plain comment in a diff). Rules stay at error severity. A count may
+then the `@ts-nocheck` ratchet, then `scripts/use-effect-ratchet.mjs` (files under `src/` outside `src/framework/` that call `useEffect`), then `scripts/timer-ratchet.mjs`, then `scripts/fs-write-ratchet.mjs` (files under `electron/` outside `electron/fs/` that call a direct fs write), then `scripts/no-new-comments.mjs` (a new plain comment in a diff). Rules stay at error severity. A count may
 fall. A count that rises fails the command.
 
 ## Gotcha

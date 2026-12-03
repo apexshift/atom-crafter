@@ -84,6 +84,18 @@ app's runtime.
   **check-ratchet.baseline.json**.
 - **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
+- [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
+  timer ratchet) counts `electron/` files outside `electron/fs/` that call
+  `writeFile`, `writeFileSync`, `rename`, `renameSync`, `unlink`,
+  `unlinkSync`, `rm`, or `rmSync`. The count is real call expressions, so a
+  comment or a string does not count. `electron/fs/` is the only place a call
+  is allowed. The message names `projectFs.write`. The locked file count is
+  **fs-write-ratchet.baseline.json**. A rise fails. A fall passes and names
+  the new `maxCount`. The same ban is an ESLint error
+  (`local/no-direct-fs-write`) whose count lives in
+  **check-ratchet.baseline.json**.
+- **fs-write-ratchet.baseline.json** — the locked file count (`maxCount`).
+  Lower it when the script says the count fell. Raise it only with a reason.
 - [no-new-comments.mjs](./no-new-comments.mjs) (`pnpm lint`) fails when a
   diff adds a plain comment in a scanned source file. A leading license
   header, an `eslint-disable-next-line` with a `--` reason, a described
