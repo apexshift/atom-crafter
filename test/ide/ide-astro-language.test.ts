@@ -3,6 +3,7 @@
 // Real Monaco tokenizer under jsdom — no editor mount.
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { loadMonaco } from './loadMonaco.ts';
 
 type Monaco = typeof import('monaco-editor');
 let monaco: Monaco;
@@ -24,7 +25,7 @@ beforeAll(async () => {
       }),
     });
   }
-  monaco = await import('monaco-editor');
+  monaco = await loadMonaco();
   const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
   // The embedded TypeScript tokenizer loads lazily (the editor re-tokenizes

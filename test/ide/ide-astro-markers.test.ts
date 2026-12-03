@@ -3,6 +3,7 @@
 // Real Monaco under jsdom; no editor mount — marker subscription only.
 
 import { beforeAll, describe, expect, test, afterEach } from 'vitest';
+import { loadMonaco } from './loadMonaco.ts';
 import {
   attachAstroMarkers,
   buildShadowContent,
@@ -50,7 +51,7 @@ beforeAll(async () => {
       },
     });
   }
-  monaco = await import('monaco-editor');
+  monaco = await loadMonaco();
 }, 30_000);
 
 const PATH = '/project/src/pages/index.astro';
