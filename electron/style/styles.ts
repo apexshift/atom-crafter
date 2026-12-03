@@ -6,9 +6,11 @@
 // its stylesheet.
 
 import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
+import { projectFs } from '../fs/projectFs.ts';
 import { assertInProject } from '../project/assertInProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
@@ -271,9 +273,13 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // live in either kind of file, so a write here notifies the Variables
   // panel the same as a css:* write does.
   ipcMain.handle('style:writeFile', async (_e, { filePath, css }: { filePath: string; css: string }) => {
-    const abs = assertInProject(filePath, requireRoot());
-    markSelfWrite(abs); // the watcher must not treat our own write as external
-    fs.writeFileSync(abs, css, 'utf8');
+    const parsed = parseProjectRoot(requireRoot());
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const abs = path.resolve(filePath);
+    markSelfWrite(abs);
+    const rel = path.relative(parsed.value, abs).split(path.sep).join('/');
+    const written = projectFs.write(parsed.value, rel, Buffer.from(css, 'utf8'), {});
+    if (!written.ok) throw new Error(written.error.message);
     send('css:changed', {});
     return { ok: true };
   });

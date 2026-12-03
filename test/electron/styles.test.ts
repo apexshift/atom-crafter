@@ -4,6 +4,7 @@
 // does not throw, and is not the thing under test.
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
@@ -45,9 +46,12 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
 // the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
+const invokeHandlers: Record<string, (event: unknown, payload: unknown) => unknown> = {};
 const electronStub = {
   ipcMain: {
-    handle() {},
+    handle(channel: string, fn: (event: unknown, payload: unknown) => unknown) {
+      invokeHandlers[channel] = fn;
+    },
     on() {},
   },
 };
@@ -73,8 +77,26 @@ function bag(overrides: Partial<{
   };
 }
 
+const dirs: string[] = [];
+
+function project(): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-styles-cap-'));
+  dirs.push(dir);
+  return dir;
+}
+
+function stylesheet(dir: string, css: string): string {
+  const file = path.join(dir, 'src', 'styles', 'site.css');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, css);
+  return file;
+}
+
 afterEach(() => {
   cleanupStyles();
+  for (const dir of dirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe('styles — css:* and style:* handles, as a capability', () => {
@@ -124,5 +146,31 @@ describe('styles — css:* and style:* handles, as a capability', () => {
     const writeFileHandle = stylesSrc.slice(stylesSrc.indexOf("'style:writeFile'"));
     expect(/send\('css:changed', \{\}\)/.test(writeFileHandle), 'style:writeFile notifies css:changed').toBe(true);
     expect(!/assets:changed|cms:changed/.test(stylesSrc), 'no fs/assets/cms sends').toBe(true);
+  });
+
+  test('style:writeFile replaces the stylesheet bytes and sends css:changed', async () => {
+    const dir = project();
+    const sent: string[] = [];
+    registerStyles(bag({
+      projectRoot: () => dir,
+      send: (channel) => sent.push(channel),
+    }));
+    const file = stylesheet(dir, 'a {}\n');
+    const write = invokeHandlers['style:writeFile'];
+    if (write === undefined) throw new Error('style:writeFile is not registered');
+    await expect(write(null, { filePath: file, css: 'b {}\n' })).resolves.toEqual({ ok: true });
+    expect(fs.readFileSync(file, 'utf8')).toBe('b {}\n');
+    expect(sent).toContain('css:changed');
+  });
+
+  test('style:writeFile leaves a stylesheet outside the project untouched', async () => {
+    const dir = project();
+    const other = project();
+    registerStyles(bag({ projectRoot: () => dir }));
+    const outside = stylesheet(other, 'keep {}\n');
+    const write = invokeHandlers['style:writeFile'];
+    if (write === undefined) throw new Error('style:writeFile is not registered');
+    await expect(write(null, { filePath: outside, css: 'nope {}\n' })).rejects.toThrow();
+    expect(fs.readFileSync(outside, 'utf8')).toBe('keep {}\n');
   });
 });
