@@ -291,12 +291,12 @@ describe('attachAstroMarkers', () => {
     disposable.dispose();
   });
 
-  test('remaps shadow markers to real line numbers', () => {
+  test('remaps shadow markers to real line numbers', async () => {
     const model = makeAstroModel(ASTRO_SRC);
     const disposable = attachAstroMarkers(monaco, model);
 
     const shadowUri = shadowUriFor(monaco, PATH);
-    monaco.editor.setModelMarkers(monaco.editor.getModel(shadowUri)!, 'typescript', [
+    monaco.editor.setModelMarkers(monaco.editor.getModel(shadowUri)!, 'fixture', [
       {
         severity: monaco.MarkerSeverity.Error,
         message: 'Type error',
@@ -307,20 +307,14 @@ describe('attachAstroMarkers', () => {
       },
     ]);
 
-    return new Promise<void>((resolve) => {
-      setTimeout(() => {
-        // Shadow line 1 → real line 2 (FRONTMATTER_LINE_OFFSET = 1).
-        const markers = monaco.editor.getModelMarkers({ resource: model.uri });
-        const astroMarkers = markers.filter((m) => m.owner === 'astro-frontmatter');
-        expect(astroMarkers).toHaveLength(1);
-        expect(astroMarkers[0].startLineNumber).toBe(2);
-        expect(astroMarkers[0].endLineNumber).toBe(2);
-        expect(astroMarkers[0].message).toBe('Type error');
-
-        disposable.dispose();
-        resolve();
-      }, 50);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const markers = monaco.editor.getModelMarkers({ resource: model.uri });
+    const astroMarkers = markers.filter((m) => m.owner === 'astro-frontmatter');
+    expect(astroMarkers).toHaveLength(1);
+    expect(astroMarkers[0].startLineNumber).toBe(2);
+    expect(astroMarkers[0].endLineNumber).toBe(2);
+    expect(astroMarkers[0].message).toBe('Type error');
+    disposable.dispose();
   });
 
   test('clears real model markers on dispose', () => {
