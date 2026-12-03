@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            os='["ubuntu-latest"]'
+            os='["ubuntu-latest","macos-latest","windows-latest"]'
           else
             os='["ubuntu-latest","macos-latest","windows-latest"]'
           fi
@@ -112,9 +112,10 @@ jobs:
     # `Module.prototype.require` electron mock, since a VM context is a
     # different module registry. Both are faster and neither is green.
     strategy:
-      # Every shard reports. Stopping the others on the first red tells us one
-      # shard failed and nothing about the rest of the suite.
-      fail-fast: false
+      # One red shard cancels the others. A cancelled runner still bills the
+      # minutes it already used. lint, typecheck, and deps are separate jobs
+      # and keep going.
+      fail-fast: true
       matrix:
         os: ${{ fromJSON(needs.code-changes.outputs.os) }}
         shard: [1, 2, 3, 4]
@@ -159,7 +160,8 @@ jobs:
       # and the shard runs the WHOLE suite — four times over, green, for four
       # times the minutes. Verified: with `--` this reports 147 files, without
       # it 37.
-      - run: pnpm test --shard=${{ matrix.shard }}/4
+      # bail stops the rest of this shard after the first failed test.
+      - run: pnpm test --shard=${{ matrix.shard }}/4 --bail=1
 
   typecheck:
     needs: code-changes
