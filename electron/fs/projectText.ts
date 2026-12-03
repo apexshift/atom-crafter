@@ -16,6 +16,13 @@ export function writeProjectText(projectPath: string, absolutePath: string, text
   if (!written.ok) throw new Error(written.error.message);
 }
 
+export function moveProjectFile(projectPath: string, fromAbsolute: string, toAbsolute: string): void {
+  const from = placed(projectPath, fromAbsolute);
+  const to = placed(projectPath, toAbsolute);
+  const moved = projectFs.move(from.root, from.rel, to.rel);
+  if (!moved.ok) throw new Error(moved.error.message);
+}
+
 export function removeProjectFile(projectPath: string, absolutePath: string): void {
   const { root, rel } = placed(projectPath, absolutePath);
   const removed = projectFs.remove(root, rel);

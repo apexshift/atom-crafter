@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
+import { moveProjectFile, writeProjectText } from '../fs/projectText.ts';
 import { markSelfWrite } from '../project/watch.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
@@ -331,7 +332,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     markSelfWrite(from);
     markSelfWrite(dest);
     fs.mkdirSync(toDir, { recursive: true });
-    fs.renameSync(from, dest);
+    moveProjectFile(root, from, dest);
     send('assets:changed', {});
     return { ok: true };
   });
@@ -346,7 +347,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     if (fs.existsSync(dest)) throw new Error('Something with that name already exists.');
     markSelfWrite(from);
     markSelfWrite(dest);
-    fs.renameSync(from, dest);
+    moveProjectFile(root, from, dest);
     send('assets:changed', {});
     return { ok: true };
   });
@@ -379,7 +380,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     markSelfWrite(abs);
-    fs.writeFileSync(abs, text, 'utf8');
+    writeProjectText(root, abs, text);
     send('assets:changed', {});
     return { ok: true };
   });
