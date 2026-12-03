@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
+import { projectFs } from '../fs/projectFs.ts';
 import * as frontmatter from '../formats/frontmatter.ts';
 import * as jsonFormat from '../formats/json.ts';
 import * as yamlFormat from '../formats/yaml.ts';
@@ -22,6 +24,15 @@ import type { ContentCollection, ContentLoader } from './contentConfig.ts';
 // is computed here, once, and the rules are named rather than assumed.
 
 const MAX_BYTES = 2 * 1024 * 1024;
+
+function writeProjectText(projectPath: string, abs: string, text: string): void {
+  const root = path.resolve(projectPath);
+  const parsed = parseProjectRoot(root);
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const rel = path.relative(root, path.resolve(abs)).split(path.sep).join('/');
+  const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {});
+  if (!written.ok) throw new Error(written.error.message);
+}
 
 export type Locator = Array<string | number>;
 
@@ -415,7 +426,7 @@ export function writeEntry(
       ? frontmatter.applyEdits(text, prefixed, body === undefined ? {} : { body })
       : format.applyEdits(text, prefixed);
   if (next === text) return { ok: true, changed: false };
-  fs.writeFileSync(abs, next, 'utf8');
+  writeProjectText(projectPath, abs, next);
   return { ok: true, changed: true };
 }
 
@@ -525,7 +536,7 @@ export function createEntry(
   const content = scaffoldContent(ext, collection.schema);
   fs.mkdirSync(root, { recursive: true });
   const abs = path.join(root, slug);
-  fs.writeFileSync(abs, content, 'utf8');
+  writeProjectText(projectPath, abs, content);
   const file = toPosix(path.relative(projectPath, abs));
   const id = toPosix(path.relative(root, abs)).replace(/\.[^./]+$/, '');
   return { file, id };
