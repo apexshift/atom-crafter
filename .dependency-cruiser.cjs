@@ -44,6 +44,21 @@ module.exports = {
       to: { path: '^electron/recents\\.ts$' },
     },
     {
+      name: 'app-host-files-only-owner',
+      severity: 'error',
+      comment:
+        'Only main.ts, preview/thumbs.ts, and preview/terminal.ts may import electron/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, and the terminal clipboard. Project files go through projectFs.',
+      from: {
+        pathNot: [
+          '^electron/main\\.ts$',
+          '^electron/preview/thumbs\\.ts$',
+          '^electron/preview/terminal\\.ts$',
+          '^test/',
+        ],
+      },
+      to: { path: '^electron/fs/hostFs\\.ts$' },
+    },
+    {
       name: 'project-meta-setters-only-owner',
       severity: 'error',
       comment:

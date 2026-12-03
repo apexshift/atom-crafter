@@ -25,7 +25,8 @@ import { assertInProject } from '../project/assertInProject.ts';
 import { projectFs } from '../fs/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { handle } from '../ipcHandle.ts';
-import { readAtomCrafterJson, writeAtomCrafterJson, writeFilesAtomic } from '../atomCrafter.ts';
+import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
+import { writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok } from '../../shared/result.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
@@ -185,7 +186,7 @@ function renamePage(payload: PageRenameRequest): PageRenameResult {
     markSelfWrite(file);
     others.set(file, next);
   }
-  writeFilesAtomic(others);
+  writeProjectFiles(root, others);
 
   const updatedFiles = [...others.keys()];
   if (pageRewritten) updatedFiles.push(dest);

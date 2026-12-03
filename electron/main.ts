@@ -14,6 +14,7 @@ import {
 import type { MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
+import { removeHostFile, writeHostBytes } from './fs/hostFs.ts';
 import { pathToFileURL } from 'node:url';
 import { spawn, execFile } from 'node:child_process';
 import { autoUpdater } from 'electron-updater';
@@ -75,7 +76,11 @@ function relaunchApp(): void {
     // Identity is the open project. Write it first: cleanupAll must not
     // clear it, and app.exit skips before-quit.
     if (openProjectRoot) {
-      fs.writeFileSync(reopenFile(), JSON.stringify({ path: openProjectRoot }), 'utf8');
+      writeHostBytes(
+        path.dirname(reopenFile()),
+        reopenFile(),
+        Buffer.from(JSON.stringify({ path: openProjectRoot }), 'utf8'),
+      );
     }
   } catch {
     /* worst case the reload lands on the welcome screen */
@@ -273,7 +278,7 @@ ipcMain.handle('project:pending', () => {
     return null;
   }
   try {
-    fs.rmSync(reopenFile(), { force: true });
+    removeHostFile(path.dirname(reopenFile()), reopenFile());
   } catch {
     /* non-fatal */
   }

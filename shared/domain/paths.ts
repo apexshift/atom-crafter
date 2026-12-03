@@ -1,10 +1,12 @@
 import { err, ok, type Result } from '../result.ts';
 
 declare const projectRootBrand: unique symbol;
+declare const hostRootBrand: unique symbol;
 declare const projectPathBrand: unique symbol;
 declare const digestBrand: unique symbol;
 
 export type ProjectRoot = string & { readonly [projectRootBrand]: true };
+export type HostRoot = string & { readonly [hostRootBrand]: true };
 export type ProjectPath = string & { readonly [projectPathBrand]: true };
 export type Digest = string & { readonly [digestBrand]: true };
 
@@ -48,4 +50,8 @@ export function parseProjectRoot(value: string): Result<ProjectRoot, ProjectRoot
     code: 'project-root-invalid',
     message: 'Project root must be an absolute path with no .. segment and no trailing separator.',
   });
+}
+
+export function isHostRoot(value: string): value is HostRoot {
+  return isProjectRoot(value);
 }

@@ -1,6 +1,13 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
+import { confine } from './confine.ts';
 import { projectFs } from './projectFs.ts';
+
+function isEnoent(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}
 
 function placed(projectPath: string, absolutePath: string): { root: ProjectRoot; rel: string } {
   const rootPath = path.resolve(projectPath);
@@ -33,4 +40,42 @@ export function removeProjectFile(projectPath: string, absolutePath: string): vo
   const { root, rel } = placed(projectPath, absolutePath);
   const removed = projectFs.remove(root, rel);
   if (!removed.ok) throw new Error(removed.error.message);
+}
+
+export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<string, string>): void {
+  const staged: { target: string; temp: string }[] = [];
+  try {
+    for (const [target, content] of writes) {
+      const { root, rel } = placed(projectPath, target);
+      if (rel.startsWith('../') || rel === '..' || path.isAbsolute(rel)) {
+        throw new Error('Path is outside the project.');
+      }
+      const rootReal = fs.realpathSync(root);
+      const absolute = path.join(rootReal, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      const confined = confine(root, rel);
+      if (!confined.ok) throw new Error(confined.error.message);
+      const confinedAbsolute = path.join(rootReal, ...confined.value.split('/'));
+      const temp = path.join(
+        path.dirname(confinedAbsolute),
+        `.${path.basename(confinedAbsolute)}.${crypto.randomUUID()}.tmp`,
+      );
+      fs.writeFileSync(temp, content, 'utf8');
+      staged.push({ target: confinedAbsolute, temp });
+      try {
+        fs.chmodSync(temp, fs.statSync(confinedAbsolute).mode);
+      } catch (error) {
+        if (!isEnoent(error)) throw error;
+      }
+    }
+    for (const { target, temp } of staged) fs.renameSync(temp, target);
+  } finally {
+    for (const { temp } of staged) {
+      try {
+        if (fs.existsSync(temp)) fs.unlinkSync(temp);
+      } catch {
+        continue;
+      }
+    }
+  }
 }

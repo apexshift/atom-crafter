@@ -22,6 +22,7 @@ import {
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
+import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import {
   spawn,
   execFile,
@@ -536,8 +537,8 @@ function writeMarkerConfig(projectPath: string): string | null {
     fs.mkdirSync(dir, { recursive: true });
     // Stale until this run's astro:config:done writes it again; until then the
     // config's own text is the better answer.
-    fs.rmSync(path.join(dir, 'resolved.json'), { force: true });
-    fs.rmSync(path.join(dir, 'routes.json'), { force: true });
+    removeProjectFile(projectPath, path.join(dir, 'resolved.json'));
+    removeProjectFile(projectPath, path.join(dir, 'routes.json'));
     const userCfg = ['astro.config.mjs', 'astro.config.js', 'astro.config.ts'].find((f) =>
       fs.existsSync(path.join(projectPath, f))
     );
@@ -871,10 +872,10 @@ export default {
 };
 `;
     const cfgPath = path.join(dir, 'astro.config.mjs');
-    fs.writeFileSync(cfgPath, cfg);
-    fs.writeFileSync(path.join(dir, 'preview.astro'), PREVIEW_PAGE);
-    fs.writeFileSync(path.join(dir, 'paths.js'), PATHS_ENDPOINT);
-    fs.writeFileSync(path.join(dir, 'data.js'), DATA_ENDPOINT);
+    writeProjectText(projectPath, cfgPath, cfg);
+    writeProjectText(projectPath, path.join(dir, 'preview.astro'), PREVIEW_PAGE);
+    writeProjectText(projectPath, path.join(dir, 'paths.js'), PATHS_ENDPOINT);
+    writeProjectText(projectPath, path.join(dir, 'data.js'), DATA_ENDPOINT);
     // This file is assembled here and handed to Astro as its config. If it
     // will not parse, Astro does not start, and the project gets no preview at
     // all — the editor's own canvas broken by the editor's own scaffolding,

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
 import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
 import { confine } from './confine.ts';
-import { parseDigest, type Digest, type ProjectRoot } from '../../shared/domain/paths.ts';
+import { parseDigest, type Digest, type HostRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 
 export type WriteError = {
@@ -125,7 +125,7 @@ function absoluteIn(rootReal: string, confined: string): string {
   return path.join(rootReal, ...confined.split('/'));
 }
 
-function rootRealPath(root: ProjectRoot): Result<string, WriteError> {
+function rootRealPath(root: ProjectRoot | HostRoot): Result<string, WriteError> {
   try {
     return ok(fs.realpathSync(root));
   } catch (error) {
@@ -157,7 +157,7 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   return ok(true);
 }
 
-function remove(root: ProjectRoot, candidate: string): Result<true, WriteError> {
+function remove(root: ProjectRoot | HostRoot, candidate: string): Result<true, WriteError> {
   const confined = confine(root, candidate);
   if (!confined.ok) return err(confined.error);
   const rootReal = rootRealPath(root);

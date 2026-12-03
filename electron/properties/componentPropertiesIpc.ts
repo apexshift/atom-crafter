@@ -13,7 +13,7 @@ import {
 } from '../../shared/componentProperties.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { MODULE_EXT } from '../appPaths.ts';
-import { writeFilesAtomic } from '../atomCrafter.ts';
+import { writeProjectFiles } from '../fs/projectText.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../project/assertInProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
@@ -64,9 +64,9 @@ function readFileSource(abs: string): string {
   return fs.readFileSync(abs, 'utf8');
 }
 
-function writeAllOrNothing(writes: Map<string, string>): void {
+function writeAllOrNothing(projectPath: string, writes: Map<string, string>): void {
   for (const target of writes.keys()) stampSelfWrite(target);
-  writeFilesAtomic(writes);
+  writeProjectFiles(projectPath, writes);
 }
 
 export function loadComponentProperties(
@@ -122,7 +122,7 @@ export function updateComponentProperties(
     }
   }
 
-  writeAllOrNothing(writes);
+  writeAllOrNothing(projectPath, writes);
   return ok(readComponentProperties(writes.get(abs)!));
 }
 
@@ -181,7 +181,7 @@ export function renameComponentProperty(
     if (edited.value !== consumer.source) writes.set(consumer.file, edited.value);
   }
 
-  writeAllOrNothing(writes);
+  writeAllOrNothing(projectPath, writes);
   return ok(readComponentProperties(writes.get(abs)!));
 }
 
