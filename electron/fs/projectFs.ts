@@ -172,6 +172,20 @@ function remove(root: ProjectRoot, candidate: string): Result<true, WriteError> 
   return ok(true);
 }
 
+function removeTree(root: ProjectRoot, candidate: string): Result<true, WriteError> {
+  const confined = confine(root, candidate);
+  if (!confined.ok) return err(confined.error);
+  const rootReal = rootRealPath(root);
+  if (!rootReal.ok) return rootReal;
+  const absolute = absoluteIn(rootReal.value, confined.value);
+  try {
+    fs.rmSync(absolute, { recursive: true, force: true });
+  } catch (error) {
+    return err({ code: 'io', message: messageOf(error) });
+  }
+  return ok(true);
+}
+
 function sweepDir(dir: string): void {
   let names: string[];
   try {
@@ -209,4 +223,4 @@ function sweepStaleTemps(root: ProjectRoot): void {
   }
 }
 
-export const projectFs = { write, move, remove, sweepStaleTemps };
+export const projectFs = { write, move, remove, removeTree, sweepStaleTemps };

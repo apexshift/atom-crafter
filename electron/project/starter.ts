@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 
 // Starting a site from a starter.
 //
@@ -167,7 +168,7 @@ export async function createStarter({
     if (typeof raw === 'object' && raw !== null && !Array.isArray(raw)) {
       const pkg: Record<string, unknown> = { ...raw };
       pkg['name'] = folder.toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
-      fs.writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
+      writeProjectText(dir, file, `${JSON.stringify(pkg, null, 2)}\n`);
     }
   } catch {
     /* an unusual package.json is not worth failing the site over */
@@ -200,7 +201,7 @@ export async function createStarter({
       // Remove the partial .git so there is no half-state: a repo with no HEAD
       // is worse than no repo, because every git surface in the app breaks on it.
       try {
-        fs.rmSync(path.join(dir, '.git'), { recursive: true, force: true });
+        removeProjectTree(dir, path.join(dir, '.git'));
       } catch {
         /* ignore */
       }

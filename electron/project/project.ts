@@ -26,6 +26,7 @@ import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from './assertInProject.ts';
 import { markSelfWrite } from './watch.ts';
+import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 import {
   parsePropSchema,
   parseExtendsTag,
@@ -1192,7 +1193,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       if (written == null) throw new Error(`Couldn't write ${exportName} back into src/${fileRel}.`);
       const next = page && span ? file.slice(0, span.start) + written + file.slice(span.end) : written;
       markSelfWrite(abs);
-      fs.writeFileSync(abs, next, 'utf8');
+      writeProjectText(projectPath, abs, next);
       send('cms:changed', {});
       // Editing a page's own frontmatter changes a file the editor may have
       // open. Our writes are invisible to the watcher, so say so directly —
@@ -1212,7 +1213,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (indentGroup !== undefined) indent = indentGroup === '\t' ? '\t' : indentGroup.length;
     trailingNewline = /\n$/.test(before);
     markSelfWrite(abs);
-    fs.writeFileSync(abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''), 'utf8');
+    writeProjectText(projectPath, abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''));
     send('cms:changed', {});
     return { ok: true };
   });
@@ -1234,7 +1235,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (fs.existsSync(abs)) throw new Error(`src/${rel} already exists.`);
     markSelfWrite(abs);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, '[]\n', 'utf8');
+    writeProjectText(projectPath, abs, '[]\n');
     send('cms:changed', {});
     return { rel };
   });
@@ -1252,7 +1253,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     else delete meta[rel];
     const file = cmsMetaPath(projectPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(meta, null, 2) + '\n', 'utf8');
+    writeProjectText(projectPath, file, JSON.stringify(meta, null, 2) + '\n');
     return { ok: true };
   });
 
@@ -1280,13 +1281,13 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const hits = importersOf(projectPath, abs);
     for (const hit of hits) {
       markSelfWrite(hit.file);
-      fs.writeFileSync(hit.file, hit.next, 'utf8');
+      writeProjectText(projectPath, hit.file, hit.next);
     }
     await shell.trashItem(abs);
     const meta = readCmsMeta(projectPath);
     if (meta[relStr]) {
       delete meta[relStr];
-      fs.writeFileSync(cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n', 'utf8');
+      writeProjectText(projectPath, cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n');
     }
     send('cms:changed', {});
     // Our own writes are invisible to the watcher, so tell the app directly —
@@ -1302,7 +1303,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const { path: target, rel, text } = componentFile(createOpts);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     markSelfWrite(target);
-    fs.writeFileSync(target, text, 'utf8');
+    writeProjectText(requireRoot(), target, text);
     return { path: target, rel, name: createOpts.name, text };
   });
 
@@ -1331,7 +1332,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       throw new Error('Invalid folder.');
     }
     markSelfWrite(full);
-    fs.rmSync(full, { recursive: true, force: true });
+    removeProjectTree(requireRoot(), full);
     return { ok: true };
   });
 
@@ -1402,7 +1403,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     markSelfWrite(abs);
     fs.mkdirSync(path.dirname(abs), { recursive: true });
-    fs.writeFileSync(abs, text, 'utf8');
+    writeProjectText(projectPath, abs, text);
     return { ok: true };
   });
 
@@ -1434,7 +1435,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     markSelfWrite(from);
     markSelfWrite(to);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.renameSync(from, to);
+    moveProjectFile(projectPath, from, to);
     return { ok: true };
   });
 
