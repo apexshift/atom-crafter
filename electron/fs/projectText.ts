@@ -23,6 +23,12 @@ export function moveProjectFile(projectPath: string, fromAbsolute: string, toAbs
   if (!moved.ok) throw new Error(moved.error.message);
 }
 
+export function removeProjectTree(projectPath: string, absolutePath: string): void {
+  const { root, rel } = placed(projectPath, absolutePath);
+  const removed = projectFs.removeTree(root, rel);
+  if (!removed.ok) throw new Error(removed.error.message);
+}
+
 export function removeProjectFile(projectPath: string, absolutePath: string): void {
   const { root, rel } = placed(projectPath, absolutePath);
   const removed = projectFs.remove(root, rel);
