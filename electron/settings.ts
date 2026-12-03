@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { writeHostBytes } from './fs/hostFs.ts';
 
 export interface Settings {
   sound: boolean;
@@ -23,7 +25,7 @@ export function readSettings(file: string): Settings {
 
 export function writeSettings(file: string, settings: Settings): void {
   try {
-    fs.writeFileSync(file, JSON.stringify(settings, null, 2), 'utf8');
+    writeHostBytes(path.dirname(file), file, Buffer.from(JSON.stringify(settings, null, 2), 'utf8'));
   } catch {
     return;
   }
