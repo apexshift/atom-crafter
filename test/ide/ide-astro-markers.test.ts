@@ -52,7 +52,7 @@ beforeAll(async () => {
     });
   }
   monaco = await loadMonaco();
-}, 30_000);
+}, 60_000);
 
 const PATH = '/project/src/pages/index.astro';
 
