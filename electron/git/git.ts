@@ -7,6 +7,7 @@
 import { ipcMain } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { removeProjectTree } from '../fs/projectText.ts';
 import { run } from '../preview/run.ts';
 import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
 import * as gitHistory from './gitHistory.ts';
@@ -36,9 +37,9 @@ function requireRoot(): string {
   return root;
 }
 
-function forceRemoveCheckout(dir: string): void {
+function forceRemoveCheckout(projectPath: string, dir: string): void {
   try {
-    fs.rmSync(dir, { recursive: true, force: true });
+    removeProjectTree(projectPath, dir);
   } catch {
     /* already gone, or a process still has it — force already asked */
   }
@@ -80,7 +81,7 @@ export async function removePreviewWorktree(): Promise<void> {
       /* already gone, or never registered */
     }
   }
-  forceRemoveCheckout(dir);
+  forceRemoveCheckout(repo || path.dirname(path.dirname(dir)), dir);
   if (repo) {
     try {
       await git(repo, ['worktree', 'prune']);
@@ -409,12 +410,11 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
  */
 export function cleanupGit(): void {
   const remembered = previewCheckout;
+  const repo = previewRepo;
   const root = projectRoot();
   const fromIdentity = root ? previewWorktree.previewPath(root) : null;
-  const dirs: string[] = [];
-  if (remembered) dirs.push(remembered);
-  if (fromIdentity && fromIdentity !== remembered) dirs.push(fromIdentity);
-  for (const dir of dirs) forceRemoveCheckout(dir);
+  if (remembered) forceRemoveCheckout(repo || root || path.dirname(path.dirname(remembered)), remembered);
+  if (fromIdentity && root && fromIdentity !== remembered) forceRemoveCheckout(root, fromIdentity);
   previewCheckout = null;
   previewRepo = null;
 }
