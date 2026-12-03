@@ -314,10 +314,11 @@ describe('countLintRules', () => {
 
   it('counts the rules that are on in eslint.config.js', () => {
     expect(countLintRules(eslintConfig)).toEqual({
-      count: 7,
+      count: 8,
       rules: [
         '@typescript-eslint/ban-ts-comment',
         '@typescript-eslint/no-explicit-any',
+        'local/no-direct-fs-write',
         'local/no-raw-timer',
         'local/no-unvalidated-assertion',
         'max-lines',
