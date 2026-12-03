@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { moveProjectFile, removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import { markSelfWrite } from '../project/watch.ts';
 
 export const DESIGN_SYSTEM_JSON = path.join('.atomcrafter', 'design-system.json');
@@ -43,18 +44,18 @@ function preferNew(root: string, legacyRel: string, nextRel: string): void {
   if (!fs.existsSync(legacy)) return;
   markSelfWrite(legacy);
   if (fs.existsSync(next)) {
-    fs.unlinkSync(legacy);
+    removeProjectFile(root, legacy);
     return;
   }
   markSelfWrite(next);
   fs.mkdirSync(path.dirname(next), { recursive: true });
-  fs.renameSync(legacy, next);
+  moveProjectFile(root, legacy, next);
 }
 
-function dropIfPresent(abs: string): void {
+function dropIfPresent(root: string, abs: string): void {
   if (!fs.existsSync(abs)) return;
   markSelfWrite(abs);
-  fs.unlinkSync(abs);
+  removeProjectFile(root, abs);
 }
 
 function migrateCss(root: string): void {
@@ -62,23 +63,23 @@ function migrateCss(root: string): void {
   const styled = path.join(root, LEGACY_CSS_STYLES);
   const rootCss = path.join(root, LEGACY_CSS_ROOT);
   if (fs.existsSync(dest)) {
-    dropIfPresent(styled);
-    dropIfPresent(rootCss);
+    dropIfPresent(root, styled);
+    dropIfPresent(root, rootCss);
     return;
   }
   if (fs.existsSync(styled)) {
     markSelfWrite(styled);
     markSelfWrite(dest);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.renameSync(styled, dest);
-    dropIfPresent(rootCss);
+    moveProjectFile(root, styled, dest);
+    dropIfPresent(root, rootCss);
     return;
   }
   if (fs.existsSync(rootCss)) {
     markSelfWrite(rootCss);
     markSelfWrite(dest);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.renameSync(rootCss, dest);
+    moveProjectFile(root, rootCss, dest);
   }
 }
 
@@ -108,7 +109,7 @@ function rewriteImports(root: string): void {
       const next = rewriteDesignSystemImports(source);
       if (next === source) continue;
       markSelfWrite(full);
-      fs.writeFileSync(full, next, 'utf8');
+      writeProjectText(root, full, next);
     }
   };
   visit(src);

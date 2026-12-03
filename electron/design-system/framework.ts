@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
 import type { FrameworkWriteRequest, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
+import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';
@@ -171,14 +172,14 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     markSelfWrite(jsonPath);
     markSelfWrite(cssPath);
 
-    fs.writeFileSync(jsonPath, JSON.stringify(settings, null, 2), 'utf8');
-    fs.writeFileSync(cssPath, css, 'utf8');
+    writeProjectText(root, jsonPath, JSON.stringify(settings, null, 2));
+    writeProjectText(root, cssPath, css);
 
     for (const leftover of [legacyCssPath, path.join(root, LEGACY_CSS_STYLES)]) {
       if (leftover === cssPath || !fs.existsSync(leftover)) continue;
       markSelfWrite(leftover);
       try {
-        fs.unlinkSync(leftover);
+        removeProjectFile(root, leftover);
       } catch {
         /* leftover from the old path */
       }
@@ -208,7 +209,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     if (next === source) return { ok: true };
 
     markSelfWrite(layoutPath);
-    fs.writeFileSync(layoutPath, next, 'utf8');
+    writeProjectText(root, layoutPath, next);
     return { ok: true };
   });
 
@@ -223,7 +224,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
       if (!fs.existsSync(file)) continue;
       markSelfWrite(file);
       try {
-        fs.unlinkSync(file);
+        removeProjectFile(root, file);
       } catch {
         /* already gone */
       }
@@ -246,7 +247,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');
     if (next !== source) {
       markSelfWrite(layoutPath);
-      fs.writeFileSync(layoutPath, next, 'utf8');
+      writeProjectText(root, layoutPath, next);
     }
     return { ok: true };
   });
