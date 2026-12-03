@@ -19,6 +19,49 @@ function requireDevProbe(): DevProbeModule {
 }
 const { probeUrl } = requireDevProbe();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type TimerHandle = ReturnType<typeof setTimeout>;
+
+function manualClock() {
+  let time = 0;
+  const pending = new Map<TimerHandle, { at: number; fn: () => void }>();
+  return {
+    now: () => time,
+    setTimeout(fn: () => void, ms: number): TimerHandle {
+      const handle = setTimeout(() => {}, 60_000);
+      pending.set(handle, { at: time + ms, fn });
+      return handle;
+    },
+    clearTimeout(id: TimerHandle | null) {
+      if (id === null) return;
+      clearTimeout(id);
+      pending.delete(id);
+    },
+    async advance(ms: number) {
+      const end = time + ms;
+      for (;;) {
+        let nextHandle: TimerHandle | null = null;
+        let nextAt = Infinity;
+        for (const [handle, item] of pending) {
+          if (item.at < nextAt) {
+            nextAt = item.at;
+            nextHandle = handle;
+          }
+        }
+        if (nextHandle === null || nextAt > end) break;
+        const item = pending.get(nextHandle);
+        pending.delete(nextHandle);
+        clearTimeout(nextHandle);
+        if (!item) break;
+        time = item.at;
+        item.fn();
+        await Promise.resolve();
+        await Promise.resolve();
+      }
+      time = end;
+    },
+  };
+}
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 describe('preview-recovery — getting the preview back after a compile error', () => {
@@ -114,17 +157,17 @@ describe('preview-recovery — getting the preview back after a compile error', 
 
   test('asking costs a page', async () => {
     {
-      const t = makeWatch([{ ok: true }]);
+      const clock = manualClock();
+      const t = makeWatch([{ ok: true }], { timers: clock, quietMs: 120, settleMs: 5 });
       try {
         for (let i = 0; i < 6; i++) {
           t.watch.poke();
-          await sleep(10);
+          await clock.advance(10);
         }
-        await sleep(60);
         expect(t.asked.length === 1, ['a healthy preview is asked about once, not once per edit', `${t.asked.length} asks`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-        await sleep(140);
+        await clock.advance(120);
         t.watch.poke();
-        await sleep(40);
+        await clock.advance(5);
         expect(t.asked.length === 2, ['and again once the quiet spell is over', `${t.asked.length} asks`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       } finally {
         t.watch.stop();
