@@ -16,6 +16,7 @@ import {
   type Breakpoint,
 } from '../../shared/breakpoints.ts';
 import type { BreakpointModelFile, BreakpointsWriteRequest } from '../../shared/ipcContracts.ts';
+import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
@@ -40,7 +41,7 @@ const ASTRO_SCAN_LIMIT = 512 * 1024;
 function writeBreakpoints(jsonPath: string, breakpoints: unknown): void {
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
   markSelfWrite(jsonPath);
-  fs.writeFileSync(jsonPath, JSON.stringify(breakpoints, null, 2) + '\n', 'utf8');
+  writeProjectText(requireRoot(), jsonPath, JSON.stringify(breakpoints, null, 2) + '\n');
 }
 
 function toPosix(p: string): string {
@@ -176,7 +177,7 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
     if (fs.existsSync(jsonPath)) {
       markSelfWrite(jsonPath);
       try {
-        fs.unlinkSync(jsonPath);
+        removeProjectFile(root, jsonPath);
       } catch {
         /* already gone */
       }
