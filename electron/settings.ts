@@ -25,6 +25,7 @@ export function readSettings(file: string): Settings {
 
 export function writeSettings(file: string, settings: Settings): void {
   try {
+    fs.writeFileSync(file, JSON.stringify(settings, null, 2), 'utf8');
     writeHostBytes(path.dirname(file), file, Buffer.from(JSON.stringify(settings, null, 2), 'utf8'));
   } catch {
     return;
