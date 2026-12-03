@@ -22,6 +22,8 @@ import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { assertInProject } from '../project/assertInProject.ts';
+import { projectFs } from '../fs/projectFs.ts';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { handle } from '../ipcHandle.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson, writeFilesAtomic } from '../atomCrafter.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
@@ -270,6 +272,16 @@ function notifyStylesChanged(pagePath: string): void {
   send('page:maybe-changed', { styles: true, path: pagePath });
 }
 
+function writeConfined(pagePath: string, text: string, options?: { rewriteIdentical?: boolean }): void {
+  const parsed = parseProjectRoot(requireRoot());
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const rel = path.relative(parsed.value, path.resolve(pagePath)).split(path.sep).join('/');
+  const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {
+    rewriteIdentical: options?.rewriteIdentical === true,
+  });
+  if (!written.ok) throw new Error(written.error.message);
+}
+
 export function writePageText(pagePath: string, text: string): void {
   let prev = '';
   try {
@@ -279,7 +291,7 @@ export function writePageText(pagePath: string, text: string): void {
   }
   const stylesChanged = styleBlocks(prev) !== styleBlocks(text);
   markSelfWrite(pagePath);
-  fs.writeFileSync(pagePath, text, 'utf8');
+  writeConfined(pagePath, text);
   if (!/<style[\s>]/i.test(text)) {
     if (stylesChanged) notifyStylesChanged(pagePath);
     return;
@@ -294,7 +306,7 @@ export function writePageText(pagePath: string, text: string): void {
         // never resurrect text that's already been superseded.
         if (fs.readFileSync(pagePath, 'utf8') !== text) return;
         markSelfWrite(pagePath);
-        fs.writeFileSync(pagePath, text, 'utf8');
+        writeConfined(pagePath, text, { rewriteIdentical: true });
       } catch {
         /* file moved or deleted — nothing to flush */
       }
@@ -374,7 +386,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     const model = payload.model;
     if (model === undefined || model === null) throw new Error('Missing model.');
     if (!isPageModel(model)) throw new Error('Malformed page model.');
-    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
+    const abs = path.resolve(String(pagePath ?? ''));
     const markdown = isMarkdownPage(abs);
     const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
     writePageText(abs, source);
@@ -383,7 +395,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   });
 
   handle('page:writeRaw', async (payload) => {
-    const abs = assertInProject(String(payload.pagePath ?? ''), requireRoot());
+    const abs = path.resolve(String(payload.pagePath ?? ''));
     writePageText(abs, String(payload.source ?? ''));
     return { ok: true };
   });
