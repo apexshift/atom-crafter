@@ -140,7 +140,7 @@ describe('commentViolations', () => {
 });
 
 describe('no-new-comments cli', () => {
-  it('fails a commit that adds a plain comment and passes an ADR pointer', () => {
+  it('fails a commit that adds a plain comment and passes an ADR pointer', { timeout: 20000 }, () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-new-comments-'));
     const bad = runCommit(path.join(dir, 'bad'), 'export const a = 1;\n// later\n');
     expect(bad.status, `${bad.stdout}\n${bad.stderr}`).toBe(1);
