@@ -122,8 +122,10 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   `export const X = [{...}]` CMS collections (never evaluates the file).
   [injectedRoutes.ts](./project/injectedRoutes.ts) — pages that exist only because an
   integration called `injectRoute()`, not as files.
-- [htmlText.ts](./parse/htmlText.ts) — reconciling a text node's rendered
-  characters with the file's own entity spelling (`&copy;` vs `©`).
+- [htmlText.ts](./parse/htmlText.ts) — re-exports `decodeEntities` and
+  `encodeText` from [../engine/htmlText.ts](../engine/htmlText.ts). Those
+  functions reconcile a text node's rendered characters with the file's own
+  entity spelling (`&copy;` vs `©`).
 - [devProbe.ts](./preview/devProbe.ts) / [netProbe.ts](./preview/netProbe.ts) — is the dev
   server serving a real page vs. its error screen; free-port/liveness
   probing shared by the thumbnail server and dev.ts.
