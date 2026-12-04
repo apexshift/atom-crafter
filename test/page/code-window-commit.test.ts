@@ -38,7 +38,7 @@ describe('commitCodeWin — staged stylesheet', () => {
 
     await api.commitCodeWin();
 
-    expect(writeFile).toHaveBeenCalledWith({ filePath: '/p/src/a.css', css: '.a{color:red}' });
+    expect(writeFile).toHaveBeenCalledWith({ filePath: '/p/src/a.css', css: '.a{color:red}', baseDigest: null });
     expect(deps.pushCommand).toHaveBeenCalledTimes(1);
     expect(deps.bumpHistoryTick).toHaveBeenCalled();
   });

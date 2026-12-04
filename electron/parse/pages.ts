@@ -22,13 +22,14 @@ import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { markSelfWrite } from '../project/watch.ts';
 import { assertInProject } from '../fs/inProject.ts';
-import { projectFs } from '../fs/projectFs.ts';
-import { parseProjectRoot } from '../../shared/domain/paths.ts';
+import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
+import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
+import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { handle } from '../ipcHandle.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
 import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
-import { err, ok } from '../../shared/result.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 
 type ProjectRoot = () => string | null;
@@ -273,17 +274,20 @@ function notifyStylesChanged(pagePath: string): void {
   send('page:maybe-changed', { styles: true, path: pagePath });
 }
 
-function writeConfined(pagePath: string, text: string, options?: { rewriteIdentical?: boolean }): void {
+function writeConfined(pagePath: string, text: string, options?: { rewriteIdentical?: boolean; baseDigest?: Digest | null }): Result<{ digest: Digest }, WriteError> {
   const parsed = parseProjectRoot(requireRoot());
   if (!parsed.ok) throw new Error(parsed.error.message);
   const rel = path.relative(parsed.value, path.resolve(pagePath)).split(path.sep).join('/');
+  const passDigest = options != null && 'baseDigest' in options;
   const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {
     rewriteIdentical: options?.rewriteIdentical === true,
+    ...(passDigest ? { baseDigest: options.baseDigest ?? null } : {}),
   });
-  if (!written.ok) throw new Error(written.error.message);
+  if (!written.ok && !(written.error.code === 'conflict' && passDigest)) throw new Error(written.error.message);
+  return written;
 }
 
-export function writePageText(pagePath: string, text: string): void {
+export function writePageText(pagePath: string, text: string, baseDigest?: Digest | null): Result<{ digest: Digest }, WriteError> {
   let prev = '';
   try {
     prev = fs.readFileSync(pagePath, 'utf8');
@@ -292,10 +296,11 @@ export function writePageText(pagePath: string, text: string): void {
   }
   const stylesChanged = styleBlocks(prev) !== styleBlocks(text);
   markSelfWrite(pagePath);
-  writeConfined(pagePath, text);
+  const written = writeConfined(pagePath, text, baseDigest === undefined ? undefined : { baseDigest });
+  if (!written.ok) return written;
   if (!/<style[\s>]/i.test(text)) {
     if (stylesChanged) notifyStylesChanged(pagePath);
-    return;
+    return written;
   }
   clearTimeout(styleNudges.get(pagePath)); // a newer edit supersedes this one's nudge
   styleNudges.set(
@@ -316,8 +321,9 @@ export function writePageText(pagePath: string, text: string): void {
       // the renderer must tell the canvas to reload them (dock AND styles
       // panel both persist through this write).
       if (stylesChanged) notifyStylesChanged(pagePath);
-    }, STYLE_NUDGE_MS)
+    }, STYLE_NUDGE_MS),
   );
+  return written;
 }
 
 // Fill a route pattern in with one entry's params: /posts/[slug] + {slug:'a'}
@@ -368,19 +374,22 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   // of a trust boundary: the String(x ?? '') coercions below are deliberate.
   handle('page:read', async (pagePath) => {
     const abs = assertInProject(String(pagePath ?? ''), requireRoot());
-    const source = fs.readFileSync(abs, 'utf8');
+    const bytes = fs.readFileSync(abs);
+    const source = bytes.toString('utf8');
+    const digest = digestOf(bytes);
     // Markdown builds the same tree from a different syntax, so everything
     // downstream — structure, props, text editing, undo — is unchanged. Only
     // the writer has to know which one it is; model.format carries that.
     if (isMarkdownPage(abs)) {
-      return { ...parseMarkdownPage(source, { mdx: isMdx(abs) }), source };
+      return { ...parseMarkdownPage(source, { mdx: isMdx(abs) }), source, digest };
     }
     const parsed = parsePage(source);
     if (parsed.editable) resolveChunks(parsed.model, abs);
-    return { ...parsed, source };
+    return { ...parsed, source, digest };
   });
 
   handle('page:write', async (payload) => {
+    const baseDigest = requireBaseDigest(payload);
     const pagePath = payload.pagePath;
     // The wire model is `unknown`; check its structure before serialising it
     // (pageModelWire.ts says what is and isn't checked).
@@ -390,15 +399,18 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     const abs = path.resolve(String(pagePath ?? ''));
     const markdown = isMarkdownPage(abs);
     const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
-    writePageText(abs, source);
+    const settled = settledWrite(abs, writePageText(abs, source, baseDigest), source);
+    if (!settled.ok) return settled;
     if (!markdown) writeChunks(model);
-    return { ok: true, source };
+    return { ok: true, source, digest: settled.digest };
   });
 
   handle('page:writeRaw', async (payload) => {
     const abs = path.resolve(String(payload.pagePath ?? ''));
-    writePageText(abs, String(payload.source ?? ''));
-    return { ok: true };
+    const source = String(payload.source ?? '');
+    const settled = settledWrite(abs, writePageText(abs, source, requireBaseDigest(payload)), source);
+    if (!settled.ok) return settled;
+    return { ok: true, digest: settled.digest };
   });
 
   handle('page:create', async (payload) => {

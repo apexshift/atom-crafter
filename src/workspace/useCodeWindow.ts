@@ -9,12 +9,14 @@ import { pageRepo } from '../repos/pageRepo.ts';
 import { findImportOf } from '../page/dataSuggest.js';
 import type { UndoCommand } from '../page/history.ts';
 import { fileName } from '../ide/fileName.ts';
+import { digestForWrite } from '../repos/writeDigest.ts';
+import { settleConflict } from '../ui/chooseWriteConflict.tsx';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';
 }
 
-function isPageReadResult(value: unknown): value is { editable: boolean; source: string } {
+function isPageReadResult(value: unknown): value is { editable: boolean; source: string; digest?: string } {
   if (!value || typeof value !== 'object') return false;
   return typeof Reflect.get(value, 'editable') === 'boolean';
 }
@@ -117,14 +119,17 @@ export function useCodeWindow(deps: CodeWindowDeps): {
     const absPath = `${project.path}/${rel}`;
     const ext = rel.slice(rel.lastIndexOf('.'));
     let text = '';
+    let baseDigest: string | null = null;
     if (ext === '.css') {
       const r = await styleRepo.readFile(absPath);
-      if (!r.ok || typeof r.value?.css !== 'string') {
+      const css = r.ok ? r.value?.css : undefined;
+      if (!r.ok || typeof css !== 'string') {
         showToast(`Couldn't read ${rel}`, 'error');
         return;
       }
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      text = r.value.css as string;
+      text = css;
+      const digest = r.value?.digest;
+      if (typeof digest === 'string') baseDigest = digest;
     } else if (ext === '.astro') {
       const r = await pageRepo.read(absPath);
       if (!r.ok || !isPageReadResult(r.value) || typeof r.value.source !== 'string') {
@@ -132,6 +137,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
         return;
       }
       text = r.value.source;
+      baseDigest = r.value.digest ?? null;
     } else {
       const r = await ipc.src.readText({ projectPath: project.path, rel });
       if (!r.ok || !isRecord(r.value) || typeof r.value['text'] !== 'string') {
@@ -152,6 +158,7 @@ export function useCodeWindow(deps: CodeWindowDeps): {
       staged: true,
       writeMode: ext === '.css' ? 'style' : ext === '.astro' ? 'page' : 'src',
       absPath,
+      baseDigest,
     });
   }, []);
 
@@ -182,29 +189,51 @@ export function useCodeWindow(deps: CodeWindowDeps): {
     const { showToast, pushCommand, bumpHistoryTick } = depsRef.current;
     const { writeMode, rel, absPath } = codeWin;
     const text = codeWinBuffer;
-    if (writeMode === 'style' && absPath) {
-      const r = await styleRepo.writeFile({ filePath: absPath, css: text });
-      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
+    if ((writeMode === 'style' || writeMode === 'page') && absPath) {
+      const mode = writeMode;
+      const send = async (body: string, baseDigest: string | null) => {
+        const base = digestForWrite(baseDigest);
+        if (!base.ok) return base;
+        if (mode === 'style') {
+          const r = await styleRepo.writeFile({ filePath: absPath, css: body, baseDigest: base.digest });
+          if (!r.ok) return { ok: false as const, code: 'error' as const, message: r.error.message };
+          return r.value;
+        }
+        const r = await pageRepo.writeRaw({ pagePath: absPath, source: body, baseDigest: base.digest });
+        if (!r.ok) return { ok: false as const, code: 'error' as const, message: r.error.message };
+        return r.value;
+      };
+      const cell = { digest: codeWin.baseDigest ?? null };
+      const settled = await settleConflict(await send(text, cell.digest), {
+        filename: absPath,
+        reload: async (conflict) => {
+          ws.setFileText(conflict.diskText);
+          ws.setCodeWin({ ...codeWin, baseDigest: conflict.diskDigest });
+          ws.setCodeWinBuffer(null);
+        },
+        overwrite: (diskDigest) => send(text, diskDigest),
+      });
+      if (settled.status === 'failed') {
+        showToast(`Save failed: ${settled.message}`, 'error');
+        return;
+      }
+      if (settled.status !== 'saved') return;
+      cell.digest = settled.value.digest;
+      ws.setCodeWin({ ...codeWin, baseDigest: cell.digest });
       if (before !== text) {
+        const rewrite = async (body: string) => {
+          const again = await send(body, cell.digest);
+          if (!again.ok) throw new Error(again.message);
+          cell.digest = again.digest;
+        };
         pushCommand({
           label: `Apply code (${fileName(rel)})`,
-          coalesceKey: `css:${absPath}`,
-          undo: async () => { await styleRepo.writeFile({ filePath: absPath, css: before }); },
-          redo: async () => { await styleRepo.writeFile({ filePath: absPath, css: text }); },
+          coalesceKey: mode === 'style' ? `css:${absPath}` : `raw-source:${absPath}`,
+          undo: () => rewrite(before),
+          redo: () => rewrite(text),
         });
       }
       bumpHistoryTick();
-    } else if (writeMode === 'page' && absPath) {
-      const r = await pageRepo.writeRaw({ pagePath: absPath, source: text });
-      if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }
-      if (before !== text) {
-        pushCommand({
-          label: `Apply code (${fileName(rel)})`,
-          coalesceKey: `raw-source:${absPath}`,
-          undo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: before }); },
-          redo: async () => { await pageRepo.writeRaw({ pagePath: absPath, source: text }); },
-        });
-      }
     } else {
       const r = await ipc.src.writeText({ projectPath: project.path, rel, text });
       if (!r.ok) { showToast(`Save failed: ${r.error.message}`, 'error'); return; }

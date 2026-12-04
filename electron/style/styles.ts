@@ -10,11 +10,12 @@ import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
-import { projectFs } from '../fs/projectFs.ts';
+import { digestOf, projectFs } from '../fs/projectFs.ts';
+import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
-import type { CssMutationResult } from '../../shared/ipcContracts.ts';
+import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
 import { markSelfWrite } from '../project/watch.ts';
 
 // Wire shapes live in shared IpcChannels; only the main-side rename edit
@@ -265,23 +266,26 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   ipcMain.handle('style:readFile', async (_e, filePath: string) => {
     const abs = assertInProject(filePath, requireRoot());
-    return { css: fs.readFileSync(abs, 'utf8') };
+    const bytes = fs.readFileSync(abs);
+    return { css: bytes.toString('utf8'), digest: digestOf(bytes) };
   });
 
   // A whole-file replace, even for an .astro file's global <style> block —
   // the caller sends the file's full text either way. Custom properties can
   // live in either kind of file, so a write here notifies the Variables
   // panel the same as a css:* write does.
-  ipcMain.handle('style:writeFile', async (_e, { filePath, css }: { filePath: string; css: string }) => {
+  ipcMain.handle('style:writeFile', async (_e, payload: StyleWriteRequest) => {
+    const baseDigest = requireBaseDigest(payload);
     const parsed = parseProjectRoot(requireRoot());
     if (!parsed.ok) throw new Error(parsed.error.message);
-    const abs = path.resolve(filePath);
+    const abs = path.resolve(payload.filePath);
     markSelfWrite(abs);
     const rel = path.relative(parsed.value, abs).split(path.sep).join('/');
-    const written = projectFs.write(parsed.value, rel, Buffer.from(css, 'utf8'), {});
-    if (!written.ok) throw new Error(written.error.message);
+    const written = projectFs.write(parsed.value, rel, Buffer.from(payload.css, 'utf8'), { baseDigest });
+    const settled = settledWrite(abs, written, payload.css);
+    if (!settled.ok) return settled;
     send('css:changed', {});
-    return { ok: true };
+    return { ok: true, digest: settled.digest };
   });
 }
 

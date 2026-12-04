@@ -23,6 +23,7 @@ import {
 } from '../helpers/pageStore.ts';
 import { ipcOk, ipcErr } from '../helpers/ipcResult.ts';
 import { page } from '../helpers/pageModel.ts';
+import { parseDigest } from '../../shared/domain/paths.ts';
 
 beforeEach(resetPageStore);
 
@@ -125,32 +126,57 @@ describe('usePageStore — rescan', () => {
 // ---------------------------------------------------------------------------
 
 describe('usePageStore — persistPage / persistSource', () => {
-  test('persistPage calls ipc.page.write and resolves to the source it wrote', async () => {
-    mockPageWrite.mockResolvedValue(ipcOk({ ok: true, source: '<h1></h1>\n' }));
+  const heldParsed = parseDigest('a'.repeat(64));
+  const diskParsed = parseDigest('b'.repeat(64));
+  if (!heldParsed.ok || !diskParsed.ok) throw new Error('digest');
+  const held = heldParsed.value;
+  const disk = diskParsed.value;
+
+  test('persistPage calls ipc.page.write and resolves to the write result', async () => {
+    mockPageWrite.mockResolvedValue(ipcOk({ ok: true, source: '<h1></h1>\n', digest: held }));
     const model = page();
-    const written = await usePageStore.getState().persistPage('/p/index.astro', model);
-    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model });
-    expect(written).toBe('<h1></h1>\n');
+    const written = await usePageStore.getState().persistPage('/p/index.astro', model, null);
+    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model, baseDigest: null });
+    expect(written).toEqual({ ok: true, source: '<h1></h1>\n', digest: held });
   });
 
-  test('persistPage throws when write fails', async () => {
+  test('persistPage returns a conflict instead of throwing', async () => {
+    mockPageWrite.mockResolvedValue(ipcOk({
+      ok: false,
+      code: 'conflict',
+      message: 'The file changed since it was read.',
+      diskDigest: disk,
+      diskText: '<h1>disk</h1>\n',
+      localText: '<h1></h1>\n',
+    }));
+    const written = await usePageStore.getState().persistPage('/p/index.astro', page(), held);
+    expect(written).toEqual({
+      ok: false,
+      code: 'conflict',
+      message: 'The file changed since it was read.',
+      diskDigest: disk,
+      diskText: '<h1>disk</h1>\n',
+      localText: '<h1></h1>\n',
+    });
+  });
+
+  test('persistPage returns a transport failure instead of throwing', async () => {
     mockPageWrite.mockResolvedValue(ipcErr('disk full'));
-    await expect(
-      usePageStore.getState().persistPage('/p/index.astro', page()),
-    ).rejects.toThrow('disk full');
+    const written = await usePageStore.getState().persistPage('/p/index.astro', page(), null);
+    expect(written).toEqual({ ok: false, code: 'error', message: 'disk full' });
   });
 
   test('persistSource calls ipc.page.writeRaw', async () => {
-    mockPageWriteRaw.mockResolvedValue(ipcOk({ ok: true }));
-    await usePageStore.getState().persistSource('/p/index.astro', 'hello');
-    expect(mockPageWriteRaw).toHaveBeenCalledWith({ pagePath: '/p/index.astro', source: 'hello' });
+    mockPageWriteRaw.mockResolvedValue(ipcOk({ ok: true, digest: held }));
+    const written = await usePageStore.getState().persistSource('/p/index.astro', 'hello', null);
+    expect(mockPageWriteRaw).toHaveBeenCalledWith({ pagePath: '/p/index.astro', source: 'hello', baseDigest: null });
+    expect(written).toEqual({ ok: true, digest: held });
   });
 
-  test('persistSource throws when write fails', async () => {
+  test('persistSource returns a transport failure instead of throwing', async () => {
     mockPageWriteRaw.mockResolvedValue(ipcErr('no space'));
-    await expect(
-      usePageStore.getState().persistSource('/p/index.astro', 'hello'),
-    ).rejects.toThrow('no space');
+    const written = await usePageStore.getState().persistSource('/p/index.astro', 'hello', null);
+    expect(written).toEqual({ ok: false, code: 'error', message: 'no space' });
   });
 });
 

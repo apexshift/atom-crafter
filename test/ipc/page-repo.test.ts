@@ -4,16 +4,23 @@
 import { describe, expect, test, vi } from 'vitest';
 import { makePageRepo } from '../../src/repos/pageRepo';
 import type { IpcError, Result } from '../../src/ipc/ipc';
-import type { PageOkResult, PageWriteResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../src/ipc/ipc';
+import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../src/ipc/ipc';
+import { parseDigest } from '../../shared/domain/paths.ts';
 import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 
+function sampleDigest() {
+  const parsed = parseDigest('ab'.repeat(32));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
+
 function makeApi() {
   return {
     read:           vi.fn(async (_p: string): Promise<Result<PageReadResult, IpcError>> => ok<PageReadResult>({ source: 'src', model: null, editable: false })),
-    write:          vi.fn(async (_p: PageWriteRequest) => ok<PageWriteResult>({ ok: true, source: '' })),
-    writeRaw:       vi.fn(async (_p: PageWriteRawRequest) => ok<PageOkResult>({ ok: true })),
+    write:          vi.fn(async (_p: PageWriteRequest) => ok<PageWriteResult>({ ok: true, source: '', digest: sampleDigest() })),
+    writeRaw:       vi.fn(async (_p: PageWriteRawRequest) => ok<PageWriteRawResult>({ ok: true, digest: sampleDigest() })),
     create:         vi.fn(async (_p: PageCreateRequest) => ok<PageCreateResult>({ pagePath: '/new.astro' })),
     delete:         vi.fn(async (_p: string) => ok<PageOkResult>({ ok: true })),
     move:           vi.fn(async (_p: PageMoveRequest) => ok<PageMoveResult>({ newPath: '/moved.astro' })),
@@ -78,7 +85,7 @@ describe('makePageRepo', () => {
   test('write delegates to api.write', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload: PageWriteRequest = { pagePath: '/p.astro', model: { nodes: [] } };
+    const payload: PageWriteRequest = { pagePath: '/p.astro', model: { nodes: [] }, baseDigest: null };
     await repo.write(payload);
     expect(api.write).toHaveBeenCalledWith(payload);
   });
@@ -86,7 +93,7 @@ describe('makePageRepo', () => {
   test('writeRaw delegates to api.writeRaw', async () => {
     const api = makeApi();
     const repo = makePageRepo(api);
-    const payload: PageWriteRawRequest = { pagePath: '/p.astro', source: '---\n---\n<div/>' };
+    const payload: PageWriteRawRequest = { pagePath: '/p.astro', source: '---\n---\n<div/>', baseDigest: null };
     await repo.writeRaw(payload);
     expect(api.writeRaw).toHaveBeenCalledWith(payload);
   });

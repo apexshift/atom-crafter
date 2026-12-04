@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
+import { persistPage as persistPageFile, persistSource as persistSourceFile } from './pageSave.ts';
 import { nextSelectedIdAfterReload } from './pageModelQueries';
 import type { CollectionInfo } from './dataSuggest.js';
 import type { EditorPageState } from './usePageModel';
@@ -169,7 +170,7 @@ function isProjectScan(value: unknown): value is ProjectScan {
   );
 }
 
-type TypedPageReadResult = { editable: boolean; model?: PageModel; source?: string; reason?: string; dirty?: boolean; path?: string };
+type TypedPageReadResult = { editable: boolean; model?: PageModel; source?: string; reason?: string; dirty?: boolean; path?: string; digest?: string };
 
 function isPageReadResult(value: unknown): value is TypedPageReadResult {
   if (!value || typeof value !== 'object') return false;
@@ -249,9 +250,8 @@ export interface PageStore {
   reloadFromDisk: (deps: OpenFileDeps) => Promise<void>;
   closeComponent: (deps: OpenFileDeps) => Promise<void>;
 
-  // Persist helpers (used by usePageModel via injection)
-  persistPage: (pagePath: string, model: PageModel) => Promise<string>;
-  persistSource: (pagePath: string, source: string) => Promise<void>;
+  persistPage: typeof persistPageFile;
+  persistSource: typeof persistSourceFile;
 
   // Derived (kept as a getter / action for memoised consumers)
   getInsertables: () => ScanComponent[];
@@ -302,15 +302,8 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   },
 
   // ---- persist helpers ----
-  async persistPage(pagePath, model) {
-    const r = await pageRepo.write({ pagePath, model });
-    if (!r.ok) throw new Error(r.error.message);
-    return r.value.source;
-  },
-  async persistSource(pagePath, source) {
-    const r = await pageRepo.writeRaw({ pagePath, source });
-    if (!r.ok) throw new Error(r.error.message);
-  },
+  persistPage: persistPageFile,
+  persistSource: persistSourceFile,
 
   // ---- derived ----
   getInsertables() {

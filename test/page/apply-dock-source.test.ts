@@ -12,10 +12,17 @@ import type { PageModel } from '../../src/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
 import type { IpcError } from '../../src/ipc/ipc.ts';
 import { decodePageRead, type PageRead } from '../../src/repos/pageRepo.ts';
-import type { PageOkResult, PageWriteRawRequest } from '../../shared/ipcContracts.ts';
+import type { PageWriteRawRequest, PageWriteRawResult } from '../../shared/ipcContracts.ts';
+import { parseDigest } from '../../shared/domain/paths.ts';
 
 type ReadRes = Result<PageRead, IpcError>;
-type WriteRes = Result<PageOkResult, IpcError>;
+type WriteRes = Result<PageWriteRawResult, IpcError>;
+
+function sampleDigest() {
+  const parsed = parseDigest('ab'.repeat(32));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
 const fail = (message: string): { ok: false; error: IpcError } => ({ ok: false, error: { code: 'page/unknown', message } });
 
 const PATH = '/p/src/pages/index.astro';
@@ -43,7 +50,7 @@ function harness(initial: { source: string; editable?: boolean; dirty?: boolean;
   const writeRaw = vi.fn(async ({ pagePath, source }: PageWriteRawRequest): Promise<WriteRes> => {
     calls.push(`writeRaw:${source}`);
     disk.set(pagePath, source);
-    return { ok: true, value: { ok: true } };
+    return { ok: true, value: { ok: true, digest: sampleDigest() } };
   });
   const deps = {
     getPageState: () => state,
@@ -66,7 +73,7 @@ describe('applyDockSource — editable page', () => {
     await applyDockSource(h.deps, '<h1>new</h1>');
 
     expect(h.disk.get(PATH)).toBe('<h1>new</h1>');
-    expect(h.deps.pageRepo.writeRaw).toHaveBeenCalledWith({ pagePath: PATH, source: '<h1>new</h1>' });
+    expect(h.deps.pageRepo.writeRaw).toHaveBeenCalledWith({ pagePath: PATH, source: '<h1>new</h1>', baseDigest: null });
     expect(h.commands).toHaveLength(1);
     expect(h.deps.bumpHistoryTick).toHaveBeenCalled();
     expect(h.deps.patchCanvas).toHaveBeenCalled();

@@ -9,6 +9,7 @@
     "outDir": "dist",
     "rootDir": ".",
     "esModuleInterop": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["electron/preload.ts", "electron/canvas/**/*.ts"]

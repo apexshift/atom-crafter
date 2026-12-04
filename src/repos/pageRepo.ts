@@ -11,8 +11,8 @@ type PageSlice = typeof ipc.page;
  * editable model or source only: the wire's `model: unknown` never leaves the repo.
  */
 export type PageRead =
-  | { editable: true; model: DecodedPageModel; source?: string; reason?: string }
-  | { editable: false; model?: undefined; source?: string; reason?: string };
+  | { editable: true; model: DecodedPageModel; source?: string; reason?: string; digest?: string }
+  | { editable: false; model?: undefined; source?: string; reason?: string; digest?: string };
 
 /**
  * Narrows the wire read. An editable read whose model the decoder rejects —
@@ -22,10 +22,11 @@ export type PageRead =
 export function decodePageRead(wire: PageReadResult): PageRead {
   const withSource = typeof wire.source === 'string' ? { source: wire.source } : {};
   const withReason = typeof wire.reason === 'string' ? { reason: wire.reason } : {};
-  if (!wire.editable) return { editable: false, ...withSource, ...withReason };
+  const withDigest = typeof wire.digest === 'string' ? { digest: wire.digest } : {};
+  if (!wire.editable) return { editable: false, ...withSource, ...withReason, ...withDigest };
   const decoded = decodePageModel(wire.model);
-  if (decoded.model) return { editable: true, model: decoded.model, ...withSource, ...withReason };
-  return { editable: false, ...withSource, reason: `Shown as source: ${decoded.reason}.` };
+  if (decoded.model) return { editable: true, model: decoded.model, ...withSource, ...withReason, ...withDigest };
+  return { editable: false, ...withSource, reason: `Shown as source: ${decoded.reason}.`, ...withDigest };
 }
 
 async function readPage(api: PageSlice, pagePath: string): Promise<Result<PageRead, IpcError>> {

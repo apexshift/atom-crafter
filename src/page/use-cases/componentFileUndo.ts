@@ -77,8 +77,9 @@ export function withComponentFile(
       // (including a read we couldn't make) is left alone.
       const r = await deps.pageRepo.read(file.path);
       if (!r.ok && isMissing(r.error.message)) {
-        const w = await deps.pageRepo.writeRaw({ pagePath: file.path, source: file.text });
+        const w = await deps.pageRepo.writeRaw({ pagePath: file.path, source: file.text, baseDigest: null });
         if (!w.ok) throw new Error(w.error.message);
+        if (!w.value.ok) throw new Error(w.value.message);
         await deps.rescan();
       }
       await markup.redo();

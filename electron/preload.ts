@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { start } from './canvas/canvasDomEngine.js';
 import type { BridgeApi } from '../shared/bridgeApi.js';
-import type { Invoke, IpcChannel, IpcResponse } from '../shared/ipcContracts.js';
+import type { Invoke, IpcChannel, IpcResponse, StyleWriteRequest, StyleWriteResult } from '../shared/ipcContracts.js';
 
 // Preview iframes (nodeIntegrationInSubFrames runs this preload in them too):
 // don't expose the app API to the previewed site — just report the page's
@@ -257,7 +257,8 @@ if (process.isMainFrame) {
     listStyleFiles: invoke('style:listFiles'),
     listAstroStyleFiles: invoke('style:listAstroStyles'),
     readStyleFile: invoke('style:readFile'),
-    writeStyleFile: invoke('style:writeFile'),
+    writeStyleFile: (payload: StyleWriteRequest): Promise<StyleWriteResult> =>
+      ipcRenderer.invoke('style:writeFile', payload),
 
     // Git
     gitInfo: invoke('git:info'),

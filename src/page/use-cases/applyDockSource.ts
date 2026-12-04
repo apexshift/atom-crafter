@@ -13,6 +13,7 @@
 
 import { isEditableInDock } from '../../code-dock/codeDockBinding.ts';
 import { ok, err, type Result } from '../../../shared/result.ts';
+import { digestForWrite } from '../../repos/writeDigest.ts';
 import type { PageRepo } from '../../repos/pageRepo.ts';
 import type { EditorPageState } from '../usePageModel.ts';
 import type { UndoCommand } from '../history.ts';
@@ -49,16 +50,23 @@ async function writeAndReload(
   deps: ApplyDockSourceDeps,
   path: string,
   source: string,
-): Promise<Result<void, string>> {
+  baseDigest: string | null,
+): Promise<Result<string | null, string>> {
   const isOpen = () => deps.getPageState()?.path === path;
   if (isOpen()) deps.cancelPendingSave();
-  const w = await deps.pageRepo.writeRaw({ pagePath: path, source });
+  const base = digestForWrite(baseDigest);
+  if (!base.ok) return err(base.message);
+  const w = await deps.pageRepo.writeRaw({ pagePath: path, source, baseDigest: base.digest });
   if (!w.ok) return err(w.error.message);
+  if (!w.value.ok) return err(w.value.message);
   const r = await deps.pageRepo.read(path);
   if (!r.ok) return err(r.error.message);
+  const digest = typeof r.value.digest === 'string'
+    ? r.value.digest
+    : typeof w.value.digest === 'string'
+      ? w.value.digest
+      : null;
   if (isOpen()) {
-    // A tree edit made while we awaited may have scheduled a save; it would
-    // re-serialise a tree we are about to replace.
     deps.cancelPendingSave();
     const { editable, model, source: readSource, reason } = r.value;
     deps.setPageState({
@@ -66,12 +74,13 @@ async function writeAndReload(
       ...(model !== undefined ? { model: model as PageModel } : {}),
       source: readSource ?? source,
       ...(reason !== undefined ? { reason } : {}),
+      ...(typeof digest === 'string' ? { digest } : {}),
       dirty: false,
       path,
     });
   }
   deps.patchCanvas();
-  return ok(undefined);
+  return ok(digest);
 }
 
 export async function applyDockSource(deps: ApplyDockSourceDeps, source: string): Promise<void> {
@@ -88,18 +97,20 @@ export async function applyDockSource(deps: ApplyDockSourceDeps, source: string)
   deps.cancelPendingSave();
   const prev = await deps.pageRepo.read(path);
   const before = prev.ok && typeof prev.value.source === 'string' ? prev.value.source : state.source;
+  const held = { digest: prev.ok && typeof prev.value.digest === 'string' ? prev.value.digest : null };
 
-  const applied = await writeAndReload(deps, path, source);
+  const applied = await writeAndReload(deps, path, source, held.digest);
   if (!applied.ok) {
     deps.showToast(`Apply failed: ${applied.error}`, 'error');
     return;
   }
+  held.digest = applied.value;
 
   if (before != null && before !== source) {
-    // Undo/redo run inside the history stack, which toasts a throw.
     const step = async (text: string) => {
-      const r = await writeAndReload(deps, path, text);
+      const r = await writeAndReload(deps, path, text, held.digest);
       if (!r.ok) throw new Error(r.error);
+      held.digest = r.value;
     };
     deps.pushCommand({
       label: `Apply code (${fileName(path)})`,

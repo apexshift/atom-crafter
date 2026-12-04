@@ -2,16 +2,23 @@
 
 import { describe, expect, test, vi } from 'vitest';
 import { makeStyleRepo } from '../../src/repos/styleRepo';
-import type { StyleFilesResult, StyleReadResult } from '../../src/ipc/ipc';
+import type { StyleFilesResult, StyleReadResult, StyleWriteResult } from '../../src/ipc/ipc';
+import { parseDigest } from '../../shared/domain/paths.ts';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
+
+function sampleDigest() {
+  const parsed = parseDigest('ab'.repeat(32));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
 
 function makeApi() {
   return {
     listFiles:      vi.fn(async (_p?: string) => ok<StyleFilesResult>({ files: [] })),
     listAstroFiles: vi.fn(async (_p?: string) => ok<StyleFilesResult>({ files: [] })),
     readFile:       vi.fn(async (_p: string) => ok<StyleReadResult>({ css: '' })),
-    writeFile:      vi.fn(async (_p: { filePath: string; css: string }) => ok({ ok: true as const })),
+    writeFile:      vi.fn(async (_p: { filePath: string; css: string; baseDigest: string | null }) => ok<StyleWriteResult>({ ok: true, digest: sampleDigest() })),
   };
 }
 
@@ -47,8 +54,8 @@ describe('makeStyleRepo', () => {
   test('writeFile passes payload to api', async () => {
     const api = makeApi();
     const repo = makeStyleRepo(api);
-    await repo.writeFile({ filePath: '/proj/src/styles.css', css: 'body {}' });
-    expect(api.writeFile).toHaveBeenCalledWith({ filePath: '/proj/src/styles.css', css: 'body {}' });
+    await repo.writeFile({ filePath: '/proj/src/styles.css', css: 'body {}', baseDigest: null });
+    expect(api.writeFile).toHaveBeenCalledWith({ filePath: '/proj/src/styles.css', css: 'body {}', baseDigest: null });
   });
 
   test('forwards the result from api unchanged', async () => {
