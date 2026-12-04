@@ -25,6 +25,8 @@ import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-sys
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
+import { confine } from '../fs/confine.ts';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 import {
@@ -110,6 +112,15 @@ function requireRoot(): string {
   const root = projectRoot();
   if (!root) throw new Error('No project is open.');
   return root;
+}
+
+function pathInside(projectPath: string, rel: string): string {
+  const rootPath = fs.realpathSync(projectPath);
+  const parsed = parseProjectRoot(rootPath);
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const confined = confine(parsed.value, rel.split(path.sep).join('/'));
+  if (!confined.ok) throw new Error(confined.error.message);
+  return path.join(rootPath, ...confined.value.split('/'));
 }
 
 // Guards two creates from racing each other's file writes. Not consulted by
@@ -1394,7 +1405,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const rel = record['rel'];
     const text = record['text'];
     if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
-    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    const abs = pathInside(projectPath, rel);
     mkdirRecorded(path.dirname(abs));
     writeProjectText(projectPath, abs, text);
     return { ok: true };
@@ -1405,7 +1416,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const projectPath = requireRoot();
     const rel = isRecord(payload) ? payload['rel'] : undefined;
     if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
-    const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
+    const abs = pathInside(projectPath, rel);
     if (fs.existsSync(abs)) throw new Error('Something with that name already exists.');
     mkdirRecorded(abs);
     noteOwnWrite();
@@ -1420,8 +1431,8 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof fromRel !== 'string' || typeof toRel !== 'string') {
       throw new Error('Invalid rename.');
     }
-    const from = assertInProject(path.resolve(projectPath, fromRel), projectPath);
-    const to = assertInProject(path.resolve(projectPath, toRel), projectPath);
+    const from = pathInside(projectPath, fromRel);
+    const to = pathInside(projectPath, toRel);
     if (from === to) return { ok: true };
     if (!fs.existsSync(from)) throw new Error('That path no longer exists.');
     if (fs.existsSync(to)) throw new Error('Something with that name already exists.');
