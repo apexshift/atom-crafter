@@ -8,7 +8,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -64,6 +64,22 @@ Module.prototype.require = function (this: NodeRequire, id: string) {
 const { registerStyles, cleanupStyles } = requireStyles();
 Module.prototype.require = realRequire;
 restoreTsLoader();
+
+type ProjectFsModule = {
+  projectFs: { write: (root: string, rel: string, bytes: Uint8Array, options?: unknown) => unknown };
+};
+
+function isProjectFsModule(value: unknown): value is ProjectFsModule {
+  if (typeof value !== 'object' || value === null || !('projectFs' in value)) return false;
+  const writer: unknown = value.projectFs;
+  return typeof writer === 'object' && writer !== null && 'write' in writer && typeof writer.write === 'function';
+}
+
+function requireProjectFs(): ProjectFsModule {
+  const loaded: unknown = require('../../electron/fs/projectFs.ts');
+  if (!isProjectFsModule(loaded)) throw new Error('expected projectFs');
+  return loaded;
+}
 
 function bag(overrides: Partial<{
   send: (channel: string, payload?: unknown) => void;
@@ -182,7 +198,9 @@ describe('styles — css:* and style:* handles, as a capability', () => {
     }
     const external = 'external {}\n';
     fs.writeFileSync(file, external);
+    const writes = vi.spyOn(requireProjectFs().projectFs, 'write');
     const conflict: unknown = await write(null, { filePath: file, css: 'b {}\n', baseDigest: opened.digest });
+    expect(writes).not.toHaveBeenCalled();
     expect(conflict).toMatchObject({
       ok: false,
       code: 'conflict',
@@ -190,6 +208,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
       diskText: external,
     });
     expect(fs.readFileSync(file, 'utf8')).toBe(external);
+    writes.mockRestore();
     if (typeof conflict !== 'object' || conflict === null || !('diskDigest' in conflict) || typeof conflict.diskDigest !== 'string') {
       throw new Error('expected the disk digest');
     }
