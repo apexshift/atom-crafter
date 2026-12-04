@@ -24,6 +24,8 @@ The weekly monitor reads these paths.
 
 Those counters are the S0.1 functions. A difference in the integers is a difference in the tree or the CI sample, not a new counter.
 
+The stage 1 exit comparison is [S1.9 exit, December 2026](s1-9-exit.md).
+
 ## Lint rules
 
 `lintRules.rules` is the sorted list of ESLint rule ids that are on in `eslint.config.js`. `lintRules.count` is the length of that list.
