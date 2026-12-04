@@ -1,14 +1,9 @@
-// Project watch — src/ and public/ watchers, and the self-write set.
-//
-// External edits and in-app writes are one module’s problem. Writers stamp
-// through markSelfWrite before they touch disk; Watch coalesces the in-app
-// page nudge and is the only sender of the five external *:changed channels.
-// Recents thumbs stay on the host.
-
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { FSWatcher } from 'node:fs';
+import { digestOf } from '../fs/projectFs.ts';
+import { clearOwnWrites, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
 
 // Media under src/ is listed by the Assets panel, so a change there has to
 // refresh it the same way public/ does. Duplicated from the assets listing
@@ -16,7 +11,10 @@ import type { FSWatcher } from 'node:fs';
 const MEDIA_EXT =
   /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|woff2?|ttf|otf|eot)$/i;
 
-const SELF_WRITE_MS = 1000;
+const ATOMIC_TEMP =
+  /^\.acwrite-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
+const BATCH_TEMP =
+  /^\..+\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
 
 export type WatchSend = (channel: string, payload?: unknown) => void;
 export type ProjectRoot = () => string | null;
@@ -37,7 +35,6 @@ let watchCmsTimer: NodeJS.Timeout | null = null;
 let watchAssetsTimer: NodeJS.Timeout | null = null;
 let watchCssTimer: NodeJS.Timeout | null = null;
 let watchPending: Set<string> = new Set();
-const selfWrites = new Map<string, number>(); // absolute path -> timestamp of app-made write
 
 function cancelWatchTimers(): void {
   if (watchFsTimer) clearTimeout(watchFsTimer);
@@ -90,9 +87,37 @@ function notePageMayHaveChanged(external = false): void {
   }, 200);
 }
 
-function isSelfWrite(p: string): boolean {
-  const wrote = selfWrites.get(path.resolve(p));
-  return !!(wrote && Date.now() - wrote < SELF_WRITE_MS);
+function isEnoent(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}
+
+function isTempName(filePath: string): boolean {
+  const base = path.basename(filePath);
+  return ATOMIC_TEMP.test(base) || BATCH_TEMP.test(base);
+}
+
+function isRootEcho(rootDir: string, name: string): boolean {
+  if (name !== path.basename(rootDir)) return false;
+  return !fs.existsSync(path.join(rootDir, name));
+}
+
+function isSelfWrite(full: string): boolean {
+  if (isTempName(full)) return true;
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(full);
+  } catch (error) {
+    if (isEnoent(error)) return matchesOwnWrite(full, null, false);
+    return false;
+  }
+  if (stat.isSymbolicLink()) return false;
+  if (stat.isDirectory()) return matchesOwnWrite(full, null, true);
+  if (!stat.isFile()) return false;
+  try {
+    return matchesOwnWrite(full, digestOf(fs.readFileSync(full)), false);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -102,6 +127,7 @@ function isSelfWrite(p: string): boolean {
 export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow }: WatchHost): void {
   send = s;
   projectRoot = pr;
+  setOwnWriteListener(() => notePageMayHaveChanged());
 
   ipcMain.handle('watch:start', async (_e, _projectPath: unknown) => {
     cancelWatchTimers();
@@ -114,6 +140,7 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
     watcher = fs.watch(srcDir, { recursive: true }, (_event, filename) => {
       if (!filename) return;
       const name = filename.toString();
+      if (isRootEcho(srcDir, name)) return;
       // ANYTHING under src/ can be the difference between a page and the dev
       // server's error screen: a .ts a component imports, a JSON file it reads,
       // an image an import points at. This used to be said only for the file
@@ -121,9 +148,6 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
       // there left the preview on the error screen with nothing to nudge it —
       // the poll that gets it back only starts once a probe has failed, and no
       // probe was ever asked for.
-      //
-      // The app's own writes say it through markSelfWrite instead, which is why
-      // they are skipped here.
       const changed = path.join(srcDir, name);
       if (!isSelfWrite(changed)) notePageMayHaveChanged(true);
       // JSON data files feed the CMS panel, not the page model.
@@ -165,9 +189,12 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
     const publicDir = path.join(root, 'public');
     if (fs.existsSync(publicDir)) {
       assetsWatcher = fs.watch(publicDir, { recursive: true }, (_event, filename) => {
-        if (filename && String(filename).startsWith('.')) return;
-        const full = filename ? path.join(publicDir, filename.toString()) : null;
-        if (full && isSelfWrite(full)) return;
+        if (!filename) return;
+        const name = filename.toString();
+        if (name.startsWith('.')) return;
+        if (isRootEcho(publicDir, name)) return;
+        const full = path.join(publicDir, name);
+        if (isSelfWrite(full)) return;
         if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
         watchAssetsTimer = setTimeout(() => send('assets:changed', {}), 200);
       });
@@ -176,25 +203,17 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
   });
 }
 
-/**
- * Host calls on project:close, window closed, and before-quit. Watchers die,
- * pending sends are dropped, stamps are forgotten; IPC stays bound.
- */
 export function cleanupWatch(): void {
   stopWatchers();
   cancelWatchTimers();
   if (pageChangeTimer) clearTimeout(pageChangeTimer);
   pageChangeTimer = null;
   pageChangeExternal = false;
-  selfWrites.clear();
+  clearOwnWrites();
+  setOwnWriteListener(() => notePageMayHaveChanged());
 }
 
-/**
- * Domain method other capabilities call before they touch disk. Stamp is
- * live for 1000ms and refreshable. Coalesces page:maybe-changed as an in-app
- * write. Does not require identity and does not throw if the file is missing.
- */
 export function markSelfWrite(p: string): void {
-  selfWrites.set(path.resolve(p), Date.now());
-  notePageMayHaveChanged();
+  const resolved = path.resolve(p);
+  if (resolved.length > 0) notePageMayHaveChanged();
 }
