@@ -157,18 +157,7 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   }
   const recorded: string[] = [];
   try {
-    const stat = fs.lstatSync(fromAbs);
-    if (!stat.isSymbolicLink() && stat.isDirectory()) {
-      recordDirectory(toAbs);
-      recorded.push(toAbs);
-      recordGone(fromAbs);
-      recorded.push(fromAbs);
-    } else if (!stat.isSymbolicLink() && stat.isFile()) {
-      recordBytes(toAbs, digestOf(fs.readFileSync(fromAbs)));
-      recorded.push(toAbs);
-      recordGone(fromAbs);
-      recorded.push(fromAbs);
-    }
+    recordMove(fromAbs, toAbs, recorded);
     fs.renameSync(fromAbs, toAbs);
   } catch (error) {
     for (const abs of recorded) forgetOwnWrite(abs);
@@ -176,6 +165,26 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   }
   noteOwnWrite();
   return ok(true);
+}
+
+function recordMove(fromAbs: string, toAbs: string, recorded: string[]): void {
+  const stat = fs.lstatSync(fromAbs);
+  if (stat.isSymbolicLink()) return;
+  if (stat.isDirectory()) {
+    recordDirectory(toAbs);
+    recorded.push(toAbs);
+    recordGone(fromAbs);
+    recorded.push(fromAbs);
+    for (const name of fs.readdirSync(fromAbs)) {
+      recordMove(path.join(fromAbs, name), path.join(toAbs, name), recorded);
+    }
+    return;
+  }
+  if (!stat.isFile()) return;
+  recordBytes(toAbs, digestOf(fs.readFileSync(fromAbs)));
+  recorded.push(toAbs);
+  recordGone(fromAbs);
+  recorded.push(fromAbs);
 }
 
 function collectGone(absolute: string): string[] {

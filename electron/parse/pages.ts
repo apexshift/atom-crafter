@@ -22,6 +22,7 @@ import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
+import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
 import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
 import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { handle } from '../ipcHandle.ts';
@@ -174,7 +175,7 @@ function renamePage(payload: PageRenameRequest): PageRenameResult {
   const pageRewritten = rewritten.has(source0);
   pageSource = rebaseDirectoryImports(pageSource, path.dirname(source0), path.dirname(dest));
 
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  mkdirRecorded(path.dirname(dest));
   writeConfined(dest, pageSource);
   removeProjectFile(root, source0);
 
@@ -416,7 +417,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     if (!fileName) throw new Error('Invalid page name');
     const pagePath = resolvePagesDir(root, fileName + '.astro');
     if (fs.existsSync(pagePath)) throw new Error('A page with that name already exists.');
-    fs.mkdirSync(path.dirname(pagePath), { recursive: true });
+    mkdirRecorded(path.dirname(pagePath));
 
     const model: PageModel = { imports: [], extraFrontmatter: '', nodes: [] };
     if (layout) {
@@ -448,7 +449,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     if (!dest.startsWith(pagesDir + path.sep)) throw new Error('Invalid destination.');
     if (source0 === dest) return { newPath: dest };
     if (fs.existsSync(dest)) throw new Error('A page with that name already exists there.');
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    mkdirRecorded(path.dirname(dest));
 
     const source = rebaseDirectoryImports(
       fs.readFileSync(source0, 'utf8'),
@@ -474,7 +475,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   handle('page:reorder', async (payload) => writePageOrder(payload));
 
   handle('pagefolder:create', async (payload) => {
-    fs.mkdirSync(resolvePagesDir(requireRoot(), String(payload.dir ?? '')), { recursive: true });
+    mkdirRecorded(resolvePagesDir(requireRoot(), String(payload.dir ?? '')));
+    noteOwnWrite();
     return { ok: true };
   });
 

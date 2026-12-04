@@ -25,7 +25,7 @@ import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-sys
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
-import { forgetOwnWrite, noteOwnWrite, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 import {
   parsePropSchema,
@@ -1231,7 +1231,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const rel = `data/${slug}.json`;
     const abs = cmsAbs(projectPath, rel);
     if (fs.existsSync(abs)) throw new Error(`src/${rel} already exists.`);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    mkdirRecorded(path.dirname(abs));
     writeProjectText(projectPath, abs, '[]\n');
     send('cms:changed', {});
     return { rel };
@@ -1249,7 +1249,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (isRecord(fields) && Object.keys(fields).length) meta[rel] = fields;
     else delete meta[rel];
     const file = cmsMetaPath(projectPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    mkdirRecorded(path.dirname(file));
     writeProjectText(projectPath, file, JSON.stringify(meta, null, 2) + '\n');
     return { ok: true };
   });
@@ -1297,7 +1297,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   ipcMain.handle('component:create', async (_e, opts: unknown) => {
     const createOpts = receiveComponentCreateOpts(opts, requireRoot());
     const { path: target, rel, text } = componentFile(createOpts);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
+    mkdirRecorded(path.dirname(target));
     writeProjectText(requireRoot(), target, text);
     return { path: target, rel, name: createOpts.name, text };
   });
@@ -1305,7 +1305,8 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   handle('componentfolder:create', async (payload) => {
     const folder = parseComponentFolder(payload.dir);
     const dest = path.join(requireRoot(), 'src', 'components', ...folder.split('/').filter(Boolean));
-    fs.mkdirSync(dest, { recursive: true });
+    mkdirRecorded(dest);
+    noteOwnWrite();
     return { ok: true };
   });
 
@@ -1394,7 +1395,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const text = record['text'];
     if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    mkdirRecorded(path.dirname(abs));
     writeProjectText(projectPath, abs, text);
     return { ok: true };
   });
@@ -1406,13 +1407,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     if (fs.existsSync(abs)) throw new Error('Something with that name already exists.');
-    recordDirectory(abs);
-    try {
-      fs.mkdirSync(abs, { recursive: true });
-    } catch (error) {
-      forgetOwnWrite(abs);
-      throw error;
-    }
+    mkdirRecorded(abs);
     noteOwnWrite();
     return { ok: true };
   });
@@ -1430,7 +1425,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (from === to) return { ok: true };
     if (!fs.existsSync(from)) throw new Error('That path no longer exists.');
     if (fs.existsSync(to)) throw new Error('Something with that name already exists.');
-    fs.mkdirSync(path.dirname(to), { recursive: true });
+    mkdirRecorded(path.dirname(to));
     moveProjectFile(projectPath, from, to);
     return { ok: true };
   });

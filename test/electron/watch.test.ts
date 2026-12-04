@@ -74,6 +74,7 @@ function requirePaths(): PathsModule {
 type ProjectFsModule = {
   projectFs: {
     write: (root: ProjectRoot, candidate: string, bytes: Uint8Array, options: object) => { ok: boolean };
+    move: (root: ProjectRoot, from: string, to: string) => { ok: boolean };
   };
 };
 function isProjectFsModule(value: unknown): value is ProjectFsModule {
@@ -97,10 +98,23 @@ function requireOwnWrite(): OwnWriteModule {
   return loaded;
 }
 
+type TextModule = {
+  writeProjectFiles: (projectPath: string, writes: ReadonlyMap<string, string>) => void;
+};
+function isTextModule(value: unknown): value is TextModule {
+  return typeof value === 'object' && value !== null && 'writeProjectFiles' in value;
+}
+function requireText(): TextModule {
+  const loaded: unknown = require('../../electron/fs/projectText.ts');
+  if (!isTextModule(loaded)) throw new Error('expected projectText');
+  return loaded;
+}
+
 const { registerWatch, cleanupWatch } = requireWatch();
 const { parseProjectRoot } = requirePaths();
 const { recordTreeGone } = requireOwnWrite();
 const { projectFs } = requireProjectFs();
+const { writeProjectFiles } = requireText();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -238,6 +252,31 @@ describe("watch -- the project's files, as a capability", () => {
     fs.unlinkSync(project.page);
     await delay(500);
     expect(!sent.some(isEcho), ['the removal is the recorded delete', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+  });
+
+  test('a file created in a new directory is not an outside edit', async () => {
+    const project = makeProject();
+    await startWatch(project.root);
+    await delay(300);
+    sent.length = 0;
+    writeProjectFiles(project.root, new Map([[path.join(project.root, 'src', 'pages', 'index.astro'), 'new page\n']]));
+    await delay(500);
+    expect(!sent.some(isEcho), ['the new directory is the writer\'s', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+  });
+
+  test('moving a directory does not report its children as outside edits', async () => {
+    const project = makeProject();
+    const from = path.join(project.root, 'src', 'group');
+    fs.mkdirSync(path.join(from, 'sub'), { recursive: true });
+    fs.writeFileSync(path.join(from, 'a.astro'), 'a\n');
+    fs.writeFileSync(path.join(from, 'sub', 'b.astro'), 'b\n');
+    await startWatch(project.root);
+    await delay(300);
+    sent.length = 0;
+    const moved = projectFs.move(project.root, 'src/group', 'src/moved');
+    if (!moved.ok) throw new Error('move failed');
+    await delay(500);
+    expect(!sent.some(isEcho), ['the moved pages stay in-app', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
   test('an external write within 1 second is reported', async () => {

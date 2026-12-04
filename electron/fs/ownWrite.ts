@@ -77,6 +77,54 @@ export function recordDirectory(absolute: string): void {
   records.set(ownKey(absolute), { kind: 'directory' });
 }
 
+export function recordMissingParents(dir: string): string[] {
+  const missing: string[] = [];
+  let cursor = dir;
+  while (path.dirname(cursor) !== cursor) {
+    try {
+      fs.lstatSync(cursor);
+      break;
+    } catch (error) {
+      if (!isEnoent(error)) break;
+      missing.push(cursor);
+      cursor = path.dirname(cursor);
+    }
+  }
+  const recorded: string[] = [];
+  for (const abs of [...missing].reverse()) {
+    recordDirectory(abs);
+    recorded.push(abs);
+  }
+  return recorded;
+}
+
+export function mkdirRecorded(dir: string): void {
+  const recorded = recordMissingParents(dir);
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch (error) {
+    for (const abs of recorded) forgetOwnWrite(abs);
+    throw error;
+  }
+}
+
+export function recordAsStored(absolute: string): void {
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(absolute);
+  } catch {
+    return;
+  }
+  if (stat.isSymbolicLink()) return;
+  if (stat.isDirectory()) {
+    recordDirectory(absolute);
+    for (const name of fs.readdirSync(absolute)) recordAsStored(path.join(absolute, name));
+    return;
+  }
+  const digest = digestOfFile(absolute);
+  if (digest !== null) recordBytes(absolute, digest);
+}
+
 export function forgetOwnWrite(absolute: string): void {
   records.delete(ownKey(absolute));
 }

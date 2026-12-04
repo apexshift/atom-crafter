@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
 import { digestOf } from '../fs/projectFs.ts';
-import { forgetOwnWrite, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, writeProjectText } from '../fs/projectText.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
@@ -105,7 +105,7 @@ function recordCopy(src: string, dest: string): string[] {
 
 function copyAssetsIn(root: string, destRel: string, filePaths: string[]): { added: number } {
   const destDir = assetAbs(root, destRel);
-  fs.mkdirSync(destDir, { recursive: true });
+  mkdirRecorded(destDir);
   let added = 0;
   for (const src of filePaths) {
     let recorded: string[] = [];
@@ -355,7 +355,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
       throw new Error('Cannot move a folder into itself.');
     }
     const dest = uniqueDest(toDir, path.basename(from));
-    fs.mkdirSync(toDir, { recursive: true });
+    mkdirRecorded(toDir);
     moveProjectFile(root, from, dest);
     send('assets:changed', {});
     return { ok: true };
@@ -417,13 +417,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     const clean = String(name).trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid folder name');
     const dir = path.join(assetAbs(root, parentRel), clean);
-    recordDirectory(dir);
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-    } catch (error) {
-      forgetOwnWrite(dir);
-      throw error;
-    }
+    mkdirRecorded(dir);
     noteOwnWrite();
     send('assets:changed', {});
     return { ok: true };

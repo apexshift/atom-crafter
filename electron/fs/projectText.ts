@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { confine } from './confine.ts';
-import { forgetOwnWrite, noteOwnWrite, recordBytes } from './ownWrite.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordAsStored, recordBytes } from './ownWrite.ts';
 import { digestOf, projectFs } from './projectFs.ts';
 
 function isEnoent(error: unknown): boolean {
@@ -55,7 +55,7 @@ export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<strin
       }
       const rootReal = fs.realpathSync(root);
       const absolute = path.join(rootReal, ...rel.split('/'));
-      fs.mkdirSync(path.dirname(absolute), { recursive: true });
+      mkdirRecorded(path.dirname(absolute));
       const confined = confine(root, rel);
       if (!confined.ok) throw new Error(confined.error.message);
       const confinedAbsolute = path.join(rootReal, ...confined.value.split('/'));
@@ -80,8 +80,11 @@ export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<strin
     }
   } catch (error) {
     for (const abs of recorded) {
-      if (!published.includes(abs)) forgetOwnWrite(abs);
+      if (published.includes(abs)) continue;
+      forgetOwnWrite(abs);
+      recordAsStored(abs);
     }
+    if (published.length > 0) noteOwnWrite();
     throw error;
   } finally {
     for (const { temp } of staged) {
