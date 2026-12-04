@@ -530,13 +530,14 @@ test('move returns the file when the destination folder is swapped for an outsid
   fs.mkdirSync(path.join(rootDir, 'dest'));
   fs.writeFileSync(path.join(rootDir, 'src', 'page.astro'), 'page');
   const original = fs.renameSync;
-  fs.renameSync = ((from: fs.PathLike, to: fs.PathLike) => {
+  const swapRename: typeof fs.renameSync = (from, to) => {
     if (String(from).endsWith(`${path.sep}page.astro`) && String(to).includes(`${path.sep}dest${path.sep}`)) {
       original(path.join(rootDir, 'dest'), path.join(rootDir, 'dest.real'));
       fs.symlinkSync(outside, path.join(rootDir, 'dest'));
     }
     original(from, to);
-  }) as typeof fs.renameSync;
+  };
+  fs.renameSync = swapRename;
   try {
     const moved = projectFs.move(root, 'src/page.astro', 'dest/page.astro');
     expect(moved.ok).toBe(false);
