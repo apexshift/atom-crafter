@@ -73,3 +73,17 @@ test('project files land together and an outside path writes nothing', () => {
   expect(fs.readFileSync(kept, 'utf8')).toBe('old');
   expect(fs.existsSync(path.join(outside, 'secret.txt'))).toBe(false);
 });
+
+test('a batch write through a shortcut does not create the outside directory', () => {
+  const root = makeTmp('project-link-');
+  const outside = makeTmp('project-link-out-');
+  fs.mkdirSync(path.join(root, 'src'));
+  fs.symlinkSync(outside, path.join(root, 'src', 'escape'));
+
+  expect(() =>
+    writeProjectFiles(root, new Map([[path.join(root, 'src', 'escape', 'nested', 'page.astro'), 'page\n']])),
+  ).toThrow(/outside the project/);
+
+  expect(fs.existsSync(path.join(outside, 'nested'))).toBe(false);
+  expect(fs.readdirSync(outside)).toEqual([]);
+});

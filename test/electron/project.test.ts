@@ -285,6 +285,39 @@ describe('project on disk — create/install, as a capability', () => {
     }
   });
 
+  test('src:mkdir through a shortcut does not create the outside folder', async () => {
+    const dir = tmpDir();
+    const outside = tmpDir();
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.symlinkSync(outside, path.join(dir, 'src', 'escape'));
+    registerProject(bag({ projectRoot: () => dir }));
+
+    await expect(handlers['src:mkdir'](null, { rel: 'src/escape/made' })).rejects.toThrow(/outside the project/);
+
+    expect(fs.existsSync(path.join(outside, 'made'))).toBe(false);
+    expect(fs.readdirSync(outside)).toEqual([]);
+  });
+
+  test('src:writeText and src:rename through a shortcut leave the outside folder empty', async () => {
+    const dir = tmpDir();
+    const outside = tmpDir();
+    fs.mkdirSync(path.join(dir, 'src'));
+    fs.writeFileSync(path.join(dir, 'src', 'a.txt'), 'a');
+    fs.symlinkSync(outside, path.join(dir, 'src', 'escape'));
+    registerProject(bag({ projectRoot: () => dir }));
+
+    await expect(
+      handlers['src:writeText'](null, { rel: 'src/escape/nested/note.txt', text: 'x' }),
+    ).rejects.toThrow(/outside the project/);
+    await expect(
+      handlers['src:rename'](null, { fromRel: 'src/a.txt', toRel: 'src/escape/nested/b.txt' }),
+    ).rejects.toThrow(/outside the project/);
+
+    expect(fs.existsSync(path.join(outside, 'nested'))).toBe(false);
+    expect(fs.readdirSync(outside)).toEqual([]);
+    expect(fs.readFileSync(path.join(dir, 'src', 'a.txt'), 'utf8')).toBe('a');
+  });
+
   test('project:scan calls Pages routeForPage() and Dev trailingSlash() by lazy require, not the renderer path', async () => {
     const dir = tmpDir();
     fs.mkdirSync(path.join(dir, 'src', 'pages'), { recursive: true });

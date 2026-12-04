@@ -110,11 +110,24 @@ function requireText(): TextModule {
   return loaded;
 }
 
+type MoveModule = {
+  moveComponentFile: (opts: { projectPath: string; fromPath: string; folder: string }) => { rel: string };
+};
+function isMoveModule(value: unknown): value is MoveModule {
+  return typeof value === 'object' && value !== null && 'moveComponentFile' in value;
+}
+function requireMove(): MoveModule {
+  const loaded: unknown = require('../../electron/properties/componentMove.ts');
+  if (!isMoveModule(loaded)) throw new Error('expected componentMove');
+  return loaded;
+}
+
 const { registerWatch, cleanupWatch } = requireWatch();
 const { parseProjectRoot } = requirePaths();
 const { recordTreeGone } = requireOwnWrite();
 const { projectFs } = requireProjectFs();
 const { writeProjectFiles } = requireText();
+const { moveComponentFile } = requireMove();
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -277,6 +290,34 @@ describe("watch -- the project's files, as a capability", () => {
     if (!moved.ok) throw new Error('move failed');
     await delay(500);
     expect(!sent.some(isEcho), ['the moved pages stay in-app', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+  });
+
+  test('moving a component into a new folder is not an outside edit', async () => {
+    const project = makeProject();
+    const card = path.join(project.root, 'src', 'components', 'Card.astro');
+    fs.mkdirSync(path.dirname(card), { recursive: true });
+    fs.mkdirSync(path.join(project.root, 'src', 'pages'), { recursive: true });
+    fs.writeFileSync(card, '---\n---\n<div></div>\n');
+    fs.writeFileSync(
+      path.join(project.root, 'src', 'pages', 'index.astro'),
+      "---\nimport Card from '../components/Card.astro';\n---\n<Card />\n",
+    );
+    fs.writeFileSync(
+      path.join(project.root, 'tsconfig.json'),
+      JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@/*': ['src/*'] } } }),
+    );
+    await startWatch(project.root);
+    await delay(300);
+    sent.length = 0;
+    const moved = moveComponentFile({
+      projectPath: project.root,
+      fromPath: card,
+      folder: 'widgets',
+    });
+    expect(moved.rel).toBe('src/components/widgets/Card.astro');
+    expect(fs.existsSync(path.join(project.root, 'src', 'components', 'widgets', 'Card.astro'))).toBe(true);
+    await delay(500);
+    expect(!sent.some(isEcho), ['the new folder is the writer\'s', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
   test('an external write within 1 second is reported', async () => {

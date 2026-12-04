@@ -86,6 +86,27 @@ test('accepts an existing file inside the project', () => {
   if (absolute.ok) expect(absolute.value).toBe('nested/file.txt');
 });
 
+test('accepts a new file whose parent directories are not created yet', () => {
+  const rootDir = makeTmp('confine-root-');
+
+  const result = confine(projectRoot(rootDir), 'src/pages/index.astro');
+
+  expect(result.ok).toBe(true);
+  if (result.ok) expect(result.value).toBe('src/pages/index.astro');
+});
+
+test('rejects a new directory under a symlink that points outside the project', () => {
+  const rootDir = makeTmp('confine-root-');
+  const outside = makeTmp('confine-outside-');
+  fs.mkdirSync(path.join(rootDir, 'src'));
+  fs.symlinkSync(outside, path.join(rootDir, 'src', 'escape'));
+
+  const result = confine(projectRoot(rootDir), 'src/escape/made');
+
+  expect(result.ok).toBe(false);
+  if (!result.ok) expect(result.error.code).toBe('outside-project');
+});
+
 test('accepts a new file under a real directory inside the project', () => {
   const rootDir = makeTmp('confine-root-');
   fs.mkdirSync(path.join(rootDir, 'nested'));
