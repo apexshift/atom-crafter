@@ -97,6 +97,12 @@ app's runtime.
   **check-ratchet.baseline.json**.
 - **fs-write-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
+- [engine-purity.mjs](./engine-purity.mjs) (`pnpm lint`, after the fs-write
+  ratchet) fails when a file under `engine/` imports `node:`, `electron`,
+  `react`, or `react-dom`, or when it uses `await`, `setTimeout`,
+  `requestAnimationFrame`, or `requestIdleCallback`. The count is the
+  syntax tree, so a comment or a string does not count. Any hit fails.
+  `engine/` has no allow-list.
 - [no-new-comments.mjs](./no-new-comments.mjs) (`pnpm lint`) fails when a
   diff adds a plain comment in a scanned source file. A leading license
   header, an `eslint-disable-next-line` with a `--` reason, a described
