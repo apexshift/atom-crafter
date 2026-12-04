@@ -305,8 +305,9 @@ export function writePageText(pagePath: string, text: string, baseDigest?: Diges
       try {
         // Skip it if anything has changed the file since — the nudge must
         // never resurrect text that's already been superseded.
-        if (fs.readFileSync(pagePath, 'utf8') !== text) return;
-        writeConfined(pagePath, text, { rewriteIdentical: true });
+        const seen = fs.readFileSync(pagePath, 'utf8');
+        if (seen !== text) return;
+        writeConfined(pagePath, text, { rewriteIdentical: true, baseDigest: digestOf(Buffer.from(seen, 'utf8')) });
       } catch {
         /* file moved or deleted — nothing to flush */
       }

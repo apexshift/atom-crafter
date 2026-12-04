@@ -39,7 +39,7 @@ export function writeHostBytes(rootDir: string, absolutePath: string, bytes: Uin
 
 export function removeHostFile(rootDir: string, absolutePath: string): void {
   const { root, rel } = placed(rootDir, absolutePath);
-  const removed = projectFs.remove(root, rel);
+  const removed = projectFs.remove(root, rel, false);
   if (!removed.ok) {
     if (removed.error.code === 'outside-project') throw new Error('Path is outside the host directory.');
     throw new Error(removed.error.message);

@@ -16,7 +16,7 @@ import {
   type Breakpoint,
 } from '../../shared/breakpoints.ts';
 import type { BreakpointModelFile, BreakpointsWriteRequest } from '../../shared/ipcContracts.ts';
-import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;
@@ -39,7 +39,7 @@ const ASTRO_SCAN_LIMIT = 512 * 1024;
 
 function writeBreakpoints(jsonPath: string, breakpoints: unknown): void {
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
-  writeProjectText(requireRoot(), jsonPath, JSON.stringify(breakpoints, null, 2) + '\n');
+  replaceProjectText(requireRoot(), jsonPath, JSON.stringify(breakpoints, null, 2) + '\n');
 }
 
 function toPosix(p: string): string {

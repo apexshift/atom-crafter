@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 
 type FileGen = (name: string) => string;
 
@@ -196,7 +196,7 @@ export function scaffoldProject(dir: string, name?: string | null): string {
   for (const [rel, gen] of Object.entries(FILES)) {
     const filePath = path.join(dir, rel);
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    writeProjectText(dir, filePath, gen(safeName));
+    replaceProjectText(dir, filePath, gen(safeName));
   }
   return dir;
 }

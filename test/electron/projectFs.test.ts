@@ -9,6 +9,7 @@ import { afterEach, expect, test } from 'vitest';
 import { MAX_EDITABLE_BYTES } from '../../electron/fs/inProject.ts';
 import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron/fs/atomicWrite.ts';
 import { projectFs } from '../../electron/fs/projectFs.ts';
+import { clearOwnWrites, matchesOwnWrite } from '../../electron/fs/ownWrite.ts';
 import { parseDigest, parseProjectRoot } from '../../shared/domain/paths.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -519,6 +520,48 @@ test('sweepStaleTemps removes only stale temp files and can run again', () => {
   expect(fs.readFileSync(path.join(rootDir, '.acwrite-not-a-temp'), 'utf8')).toBe('ordinary');
   expect(fs.readFileSync(outsideTemp, 'utf8')).toBe('secret');
   expect(fs.lstatSync(linkNamedTemp).isSymbolicLink()).toBe(true);
+});
+
+test('move returns the file when the destination folder is swapped for an outside shortcut', () => {
+  const rootDir = makeTmp('move-swap-');
+  const outside = makeTmp('move-swap-out-');
+  const root = projectRoot(rootDir);
+  fs.mkdirSync(path.join(rootDir, 'src'));
+  fs.mkdirSync(path.join(rootDir, 'dest'));
+  fs.writeFileSync(path.join(rootDir, 'src', 'page.astro'), 'page');
+  const original = fs.renameSync;
+  fs.renameSync = ((from: fs.PathLike, to: fs.PathLike) => {
+    if (String(from).endsWith(`${path.sep}page.astro`) && String(to).includes(`${path.sep}dest${path.sep}`)) {
+      original(path.join(rootDir, 'dest'), path.join(rootDir, 'dest.real'));
+      fs.symlinkSync(outside, path.join(rootDir, 'dest'));
+    }
+    original(from, to);
+  }) as typeof fs.renameSync;
+  try {
+    const moved = projectFs.move(root, 'src/page.astro', 'dest/page.astro');
+    expect(moved.ok).toBe(false);
+    if (!moved.ok) expect(moved.error.code).toBe('outside-project');
+    expect(fs.existsSync(path.join(outside, 'page.astro'))).toBe(false);
+    expect(fs.readFileSync(path.join(rootDir, 'src', 'page.astro'), 'utf8')).toBe('page');
+  } finally {
+    fs.renameSync = original;
+  }
+});
+
+test('a same-bytes restore after remove is not the app delete', () => {
+  clearOwnWrites();
+  const rootDir = makeTmp('gone-restore-');
+  const root = projectRoot(rootDir);
+  fs.mkdirSync(path.join(rootDir, 'src'));
+  const file = path.join(rootDir, 'src', 'page.astro');
+  fs.writeFileSync(file, 'same\n');
+  const removed = projectFs.remove(root, 'src/page.astro');
+  expect(removed.ok).toBe(true);
+  fs.writeFileSync(file, 'same\n');
+  const parsed = parseDigest(crypto.createHash('sha256').update('same\n').digest('hex'));
+  expect(parsed.ok).toBe(true);
+  if (!parsed.ok) return;
+  expect(matchesOwnWrite(file, parsed.value, false)).toBe(false);
 });
 
 test('opening a project sweeps stale temp files after migration', () => {

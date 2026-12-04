@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { moveProjectFile, removeProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { moveProjectFile, removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 
 export const DESIGN_SYSTEM_JSON = path.join('.atomcrafter', 'design-system.json');
 export const DESIGN_SYSTEM_CSS = path.join('src', 'styles', 'design-system.css');
@@ -100,7 +100,7 @@ function rewriteImports(root: string): void {
       }
       const next = rewriteDesignSystemImports(source);
       if (next === source) continue;
-      writeProjectText(root, full, next);
+      replaceProjectText(root, full, next);
     }
   };
   visit(src);

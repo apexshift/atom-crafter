@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 import { parseConflict, renderResolved } from '../parse/conflicts.ts';
 
 // Merging a branch and deleting one.
@@ -101,7 +101,7 @@ export async function resolveMerge(
       // to take part of a file from each branch.
       if (Array.isArray(choice)) {
         const parts = parseConflict(fs.readFileSync(path.join(projectPath, file), 'utf8'));
-        writeProjectText(projectPath, path.join(projectPath, file), renderResolved(parts, choice));
+        replaceProjectText(projectPath, path.join(projectPath, file), renderResolved(parts, choice));
       } else {
         // One answer for the whole file. Defaults to keeping what is on this
         // branch: a missing choice must never silently prefer the incoming

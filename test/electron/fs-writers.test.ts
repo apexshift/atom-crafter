@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { removeHostFile, writeHostBytes } from '../../electron/fs/hostFs.ts';
-import { writeProjectFiles } from '../../electron/fs/projectText.ts';
+import { clearOwnWrites, setOwnWriteListener } from '../../electron/fs/ownWrite.ts';
+import { replaceProjectText, writeProjectFiles, writeProjectText } from '../../electron/fs/projectText.ts';
 
 const tmpDirs: string[] = [];
 
@@ -72,6 +73,45 @@ test('project files land together and an outside path writes nothing', () => {
   ).toThrow(/outside the project/);
   expect(fs.readFileSync(kept, 'utf8')).toBe('old');
   expect(fs.existsSync(path.join(outside, 'secret.txt'))).toBe(false);
+});
+
+test('writeProjectText leaves an existing file in place', () => {
+  const root = makeTmp('text-create-');
+  fs.mkdirSync(path.join(root, 'src'));
+  const file = path.join(root, 'src', 'page.astro');
+  fs.writeFileSync(file, 'external\n');
+
+  expect(() => writeProjectText(root, file, 'version-two\n')).toThrow(/changed/);
+  expect(fs.readFileSync(file, 'utf8')).toBe('external\n');
+});
+
+test('replaceProjectText writes the new bytes over the current file', () => {
+  const root = makeTmp('text-replace-');
+  fs.mkdirSync(path.join(root, 'src'));
+  const file = path.join(root, 'src', 'page.astro');
+  fs.writeFileSync(file, 'external\n');
+
+  replaceProjectText(root, file, 'version-two\n');
+
+  expect(fs.readFileSync(file, 'utf8')).toBe('version-two\n');
+});
+
+test('removeHostFile does not tell the project that a page changed', () => {
+  clearOwnWrites();
+  const root = makeTmp('host-quiet-');
+  const file = path.join(root, 'thumb.png');
+  fs.writeFileSync(file, 'png');
+  let notes = 0;
+  setOwnWriteListener(() => {
+    notes += 1;
+  });
+  try {
+    removeHostFile(root, file);
+    expect(notes).toBe(0);
+    expect(fs.existsSync(file)).toBe(false);
+  } finally {
+    setOwnWriteListener(() => {});
+  }
 });
 
 test('a batch write through a shortcut does not create the outside directory', () => {

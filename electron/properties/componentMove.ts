@@ -10,7 +10,7 @@ import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts
 import { IMPORT_RE, aliasMap, resolveSpec } from '../content/cmsRefs.ts';
 import { confine } from '../fs/confine.ts';
 import { mkdirRecorded } from '../fs/ownWrite.ts';
-import { projectFs } from '../fs/projectFs.ts';
+import { digestOf, projectFs } from '../fs/projectFs.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { parseComponentFolder } from './componentFile.ts';
 
@@ -55,8 +55,10 @@ function relInProject(projectPath: string, file: string): string {
   return toPosix(path.relative(projectPath, path.resolve(file)));
 }
 
-function saveText(root: ProjectRoot, rel: string, text: string): void {
-  const written = projectFs.write(root, rel, Buffer.from(text, 'utf8'), {});
+function saveText(root: ProjectRoot, rel: string, text: string, baseText: string): void {
+  const written = projectFs.write(root, rel, Buffer.from(text, 'utf8'), {
+    baseDigest: digestOf(Buffer.from(baseText, 'utf8')),
+  });
   if (!written.ok) throw new Error(written.error.message);
 }
 
@@ -112,7 +114,7 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
     });
     if (next === text) continue;
     mark(file);
-    saveText(root, relInProject(projectPath, file), next);
+    saveText(root, relInProject(projectPath, file), next, text);
   }
 
   const original = fs.readFileSync(sourceAbs, 'utf8');
@@ -132,7 +134,7 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
   }
   if (sourceText !== original) {
     mark(sourceAbs);
-    saveText(root, relInProject(projectPath, sourceAbs), sourceText);
+    saveText(root, relInProject(projectPath, sourceAbs), sourceText, original);
   }
 
   mark(sourceAbs);
