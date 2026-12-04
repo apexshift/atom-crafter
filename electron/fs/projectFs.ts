@@ -6,7 +6,7 @@ import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
 import { confine } from './confine.ts';
 import { parseDigest, type Digest, type HostRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
-import { forgetOwnWrite, noteOwnWrite, recordBytes, recordDirectory, recordGone } from './ownWrite.ts';
+import { forgetOwnWrite, noteGoneSeen, noteOwnWrite, recordBytes, recordDirectory, recordGone } from './ownWrite.ts';
 
 export type WriteError = {
   code: 'conflict' | 'outside-project' | 'too-large' | 'io';
@@ -53,6 +53,53 @@ class WriteEscape extends Error {
   constructor() {
     super('Path is outside the project.');
     this.name = 'WriteEscape';
+  }
+}
+
+const renameFile = fs.renameSync;
+
+function insideRoot(rootReal: string, target: string): boolean {
+  const rel = path.relative(rootReal, target);
+  if (rel === '') return true;
+  if (path.isAbsolute(rel)) return false;
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`);
+}
+
+function parentLeft(rootReal: string, absolute: string): boolean {
+  const parent = path.dirname(absolute);
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(parent);
+  } catch {
+    return true;
+  }
+  if (!stat.isDirectory() && !stat.isSymbolicLink()) return true;
+  try {
+    return !insideRoot(rootReal, fs.realpathSync(parent));
+  } catch {
+    return true;
+  }
+}
+
+function realpathInside(rootReal: string, absolute: string): boolean {
+  try {
+    return insideRoot(rootReal, fs.realpathSync(absolute));
+  } catch {
+    return false;
+  }
+}
+
+function undoRename(landed: string, backTo: string): void {
+  let source = landed;
+  try {
+    source = fs.realpathSync(landed);
+  } catch {
+    source = landed;
+  }
+  try {
+    renameFile(source, backTo);
+  } catch {
+    return;
   }
 }
 
@@ -155,14 +202,21 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   } catch (error) {
     if (!isCode(error, 'ENOENT')) return err({ code: 'io', message: messageOf(error) });
   }
+  if (parentLeft(rootReal.value, toAbs)) return err({ code: 'outside-project', message: 'Path is outside the project.' });
   const recorded: string[] = [];
   try {
     recordMove(fromAbs, toAbs, recorded);
     fs.renameSync(fromAbs, toAbs);
+    if (parentLeft(rootReal.value, toAbs) || !realpathInside(rootReal.value, toAbs)) {
+      undoRename(toAbs, fromAbs);
+      throw new WriteEscape();
+    }
   } catch (error) {
     for (const abs of recorded) forgetOwnWrite(abs);
+    if (error instanceof WriteEscape) return err({ code: 'outside-project', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
+  for (const abs of recorded) noteGoneSeen(abs);
   noteOwnWrite();
   return ok(true);
 }
@@ -216,25 +270,30 @@ function rollback(paths: readonly string[]): void {
   for (const abs of paths) forgetOwnWrite(abs);
 }
 
-function remove(root: ProjectRoot | HostRoot, candidate: string): Result<true, WriteError> {
+function remove(root: ProjectRoot | HostRoot, candidate: string, notify = true): Result<true, WriteError> {
   const confined = confine(root, candidate);
   if (!confined.ok) return err(confined.error);
   const rootReal = rootRealPath(root);
   if (!rootReal.ok) return rootReal;
   const absolute = absoluteIn(rootReal.value, confined.value);
+  if (parentLeft(rootReal.value, absolute)) return err({ code: 'outside-project', message: 'Path is outside the project.' });
   let recorded: string[] = [];
   try {
     recorded = publishGone(absolute);
     fs.unlinkSync(absolute);
+    if (parentLeft(rootReal.value, absolute)) throw new WriteEscape();
   } catch (error) {
     if (isCode(error, 'ENOENT')) {
-      noteOwnWrite();
+      for (const abs of recorded) noteGoneSeen(abs);
+      if (notify) noteOwnWrite();
       return ok(true);
     }
     rollback(recorded);
+    if (error instanceof WriteEscape) return err({ code: 'outside-project', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
-  noteOwnWrite();
+  for (const abs of recorded) noteGoneSeen(abs);
+  if (notify) noteOwnWrite();
   return ok(true);
 }
 
@@ -244,14 +303,18 @@ function removeTree(root: ProjectRoot, candidate: string): Result<true, WriteErr
   const rootReal = rootRealPath(root);
   if (!rootReal.ok) return rootReal;
   const absolute = absoluteIn(rootReal.value, confined.value);
+  if (parentLeft(rootReal.value, absolute)) return err({ code: 'outside-project', message: 'Path is outside the project.' });
   let recorded: string[] = [];
   try {
     recorded = publishGone(absolute);
     fs.rmSync(absolute, { recursive: true, force: true });
+    if (parentLeft(rootReal.value, absolute)) throw new WriteEscape();
   } catch (error) {
     rollback(recorded);
+    if (error instanceof WriteEscape) return err({ code: 'outside-project', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
+  for (const abs of recorded) noteGoneSeen(abs);
   noteOwnWrite();
   return ok(true);
 }

@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { ipcMain } from 'electron';
-import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 import {
   readSources,
   addSource,
@@ -111,7 +111,7 @@ function regenerateLoader(root: string): void {
   const content = generateLoader(entry);
   const loaderAbs = path.join(root, LOADER_REL);
   fs.mkdirSync(path.dirname(loaderAbs), { recursive: true });
-  writeProjectText(root, loaderAbs, content);
+  replaceProjectText(root, loaderAbs, content);
   addWpImportBlock(root);
 }
 
@@ -148,7 +148,7 @@ function removeWpImportBlock(root: string): void {
   const before = src.slice(0, beginIdx).replace(/\n+$/, '');
   const after = src.slice(endIdx + WP_MARKER_END.length).replace(/^\n/, '');
   const updated = (before ? before + '\n' : '') + (after || '');
-  writeProjectText(root, cfgPath, updated);
+  replaceProjectText(root, cfgPath, updated);
 }
 
 // Does the config already export a `collections` object (Astro ≤4 / atom-crafter
@@ -168,7 +168,7 @@ function addWpImportBlock(root: string): void {
     fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
     // New file: declare a collections object directly from the WP exports.
     const block = `${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
-    writeProjectText(root, cfgPath, block);
+    replaceProjectText(root, cfgPath, block);
     return;
   }
   let src: string;
@@ -192,7 +192,7 @@ function addWpImportBlock(root: string): void {
     // can read mod.collections. `export * from './wordpress'` does not set
     // mod.collections and breaks CMS panel introspection.
     : `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
-  writeProjectText(root, cfgPath, src + block);
+  replaceProjectText(root, cfgPath, src + block);
 }
 
 function deleteLoader(root: string): void {
@@ -391,7 +391,7 @@ export function registerWp({
     for (const [rel, content] of Object.entries(wpFiles)) {
       const abs = path.join(dir, rel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      writeProjectText(dir, abs, content);
+      replaceProjectText(dir, abs, content);
     }
 
     // Initialise a git history if one doesn't exist yet.

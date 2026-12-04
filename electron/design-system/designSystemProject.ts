@@ -7,7 +7,7 @@ import { designSystemEntitled } from '../../shared/designSystemEntitlement.ts';
 import { scaffoldProject } from '../project/scaffold.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON } from './designSystemMigrate.ts';
 import { readProjectMeta, writeProjectMeta } from '../project/projectMeta.ts';
-import { writeProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
 const BASE_LAYOUT = path.join('src', 'layouts', 'BaseLayout.astro');
@@ -46,7 +46,7 @@ function injectImport(source: string): string {
 
 function writeStamped(root: string, file: string, contents: string): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  writeProjectText(root, file, contents);
+  replaceProjectText(root, file, contents);
 }
 
 export function writeAtomDesignSystemProject(dir: string, name: string, seed: DesignSystemSeed): string {

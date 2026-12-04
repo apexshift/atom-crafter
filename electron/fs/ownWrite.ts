@@ -5,7 +5,7 @@ import { parseDigest, type Digest } from '../../shared/domain/paths.ts';
 
 export type OwnWrite =
   | { kind: 'bytes'; digest: Digest }
-  | { kind: 'gone'; digest: Digest | null }
+  | { kind: 'gone'; digest: Digest | null; seen: boolean }
   | { kind: 'directory' };
 
 const records = new Map<string, OwnWrite>();
@@ -50,7 +50,14 @@ export function recordBytes(absolute: string, digest: Digest): void {
 }
 
 export function recordGone(absolute: string): void {
-  records.set(ownKey(absolute), { kind: 'gone', digest: digestOfFile(absolute) });
+  records.set(ownKey(absolute), { kind: 'gone', digest: digestOfFile(absolute), seen: false });
+}
+
+export function noteGoneSeen(absolute: string): void {
+  const key = ownKey(absolute);
+  const record = records.get(key);
+  if (!record || record.kind !== 'gone') return;
+  records.set(key, { kind: 'gone', digest: record.digest, seen: true });
 }
 
 export function recordTreeGone(absolute: string): string[] {
@@ -133,7 +140,7 @@ function agrees(record: OwnWrite, current: Digest | null, isDirectory: boolean):
   if (record.kind === 'bytes') return !isDirectory && current === record.digest;
   if (record.kind === 'gone') {
     if (!isDirectory && current === null) return true;
-    if (!isDirectory && record.digest !== null && current === record.digest) return true;
+    if (!record.seen && !isDirectory && record.digest !== null && current === record.digest) return true;
     return isDirectory && record.digest === null && current === null;
   }
   return isDirectory && current === null;

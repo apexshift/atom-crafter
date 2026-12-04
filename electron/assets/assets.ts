@@ -6,9 +6,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
+import { confine } from '../fs/confine.ts';
 import { digestOf } from '../fs/projectFs.ts';
+import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
-import { moveProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { moveProjectFile, replaceProjectText } from '../fs/projectText.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;
@@ -104,6 +106,10 @@ function recordCopy(src: string, dest: string): string[] {
 }
 
 function copyAssetsIn(root: string, destRel: string, filePaths: string[]): { added: number } {
+  const parsed = parseProjectRoot(path.resolve(root));
+  if (!parsed.ok) return { added: 0 };
+  const clean = String(destRel || '').replace(/^\/+/, '');
+  if (!confine(parsed.value, clean).ok) return { added: 0 };
   const destDir = assetAbs(root, destRel);
   mkdirRecorded(destDir);
   let added = 0;
@@ -407,7 +413,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   ipcMain.handle('assets:writeText', async (_e, { rel, text }: { rel: string; text: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
-    writeProjectText(root, abs, text);
+    replaceProjectText(root, abs, text);
     send('assets:changed', {});
     return { ok: true };
   });

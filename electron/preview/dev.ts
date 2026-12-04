@@ -22,7 +22,7 @@ import {
 import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 import {
   spawn,
   execFile,
@@ -872,10 +872,10 @@ export default {
 };
 `;
     const cfgPath = path.join(dir, 'astro.config.mjs');
-    writeProjectText(projectPath, cfgPath, cfg);
-    writeProjectText(projectPath, path.join(dir, 'preview.astro'), PREVIEW_PAGE);
-    writeProjectText(projectPath, path.join(dir, 'paths.js'), PATHS_ENDPOINT);
-    writeProjectText(projectPath, path.join(dir, 'data.js'), DATA_ENDPOINT);
+    replaceProjectText(projectPath, cfgPath, cfg);
+    replaceProjectText(projectPath, path.join(dir, 'preview.astro'), PREVIEW_PAGE);
+    replaceProjectText(projectPath, path.join(dir, 'paths.js'), PATHS_ENDPOINT);
+    replaceProjectText(projectPath, path.join(dir, 'data.js'), DATA_ENDPOINT);
     // This file is assembled here and handed to Astro as its config. If it
     // will not parse, Astro does not start, and the project gets no preview at
     // all — the editor's own canvas broken by the editor's own scaffolding,

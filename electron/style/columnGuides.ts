@@ -12,7 +12,7 @@ import {
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
 } from '../../shared/columnGuides.ts';
-import { writeProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 
 export const COLUMN_GUIDES_JSON = path.join('.atomcrafter', 'column-guides.json');
 
@@ -43,7 +43,7 @@ function documentOf(settings: ColumnGuidesSettings): ColumnGuidesSettings {
 
 function writeSettings(jsonPath: string, settings: ColumnGuidesSettings): void {
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
-  writeProjectText(requireRoot(), jsonPath, JSON.stringify(documentOf(settings), null, 2) + '\n');
+  replaceProjectText(requireRoot(), jsonPath, JSON.stringify(documentOf(settings), null, 2) + '\n');
 }
 
 interface RegisterDeps {

@@ -2,9 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { electronSourceDir } from '../appPaths.ts';
-import { projectFs } from '../fs/projectFs.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -170,12 +169,7 @@ const workDirOf = (projectPath: string): string => path.join(projectPath, 'node_
 // sit, because in a packaged build they sit inside app.asar, which esbuild (a
 // separate binary) cannot read.
 function writeProjectText(projectPath: string, abs: string, text: string): void {
-  const root = path.resolve(projectPath);
-  const parsed = parseProjectRoot(root);
-  if (!parsed.ok) throw new Error(parsed.error.message);
-  const rel = path.relative(root, path.resolve(abs)).split(path.sep).join('/');
-  const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {});
-  if (!written.ok) throw new Error(written.error.message);
+  replaceProjectText(projectPath, abs, text);
 }
 
 function stageRunner(projectPath: string, configAbs: string): { dir: string; entry: string } {

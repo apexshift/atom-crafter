@@ -28,7 +28,7 @@ import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
 import { confine } from '../fs/confine.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
-import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
+import { moveProjectFile, removeProjectTree, replaceProjectText } from '../fs/projectText.ts';
 import {
   parsePropSchema,
   parseExtendsTag,
@@ -1203,7 +1203,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
           : replaceCollection(source, exportName, Array.isArray(data) ? data : [], scan);
       if (written == null) throw new Error(`Couldn't write ${exportName} back into src/${fileRel}.`);
       const next = page && span ? file.slice(0, span.start) + written + file.slice(span.end) : written;
-      writeProjectText(projectPath, abs, next);
+      replaceProjectText(projectPath, abs, next);
       send('cms:changed', {});
       // Editing a page's own frontmatter changes a file the editor may have
       // open. Our writes are invisible to the watcher, so say so directly —
@@ -1222,7 +1222,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const indentGroup = match?.[1];
     if (indentGroup !== undefined) indent = indentGroup === '\t' ? '\t' : indentGroup.length;
     trailingNewline = /\n$/.test(before);
-    writeProjectText(projectPath, abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''));
+    replaceProjectText(projectPath, abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''));
     send('cms:changed', {});
     return { ok: true };
   });
@@ -1243,7 +1243,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const abs = cmsAbs(projectPath, rel);
     if (fs.existsSync(abs)) throw new Error(`src/${rel} already exists.`);
     mkdirRecorded(path.dirname(abs));
-    writeProjectText(projectPath, abs, '[]\n');
+    replaceProjectText(projectPath, abs, '[]\n');
     send('cms:changed', {});
     return { rel };
   });
@@ -1261,7 +1261,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     else delete meta[rel];
     const file = cmsMetaPath(projectPath);
     mkdirRecorded(path.dirname(file));
-    writeProjectText(projectPath, file, JSON.stringify(meta, null, 2) + '\n');
+    replaceProjectText(projectPath, file, JSON.stringify(meta, null, 2) + '\n');
     return { ok: true };
   });
 
@@ -1288,13 +1288,13 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const abs = cmsAbs(projectPath, relStr);
     const hits = importersOf(projectPath, abs);
     for (const hit of hits) {
-      writeProjectText(projectPath, hit.file, hit.next);
+      replaceProjectText(projectPath, hit.file, hit.next);
     }
     await shell.trashItem(abs);
     const meta = readCmsMeta(projectPath);
     if (meta[relStr]) {
       delete meta[relStr];
-      writeProjectText(projectPath, cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n');
+      replaceProjectText(projectPath, cmsMetaPath(projectPath), JSON.stringify(meta, null, 2) + '\n');
     }
     send('cms:changed', {});
     // Our own writes are invisible to the watcher, so tell the app directly —
@@ -1309,7 +1309,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const createOpts = receiveComponentCreateOpts(opts, requireRoot());
     const { path: target, rel, text } = componentFile(createOpts);
     mkdirRecorded(path.dirname(target));
-    writeProjectText(requireRoot(), target, text);
+    replaceProjectText(requireRoot(), target, text);
     return { path: target, rel, name: createOpts.name, text };
   });
 
@@ -1407,7 +1407,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
     const abs = pathInside(projectPath, rel);
     mkdirRecorded(path.dirname(abs));
-    writeProjectText(projectPath, abs, text);
+    replaceProjectText(projectPath, abs, text);
     return { ok: true };
   });
 

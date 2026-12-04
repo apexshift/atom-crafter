@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
 import type { FrameworkWriteRequest, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
-import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';
 
@@ -169,8 +169,8 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     fs.mkdirSync(path.dirname(cssPath), { recursive: true });
 
 
-    writeProjectText(root, jsonPath, JSON.stringify(settings, null, 2));
-    writeProjectText(root, cssPath, css);
+    replaceProjectText(root, jsonPath, JSON.stringify(settings, null, 2));
+    replaceProjectText(root, cssPath, css);
 
     for (const leftover of [legacyCssPath, path.join(root, LEGACY_CSS_STYLES)]) {
       if (leftover === cssPath || !fs.existsSync(leftover)) continue;
@@ -204,7 +204,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
         : source;
     if (next === source) return { ok: true };
 
-    writeProjectText(root, layoutPath, next);
+    replaceProjectText(root, layoutPath, next);
     return { ok: true };
   });
 
@@ -240,7 +240,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     next = next.split('@import "../styles/design-system.css";').join('');
     next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');
     if (next !== source) {
-      writeProjectText(root, layoutPath, next);
+      replaceProjectText(root, layoutPath, next);
     }
     return { ok: true };
   });

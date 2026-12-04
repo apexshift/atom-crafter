@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseProjectRoot } from '../../shared/domain/paths.ts';
-import { projectFs } from '../fs/projectFs.ts';
+import { replaceProjectText } from '../fs/projectText.ts';
 import * as frontmatter from '../formats/frontmatter.ts';
 import * as jsonFormat from '../formats/json.ts';
 import * as yamlFormat from '../formats/yaml.ts';
@@ -26,12 +25,7 @@ import type { ContentCollection, ContentLoader } from './contentConfig.ts';
 const MAX_BYTES = 2 * 1024 * 1024;
 
 function writeProjectText(projectPath: string, abs: string, text: string): void {
-  const root = path.resolve(projectPath);
-  const parsed = parseProjectRoot(root);
-  if (!parsed.ok) throw new Error(parsed.error.message);
-  const rel = path.relative(root, path.resolve(abs)).split(path.sep).join('/');
-  const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {});
-  if (!written.ok) throw new Error(written.error.message);
+  replaceProjectText(projectPath, abs, text);
 }
 
 export type Locator = Array<string | number>;

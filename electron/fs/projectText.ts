@@ -18,9 +18,27 @@ function placed(projectPath: string, absolutePath: string): { root: ProjectRoot;
   return { root: parsed.value, rel };
 }
 
-export function writeProjectText(projectPath: string, absolutePath: string, text: string): void {
+function currentDigest(absolutePath: string): ReturnType<typeof digestOf> | null {
+  try {
+    return digestOf(fs.readFileSync(absolutePath));
+  } catch (error) {
+    if (isEnoent(error)) return null;
+    throw error;
+  }
+}
+
+export function replaceProjectText(projectPath: string, absolutePath: string, text: string): void {
+  writeProjectText(projectPath, absolutePath, text, currentDigest(absolutePath));
+}
+
+export function writeProjectText(
+  projectPath: string,
+  absolutePath: string,
+  text: string,
+  baseDigest: ReturnType<typeof digestOf> | null = null,
+): void {
   const { root, rel } = placed(projectPath, absolutePath);
-  const written = projectFs.write(root, rel, Buffer.from(text, 'utf8'), {});
+  const written = projectFs.write(root, rel, Buffer.from(text, 'utf8'), { baseDigest });
   if (!written.ok) throw new Error(written.error.message);
 }
 
