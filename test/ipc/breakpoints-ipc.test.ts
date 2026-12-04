@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import type { Digest } from '../../shared/domain/paths.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -29,7 +30,6 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 // --- stubs -----------------------------------------------------------------
 
 const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
-const selfWritten: string[] = [];
 
 const electronStub = {
   ipcMain: {
@@ -39,15 +39,10 @@ const electronStub = {
   },
 };
 
-const watchStub = {
-  markSelfWrite(p: string) { selfWritten.push(p); },
-};
-
 installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
@@ -66,6 +61,21 @@ const {
   cleanupBreakpoints,
   BREAKPOINTS_JSON,
 } = requireBreakpoints();
+
+function isOwnWrite(value: unknown): value is {
+  matchesOwnWrite: (absolute: string, current: Digest | null, isDirectory: boolean) => boolean;
+} {
+  return typeof value === 'object' && value !== null && 'matchesOwnWrite' in value;
+}
+function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array) => Digest } {
+  return typeof value === 'object' && value !== null && 'digestOf' in value;
+}
+const ownLoaded: unknown = require('../../electron/fs/ownWrite.ts');
+if (!isOwnWrite(ownLoaded)) throw new Error('expected ownWrite');
+const digestLoaded: unknown = require('../../electron/fs/projectFs.ts');
+if (!isDigestModule(digestLoaded)) throw new Error('expected digestOf');
+const { matchesOwnWrite } = ownLoaded;
+const { digestOf } = digestLoaded;
 
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -96,7 +106,6 @@ function jsonPath() {
 
 beforeEach(() => {
   projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-bp-test-'));
-  selfWritten.length = 0;
   registerBreakpoints(bag());
 });
 
@@ -120,9 +129,9 @@ describe('breakpoints:read', () => {
     expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(DEFAULT_BREAKPOINTS);
   });
 
-  test('calls markSelfWrite when seeding the defaults', async () => {
+  test('records the digest of the seeded defaults', async () => {
     await callHandle('breakpoints:read');
-    expect(selfWritten).toContain(jsonPath());
+    expect(matchesOwnWrite(jsonPath(), digestOf(fs.readFileSync(jsonPath())), false)).toBe(true);
   });
 
   test('exactly one seeded breakpoint is flagged base', () => {
@@ -200,9 +209,9 @@ describe('breakpoints:write', () => {
     expect(JSON.parse(fs.readFileSync(jsonPath(), 'utf8'))).toEqual(breakpoints);
   });
 
-  test('calls markSelfWrite before writing', async () => {
+  test('records the digest of the written list', async () => {
     await callHandle('breakpoints:write', { breakpoints: DEFAULT_BREAKPOINTS });
-    expect(selfWritten).toContain(jsonPath());
+    expect(matchesOwnWrite(jsonPath(), digestOf(fs.readFileSync(jsonPath())), false)).toBe(true);
   });
 
   test('overwrites a previously seeded file', async () => {

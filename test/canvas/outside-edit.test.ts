@@ -71,7 +71,7 @@ describe('outside-edit — an edit the app did not make', () => {
   test('who says it, and when', () => {
     const watch = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'watch.ts'), 'utf8');
     expect(/if \(!isSelfWrite\(changed\)\) notePageMayHaveChanged\(true\);/.test(watch), ['a change the app did not make is marked as coming from outside', 'the app cannot tell an outside edit from its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/function markSelfWrite\(p(?::\s*string)?\)(?::\s*void)?\s*\{[\s\S]*?notePageMayHaveChanged\(\);/.test(watch), ['and the app’s own writes are not', 'every keystroke would ask the canvas for a fetch of its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/setOwnWriteListener\(\(\) => notePageMayHaveChanged\(\)\)/.test(watch), ['and the app’s own writes are not', 'every keystroke would ask the canvas for a fetch of its own'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/pageChangeExternal = pageChangeExternal \|\| external;/.test(watch), ['the flag survives the debounce that batches them', 'an outside edit batched with an app write loses the flag'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const recovery = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'shell', 'previewRecovery.ts'), 'utf8');

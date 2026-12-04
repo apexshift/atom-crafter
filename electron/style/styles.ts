@@ -16,7 +16,6 @@ import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
 import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
-import { markSelfWrite } from '../project/watch.ts';
 
 // Wire shapes live in shared IpcChannels; only the main-side rename edit
 // (which adds markWrite) is derived here.
@@ -140,10 +139,6 @@ export interface RegisterStylesBag {
   getWindow: unknown;
 }
 
-/**
- * Called once at app ready. Binds every css:* / style:* handle. Ignores
- * `getWindow`; uses `send`, `projectRoot()` and Watch's `markSelfWrite`.
- */
 export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow }: RegisterStylesBag): void {
   send = s;
   projectRoot = pr;
@@ -167,7 +162,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     const root = requireRoot();
     let last: CssMutationResult = { ok: true };
     for (const add of adds || []) {
-      markSelfWrite(path.resolve(root, add.file));
       last = cssVars.addVariable(root, add);
       if (!last.ok) break;
     }
@@ -183,7 +177,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
       const root = requireRoot();
       let last: CssMutationResult = { ok: true };
       for (const move of moves || []) {
-        markSelfWrite(path.resolve(root, move.file));
         // A group carries its heading and every line under it; a row is one line.
         last = 'names' in move ? cssVars.moveSection(root, move) : cssVars.moveVariable(root, move);
         if (!last.ok) break;
@@ -197,7 +190,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // the comment, in place, the same way a value is written.
   handle('css:setSectionTitle', async (edit) => {
     const root = requireRoot();
-    markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.setSectionTitle(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
@@ -207,7 +199,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // side, and adding one splits them.
   handle('css:removeSection', async (edit) => {
     const root = requireRoot();
-    markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.removeSection(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
@@ -215,7 +206,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   handle('css:moveHeading', async (edit) => {
     const root = requireRoot();
-    markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.moveHeading(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
@@ -223,7 +213,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   handle('css:addSection', async (edit) => {
     const root = requireRoot();
-    markSelfWrite(path.resolve(root, edit.file));
     const result = cssVars.addSection(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
@@ -236,7 +225,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     'css:renameVariables',
     async ({ renames }) => {
       const root = requireRoot();
-      const edit: RenameVariablesEdit = { markWrite: markSelfWrite };
+      const edit: RenameVariablesEdit = {};
       if (renames !== undefined) edit.renames = renames;
       const result = cssVars.renameVariables(root, edit);
       if (result.ok) send('css:changed', {});
@@ -250,7 +239,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   handle('css:setVariable', async (edit) => {
     const root = requireRoot();
     const abs = path.resolve(root, edit.file);
-    markSelfWrite(abs);
     const result = cssVars.setVariable(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
@@ -279,7 +267,6 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     const parsed = parseProjectRoot(requireRoot());
     if (!parsed.ok) throw new Error(parsed.error.message);
     const abs = path.resolve(payload.filePath);
-    markSelfWrite(abs);
     const rel = path.relative(parsed.value, abs).split(path.sep).join('/');
     const written = projectFs.write(parsed.value, rel, Buffer.from(payload.css, 'utf8'), { baseDigest });
     const settled = settledWrite(abs, written, payload.css);

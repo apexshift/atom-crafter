@@ -17,7 +17,6 @@ import {
 } from '../../shared/breakpoints.ts';
 import type { BreakpointModelFile, BreakpointsWriteRequest } from '../../shared/ipcContracts.ts';
 import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
-import { markSelfWrite } from '../project/watch.ts';
 import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;
@@ -40,7 +39,6 @@ const ASTRO_SCAN_LIMIT = 512 * 1024;
 
 function writeBreakpoints(jsonPath: string, breakpoints: unknown): void {
   fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
-  markSelfWrite(jsonPath);
   writeProjectText(requireRoot(), jsonPath, JSON.stringify(breakpoints, null, 2) + '\n');
 }
 
@@ -175,7 +173,6 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
     const root = requireRoot();
     const jsonPath = path.join(root, BREAKPOINTS_JSON);
     if (fs.existsSync(jsonPath)) {
-      markSelfWrite(jsonPath);
       try {
         removeProjectFile(root, jsonPath);
       } catch {

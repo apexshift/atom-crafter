@@ -30,7 +30,6 @@ Module.prototype.require = function (id: string) {
       shell: {},
     };
   }
-  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return { markSelfWrite() {} };
   return realRequire.call(this, id);
 };
 

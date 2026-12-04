@@ -106,9 +106,9 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   read/write `atomcrafter.framework.json` / `atomcrafter.breakpoints.json`.
 - [terminal.ts](./preview/terminal.ts) — a real login shell via node-pty, rendered by
   xterm in the bottom dock.
-- [watch.ts](./project/watch.ts) — fs watchers for `src/`/`public/`; every writer
-  calls `markSelfWrite()` before touching disk so its own write doesn't come
-  back around as an external-change event.
+- [watch.ts](./project/watch.ts) — fs watchers for `src/`/`public/`. A publish
+  records a digest of the bytes it wrote, and the watcher ignores a change
+  only when that path's current bytes still match the record.
 - [thumbs.ts](./preview/thumbs.ts) — project thumbnails for the start screen.
 - [scaffold.ts](./project/scaffold.ts) / [starter.ts](./project/starter.ts) — "New Project":
   scaffold.ts writes a minimal starter directly; starter.ts shells out to a

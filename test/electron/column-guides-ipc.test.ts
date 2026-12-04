@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
+import type { Digest } from '../../shared/domain/paths.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -25,7 +26,6 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require('../loadElectronTs.cjs');
 
 const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
-const selfWritten: string[] = [];
 
 const electronStub = {
   ipcMain: {
@@ -35,15 +35,10 @@ const electronStub = {
   },
 };
 
-const watchStub = {
-  markSelfWrite(p: string) { selfWritten.push(p); },
-};
-
 installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
@@ -58,6 +53,21 @@ function requireColumnGuides() {
   };
 }
 const { registerColumnGuides, cleanupColumnGuides, COLUMN_GUIDES_JSON } = requireColumnGuides();
+
+function isOwnWrite(value: unknown): value is {
+  matchesOwnWrite: (absolute: string, current: Digest | null, isDirectory: boolean) => boolean;
+} {
+  return typeof value === 'object' && value !== null && 'matchesOwnWrite' in value;
+}
+function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array) => Digest } {
+  return typeof value === 'object' && value !== null && 'digestOf' in value;
+}
+const ownLoaded: unknown = require('../../electron/fs/ownWrite.ts');
+if (!isOwnWrite(ownLoaded)) throw new Error('expected ownWrite');
+const digestLoaded: unknown = require('../../electron/fs/projectFs.ts');
+if (!isDigestModule(digestLoaded)) throw new Error('expected digestOf');
+const { matchesOwnWrite } = ownLoaded;
+const { digestOf } = digestLoaded;
 
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -80,7 +90,6 @@ function jsonPath() {
 
 beforeEach(() => {
   projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-guides-'));
-  selfWritten.length = 0;
   registerColumnGuides(bag());
 });
 
@@ -95,7 +104,7 @@ describe('column-guides file', () => {
     const result = await callHandle('column-guides:read');
     expect(result).toEqual(DEFAULT_COLUMN_GUIDES);
     expect(fs.existsSync(jsonPath())).toBe(false);
-    expect(selfWritten).toEqual([]);
+    expect(matchesOwnWrite(jsonPath(), null, false)).toBe(false);
   });
 
   test('the first write creates a valid version 1 file', async () => {
@@ -103,7 +112,7 @@ describe('column-guides file', () => {
     const result = await callHandle('column-guides:write', next);
     expect(result).toEqual({ ok: true });
     expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(JSON.stringify(next, null, 2) + '\n');
-    expect(selfWritten.some((p) => p.endsWith('column-guides.json'))).toBe(true);
+    expect(matchesOwnWrite(jsonPath(), digestOf(fs.readFileSync(jsonPath())), false)).toBe(true);
     expect(await callHandle('column-guides:read')).toEqual(next);
   });
 

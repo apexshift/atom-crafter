@@ -242,6 +242,7 @@ describe("watch -- the project's files, as a capability", () => {
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);
+    expect(!/markSelfWrite/.test(watch), 'the watcher matches a recorded digest').toBe(true);
     expect(!/scheduleThumb/.test(watch), ['Watch does not schedule recents thumbs', 'photographing leaked into Watch'].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(!/openProjectRoot\s*=/.test(watch), 'Watch never writes identity').toBe(true);
   });

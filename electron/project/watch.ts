@@ -189,12 +189,11 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
     const publicDir = path.join(root, 'public');
     if (fs.existsSync(publicDir)) {
       assetsWatcher = fs.watch(publicDir, { recursive: true }, (_event, filename) => {
-        if (!filename) return;
-        const name = filename.toString();
+        const name = filename ? filename.toString() : '';
         if (name.startsWith('.')) return;
-        if (isRootEcho(publicDir, name)) return;
-        const full = path.join(publicDir, name);
-        if (isSelfWrite(full)) return;
+        if (name !== '' && isRootEcho(publicDir, name)) return;
+        const full = name === '' ? null : path.join(publicDir, name);
+        if (full && isSelfWrite(full)) return;
         if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
         watchAssetsTimer = setTimeout(() => send('assets:changed', {}), 200);
       });
@@ -211,9 +210,4 @@ export function cleanupWatch(): void {
   pageChangeExternal = false;
   clearOwnWrites();
   setOwnWriteListener(() => notePageMayHaveChanged());
-}
-
-export function markSelfWrite(p: string): void {
-  const resolved = path.resolve(p);
-  if (resolved.length > 0) notePageMayHaveChanged();
 }

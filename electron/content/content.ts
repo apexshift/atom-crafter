@@ -5,9 +5,8 @@
 
 import { ROUTE } from '../../shared/canvasProtocol.ts';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { ipcMain, shell } from 'electron';
-import { MODULE_EXT } from '../appPaths.ts';
+import { forgetOwnWrite, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import {
   readContentConfig,
   validateEntry,
@@ -19,24 +18,6 @@ import { listEntries, writeEntry, countEntries, coveredPaths, createEntry } from
 import { planRename, applyRename } from './contentRefs.ts';
 import { readSources } from '../wp/sourcesJson.ts';
 import { restBaseToIdentifier } from '../wp/wpLoaderGenerator.ts';
-
-const requireFromHere = createRequire(__filename);
-
-function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) => void } {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    typeof Reflect.get(value, 'markSelfWrite') === 'function'
-  );
-}
-
-function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere(`../project/watch${MODULE_EXT}`);
-  if (!isWatchModule(mod)) {
-    throw new Error('watch.ts is missing markSelfWrite');
-  }
-  mod.markSelfWrite(filePath);
-}
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;
@@ -145,7 +126,6 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     ) => {
       const root = requireRoot();
       const abs = path.resolve(root, entry.file);
-      stampSelfWrite(abs);
       const result = writeEntry(root, entry, edits || [], body === undefined ? {} : { body });
       if (result.changed) send('cms:changed', {});
       return result;
@@ -181,7 +161,6 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
       const config = await readContentConfig(root);
       const plan = planRename(root, config.collections || [], { collection: name, from, to });
       const result = applyRename(root, plan);
-      for (const file of result.files) stampSelfWrite(path.resolve(root, file));
       send('cms:changed', {});
       return result;
     }
@@ -193,7 +172,6 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
       const root = requireRoot();
       const { collection } = await collectionOf(root, name);
       const result = createEntry(root, collection, format ? { format } : {});
-      stampSelfWrite(path.resolve(root, result.file));
       send('cms:changed', {});
       return result;
     }
@@ -204,8 +182,14 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     async (_e, { entryFile }: { entryFile: string }) => {
       const root = requireRoot();
       const abs = path.resolve(root, entryFile);
-      stampSelfWrite(abs);
-      await shell.trashItem(abs);
+      const gone = recordTreeGone(abs);
+      try {
+        await shell.trashItem(abs);
+      } catch (error) {
+        for (const target of gone) forgetOwnWrite(target);
+        throw error;
+      }
+      noteOwnWrite();
       send('cms:changed', {});
       return { file: entryFile };
     }

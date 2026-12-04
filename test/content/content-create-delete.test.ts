@@ -1,6 +1,5 @@
 // @vitest-environment node
 // createEntry: slug generation, schema scaffolding, format inference.
-// deleteEntry: covered by the IPC handler via stampSelfWrite + shell.trashItem
 //   (smoke-tested manually; shell.trashItem needs Electron's main process).
 
 import fs from 'fs';

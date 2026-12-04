@@ -36,6 +36,26 @@ export function recordGone(absolute: string): void {
   records.set(ownKey(absolute), { kind: 'gone' });
 }
 
+export function recordTreeGone(absolute: string): string[] {
+  const recorded: string[] = [];
+  const visit = (target: string): void => {
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(target);
+    } catch (error) {
+      if (isEnoent(error)) return;
+      throw error;
+    }
+    if (stat.isDirectory() && !stat.isSymbolicLink()) {
+      for (const name of fs.readdirSync(target)) visit(path.join(target, name));
+    }
+    recordGone(target);
+    recorded.push(target);
+  };
+  visit(absolute);
+  return recorded;
+}
+
 export function recordDirectory(absolute: string): void {
   records.set(ownKey(absolute), { kind: 'directory' });
 }
