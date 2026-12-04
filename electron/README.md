@@ -82,9 +82,9 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 - [content/](./content/README.md) — Astro content collections (`content:*`):
   reading `content.config.ts`, listing/writing entries, planning renames.
-- [formats/](./formats/README.md) — surgical, diff-minimal editors for JSON,
-  YAML, TOML, CSV, NDJSON and Markdown frontmatter, shared by content/ and
-  project.ts's JSON/JS collections.
+- [formats/](./formats/README.md) — re-exports the diff-minimal editors for
+  JSON, YAML, TOML, CSV, NDJSON and Markdown frontmatter. The modules live in
+  [../engine/formats](../engine/formats). content/ still imports this folder.
 - [git/](./git/README.md) — history, branches, merge/park, GitHub publish,
   and preview-checkout worktrees.
 
