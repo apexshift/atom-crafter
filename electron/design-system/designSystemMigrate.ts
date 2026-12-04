@@ -4,7 +4,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { moveProjectFile, removeProjectFile, writeProjectText } from '../fs/projectText.ts';
-import { markSelfWrite } from '../project/watch.ts';
 
 export const DESIGN_SYSTEM_JSON = path.join('.atomcrafter', 'design-system.json');
 export const DESIGN_SYSTEM_CSS = path.join('src', 'styles', 'design-system.css');
@@ -42,19 +41,16 @@ function preferNew(root: string, legacyRel: string, nextRel: string): void {
   const legacy = path.join(root, legacyRel);
   const next = path.join(root, nextRel);
   if (!fs.existsSync(legacy)) return;
-  markSelfWrite(legacy);
   if (fs.existsSync(next)) {
     removeProjectFile(root, legacy);
     return;
   }
-  markSelfWrite(next);
   fs.mkdirSync(path.dirname(next), { recursive: true });
   moveProjectFile(root, legacy, next);
 }
 
 function dropIfPresent(root: string, abs: string): void {
   if (!fs.existsSync(abs)) return;
-  markSelfWrite(abs);
   removeProjectFile(root, abs);
 }
 
@@ -68,16 +64,12 @@ function migrateCss(root: string): void {
     return;
   }
   if (fs.existsSync(styled)) {
-    markSelfWrite(styled);
-    markSelfWrite(dest);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     moveProjectFile(root, styled, dest);
     dropIfPresent(root, rootCss);
     return;
   }
   if (fs.existsSync(rootCss)) {
-    markSelfWrite(rootCss);
-    markSelfWrite(dest);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     moveProjectFile(root, rootCss, dest);
   }
@@ -108,7 +100,6 @@ function rewriteImports(root: string): void {
       }
       const next = rewriteDesignSystemImports(source);
       if (next === source) continue;
-      markSelfWrite(full);
       writeProjectText(root, full, next);
     }
   };

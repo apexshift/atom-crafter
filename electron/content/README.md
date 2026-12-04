@@ -9,8 +9,8 @@ that aren't Astro content collections stay on [../project.ts](../project/project
 
 - [content.ts](./content.ts) — registers the `content:*` IPC handles. Thin
   glue over the other files here: reads the config, lists/writes/renames
-  entries, stamps `markSelfWrite` (from `../watch.ts`) before each write so
-  the app's own edit doesn't bounce back as an external file-change event.
+  entries. Writes go through `projectFs`, which records a digest so the
+  watcher does not treat the app's own edit as an external file change.
 - [contentConfig.ts](./contentConfig.ts) — reads a project's
   `src/content.config.ts` (or the pre-Astro-5 `src/content/config.ts`) and
   reports what collections it declares. The config is real TypeScript that

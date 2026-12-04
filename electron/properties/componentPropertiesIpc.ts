@@ -4,7 +4,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { ipcMain } from 'electron';
 import {
   MAX_PROP_NAME_LENGTH,
@@ -12,7 +11,6 @@ import {
   type ComponentProperties,
 } from '../../shared/componentProperties.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
-import { MODULE_EXT } from '../appPaths.ts';
 import { writeProjectFiles } from '../fs/projectText.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
@@ -25,21 +23,6 @@ import {
   type PropertyRename,
 } from './propertyRename.ts';
 
-const requireFromHere = createRequire(__filename);
-function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) => void } {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    typeof Reflect.get(value, 'markSelfWrite') === 'function'
-  );
-}
-function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere(`../project/watch${MODULE_EXT}`);
-  if (!isWatchModule(mod)) {
-    throw new Error('watch.ts is missing markSelfWrite');
-  }
-  mod.markSelfWrite(filePath);
-}
 type ProjectRoot = () => string | null;
 
 interface RegisterDeps {
@@ -65,7 +48,6 @@ function readFileSource(abs: string): string {
 }
 
 function writeAllOrNothing(projectPath: string, writes: Map<string, string>): void {
-  for (const target of writes.keys()) stampSelfWrite(target);
   writeProjectFiles(projectPath, writes);
 }
 

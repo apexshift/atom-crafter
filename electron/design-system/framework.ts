@@ -7,7 +7,6 @@ import path from 'node:path';
 import { ipcMain } from 'electron';
 import type { FrameworkWriteRequest, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
 import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
-import { markSelfWrite } from '../project/watch.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';
 
@@ -169,15 +168,12 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
     fs.mkdirSync(path.dirname(cssPath), { recursive: true });
 
-    markSelfWrite(jsonPath);
-    markSelfWrite(cssPath);
 
     writeProjectText(root, jsonPath, JSON.stringify(settings, null, 2));
     writeProjectText(root, cssPath, css);
 
     for (const leftover of [legacyCssPath, path.join(root, LEGACY_CSS_STYLES)]) {
       if (leftover === cssPath || !fs.existsSync(leftover)) continue;
-      markSelfWrite(leftover);
       try {
         removeProjectFile(root, leftover);
       } catch {
@@ -208,7 +204,6 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
         : source;
     if (next === source) return { ok: true };
 
-    markSelfWrite(layoutPath);
     writeProjectText(root, layoutPath, next);
     return { ok: true };
   });
@@ -222,7 +217,6 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
 
     for (const file of [jsonPath, cssPath, legacyCssPath, legacyStyles]) {
       if (!fs.existsSync(file)) continue;
-      markSelfWrite(file);
       try {
         removeProjectFile(root, file);
       } catch {
@@ -246,7 +240,6 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     next = next.split('@import "../styles/design-system.css";').join('');
     next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');
     if (next !== source) {
-      markSelfWrite(layoutPath);
       writeProjectText(root, layoutPath, next);
     }
     return { ok: true };

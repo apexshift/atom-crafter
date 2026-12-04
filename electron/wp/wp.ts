@@ -1,14 +1,6 @@
-// WP connector IPC — registers wp:* handlers and wires regeneration.
-//
-// Pure logic lives in sourcesJson.ts and wpLoaderGenerator.ts; this module
-// bridges those to the main process, stamps markSelfWrite before every disk
-// touch, and keeps the send/projectRoot bag in sync.
-
 import path from 'node:path';
 import fs from 'node:fs';
 import { ipcMain } from 'electron';
-import { createRequire } from 'node:module';
-import { MODULE_EXT } from '../appPaths.ts';
 import { removeProjectFile, writeProjectText } from '../fs/projectText.ts';
 import {
   readSources,
@@ -35,24 +27,6 @@ import {
 import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
 import { scaffoldProject } from '../project/scaffold.ts';
 import type { WpCollectionGroup } from '../../shared/ipcContracts.ts';
-
-const requireFromHere = createRequire(__filename);
-
-function isWatchModule(value: unknown): value is { markSelfWrite: (p: string) => void } {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    typeof Reflect.get(value, 'markSelfWrite') === 'function'
-  );
-}
-
-function stampSelfWrite(filePath: string): void {
-  const mod = requireFromHere(`../project/watch${MODULE_EXT}`);
-  if (!isWatchModule(mod)) {
-    throw new Error('watch.ts is missing markSelfWrite');
-  }
-  mod.markSelfWrite(filePath);
-}
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;
@@ -136,7 +110,6 @@ function regenerateLoader(root: string): void {
   const entry = enabled[0]!;
   const content = generateLoader(entry);
   const loaderAbs = path.join(root, LOADER_REL);
-  stampSelfWrite(loaderAbs);
   fs.mkdirSync(path.dirname(loaderAbs), { recursive: true });
   writeProjectText(root, loaderAbs, content);
   addWpImportBlock(root);
@@ -175,7 +148,6 @@ function removeWpImportBlock(root: string): void {
   const before = src.slice(0, beginIdx).replace(/\n+$/, '');
   const after = src.slice(endIdx + WP_MARKER_END.length).replace(/^\n/, '');
   const updated = (before ? before + '\n' : '') + (after || '');
-  stampSelfWrite(cfgPath);
   writeProjectText(root, cfgPath, updated);
 }
 
@@ -196,7 +168,6 @@ function addWpImportBlock(root: string): void {
     fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
     // New file: declare a collections object directly from the WP exports.
     const block = `${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
-    stampSelfWrite(cfgPath);
     writeProjectText(root, cfgPath, block);
     return;
   }
@@ -221,14 +192,12 @@ function addWpImportBlock(root: string): void {
     // can read mod.collections. `export * from './wordpress'` does not set
     // mod.collections and breaks CMS panel introspection.
     : `\n${WP_MARKER_BEGIN}\nimport * as _wp from './wordpress';\nexport const collections = _wp;\n${WP_MARKER_END}\n`;
-  stampSelfWrite(cfgPath);
   writeProjectText(root, cfgPath, src + block);
 }
 
 function deleteLoader(root: string): void {
   const loaderAbs = path.join(root, LOADER_REL);
   if (fs.existsSync(loaderAbs)) {
-    stampSelfWrite(loaderAbs);
     removeProjectFile(root, loaderAbs);
   }
   removeWpImportBlock(root);
@@ -298,7 +267,6 @@ export function registerWp({
     } catch {
       // Network failure is non-fatal for the save operation.
     }
-    stampSelfWrite(path.join(root, SOURCES_REL));
     if (id) {
       const patch: Partial<Omit<SourceEntry, 'id'>> = { url, contentTypes, pages };
       if (label !== undefined) patch.label = label;
@@ -315,7 +283,6 @@ export function registerWp({
   ipcMain.handle('wordpress:disable', (_e, payload: unknown) => {
     const root = requireRoot();
     const id = payloadString(payload, 'id');
-    stampSelfWrite(path.join(root, SOURCES_REL));
     setEnabled(root, id, false);
     deleteLoader(root);
     send('cms:changed', {});
@@ -325,7 +292,6 @@ export function registerWp({
   ipcMain.handle('wordpress:enable', (_e, payload: unknown) => {
     const root = requireRoot();
     const id = payloadString(payload, 'id');
-    stampSelfWrite(path.join(root, SOURCES_REL));
     setEnabled(root, id, true);
     regenerateLoader(root);
     send('cms:changed', {});
@@ -335,7 +301,6 @@ export function registerWp({
   ipcMain.handle('wordpress:remove', (_e, payload: unknown) => {
     const root = requireRoot();
     const id = payloadString(payload, 'id');
-    stampSelfWrite(path.join(root, SOURCES_REL));
     deleteSource(root, id);
     deleteLoader(root);
     send('cms:changed', {});
@@ -358,7 +323,6 @@ export function registerWp({
     } catch {
       // Network failure for pages is non-fatal.
     }
-    stampSelfWrite(path.join(root, SOURCES_REL));
     updateSource(root, id, { contentTypes: cptResult.types, pages });
     regenerateLoader(root);
     send('cms:changed', {});
@@ -427,7 +391,6 @@ export function registerWp({
     for (const [rel, content] of Object.entries(wpFiles)) {
       const abs = path.join(dir, rel);
       fs.mkdirSync(path.dirname(abs), { recursive: true });
-      stampSelfWrite(abs);
       writeProjectText(dir, abs, content);
     }
 
@@ -472,7 +435,6 @@ export function registerWp({
     const source = file.sources.find((s) => s.id === sourceId && s.type === 'wordpress');
     if (!source) throw new Error(`WordPress source ${JSON.stringify(sourceId)} not found`);
     const schemas = { ...(source.schemas ?? {}), [restBase]: schema };
-    stampSelfWrite(path.join(root, SOURCES_REL));
     updateSource(root, sourceId, { schemas });
     regenerateLoader(root);
     send('wp:changed', {});

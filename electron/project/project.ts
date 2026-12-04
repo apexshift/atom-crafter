@@ -25,7 +25,7 @@ import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-sys
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
-import { markSelfWrite } from './watch.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, removeProjectTree, writeProjectText } from '../fs/projectText.ts';
 import {
   parsePropSchema,
@@ -1192,7 +1192,6 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
           : replaceCollection(source, exportName, Array.isArray(data) ? data : [], scan);
       if (written == null) throw new Error(`Couldn't write ${exportName} back into src/${fileRel}.`);
       const next = page && span ? file.slice(0, span.start) + written + file.slice(span.end) : written;
-      markSelfWrite(abs);
       writeProjectText(projectPath, abs, next);
       send('cms:changed', {});
       // Editing a page's own frontmatter changes a file the editor may have
@@ -1212,7 +1211,6 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const indentGroup = match?.[1];
     if (indentGroup !== undefined) indent = indentGroup === '\t' ? '\t' : indentGroup.length;
     trailingNewline = /\n$/.test(before);
-    markSelfWrite(abs);
     writeProjectText(projectPath, abs, JSON.stringify(data, null, indent) + (trailingNewline ? '\n' : ''));
     send('cms:changed', {});
     return { ok: true };
@@ -1233,8 +1231,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const rel = `data/${slug}.json`;
     const abs = cmsAbs(projectPath, rel);
     if (fs.existsSync(abs)) throw new Error(`src/${rel} already exists.`);
-    markSelfWrite(abs);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    mkdirRecorded(path.dirname(abs));
     writeProjectText(projectPath, abs, '[]\n');
     send('cms:changed', {});
     return { rel };
@@ -1252,7 +1249,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (isRecord(fields) && Object.keys(fields).length) meta[rel] = fields;
     else delete meta[rel];
     const file = cmsMetaPath(projectPath);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
+    mkdirRecorded(path.dirname(file));
     writeProjectText(projectPath, file, JSON.stringify(meta, null, 2) + '\n');
     return { ok: true };
   });
@@ -1280,7 +1277,6 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const abs = cmsAbs(projectPath, relStr);
     const hits = importersOf(projectPath, abs);
     for (const hit of hits) {
-      markSelfWrite(hit.file);
       writeProjectText(projectPath, hit.file, hit.next);
     }
     await shell.trashItem(abs);
@@ -1301,8 +1297,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   ipcMain.handle('component:create', async (_e, opts: unknown) => {
     const createOpts = receiveComponentCreateOpts(opts, requireRoot());
     const { path: target, rel, text } = componentFile(createOpts);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    markSelfWrite(target);
+    mkdirRecorded(path.dirname(target));
     writeProjectText(requireRoot(), target, text);
     return { path: target, rel, name: createOpts.name, text };
   });
@@ -1310,7 +1305,8 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   handle('componentfolder:create', async (payload) => {
     const folder = parseComponentFolder(payload.dir);
     const dest = path.join(requireRoot(), 'src', 'components', ...folder.split('/').filter(Boolean));
-    fs.mkdirSync(dest, { recursive: true });
+    mkdirRecorded(dest);
+    noteOwnWrite();
     return { ok: true };
   });
 
@@ -1319,7 +1315,6 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
       projectPath: requireRoot(),
       fromPath: payload.fromPath,
       folder: payload.folder,
-      markWrite: markSelfWrite,
     });
   });
 
@@ -1331,7 +1326,6 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (full === componentsDir || !full.startsWith(componentsDir + path.sep)) {
       throw new Error('Invalid folder.');
     }
-    markSelfWrite(full);
     removeProjectTree(requireRoot(), full);
     return { ok: true };
   });
@@ -1401,8 +1395,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     const text = record['text'];
     if (typeof rel !== 'string' || typeof text !== 'string') throw new Error('Invalid write.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
-    markSelfWrite(abs);
-    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    mkdirRecorded(path.dirname(abs));
     writeProjectText(projectPath, abs, text);
     return { ok: true };
   });
@@ -1414,8 +1407,8 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     if (fs.existsSync(abs)) throw new Error('Something with that name already exists.');
-    markSelfWrite(abs);
-    fs.mkdirSync(abs, { recursive: true });
+    mkdirRecorded(abs);
+    noteOwnWrite();
     return { ok: true };
   });
 
@@ -1432,9 +1425,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (from === to) return { ok: true };
     if (!fs.existsSync(from)) throw new Error('That path no longer exists.');
     if (fs.existsSync(to)) throw new Error('Something with that name already exists.');
-    markSelfWrite(from);
-    markSelfWrite(to);
-    fs.mkdirSync(path.dirname(to), { recursive: true });
+    mkdirRecorded(path.dirname(to));
     moveProjectFile(projectPath, from, to);
     return { ok: true };
   });
@@ -1445,8 +1436,14 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     if (typeof rel !== 'string' || !rel.trim()) throw new Error('Missing path.');
     const abs = assertInProject(path.resolve(projectPath, rel), projectPath);
     if (!fs.existsSync(abs)) return { ok: true };
-    markSelfWrite(abs);
-    await shell.trashItem(abs);
+    const gone = recordTreeGone(abs);
+    try {
+      await shell.trashItem(abs);
+    } catch (error) {
+      for (const target of gone) forgetOwnWrite(target);
+      throw error;
+    }
+    noteOwnWrite();
     return { ok: true };
   });
 }

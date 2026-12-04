@@ -9,6 +9,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Digest } from '../../shared/domain/paths.ts';
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +29,6 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 // --- stubs -----------------------------------------------------------------
 
 const handlers: Record<string, (e: null, payload?: unknown) => Promise<unknown>> = {};
-const selfWritten: string[] = [];
 
 const electronStub = {
   ipcMain: {
@@ -38,15 +38,10 @@ const electronStub = {
   },
 };
 
-const watchStub = {
-  markSelfWrite(p: string) { selfWritten.push(p); },
-};
-
 installTsLoader();
 const realRequire = Module.prototype.require;
 Module.prototype.require = function (id: string) {
   if (id === 'electron') return electronStub;
-  if (/(?:^|\/)watch\.(?:ts|js)$/.test(id)) return watchStub;
   return realRequire.call(this, id);
 };
 
@@ -60,6 +55,27 @@ function requireFramework() {
   };
 }
 const { registerFramework, cleanupFramework } = requireFramework();
+
+function isOwnWrite(value: unknown): value is {
+  matchesOwnWrite: (absolute: string, current: Digest | null, isDirectory: boolean) => boolean;
+} {
+  return typeof value === 'object' && value !== null && 'matchesOwnWrite' in value;
+}
+function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array) => Digest } {
+  return typeof value === 'object' && value !== null && 'digestOf' in value;
+}
+function requireOwnWrite() {
+  const loaded: unknown = require('../../electron/fs/ownWrite.ts');
+  if (!isOwnWrite(loaded)) throw new Error('expected ownWrite');
+  return loaded;
+}
+function requireDigest() {
+  const loaded: unknown = require('../../electron/fs/projectFs.ts');
+  if (!isDigestModule(loaded)) throw new Error('expected digestOf');
+  return loaded;
+}
+const { matchesOwnWrite } = requireOwnWrite();
+const { digestOf } = requireDigest();
 
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -86,7 +102,6 @@ async function callHandle(channel: string, payload?: unknown) {
 
 beforeEach(() => {
   projectDir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-fw-test-'));
-  selfWritten.length = 0;
   registerFramework(bag());
 });
 
@@ -144,18 +159,17 @@ describe('design-system:write — file output', () => {
     expect(fs.existsSync(path.join(projectDir, 'framework.css'))).toBe(false);
   });
 
-  test('calls markSelfWrite for both json and css files before writing', async () => {
+  test('records the digest of the json and css just written', async () => {
     const layoutDir = path.join(projectDir, 'src', 'layouts');
     fs.mkdirSync(layoutDir, { recursive: true });
     fs.writeFileSync(path.join(layoutDir, 'Layout.astro'), '<style is:global></style>', 'utf8');
 
-    selfWritten.length = 0;
     await callHandle('design-system:write', { settings: { colors: [] }, css: '' });
 
     const jsonPath = path.join(projectDir, '.atomcrafter/design-system.json');
     const cssPath = path.join(projectDir, 'src', 'styles', 'design-system.css');
-    expect(selfWritten).toContain(jsonPath);
-    expect(selfWritten).toContain(cssPath);
+    expect(matchesOwnWrite(jsonPath, digestOf(fs.readFileSync(jsonPath)), false)).toBe(true);
+    expect(matchesOwnWrite(cssPath, digestOf(fs.readFileSync(cssPath)), false)).toBe(true);
   });
 
   test('returns { ok: true } on success', async () => {
@@ -208,23 +222,24 @@ describe('design-system:write — first-write import injection', () => {
     expect(occurrences).toBe(1);
   });
 
-  test('markSelfWrite is called for the layout on first write', async () => {
+  test('records the digest of the layout on first write', async () => {
     makeLayout('<style is:global></style>');
-    selfWritten.length = 0;
 
     await callHandle('design-system:write', { settings: { colors: [] }, css: '' });
 
-    expect(selfWritten).toContain(layoutPath());
+    expect(matchesOwnWrite(layoutPath(), digestOf(fs.readFileSync(layoutPath())), false)).toBe(true);
   });
 
-  test('does NOT call markSelfWrite for the layout on subsequent writes', async () => {
+  test('a later save leaves the layout bytes alone', async () => {
     makeLayout('<style is:global></style>');
     await callHandle('design-system:write', { settings: { colors: [] }, css: '' });
+    const layout = fs.readFileSync(layoutPath());
 
-    selfWritten.length = 0;
     await callHandle('design-system:write', { settings: { colors: [] }, css: '/* v2 */' });
 
-    expect(selfWritten).not.toContain(layoutPath());
+    expect(fs.readFileSync(layoutPath())).toEqual(layout);
+    const cssPath = path.join(projectDir, 'src', 'styles', 'design-system.css');
+    expect(matchesOwnWrite(cssPath, digestOf(fs.readFileSync(cssPath)), false)).toBe(true);
   });
 
   test('rewrites a leftover root-path @import to src/styles on a later save', async () => {

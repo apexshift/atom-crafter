@@ -6,8 +6,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
+import { digestOf } from '../fs/projectFs.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, writeProjectText } from '../fs/projectText.ts';
-import { markSelfWrite } from '../project/watch.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;
@@ -79,18 +80,43 @@ function uniqueDest(dir: string, name: string): string {
   return path.join(dir, candidate);
 }
 
+function forgetAll(paths: readonly string[]): void {
+  for (const abs of paths) forgetOwnWrite(abs);
+}
+
+function recordCopy(src: string, dest: string): string[] {
+  const recorded: string[] = [];
+  const visit = (from: string, to: string): void => {
+    const stat = fs.lstatSync(from);
+    if (stat.isSymbolicLink()) return;
+    if (stat.isDirectory()) {
+      recordDirectory(to);
+      recorded.push(to);
+      for (const name of fs.readdirSync(from)) visit(path.join(from, name), path.join(to, name));
+      return;
+    }
+    if (!stat.isFile()) return;
+    recordBytes(to, digestOf(fs.readFileSync(from)));
+    recorded.push(to);
+  };
+  visit(src, dest);
+  return recorded;
+}
+
 function copyAssetsIn(root: string, destRel: string, filePaths: string[]): { added: number } {
   const destDir = assetAbs(root, destRel);
-  fs.mkdirSync(destDir, { recursive: true });
+  mkdirRecorded(destDir);
   let added = 0;
   for (const src of filePaths) {
+    let recorded: string[] = [];
     try {
       const dest = uniqueDest(destDir, path.basename(src));
-      markSelfWrite(dest);
+      recorded = recordCopy(src, dest);
       fs.cpSync(src, dest, { recursive: true });
+      noteOwnWrite();
       added++;
     } catch {
-      /* skip unreadable file */
+      forgetAll(recorded);
     }
   }
   send('assets:changed', {});
@@ -329,9 +355,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
       throw new Error('Cannot move a folder into itself.');
     }
     const dest = uniqueDest(toDir, path.basename(from));
-    markSelfWrite(from);
-    markSelfWrite(dest);
-    fs.mkdirSync(toDir, { recursive: true });
+    mkdirRecorded(toDir);
     moveProjectFile(root, from, dest);
     send('assets:changed', {});
     return { ok: true };
@@ -345,8 +369,6 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     const dest = path.join(path.dirname(from), clean);
     if (dest === from) return { ok: true };
     if (fs.existsSync(dest)) throw new Error('Something with that name already exists.');
-    markSelfWrite(from);
-    markSelfWrite(dest);
     moveProjectFile(root, from, dest);
     send('assets:changed', {});
     return { ok: true };
@@ -360,8 +382,14 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     if (!fs.existsSync(abs)) return { ok: false };
-    markSelfWrite(abs);
-    await shell.trashItem(abs);
+    const gone = recordTreeGone(abs);
+    try {
+      await shell.trashItem(abs);
+    } catch (error) {
+      forgetAll(gone);
+      throw error;
+    }
+    noteOwnWrite();
     send('assets:changed', {});
     return { ok: true };
   });
@@ -379,7 +407,6 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   ipcMain.handle('assets:writeText', async (_e, { rel, text }: { rel: string; text: string }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
-    markSelfWrite(abs);
     writeProjectText(root, abs, text);
     send('assets:changed', {});
     return { ok: true };
@@ -390,8 +417,8 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     const clean = String(name).trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid folder name');
     const dir = path.join(assetAbs(root, parentRel), clean);
-    markSelfWrite(dir);
-    fs.mkdirSync(dir, { recursive: true });
+    mkdirRecorded(dir);
+    noteOwnWrite();
     send('assets:changed', {});
     return { ok: true };
   });

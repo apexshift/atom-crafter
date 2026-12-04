@@ -6,6 +6,7 @@ import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
 import { confine } from './confine.ts';
 import { parseDigest, type Digest, type HostRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
+import { forgetOwnWrite, noteOwnWrite, recordBytes, recordDirectory, recordGone } from './ownWrite.ts';
 
 export type WriteError = {
   code: 'conflict' | 'outside-project' | 'too-large' | 'io';
@@ -105,19 +106,24 @@ function write(
     }
     if (!again.ok || again.value !== confined.value) throw new WriteEscape();
   };
+  let recorded = false;
   try {
     atomicWrite(absolute, bytes, undefined, () => {
       assertInside();
       const again = readDigest(absolute);
       if (!again.ok) throw new Error(again.error.message);
       if (!baseMatches(again.value, expected)) throw new WriteConflict();
+      recordBytes(absolute, next);
+      recorded = true;
     }, assertInside);
   } catch (error) {
+    if (recorded) forgetOwnWrite(absolute);
     if (error instanceof WriteCrashed) throw error;
     if (error instanceof WriteConflict) return err({ code: 'conflict', message: error.message });
     if (error instanceof WriteEscape) return err({ code: 'outside-project', message: error.message });
     return err({ code: 'io', message: messageOf(error) });
   }
+  noteOwnWrite();
   return ok({ digest: next });
 }
 
@@ -149,12 +155,65 @@ function move(root: ProjectRoot, from: string, to: string): Result<true, WriteEr
   } catch (error) {
     if (!isCode(error, 'ENOENT')) return err({ code: 'io', message: messageOf(error) });
   }
+  const recorded: string[] = [];
   try {
+    recordMove(fromAbs, toAbs, recorded);
     fs.renameSync(fromAbs, toAbs);
   } catch (error) {
+    for (const abs of recorded) forgetOwnWrite(abs);
     return err({ code: 'io', message: messageOf(error) });
   }
+  noteOwnWrite();
   return ok(true);
+}
+
+function recordMove(fromAbs: string, toAbs: string, recorded: string[]): void {
+  const stat = fs.lstatSync(fromAbs);
+  if (stat.isSymbolicLink()) return;
+  if (stat.isDirectory()) {
+    recordDirectory(toAbs);
+    recorded.push(toAbs);
+    recordGone(fromAbs);
+    recorded.push(fromAbs);
+    for (const name of fs.readdirSync(fromAbs)) {
+      recordMove(path.join(fromAbs, name), path.join(toAbs, name), recorded);
+    }
+    return;
+  }
+  if (!stat.isFile()) return;
+  recordBytes(toAbs, digestOf(fs.readFileSync(fromAbs)));
+  recorded.push(toAbs);
+  recordGone(fromAbs);
+  recorded.push(fromAbs);
+}
+
+function collectGone(absolute: string): string[] {
+  const out: string[] = [];
+  const visit = (target: string): void => {
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(target);
+    } catch (error) {
+      if (isCode(error, 'ENOENT')) return;
+      throw error;
+    }
+    if (stat.isDirectory() && !stat.isSymbolicLink()) {
+      for (const name of fs.readdirSync(target)) visit(path.join(target, name));
+    }
+    out.push(target);
+  };
+  visit(absolute);
+  return out;
+}
+
+function publishGone(absolute: string): string[] {
+  const paths = collectGone(absolute);
+  for (const abs of paths) recordGone(abs);
+  return paths;
+}
+
+function rollback(paths: readonly string[]): void {
+  for (const abs of paths) forgetOwnWrite(abs);
 }
 
 function remove(root: ProjectRoot | HostRoot, candidate: string): Result<true, WriteError> {
@@ -163,12 +222,19 @@ function remove(root: ProjectRoot | HostRoot, candidate: string): Result<true, W
   const rootReal = rootRealPath(root);
   if (!rootReal.ok) return rootReal;
   const absolute = absoluteIn(rootReal.value, confined.value);
+  let recorded: string[] = [];
   try {
+    recorded = publishGone(absolute);
     fs.unlinkSync(absolute);
   } catch (error) {
-    if (isCode(error, 'ENOENT')) return ok(true);
+    if (isCode(error, 'ENOENT')) {
+      noteOwnWrite();
+      return ok(true);
+    }
+    rollback(recorded);
     return err({ code: 'io', message: messageOf(error) });
   }
+  noteOwnWrite();
   return ok(true);
 }
 
@@ -178,11 +244,15 @@ function removeTree(root: ProjectRoot, candidate: string): Result<true, WriteErr
   const rootReal = rootRealPath(root);
   if (!rootReal.ok) return rootReal;
   const absolute = absoluteIn(rootReal.value, confined.value);
+  let recorded: string[] = [];
   try {
+    recorded = publishGone(absolute);
     fs.rmSync(absolute, { recursive: true, force: true });
   } catch (error) {
+    rollback(recorded);
     return err({ code: 'io', message: messageOf(error) });
   }
+  noteOwnWrite();
   return ok(true);
 }
 

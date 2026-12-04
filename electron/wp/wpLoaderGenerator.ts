@@ -1,8 +1,4 @@
 // WP loader file generator — pure function: SourceEntry → src/wordpress.ts text.
-//
-// No IPC, no file I/O, no side effects. The caller writes the returned string
-// to disk after stamping markSelfWrite. Every generated file opens with the
-// soft header so the user knows it will be overwritten on the next sync.
 
 import type { SourceEntry, WpFieldMapping } from './sourcesJson.ts';
 import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
