@@ -6,15 +6,17 @@
 // its stylesheet.
 
 import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
-import { parseProjectRoot } from '../../shared/domain/paths.ts';
+import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ipcMain } from 'electron';
-import { digestOf, projectFs } from '../fs/projectFs.ts';
+import { openDocument } from '../../engine/document/documentHost.ts';
+import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
 import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
+import { err, ok, type Result } from '../../shared/result.ts';
 import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
 
 // Wire shapes live in shared IpcChannels; only the main-side rename edit
@@ -263,17 +265,41 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // live in either kind of file, so a write here notifies the Variables
   // panel the same as a css:* write does.
   ipcMain.handle('style:writeFile', async (_e, payload: StyleWriteRequest) => {
-    const baseDigest = requireBaseDigest(payload);
-    const parsed = parseProjectRoot(requireRoot());
-    if (!parsed.ok) throw new Error(parsed.error.message);
     const abs = path.resolve(payload.filePath);
-    const rel = path.relative(parsed.value, abs).split(path.sep).join('/');
-    const written = projectFs.write(parsed.value, rel, Buffer.from(payload.css, 'utf8'), { baseDigest });
-    const settled = settledWrite(abs, written, payload.css);
+    const settled = settledWrite(abs, writeStyleText(abs, payload.css, requireBaseDigest(payload)), payload.css);
     if (!settled.ok) return settled;
     send('css:changed', {});
     return { ok: true, digest: settled.digest };
   });
+}
+
+function refuseStyleFollowUp(): () => void {
+  throw new Error('A style-file save does not schedule a follow-up.');
+}
+
+function writeStyleText(absolute: string, css: string, baseDigest: Digest | null): Result<{ digest: Digest }, WriteError> {
+  const parsed = parseProjectRoot(requireRoot());
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  const rel = path.relative(parsed.value, path.resolve(absolute)).split(path.sep).join('/');
+  const writeAt = (text: string, base: Digest | null): Result<{ digest: Digest }, WriteError> =>
+    projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), { baseDigest: base });
+  if (baseDigest === null) return writeAt(css, null);
+  const failure: { error: WriteError | null } = { error: null };
+  const host = openDocument<string>(baseDigest, {
+    readDigest: () => digestOf(fs.readFileSync(absolute)),
+    write: (bytes, writeBase) => {
+      const attempt = writeAt(bytes, writeBase);
+      if (!attempt.ok) failure.error = attempt.error;
+      return attempt;
+    },
+  }, refuseStyleFollowUp);
+  host.intent(css);
+  const saved = host.save(css);
+  if (saved.ok) return ok({ digest: saved.digest });
+  if (saved.status === 'conflict' || failure.error?.code === 'conflict') {
+    return err(failure.error ?? { code: 'conflict', message: 'The file changed since it was read.' });
+  }
+  throw new Error(failure.error?.message ?? 'The write failed.');
 }
 
 /**
