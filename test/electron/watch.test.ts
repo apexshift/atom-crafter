@@ -318,6 +318,11 @@ describe("watch -- the project's files, as a capability", () => {
     expect(fs.existsSync(path.join(project.root, 'src', 'components', 'widgets', 'Card.astro'))).toBe(true);
     await delay(500);
     expect(!sent.some(isEcho), ['the new folder is the writer\'s', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+    sent.length = 0;
+    const outside = path.join(project.root, 'src', 'components', 'Outside.astro');
+    fs.writeFileSync(outside, '<div></div>\n');
+    const reported = await poll(2000, () => reportedExternal(outside));
+    expect(reported, ['a later file in that folder is still outside', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
   test('an external write within 1 second is reported', async () => {

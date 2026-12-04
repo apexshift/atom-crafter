@@ -3,7 +3,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import type { FSWatcher } from 'node:fs';
 import { digestOf } from '../fs/projectFs.ts';
-import { clearOwnWrites, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
+import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
 
 // Media under src/ is listed by the Assets panel, so a change there has to
 // refresh it the same way public/ does. Duplicated from the assets listing
@@ -111,7 +111,7 @@ function isSelfWrite(full: string): boolean {
     return false;
   }
   if (stat.isSymbolicLink()) return matchesOwnWrite(full, null, false);
-  if (stat.isDirectory()) return matchesOwnWrite(full, null, true);
+  if (stat.isDirectory()) return matchesOwnWrite(full, null, true) || hasRecordedDescendant(full);
   if (!stat.isFile()) return false;
   try {
     return matchesOwnWrite(full, digestOf(fs.readFileSync(full)), false);

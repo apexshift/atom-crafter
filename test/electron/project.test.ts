@@ -58,6 +58,11 @@ function fakeSpawn(cmd: string, args: string[] = []) {
 }
 
 const handlers: Record<string, (...args: unknown[]) => unknown> = {};
+function mustHandle(channel: string): (...args: unknown[]) => unknown {
+  const fn = handlers[channel];
+  if (!fn) throw new Error(`${channel} was not registered`);
+  return fn;
+}
 const electronStub = {
   ipcMain: {
     handle(channel: string, fn: (...args: unknown[]) => unknown) {
@@ -292,7 +297,7 @@ describe('project on disk — create/install, as a capability', () => {
     fs.symlinkSync(outside, path.join(dir, 'src', 'escape'));
     registerProject(bag({ projectRoot: () => dir }));
 
-    await expect(handlers['src:mkdir'](null, { rel: 'src/escape/made' })).rejects.toThrow(/outside the project/);
+    await expect(mustHandle('src:mkdir')(null, { rel: 'src/escape/made' })).rejects.toThrow(/outside the project/);
 
     expect(fs.existsSync(path.join(outside, 'made'))).toBe(false);
     expect(fs.readdirSync(outside)).toEqual([]);
@@ -307,10 +312,10 @@ describe('project on disk — create/install, as a capability', () => {
     registerProject(bag({ projectRoot: () => dir }));
 
     await expect(
-      handlers['src:writeText'](null, { rel: 'src/escape/nested/note.txt', text: 'x' }),
+      mustHandle('src:writeText')(null, { rel: 'src/escape/nested/note.txt', text: 'x' }),
     ).rejects.toThrow(/outside the project/);
     await expect(
-      handlers['src:rename'](null, { fromRel: 'src/a.txt', toRel: 'src/escape/nested/b.txt' }),
+      mustHandle('src:rename')(null, { fromRel: 'src/a.txt', toRel: 'src/escape/nested/b.txt' }),
     ).rejects.toThrow(/outside the project/);
 
     expect(fs.existsSync(path.join(outside, 'nested'))).toBe(false);
