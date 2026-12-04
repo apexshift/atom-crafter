@@ -9,6 +9,7 @@ import path from 'node:path';
 import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { IMPORT_RE, aliasMap, resolveSpec } from '../content/cmsRefs.ts';
 import { confine } from '../fs/confine.ts';
+import { mkdirRecorded } from '../fs/ownWrite.ts';
 import { projectFs } from '../fs/projectFs.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { parseComponentFolder } from './componentFile.ts';
@@ -89,16 +90,8 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
   const parsedRoot = parseProjectRoot(path.resolve(projectPath));
   if (!parsedRoot.ok) throw new Error(parsedRoot.error.message);
   const root = parsedRoot.value;
-  let destLinked = false;
-  try {
-    destLinked = fs.lstatSync(destDir).isSymbolicLink();
-  } catch {
-    destLinked = false;
-  }
-  if (destLinked || fs.existsSync(destDir)) {
-    const placed = confine(root, relInProject(projectPath, destAbs));
-    if (!placed.ok) throw new Error(placed.error.message);
-  }
+  const placed = confine(root, relInProject(projectPath, destAbs));
+  if (!placed.ok) throw new Error(placed.error.message);
 
   const aliases = aliasMap(projectPath);
   const srcDir = path.join(projectPath, 'src');
@@ -144,7 +137,7 @@ export function moveComponentFile({ projectPath, fromPath, folder, markWrite }: 
 
   mark(sourceAbs);
   mark(destAbs);
-  fs.mkdirSync(destDir, { recursive: true });
+  mkdirRecorded(path.dirname(path.join(fs.realpathSync(root), ...placed.value.split('/'))));
   const moved = projectFs.move(
     root,
     relInProject(projectPath, sourceAbs),

@@ -139,6 +139,16 @@ function agrees(record: OwnWrite, current: Digest | null, isDirectory: boolean):
   return isDirectory && current === null;
 }
 
+export function hasRecordedDescendant(absolute: string): boolean {
+  const key = ownKey(absolute);
+  for (const recorded of records.keys()) {
+    const rel = path.relative(key, recorded);
+    if (rel === '' || rel.startsWith('..') || path.isAbsolute(rel)) continue;
+    return true;
+  }
+  return false;
+}
+
 export function matchesOwnWrite(absolute: string, current: Digest | null, isDirectory: boolean): boolean {
   const key = ownKey(absolute);
   const record = records.get(key);

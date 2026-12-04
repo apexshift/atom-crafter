@@ -89,9 +89,10 @@ function walk(rootReal: string, absolute: string, depth: number): string | null 
     const kind = classify(next);
     if (kind === 'deny') return null;
     if (kind === 'missing') {
-      if (index !== segments.length - 1 || !isInside(rootReal, cursor)) return null;
+      if (!isInside(rootReal, cursor)) return null;
       const parentPosix = path.relative(rootReal, cursor).split(path.sep).join('/');
-      return parentPosix === '' ? segment : `${parentPosix}/${segment}`;
+      const rest = segments.slice(index).join('/');
+      return parentPosix === '' ? rest : `${parentPosix}/${rest}`;
     }
     if (kind === 'symlink') {
       let real: string;

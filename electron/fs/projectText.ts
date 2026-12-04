@@ -54,11 +54,10 @@ export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<strin
         throw new Error('Path is outside the project.');
       }
       const rootReal = fs.realpathSync(root);
-      const absolute = path.join(rootReal, ...rel.split('/'));
-      mkdirRecorded(path.dirname(absolute));
       const confined = confine(root, rel);
       if (!confined.ok) throw new Error(confined.error.message);
       const confinedAbsolute = path.join(rootReal, ...confined.value.split('/'));
+      mkdirRecorded(path.dirname(confinedAbsolute));
       const temp = path.join(
         path.dirname(confinedAbsolute),
         `.${path.basename(confinedAbsolute)}.${crypto.randomUUID()}.tmp`,

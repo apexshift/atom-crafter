@@ -135,6 +135,25 @@ describe('component:move', () => {
     }
   });
 
+  test('refuses a new folder under a shortcut that leaves the project', () => {
+    const project = projectWithCard();
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-move-out-'));
+    const fromPath = path.join(project, 'src/components/Card.astro');
+    const before = fs.readFileSync(fromPath, 'utf8');
+    const pageBefore = read(project, 'src/pages/index.astro');
+    fs.symlinkSync(outside, path.join(project, 'src/components/linked'));
+    try {
+      expect(() => moveComponentFile({ projectPath: project, fromPath, folder: 'linked/Nested' })).toThrow(/outside the project/i);
+      expect(fs.readFileSync(fromPath, 'utf8')).toBe(before);
+      expect(read(project, 'src/pages/index.astro')).toBe(pageBefore);
+      expect(fs.existsSync(path.join(outside, 'Nested'))).toBe(false);
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   test('refuses a destination that already has that file', () => {
     const project = projectWithCard();
     const fromPath = path.join(project, 'src/components/Card.astro');
