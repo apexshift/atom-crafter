@@ -25,6 +25,7 @@ import { editingBreakpointFor } from '../../canvas/activeBreakpoint'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../repos/styleRepo'
+import { putStyleFile } from './putStyleFile.ts'
 import { assetRepo } from '../../repos/assetRepo'
 import { UNTYPED_VARIABLE_TYPE } from './variable-type'
 
@@ -192,6 +193,7 @@ export type StyleDoc = {
   code: string
   segments: string[]
   regions: StyleRegion[]
+  digest?: string
 }
 
 export type StyleScan = {
@@ -377,14 +379,16 @@ function docForSource(source: StyleSource, code: string): StyleDoc {
   return { source, code, segments: ['', ''], regions: [region] }
 }
 
-async function readSource(reader: HostReader, source: StyleSource): Promise<string> {
+async function readSource(reader: HostReader, source: StyleSource): Promise<{ code: string; digest?: string }> {
   if (source.origin.kind === 'file' || source.origin.kind === 'astro') {
     const res = await styleRepo.readFile(source.origin.path)
-    if (!res.ok) return ''
-    return res.value?.css ?? ''
+    if (!res.ok) return { code: '' }
+    const css = res.value?.css ?? ''
+    const digest = typeof res.value?.digest === 'string' ? res.value.digest : undefined
+    return digest === undefined ? { code: css } : { code: css, digest }
   }
   const node = nodeById(reader, source.origin.nodeId)
-  return String(node?.inner ?? '')
+  return { code: String(node?.inner ?? '') }
 }
 
 /** The text this doc's source file should now hold. A stylesheet or a <style>
@@ -411,7 +415,9 @@ export async function loadStyleDocs(
   const loaded = await Promise.all(
     sources.map(async (source) => {
       try {
-        const doc = docForSource(source, await readSource(reader, source))
+        const read = await readSource(reader, source)
+        const doc = docForSource(source, read.code)
+        if (read.digest !== undefined) doc.digest = read.digest
         onDoc?.(doc)
         return { doc, error: null }
       } catch (err) {
@@ -446,10 +452,14 @@ export async function writeStyleDoc(
   try {
     if (doc.source.origin.kind === 'file' || doc.source.origin.kind === 'astro') {
       const { path } = doc.source.origin
-      {
-        const writeResult = await styleRepo.writeFile({ filePath: path, css: code })
-        if (!writeResult.ok) throw new Error(writeResult.error.message)
-      }
+      const saved = await putStyleFile({
+        path,
+        css: code,
+        baseDigest: doc.digest ?? null,
+        reload: () => reloadStyleDoc(doc, path),
+      })
+      if (!saved.ok) return { ok: false, error: saved.message }
+      doc.digest = saved.digest
       // A <style> node's write goes through the page model, which the app
       // already snapshots — only stylesheets need their own history entry.
       if (before !== code && recordHistory) {
@@ -489,14 +499,30 @@ export function onDocsReloaded(fn: () => void): () => void {
   return () => { docsReloaded.delete(fn) }
 }
 
+async function reloadStyleDoc(doc: StyleDoc, path: string): Promise<void> {
+  const res = await styleRepo.readFile(path)
+  if (!res.ok) throw new Error(res.error.message)
+  const text = res.value?.css ?? ''
+  const fresh = docForSource(doc.source, text)
+  doc.segments = fresh.segments
+  doc.regions = fresh.regions
+  doc.code = text
+  if (typeof res.value?.digest === 'string') doc.digest = res.value.digest
+  for (const fn of docsReloaded) fn()
+}
+
 async function writeStyleFileAndReload(doc: StyleDoc, path: string, text: string): Promise<void> {
-  {
-    const writeResult = await styleRepo.writeFile({ filePath: path, css: text })
-    if (!writeResult.ok) throw new Error(writeResult.error.message)
+  const saved = await putStyleFile({
+    path,
+    css: text,
+    baseDigest: doc.digest ?? null,
+    reload: () => reloadStyleDoc(doc, path),
+  })
+  if (!saved.ok) {
+    if (saved.reason === 'error') throw new Error(saved.message)
+    return
   }
-  // Re-derive the doc from what the file now holds, the same way it was first
-  // read — for a component file that means re-splitting its markup, not
-  // treating the whole file as one region of CSS.
+  doc.digest = saved.digest
   const fresh = docForSource(doc.source, text)
   doc.segments = fresh.segments
   doc.regions = fresh.regions

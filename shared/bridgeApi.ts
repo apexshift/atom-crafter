@@ -64,6 +64,7 @@ import type {
   StyleFilesResult,
   StyleReadResult,
   StyleWriteRequest,
+  StyleWriteResult,
   PageDynamicPathsRequest,
   PageDynamicPathsResult,
   PageImportPathForRequest,
@@ -247,7 +248,7 @@ export interface BridgeApi {
   listStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
   listAstroStyleFiles: (projectPath?: string) => Promise<StyleFilesResult>;
   readStyleFile: (filePath: string) => Promise<StyleReadResult>;
-  writeStyleFile: (payload: StyleWriteRequest) => Promise<{ ok: true }>;
+  writeStyleFile: (payload: StyleWriteRequest) => Promise<StyleWriteResult>;
 
   // Git
   gitInfo: (projectPath?: string) => Promise<GitInfo>;

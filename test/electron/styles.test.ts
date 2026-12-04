@@ -156,11 +156,46 @@ describe('styles — css:* and style:* handles, as a capability', () => {
       send: (channel) => sent.push(channel),
     }));
     const file = stylesheet(dir, 'a {}\n');
+    const read = invokeHandlers['style:readFile'];
     const write = invokeHandlers['style:writeFile'];
-    if (write === undefined) throw new Error('style:writeFile is not registered');
-    await expect(write(null, { filePath: file, css: 'b {}\n' })).resolves.toEqual({ ok: true });
+    if (read === undefined || write === undefined) throw new Error('style file handles are not registered');
+    const opened: unknown = await read(null, file);
+    if (typeof opened !== 'object' || opened === null || !('digest' in opened) || typeof opened.digest !== 'string') {
+      throw new Error('expected a style read with a digest');
+    }
+    const saved: unknown = await write(null, { filePath: file, css: 'b {}\n', baseDigest: opened.digest });
+    expect(saved).toMatchObject({ ok: true });
     expect(fs.readFileSync(file, 'utf8')).toBe('b {}\n');
     expect(sent).toContain('css:changed');
+  });
+
+  test('style:writeFile returns a conflict and keeps the external edit until overwrite', async () => {
+    const dir = project();
+    registerStyles(bag({ projectRoot: () => dir }));
+    const file = stylesheet(dir, 'a {}\n');
+    const read = invokeHandlers['style:readFile'];
+    const write = invokeHandlers['style:writeFile'];
+    if (read === undefined || write === undefined) throw new Error('style file handles are not registered');
+    const opened: unknown = await read(null, file);
+    if (typeof opened !== 'object' || opened === null || !('digest' in opened) || typeof opened.digest !== 'string') {
+      throw new Error('expected a style read with a digest');
+    }
+    const external = 'external {}\n';
+    fs.writeFileSync(file, external);
+    const conflict: unknown = await write(null, { filePath: file, css: 'b {}\n', baseDigest: opened.digest });
+    expect(conflict).toMatchObject({
+      ok: false,
+      code: 'conflict',
+      localText: 'b {}\n',
+      diskText: external,
+    });
+    expect(fs.readFileSync(file, 'utf8')).toBe(external);
+    if (typeof conflict !== 'object' || conflict === null || !('diskDigest' in conflict) || typeof conflict.diskDigest !== 'string') {
+      throw new Error('expected the disk digest');
+    }
+    const overwritten: unknown = await write(null, { filePath: file, css: 'b {}\n', baseDigest: conflict.diskDigest });
+    expect(overwritten).toMatchObject({ ok: true });
+    expect(fs.readFileSync(file, 'utf8')).toBe('b {}\n');
   });
 
   test('style:writeFile leaves a stylesheet outside the project untouched', async () => {
@@ -170,7 +205,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
     const outside = stylesheet(other, 'keep {}\n');
     const write = invokeHandlers['style:writeFile'];
     if (write === undefined) throw new Error('style:writeFile is not registered');
-    await expect(write(null, { filePath: outside, css: 'nope {}\n' })).rejects.toThrow();
+    await expect(write(null, { filePath: outside, css: 'nope {}\n', baseDigest: null })).rejects.toThrow();
     expect(fs.readFileSync(outside, 'utf8')).toBe('keep {}\n');
   });
 });

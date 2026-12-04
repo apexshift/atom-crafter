@@ -130,6 +130,6 @@ describe('makeStyleFakes', () => {
       readStyleFile: () => Promise.resolve({ css: 'h1 { font-size: 2rem; }' }),
     });
     expect(await stubs.readStyleFile('/tmp/proj/a.css')).toEqual({ css: 'h1 { font-size: 2rem; }' });
-    expect(await stubs.writeStyleFile({ filePath: '/tmp/proj/a.css', css: 'x' })).toBeUndefined();
+    expect(await stubs.writeStyleFile({ filePath: '/tmp/proj/a.css', css: 'x', baseDigest: null })).toBeUndefined();
   });
 });

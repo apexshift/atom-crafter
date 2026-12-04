@@ -20,9 +20,16 @@ import {
 } from '../../src/style-panel/lib/style-model';
 import { breakpointDefsFrom, mediaAttributionChanged } from '../../src/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
+import { parseDigest } from '../../shared/domain/paths.ts';
 import { bp } from '../helpers/breakpoints';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);
+
+function sampleDigest() {
+  const parsed = parseDigest('cd'.repeat(32));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
 
 const BASE = bp('desktop');
 const TABLET = bp('tablet');
@@ -65,15 +72,15 @@ const fakeStyleRepo = makeStyleRepo({
   listAstroFiles: async () => ({ ok: true as const, value: { files: [] } }),
   readFile: async (filePath: string) => ({
     ok: true as const,
-    value: { css: harness.files.get(filePath) ?? '' },
+    value: { css: harness.files.get(filePath) ?? '', digest: sampleDigest() },
   }),
-  writeFile: async ({ filePath, css }: { filePath: string; css: string }) => {
+  writeFile: async ({ filePath, css }: { filePath: string; css: string; baseDigest: string | null }) => {
     if (harness.writeFileFailPath && filePath === harness.writeFileFailPath) {
       return { ok: false as const, error: { code: 'style/unknown' as const, message: 'disk full' } };
     }
     harness.writes.push({ path: filePath, css });
     harness.files.set(filePath, css);
-    return { ok: true as const, value: { ok: true } };
+    return { ok: true as const, value: { ok: true as const, digest: sampleDigest() } };
   },
 });
 
@@ -199,7 +206,7 @@ describe('runSetBase — fail closed (#792)', () => {
     harness.writeFileFailPath = path;
     const current = DEFAULT_BREAKPOINTS;
     const next = setBaseBreakpoint(current, bp('mobile-portrait'));
-    await expect(runSetBase(current, next, 'Mobile portrait', { styleRepo: fakeStyleRepo })).rejects.toThrow(/disk full/i);
+    await expect(runSetBase(current, next, 'Mobile portrait', { styleRepo: fakeStyleRepo })).rejects.toThrow(/disk full[\s\S]*could not be restored/i);
     expect(harness.persisted).toHaveLength(0);
     expect(harness.files.get(path)).toBe(original);
   });

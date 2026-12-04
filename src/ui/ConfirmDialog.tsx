@@ -37,9 +37,10 @@ export type ConfirmDialogOptions = {
   secondaryLabel?: string;
   danger?: boolean;
   checkbox?: ConfirmCheckbox | null;
+  dismissOnEscape?: boolean;
 };
 
-export type ConfirmDialogResult = false | true | 'secondary' | { checked: boolean };
+export type ConfirmDialogResult = false | true | 'secondary' | 'dismiss' | { checked: boolean };
 
 type AskState = ConfirmDialogOptions & {
   resolve: (value: ConfirmDialogResult) => void;
@@ -68,6 +69,7 @@ export function confirmDialog({
   secondaryLabel,
   danger = false,
   checkbox = null,
+  dismissOnEscape = false,
 }: ConfirmDialogOptions = { title: '' }): Promise<ConfirmDialogResult> {
   return new Promise((resolve) => {
     if (!open) {
@@ -86,6 +88,7 @@ export function confirmDialog({
       secondaryLabel,
       danger,
       checkbox,
+      dismissOnEscape,
       resolve,
     });
   });
@@ -126,7 +129,7 @@ export function ConfirmHost(): React.JSX.Element | null {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        answer(false);
+        answer(ask.dismissOnEscape ? 'dismiss' : false);
       } else if (e.key === 'Enter' && !ask.danger) {
         // Only where the answer is recoverable. On a destructive question
         // Return does nothing, and the button has to be chosen deliberately.
@@ -169,7 +172,7 @@ export function ConfirmHost(): React.JSX.Element | null {
   return (
     <div
       className="modal-overlay"
-      onMouseDown={(e) => e.target === e.currentTarget && answer(false)}
+      onMouseDown={(e) => e.target === e.currentTarget && answer(ask.dismissOnEscape ? 'dismiss' : false)}
     >
       <div ref={dialogRef} className="modal confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby={titleId}>
         <div id={titleId} className="modal-header">{ask.title}</div>

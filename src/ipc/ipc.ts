@@ -100,6 +100,7 @@ import type {
   StyleFilesResult,
   StyleReadResult,
   StyleWriteRequest,
+  StyleWriteResult,
   MenuChannel,
   MenuOnCallback,
   PageReadResult,
@@ -107,6 +108,7 @@ import type {
   PageWriteResult,
   PageWriteRequest,
   PageWriteRawRequest,
+  PageWriteRawResult,
   PageCreateRequest,
   PageCreateResult,
   PageMoveRequest,
@@ -239,7 +241,7 @@ export const ipc = {
   page: {
     read:          (payload: string) => invoke<PageReadResult>(() => window.bridge.readPage(payload), 'page/unknown'),
     write:         (payload: PageWriteRequest) => invoke<PageWriteResult>(() => window.bridge.writePage(payload), 'page/unknown'),
-    writeRaw:      (payload: PageWriteRawRequest) => invoke<PageOkResult>(() => window.bridge.writePageRaw(payload), 'page/unknown'),
+    writeRaw:      (payload: PageWriteRawRequest) => invoke<PageWriteRawResult>(() => window.bridge.writePageRaw(payload), 'page/unknown'),
     create:        (payload: PageCreateRequest) => invoke<PageCreateResult>(() => window.bridge.createPage(payload), 'page/unknown'),
     delete:        (pagePath: string) => invoke<PageOkResult>(() => window.bridge.deletePage(pagePath), 'page/unknown'),
     move:          (payload: PageMoveRequest) => invoke<PageMoveResult>(() => window.bridge.movePage(payload), 'page/unknown'),
@@ -292,7 +294,7 @@ export const ipc = {
     listFiles:      (projectPath?: string) => invoke(() => window.bridge.listStyleFiles(projectPath), 'style/unknown'),
     listAstroFiles: (projectPath?: string) => invoke(() => window.bridge.listAstroStyleFiles(projectPath), 'style/unknown'),
     readFile:       (filePath: string) => invoke(() => window.bridge.readStyleFile(filePath), 'style/unknown'),
-    writeFile:      (payload: StyleWriteRequest) => invoke(() => window.bridge.writeStyleFile(payload), 'style/unknown'),
+    writeFile:      (payload: StyleWriteRequest) => invoke<StyleWriteResult>(() => window.bridge.writeStyleFile(payload), 'style/unknown'),
   },
   git: {
     info:           (projectPath?: string) => invoke(() => window.bridge.gitInfo(projectPath), 'git/unknown'),

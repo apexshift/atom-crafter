@@ -24,7 +24,7 @@ function messageOf(error: unknown): string {
   return 'The write failed.';
 }
 
-function digestOf(bytes: Uint8Array): Digest {
+export function digestOf(bytes: Uint8Array): Digest {
   const parsed = parseDigest(createHash('sha256').update(bytes).digest('hex'));
   if (!parsed.ok) throw new Error(parsed.error.message);
   return parsed.value;

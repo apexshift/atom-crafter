@@ -10,6 +10,7 @@ import {
   type CreatedComponentFile,
 } from '../../src/page/use-cases/componentFileUndo.ts';
 import type { UndoCommand } from '../../src/page/history.ts';
+import { parseDigest } from '../../shared/domain/paths.ts';
 
 const FILE: CreatedComponentFile = {
   path: '/p/src/components/Hero.astro',
@@ -20,6 +21,12 @@ const FILE: CreatedComponentFile = {
 };
 
 type Usage = { rel: string; path: string };
+
+function sampleDigest() {
+  const parsed = parseDigest('ab'.repeat(32));
+  if (!parsed.ok) throw new Error(parsed.error.message);
+  return parsed.value;
+}
 
 function harness(opts: { files?: Record<string, string>; usage?: Usage[] | Error } = {}) {
   const files: Record<string, string> = { [FILE.path]: FILE.text, ...opts.files };
@@ -34,7 +41,7 @@ function harness(opts: { files?: Record<string, string>; usage?: Usage[] | Error
           : { ok: false, error: { code: 'page/unknown', message: `ENOENT: no such file or directory, open '${p}'` } },
       writeRaw: async ({ pagePath, source }) => {
         files[pagePath] = source;
-        return { ok: true, value: { ok: true } };
+        return { ok: true, value: { ok: true, digest: sampleDigest() } };
       },
       delete: async (p: string) => {
         delete files[p];

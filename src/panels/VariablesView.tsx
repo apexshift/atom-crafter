@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../ipc/ipc';
 import { styleRepo } from '../repos/styleRepo';
+import { digestForWrite } from '../repos/writeDigest.ts';
 import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
 import type { IpcError, Result } from '../ipc/ipc';
 import { createPortal } from 'react-dom';
@@ -532,7 +533,13 @@ export default function VariablesView({
     async (texts: Record<string, string | null | undefined>) => {
       for (const [rel, css] of Object.entries(texts)) {
         if (css == null) continue;
-        await settle(styleRepo.writeFile({ filePath: `${project.path}/${rel}`, css }));
+        const filePath = `${project.path}/${rel}`;
+        const read = await settle(styleRepo.readFile(filePath));
+        if (!read.ok) throw new Error(read.error);
+        const rawDigest = read['digest'];
+        const parsed = digestForWrite(typeof rawDigest === 'string' ? rawDigest : null);
+        if (!parsed.ok) throw new Error(parsed.message);
+        await settle(styleRepo.writeFile({ filePath, css, baseDigest: parsed.digest }));
       }
       await refresh();
     },

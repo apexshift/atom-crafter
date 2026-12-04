@@ -4,7 +4,7 @@
 
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { usePageModel, type PersistPage } from '../../src/page/usePageModel';
+import { usePageModel, type PersistPage, type PersistSource } from '../../src/page/usePageModel';
 import { anchorId, useSelectionStore } from '../../src/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
 import { propsOf, type Props } from '../../src/page/node';
@@ -58,8 +58,9 @@ function renderHook<T>(hook: () => T) {
 }
 
 function mount(insertables: Insertable[] = []) {
-  const persistPage = vi.fn<PersistPage>(async () => '');
-  const persistSource = vi.fn(async () => {});
+  const savedDigest = 'a'.repeat(64);
+  const persistPage = vi.fn<PersistPage>(async () => ({ ok: true, source: '', digest: savedDigest }));
+  const persistSource = vi.fn<PersistSource>(async () => ({ ok: true, digest: savedDigest }));
   const showToast = vi.fn();
   useSelectionStore.setState({ selectedIds: [] });
   const view = renderHook(() =>
@@ -158,7 +159,8 @@ describe('usePageModel — persistPage', () => {
       PAGE_PATH,
       expect.objectContaining({
         nodes: [expect.objectContaining({ id: 'h', props: { id: str('hero') } })],
-      })
+      }),
+      null,
     );
     unmount();
   });
@@ -493,7 +495,8 @@ describe('usePageModel — flushSave', () => {
       PAGE_PATH,
       expect.objectContaining({
         nodes: [expect.objectContaining({ id: 'h', props: { id: str('hero') } })],
-      })
+      }),
+      null,
     );
     unmount();
   });
@@ -502,7 +505,7 @@ describe('usePageModel — flushSave', () => {
 describe('usePageModel — source after a tree save (#758)', () => {
   test('pageState.source becomes the text the save wrote', async () => {
     const { result, persistPage, unmount } = mount();
-    persistPage.mockImplementation(async () => '<h1 id="hero"></h1>\n');
+    persistPage.mockImplementation(async () => ({ ok: true, source: '<h1 id="hero"></h1>\n', digest: 'b'.repeat(64) }));
     act(() => {
       result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: '<h1></h1>\n' });
     });
@@ -519,8 +522,8 @@ describe('usePageModel — source after a tree save (#758)', () => {
 
   test('a save that lands after a page switch leaves the new page’s source alone', async () => {
     const { result, persistPage, unmount } = mount();
-    let finish: (src: string) => void = () => {};
-    persistPage.mockImplementation(() => new Promise<string>((res) => { finish = res; }));
+    let finish: (src: { ok: true; source: string; digest: string }) => void = () => {};
+    persistPage.mockImplementation(() => new Promise((res) => { finish = res; }));
     act(() => {
       result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: 'old' });
     });
@@ -535,7 +538,7 @@ describe('usePageModel — source after a tree save (#758)', () => {
       result.current.setPageState({ editable: true, path: 'src/pages/other.astro', model: page([]), source: 'other' });
     });
     await act(async () => {
-      finish('<h1 id="hero"></h1>\n');
+      finish({ ok: true, source: '<h1 id="hero"></h1>\n', digest: 'c'.repeat(64) });
       await saving;
     });
     expect(result.current.pageState?.source).toBe('other');
@@ -546,8 +549,8 @@ describe('usePageModel — source after a tree save (#758)', () => {
 describe('usePageModel — an edit made while a save is in flight (#758)', () => {
   test('stays dirty and is saved next, so source catches up with the model', async () => {
     const { result, persistPage, unmount } = mount();
-    let finish: (src: string) => void = () => {};
-    persistPage.mockImplementationOnce(() => new Promise<string>((res) => { finish = res; }));
+    let finish: (src: { ok: true; source: string; digest: string }) => void = () => {};
+    persistPage.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
     act(() => {
       result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: '<h1></h1>\n' });
     });
@@ -562,7 +565,7 @@ describe('usePageModel — an edit made while a save is in flight (#758)', () =>
       result.current.setProp('h', 'id', str('b'));
     });
     await act(async () => {
-      finish('<h1 id="a"></h1>\n');
+      finish({ ok: true, source: '<h1 id="a"></h1>\n', digest: 'd'.repeat(64) });
       await saving;
     });
     expect(result.current.pageState?.dirty, 'the second edit is not on disk yet').toBe(true);
@@ -979,7 +982,7 @@ describe('usePageModel — setSource', () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(persistSource).toHaveBeenCalledTimes(1);
-    expect(persistSource).toHaveBeenCalledWith(PAGE_PATH, '<h1>New</h1>');
+    expect(persistSource).toHaveBeenCalledWith(PAGE_PATH, '<h1>New</h1>', null);
     unmount();
   });
 });

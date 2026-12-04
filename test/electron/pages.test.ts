@@ -148,11 +148,60 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     const read: unknown = await invokeHandlers['page:read'](null, pagePath);
     if (typeof read !== 'object' || read === null || !('model' in read)) throw new Error('expected a page read');
 
-    const res: unknown = await invokeHandlers['page:write'](null, { pagePath, model: read.model });
+    const baseDigest = 'digest' in read && typeof read.digest === 'string' ? read.digest : null;
+    const res: unknown = await invokeHandlers['page:write'](null, { pagePath, model: read.model, baseDigest });
 
     if (typeof res !== 'object' || res === null || !('source' in res)) throw new Error('expected a source in the write result');
     expect(res.source).toBe(fs.readFileSync(pagePath, 'utf8'));
     expect(res.source, 'the serialiser normalised the file').toBe('<h1>home</h1>\n');
+  });
+
+  test('page:write returns a conflict and keeps the external edit until overwrite', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    fs.writeFileSync(pagePath, '<h1>home</h1>\n');
+    const readPage = invokeHandlers['page:read'];
+    const writePage = invokeHandlers['page:write'];
+    if (readPage === undefined || writePage === undefined) throw new Error('page handles are not registered');
+    const read: unknown = await readPage(null, pagePath);
+    if (typeof read !== 'object' || read === null || !('model' in read) || !('digest' in read)) {
+      throw new Error('expected a page read with a digest');
+    }
+    if (typeof read.digest !== 'string') throw new Error('expected a digest string');
+    const external = '<h1>external</h1>\n';
+    fs.writeFileSync(pagePath, external);
+    const conflict: unknown = await writePage(null, {
+      pagePath,
+      model: read.model,
+      baseDigest: read.digest,
+    });
+    if (typeof conflict !== 'object' || conflict === null || !('code' in conflict)) {
+      throw new Error('expected a write result');
+    }
+    expect(conflict).toMatchObject({
+      ok: false,
+      code: 'conflict',
+      localText: '<h1>home</h1>\n',
+      diskText: external,
+    });
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe(external);
+    if (!('diskDigest' in conflict) || typeof conflict.diskDigest !== 'string') {
+      throw new Error('expected the disk digest');
+    }
+    const overwritten: unknown = await writePage(null, {
+      pagePath,
+      model: read.model,
+      baseDigest: conflict.diskDigest,
+    });
+    if (typeof overwritten !== 'object' || overwritten === null || !('ok' in overwritten)) {
+      throw new Error('expected a write result');
+    }
+    expect(overwritten.ok).toBe(true);
+    expect(fs.readFileSync(pagePath, 'utf8')).not.toBe(external);
+    if ('source' in overwritten && typeof overwritten.source === 'string') {
+      expect(fs.readFileSync(pagePath, 'utf8')).toBe(overwritten.source);
+    }
   });
 
   test('cleanup without register is also fine', () => {
@@ -231,7 +280,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     const before = fs.readFileSync(outside, 'utf8');
     const writeRaw = invokeHandlers['page:writeRaw'];
     if (writeRaw === undefined) throw new Error('page:writeRaw is not registered');
-    await expect(writeRaw(null, { pagePath: outside, source: 'nope\n' })).rejects.toThrow();
+    await expect(writeRaw(null, { pagePath: outside, source: 'nope\n', baseDigest: null })).rejects.toThrow();
     expect(fs.readFileSync(outside, 'utf8')).toBe(before);
   });
 

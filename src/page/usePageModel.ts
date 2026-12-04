@@ -36,10 +36,10 @@ import { describeNode, findNodeById } from './pageModelQueries.ts';
 import { isPreviewing } from './previewEdit.ts';
 import { anchorId, useSelectionStore } from '../selection/useSelectionStore';
 import { selectionAfterDelete } from '../drag/treeSelection.js';
+import { saveOpenPage, type PageSaveResult, type SourceSaveResult } from './pageSave.ts';
 
-/** Resolves to the source it wrote, so pageState.source stays current (#758). */
-export type PersistPage = (path: string, model: PageModel) => Promise<string>;
-export type PersistSource = (path: string, source: string) => Promise<void>;
+export type PersistPage = (path: string, model: PageModel, baseDigest: string | null) => Promise<PageSaveResult>;
+export type PersistSource = (path: string, source: string, baseDigest: string | null) => Promise<SourceSaveResult>;
 export type ShowToast = (msg: string, kind: Toast['kind']) => void;
 
 export type EditorPageState = {
@@ -49,6 +49,7 @@ export type EditorPageState = {
   reason?: string;
   dirty?: boolean;
   path?: string;
+  digest?: string;
 } | null;
 
 export type UsePageModelArgs = {
@@ -56,6 +57,7 @@ export type UsePageModelArgs = {
   showToast: ShowToast;
   persistPage: PersistPage;
   persistSource?: PersistSource;
+  reloadFromDisk?: () => Promise<void>;
   setSelectedId?: (id: string | null | ((prev: string | null) => string | null)) => void;
 };
 
@@ -106,7 +108,7 @@ function findNode(nodes: Node[] | undefined, id: string): Node | null {
   return null;
 }
 
-export function usePageModel({ insertables, showToast, persistPage, persistSource, setSelectedId: setSelectedIdArg }: UsePageModelArgs) {
+export function usePageModel({ insertables, showToast, persistPage, persistSource, reloadFromDisk, setSelectedId: setSelectedIdArg }: UsePageModelArgs) {
   const [pageState, setPageStateInner] = useState<EditorPageState>(null);
   const [historyTick, setHistoryTick] = useState(0);
 
@@ -139,6 +141,8 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   persistPageRef.current = persistPage;
   const persistSourceRef = useRef(persistSource);
   persistSourceRef.current = persistSource;
+  const reloadFromDiskRef = useRef(reloadFromDisk);
+  reloadFromDiskRef.current = reloadFromDisk;
   const insertablesRef = useRef(insertables);
   insertablesRef.current = insertables;
   // The node an edit is about, named for its Undo history row the way the
@@ -163,22 +167,22 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const flushSave = useCallback(async () => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     const state = pageStateRef.current;
-    if (!state || !state.dirty) return;
-    if (state.editable && state.model && state.path) {
-      const { path, model } = state;
-      const written = await persistPageRef.current(path, model);
-      // The code dock shows pageState.source; refresh it from what the save
-      // wrote so it never shows the page as it was first read (#758). An edit
-      // made while the save was in flight keeps the page dirty: its own
-      // scheduled save must still run.
-      setPageState((s: EditorPageState) => {
-        if (!s || s.path !== path) return s;
-        return { ...s, source: written, dirty: s.model !== model };
-      });
-    } else if (!state.editable && state.path && state.source != null) {
-      if (!persistSourceRef.current) return;
-      await persistSourceRef.current(state.path, state.source);
-      setPageState((s: EditorPageState) => (s ? { ...s, dirty: false } : s));
+    if (!state?.dirty) return;
+    const persistSource = persistSourceRef.current;
+    const outcome = await saveOpenPage({
+      state,
+      persistPage: persistPageRef.current,
+      ...(persistSource ? { persistSource } : {}),
+      showToast: (message) => showToastRef.current(message, 'error'),
+      reloadFromDisk: () => reloadFromDiskRef.current?.() ?? Promise.resolve(),
+      currentModel: () => pageStateRef.current?.model,
+    });
+    if (outcome.kind === 'page') {
+      const { path, source, digest, model } = outcome;
+      setPageState((s) => (!s || s.path !== path ? s : { ...s, source, digest, dirty: s.model !== model }));
+    } else if (outcome.kind === 'source') {
+      const { path, digest } = outcome;
+      setPageState((s) => (!s || s.path !== path ? s : { ...s, digest, dirty: false }));
     }
   }, [setPageState]);
 

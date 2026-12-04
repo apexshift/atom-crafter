@@ -69,8 +69,8 @@ function StyleBody() {
       }
       const rels = (listed.value?.files ?? []).map((file) => file.rel ?? '');
       const cssRel = stylesheetRel(rels);
-      const wrote = await styleRepo.writeFile({ filePath: `${root}/${cssRel}`, css: '' });
-      if (!wrote.ok) {
+      const wrote = await styleRepo.writeFile({ filePath: `${root}/${cssRel}`, css: '', baseDigest: null });
+      if (!wrote.ok || !wrote.value.ok) {
         showToast('Could not create the stylesheet.', 'error');
         return;
       }

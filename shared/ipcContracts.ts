@@ -7,6 +7,7 @@
 // they describe how the renderer wraps a call, not what a channel sends.
 
 import type { Breakpoint } from './breakpoints.ts';
+import type { Digest } from './domain/paths.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type {
@@ -375,9 +376,22 @@ export type StyleFileInfo = {
 
 export type StyleFilesResult = { files: StyleFileInfo[] };
 
-export type StyleReadResult = { css: string };
+export type StyleReadResult = { css: string; digest?: Digest };
 
-export type StyleWriteRequest = { filePath: string; css: string };
+export type WriteConflict = {
+  ok: false;
+  code: 'conflict';
+  message: string;
+  diskDigest: Digest;
+  diskText: string;
+  localText: string;
+};
+
+export type StyleWriteRequest = { filePath: string; css: string; baseDigest: Digest | null };
+
+export type StyleWriteResult =
+  | { ok: true; digest: Digest }
+  | WriteConflict;
 
 export type MenuChannel =
   | 'sound'
@@ -401,6 +415,7 @@ export type PageReadResult = {
   model?: unknown;
   source?: string;
   reason?: string;
+  digest?: Digest;
   [key: string]: unknown;
 };
 
@@ -441,10 +456,14 @@ export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: st
 // Page and folder mutations
 // projectPath is accepted but ignored by handlers — they use requireRoot().
 export type PageOkResult = { ok: true };
-/** A tree save hands back the text it wrote, so the code dock stays current (#758). */
-export type PageWriteResult = { ok: true; source: string };
-export type PageWriteRequest = { pagePath: string; model: unknown };
-export type PageWriteRawRequest = { pagePath: string; source: string };
+export type PageWriteRequest = { pagePath: string; model: unknown; baseDigest: Digest | null };
+export type PageWriteResult =
+  | { ok: true; source: string; digest: Digest }
+  | WriteConflict;
+export type PageWriteRawRequest = { pagePath: string; source: string; baseDigest: Digest | null };
+export type PageWriteRawResult =
+  | { ok: true; digest: Digest }
+  | WriteConflict;
 export type PageDeleteRequest = string;
 export type PageCreateRequest = {
   projectPath?: string;
@@ -494,7 +513,7 @@ export type PageRebaseImportResult = { path: string };
 export type IpcChannels = {
   'page:read':         { req: PageReadRequest;         res: PageReadResult };
   'page:write':        { req: PageWriteRequest;        res: PageWriteResult };
-  'page:writeRaw':     { req: PageWriteRawRequest;     res: PageOkResult };
+  'page:writeRaw':     { req: PageWriteRawRequest;     res: PageWriteRawResult };
   'page:create':       { req: PageCreateRequest;       res: PageCreateResult };
   'page:delete':       { req: PageDeleteRequest;       res: PageOkResult };
   'page:move':         { req: PageMoveRequest;         res: PageMoveResult };

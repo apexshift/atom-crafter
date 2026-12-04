@@ -61,6 +61,7 @@ export type CodeWin = {
   /** How a staged buffer commits: a stylesheet, an .astro page, or a src file. */
   writeMode?: 'style' | 'page' | 'src';
   absPath?: string;
+  baseDigest?: string | null;
 };
 
 export type WpCollectionMeta = {

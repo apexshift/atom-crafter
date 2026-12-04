@@ -135,6 +135,7 @@ export default function App() {
 
   const persistPage = usePageStore.getState().persistPage;
   const persistSource = usePageStore.getState().persistSource;
+  const reloadFromDiskRef = useRef<() => Promise<void>>(async () => {});
 
   const {
     pageState,
@@ -171,6 +172,7 @@ export default function App() {
     showToast,
     persistPage,
     persistSource,
+    reloadFromDisk: () => reloadFromDiskRef.current(),
     setSelectedId: useSelectionStore.getState().setSelectedId,
   });
 
@@ -240,6 +242,7 @@ export default function App() {
   const reloadFromDisk = useCallback(() =>
     usePageStore.getState().reloadFromDisk(openFileDepsRef.current),
   []);
+  reloadFromDiskRef.current = reloadFromDisk;
 
   const {
     ideController,
