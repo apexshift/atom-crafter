@@ -1,16 +1,3 @@
-// Editing JSON without reformatting it.
-//
-// The obvious way — parse, change, JSON.stringify — rewrites the whole file:
-// every line becomes a candidate for the diff, arrays that were written on one
-// line get exploded, and a key nobody touched moves. In a repo that is
-// Prettier-formatted and reviewed by humans, that turns a one-word content edit
-// into a forty-line diff and hides what actually changed.
-//
-// So the file is parsed into spans instead, and only the span of the value that
-// changed is replaced. Everything else — key order, indentation, blank lines,
-// the `$schema` key Astro ignores but the editor must keep — is untouched
-// because it is never rewritten.
-
 const WS = /\s/;
 
 export interface JsonEdit {
@@ -69,10 +56,6 @@ interface InsertionSpot {
   inner: string;
 }
 
-// Where every value in the document starts and ends.
-//   object → { type, start, end, members: [{ key, keyStart, keyEnd, start, end, value }] }
-//   array  → { type, start, end, items: [node] }
-//   other  → { type: 'scalar', start, end }
 export function parse(text: string): JsonNode {
   let i = 0;
 
@@ -91,7 +74,7 @@ export function parse(text: string): JsonNode {
 
   const string = (): Span => {
     const start = i;
-    i++; // opening quote
+    i++;
     while (i < text.length) {
       if (text[i] === '\\') i += 2;
       else if (text[i] === '"') {
@@ -177,15 +160,12 @@ export const parseData = (text: string): unknown => {
   return data;
 };
 
-// The indentation of the line a position sits on, so an inserted or replaced
-// value lines up with what is around it.
 function indentAt(text: string, pos: number): string {
   const lineStart = text.lastIndexOf('\n', pos - 1) + 1;
   const m = text.slice(lineStart, pos).match(/^[ \t]*/);
   return m ? m[0] : '';
 }
 
-// One indent level, as the file writes it.
 export function indentUnit(text: string): string {
   const m = text.match(/\n([ \t]+)\S/);
   if (!m) return '  ';
@@ -194,7 +174,6 @@ export function indentUnit(text: string): string {
   return indent[0] === '\t' ? '\t' : indent;
 }
 
-// A value, printed the way the surrounding file would have printed it.
 function print(value: unknown, baseIndent: string, unit: string): string {
   const body = JSON.stringify(value, null, unit);
   if (body === undefined) return 'null';
@@ -214,8 +193,6 @@ function childAt(node: JsonNode | null | undefined, key: string | number): Locat
   return null;
 }
 
-// The member a path names, plus the container it lives in — which is what an
-// insert needs when the member is not there yet.
 function locate(root: JsonNode, path: Array<string | number>): LocateResult | null {
   let node: JsonNode = root;
   for (let d = 0; d < path.length; d++) {
@@ -235,15 +212,12 @@ function locate(root: JsonNode, path: Array<string | number>): LocateResult | nu
   };
 }
 
-// Where a new member goes, and what has to be written around it: after the last
-// one (with a comma), or on its own line inside an empty container.
 function insertion(text: string, container: ObjectNode | ArrayNode, unit: string): InsertionSpot {
   const parts = container.type === 'object' ? container.members : container.items;
   const openIndent = indentAt(text, container.start);
   const inner = openIndent + unit;
   if (!parts.length) {
-    // `{}` or `[]` — open it up rather than writing on one line, which is what
-    // the rest of the file looks like.
+
     return { at: container.start + 1, before: `\n${inner}`, after: `\n${openIndent}`, inner };
   }
   const last = parts[parts.length - 1];
@@ -256,12 +230,6 @@ function insertion(text: string, container: ObjectNode | ArrayNode, unit: string
 
 export const DELETE = Symbol('delete');
 
-/**
- * Applies edits to JSON source text, changing only the spans that changed.
- * Each edit is { path: [key | index, ...], value } — `DELETE` as the value
- * removes the member. Paths that name something inside a value that does not
- * exist yet create the intermediate objects.
- */
 export function applyEdits(text: string, edits: JsonEdit[]): string {
   const unit = indentUnit(text);
   let out = text;
@@ -270,8 +238,6 @@ export function applyEdits(text: string, edits: JsonEdit[]): string {
     const root = parse(out);
     const path = edit.path;
 
-    // Renaming a key is not the same as removing one and adding another: the
-    // record keeps its place in the file, and its value is never rewritten.
     if (edit.rename !== undefined) {
       const found = locate(root, path);
       if (found?.member?.keyEnd != null && found.member.keyStart != null) {
@@ -287,8 +253,6 @@ export function applyEdits(text: string, edits: JsonEdit[]): string {
       continue;
     }
 
-    // Walk as far as the document goes; anything missing below that is written
-    // as one nested value rather than a series of empty containers.
     let node: JsonNode = root;
     let depth = 0;
     while (depth < path.length - 1) {
@@ -306,13 +270,12 @@ export function applyEdits(text: string, edits: JsonEdit[]): string {
     const target = childAt(node, remainingKey);
 
     if (edit.value === DELETE) {
-      if (remaining.length > 1 || !target) continue; // nothing to remove
+      if (remaining.length > 1 || !target) continue;
       if (node.type === 'scalar') continue;
       out = removeMember(out, node, target);
       continue;
     }
 
-    // Everything below the deepest existing container, wrapped up.
     let value: unknown = edit.value;
     for (let d = path.length - 1; d > depth; d--) {
       const pathKey = path[d];
@@ -338,9 +301,6 @@ export function applyEdits(text: string, edits: JsonEdit[]): string {
   return out;
 }
 
-// Removing a member takes its separator with it — the comma before it when it
-// is last, the one after it otherwise — so the file stays valid JSON and the
-// diff stays limited to those lines.
 function removeMember(text: string, container: ObjectNode | ArrayNode, member: LocatedMember): string {
   const parts = container.type === 'object' ? container.members : container.items;
   const index = parts.findIndex((p) => p.start === member.start);
@@ -349,7 +309,7 @@ function removeMember(text: string, container: ObjectNode | ArrayNode, member: L
   let to = member.end;
 
   if (only) {
-    // Leave the container empty, on one line.
+
     from = container.start + 1;
     to = container.end - 1;
     return text.slice(0, from) + text.slice(to);
@@ -357,11 +317,11 @@ function removeMember(text: string, container: ObjectNode | ArrayNode, member: L
   if (index === parts.length - 1) {
     const prev = parts[index - 1];
     if (!prev) return text;
-    from = prev.end; // the comma and newline before it go too
+    from = prev.end;
   } else {
     const next = parts[index + 1];
     if (!next) return text;
-    to = next.start; // as does the comma, newline and indent after
+    to = next.start;
   }
   return text.slice(0, from) + text.slice(to);
 }

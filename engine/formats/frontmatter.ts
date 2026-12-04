@@ -1,11 +1,3 @@
-// Markdown, MDX and Markdoc entries: YAML frontmatter over a body.
-//
-// The body is never touched. MDX bodies hold imports, JSX and the odd
-// `export const`; Markdoc bodies hold {% tags %}; markdown bodies hold whatever
-// the author typed. None of it survives a reformat, none of it is the editor's
-// business, and all of it is preserved by only ever replacing the frontmatter
-// span — or, when the body itself is edited, only the body span.
-
 import * as yaml from './yaml.ts';
 
 export interface FrontmatterEdit {
@@ -23,7 +15,6 @@ export interface FrontmatterParseResult {
 
 const FRONTMATTER = /^(---)([ \t]*\r?\n)([\s\S]*?)(\r?\n)(---)([ \t]*)(\r?\n?)/;
 
-/** { data, body, frontmatter } — data is null when the file has no frontmatter. */
 export function parse(text: string): FrontmatterParseResult {
   const m = text.match(FRONTMATTER);
   if (!m) return { data: null, frontmatter: null, body: text, offset: 0 };
@@ -41,11 +32,6 @@ export function parse(text: string): FrontmatterParseResult {
 
 export const parseData = (text: string): unknown => parse(text).data;
 
-/**
- * Applies edits to the frontmatter, and replaces the body when `body` is given.
- * A file with no frontmatter grows one; a file whose body is not passed keeps
- * the bytes it had.
- */
 export function applyEdits(
   text: string,
   edits: FrontmatterEdit[],

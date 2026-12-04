@@ -1,11 +1,3 @@
-// CSV, where every value is a string and the column order is the file.
-//
-// Only the row that changed is rewritten, and within it only the cells that
-// changed: a cell nobody edited keeps the exact text it had, quotes included.
-// That matters more here than in other formats, because a quoted cell and a
-// bare one holding the same characters are the same value — so re-quoting the
-// whole file on save would be a diff of pure noise.
-
 interface Cell {
   value: string;
   text: string;
@@ -22,7 +14,6 @@ export interface CsvEdit {
   value: unknown;
 }
 
-// A row of cells, keeping each cell's source text alongside its value.
 function splitRow(line: string): Cell[] {
   const cells: Cell[] = [];
   let i = 0;
@@ -51,7 +42,7 @@ function splitRow(line: string): Cell[] {
     }
     if (i >= line.length) break;
     if (line[i] === ',') i++;
-    if (i === line.length) cells.push({ value: '', text: '' }); // trailing comma
+    if (i === line.length) cells.push({ value: '', text: '' });
   }
   return cells;
 }
@@ -61,7 +52,6 @@ const quote = (value: unknown): string => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-// Comment lines and blank lines are content too — they are kept where they are.
 const isSkippable = (line: string): boolean => !line.trim() || line.trimStart().startsWith('#');
 
 function parseLines(text: string): { lines: string[]; header: string[]; rows: CsvRow[] } {
@@ -91,11 +81,6 @@ export function parseData(text: string): Record<string, string>[] {
 
 export const DELETE = Symbol('delete');
 
-/**
- * Edits are { path: [rowIndex, column], value }. A column the file does not
- * have cannot be written — CSV has no room for one without rewriting every
- * row's header, which is a schema change, not a content edit.
- */
 export function applyEdits(text: string, edits: CsvEdit[]): string {
   if (!edits.length) return text;
   const { lines, header, rows } = parseLines(text);

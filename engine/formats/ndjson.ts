@@ -1,11 +1,3 @@
-// One JSON object per line. The format's whole point is that a line is a
-// record, so a record is rewritten by rewriting its line — and every other line
-// comes out byte-identical, which is what keeps a five-record file's diff to
-// the one record that changed.
-//
-// Never pretty-printed: a record spread over several lines is several broken
-// records.
-
 interface NdjsonLine {
   index: number;
   line: string;
@@ -42,8 +34,7 @@ const setIn = (target: unknown, path: Array<string | number>, value: unknown): u
   if (key === undefined) return value;
   const rest = path.slice(1);
   const isIndex = typeof key === 'number';
-  // Same as the pre-conversion body: reuse the existing value when present
-  // (including primitives), and only allocate a fresh container for nullish.
+
   const next: unknown = target == null ? (isIndex ? [] : {}) : target;
 
   if (rest.length === 0) {
@@ -64,10 +55,6 @@ const setIn = (target: unknown, path: Array<string | number>, value: unknown): u
   return next;
 };
 
-/**
- * Edits are { path: [recordIndex, ...rest], value }, indexed over the records
- * the file holds rather than its lines — blank lines and comments are neither.
- */
 export function applyEdits(text: string, edits: NdjsonEdit[]): string {
   if (!edits.length) return text;
   const lines = parseLines(text);

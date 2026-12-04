@@ -1,17 +1,3 @@
-// Moving one edit out of a re-serialized file and onto the original.
-//
-// Some formats can only be written by handing the whole document back to a
-// serializer, and a serializer has opinions: it may unfold a wrapped scalar,
-// re-pad a flow list, or normalise a quote the author chose. Those differences
-// are harmless to the data and terrible in a diff, because they bury the one
-// line that actually changed.
-//
-// The way out is to serialize twice — once from the untouched document, once
-// from the edited one — and compare those two, not the original. Both came out
-// of the same serializer, so its opinions cancel out and what is left is the
-// edit. That is then placed back into the original text, which is otherwise
-// untouched, byte for byte.
-
 interface OpenHunk {
   start: number;
   from: number;
@@ -23,12 +9,10 @@ interface Hunk {
   lines: string[];
 }
 
-// Longest common subsequence over lines, as a map from index in `a` to index in
-// `b` for the lines they share.
 function align(a: string[], b: string[]): Map<number, number> {
   const n = a.length;
   const m = b.length;
-  // Small files; the quadratic table is a few hundred kilobytes at worst.
+
   const table = new Int32Array((n + 1) * (m + 1));
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
@@ -52,7 +36,6 @@ function align(a: string[], b: string[]): Map<number, number> {
   return map;
 }
 
-// The runs of lines that differ, as { start, end, lines } against `a`.
 function hunks(a: string[], b: string[]): Hunk[] {
   const map = align(a, b);
   const out: Hunk[] = [];
@@ -75,13 +58,6 @@ function hunks(a: string[], b: string[]): Hunk[] {
   return out;
 }
 
-/**
- * `original` with the difference between `before` and `after` applied to it.
- * `before` must be what the serializer produces from the unedited document and
- * `after` what it produces from the edited one. Falls back to `after` when the
- * edit cannot be placed, which is the same file the serializer would have
- * written anyway.
- */
 export function transplant(original: string, before: string, after: string): string {
   if (before === after) return original;
   const O = original.split('\n');
@@ -93,9 +69,7 @@ export function transplant(original: string, before: string, after: string): str
 
   const out = O.slice();
   for (const hunk of changes.reverse()) {
-    // The usual case: the lines being replaced are lines the serializer wrote
-    // the same way the original has them, so they can be found in the original
-    // and swapped on their own.
+
     const mapped: (number | undefined)[] = [];
     for (let i = hunk.start; i < hunk.end; i++) mapped.push(toOriginal.get(i));
     if (mapped.length && mapped.every((at): at is number => at !== undefined)) {
@@ -107,10 +81,6 @@ export function transplant(original: string, before: string, after: string): str
       continue;
     }
 
-    // Otherwise a line the serializer wrote differently from the original — a
-    // folded scalar it unfolded, say — sits in the way and has no counterpart
-    // to anchor against. It is taken along: the region it belongs to can only
-    // be replaced whole, so the diff grows by those lines and stops there.
     let start = hunk.start;
     while (start > 0 && !toOriginal.has(start - 1)) start--;
     let end = hunk.end;
