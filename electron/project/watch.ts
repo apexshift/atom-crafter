@@ -96,8 +96,9 @@ function isTempName(filePath: string): boolean {
   return ATOMIC_TEMP.test(base) || BATCH_TEMP.test(base);
 }
 
-function isDirectoryEcho(event: string, rootDir: string, name: string): boolean {
-  return event === 'change' && name === path.basename(rootDir);
+function isDirectoryEcho(rootDir: string, name: string): boolean {
+  if (name !== path.basename(rootDir)) return false;
+  return !fs.existsSync(path.join(rootDir, name));
 }
 
 function isSelfWrite(full: string): boolean {
@@ -136,10 +137,10 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
     const srcDir = path.join(root, 'src');
     if (!fs.existsSync(srcDir)) return { ok: false };
 
-    watcher = fs.watch(srcDir, { recursive: true }, (event, filename) => {
+    watcher = fs.watch(srcDir, { recursive: true }, (_event, filename) => {
       if (!filename) return;
       const name = filename.toString();
-      if (isDirectoryEcho(event, srcDir, name)) return;
+      if (isDirectoryEcho(srcDir, name)) return;
       // ANYTHING under src/ can be the difference between a page and the dev
       // server's error screen: a .ts a component imports, a JSON file it reads,
       // an image an import points at. This used to be said only for the file
@@ -187,10 +188,10 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
 
     const publicDir = path.join(root, 'public');
     if (fs.existsSync(publicDir)) {
-      assetsWatcher = fs.watch(publicDir, { recursive: true }, (event, filename) => {
+      assetsWatcher = fs.watch(publicDir, { recursive: true }, (_event, filename) => {
         const name = filename ? filename.toString() : '';
         if (name.startsWith('.')) return;
-        if (name !== '' && isDirectoryEcho(event, publicDir, name)) return;
+        if (name !== '' && isDirectoryEcho(publicDir, name)) return;
         const full = name === '' ? null : path.join(publicDir, name);
         if (full && isSelfWrite(full)) return;
         if (watchAssetsTimer) clearTimeout(watchAssetsTimer);
