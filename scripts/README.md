@@ -21,9 +21,10 @@ app's runtime.
   `require()` relative local files. The watchers are incremental and never
   restart Electron on their own.
 - [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) runs `tsc -b` on
-  `tsconfig.shared.json`, `tsconfig.main.json`, `tsconfig.preload.json`, and
-  `tsconfig.morphClient.json`, then `tsc -p tsconfig.tests.json`. shared,
-  main, preload, and morph extend `tsconfig.base.json` and are a hard gate.
+  `tsconfig.shared.json`, `tsconfig.engine.json`, `tsconfig.main.json`,
+  `tsconfig.preload.json`, and `tsconfig.morphClient.json`, then
+  `tsc -p tsconfig.tests.json`. shared, engine, main, preload, and morph
+  extend `tsconfig.base.json` and are a hard gate.
   `tsconfig.tests.json` extends the base too. Its `error TS` diagnostics
   are counted by code in
   [check-ratchet.baseline.json](./check-ratchet.baseline.json). The command

@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ESNext"],
+    "types": [],
+    "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.engine.tsbuildinfo",
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["engine/**/*.ts"]
+}
