@@ -11,6 +11,7 @@ import { runRendererRatchet } from './renderer-tsc-ratchet.mjs';
 
 const strict = [
   'tsconfig.shared.json',
+  'tsconfig.engine.json',
   'tsconfig.main.json',
   'tsconfig.preload.json',
   'tsconfig.morphClient.json',
