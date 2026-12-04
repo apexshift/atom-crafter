@@ -54,7 +54,7 @@ type PagesModule = {
   }) => void;
   cleanupPages: () => void;
   routeForPage: (pagePath: string) => string;
-  writePageText: (pagePath: string, text: string) => void;
+  writePageText: (pagePath: string, text: string, baseDigest?: string | null) => { ok: boolean };
 };
 function requirePages(): PagesModule {
   const _m = require('../../electron/parse/pages.ts');
@@ -68,6 +68,14 @@ const {
   routeForPage,
   writePageText,
 } = requirePages();
+
+type ProjectFsModule = { projectFs: { write: (root: string, rel: string, bytes: Uint8Array, options?: unknown) => unknown } };
+function requireProjectFs(): ProjectFsModule {
+  const _m = require('../../electron/fs/projectFs.ts');
+  if (typeof _m !== 'object' || _m === null) throw new Error('expected projectFs');
+  if (!('projectFs' in _m)) throw new Error('expected projectFs');
+  return _m as ProjectFsModule;
+}
 Module.prototype.require = realRequire;
 restoreTsLoader();
 
@@ -256,20 +264,42 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     vi.useRealTimers();
   });
 
-  test('a <style> nudge rewrites the same bytes and moves the file mtime', () => {
+  test('a style-block edit writes the page once, and the reload timer does not write again', () => {
     vi.useFakeTimers();
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));
     const file = path.join(dir, 'src', 'pages', 'index.astro');
     const next = '<div class="bar"></div>\n<style>\n.bar { background: red; }\n</style>\n';
     fs.writeFileSync(file, '<div class="bar"></div>\n<style>\n.bar { background: white; }\n</style>\n');
-    writePageText(file, next);
-    const frozen = new Date('2020-01-01T00:00:00.000Z');
-    fs.utimesSync(file, frozen, frozen);
-    vi.advanceTimersByTime(150);
+    const writes = vi.spyOn(requireProjectFs().projectFs, 'write');
+    const saved = writePageText(file, next);
+    expect(saved.ok).toBe(true);
     expect(fs.readFileSync(file, 'utf8')).toBe(next);
-    expect(fs.statSync(file).mtimeMs).toBeGreaterThan(frozen.getTime());
+    const during = writes.mock.calls.length;
+    expect(during).toBe(1);
+    vi.advanceTimersByTime(150);
+    expect(writes.mock.calls.length).toBe(during);
+    expect(fs.readFileSync(file, 'utf8')).toBe(next);
+    writes.mockRestore();
     vi.useRealTimers();
+  });
+
+  test('a page save against a stale digest conflicts and leaves the file bytes unchanged', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const file = path.join(dir, 'src', 'pages', 'index.astro');
+    const onDisk = '<div class="bar"></div>\n<style>\n.bar { background: white; }\n</style>\n';
+    fs.writeFileSync(file, '<div></div>\n');
+    const read = invokeHandlers['page:read'];
+    if (read === undefined) throw new Error('page:read is not registered');
+    const loaded: unknown = await read(null, file);
+    if (typeof loaded !== 'object' || loaded === null || !('digest' in loaded) || typeof loaded.digest !== 'string') {
+      throw new Error('expected a digest');
+    }
+    fs.writeFileSync(file, onDisk);
+    const saved = writePageText(file, '<div class="bar"></div>\n<style>\n.bar { background: red; }\n</style>\n', loaded.digest);
+    expect(saved.ok).toBe(false);
+    expect(fs.readFileSync(file, 'utf8')).toBe(onDisk);
   });
 
   test('page:writeRaw leaves a file outside the project untouched', async () => {
@@ -412,9 +442,10 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(pagesSrc), 'Pages never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(pagesSrc), 'Pages does not construct a window').toBe(true);
+    expect(pagesSrc).not.toContain('rewriteIdentical');
     expect(
-      /export function cleanupPages\(\)(?::\s*void)? \{\n  for \(const t of styleNudges\.values\(\)\) clearTimeout\(t\);\n  styleNudges\.clear\(\);\n\}/.test(pagesSrc),
-      ['cleanupPages cancels nudge timers without flushing them', 'a flush snuck into cleanup'].filter((x) => x != null && x !== '').join('\n    ')
+      /export function cleanupPages\(\)(?::\s*void)? \{\n  for \(const cancel of styleReloads\.values\(\)\) cancel\(\);\n  styleReloads\.clear\(\);\n\}/.test(pagesSrc),
+      'cleanupPages cancels style reloads and does not write',
     ).toBe(true);
   });
 });

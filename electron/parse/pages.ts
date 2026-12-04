@@ -1,8 +1,3 @@
-// Pages — every page:* and pagefolder:* handle, chunk writes, and the
-// <style> nudge timers. Closing a project cancels those timers so a file
-// cannot be rewritten after identity is cleared. Scan-to-be can call
-// routeForPage; Pages itself never asks Dev for injected routes.
-
 import { ROUTE } from '../../shared/canvasProtocol.ts';
 import { ipcMain } from 'electron';
 import path from 'node:path';
@@ -30,6 +25,7 @@ import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
 import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
+import { openDocument } from '../../engine/document/documentHost.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 
 type ProjectRoot = () => string | null;
@@ -246,21 +242,7 @@ function writeChunks(model: PageModel): void {
   walk(model.nodes);
 }
 
-// ---------------------------------------------------------------------------
-// Style nudge timers
-//
-// Astro's dev server serves a page's <style> block ONE EDIT BEHIND: after the
-// file changes it re-renders the HTML correctly, but hands the browser the
-// *previous* transform of `…?astro&type=style&…`, and that module overwrites
-// the (correct) CSS inlined in the SSR'd HTML. So a style edit only appeared
-// on the canvas once the NEXT edit pushed the stale transform along — which
-// read as "the panel writes the wrong value". Writing the same bytes a
-// second time flushes it. Plain .css files transform correctly, so this is
-// only for .astro files that carry a <style> block.
-// ---------------------------------------------------------------------------
-
-const STYLE_NUDGE_MS = 150;
-const styleNudges = new Map<string, ReturnType<typeof setTimeout>>(); // path -> pending timer
+const styleReloads = new Map<string, () => void>();
 
 export function styleBlocks(text: string): string {
   return (String(text).match(/<style[\s>][\s\S]*?<\/style>/gi) || []).join('\n');
@@ -270,54 +252,72 @@ function notifyStylesChanged(pagePath: string): void {
   send('page:maybe-changed', { styles: true, path: pagePath });
 }
 
-function writeConfined(pagePath: string, text: string, options?: { rewriteIdentical?: boolean; baseDigest?: Digest | null }): Result<{ digest: Digest }, WriteError> {
+function writeConfined(pagePath: string, text: string, options?: { baseDigest?: Digest | null }): Result<{ digest: Digest }, WriteError> {
   const parsed = parseProjectRoot(requireRoot());
   if (!parsed.ok) throw new Error(parsed.error.message);
   const rel = path.relative(parsed.value, path.resolve(pagePath)).split(path.sep).join('/');
   const passDigest = options != null && 'baseDigest' in options;
   const written = projectFs.write(parsed.value, rel, Buffer.from(text, 'utf8'), {
-    rewriteIdentical: options?.rewriteIdentical === true,
     ...(passDigest ? { baseDigest: options.baseDigest ?? null } : {}),
   });
   if (!written.ok && !(written.error.code === 'conflict' && passDigest)) throw new Error(written.error.message);
   return written;
 }
 
+function cancelStyleReload(pagePath: string): void {
+  const cancel = styleReloads.get(pagePath);
+  if (cancel === undefined) return;
+  styleReloads.delete(pagePath);
+  cancel();
+}
+
 export function writePageText(pagePath: string, text: string, baseDigest?: Digest | null): Result<{ digest: Digest }, WriteError> {
   let prev = '';
+  let disk: Digest | null = null;
   try {
-    prev = fs.readFileSync(pagePath, 'utf8');
+    const bytes = fs.readFileSync(pagePath);
+    prev = bytes.toString('utf8');
+    disk = digestOf(bytes);
   } catch {
-    /* new file */
+    disk = null;
   }
   const stylesChanged = styleBlocks(prev) !== styleBlocks(text);
-  const written = writeConfined(pagePath, text, baseDigest === undefined ? undefined : { baseDigest });
+  const base = baseDigest === undefined ? disk : baseDigest;
+  const failure: { error: WriteError | null } = { error: null };
+  const host = base === null ? null : openDocument<string>(base, {
+    readDigest: () => digestOf(fs.readFileSync(pagePath)),
+    write: (bytes, writeBase) => {
+      const attempt = writeConfined(pagePath, bytes, { baseDigest: writeBase });
+      if (!attempt.ok) failure.error = attempt.error;
+      return attempt;
+    },
+  }, (run, ms) => {
+    const timer = setTimeout(run, ms);
+    return () => clearTimeout(timer);
+  });
+  let written: Result<{ digest: Digest }, WriteError>;
+  if (host === null) {
+    written = writeConfined(pagePath, text, baseDigest === undefined ? undefined : { baseDigest: null });
+  } else {
+    host.intent(text);
+    const saved = host.save(text);
+    const error = failure.error;
+    if (saved.ok) written = ok({ digest: saved.digest });
+    else if (saved.status === 'conflict' || error?.code === 'conflict') {
+      written = err(error ?? { code: 'conflict', message: 'The file changed since it was read.' });
+    } else throw new Error(error?.message ?? 'The write failed.');
+  }
   if (!written.ok) return written;
-  if (!/<style[\s>]/i.test(text)) {
-    if (stylesChanged) notifyStylesChanged(pagePath);
+  cancelStyleReload(pagePath);
+  if (!stylesChanged) return written;
+  if (host === null || !/<style[\s>]/i.test(text)) {
+    notifyStylesChanged(pagePath);
     return written;
   }
-  clearTimeout(styleNudges.get(pagePath)); // a newer edit supersedes this one's nudge
-  styleNudges.set(
-    pagePath,
-    setTimeout(() => {
-      styleNudges.delete(pagePath);
-      try {
-        // Skip it if anything has changed the file since — the nudge must
-        // never resurrect text that's already been superseded.
-        const seen = fs.readFileSync(pagePath, 'utf8');
-        if (seen !== text) return;
-        writeConfined(pagePath, text, { rewriteIdentical: true, baseDigest: digestOf(Buffer.from(seen, 'utf8')) });
-      } catch {
-        /* file moved or deleted — nothing to flush */
-      }
-      // After the nudge so Astro's style transform is current. Morph's
-      // page-changed path does not re-fetch ?astro&type=style modules, so
-      // the renderer must tell the canvas to reload them (dock AND styles
-      // panel both persist through this write).
-      if (stylesChanged) notifyStylesChanged(pagePath);
-    }, STYLE_NUDGE_MS),
-  );
+  styleReloads.set(pagePath, host.defer(() => {
+    styleReloads.delete(pagePath);
+    notifyStylesChanged(pagePath);
+  }));
   return written;
 }
 
@@ -577,13 +577,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   });
 }
 
-/**
- * Host calls as part of cleanupAll(). Cancels pending nudge timers without
- * flushing them — a closed project must not rewrite a file after identity is
- * cleared. Does not unbind IPC. Idempotent.
- */
 export function cleanupPages(): void {
-  for (const t of styleNudges.values()) clearTimeout(t);
-  styleNudges.clear();
+  for (const cancel of styleReloads.values()) cancel();
+  styleReloads.clear();
 }
 
