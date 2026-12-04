@@ -85,8 +85,21 @@ function requireProjectFs(): ProjectFsModule {
   return loaded;
 }
 
+type OwnWriteModule = {
+  recordTreeGone: (absolute: string) => string[];
+};
+function isOwnWriteModule(value: unknown): value is OwnWriteModule {
+  return typeof value === 'object' && value !== null && 'recordTreeGone' in value;
+}
+function requireOwnWrite(): OwnWriteModule {
+  const loaded: unknown = require('../../electron/fs/ownWrite.ts');
+  if (!isOwnWriteModule(loaded)) throw new Error('expected ownWrite');
+  return loaded;
+}
+
 const { registerWatch, cleanupWatch } = requireWatch();
 const { parseProjectRoot } = requirePaths();
+const { recordTreeGone } = requireOwnWrite();
 const { projectFs } = requireProjectFs();
 Module.prototype.require = realRequire;
 restoreTsLoader();
@@ -212,6 +225,19 @@ describe("watch -- the project's files, as a capability", () => {
     await delay(2000);
     expect(!sent.some(isEcho), ['a self-write does not echo', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(sent.some((entry) => entry.channel === 'page:maybe-changed' && payloadExternal(entry.payload) === false), ['the in-app poke is allowed', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+  });
+
+  test('a removal recorded while the file is still there is not an outside edit', async () => {
+    const project = makeProject();
+    await startWatch(project.root);
+    sent.length = 0;
+    writePage(project.root, 'self\n');
+    recordTreeGone(project.page);
+    await delay(500);
+    expect(!sent.some(isEcho), ['the queued write is still our bytes', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
+    fs.unlinkSync(project.page);
+    await delay(500);
+    expect(!sent.some(isEcho), ['the removal is the recorded delete', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
   test('an external write within 1 second is reported', async () => {

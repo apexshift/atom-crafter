@@ -46,6 +46,7 @@ export function removeProjectFile(projectPath: string, absolutePath: string): vo
 export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<string, string>): void {
   const staged: { target: string; temp: string; bytes: Uint8Array }[] = [];
   const recorded: string[] = [];
+  const published: string[] = [];
   try {
     for (const [target, content] of writes) {
       const { root, rel } = placed(projectPath, target);
@@ -75,9 +76,12 @@ export function writeProjectFiles(projectPath: string, writes: ReadonlyMap<strin
       recordBytes(target, digestOf(bytes));
       recorded.push(target);
       fs.renameSync(temp, target);
+      published.push(target);
     }
   } catch (error) {
-    for (const abs of recorded) forgetOwnWrite(abs);
+    for (const abs of recorded) {
+      if (!published.includes(abs)) forgetOwnWrite(abs);
+    }
     throw error;
   } finally {
     for (const { temp } of staged) {

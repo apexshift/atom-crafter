@@ -1,10 +1,11 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Digest } from '../../shared/domain/paths.ts';
+import { parseDigest, type Digest } from '../../shared/domain/paths.ts';
 
 export type OwnWrite =
   | { kind: 'bytes'; digest: Digest }
-  | { kind: 'gone' }
+  | { kind: 'gone'; digest: Digest | null }
   | { kind: 'directory' };
 
 const records = new Map<string, OwnWrite>();
@@ -16,16 +17,32 @@ function isEnoent(error: unknown): boolean {
 
 function ownKey(absolute: string): string {
   const resolved = path.resolve(absolute);
-  try {
-    return fs.realpathSync(resolved);
-  } catch (error) {
-    if (!isEnoent(error)) return resolved;
+  const missing: string[] = [];
+  let cursor = resolved;
+  while (path.dirname(cursor) !== cursor) {
+    const parent = path.dirname(cursor);
+    missing.unshift(path.basename(cursor));
     try {
-      return path.join(fs.realpathSync(path.dirname(resolved)), path.basename(resolved));
-    } catch {
-      return resolved;
+      return path.join(fs.realpathSync(parent), ...missing);
+    } catch (error) {
+      if (!isEnoent(error)) return resolved;
+      cursor = parent;
     }
   }
+  return resolved;
+}
+
+function digestOfFile(target: string): Digest | null {
+  let stat: fs.Stats;
+  try {
+    stat = fs.lstatSync(target);
+  } catch {
+    return null;
+  }
+  if (stat.isSymbolicLink() || !stat.isFile()) return null;
+  const parsed = parseDigest(createHash('sha256').update(fs.readFileSync(target)).digest('hex'));
+  if (!parsed.ok) return null;
+  return parsed.value;
 }
 
 export function recordBytes(absolute: string, digest: Digest): void {
@@ -33,7 +50,7 @@ export function recordBytes(absolute: string, digest: Digest): void {
 }
 
 export function recordGone(absolute: string): void {
-  records.set(ownKey(absolute), { kind: 'gone' });
+  records.set(ownKey(absolute), { kind: 'gone', digest: digestOfFile(absolute) });
 }
 
 export function recordTreeGone(absolute: string): string[] {
@@ -66,7 +83,11 @@ export function forgetOwnWrite(absolute: string): void {
 
 function agrees(record: OwnWrite, current: Digest | null, isDirectory: boolean): boolean {
   if (record.kind === 'bytes') return !isDirectory && current === record.digest;
-  if (record.kind === 'gone') return !isDirectory && current === null;
+  if (record.kind === 'gone') {
+    if (!isDirectory && current === null) return true;
+    if (!isDirectory && record.digest !== null && current === record.digest) return true;
+    return isDirectory && record.digest === null && current === null;
+  }
   return isDirectory && current === null;
 }
 
