@@ -26,6 +26,7 @@
   "test/electron/injected-routes.test.ts",
   "test/electron/mac-universal.test.ts",
   "test/electron/markers.test.ts",
+  "test/electron/markdown-roundtrip.test.ts",
   "test/electron/morph-bundle.test.ts",
   "test/electron/page-link-rewrite.test.ts",
   "test/electron/page-model-wire.test.ts",
