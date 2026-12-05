@@ -113,6 +113,8 @@
       "dist/electron/parse/astroParser.js",
       "dist/electron/parse/htmlText.js",
       "dist/engine/htmlText.js",
+      "dist/engine/astro/parseTemplate.js",
+      "dist/engine/astro/scan.js",
       "dist/shared/canvasProtocol.js",
       "**/node_modules/node-pty/**",
       "**/node_modules/@astrojs/compiler/**"
