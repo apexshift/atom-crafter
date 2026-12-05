@@ -45,8 +45,6 @@ export type SelectionLocation = {
 // is parsed into the Fragment's children so it's editable in the structure;
 // edits are written back to the chunk file, never the page.
 
-let chunkGroupId = 1;
-
 export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePageOpts = {}): void {
   // ident -> absolute chunk file path
   const rawImports = new Map<string, string>();
@@ -73,13 +71,16 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
     }
   }
 
-  const parseChunkFile = (filePath: string): AstroNode[] | null => {
+  const chunkScope = (hostId: string): string => `k.${hostId}`;
+
+  const parseChunkFile = (filePath: string, scope: string): AstroNode[] | null => {
     try {
       // Chunk offsets are into the chunk file, not the page — locateSelection
       // switches files at the boundary node.
       const { nodes, clean } = parseTemplate(
         fs.readFileSync(filePath, 'utf8'),
-        opts.locs ? 0 : null
+        opts.locs ? 0 : null,
+        { idPrefix: `${scope}.` },
       );
       return clean ? nodes : null;
     } catch {
@@ -98,7 +99,7 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
         if (rawImports.has(ref)) {
           const file = rawImports.get(ref);
           if (!file) continue;
-          const children = parseChunkFile(file);
+          const children = parseChunkFile(file, chunkScope(node.id));
           if (children) {
             node.chunkFile = file;
             node.children = children;
@@ -112,10 +113,11 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
             if (!rawImports.has(ident)) continue;
             const file = rawImports.get(ident);
             if (!file) continue;
-            const children = parseChunkFile(file);
+            const groupId = `${chunkScope(node.id)}.g.${ident}`;
+            const children = parseChunkFile(file, groupId);
             if (children) {
               groups.push({
-                id: `chunk${chunkGroupId++}`,
+                id: groupId,
                 kind: 'chunk-group',
                 name: ident,
                 chunkFile: file,
