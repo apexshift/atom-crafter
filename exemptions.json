@@ -273,13 +273,6 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron/parse/astroParser.ts",
-    "rule": "max-lines",
-    "reason": "Over the max-lines cap. Split the file and delete this entry.",
-    "issue": 977,
-    "expiry": "2027-06-01"
-  },
-  {
     "file": "electron/style/cssVars.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",

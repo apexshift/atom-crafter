@@ -39,7 +39,7 @@ describe('exemptions ratchet', () => {
     const result = spawnSync(process.execPath, [script], { cwd: repo, encoding: 'utf8' });
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('54 entries, matching baseline');
+    expect(result.stdout).toContain('53 entries, matching baseline');
   });
 
   it('fails an entry with no reason', () => {
