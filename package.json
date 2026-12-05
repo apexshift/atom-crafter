@@ -116,7 +116,9 @@
       "dist/engine/astro/parsePage.js",
       "dist/engine/astro/parseTemplate.js",
       "dist/engine/astro/print.js",
+      "dist/engine/astro/propSchema.js",
       "dist/engine/astro/scan.js",
+      "dist/engine/astro/slots.js",
       "dist/shared/canvasProtocol.js",
       "**/node_modules/node-pty/**",
       "**/node_modules/@astrojs/compiler/**"
