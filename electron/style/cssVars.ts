@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
 import { replaceProjectText } from '../fs/projectText.ts';
+import {
+  leadingWs,
+  readDeclarations,
+  type RuleModel,
+  type VarEntry,
+} from '../../engine/css/readDeclarations.ts';
 import type { ChildNode, Declaration, Root, Rule } from 'postcss';
 import type {
   CssMutationResult as MutationResult,
@@ -17,34 +23,6 @@ import type {
 } from '../../shared/ipcContracts.ts';
 
 type VarKind = 'color' | 'number' | 'size' | 'font';
-
-interface CommentEntry {
-  kind: 'comment';
-  text: string;
-  textStart: number;
-  textEnd: number;
-}
-
-interface VarEntry {
-  kind: 'var';
-  name: string;
-  value: string;
-  important: boolean;
-  valueStart: number;
-  valueEnd: number;
-  line: number;
-  selector?: string;
-}
-
-type RuleEntry = CommentEntry | VarEntry;
-
-interface RuleModel {
-  selector: string;
-  selectors: string[];
-  context: string[];
-  line: number;
-  entries: RuleEntry[];
-}
 
 interface NameSplit {
   prefix: string;
@@ -125,10 +103,6 @@ interface SectionRun {
   names: string[];
 }
 
-function leadingWs(text: string): string {
-  return text.match(/^\s*/)?.[0] ?? '';
-}
-
 function findRuleBySelector(root: Root, selector: string): Rule | null {
   let found: Rule | null = null;
   root.walkRules((candidate: Rule) => {
@@ -188,84 +162,6 @@ function findStylesheets(projectPath: string): string[] {
   };
   for (const root of roots) walk(root, 0);
   return [...new Set(found)].sort();
-}
-
-// Every custom property declared in one file, with where its value sits in the
-// text so it can be written back without reformatting anything around it.
-function readDeclarations(text: string): RuleModel[] {
-  const root = postcss.parse(text);
-  const rules: RuleModel[] = [];
-
-  const contextOf = (node: ChildNode | Rule): string[] => {
-    const parts: string[] = [];
-    let parent: unknown = node.parent;
-    while (parent && typeof parent === 'object') {
-      const type = Reflect.get(parent, 'type');
-      if (type === 'root' || type === 'document') break;
-      if (type === 'atrule') {
-        const name = Reflect.get(parent, 'name');
-        const params = Reflect.get(parent, 'params');
-        parts.unshift(`@${String(name ?? '')} ${String(params ?? '')}`.trim());
-      } else if (type === 'rule') {
-        const selector = Reflect.get(parent, 'selector');
-        parts.unshift(String(selector ?? ''));
-      }
-      parent = Reflect.get(parent, 'parent');
-    }
-    return parts;
-  };
-
-  root.walkRules((rule: Rule) => {
-    const entries: RuleEntry[] = [];
-    for (const node of rule.nodes || []) {
-      if (node.type === 'comment') {
-        // Where the words are, inside the `/*` and the spacing postcss keeps in
-        // raws: a heading in a single-rule file IS this comment, so renaming it
-        // means writing here.
-        const open = node.source?.start?.offset ?? 0;
-        const leftRaw = node.raws.left;
-        const textStart = open + 2 + (typeof leftRaw === 'string' ? leftRaw.length : 0);
-        entries.push({
-          kind: 'comment',
-          text: node.text.trim(),
-          textStart,
-          textEnd: textStart + node.text.length,
-        });
-        continue;
-      }
-      if (node.type !== 'decl' || !node.prop.startsWith('--')) continue;
-      // postcss gives the declaration's span; the value starts after the colon
-      // that follows the property name.
-      const start = node.source?.start?.offset ?? 0;
-      const end = node.source?.end?.offset ?? start;
-      const declText = text.slice(start, end + 1);
-      const colon = declText.indexOf(':', node.prop.length);
-      const leading = leadingWs(declText.slice(colon + 1)).length;
-      const valueStart = start + colon + 1 + leading;
-      // Trailing `;` and whitespace are not part of the value.
-      let valueEnd = start + declText.replace(/[\s;]+$/, '').length;
-      if (valueEnd <= valueStart) valueEnd = valueStart + node.value.length;
-      entries.push({
-        kind: 'var',
-        name: node.prop,
-        value: text.slice(valueStart, valueEnd),
-        important: !!node.important,
-        valueStart,
-        valueEnd,
-        line: node.source?.start?.line ?? 0,
-      });
-    }
-    if (!entries.some((e) => e.kind === 'var')) return;
-    rules.push({
-      selector: rule.selector,
-      selectors: rule.selectors,
-      context: contextOf(rule),
-      line: rule.source?.start?.line ?? 0,
-      entries,
-    });
-  });
-
-  return rules;
 }
 
 // --- naming ----------------------------------------------------------------
