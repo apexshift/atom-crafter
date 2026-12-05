@@ -6,6 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
+import { readDeclarations } from '../../engine/css/readDeclarations.ts';
 
 const require = createRequire(import.meta.url);
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -36,7 +37,7 @@ function requireCssVars() {
 }
 
 installTsLoader();
-const { readVariables, setVariable, readDeclarations } = requireCssVars();
+const { readVariables, setVariable } = requireCssVars();
 restoreTsLoader();
 const DEFAULT = path.join(os.homedir(), 'Documents', 'Projects', 'lumos-framework');
 const source = path.resolve(process.env.ATOMCRAFTER_CSS_FIXTURE || DEFAULT);

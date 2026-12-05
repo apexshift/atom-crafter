@@ -3,10 +3,11 @@
 Renderer-side model and mutations for the page being edited: the typed
 `PageModel`/`Node` tree, the pure functions that change it, and the React hook
 that wires those functions to undo/redo and save. This is *not* where `.astro`
-files are parsed or serialized — that lives in the main process, in
-[`electron/parse/astroParser.ts`](../../electron/parse/astroParser.ts) (parse/serialize) and
-[`electron/parse/pages.ts`](../../electron/parse/pages.ts) (IPC handlers, page list, chunk
-writes). This directory only edits the in-memory tree the main process already
+files are parsed or serialized. That lives in
+[`engine/astro`](../../engine/astro) and
+[`engine/markdown/parse.ts`](../../engine/markdown/parse.ts).
+[`electron/parse/pages.ts`](../../electron/parse/pages.ts) is the IPC for the page list
+and chunk writes. This directory only edits the in-memory tree the main process already
 produced, and hands mutated models back to be persisted/reserialized over IPC.
 
 ## What lives here
@@ -138,7 +139,7 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   still coalesce, 300ms for plain typing so the preview doesn't rebuild per
   keystroke.
 - **The fallback to code view is decided entirely outside this directory.**
-  `electron/parse/astroParser.ts` returns `{ editable: false, reason }` for markup
+  `engine/astro/parsePage.ts` returns `{ editable: false, reason }` for markup
   it can't represent as the flat self-closing-instance model (stray `<`,
   unclosed tags, JSX fragments, arbitrary nested children) — `EditorPageState`
   here just carries that flag and `reason` through; nothing in `src/page`

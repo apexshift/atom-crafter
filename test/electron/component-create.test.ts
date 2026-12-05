@@ -17,6 +17,14 @@ import PalettePanel from '../../src/panels/PalettePanel.jsx';
 import Panel from '../../src/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
 import { TOOLTIP_OPEN_DELAY } from '../../src/shortcuts/tooltipTimings.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
+}
+import { parsePropSchema } from '../../engine/astro/propSchema.ts';
 
 function WithPanelView({ children }: { children: React.ReactNode }) {
   return React.createElement(
@@ -35,17 +43,6 @@ function requireComponentFile() {
 }
 const { componentFile } = requireComponentFile();
 type ParsedNode = { kind: string; name?: string; children?: ParsedNode[]; props?: Record<string, { value: string }> };
-type ParsedModel = { nodes: ParsedNode[]; imports: { name: string }[] };
-function requireAstroParser() {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
-  if (_m === null) throw new Error('expected module');
-  return _m as {
-    parsePage: (src: string) => { model: ParsedModel };
-    parsePropSchema: (src: string) => { name: string }[];
-  };
-}
-const { parsePage, parsePropSchema } = requireAstroParser();
 type UsageFile = { rel: string; path: string; kind: string; count: number };
 type UsageResult = { files: UsageFile[]; total: number };
 function requireComponentUsage() {
@@ -311,7 +308,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(/<style>\s*<\/style>/.test(made.text) && /<script>\s*<\/script>/.test(made.text), ['both blocks are added', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(made.text.indexOf('</article>') < made.text.indexOf('<style>') && made.text.indexOf('<style>') < made.text.indexOf('<script>'), ['after the markup, style before script', made.text].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(made.text.endsWith('</script>\n'), ['and the file ends cleanly', JSON.stringify(made.text.slice(-20))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      const { model } = parsePage(made.text);
+      const model = pageModel(made.text);
       expect(model.nodes.slice(-2).map((n) => n.kind), 'they parse as blocks of their own').toEqual(['raw', 'raw']);
     });
 
@@ -366,13 +363,15 @@ describe('component-create — making a component out of what is selected', () =
     });
 
     test('it round-trips', () => {
-      const reparsed = parsePage(fs.readFileSync(made.path, 'utf8'));
-      const root = reparsed.model.nodes.find((n: ParsedNode) => n.kind === 'element');
-      expect(!!root, ['the written file parses back', JSON.stringify(reparsed.model.nodes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const reparsed = pageModel(fs.readFileSync(made.path, 'utf8'));
+      const root = reparsed.nodes.find((n) => n.kind === 'element');
+      expect(!!root, ['the written file parses back', JSON.stringify(reparsed.nodes)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(root?.name === 'article', ['as the same element', root?.name].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(root?.props?.class?.value === 'project-card', ['with its classes', JSON.stringify(root?.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      const classAttr = root?.props?.['class'];
+      const classValue = classAttr && classAttr.type !== 'bare' ? classAttr.value : undefined;
+      expect(classValue === 'project-card', ['with its classes', JSON.stringify(root?.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c) => c.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(reparsed.model.imports.some((i) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.model.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(reparsed.imports.some((i) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 
@@ -440,7 +439,7 @@ describe('component-create — making a component out of what is selected', () =
     try {
       const out = componentFile({ projectPath: dir, pagePath: path.join(dir, 'src/pages/index.astro'), name: 'Fresh', blank: true });
       expect(out.rel).toBe('src/components/Fresh.astro');
-      const { model } = parsePage(out.text);
+      const model = pageModel(out.text);
       expect(model.nodes.map((n) => n.kind)).toEqual(['element', 'raw', 'raw']);
       expect(out.text).toMatch(/^<div><\/div>[\s\S]*<style>[\s\S]*<script>/);
       expect(() => componentFile({ projectPath: dir, pagePath: '', name: 'lower', blank: true })).toThrow(/capital/);

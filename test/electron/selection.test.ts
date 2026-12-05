@@ -18,8 +18,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { parsePage, locateSelection } from '../../electron/parse/astroParser.ts';
-import type { AstroNode } from '../../electron/parse/astroParser.ts';
+import { locateSelection } from '../../electron/parse/astroParser.ts';
+import type { AstroNode } from '../../engine/astro/types.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 

@@ -44,7 +44,7 @@ function requireContentEntries() {
 }
 const { listEntries, writeEntry, countEntries, coveredPaths } = requireContentEntries();
 function requireFrontmatter() {
-  const _m = require('../../electron/formats/frontmatter.ts');
+  const _m = require('../../engine/formats/frontmatter.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

@@ -6,27 +6,12 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import PropsPanel from '../../src/panels/PropsPanel.tsx';
+import { parseSlots, defaultSlotInline } from '../../engine/astro/slots.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
-const require = createRequire(import.meta.url);
-
-type AstroParserModule = {
-  parseSlots: (src: string) => string[];
-  defaultSlotInline: (src: string) => boolean;
-};
-
-function requireAstroParser(): AstroParserModule {
-  const m = require('../../electron/parse/astroParser.ts');
-  if (typeof m !== 'object') throw new Error('astroParser must be an object');
-  if (m === null) throw new Error('astroParser must be non-null');
-  return m as AstroParserModule;
-}
-
-const { parseSlots, defaultSlotInline } = requireAstroParser();
 const page = (frontmatter: string, body: string) => `---\n${frontmatter}\n---\n${body}\n`;
 const slots = (fm: string, body: string) => JSON.stringify(parseSlots(page(fm, body)));
 const inline = (fm: string, body: string) => defaultSlotInline(page(fm, body));

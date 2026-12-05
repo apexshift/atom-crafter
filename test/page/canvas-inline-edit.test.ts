@@ -59,7 +59,6 @@ describe('checkEditable — allowlist gate', () => {
 
 import { setNodeInline } from '../../src/page/pageModel.js';
 import { decodePageModel } from '../../src/page/node.ts';
-import { parsePage, serializePage } from '../../electron/parse/astroParser.ts';
 import { isPageModel } from '../../electron/parse/pageModelWire.ts';
 
 const page = (body: string) => `---\n---\n${body}\n`;
@@ -120,6 +119,8 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
 
 import { inlineEditLabel } from '../../src/canvas/checkEditable.js';
 import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage } from '../../engine/astro/print.ts';
 
 describe('overlay label while editing', () => {
   test('the node being edited keeps its name and appends ": editing"', () => {

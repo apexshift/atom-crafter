@@ -7,12 +7,12 @@ import path from 'path';
 import os from 'os';
 import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
 import { listEntries, writeEntry, type ContentEntry, type EntryEdit, type ListEntriesResult } from '../../electron/content/contentEntries.ts';
-import * as jsonFormat from '../../electron/formats/json.ts';
-import * as yamlFormat from '../../electron/formats/yaml.ts';
-import * as tomlFormat from '../../electron/formats/toml.ts';
-import * as csvFormat from '../../electron/formats/csv.ts';
-import * as ndjsonFormat from '../../electron/formats/ndjson.ts';
-import * as frontmatterFormat from '../../electron/formats/frontmatter.ts';
+import * as jsonFormat from '../../engine/formats/json.ts';
+import * as yamlFormat from '../../engine/formats/yaml.ts';
+import * as tomlFormat from '../../engine/formats/toml.ts';
+import * as csvFormat from '../../engine/formats/csv.ts';
+import * as ndjsonFormat from '../../engine/formats/ndjson.ts';
+import * as frontmatterFormat from '../../engine/formats/frontmatter.ts';
 import { record, list } from './unknownAccess.ts';
 
 const formats = {

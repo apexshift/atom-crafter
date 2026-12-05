@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parsePage, parseTemplate, resolveChunks, type AstroNode } from '../../electron/parse/astroParser.ts';
+import { resolveChunks } from '../../electron/parse/astroParser.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
+import type { AstroNode } from '../../engine/astro/types.ts';
 
 const corpusDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'corpus');
 

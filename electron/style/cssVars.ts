@@ -1229,7 +1229,6 @@ export {
   moveVariable,
   moveSection,
   addVariable,
-  readDeclarations,
   findFamilies,
   groupRules,
   labelForRule,

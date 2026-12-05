@@ -1,7 +1,7 @@
 // @vitest-environment node
 
-import { parseMarkdownPage, serializeMarkdownPage } from '../../electron/parse/markdownParser.ts';
-import type { AstroNode } from '../../electron/parse/astroParser.ts';
+import { parseMarkdownPage, serializeMarkdownPage } from '../../engine/markdown/parse.ts';
+import type { AstroNode } from '../../engine/astro/types.ts';
 
 function idsOf(nodes: readonly AstroNode[]): string[] {
   const out: string[] = [];

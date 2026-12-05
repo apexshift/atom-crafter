@@ -8,8 +8,8 @@ import os from 'os';
 import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
 import { listEntries } from '../../electron/content/contentEntries.ts';
 import { planRename, applyRename, rewriteRelative, type RenameMove } from '../../electron/content/contentRefs.ts';
-import * as frontmatter from '../../electron/formats/frontmatter.ts';
-import * as jsonFormat from '../../electron/formats/json.ts';
+import * as frontmatter from '../../engine/formats/frontmatter.ts';
+import * as jsonFormat from '../../engine/formats/json.ts';
 import { record, list } from './unknownAccess.ts';
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');

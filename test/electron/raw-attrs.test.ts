@@ -4,28 +4,22 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { createRequire } from 'module';
 import PropsPanel from '../../src/panels/PropsPanel.tsx';
-import type { PageModel, AstroNode } from '../../electron/parse/astroParser.ts';
+import type { PageModel, AstroNode } from '../../engine/astro/types.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage } from '../../engine/astro/print.ts';
+
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
+}
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(c: unknown): LooseComponent {
   if (typeof c !== 'function') throw new Error('expected component');
   return c as LooseComponent;
 }
-
-const require = createRequire(import.meta.url);
-type AstroParserModule = {
-  parsePage: (src: string) => { model: PageModel };
-  serializePage: (model: PageModel) => string;
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
-}
-const { parsePage, serializePage } = requireAstroParser();
 
 const findRaw = (nodes: AstroNode[] | null | undefined): AstroNode | null => {
   for (const n of nodes || []) {
@@ -53,7 +47,7 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
 
   test('the file keeps them', () => {
     const START = '---\n---\n<div>\n  <style>\n    .x { color: red }\n  </style>\n</div>\n';
-    const model = parsePage(START).model;
+    const model = pageModel(START);
     const raw = findRaw(model.nodes);
     if (!raw) throw new Error('raw node not found');
     expect(JSON.stringify(raw.props) === '{}', ['a bare <style> parses with no attributes', JSON.stringify(raw.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -69,7 +63,7 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     expect(tag.includes('class="footer-css"'), ['a string attribute is quoted', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(tag.includes('define:vars={{ c }}'), ['an expression keeps its braces', tag].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const again = findRaw(parsePage(out).model.nodes);
+    const again = findRaw(pageModel(out).nodes);
     if (!again) throw new Error('again node not found');
     if (!again.props) throw new Error('again.props not set');
     expect(Object.keys(again.props).join(',') === 'is:global,class,define:vars', ['and all three read back', JSON.stringify(again.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -77,13 +71,13 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     expect(again.props['define:vars']?.type === 'expr', ['the expression reads back as an expression', JSON.stringify(again.props['define:vars'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(again.inner === raw.inner, ['and the CSS inside is untouched', JSON.stringify(again.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const sModel = parsePage('---\n---\n<script>console.log(1)</script>\n').model;
+    const sModel = pageModel('---\n---\n<script>console.log(1)</script>\n');
     const script = findRaw(sModel.nodes);
     if (!script) throw new Error('script node not found');
     script.props = { 'is:inline': { type: 'bare' }, type: { type: 'string', value: 'module' } };
     const sOut = serializePage(sModel);
     expect(/<script is:inline type="module">/.test(sOut), ['a script keeps its attributes too', sOut.trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const sBack = findRaw(parsePage(sOut).model.nodes);
+    const sBack = findRaw(pageModel(sOut).nodes);
     if (!sBack) throw new Error('sBack node not found');
     if (!sBack.props) throw new Error('sBack.props not set');
     expect(Object.keys(sBack.props).join(',') === 'is:inline,type', ['and they read back', JSON.stringify(sBack.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

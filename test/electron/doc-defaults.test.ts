@@ -1,25 +1,15 @@
 // @vitest-environment node
 // What a doc comment is allowed to promise a field.
 // Ported from test/doc-defaults.js
-
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
-
+import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 type SchemaRule = { prop: string; is: string; then: string; otherwise: string };
 type SchemaBranch = { pins: Record<string, string[]>; defaults?: Record<string, string>; rules?: Record<string, SchemaRule> };
 type SchemaUnion = { names: string[]; branches: SchemaBranch[] };
 type SchemaField = { name: string; default?: unknown; hint?: unknown; doc?: string; options?: unknown[]; unions?: SchemaUnion[] };
-
-function requireAstroParser() {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
-  if (_m === null) throw new Error('expected module');
-  return _m as {
-    parsePropSchema: (src: string) => Map<string, SchemaField> | SchemaField[];
-  };
+function asFields(entries: PropSchemaEntry[]): SchemaField[] {
+  if (!Array.isArray(entries)) throw new Error('expected fields');
+  return entries as SchemaField[];
 }
-const { parsePropSchema } = requireAstroParser();
 
 const schemaFor = (doc: string) =>
   parsePropSchema(
@@ -28,7 +18,7 @@ const schemaFor = (doc: string) =>
 
 const field = (doc: string): Partial<SchemaField> => {
   const schema = schemaFor(doc);
-  const list = Array.isArray(schema) ? schema : [...(schema?.values?.() ?? [])];
+  const list = asFields(schema);
   return list.find((f) => f.name === 'thing') ?? {};
 };
 
@@ -83,7 +73,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{label}{variant}</button>',
       ].join('\n')
     );
-    const unionList = Array.isArray(union) ? union : [...(union?.values?.() ?? [])];
+    const unionList = asFields(union);
     const labelField: Partial<SchemaField> = unionList.find((f) => f.name === 'label') ?? {};
     const table = (labelField.unions ?? []).find((u: SchemaUnion) => u.names.includes('label'));
 
@@ -116,10 +106,10 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{label}{variant}{direction}</button>',
       ].join('\n');
       const parsed = parsePropSchema(src);
-      const list = Array.isArray(parsed) ? parsed : [...parsed.values()];
+      const list = asFields(parsed);
       const table = (list.find((f) => f.name === 'label')?.unions || []).find((u) => u.names.includes('label'));
-      const arrow = (table?.branches || []).find((b) => (b.pins.variant || []).includes('arrow'));
-      return arrow?.rules?.label;
+      const arrow = (table?.branches || []).find((b) => (b.pins['variant'] || []).includes('arrow'));
+      return arrow?.rules?.['label'];
     };
 
     const named = ruleFor('What it says. Defaults to `Next`, or `Previous` when direction is `back`.');
@@ -156,7 +146,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{label}{variant}</button>',
       ].join('\n')
     );
-    const sharedList = Array.isArray(shared) ? shared : [...shared.values()];
+    const sharedList = asFields(shared);
     const sharedLabel: Partial<SchemaField> = sharedList.find((f) => f.name === 'label') ?? {};
     expect(sharedLabel.doc === 'What it says.', ['the tip keeps what every branch says', JSON.stringify(sharedLabel.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
@@ -174,7 +164,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<img alt="" data-f={format} />',
       ].join('\n')
     );
-    const singleList = Array.isArray(single) ? single : [...single.values()];
+    const singleList = asFields(single);
     const only: Partial<SchemaField> = singleList.find((f) => f.name === 'format') ?? {};
     expect(only.doc === 'Output format. Defaults to `webp`.', ['a prop declared once keeps its whole doc', JSON.stringify(only.doc)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
@@ -192,7 +182,7 @@ describe('doc-defaults — what a doc comment is allowed to promise a field', ()
         '<button>{variant}{emphasis}</button>',
       ].join('\n')
     );
-    const narrowedList = Array.isArray(narrowed) ? narrowed : [...narrowed.values()];
+    const narrowedList = asFields(narrowed);
     const emphasis: Partial<SchemaField> = narrowedList.find((f) => f.name === 'emphasis') ?? {};
     const emTable = (emphasis.unions ?? []).find((u: SchemaUnion) => u.names.includes('emphasis'));
     const pinFor = (v: string) =>

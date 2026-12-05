@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { replaceProjectText } from '../fs/projectText.ts';
-import * as frontmatter from '../formats/frontmatter.ts';
-import * as jsonFormat from '../formats/json.ts';
-import * as yamlFormat from '../formats/yaml.ts';
-import * as tomlFormat from '../formats/toml.ts';
-import * as csvFormat from '../formats/csv.ts';
-import * as ndjsonFormat from '../formats/ndjson.ts';
+import * as frontmatter from '../../engine/formats/frontmatter.ts';
+import * as jsonFormat from '../../engine/formats/json.ts';
+import * as yamlFormat from '../../engine/formats/yaml.ts';
+import * as tomlFormat from '../../engine/formats/toml.ts';
+import * as csvFormat from '../../engine/formats/csv.ts';
+import * as ndjsonFormat from '../../engine/formats/ndjson.ts';
 import type { ContentCollection, ContentLoader } from './contentConfig.ts';
 
 // Finding, reading and writing the entries of a content collection.

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { resolveInstanceProps, type InstanceNode } from '../../src/component-model/instanceProps.js';
 import { dataTree } from '../../src/page/dataSuggest.js';
-import type { AstroNode } from '../../electron/parse/astroParser.ts';
+import type { AstroNode } from '../../engine/astro/types.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -79,7 +79,7 @@ describe('instance-props — resolved, refused, offered', () => {
   test('against the real project, if it is on this machine', () => {
     const REAL = '/Users/timothyricks/Documents/Projects/remarkable-agency/src/pages/index.astro';
     if (!fs.existsSync(REAL)) return;
-    const { parsePage } = require(path.join(__dirname, '..', '..', 'electron', 'parse', 'astroParser.ts'));
+    const { parsePage } = require('../../engine/astro/parsePage.ts');
     const page = parsePage(fs.readFileSync(REAL, 'utf8'));
     const found: { n: AstroNode; chain: AstroNode[] }[] = [];
     const walk = (list: AstroNode[], chain: AstroNode[]) => {

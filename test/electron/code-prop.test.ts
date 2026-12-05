@@ -8,18 +8,10 @@ import { BindField } from '../../src/panels/PropsPanel.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
+import { parsePropSchema } from '../../engine/astro/propSchema.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');
-const require = createRequire(import.meta.url);
-function requireAstroParser() {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
-  if (_m === null) throw new Error('expected module');
-  return _m as { parsePropSchema: (src: string) => { name: string; type: string; doc?: string; unions?: unknown[]; [key: string]: unknown }[] };
-}
-const { parsePropSchema } = requireAstroParser();
 describe('code-prop — a prop that takes an array, typed into', () => {
   beforeAll(() => {
     Object.defineProperty(Range.prototype, 'getBoundingClientRect', {

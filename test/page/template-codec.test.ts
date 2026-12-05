@@ -1,25 +1,11 @@
 // @vitest-environment node
 // Template codec bridge for the code dock HTML pane (#103).
-
-import { createRequire } from 'module';
 import { vi, afterEach } from 'vitest';
 import { getTemplateCodec, resetTemplateCodecCache } from '../../src/component-model/templateCodec';
 import type { Node } from '../../src/page/pageModel';
 import { nameOf } from '../../src/page/node';
-
-const require = createRequire(import.meta.url);
-type AstroParserModule = {
-  serializeNodes: (nodes: Node[]) => string;
-  parseTemplate: (source: string) => { nodes: Node[]; clean: boolean };
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
-}
-const { serializeNodes, parseTemplate } = requireAstroParser();
-
+import { serializeNodes } from '../../engine/astro/print.ts';
+import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 describe('getTemplateCodec', () => {
   beforeEach(() => {
     resetTemplateCodecCache();

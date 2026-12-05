@@ -4,17 +4,10 @@ import path from 'node:path';
 import fs from 'node:fs';
 
 import {
-  parsePage,
-  serializePage,
-  parseTemplate,
-  serializeNodes,
-  resolveChunks,
-  type PageModel,
-  type AstroNode,
-  type PageImport,
+  resolveChunks
 } from './astroParser.ts';
 import { isPageModel } from './pageModelWire.ts';
-import { parseMarkdownPage, serializeMarkdownPage } from './markdownParser.ts';
+import { parseMarkdownPage, serializeMarkdownPage } from '../../engine/markdown/parse.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
 import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
@@ -27,6 +20,10 @@ import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { openDocument } from '../../engine/document/documentHost.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
+import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
+import type { PageModel, AstroNode, PageImport } from '../../engine/astro/types.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;
