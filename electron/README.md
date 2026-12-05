@@ -58,19 +58,14 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   deps, scan, and everything under `cms:*`/`src:*`/`component:*` (JSON/JS
   collections, not Astro content collections — see `electron/content/`).
 - [pages.ts](./parse/pages.ts) — every `page:*`/`pagefolder:*` handle: reading,
-  writing and moving pages, backed by the parser/serializer in astroParser.ts
-  (or markdownParser.ts for `.md`/`.mdx`).
-- [astroParser.ts](./parse/astroParser.ts) — parses `.astro` templates into an
-  editable `AstroNode` tree and
-  serializes it back to clean source. Pages it can't represent (stray `<`,
-  unclosed tags, fragments) come back "not editable" so the UI falls back to
-  the code editor — nothing is ever rewritten destructively. `AstroNode.kind`
-  is `NodeKind` from `shared/nodeKinds.ts`, the same list the renderer's
-  `Node` union (`src/page/node.ts`) is tagged by.
-- [markdownParser.ts](./parse/markdownParser.ts) — parses `.md`/`.mdx` pages into
-  the *same* tree model astroParser.ts produces, so the rest of the app
-  (structure, props panel, undo, insert palette) doesn't need to know
-  markdown exists.
+  writing and moving pages. Parsing and printing live in
+  [engine/astro](../engine/astro) and
+  [engine/markdown/parse.ts](../engine/markdown/parse.ts).
+- [astroParser.ts](./parse/astroParser.ts) — resolves HTML chunks into the page
+  tree and turns a selection index into source lines. The parse and the print
+  are [engine/astro/parsePage.ts](../engine/astro/parsePage.ts) and
+  [engine/astro/print.ts](../engine/astro/print.ts). Pages the parser can't
+  represent come back "not editable" so the UI falls back to the code editor.
 - [dev.ts](./preview/dev.ts) — runs `astro dev` for the canvas and for history
   previews. Lazily calls `project.ts`'s `install()` when `node_modules` is
   missing, reads injected routes, and asks git.ts for preview worktrees.
@@ -82,9 +77,9 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 - [content/](./content/README.md) — Astro content collections (`content:*`):
   reading `content.config.ts`, listing/writing entries, planning renames.
-- [formats/](./formats/README.md) — re-exports the diff-minimal editors for
+- [formats/](./formats/README.md) — notes on the diff-minimal editors for
   JSON, YAML, TOML, CSV, NDJSON and Markdown frontmatter. The modules live in
-  [../engine/formats](../engine/formats). content/ still imports this folder.
+  [../engine/formats](../engine/formats). content/ imports that folder.
 - [git/](./git/README.md) — history, branches, merge/park, GitHub publish,
   and preview-checkout worktrees.
 
@@ -122,10 +117,9 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   `export const X = [{...}]` CMS collections (never evaluates the file).
   [injectedRoutes.ts](./project/injectedRoutes.ts) — pages that exist only because an
   integration called `injectRoute()`, not as files.
-- [htmlText.ts](./parse/htmlText.ts) — re-exports `decodeEntities` and
-  `encodeText` from [../engine/htmlText.ts](../engine/htmlText.ts). Those
-  functions reconcile a text node's rendered characters with the file's own
-  entity spelling (`&copy;` vs `©`).
+- [htmlText.ts](../engine/htmlText.ts) — `decodeEntities` and `encodeText`.
+  Those functions reconcile a text node's rendered characters with the file's
+  own entity spelling (`&copy;` vs `©`).
 - [devProbe.ts](./preview/devProbe.ts) / [netProbe.ts](./preview/netProbe.ts) — is the dev
   server serving a real page vs. its error screen; free-port/liveness
   probing shared by the thumbnail server and dev.ts.

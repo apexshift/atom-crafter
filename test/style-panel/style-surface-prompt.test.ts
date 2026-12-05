@@ -12,8 +12,9 @@ import {
   stylesheetRel,
 } from '../../src/style-panel/lib/style-surface.ts';
 import type { Node } from '../../src/page/node.ts';
-import { parsePage, serializePage } from '../../electron/parse/astroParser.ts';
 import { insertNode, newId } from '../../src/page/pageModel.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage } from '../../engine/astro/print.ts';
 
 describe('style surface prompt', () => {
   test('a page with no stylesheet and no style block offers to create one', async () => {

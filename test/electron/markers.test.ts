@@ -1,22 +1,10 @@
 // @vitest-environment node
 // Compile gate for the marked source the dev server serves.
 // Ported from test/markers.js — CLI extra-project walk is not part of the Vitest gate.
+import type { PageModel } from '../../engine/astro/types.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePageMarked } from '../../engine/astro/print.ts';
 
-import { createRequire } from 'module';
-
-const require = createRequire(import.meta.url);
-import type { PageModel } from '../../electron/parse/astroParser.ts';
-type AstroParserModule = {
-  parsePage: (src: string) => { editable: boolean; model: PageModel };
-  serializePageMarked: (model: PageModel) => string;
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
-}
-const { parsePage, serializePageMarked } = requireAstroParser();
 function indented(text: string) {
   return text
     .trimEnd()
@@ -71,6 +59,7 @@ describe('markers — compile gate for the marked source the dev server serves',
     const source = '---\n---\n<nav>\n  <a href="/docs">Docs</a>\n  <span>/</span>\n  <span>Here</span>\n</nav>\n';
     const parsed = parsePage(source);
     expect(parsed.editable, ['inline run tags', '    page did not parse'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (!parsed.editable) throw new Error('page did not parse');
     const marked = serializePageMarked(parsed.model);
     for (const path of ['0.0', '0.2', '0.4']) {
       expect(marked.includes(`data-atom-p="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

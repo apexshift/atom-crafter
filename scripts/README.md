@@ -108,8 +108,12 @@ app's runtime.
   header, an `eslint-disable-next-line` with a `--` reason, a described
   `@ts-expect-error` under `test/`, an ADR pointer `see docs/adr/NNNN`, and
   a `@vitest-environment` pragma are allowed.
+- [rewrite-engine-imports.mts](./rewrite-engine-imports.mts) — points callers
+  of the moved parse, print, format, markdown, and css declaration functions
+  at `engine/`, then deletes a shim that only re-exported them. Rerun with
+  `node --experimental-strip-types scripts/rewrite-engine-imports.mts`.
 - [roundtrip-report.js](./roundtrip-report.js) (`pnpm roundtrip:report`) — a
-  human-readable view of where `electron/parse/astroParser.ts`'s parse/serialize
+  human-readable view of where the parse/serialize
   round-trip stands against the checked-in corpus (`test/corpus`,
   `test/expectations.json`) or any Astro project passed as an argument. This
   is a report, not a gate — `npm test` is the actual gate; this just answers

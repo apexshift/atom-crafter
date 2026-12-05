@@ -1,24 +1,25 @@
 // Unlinking a component instance back into the markup it stood for.
-
-import { createRequire } from 'module';
 import { unlinkComponent } from '../../src/page/unlinkComponent.ts';
 import type { PageModel } from '../../src/page/pageModel.ts';
-import type { PageImport } from '../../electron/parse/astroParser.ts';
-import { childrenOf } from '../../src/page/node';
+import type { AstroNode, PageImport, PageModel as WrittenModel } from '../../engine/astro/types.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage } from '../../engine/astro/print.ts';
 
-const require = createRequire(import.meta.url);
-type AstroParserModule = {
-  parsePage: (src: string) => { model: PageModel };
-  serializePage: (model: PageModel) => string;
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
 }
-const { parsePage, serializePage } = requireAstroParser();
 
+function writtenModel(model: PageModel): WrittenModel {
+  if (!('nodes' in model)) throw new Error('expected model');
+  return model as WrittenModel;
+}
+
+function hostModel(model: WrittenModel): PageModel {
+  if (!('nodes' in model)) throw new Error('expected model');
+  return model as PageModel;
+}
 const COMPONENT = `---
 import Icon from './Icon.astro';
 interface Props { title: string; href?: string }
@@ -49,18 +50,20 @@ const t = 'Hello';
 `;
 
 const run = (page: string, comp: string, name: string, imports?: PageImport[]) => {
-  const pm = parsePage(page).model;
-  const cm = parsePage(comp).model;
-  const id = (function find(list: PageModel['nodes']): string | null {
+  const pm = pageModel(page);
+  const cm = pageModel(comp);
+  const id = (function find(list: AstroNode[]): string | null {
     for (const n of list) {
       if (n.kind === 'component' && n.name === name) return n.id;
-      const kids = childrenOf(n);
-      if (kids) { const f = find(kids); if (f) return f; }
+      if (!Array.isArray(n.children)) continue;
+      const found = find(n.children);
+      if (found) return found;
     }
     return null;
-  })(pm.nodes)!;
-  const result = unlinkComponent(pm, { instanceId: id, component: cm, imports });
-  return { ...result, text: serializePage(result.model) };
+  })(pm.nodes);
+  if (!id) throw new Error('instance not found');
+  const result = unlinkComponent(hostModel(pm), { instanceId: id, component: hostModel(cm), imports });
+  return { ...result, text: serializePage(writtenModel(result.model)) };
 };
 
 describe('unlink component', () => {
@@ -134,8 +137,10 @@ describe('unlink component', () => {
   });
 
   test('only components can be unlinked', () => {
-    const pm = parsePage(PAGE).model;
-    const res = unlinkComponent(pm, { instanceId: pm.nodes[0].id, component: parsePage(COMPONENT).model });
+    const pm = pageModel(PAGE);
+    const root = pm.nodes[0];
+    if (!root) throw new Error('expected a node');
+    const res = unlinkComponent(hostModel(pm), { instanceId: root.id, component: hostModel(pageModel(COMPONENT)) });
     expect(res.error).toMatch(/component/i);
     expect(res.model).toBe(pm);
   });

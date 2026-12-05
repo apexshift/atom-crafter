@@ -9,7 +9,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test } from 'vitest';
-import { locateSelection, parsePage, type AstroNode } from '../electron/parse/astroParser.ts';
+import { locateSelection } from '../electron/parse/astroParser.ts';
+import { parsePage } from '../engine/astro/parsePage.ts';
+import type { AstroNode } from '../engine/astro/types.ts';
 
 const SEED = 20261119;
 const DOCUMENTS = 80;

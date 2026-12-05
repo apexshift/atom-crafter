@@ -7,25 +7,13 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
 import PropsPanel from '../../src/panels/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-import type { PropSchemaEntry } from '../../electron/parse/astroParser.ts';
-type AstroParserModule = {
-  parsePropSchema: (src: string) => PropSchemaEntry[];
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
-}
-const { parsePropSchema } = requireAstroParser();
+import { type PropSchemaEntry, parsePropSchema } from '../../engine/astro/propSchema.ts';
 const BUTTON = [
   '---',
   'type Emphasis = "primary" | "secondary";',

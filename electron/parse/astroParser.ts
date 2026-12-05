@@ -19,18 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AstroNode, PageModel } from '../../engine/astro/types.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
-import { parsePage, type ParsePageOpts, type ParsePageResult } from '../../engine/astro/parsePage.ts';
-
-export type { AstroNode, BailInfo, ParseTemplateResult, PropValue } from '../../engine/astro/types.ts';
-export { parseAttrs, parseTemplate } from '../../engine/astro/parseTemplate.ts';
-export type { PageImport, PageModel } from '../../engine/astro/types.ts';
-export { markChunkHtml, serializeNodes, serializePage, serializePageMarked } from '../../engine/astro/print.ts';
-export { parsePage, type ParsePageOpts, type ParsePageResult };
-export { numberRules, parsePropSchema } from '../../engine/astro/propSchema.ts';
-export type { NormalizedType, NumberRule, PropSchemaEntry } from '../../engine/astro/propSchema.ts';
-export { defaultSlotInline, parseExtendsTag, parseSlots, rootTag } from '../../engine/astro/slots.ts';
-export type { RootTagResult } from '../../engine/astro/slots.ts';
-
+import { parsePage, type ParsePageOpts } from '../../engine/astro/parsePage.ts';
 export type SelectionLocation = {
   file: string;
   startLine?: number;

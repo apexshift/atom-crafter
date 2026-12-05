@@ -1,12 +1,12 @@
 // @vitest-environment node
 
-import * as csvFormat from '../../electron/formats/csv.ts';
-import * as frontmatterFormat from '../../electron/formats/frontmatter.ts';
-import * as jsonFormat from '../../electron/formats/json.ts';
-import * as ndjsonFormat from '../../electron/formats/ndjson.ts';
-import { transplant } from '../../electron/formats/transplant.ts';
-import * as tomlFormat from '../../electron/formats/toml.ts';
-import * as yamlFormat from '../../electron/formats/yaml.ts';
+import * as csvFormat from '../../engine/formats/csv.ts';
+import * as frontmatterFormat from '../../engine/formats/frontmatter.ts';
+import * as jsonFormat from '../../engine/formats/json.ts';
+import * as ndjsonFormat from '../../engine/formats/ndjson.ts';
+import { transplant } from '../../engine/formats/transplant.ts';
+import * as tomlFormat from '../../engine/formats/toml.ts';
+import * as yamlFormat from '../../engine/formats/yaml.ts';
 
 const jsonSrc = '{\n  "$schema": "./schema.json",\n  "title": "Old",\n  "draft": false\n}\n';
 const yamlSrc = 'title: Old\n# keep\nanswer: |\n  line\nitems: [1, 2]\n';

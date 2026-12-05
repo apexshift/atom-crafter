@@ -3,23 +3,19 @@
 // Ported from test/cond-branches.js
 
 import { createRequire } from 'module';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePage, serializePageMarked } from '../../engine/astro/print.ts';
+import type { AstroNode } from '../../engine/astro/types.ts';
+
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
+}
 
 const require = createRequire(import.meta.url);
-type AstroNode = { kind: string; name?: string; children?: AstroNode[]; test?: string; value?: string; source?: unknown };
-type AstroModel = { nodes: AstroNode[] };
-function requireAstroParser() {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
-  if (_m === null) throw new Error('expected module');
-  return _m as {
-    parsePage: (src: string) => { model: AstroModel };
-    serializePage: (model: AstroModel) => string;
-    serializePageMarked: (model: AstroModel) => string;
-  };
-}
-const { parsePage, serializePage, serializePageMarked } = requireAstroParser();
 const page = (body: string) => `---\n---\n<div>\n${body}\n</div>\n`;
-const first = (src: string) => parsePage(src).model.nodes[0].children?.find((n) => n.kind !== 'text');
+const first = (src: string) => pageModel(src).nodes[0].children?.find((n) => n.kind !== 'text');
 const shape = (node: AstroNode | undefined | null): string => {
   if (!node) return 'nothing';
   if (node.kind === 'cond') {
@@ -51,20 +47,20 @@ describe('cond-branches — a conditional whose other side is a value', () => {
   });
 
   test('what gets written back', () => {
-    expect(serializePage(parsePage(LINK).model) === LINK, 'an untouched file is written exactly as it was').toBe(true);
+    expect(serializePage(pageModel(LINK)) === LINK, 'an untouched file is written exactly as it was').toBe(true);
 
-    const edited = parsePage(LINK);
-    const node = edited.model.nodes[0].children?.find((n) => n.kind === 'cond');
+    const edited = pageModel(LINK);
+    const node = edited.nodes[0].children?.find((n) => n.kind === 'cond');
     expect(!!node, ['there is a conditional to edit', 'it never became one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (node) delete node.source;
-    const written = serializePage(edited.model);
+    const written = serializePage(edited);
     expect(/\) : \(\n\s+heading\n\s+\)/.test(written), ['the value goes back in as itself', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/\{heading\}\s*\n\s*\)/.test(written), ['not wrapped in braces, which there would be a block', written].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(shape(first(written)) === 'cond(then:a, else:expr)', ['and what comes back is the same tree', shape(first(written))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the canvas is given', async () => {
-    const marked = serializePageMarked(parsePage(LINK).model);
+    const marked = serializePageMarked(pageModel(LINK));
     expect(/<Fragment>[\s\S]*\{heading\}[\s\S]*<\/Fragment>/.test(marked), ['the canvas form keeps the braces', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/atom-s:0\.0\.0/.test(marked) && /atom-s:0\.0\.1/.test(marked), ['and both branches are marked, so both can be selected', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

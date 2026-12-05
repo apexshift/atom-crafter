@@ -551,6 +551,12 @@ function writeMarkerConfig(projectPath: string): string | null {
     const parserPath = path
       .join(__dirname, `../parse/astroParser${MODULE_EXT}`)
       .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
+    const parsePagePath = path
+      .join(__dirname, `../../engine/astro/parsePage${MODULE_EXT}`)
+      .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
+    const printPath = path
+      .join(__dirname, `../../engine/astro/print${MODULE_EXT}`)
+      .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
     const pagesDir = toPosix(path.join(projectPath, 'src', 'pages'));
     const srcDir = toPosix(path.join(projectPath, 'src'));
     const projectDirPosix = toPosix(projectPath);
@@ -560,8 +566,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 ${userCfg ? `import userConfig from '../../${userCfg}';` : 'const userConfig = {};'}
 
 const require = createRequire(import.meta.url);
-const { parsePage, serializePageMarked, resolveChunks, markChunkHtml } = require(${JSON.stringify(
+const { resolveChunks } = require(${JSON.stringify(
       parserPath
+    )});
+const { parsePage } = require(${JSON.stringify(
+      parsePagePath
+    )});
+const { serializePageMarked, markChunkHtml } = require(${JSON.stringify(
+      printPath
     )});
 const PAGES_DIR = ${JSON.stringify(pagesDir)};
 const SRC_DIR = ${JSON.stringify(srcDir)};

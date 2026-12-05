@@ -12,7 +12,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { parsePage, serializePage } = require('../electron/parse/astroParser.ts');
+const { parsePage } = require('../engine/astro/parsePage.ts');
+const { serializePage } = require('../engine/astro/print.ts');
 
 const ROOT = path.join(__dirname, '..');
 const CORPUS_DIR = path.join(ROOT, 'test', 'corpus');

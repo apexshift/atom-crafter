@@ -4,7 +4,6 @@
 
 import fs from 'fs';
 import path from 'path';
-import { createRequire } from 'module';
 import {
   insertTargetFor,
   acceptsChildren,
@@ -13,16 +12,7 @@ import {
   renderedTagsOf,
 } from '../../src/drag/insertTarget.js';
 import type { Node } from '../../src/page/node';
-
-const require = createRequire(import.meta.url);
-type AstroParserModule = { parseSlots: (src: string) => string[]; rootTag: (src: string) => { tag?: string } | null };
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
-}
-const { parseSlots, rootTag } = requireAstroParser();
+import { parseSlots, rootTag } from '../../engine/astro/slots.ts';
 describe('insert-target — inside, or beside', () => {
   const model: { nodes: Node[] } = {
     nodes: [

@@ -49,7 +49,7 @@ that aren't Astro content collections stay on [../project.ts](../project/project
 
 ## How it relates to neighbors
 
-- Depends on `../formats/*` for the actual byte-level entry edits (JSON,
+- Depends on `../../engine/formats` for the actual byte-level entry edits (JSON,
   YAML, TOML, CSV, NDJSON, frontmatter).
 - Depends on `../watch.ts` (self-write marking) and `../appPaths.ts`
   (`MODULE_EXT`, to require sibling modules correctly from source vs. the

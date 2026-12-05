@@ -8,7 +8,6 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createRequire } from 'module';
 import {
   partsFromValue,
   valueFromParts,
@@ -29,21 +28,16 @@ import {
 } from '../../src/page/dataSuggest.js';
 import BindInput from '../../src/ui/BindInput.jsx';
 import ExprInput from '../../src/ui/ExprInput.jsx';
+import { serializePage } from '../../engine/astro/print.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-type AstroImport = { name: string; imported: string; path: string; quote: string; named: boolean };
-type AstroModel = { imports: AstroImport[]; extraFrontmatter: string; [key: string]: unknown };
-function requireAstroParser() {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected module');
-  if (_m === null) throw new Error('expected module');
-  return _m as {
-    parsePage: (src: string) => { model: AstroModel };
-    serializePage: (model: AstroModel) => string;
-  };
-}
-const astro = requireAstroParser();
 const J = JSON.stringify;
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
   if (c == null) throw new Error('expected component');
@@ -369,8 +363,8 @@ describe('binding — values, chips, and the picker', () => {
         '',
       ].join('\n');
 
-      const baseline = astro.serializePage(astro.parsePage(original).model);
-      const { model } = astro.parsePage(original);
+      const baseline = serializePage(pageModel(original));
+      const model = pageModel(original);
       model.imports.push({
         name: 'getCollection',
         imported: 'getCollection',
@@ -379,18 +373,18 @@ describe('binding — values, chips, and the picker', () => {
         named: true,
       });
       model.extraFrontmatter += `\nconst blogEntries = await getCollection('blog'); // ${QUERY_MARK}`;
-      const file = astro.serializePage(model);
+      const file = serializePage(model);
 
       expect(file.includes("import { getCollection } from 'astro:content';"), 'the import is written as a named import').toBe(true);
       expect(file.includes("const blogEntries = await getCollection('blog');"), 'the query is written').toBe(true);
 
-      const reparsed = astro.parsePage(file).model;
+      const reparsed = pageModel(file);
       expect(markedQueries(reparsed.extraFrontmatter).length === 1, ['the marker survives a round trip', reparsed.extraFrontmatter].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(reparsed.imports.filter((i) => i.name === 'getCollection' && i.path === 'astro:content').length === 1, 'the import survives as one entry').toBe(true);
 
       reparsed.extraFrontmatter = removeMarkedQuery(reparsed.extraFrontmatter, 'blogEntries');
       reparsed.imports = reparsed.imports.filter((i) => i.name !== 'getCollection');
-      expect(astro.serializePage(reparsed) === baseline, ['removing it restores the file', astro.serializePage(reparsed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(serializePage(reparsed) === baseline, ['removing it restores the file', serializePage(reparsed)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the field really draws them, and pressing one repoints that hole alone', () => {

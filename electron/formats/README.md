@@ -1,6 +1,6 @@
 # electron/formats/
 
-The editors live in [`engine/formats`](../../engine/formats). Each file here re-exports that module. Callers still import `electron/formats` until issue 1079.
+The editors live in [`engine/formats`](../../engine/formats). Callers import that folder.
 
 Per-format, **diff-minimal** editors: given a file's text and a path/value
 edit, patch just the span that changed and return the file otherwise

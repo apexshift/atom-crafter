@@ -8,7 +8,7 @@
 // union and the parser's AstroNode share one definition (Phase E, #689).
 
 import { NODE_KINDS } from '../../shared/nodeKinds.ts';
-import type { AstroNode, PageModel } from './astroParser.ts';
+import type { AstroNode, PageModel } from '../../engine/astro/types.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

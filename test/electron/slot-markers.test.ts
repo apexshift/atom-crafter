@@ -1,23 +1,17 @@
 // @vitest-environment jsdom
 // Markers that survive a component reading its own slot.
 // Ported from test/slot-markers.js
-
-import { createRequire } from 'module';
 import { designHash, loadPreload } from '../loadPreload.ts';
+import type { PageModel } from '../../engine/astro/types.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import { serializePageMarked } from '../../engine/astro/print.ts';
 
-const require = createRequire(import.meta.url);
-import type { PageModel } from '../../electron/parse/astroParser.ts';
-type AstroParserModule = {
-  parsePage: (src: string) => { editable: boolean; reason?: string; model: PageModel };
-  serializePageMarked: (model: PageModel, prefix?: string) => string;
-};
-function requireAstroParser(): AstroParserModule {
-  const _m = require('../../electron/parse/astroParser.ts');
-  if (typeof _m !== 'object') throw new Error('expected object');
-  if (_m === null) throw new Error('expected non-null');
-  return _m as AstroParserModule;
+function pageModel(source: string) {
+  const parsed = parsePage(source);
+  if (!parsed.editable) throw new Error(parsed.reason);
+  return parsed.model;
 }
-const { parsePage, serializePageMarked } = requireAstroParser();const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('slot-markers — markers that survive a component reading its own slot', () => {
   test('what the serializer writes', () => {
@@ -33,7 +27,8 @@ describe('slot-markers — markers that survive a component reading its own slot
       '  </Wrap>\n' +
       '</Layout>\n';
     const parsed = parsePage(source);
-    expect(parsed.editable, ['the page parses', parsed.reason].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(parsed.editable, ['the page parses', parsed.editable ? '' : parsed.reason].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (!parsed.editable) return;
     const marked = serializePageMarked(parsed.model);
 
     const tagged = (tag: string, p: string) =>
@@ -49,21 +44,21 @@ describe('slot-markers — markers that survive a component reading its own slot
       expect(marked.includes(`atom-s:${p}--`) && marked.includes(`atom-e:${p}--`), [`the marker pair for ${p} is still written`, marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
-    const plain = serializePageMarked(parsePage('---\n---\n<section>\n  <p>hi</p>\n</section>\n').model);
+    const plain = serializePageMarked(pageModel('---\n---\n<section>\n  <p>hi</p>\n</section>\n'));
     expect(/<section data-atom-p=\{\["0", /.test(plain), ['the top level of a file carries it too', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/<p data-atom-p="0\.0">/.test(plain), ['and so does what is inside it', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
       const noSpread = serializePageMarked(
-        parsePage('---\nconst { slides } = Astro.props;\n---\n<div class="slider">{slides.length}</div>\n').model,
+        pageModel('---\nconst { slides } = Astro.props;\n---\n<div class="slider">{slides.length}</div>\n'),
         'src/components/Slider.astro|'
       );
       expect(/data-atom-p=\{\["src\/components\/Slider\.astro\|0", Astro\.props\["data-atom-p"\]\]/.test(noSpread), ['a root that never asked for rest props still carries the caller’s name', noSpread].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const conditional = serializePageMarked(
-        parsePage(
+        pageModel(
           '---\nconst { render = true, slides } = Astro.props;\n---\n{\n  render && slides.length > 0 && (\n    <div class="slider">x</div>\n  )\n}\n'
-        ).model,
+        ),
         'src/components/Slider.astro|'
       );
       expect(/<div class="slider" data-atom-p=\{\["src\/components\/Slider\.astro\|0\.0\.0", Astro\.props\["data-atom-p"\]\]/.test(conditional), ['a root written as a condition carries it too', conditional].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -72,17 +67,17 @@ describe('slot-markers — markers that survive a component reading its own slot
     }
 
     const passthrough = serializePageMarked(
-      parsePage('---\n---\n<div>\n  <Fragment>\n    <slot />\n  </Fragment>\n</div>\n').model
+      pageModel('---\n---\n<div>\n  <Fragment>\n    <slot />\n  </Fragment>\n</div>\n')
     );
     expect(!/<Fragment data-atom-p/.test(passthrough), ['a <Fragment> is left alone', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/<slot data-atom-p/.test(passthrough), ['and so is a <slot />', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const el = serializePageMarked(
-      parsePage('---\nconst { ...rest } = Astro.props;\n---\n<span {...rest}>x</span>\n').model,
+      pageModel('---\nconst { ...rest } = Astro.props;\n---\n<span {...rest}>x</span>\n'),
       'src/components/Icon.astro|'
     );
     const comp = serializePageMarked(
-      parsePage('---\nconst { ...rest } = Astro.props;\n---\n<Svg {...rest} />\n').model,
+      pageModel('---\nconst { ...rest } = Astro.props;\n---\n<Svg {...rest} />\n'),
       'src/components/Icon.astro|'
     );
     for (const [what, out] of [['an element', el], ['a component', comp]] as const) {
@@ -90,7 +85,7 @@ describe('slot-markers — markers that survive a component reading its own slot
     }
     expect(el.indexOf('data-atom-p') < el.indexOf('{...rest}'), ['an element writes it before the spread', el].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(comp.indexOf('{...rest}') < comp.indexOf('data-atom-p'), ['a component writes it after', comp].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const nested = serializePageMarked(parsePage('---\n---\n<div><span>x</span></div>\n').model);
+    const nested = serializePageMarked(pageModel('---\n---\n<div><span>x</span></div>\n'));
     expect(/<span data-atom-p="0\.0">/.test(nested), ['a node that is neither a root nor a spread gets the plain attribute', nested].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 

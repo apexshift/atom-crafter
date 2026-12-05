@@ -30,17 +30,6 @@ import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, removeProjectTree, replaceProjectText } from '../fs/projectText.ts';
 import {
-  parsePropSchema,
-  parseExtendsTag,
-  parseSlots,
-  defaultSlotInline,
-  rootTag,
-  type PropSchemaEntry,
-  type AstroNode,
-  type PageImport,
-  type RootTagResult,
-} from '../parse/astroParser.ts';
-import {
   findCollections,
   replaceCollection,
   readGeneral,
@@ -53,6 +42,9 @@ import { componentFile, parseComponentFolder, type ComponentFileOpts } from '../
 import { moveComponentFile } from '../properties/componentMove.ts';
 import { handle } from '../ipcHandle.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
+import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
+import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
+import type { AstroNode, PageImport } from '../../engine/astro/types.ts';
 
 const isWin = process.platform === 'win32';
 
