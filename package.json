@@ -113,6 +113,7 @@
       "dist/electron/parse/astroParser.js",
       "dist/electron/parse/htmlText.js",
       "dist/engine/htmlText.js",
+      "dist/engine/astro/parsePage.js",
       "dist/engine/astro/parseTemplate.js",
       "dist/engine/astro/print.js",
       "dist/engine/astro/scan.js",
