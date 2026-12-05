@@ -3,8 +3,9 @@ name: verify-selection-ranges
 description: >
   Check that locateSelection gives every node of a generated Astro page a line
   range inside its parent, on the line of its opening tag. Use when a change
-  touches parsePage or locateSelection in electron/parse/astroParser.ts, or
-  when a canvas selection is reported on the wrong lines.
+  touches parsePage in engine/astro/parsePage.ts, locateSelection in
+  electron/parse/astroParser.ts, or when a canvas selection is reported on
+  the wrong lines.
 ---
 
 # Verify selection ranges
@@ -19,9 +20,9 @@ Harm. A range that misses those conditions sends an edit to the wrong lines, or 
 
 ## When a change is in scope
 
-The covered code is `parsePage` and `locateSelection` in `electron/parse/astroParser.ts`, including the inline-gap splice that inserts a text node between inline siblings. A change anywhere else does not need this check. A change to the generator in `scripts/verify-selection-ranges.test.ts` does.
+The covered code is `parsePage` in `engine/astro/parsePage.ts` and `locateSelection` in `electron/parse/astroParser.ts`. `astroParser.ts` re-exports `parsePage`. The inline-gap splice that inserts a text node between inline siblings lives in `engine/astro/parseTemplate.ts` and runs when `parsePage` calls it. A change anywhere else does not need this check. A change to the generator in `scripts/verify-selection-ranges.test.ts` does.
 
-Sync commit: `12848558ce24b3d3666d1cfdc804d38a92116865`. That commit is the last one at which this description was confirmed against those two functions. If `electron/parse/astroParser.ts` has changed since that commit, read the diff before trusting a pass. Move the sync commit forward only after you confirm that this skill still describes the code at the new commit.
+Sync commit: `6612fb39a915a84e4ccb8918c7ef5902023ff0c7`. That commit is the last one at which this description was confirmed against those two functions. If either file has changed since that commit, read the diff before trusting a pass. Move the sync commit forward only after you confirm that this skill still describes the code at the new commit.
 
 ## Run
 
