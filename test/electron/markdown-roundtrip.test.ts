@@ -12,10 +12,6 @@ function idsOf(nodes: readonly AstroNode[]): string[] {
   return out;
 }
 
-function idNum(id: string): number {
-  return Number(id.slice(1));
-}
-
 const POST = [
   '---',
   'title: Notes',
@@ -108,23 +104,23 @@ describe('markdown page round trip', () => {
     expect(serializeMarkdownPage(parseMarkdownPage('').model)).toBe('\n');
   });
 
-  test('node ids keep counting across parses of the same page', () => {
-    const first = parseMarkdownPage('# Hi\n').model.nodes;
-    const second = parseMarkdownPage('# Hi\n').model.nodes;
-    const heading = first[0];
-    const again = second[0];
-    if (!heading || !again) throw new Error('expected a heading');
-    const text = heading.children?.[0];
-    const textAgain = again.children?.[0];
-    if (!text || !textAgain) throw new Error('expected heading text');
-    expect(heading.name).toBe('h1');
-    expect(text.kind).toBe('text');
-    expect(text.value).toBe('Hi');
-    expect(idNum(text.id)).toBe(idNum(heading.id) - 1);
-    expect(idNum(again.id)).toBe(idNum(heading.id) + 2);
-    expect(idNum(textAgain.id)).toBe(idNum(text.id) + 2);
-    const seen = idsOf(first);
-    expect(new Set(seen).size).toBe(seen.length);
-    expect(idsOf(second).some((id) => seen.includes(id))).toBe(false);
+  test('parsing one page twice returns the same node ids', () => {
+    const first = idsOf(parseMarkdownPage(POST).model.nodes);
+    const second = idsOf(parseMarkdownPage(POST).model.nodes);
+    expect(first.length).toBeGreaterThan(0);
+    expect(second).toEqual(first);
+    expect(new Set(first).size).toBe(first.length);
+  });
+
+  test('a heading id follows its position in the page', () => {
+    const headings = (source: string) =>
+      parseMarkdownPage(source).model.nodes.filter((node) => node.name === 'h1').map((node) => node.id);
+    const plain = headings('# A\n\n# B\n');
+    const again = headings('# A\n\n# B\n');
+    const shifted = headings('# A\n\n\n# B\n');
+    expect(again).toEqual(plain);
+    expect(plain).toHaveLength(2);
+    expect(shifted[0]).toBe(plain[0]);
+    expect(shifted[1]).not.toBe(plain[1]);
   });
 });

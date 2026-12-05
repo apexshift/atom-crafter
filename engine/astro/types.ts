@@ -51,13 +51,14 @@ export interface AstroNode {
   mdNumbers?: number[] | undefined;
 }
 
+export type BailInfo = { what: string; near: string };
+
 export type ParseTemplateResult = {
   nodes: AstroNode[];
   clean: boolean;
   trailingBlank?: number;
+  bail?: BailInfo;
 };
-
-export type BailInfo = { what: string; near: string };
 
 export interface PageImport {
   name: string;

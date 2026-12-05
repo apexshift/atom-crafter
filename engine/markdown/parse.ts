@@ -1,17 +1,40 @@
 import { parseTemplate } from '../astro/parseTemplate.ts';
 import { serializeNodes } from '../astro/print.ts';
 import type { AstroNode, PageImport, PageModel, PropValue } from '../astro/types.ts';
+import { nodeIds, type NodeId } from '../nodeId.ts';
 
 type MdNodeList = AstroNode[] & { mdTrailingBlanks?: number };
-type ParseBlocksOpts = { mdx?: boolean; imports?: PageImport[]; esm?: string[] };
+type ParseBlocksOpts = {
+  mdx?: boolean;
+  imports?: PageImport[];
+  esm?: string[];
+  starts: number[];
+  ids: NodeId;
+};
 type AstroNodeInit = Omit<AstroNode, 'id'> & { id?: string };
 
 function lineAt(lines: string[], i: number): string {
   return lines[i] ?? '';
 }
 
-let nextId = 1;
-const makeId = () => `m${nextId++}`;
+function lineStarts(lines: string[], eol: string, origin: number): number[] {
+  const starts: number[] = [];
+  let at = origin;
+  const gap = eol.length;
+  for (const line of lines) {
+    starts.push(at);
+    at += line.length + gap;
+  }
+  return starts;
+}
+
+function spanOf(lines: string[], starts: number[], from: number, to: number): { start: number; end: number } {
+  const start = starts[from] ?? 0;
+  if (to <= from) return { start, end: start };
+  const last = to - 1;
+  const lineStart = starts[last] ?? start;
+  return { start, end: lineStart + (lines[last]?.length ?? 0) };
+}
 
 const ATX_RE = /^(\s{0,3})(#{1,6})(\s+)(.*?)(\s*#*\s*)$/;
 const FENCE_RE = /^(\s{0,3})(`{3,}|~{3,})\s*(.*)$/;
@@ -38,7 +61,8 @@ export function layoutFromFrontmatter(frontmatter: string): string | null {
 }
 
 
-function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: ParseBlocksOpts): MdNodeList {
+function parseBlocks(lines: string[], opts: ParseBlocksOpts): MdNodeList {
+  const { mdx = false, imports = [], esm = [], starts, ids } = opts;
   const nodes: MdNodeList = [];
   let i = 0;
 
@@ -52,8 +76,9 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
   };
 
   let pendingBlanks = 0;
-  const push = (node: AstroNodeInit): void => {
-    const full: AstroNode = { ...node, id: makeId() };
+  const push = (node: AstroNodeInit, from: number, to: number): void => {
+    const span = spanOf(lines, starts, from, to);
+    const full: AstroNode = { ...node, id: node.id ?? ids(span.start, span.end) };
     if (pendingBlanks) full.mdBlanksBefore = pendingBlanks;
     pendingBlanks = 0;
     nodes.push(full);
@@ -73,7 +98,7 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       const im = text.match(/^import\s+(\w+)\s+from\s+['"]([^'"]+)['"]/);
       if (im && im[1] !== undefined && im[2] !== undefined) imports.push({ name: im[1], path: im[2] });
       else esm.push(text);
-      push({ kind: 'raw-line', value: text, mdEsm: true });
+      push({ kind: 'raw-line', value: text, mdEsm: true }, start, i);
       continue;
     }
 
@@ -81,18 +106,18 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       const start = i;
       while (i < lines.length && lineAt(lines, i).trim()) i++;
       const text = lines.slice(start, i).join('\n');
-      const parsed = parseTemplate(text);
+      const parsed = parseTemplate(text, null, { origin: spanOf(lines, starts, start, i).start });
       const oneNode = parsed.clean && parsed.nodes.length === 1;
       if (!mdx && !oneNode) {
-        push({ kind: 'raw-line', value: text });
+        push({ kind: 'raw-line', value: text }, start, i);
         continue;
       }
       if (parsed.clean && parsed.nodes.length) {
         const only = parsed.nodes[0];
         if (parsed.nodes.length === 1 && only) only.mdSource = text;
-        for (const n of parsed.nodes) push(n);
+        for (const n of parsed.nodes) push(n, start, i);
       } else {
-        push({ kind: 'raw-line', value: text });
+        push({ kind: 'raw-line', value: text }, start, i);
       }
       continue;
     }
@@ -104,6 +129,7 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       const info = fence[3] ?? '';
       const char = marker.charAt(0);
       const body: string[] = [];
+      const open = i;
       i++;
       let closed = false;
       while (i < lines.length) {
@@ -117,23 +143,26 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
         body.push(lineAt(lines, i));
         i++;
       }
+      const bodyFrom = open + 1;
+      const bodySpan = spanOf(lines, starts, bodyFrom, bodyFrom + body.length);
       push({
         kind: 'element',
         name: 'pre',
         props: info.trim() ? { lang: { type: 'string', value: info.trim() } } : {},
-        children: body.length ? [{ id: makeId(), kind: 'text', value: body.join('\n') }] : [],
+        children: body.length ? [{ id: ids(bodySpan.start, bodySpan.end, 't'), kind: 'text', value: body.join('\n') }] : [],
         mdIndent: indent,
         mdFence: marker,
         mdInfo: info,
         mdUnclosed: !closed || undefined,
-      });
+      }, open, i);
       continue;
     }
 
     const rule = line.match(RULE_RE);
     if (rule) {
-      push({ kind: 'element', name: 'hr', props: {}, children: null, mdRaw: line });
+      const at = i;
       i++;
+      push({ kind: 'element', name: 'hr', props: {}, children: null, mdRaw: line }, at, i);
       continue;
     }
 
@@ -144,41 +173,49 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       const gap = atx[3] ?? '';
       const text = atx[4] ?? '';
       const trail = atx[5] ?? '';
+      const at = i;
+      const lineStart = starts[i] ?? 0;
+      const textStart = lineStart + indent.length + hashes.length + gap.length;
       push({
         kind: 'element',
         name: `h${hashes.length}`,
         props: {},
-        children: text ? [{ id: makeId(), kind: 'text', value: text }] : [],
+        children: text ? [{ id: ids(textStart, textStart + text.length, 't'), kind: 'text', value: text }] : [],
         mdIndent: indent,
         mdGap: gap,
         mdTrail: trail,
-      });
+      }, at, at + 1);
       i++;
       continue;
     }
 
     if (QUOTE_RE.test(line)) {
+      const start = i;
       const inner: string[] = [];
+      const innerStarts: number[] = [];
       let gap = ' ';
       while (i < lines.length) {
         const q = lineAt(lines, i).match(QUOTE_RE);
         if (!q) {
           if (!lineAt(lines, i).trim() || /^\s{0,3}(#|>|```|~~~|[-*+]\s|\d+[.)]\s)/.test(lineAt(lines, i))) break;
           inner.push(lineAt(lines, i));
+          innerStarts.push(starts[i] ?? 0);
           i++;
           continue;
         }
         if (q[2]) gap = q[2];
+        const prefix = (q[1]?.length ?? 0) + 1 + (q[2]?.length ?? 0);
         inner.push(q[3] ?? '');
+        innerStarts.push((starts[i] ?? 0) + prefix);
         i++;
       }
       push({
         kind: 'element',
         name: 'blockquote',
         props: {},
-        children: parseBlocks(inner, { mdx, imports, esm }),
+        children: parseBlocks(inner, { mdx, imports, esm, starts: innerStarts, ids }),
         mdGap: gap,
-      });
+      }, start, i);
       continue;
     }
 
@@ -194,6 +231,7 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       let marker = (ol ? ordered?.[3] : bullet?.[2]) ?? '';
       const start = ol ? Number(ordered?.[2]) : null;
       let numbers: number[] = [];
+      const listFrom = i;
 
       while (i < lines.length) {
         const b = lineAt(lines, i).match(BULLET_RE);
@@ -206,7 +244,9 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
         const first = (ol ? m[5] : m[4]) ?? '';
         const numLen = (m[2] ?? '').length;
         const contentIndent = listIndent.length + (ol ? numLen + 1 : 1) + gap.length;
+        const itemFrom = i;
         const inner: string[] = [first];
+        const innerStarts: number[] = [(starts[i] ?? 0) + contentIndent];
         i++;
         while (i < lines.length) {
           if (!lineAt(lines, i).trim()) {
@@ -214,7 +254,10 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
             while (j < lines.length && !lineAt(lines, j).trim()) j++;
             if (j < lines.length && lineAt(lines, j).startsWith(' '.repeat(contentIndent))) {
               looseSeen = true;
-              for (let k = i; k < j; k++) inner.push('');
+              for (let k = i; k < j; k++) {
+                inner.push('');
+                innerStarts.push(starts[k] ?? 0);
+              }
               i = j;
               continue;
             }
@@ -222,14 +265,16 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
           }
           if (!lineAt(lines, i).startsWith(' '.repeat(contentIndent))) break;
           inner.push(lineAt(lines, i).slice(contentIndent));
+          innerStarts.push((starts[i] ?? 0) + contentIndent);
           i++;
         }
+        const itemSpan = spanOf(lines, starts, itemFrom, i);
         items.push({
-          id: makeId(),
+          id: ids(itemSpan.start, itemSpan.end),
           kind: 'element',
           name: 'li',
           props: {},
-          children: parseBlocks(inner, { mdx, imports, esm }),
+          children: parseBlocks(inner, { mdx, imports, esm, starts: innerStarts, ids }),
           mdGap: gap,
         });
       }
@@ -243,14 +288,14 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
         mdMarker: marker,
         mdLoose: looseSeen || undefined,
         mdNumbers: ol ? numbers : undefined,
-      });
+      }, listFrom, i);
       continue;
     }
 
     if (line.includes('|') && i + 1 < lines.length && /^[\s|:-]+$/.test(lineAt(lines, i + 1)) && lineAt(lines, i + 1).includes('-')) {
       const start = i;
       while (i < lines.length && lineAt(lines, i).trim()) i++;
-      push({ kind: 'raw-line', value: lines.slice(start, i).join('\n') });
+      push({ kind: 'raw-line', value: lines.slice(start, i).join('\n') }, start, i);
       continue;
     }
 
@@ -272,15 +317,17 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
     const text = lines.slice(start, i).join('\n');
 
     if (i < lines.length && SETEXT_RE.test(lineAt(lines, i))) {
+      const contentEnd = i;
       const underline = lineAt(lines, i);
       i++;
+      const textSpan = spanOf(lines, starts, start, contentEnd);
       push({
         kind: 'element',
         name: underline.trim()[0] === '=' ? 'h1' : 'h2',
         props: {},
-        children: [{ id: makeId(), kind: 'text', value: text }],
+        children: [{ id: ids(textSpan.start, textSpan.end, 't'), kind: 'text', value: text }],
         mdSetext: underline,
-      });
+      }, start, i);
       continue;
     }
     const img = text.match(IMAGE_ONLY_RE);
@@ -288,15 +335,16 @@ function parseBlocks(lines: string[], { mdx = false, imports = [], esm = [] }: P
       const props: Record<string, PropValue> = { src: { type: 'string', value: img[2] ?? '' } };
       if (img[1]) props['alt'] = { type: 'string', value: img[1] };
       if (img[3]) props['title'] = { type: 'string', value: img[3] };
-      push({ kind: 'element', name: 'img', props, children: null, mdImage: true });
+      push({ kind: 'element', name: 'img', props, children: null, mdImage: true }, start, i);
       continue;
     }
+    const textSpan = spanOf(lines, starts, start, i);
     push({
       kind: 'element',
       name: 'p',
       props: {},
-      children: [{ id: makeId(), kind: 'text', value: text }],
-    });
+      children: [{ id: ids(textSpan.start, textSpan.end, 't'), kind: 'text', value: text }],
+    }, start, i);
   }
 
   nodes.mdTrailingBlanks = pendingBlanks;
@@ -422,7 +470,7 @@ function serializeBlock(node: AstroNode, out: string[]): void {
 
 
 export function parseMarkdownPage(source: string, { mdx = false }: { mdx?: boolean } = {}): { editable: true; model: PageModel } {
-  const { frontmatter, body } = splitFrontmatter(source);
+  const { frontmatter, body, offset } = splitFrontmatter(source);
   const imports: PageImport[] = [];
   const esm: string[] = [];
   const eol = source.includes('\r\n') ? '\r\n' : '\n';
@@ -430,7 +478,13 @@ export function parseMarkdownPage(source: string, { mdx = false }: { mdx?: boole
   const endsWithNewline = lines.length > 0 && lines[lines.length - 1] === '';
   if (endsWithNewline) lines.pop();
 
-  const nodes = parseBlocks(lines, { mdx, imports, esm });
+  const nodes = parseBlocks(lines, {
+    mdx,
+    imports,
+    esm,
+    starts: lineStarts(lines, eol, offset),
+    ids: nodeIds('m'),
+  });
 
   return {
     editable: true,

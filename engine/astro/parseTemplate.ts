@@ -1,4 +1,5 @@
 import type { AstroNode, BailInfo, ParseTemplateResult, PropValue } from './types.ts';
+import { nodeIds, type NodeId } from '../nodeId.ts';
 import {
   VOID_ELEMENTS,
   RAW_ELEMENTS,
@@ -13,9 +14,21 @@ import {
   textValue,
 } from './scan.ts';
 
-let nextId = 1;
+type Fresh = Omit<AstroNode, 'id'>;
 
-const makeId = () => `n${nextId++}`;
+type ParseCtx = {
+  origin: number;
+  recordLocs: boolean;
+  ids: NodeId;
+};
+
+function nest(ctx: ParseCtx, delta: number, recordLocs: boolean = ctx.recordLocs): ParseCtx {
+  return { origin: ctx.origin + delta, recordLocs, ids: ctx.ids };
+}
+
+function withoutLocs(ctx: ParseCtx, delta: number): ParseCtx {
+  return nest(ctx, delta, false);
+}
 
 export function parseAttrs(attrString: string): Record<string, PropValue> {
   const props: Record<string, PropValue> = {};
@@ -41,18 +54,17 @@ export function parseAttrs(attrString: string): Record<string, PropValue> {
   return props;
 }
 
-function tryParseMap(exprText: string, base: number | null = null): AstroNode | null {
+function tryParseMap(exprText: string, ctx: ParseCtx): Fresh | null {
   const inner = exprText.slice(1, -1);
-
-  const inBase = base === null ? null : base + 1;
+  const innerCtx = nest(ctx, 1);
   return (
-    tryParseConciseMap(inner, inBase) ||
-    tryParseBareMap(inner, inBase) ||
-    tryParseBlockMap(inner, inBase)
+    tryParseConciseMap(inner, innerCtx) ||
+    tryParseBareMap(inner, innerCtx) ||
+    tryParseBlockMap(inner, innerCtx)
   );
 }
 
-function tryParseConciseMap(inner: string, base: number | null = null): AstroNode | null {
+function tryParseConciseMap(inner: string, ctx: ParseCtx): Fresh | null {
 
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\()/
@@ -67,19 +79,17 @@ function tryParseConciseMap(inner: string, base: number | null = null): AstroNod
   if (!/^\s*\)\s*$/.test(inner.slice(closeIdx + 1))) return null;
   const body = inner.slice(openIdx + 1, closeIdx);
 
-  const parsed = parseTemplate(body, base === null ? null : base + openIdx + 1);
+  const parsed = parseWith(body, nest(ctx, openIdx + 1));
   if (!parsed.clean) return null;
   return {
-    id: makeId(),
     kind: 'map',
-    head: normalizeHead(headRaw), // e.g. "stats.map((stat) => ("
-
+    head: normalizeHead(headRaw),
     headSource: dedentHead(headRaw),
     children: parsed.nodes,
   };
 }
 
-function tryParseBareMap(inner: string, base: number | null = null): AstroNode | null {
+function tryParseBareMap(inner: string, ctx: ParseCtx): Fresh | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)</
   );
@@ -91,21 +101,20 @@ function tryParseBareMap(inner: string, base: number | null = null): AstroNode |
   if (mapClose === -1) return null;
 
   if (inner.slice(mapClose + 1).trim()) return null;
-  const parsed = parseTemplate(
+  const parsed = parseWith(
     inner.slice(headRaw.length, mapClose),
-    base === null ? null : base + headRaw.length
+    nest(ctx, headRaw.length)
   );
   if (!parsed.clean) return null;
   return {
-    id: makeId(),
     kind: 'map',
-    head: normalizeHead(headRaw + '('), // the Loop editor reads one shape
+    head: normalizeHead(headRaw + '('),
     bare: true,
     children: parsed.nodes,
   };
 }
 
-function tryParseBlockMap(inner: string, base: number | null = null): AstroNode | null {
+function tryParseBlockMap(inner: string, ctx: ParseCtx): Fresh | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)\{/
   );
@@ -116,12 +125,13 @@ function tryParseBlockMap(inner: string, base: number | null = null): AstroNode 
   if (closeIdx === -1) return null;
 
   if (!/^\s*\)\s*$/.test(inner.slice(closeIdx + 1))) return null;
-  const split = splitBlockLoopBody(inner.slice(openIdx + 1, closeIdx));
+  const block = inner.slice(openIdx + 1, closeIdx);
+  const split = splitBlockLoopBody(block);
   if (!split) return null;
-  const parsed = parseTemplate(split.markup);
+  const markupAt = block.lastIndexOf(split.markup);
+  const parsed = parseWith(split.markup, withoutLocs(ctx, openIdx + 1 + Math.max(markupAt, 0)));
   if (!parsed.clean) return null;
   return {
-    id: makeId(),
     kind: 'map',
     head: normalizeHead(headRaw + '('),
     body: split.body,
@@ -129,66 +139,69 @@ function tryParseBlockMap(inner: string, base: number | null = null): AstroNode 
   };
 }
 
-function branchNodes(raw: string, base: number | null = null): AstroNode[] | null {
+function branchNodes(raw: string, ctx: ParseCtx): AstroNode[] | null {
   const text = String(raw);
   let t = text.trimStart();
-  let at = base === null ? null : base + (text.length - t.length);
+  let origin = ctx.origin + (text.length - t.length);
   t = t.trimEnd();
 
   while (t.startsWith('(') && findMatchingParen(t, 0) === t.length - 1) {
     const inner = t.slice(1, -1);
     const trimmed = inner.trimStart();
-    if (at !== null) at += 1 + (inner.length - trimmed.length);
+    origin += 1 + (inner.length - trimmed.length);
     t = trimmed.trimEnd();
   }
 
   if (t === '' || /^(null|undefined|false|''|"")$/.test(t)) return [];
   if (t.startsWith('<')) {
-
-    const saved = lastBail;
-    const parsed = parseTemplate(t, at);
+    const parsed = parseWith(t, { ...ctx, origin });
     if (parsed.clean) return parsed.nodes;
-    lastBail = saved;
     return null;
   }
 
-  const nested = parseCondSource(t, at);
-  return nested ? [nested] : null;
+  const nested = parseCondSource(t, { ...ctx, origin });
+  if (!nested) return null;
+  return [{ ...nested, id: ctx.ids(origin, origin + t.length) }];
 }
 
-function makeBranch(name: string, children: AstroNode[]): AstroNode {
-  return { id: makeId(), kind: 'branch', name, children };
+function makeBranch(name: string, children: AstroNode[], raw: string, origin: number, ids: NodeId): AstroNode {
+  const text = String(raw);
+  const lead = text.length - text.trimStart().length;
+  const core = text.trim();
+  const start = origin + lead;
+  return { id: ids(start, start + core.length, name), kind: 'branch', name, children };
 }
 
 const branchIsMarkup = (kids: AstroNode[] | null | undefined): boolean =>
   (kids || []).some((k: AstroNode) => k.kind !== 'expr' && k.kind !== 'text');
 
-function exprBranch(raw: string, base: number | null = null): AstroNode[] | null {
+function exprBranch(raw: string, ctx: ParseCtx): AstroNode[] | null {
   const text = String(raw);
   let t = text.trimStart();
-  let at = base === null ? null : base + (text.length - t.length);
+  let origin = ctx.origin + (text.length - t.length);
   t = t.trimEnd();
   while (t.startsWith('(') && findMatchingParen(t, 0) === t.length - 1) {
     const inner = t.slice(1, -1);
     const trimmed = inner.trimStart();
-    if (at !== null) at += 1 + (inner.length - trimmed.length);
+    origin += 1 + (inner.length - trimmed.length);
     t = trimmed.trimEnd();
   }
 
   if (!t || t.startsWith('<')) return null;
-  const node: AstroNode = { id: makeId(), kind: 'expr', value: `{${t}}` };
-  if (at !== null) {
-    node.start = at;
-    node.end = at + t.length;
+  const node: AstroNode = { id: ctx.ids(origin, origin + t.length), kind: 'expr', value: `{${t}}` };
+  if (ctx.recordLocs) {
+    node.start = origin;
+    node.end = origin + t.length;
   }
   return [node];
 }
 
-function parseCondSource(src: string, base: number | null = null): AstroNode | null {
+function parseCondSource(src: string, ctx: ParseCtx): Fresh | null {
   const raw = String(src);
   const text = raw.trim();
   if (!text) return null;
-  const from = base === null ? null : base + (raw.length - raw.trimStart().length);
+  const origin = ctx.origin + (raw.length - raw.trimStart().length);
+  const local: ParseCtx = { ...ctx, origin };
   const ops = topLevelOps(text);
   const ternary = ops.find((o) => o.op === '?');
   if (ternary) {
@@ -198,21 +211,25 @@ function parseCondSource(src: string, base: number | null = null): AstroNode | n
     if (!test) return null;
     const thenRaw = text.slice(ternary.at + 1, colon.at);
     const elseRaw = text.slice(colon.at + 1);
-    let thenKids = branchNodes(thenRaw, from === null ? null : from + ternary.at + 1);
-    let elseKids = branchNodes(elseRaw, from === null ? null : from + colon.at + 1);
+    const thenOrigin = origin + ternary.at + 1;
+    const elseOrigin = origin + colon.at + 1;
+    let thenKids = branchNodes(thenRaw, { ...local, origin: thenOrigin });
+    let elseKids = branchNodes(elseRaw, { ...local, origin: elseOrigin });
 
     if (thenKids && !elseKids && branchIsMarkup(thenKids)) {
-      elseKids = exprBranch(elseRaw, from === null ? null : from + colon.at + 1);
+      elseKids = exprBranch(elseRaw, { ...local, origin: elseOrigin });
     } else if (elseKids && !thenKids && branchIsMarkup(elseKids)) {
-      thenKids = exprBranch(thenRaw, from === null ? null : from + ternary.at + 1);
+      thenKids = exprBranch(thenRaw, { ...local, origin: thenOrigin });
     }
     if (!thenKids || !elseKids) return null;
     return {
-      id: makeId(),
       kind: 'cond',
       op: '?',
       test,
-      children: [makeBranch('then', thenKids), makeBranch('else', elseKids)],
+      children: [
+        makeBranch('then', thenKids, thenRaw, thenOrigin, local.ids),
+        makeBranch('else', elseKids, elseRaw, elseOrigin, local.ids),
+      ],
     };
   }
 
@@ -221,52 +238,43 @@ function parseCondSource(src: string, base: number | null = null): AstroNode | n
   if (!and) return null;
   const test = text.slice(0, and.at).trim();
   if (!test) return null;
-  const kids = branchNodes(text.slice(and.at + 2), from === null ? null : from + and.at + 2);
+  const thenRaw = text.slice(and.at + 2);
+  const thenOrigin = origin + and.at + 2;
+  const kids = branchNodes(thenRaw, { ...local, origin: thenOrigin });
   if (!kids || !kids.length) return null;
   return {
-    id: makeId(),
     kind: 'cond',
     op: '&&',
     test,
-    children: [makeBranch('then', kids)],
+    children: [makeBranch('then', kids, thenRaw, thenOrigin, local.ids)],
   };
 }
 
-function tryParseMapWithSource(exprText: string, base: number | null = null): AstroNode | null {
-  const node = tryParseMap(exprText, base);
+function tryParseMapWithSource(exprText: string, ctx: ParseCtx): Fresh | null {
+  const node = tryParseMap(exprText, ctx);
   if (node) node.source = exprText;
   return node;
 }
 
-function tryParseCond(exprText: string, base: number | null = null): AstroNode | null {
-  const node = parseCondSource(exprText.slice(1, -1), base === null ? null : base + 1);
+function tryParseCond(exprText: string, ctx: ParseCtx): Fresh | null {
+  const node = parseCondSource(exprText.slice(1, -1), nest(ctx, 1));
 
   if (node) node.source = exprText;
   return node;
 }
 
-let lastBail: BailInfo | null = null;
-
-export function getLastBail(): BailInfo | null {
-  return lastBail;
+function fail(nodes: AstroNode[], str: string, at: number, what: string): ParseTemplateResult {
+  const bail: BailInfo = { what, near: str.slice(at, at + 60) };
+  return { nodes, clean: false, bail };
 }
 
-export function clearLastBail(): void {
-  lastBail = null;
-}
-
-function bail(nodes: AstroNode[], str: string, at: number, what: string): ParseTemplateResult {
-  if (!lastBail) lastBail = { what, near: str.slice(at, at + 60) };
-  return { nodes, clean: false };
-}
-
-export function parseTemplate(str: string, base: number | null = null): ParseTemplateResult {
+function parseWith(str: string, ctx: ParseCtx): ParseTemplateResult {
   const nodes: AstroNode[] = [];
   let pos = 0;
 
   let pendingBlank = 0;
 
-  const gaps: number[] = [];
+  const gaps: Array<{ at: number; start: number; end: number }> = [];
   const emit = (node: AstroNode): AstroNode => {
     if (pendingBlank) {
       node.blankBefore = pendingBlank;
@@ -276,12 +284,15 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
     return node;
   };
 
-  const at = (node: AstroNode, from: number, to: number): AstroNode => {
-    if (base !== null) {
-      node.start = base + from;
-      node.end = base + to;
+  const at = (node: Fresh, from: number, to: number): AstroNode => {
+    const start = ctx.origin + from;
+    const end = ctx.origin + to;
+    const placed: AstroNode = { ...node, id: ctx.ids(start, end) };
+    if (ctx.recordLocs) {
+      placed.start = start;
+      placed.end = end;
     }
-    return node;
+    return placed;
   };
 
   while (pos < str.length) {
@@ -296,63 +307,63 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 
       const breaks = (text.match(/\n/g) || []).length;
       if (breaks > 1) pendingBlank = Math.max(pendingBlank, breaks - 1);
-      if (nodes.length) gaps.push(nodes.length);
+      if (nodes.length) gaps.push({ at: nodes.length, start: ctx.origin + pos, end: ctx.origin + textEnd });
     }
     if (text.trim()) {
 
-      const node: AstroNode = { id: makeId(), kind: 'text', value: textValue(text) };
+      const node = at({ kind: 'text', value: textValue(text) }, pos, textEnd);
       if (text.includes('\n') || /&[#a-zA-Z]/.test(text)) node.source = text;
-      emit(at(node, pos, textEnd));
+      emit(node);
     }
     if (next === -1) break;
 
     if (next === br && (lt === -1 || br < lt)) {
       const close = findMatchingBrace(str, br);
-      if (close === -1) return bail(nodes, str, br, 'an unclosed { … } expression');
+      if (close === -1) return fail(nodes, str, br, 'an unclosed { … } expression');
       const exprText = str.slice(br, close + 1);
 
       const jsxComment = exprText.match(/^\{\s*\/\*([\s\S]*?)\*\/\s*\}$/);
       if (jsxComment) {
-        emit(at({ id: makeId(), kind: 'comment', value: jsxComment[1], jsx: true }, br, close + 1));
+        emit(at({ kind: 'comment', value: jsxComment[1], jsx: true }, br, close + 1));
         pos = close + 1;
         continue;
       }
       const structural =
-        tryParseMapWithSource(exprText, base === null ? null : base + br) ||
-        tryParseCond(exprText, base === null ? null : base + br);
-      emit(at(structural || { id: makeId(), kind: 'expr', value: exprText }, br, close + 1));
+        tryParseMapWithSource(exprText, nest(ctx, br)) ||
+        tryParseCond(exprText, nest(ctx, br));
+      emit(at(structural || { kind: 'expr', value: exprText }, br, close + 1));
       pos = close + 1;
       continue;
     }
 
     if (str.startsWith('<!--', lt)) {
       const end = str.indexOf('-->', lt + 4);
-      if (end === -1) return bail(nodes, str, lt, 'an unclosed <!-- comment');
-      emit(at({ id: makeId(), kind: 'comment', value: str.slice(lt + 4, end) }, lt, end + 3));
+      if (end === -1) return fail(nodes, str, lt, 'an unclosed <!-- comment');
+      emit(at({ kind: 'comment', value: str.slice(lt + 4, end) }, lt, end + 3));
       pos = end + 3;
       continue;
     }
 
     if (/^<!doctype/i.test(str.slice(lt))) {
       const end = str.indexOf('>', lt);
-      if (end === -1) return bail(nodes, str, lt, 'an unclosed <!doctype>');
-      emit(at({ id: makeId(), kind: 'raw-line', value: str.slice(lt, end + 1) }, lt, end + 1));
+      if (end === -1) return fail(nodes, str, lt, 'an unclosed <!doctype>');
+      emit(at({ kind: 'raw-line', value: str.slice(lt, end + 1) }, lt, end + 1));
       pos = end + 1;
       continue;
     }
 
     TAG_RE.lastIndex = lt;
     const m = TAG_RE.exec(str);
-    if (!m) return bail(nodes, str, lt, 'a stray < or a <> fragment');
+    if (!m) return fail(nodes, str, lt, 'a stray < or a <> fragment');
 
     const full = m[0];
     const name = m[1];
     const attrs = m[2] ?? '';
     const selfClose = m[3] ?? '';
-    if (!full || !name) return bail(nodes, str, lt, 'a stray < or a <> fragment');
+    if (!full || !name) return fail(nodes, str, lt, 'a stray < or a <> fragment');
 
     if (/=\s*\{[^{}]*\{[^{}]*\{/.test(attrs) || /\{\s*\.\.\.[^{}]*\{[^{}]*\{/.test(attrs)) {
-      return bail(nodes, str, lt, 'an attribute with deeply nested { } braces');
+      return fail(nodes, str, lt, 'an attribute with deeply nested { } braces');
     }
     const isComponent = /^[A-Z]/.test(name);
     const kind = isComponent ? 'component' : 'element';
@@ -360,7 +371,6 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 
     if (selfClose === '/' || (!isComponent && VOID_ELEMENTS.has(name.toLowerCase()))) {
       emit(at({
-        id: makeId(),
         kind,
         name,
         props: parseAttrs(attrs),
@@ -375,10 +385,9 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 
     if (!isComponent && RAW_ELEMENTS.has(name.toLowerCase())) {
       const close = str.indexOf(`</${name}`, afterOpen);
-      if (close === -1) return bail(nodes, str, lt, `an unclosed <${name}> block`);
+      if (close === -1) return fail(nodes, str, lt, `an unclosed <${name}> block`);
       const closeEnd = str.indexOf('>', close);
       emit(at({
-        id: makeId(),
         kind: 'raw',
         name,
         props: parseAttrs(attrs),
@@ -390,10 +399,10 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
     }
 
     const closeIdx = findMatchingClose(str, afterOpen, name);
-    if (closeIdx === -1) return bail(nodes, str, lt, `an unclosed <${name}> tag`);
+    if (closeIdx === -1) return fail(nodes, str, lt, `an unclosed <${name}> tag`);
     const inner = str.slice(afterOpen, closeIdx);
-    const innerResult = parseTemplate(inner, base === null ? null : base + afterOpen);
-    if (!innerResult.clean) return { nodes, clean: false };
+    const innerResult = parseWith(inner, nest(ctx, afterOpen));
+    if (!innerResult.clean) return { nodes, clean: false, ...(innerResult.bail ? { bail: innerResult.bail } : {}) };
 
     const source =
       inner.includes('\n') && (isInlineRun(innerResult.nodes) || innerResult.nodes.length === 0)
@@ -405,7 +414,6 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 
     const closeText = str.slice(closeIdx, closeEnd);
     emit(at({
-      id: makeId(),
       kind,
       name,
       ...(source === undefined ? {} : { source }),
@@ -420,12 +428,25 @@ export function parseTemplate(str: string, base: number | null = null): ParseTem
 
   if (gaps.length && isInlineRun(nodes)) {
     for (let i = gaps.length - 1; i >= 0; i--) {
-      const gapAt = gaps[i];
-      if (gapAt === undefined || gapAt >= nodes.length) continue;
-      nodes.splice(gapAt, 0, { id: makeId(), kind: 'text', value: ' ' });
+      const gap = gaps[i];
+      if (!gap || gap.at >= nodes.length) continue;
+      nodes.splice(gap.at, 0, { id: ctx.ids(gap.start, gap.end, 'gap'), kind: 'text', value: ' ' });
     }
   }
   return { nodes, clean: true, trailingBlank: pendingBlank };
+}
+
+export function parseTemplate(
+  str: string,
+  base: number | null = null,
+  opts?: { origin?: number; idPrefix?: string },
+): ParseTemplateResult {
+  const origin = opts?.origin ?? base ?? 0;
+  return parseWith(str, {
+    origin,
+    recordLocs: base !== null,
+    ids: nodeIds(opts?.idPrefix ?? 'n'),
+  });
 }
 
 const INLINE_TAGS = new Set([

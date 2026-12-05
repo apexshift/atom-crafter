@@ -1,5 +1,5 @@
 import type { AstroNode, PageImport, PageModel } from './types.ts';
-import { clearLastBail, getLastBail, parseTemplate } from './parseTemplate.ts';
+import { parseTemplate } from './parseTemplate.ts';
 
 export type ParsePageOpts = {
   locs?: boolean;
@@ -89,9 +89,11 @@ export function parsePage(source: string, opts: ParsePageOpts = {}): ParsePageRe
   const extraFrontmatterSpaced = /^[ \t]*\r?\n/.test(rest);
   const extraFrontmatter = rest.trim();
 
-  clearLastBail();
-  const { nodes: topNodes, clean, trailingBlank } = parseTemplate(body, opts.locs ? bodyStart : null);
-  const bailInfo = getLastBail();
+  const { nodes: topNodes, clean, trailingBlank, bail: bailInfo } = parseTemplate(
+    body,
+    opts.locs ? bodyStart : null,
+    { origin: bodyStart },
+  );
   if (topNodes.length) {
     const lead = (body.match(/^(?:[ \t]*\r?\n)+/) || [''])[0] ?? '';
     const blanks = (lead.match(/\n/g) || []).length;
