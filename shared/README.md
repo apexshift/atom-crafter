@@ -8,7 +8,7 @@ can drift.
 Two different sharing mechanisms live here, and which one a file uses matters:
 
 - **Type-only** modules (`ipcContracts.ts`, `bridgeApi.ts`, `frameworkSettings.ts`,
-  `componentProperties.ts`, `cmsFieldType.ts`, `result.ts`) — imported for their
+  `componentProperties.ts`, `cmsFieldType.ts`, `result.ts`, `domain/pageNode.ts`) — imported for their
   types on both sides; nothing at runtime depends on them crossing the process
   boundary.
 - **Data-only** modules (`breakpoints.ts`, `nodeKinds.ts`, `canvasProtocol.ts`,
@@ -55,11 +55,14 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   iframe (#767). Values live only in this file; a ratchet test bans the
   retired historical prefix from creeping back.
 - [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
-  node kinds. Main types the parser's `AstroNode.kind` with it (type-only);
-  the renderer's `Node` union (`src/page/node.ts`) is tagged by it and its
-  decoder checks against the runtime list, as does main's `page:write`
-  check (`electron/parse/pageModelWire.ts`). Only the kind strings are shared —
-  the two node types stay separate on purpose.
+  node kinds. Main types the parser's `AstroNode.kind` with it (type-only).
+  The `Node` union is tagged by the same list. The renderer decoder and
+  main's `page:write` check (`electron/parse/pageModelWire.ts`) both test
+  kinds against the runtime list.
+- [domain/pageNode.ts](./domain/pageNode.ts) — the renderer's `Node` union
+  and its member types, including `PropValue`. `src/page/node.ts` re-exports
+  the union. The parser's `AstroNode` in `engine/astro/types.ts` stays a
+  separate type.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name
   it; `src/schema/cmsSchema.ts` re-exports it alongside the inference that
