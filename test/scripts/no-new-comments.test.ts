@@ -115,6 +115,25 @@ describe('commentViolations', () => {
     ).toEqual([]);
   });
 
+  it('passes one copy of a comment line removed in the same diff', () => {
+    const text = '/** kept */\nexport type A = { id: string };\n';
+    const added = [{ path: 'shared/domain/pageNode.ts', line: 1, text: '/** kept */' }];
+    const removed = [{ path: 'src/page/node.ts', text: '/** kept */' }];
+    expect(commentViolations(added, () => text, removed)).toEqual([]);
+  });
+
+  it('fails a second copy of a comment line removed once', () => {
+    const text = '/** kept */\n/** kept */\nexport type A = { id: string };\n';
+    const added = [
+      { path: 'shared/domain/pageNode.ts', line: 1, text: '/** kept */' },
+      { path: 'shared/domain/pageNode.ts', line: 2, text: '/** kept */' },
+    ];
+    const removed = [{ path: 'src/page/node.ts', text: '/** kept */' }];
+    expect(commentViolations(added, () => text, removed)).toEqual([
+      violation('shared/domain/pageNode.ts', 2, '/** kept */'),
+    ]);
+  });
+
   it('fails the effects raw CSS comment', () => {
     expect(linesOf('src/style-panel/EffectsSection.tsx', `${effectsLine}\n`)).toEqual([
       violation('src/style-panel/EffectsSection.tsx', 1, effectsLine),
@@ -150,6 +169,32 @@ describe('no-new-comments cli', () => {
     const good = runCommit(path.join(dir, 'good'), 'export const a = 1;\n// see docs/adr/0001\n');
     expect(good.status, `${good.stdout}\n${good.stderr}`).toBe(0);
     expect(good.stdout.trim()).toBe('0 new comments');
+  });
+
+  it('passes a doc comment moved into a new file and fails a comment added beside it', { timeout: 20000 }, () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-new-comments-'));
+    const cwd = path.join(dir, 'move');
+    fs.mkdirSync(cwd);
+    git(cwd, ['init']);
+    const moved = '/** Source positions and layout every node may carry for round-tripping. */\nexport type Trivia = { id: string };\n';
+    fs.writeFileSync(path.join(cwd, 'a.ts'), moved);
+    git(cwd, ['add', 'a.ts']);
+    git(cwd, ['-c', 'commit.gpgsign=false', 'commit', '-m', 'base']);
+    const parent = git(cwd, ['rev-parse', 'HEAD']).trim();
+    fs.writeFileSync(path.join(cwd, 'a.ts'), 'export type Trivia = { id: string };\n');
+    fs.writeFileSync(path.join(cwd, 'b.ts'), moved);
+    git(cwd, ['add', 'a.ts', 'b.ts']);
+    git(cwd, ['-c', 'commit.gpgsign=false', 'commit', '-m', 'move']);
+    const afterMove = spawnSync(process.execPath, [script, '--base', parent], { cwd, encoding: 'utf8' });
+    expect(afterMove.status, `${afterMove.stdout}\n${afterMove.stderr}`).toBe(0);
+    expect(afterMove.stdout.trim()).toBe('0 new comments');
+
+    fs.writeFileSync(path.join(cwd, 'b.ts'), `${moved}// later\n`);
+    git(cwd, ['add', 'b.ts']);
+    git(cwd, ['-c', 'commit.gpgsign=false', 'commit', '-m', 'add']);
+    const afterAdd = spawnSync(process.execPath, [script, '--base', parent], { cwd, encoding: 'utf8' });
+    expect(afterAdd.status, `${afterAdd.stdout}\n${afterAdd.stderr}`).toBe(1);
+    expect(afterAdd.stdout).toContain('b.ts:3: // later');
   });
 });
 

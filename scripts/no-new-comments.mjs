@@ -154,7 +154,22 @@ function isAllowed(filePath, span, text, licensed) {
   return ALLOWS.some((rule) => rule.ok(filePath, span.body, text, span.pos, licensed));
 }
 
-export function commentViolations(addedLines, readFile) {
+function movedLineBag(removedLines) {
+  const bag = new Map();
+  for (const line of removedLines) {
+    bag.set(line.text, (bag.get(line.text) ?? 0) + 1);
+  }
+  return function takeMoved(text) {
+    const count = bag.get(text) ?? 0;
+    if (count < 1) return false;
+    if (count === 1) bag.delete(text);
+    else bag.set(text, count - 1);
+    return true;
+  };
+}
+
+export function commentViolations(addedLines, readFile, removedLines = []) {
+  const takeMoved = movedLineBag(removedLines);
   const texts = new Map();
   const spansByPath = new Map();
 
@@ -180,7 +195,7 @@ export function commentViolations(addedLines, readFile) {
   for (const line of addedLines) {
     if (!isScanned(line.path)) continue;
     const hit = badSpans(line.path).some((span) => line.line >= span.start && line.line <= span.end);
-    if (hit) violations.push({ path: line.path, line: line.line, text: line.text });
+    if (hit && !takeMoved(line.text)) violations.push({ path: line.path, line: line.line, text: line.text });
   }
   return violations;
 }
@@ -238,8 +253,9 @@ function pathAfterMarker(line, marker) {
   return repoPath(stripDiffPrefix(filePath));
 }
 
-function addedLinesFromDiff(diffText) {
+function linesFromDiff(diffText) {
   const added = [];
+  const removed = [];
   let filePath = null;
   let skip = false;
   let inHunk = false;
@@ -281,10 +297,14 @@ function addedLinesFromDiff(diffText) {
       newLine += 1;
       continue;
     }
-    if (line.startsWith('-') || line.startsWith('\\')) continue;
+    if (line.startsWith('-')) {
+      removed.push({ path: filePath, text: line.slice(1) });
+      continue;
+    }
+    if (line.startsWith('\\')) continue;
     if (line.startsWith(' ')) newLine += 1;
   }
-  return added;
+  return { added, removed };
 }
 
 function addedLinesFromText(filePath, text) {
@@ -335,21 +355,21 @@ function resolveBase(argv) {
   return sha;
 }
 
-function collectAddedLines(base) {
-  const added = addedLinesFromDiff(gitOrExit(['diff', '-U0', '-M', '--src-prefix=a/', '--dst-prefix=b/', base]));
+function collectLines(base) {
+  const diff = linesFromDiff(gitOrExit(['diff', '-U0', '-M', '--src-prefix=a/', '--dst-prefix=b/', base]));
   const untracked = gitOrExit(['ls-files', '--others', '--exclude-standard', '-z']);
   for (const filePath of untracked.split('\0')) {
     if (!filePath || !isScanned(filePath)) continue;
     const buf = readFileSync(filePath);
     if (buf.includes(0)) continue;
-    added.push(...addedLinesFromText(repoPath(filePath), buf.toString('utf8')));
+    diff.added.push(...addedLinesFromText(repoPath(filePath), buf.toString('utf8')));
   }
-  return added;
+  return diff;
 }
 
 function main() {
-  const added = collectAddedLines(resolveBase(process.argv.slice(2)));
-  const violations = commentViolations(added, (filePath) => readFileSync(filePath, 'utf8'));
+  const { added, removed } = collectLines(resolveBase(process.argv.slice(2)));
+  const violations = commentViolations(added, (filePath) => readFileSync(filePath, 'utf8'), removed);
   if (violations.length > 0) {
     for (const violation of violations) {
       console.log(`${violation.path}:${violation.line}: ${violation.text}`);
