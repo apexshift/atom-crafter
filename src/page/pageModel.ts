@@ -23,6 +23,7 @@ import {
   removeMarkedQuery,
 } from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
+import type { PropValue } from '../../shared/domain/pageNode.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
@@ -31,11 +32,7 @@ export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
 // four shapes and nothing else on a prop, so the renderer's copy is the same
 // union. (The bindings panel's narrower `string | expr` view lives in
 // src/panels/propBindings.tsx and is deliberately not this type.)
-export type PropValue =
-  | { type: 'string'; value: string }
-  | { type: 'expr'; value: string }
-  | { type: 'bare' }
-  | { type: 'spread'; value: string };
+export type { PropValue };
 
 // The page tree is the discriminated union in ./node — `kind` is the tag and
 // each variant carries only its real fields.

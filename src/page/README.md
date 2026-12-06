@@ -12,7 +12,10 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
 
 ## What lives here
 
-- **[pageModel.ts](./pageModel.ts)** — the `PageModel`/`Node` types and every
+- **[node.ts](./node.ts)** — re-exports the `Node` union from
+  [`shared/domain/pageNode.ts`](../../shared/domain/pageNode.ts). The page-read
+  decoder and the cross-kind readers (`childrenOf`, `propsOf`, `nameOf`) stay here.
+- **[pageModel.ts](./pageModel.ts)** — the `PageModel` type, a re-export of `Node`, and every
   mutation (`setProp`, `moveNode`, `removeNode`, `changeElementTag`,
   `changeLayout`, `pasteSubtree`, etc). Each mutation is a pure function:
   `(model, ...args) => { model, toast?, ... }`. No React, no IPC — toasts and
