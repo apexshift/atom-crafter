@@ -20,7 +20,7 @@ import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { openDocument } from '../../engine/document/documentHost.ts';
 import type { Intent } from '../../engine/edit/intent.ts';
-import { editPage } from '../../engine/edit/editPage.ts';
+import { editPage, isMarkdownPage, isMdx } from '../../engine/edit/editPage.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
@@ -72,12 +72,6 @@ function resolvePagesDir(root: string, rel: string): string {
   }
   return full;
 }
-
-// The page formats Astro routes from a file: .astro, plus markdown when the
-// project has the integration for it (.md always, .mdx via @astrojs/mdx).
-const PAGE_MD_RE = /\.mdx?$/i;
-const isMarkdownPage = (p: string): boolean => PAGE_MD_RE.test(p);
-const isMdx = (p: string): boolean => /\.mdx$/i.test(p);
 
 // The route a file under src/pages serves: index → /, foo/index → /foo.
 // Throws without identity or when the file isn't under src/pages — the
