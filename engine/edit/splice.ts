@@ -75,13 +75,25 @@ function syncCuts(a: readonly string[], b: readonly string[]): Array<[number, nu
   const cuts: Array<[number, number]> = [];
   let i = 0;
   let j = 0;
+  let li = 0;
+  let lj = 0;
   let sa = '';
   let sb = '';
   while (i < a.length && j < b.length) {
-    if (sa.length <= sb.length) sa += (a[i++] ?? '').replace(/\s+/g, '');
-    else sb += (b[j++] ?? '').replace(/\s+/g, '');
-    const [li, lj] = cuts[cuts.length - 1] ?? [0, 0];
-    if (sa === sb && i > li && j > lj && i < a.length && j < b.length) cuts.push([i, j]);
+    let diverged: boolean;
+    if (sa.length <= sb.length) {
+      const line = (a[i++] ?? '').replace(/\s+/g, '');
+      diverged = !sb.startsWith(line.slice(0, sb.length - sa.length), sa.length);
+      sa += line;
+    } else {
+      const line = (b[j++] ?? '').replace(/\s+/g, '');
+      diverged = !sa.startsWith(line.slice(0, sa.length - sb.length), sb.length);
+      sb += line;
+    }
+    const oneLineEach = i === li + 1 && j === lj + 1;
+    if (!(i > li && j > lj && (sa === sb || (diverged && oneLineEach)))) continue;
+    if (i < a.length && j < b.length) cuts.push([i, j]);
+    [li, lj, sa, sb] = [i, j, '', ''];
   }
   return cuts;
 }
