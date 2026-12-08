@@ -348,6 +348,57 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(fs.readFileSync(pagePath, 'utf8')).toBe(before);
   });
 
+  test('page:importPathFor answers relative to the page, and from src/ when the target is under it', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const importPathFor = invokeHandlers['page:importPathFor'];
+    if (importPathFor === undefined) throw new Error('page:importPathFor is not registered');
+    const pagePath = path.join(dir, 'src', 'pages', 'blog', 'post.astro');
+    const targetPath = path.join(dir, 'src', 'assets', 'hero.png');
+    expect(await importPathFor(null, { pagePath, targetPath, projectPath: dir })).toEqual({
+      relative: '../../assets/hero.png',
+      srcRelative: 'assets/hero.png',
+    });
+    expect(await importPathFor(null, { pagePath, targetPath: path.join(dir, 'public', 'a.png') })).toEqual({
+      relative: '../../../public/a.png',
+      srcRelative: null,
+    });
+  });
+
+  test('page:rebaseImport rewrites a relative specifier for the other page and hands anything else back', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const rebaseImport = invokeHandlers['page:rebaseImport'];
+    if (rebaseImport === undefined) throw new Error('page:rebaseImport is not registered');
+    const fromPagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const toPagePath = path.join(dir, 'src', 'pages', 'blog', 'post.astro');
+    expect(await rebaseImport(null, { fromPagePath, toPagePath, spec: '../assets/hero.png' })).toEqual({ path: '../../assets/hero.png' });
+    expect(await rebaseImport(null, { fromPagePath, toPagePath, spec: '@/components/Card.astro' })).toEqual({ path: '@/components/Card.astro' });
+    expect(await rebaseImport(null, { toPagePath, spec: './Card.astro' }), 'no source page leaves the specifier alone').toEqual({ path: './Card.astro' });
+    expect(await rebaseImport(null, {}), 'a missing spec is the empty specifier').toEqual({ path: '' });
+  });
+
+  test('page:importPathFor, page:rebaseImport and page:dynamicPaths reject a missing payload', async () => {
+    registerPages(bag({ projectRoot: () => project() }));
+    for (const channel of ['page:importPathFor', 'page:rebaseImport', 'page:dynamicPaths']) {
+      const handler = invokeHandlers[channel];
+      if (handler === undefined) throw new Error(`${channel} is not registered`);
+      await expect(handler(null, undefined)).rejects.toThrow(`${channel}: payload must be an object`);
+    }
+  });
+
+  test('page:dynamicPaths is empty for a static page and refuses a page outside the project', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const dynamicPaths = invokeHandlers['page:dynamicPaths'];
+    if (dynamicPaths === undefined) throw new Error('page:dynamicPaths is not registered');
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    expect(await dynamicPaths(null, { pagePath, devUrl: 'http://localhost:4321' })).toEqual({ entries: [] });
+    await expect(dynamicPaths(null, { pagePath: path.join(project(), 'src', 'pages', 'index.astro') })).rejects.toThrow(
+      'Refusing to touch a file outside the open project.',
+    );
+  });
+
   test('an HTML-only write does not announce a style change', () => {
     vi.useFakeTimers();
     const sent: Array<{ channel: string; payload?: unknown }> = [];

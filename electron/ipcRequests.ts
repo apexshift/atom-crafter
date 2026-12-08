@@ -17,18 +17,21 @@ import type {
   CssSetVariableEdit,
   PageCreateRequest,
   PageDeleteRequest,
+  PageDynamicPathsRequest,
   PageFolderDirRequest,
   PageFolderRenameRequest,
   PageGetOrderRequest,
+  PageImportPathForRequest,
   PageMoveRequest,
   PageReadRequest,
+  PageRebaseImportRequest,
   PageRenameRequest,
   PageReorderRequest,
   PageWriteRawRequest,
   PageWriteRequest,
 } from '../shared/ipcContracts.ts';
 import { requireBaseDigest } from './fs/writeBase.ts';
-import { fields, finite, list, nullable, optional, projectPath, text } from './ipcParse.ts';
+import { fields, finite, isFields, list, nullable, optional, projectPath, text, type Fields } from './ipcParse.ts';
 
 export function parsePageRead(raw: unknown): PageReadRequest {
   return text(raw, 'pagePath');
@@ -98,6 +101,35 @@ export function parsePageFolderRename(raw: unknown): PageFolderRenameRequest {
 export function parseComponentMove(raw: unknown): ComponentMoveRequest {
   const f = fields(raw);
   return { ...projectPath(f), fromPath: text(f['fromPath'], 'fromPath'), folder: text(f['folder'], 'folder') };
+}
+
+function looseBag(raw: unknown): Fields {
+  if (raw == null) throw new Error('payload must be an object');
+  return isFields(raw) ? raw : {};
+}
+
+function stringOrEmpty(raw: unknown): string {
+  return raw ? String(raw) : '';
+}
+
+export function parsePageDynamicPaths(raw: unknown): PageDynamicPathsRequest {
+  const f = looseBag(raw);
+  const devUrl = stringOrEmpty(f['devUrl']);
+  return { pagePath: String(f['pagePath'] ?? ''), ...(devUrl ? { devUrl } : {}) };
+}
+
+export function parsePageImportPathFor(raw: unknown): PageImportPathForRequest {
+  const f = looseBag(raw);
+  return { pagePath: String(f['pagePath'] ?? ''), targetPath: String(f['targetPath'] ?? '') };
+}
+
+export function parsePageRebaseImport(raw: unknown): PageRebaseImportRequest {
+  const f = looseBag(raw);
+  return {
+    fromPagePath: stringOrEmpty(f['fromPagePath']),
+    toPagePath: stringOrEmpty(f['toPagePath']),
+    spec: stringOrEmpty(f['spec']),
+  };
 }
 
 export function parseCssSetVariable(raw: unknown): CssSetVariableEdit {

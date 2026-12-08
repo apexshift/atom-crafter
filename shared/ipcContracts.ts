@@ -451,7 +451,7 @@ export type PageDynamicPathsEntry = {
 export type PageDynamicPathsResult = { entries: PageDynamicPathsEntry[]; error?: string | null };
 export type PageImportPathForRequest = { projectPath?: string | undefined; pagePath: string; targetPath: string };
 export type PageImportPathForResult = { relative: string; srcRelative: string | null };
-export type PageRebaseImportRequest = { fromPagePath: string; toPagePath: string; spec?: string | undefined };
+export type PageRebaseImportRequest = { fromPagePath: string; toPagePath: string; spec: string };
 export type PageRebaseImportResult = { path: string };
 
 /**
@@ -480,6 +480,9 @@ type CoreChannels = {
   'componentfolder:delete': { req: ComponentFolderDeleteRequest; res: PageOkResult };
   'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
   'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
+  'page:dynamicPaths':  { req: PageDynamicPathsRequest;  res: PageDynamicPathsResult };
+  'page:importPathFor': { req: PageImportPathForRequest; res: PageImportPathForResult };
+  'page:rebaseImport':  { req: PageRebaseImportRequest;  res: PageRebaseImportResult };
 
   'watch:start': { req: string | undefined; res: WatchStartResult };
 };
