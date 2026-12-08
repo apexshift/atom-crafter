@@ -17,18 +17,7 @@
 // it, and code reading across kinds goes through isParent / childrenOf /
 // propsOf / nameOf below rather than a field every node pretends to have.
 
-import type {
-  BranchNode,
-  ChunkGroupNode,
-  ComponentNode,
-  CondNode,
-  ElementNode,
-  MapNode,
-  Node,
-  Props,
-  PropValue,
-  RawNode,
-} from '../../shared/domain/pageNode.ts';
+import { nameOf, type Node, type PropValue, type TagNode } from '../../shared/domain/pageNode.ts';
 import { NODE_KINDS, type NodeKind } from '../../shared/nodeKinds.ts';
 import type { PageImport } from './pageModel';
 
@@ -48,56 +37,17 @@ export type {
   RawLineNode,
   RawNode,
   TextNode,
+  ParentNode,
+  TagNode,
+  PropsNode,
 } from '../../shared/domain/pageNode.ts';
+export { childrenOf, hasProps, isKind, isParent, isTag, nameOf, propsOf } from '../../shared/domain/pageNode.ts';
 
 // The union and the shared kind list name the same kinds, both ways: a kind in
 // NODE_KINDS with no variant here (or a variant whose kind isn't listed) fails
 // to compile.
 type SameKinds = [NodeKind] extends [Node['kind']] ? ([Node['kind']] extends [NodeKind] ? true : false) : false;
 true satisfies SameKinds;
-
-// ---------------------------------------------------------------------------
-// Reading across kinds
-// ---------------------------------------------------------------------------
-
-/** Kinds that hold child nodes. A void element's `children` is null. */
-export type ParentNode = ElementNode | ComponentNode | MapNode | CondNode | BranchNode | ChunkGroupNode;
-/** An element or a component: a tag with attributes. */
-export type TagNode = ElementNode | ComponentNode;
-/** Kinds that carry attributes. */
-export type PropsNode = TagNode | RawNode;
-
-const PARENT_KINDS: ReadonlySet<NodeKind> = new Set(['element', 'component', 'map', 'cond', 'branch', 'chunk-group']);
-
-/** Narrow to one variant by its tag. */
-export const isKind = <K extends NodeKind>(n: Node, kind: K): n is Extract<Node, { kind: K }> => n.kind === kind;
-export const isParent = (n: Node): n is ParentNode => PARENT_KINDS.has(n.kind);
-export const isTag = (n: Node): n is TagNode => n.kind === 'element' || n.kind === 'component';
-export const hasProps = (n: Node): n is PropsNode => isTag(n) || n.kind === 'raw';
-
-/** The node's children; null for a void element, undefined for a kind (or a node) that has none. */
-export function childrenOf(n: Node | null | undefined): Node[] | null | undefined {
-  return n && isParent(n) ? n.children : undefined;
-}
-
-/** The node's attributes, or undefined for a kind that has none. */
-export function propsOf(n: Node | null | undefined): Props | undefined {
-  return n && hasProps(n) ? n.props : undefined;
-}
-
-/** The tag, raw-block, branch or chunk-group name; undefined for unnamed kinds. */
-export function nameOf(n: Node | null | undefined): string | undefined {
-  switch (n?.kind) {
-    case 'element':
-    case 'component':
-    case 'raw':
-    case 'branch':
-    case 'chunk-group':
-      return n.name;
-    default:
-      return undefined;
-  }
-}
 
 /** A short noun for the node in an undo history row (#762): its name, else its kind. */
 export function nodeNoun(n: Node | null | undefined): string {

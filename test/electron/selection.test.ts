@@ -19,7 +19,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { locateSelection } from '../../electron/parse/astroParser.ts';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -34,12 +34,13 @@ const fixtures = fs
   .filter(({ file }) => parsePage(fs.readFileSync(file, 'utf8')).editable);
 
 // Every node in the tree, as {path, node} pairs keyed the way the canvas is.
-function everyNode(nodes: AstroNode[], prefix = ''): { key: string; node: AstroNode }[] {
-  const out: { key: string; node: AstroNode }[] = [];
+function everyNode(nodes: Node[], prefix = ''): { key: string; node: Node }[] {
+  const out: { key: string; node: Node }[] = [];
   nodes.forEach((node, i) => {
     const key = prefix ? `${prefix}.${i}` : String(i);
     out.push({ key, node });
-    if (Array.isArray(node.children)) out.push(...everyNode(node.children, key));
+    const kids = childrenOf(node);
+    if (Array.isArray(kids)) out.push(...everyNode(kids, key));
   });
   return out;
 }

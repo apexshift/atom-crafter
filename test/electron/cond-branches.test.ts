@@ -5,7 +5,7 @@
 import { createRequire } from 'module';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializePageMarked } from '../../engine/astro/print.ts';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, nameOf, type Node } from '../../shared/domain/pageNode.ts';
 
 function pageModel(source: string) {
   const parsed = parsePage(source);
@@ -15,11 +15,11 @@ function pageModel(source: string) {
 
 const require = createRequire(import.meta.url);
 const page = (body: string) => `---\n---\n<div>\n${body}\n</div>\n`;
-const first = (src: string) => pageModel(src).nodes[0].children?.find((n) => n.kind !== 'text');
-const shape = (node: AstroNode | undefined | null): string => {
+const first = (src: string) => childrenOf(pageModel(src).nodes[0])?.find((n) => n.kind !== 'text');
+const shape = (node: Node | undefined | null): string => {
   if (!node) return 'nothing';
   if (node.kind === 'cond') {
-    return `cond(${(node.children || []).map((b) => `${b.name}:${(b.children || []).map(shape).join('+') || 'empty'}`).join(', ')})`;
+    return `cond(${(node.children || []).map((b) => `${nameOf(b)}:${(childrenOf(b) || []).map(shape).join('+') || 'empty'}`).join(', ')})`;
   }
   if (node.kind === 'element' || node.kind === 'component') return node.name ?? node.kind;
   return node.kind;
@@ -33,8 +33,10 @@ describe('cond-branches — a conditional whose other side is a value', () => {
   test('what the tree makes of it', () => {
     const cond = first(LINK);
     expect(shape(cond) === 'cond(then:a, else:expr)', ['the conditional is a conditional', shape(cond)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(cond?.test === 'href', ['it keeps its test', cond?.test].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(cond?.children?.[1]?.children?.[0]?.value === '{heading}', ['and the value branch holds the value, in braces', JSON.stringify(cond?.children?.[1]?.children?.[0])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    if (cond?.kind !== 'cond') throw new Error('not a conditional');
+    const held = childrenOf(cond.children[1])?.[0];
+    expect(cond.test === 'href', ['it keeps its test', cond.test].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(held?.kind === 'expr' && held.value === '{heading}', ['and the value branch holds the value, in braces', JSON.stringify(held)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}'))) === 'cond(then:expr, else:a)', ['a value on the THEN side works the same', shape(first(page('  {href ? (heading) : (<a href={href}>x</a>)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(shape(first(page('  {href ? (<a/>) : (<b/>)}'))) === 'cond(then:a, else:b)', ['markup on both sides is unchanged', shape(first(page('  {href ? (<a/>) : (<b/>)}')))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -50,7 +52,7 @@ describe('cond-branches — a conditional whose other side is a value', () => {
     expect(serializePage(pageModel(LINK)) === LINK, 'an untouched file is written exactly as it was').toBe(true);
 
     const edited = pageModel(LINK);
-    const node = edited.nodes[0].children?.find((n) => n.kind === 'cond');
+    const node = childrenOf(edited.nodes[0])?.find((n) => n.kind === 'cond');
     expect(!!node, ['there is a conditional to edit', 'it never became one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     if (node) delete node.source;
     const written = serializePage(edited);

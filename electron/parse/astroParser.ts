@@ -17,7 +17,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AstroNode, PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../engine/astro/types.ts';
+import { childrenOf, chunkFileOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 import { parsePage, type ParsePageOpts } from '../../engine/astro/parsePage.ts';
 export type SelectionLocation = {
@@ -62,7 +63,7 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
 
   const chunkScope = (hostId: string): string => `k.${hostId}`;
 
-  const parseChunkFile = (filePath: string, scope: string): AstroNode[] | null => {
+  const parseChunkFile = (filePath: string, scope: string): Node[] | null => {
     try {
       // Chunk offsets are into the chunk file, not the page — locateSelection
       // switches files at the boundary node.
@@ -77,7 +78,7 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
     }
   };
 
-  const walk = (list: AstroNode[]): void => {
+  const walk = (list: Node[]): void => {
     for (const node of list) {
       if (
         node.kind === 'component' &&
@@ -96,7 +97,7 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
           continue;
         }
         if (aggregates.has(ref)) {
-          const groups: AstroNode[] = [];
+          const groups: Node[] = [];
           const idents = aggregates.get(ref) ?? [];
           for (const ident of idents) {
             if (!rawImports.has(ident)) continue;
@@ -121,7 +122,8 @@ export function resolveChunks(model: PageModel, pagePath: string, opts: ParsePag
           continue;
         }
       }
-      if (Array.isArray(node.children)) walk(node.children);
+      const kids = childrenOf(node);
+      if (Array.isArray(kids)) walk(kids);
     }
   };
   walk(model.nodes);
@@ -169,15 +171,15 @@ export function locateSelection(absPath: string, indexPath?: string | null): Sel
   resolveChunks(parsed.model, absPath, { locs: true });
 
   let file = absPath;
-  let list: AstroNode[] | null | undefined = parsed.model.nodes;
-  let node: AstroNode | null = null;
+  let list: Node[] | null | undefined = parsed.model.nodes;
+  let node: Node | null = null;
   for (const part of indexPath.split('.')) {
     // Stepping past a chunk boundary: everything below it is written in the
     // chunk file, while the boundary node itself belongs to the page.
-    if (node?.chunkFile) file = node.chunkFile;
+    file = chunkFileOf(node) || file;
     node = Array.isArray(list) ? list[Number(part)] ?? null : null;
     if (!node) return { file };
-    list = node.children;
+    list = childrenOf(node);
   }
   if (!node) return { file };
   // A branch has no markup of its own. `{render && ( … )}` writes one brace, a
@@ -186,8 +188,9 @@ export function locateSelection(absPath: string, indexPath?: string | null): Sel
   // range. What it stands for is what is inside it.
   let spanStart = node.start;
   let spanEnd = node.end;
-  if (typeof spanStart !== 'number' && Array.isArray(node.children)) {
-    const placed = node.children.filter((c) => typeof c.start === 'number');
+  const kids = childrenOf(node);
+  if (typeof spanStart !== 'number' && Array.isArray(kids)) {
+    const placed = kids.filter((c) => typeof c.start === 'number');
     const firstPlaced = placed[0];
     const lastPlaced = placed[placed.length - 1];
     if (firstPlaced && lastPlaced && typeof firstPlaced.start === 'number' && typeof lastPlaced.end === 'number') {

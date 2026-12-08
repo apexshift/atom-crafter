@@ -1,8 +1,3 @@
-// The page-tree node kinds, shared by the parser (electron/parse/astroParser.ts,
-// electron/parse/markdownParser.ts — `AstroNode.kind`) and the renderer's `Node`
-// union (src/page/node.ts), so a kind added on one side and not the other is a
-// compile error rather than a page that silently fails to decode.
-//
 // No imports: both processes load the runtime list — the renderer's Node
 // decoder and main's page:write check (electron/parse/pageModelWire.ts) test kinds
 // against it.

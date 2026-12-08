@@ -1,3 +1,5 @@
+import type { NodeKind } from '../nodeKinds.ts';
+
 export type PropValue =
   | { type: 'string'; value: string }
   | { type: 'expr'; value: string }
@@ -25,7 +27,7 @@ type Tag = Trivia & {
   props?: Props;
   children?: Node[] | null;
   /** Original inner text, kept when written across several lines. */
-  source?: string;
+  source?: string | undefined;
   attrSource?: string;
   closeSource?: string;
   tightClose?: boolean;
@@ -42,20 +44,20 @@ export type ElementNode = Tag & {
   mdIndent?: string;
   mdFence?: string;
   mdInfo?: string;
-  mdUnclosed?: boolean;
+  mdUnclosed?: boolean | undefined;
   mdRaw?: string;
   mdGap?: string;
   mdTrail?: string;
   mdSetext?: string;
   mdImage?: boolean;
   mdMarker?: string;
-  mdLoose?: boolean;
-  mdNumbers?: number[];
+  mdLoose?: boolean | undefined;
+  mdNumbers?: number[] | undefined;
 };
 
 export type ComponentNode = Tag & { kind: 'component' };
 
-export type TextNode = Trivia & { kind: 'text'; value: string; source?: string };
+export type TextNode = Trivia & { kind: 'text'; value: string; source?: string | undefined };
 
 export type CommentNode = Trivia & { kind: 'comment'; value?: string; jsx?: boolean };
 
@@ -75,7 +77,7 @@ export type MapNode = Trivia & {
   headSource?: string;
   bare?: boolean;
   body?: string[];
-  source?: string;
+  source?: string | undefined;
   children: Node[];
 };
 
@@ -84,7 +86,7 @@ export type CondNode = Trivia & {
   kind: 'cond';
   op: '?' | '&&';
   test: string;
-  source?: string;
+  source?: string | undefined;
   children: Node[];
 };
 
@@ -114,3 +116,50 @@ export type Node =
   | ChunkGroupNode
   | ExprNode
   | RawLineNode;
+
+// ---------------------------------------------------------------------------
+// Reading across kinds
+// ---------------------------------------------------------------------------
+
+/** Kinds that hold child nodes. A void element's `children` is null. */
+export type ParentNode = ElementNode | ComponentNode | MapNode | CondNode | BranchNode | ChunkGroupNode;
+/** An element or a component: a tag with attributes. */
+export type TagNode = ElementNode | ComponentNode;
+/** Kinds that carry attributes. */
+export type PropsNode = TagNode | RawNode;
+
+const PARENT_KINDS: ReadonlySet<NodeKind> = new Set(['element', 'component', 'map', 'cond', 'branch', 'chunk-group']);
+
+/** Narrow to one variant by its tag. */
+export const isKind = <K extends NodeKind>(n: Node, kind: K): n is Extract<Node, { kind: K }> => n.kind === kind;
+export const isParent = (n: Node): n is ParentNode => PARENT_KINDS.has(n.kind);
+export const isTag = (n: Node): n is TagNode => n.kind === 'element' || n.kind === 'component';
+export const hasProps = (n: Node): n is PropsNode => isTag(n) || n.kind === 'raw';
+
+/** The node's children; null for a void element, undefined for a kind (or a node) that has none. */
+export function childrenOf(n: Node | null | undefined): Node[] | null | undefined {
+  return n && isParent(n) ? n.children : undefined;
+}
+
+/** The node's attributes, or undefined for a kind that has none. */
+export function propsOf(n: Node | null | undefined): Props | undefined {
+  return n && hasProps(n) ? n.props : undefined;
+}
+
+/** The tag, raw-block, branch or chunk-group name; undefined for unnamed kinds. */
+export function nameOf(n: Node | null | undefined): string | undefined {
+  switch (n?.kind) {
+    case 'element':
+    case 'component':
+    case 'raw':
+    case 'branch':
+    case 'chunk-group':
+      return n.name;
+    default:
+      return undefined;
+  }
+}
+
+export function chunkFileOf(n: Node | null | undefined): string | undefined {
+  return n && (n.kind === 'chunk-group' || isTag(n)) ? n.chunkFile : undefined;
+}

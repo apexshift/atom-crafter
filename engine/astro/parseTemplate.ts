@@ -1,4 +1,5 @@
-import type { AstroNode, BailInfo, ParseTemplateResult, PropValue } from './types.ts';
+import type { BailInfo, FreshNode, ParseTemplateResult, WithoutId } from './types.ts';
+import type { CondNode, MapNode, Node, PropValue, TextNode } from '../../shared/domain/pageNode.ts';
 import { nodeIds, type NodeId } from '../nodeId.ts';
 import {
   VOID_ELEMENTS,
@@ -13,8 +14,6 @@ import {
   findMatchingClose,
   textValue,
 } from './scan.ts';
-
-type Fresh = Omit<AstroNode, 'id'>;
 
 type ParseCtx = {
   origin: number;
@@ -54,7 +53,7 @@ export function parseAttrs(attrString: string): Record<string, PropValue> {
   return props;
 }
 
-function tryParseMap(exprText: string, ctx: ParseCtx): Fresh | null {
+function tryParseMap(exprText: string, ctx: ParseCtx): WithoutId<MapNode> | null {
   const inner = exprText.slice(1, -1);
   const innerCtx = nest(ctx, 1);
   return (
@@ -64,7 +63,7 @@ function tryParseMap(exprText: string, ctx: ParseCtx): Fresh | null {
   );
 }
 
-function tryParseConciseMap(inner: string, ctx: ParseCtx): Fresh | null {
+function tryParseConciseMap(inner: string, ctx: ParseCtx): WithoutId<MapNode> | null {
 
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\()/
@@ -89,7 +88,7 @@ function tryParseConciseMap(inner: string, ctx: ParseCtx): Fresh | null {
   };
 }
 
-function tryParseBareMap(inner: string, ctx: ParseCtx): Fresh | null {
+function tryParseBareMap(inner: string, ctx: ParseCtx): WithoutId<MapNode> | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)</
   );
@@ -114,7 +113,7 @@ function tryParseBareMap(inner: string, ctx: ParseCtx): Fresh | null {
   };
 }
 
-function tryParseBlockMap(inner: string, ctx: ParseCtx): Fresh | null {
+function tryParseBlockMap(inner: string, ctx: ParseCtx): WithoutId<MapNode> | null {
   const arrow = inner.match(
     /^([\s\S]*?\.map\(\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*)\{/
   );
@@ -139,7 +138,7 @@ function tryParseBlockMap(inner: string, ctx: ParseCtx): Fresh | null {
   };
 }
 
-function branchNodes(raw: string, ctx: ParseCtx): AstroNode[] | null {
+function branchNodes(raw: string, ctx: ParseCtx): Node[] | null {
   const text = String(raw);
   let t = text.trimStart();
   let origin = ctx.origin + (text.length - t.length);
@@ -164,7 +163,7 @@ function branchNodes(raw: string, ctx: ParseCtx): AstroNode[] | null {
   return [{ ...nested, id: ctx.ids(origin, origin + t.length) }];
 }
 
-function makeBranch(name: string, children: AstroNode[], raw: string, origin: number, ids: NodeId): AstroNode {
+function makeBranch(name: string, children: Node[], raw: string, origin: number, ids: NodeId): Node {
   const text = String(raw);
   const lead = text.length - text.trimStart().length;
   const core = text.trim();
@@ -172,10 +171,10 @@ function makeBranch(name: string, children: AstroNode[], raw: string, origin: nu
   return { id: ids(start, start + core.length, name), kind: 'branch', name, children };
 }
 
-const branchIsMarkup = (kids: AstroNode[] | null | undefined): boolean =>
-  (kids || []).some((k: AstroNode) => k.kind !== 'expr' && k.kind !== 'text');
+const branchIsMarkup = (kids: Node[] | null | undefined): boolean =>
+  (kids || []).some((k: Node) => k.kind !== 'expr' && k.kind !== 'text');
 
-function exprBranch(raw: string, ctx: ParseCtx): AstroNode[] | null {
+function exprBranch(raw: string, ctx: ParseCtx): Node[] | null {
   const text = String(raw);
   let t = text.trimStart();
   let origin = ctx.origin + (text.length - t.length);
@@ -188,7 +187,7 @@ function exprBranch(raw: string, ctx: ParseCtx): AstroNode[] | null {
   }
 
   if (!t || t.startsWith('<')) return null;
-  const node: AstroNode = { id: ctx.ids(origin, origin + t.length), kind: 'expr', value: `{${t}}` };
+  const node: Node = { id: ctx.ids(origin, origin + t.length), kind: 'expr', value: `{${t}}` };
   if (ctx.recordLocs) {
     node.start = origin;
     node.end = origin + t.length;
@@ -196,7 +195,7 @@ function exprBranch(raw: string, ctx: ParseCtx): AstroNode[] | null {
   return [node];
 }
 
-function parseCondSource(src: string, ctx: ParseCtx): Fresh | null {
+function parseCondSource(src: string, ctx: ParseCtx): WithoutId<CondNode> | null {
   const raw = String(src);
   const text = raw.trim();
   if (!text) return null;
@@ -250,32 +249,32 @@ function parseCondSource(src: string, ctx: ParseCtx): Fresh | null {
   };
 }
 
-function tryParseMapWithSource(exprText: string, ctx: ParseCtx): Fresh | null {
+function tryParseMapWithSource(exprText: string, ctx: ParseCtx): WithoutId<MapNode> | null {
   const node = tryParseMap(exprText, ctx);
   if (node) node.source = exprText;
   return node;
 }
 
-function tryParseCond(exprText: string, ctx: ParseCtx): Fresh | null {
+function tryParseCond(exprText: string, ctx: ParseCtx): WithoutId<CondNode> | null {
   const node = parseCondSource(exprText.slice(1, -1), nest(ctx, 1));
 
   if (node) node.source = exprText;
   return node;
 }
 
-function fail(nodes: AstroNode[], str: string, at: number, what: string): ParseTemplateResult {
+function fail(nodes: Node[], str: string, at: number, what: string): ParseTemplateResult {
   const bail: BailInfo = { what, near: str.slice(at, at + 60) };
   return { nodes, clean: false, bail };
 }
 
 function parseWith(str: string, ctx: ParseCtx): ParseTemplateResult {
-  const nodes: AstroNode[] = [];
+  const nodes: Node[] = [];
   let pos = 0;
 
   let pendingBlank = 0;
 
   const gaps: Array<{ at: number; start: number; end: number }> = [];
-  const emit = (node: AstroNode): AstroNode => {
+  const emit = (node: Node): Node => {
     if (pendingBlank) {
       node.blankBefore = pendingBlank;
       pendingBlank = 0;
@@ -284,10 +283,10 @@ function parseWith(str: string, ctx: ParseCtx): ParseTemplateResult {
     return node;
   };
 
-  const at = (node: Fresh, from: number, to: number): AstroNode => {
+  const at = <N extends FreshNode>(node: N, from: number, to: number): N & { id: string } => {
     const start = ctx.origin + from;
     const end = ctx.origin + to;
-    const placed: AstroNode = { ...node, id: ctx.ids(start, end) };
+    const placed = { ...node, id: ctx.ids(start, end) };
     if (ctx.recordLocs) {
       placed.start = start;
       placed.end = end;
@@ -311,7 +310,7 @@ function parseWith(str: string, ctx: ParseCtx): ParseTemplateResult {
     }
     if (text.trim()) {
 
-      const node = at({ kind: 'text', value: textValue(text) }, pos, textEnd);
+      const node = at<WithoutId<TextNode>>({ kind: 'text', value: textValue(text) }, pos, textEnd);
       if (text.includes('\n') || /&[#a-zA-Z]/.test(text)) node.source = text;
       emit(node);
     }
@@ -324,7 +323,7 @@ function parseWith(str: string, ctx: ParseCtx): ParseTemplateResult {
 
       const jsxComment = exprText.match(/^\{\s*\/\*([\s\S]*?)\*\/\s*\}$/);
       if (jsxComment) {
-        emit(at({ kind: 'comment', value: jsxComment[1], jsx: true }, br, close + 1));
+        emit(at({ kind: 'comment', value: jsxComment[1] ?? '', jsx: true }, br, close + 1));
         pos = close + 1;
         continue;
       }
@@ -454,11 +453,11 @@ const INLINE_TAGS = new Set([
   'small', 'mark', 'u', 's',
 ]);
 
-function isSimpleExpr(n: AstroNode): boolean {
+function isSimpleExpr(n: Node): boolean {
   return n.kind === 'expr' && !!n.value && /^\{[^{}]*\}$/.test(n.value) && !n.value.includes('<');
 }
 
-export function isInlineRun(nodes: AstroNode[]): boolean {
+export function isInlineRun(nodes: Node[]): boolean {
   return (
     nodes.length > 0 &&
     nodes.every(

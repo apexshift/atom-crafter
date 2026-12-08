@@ -7,24 +7,26 @@ import { fileURLToPath } from 'node:url';
 import { resolveChunks } from '../../electron/parse/astroParser.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, nameOf, type Node } from '../../shared/domain/pageNode.ts';
 
 const corpusDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'corpus');
 
-function idsOf(nodes: readonly AstroNode[]): string[] {
+function idsOf(nodes: readonly Node[]): string[] {
   const out: string[] = [];
   for (const node of nodes) {
     out.push(node.id);
-    if (Array.isArray(node.children)) out.push(...idsOf(node.children));
+    const kids = childrenOf(node);
+    if (Array.isArray(kids)) out.push(...idsOf(kids));
   }
   return out;
 }
 
-function walk(nodes: readonly AstroNode[]): AstroNode[] {
-  const out: AstroNode[] = [];
+function walk(nodes: readonly Node[]): Node[] {
+  const out: Node[] = [];
   for (const node of nodes) {
     out.push(node);
-    if (Array.isArray(node.children)) out.push(...walk(node.children));
+    const kids = childrenOf(node);
+    if (Array.isArray(kids)) out.push(...walk(kids));
   }
   return out;
 }
@@ -32,7 +34,7 @@ function walk(nodes: readonly AstroNode[]): AstroNode[] {
 function brIds(source: string): string[] {
   const parsed = parseTemplate(source);
   expect(parsed.clean).toBe(true);
-  return parsed.nodes.filter((node) => node.name === 'br').map((node) => node.id);
+  return parsed.nodes.filter((node) => nameOf(node) === 'br').map((node) => node.id);
 }
 
 describe('template parse pin', () => {

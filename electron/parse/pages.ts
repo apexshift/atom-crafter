@@ -23,7 +23,8 @@ import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderR
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
-import type { PageModel, AstroNode, PageImport } from '../../engine/astro/types.ts';
+import type { PageModel, PageImport } from '../../engine/astro/types.ts';
+import { childrenOf, chunkFileOf, type Node } from '../../shared/domain/pageNode.ts';
 
 type ProjectRoot = () => string | null;
 type PagesSend = (channel: string, payload?: unknown) => void;
@@ -39,8 +40,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** IPC receive narrow for template:serializeNodes. */
-function receiveNodes(nodes: unknown): AstroNode[] {
-  return Array.isArray(nodes) ? (nodes as AstroNode[]) : [];
+function receiveNodes(nodes: unknown): Node[] {
+  return Array.isArray(nodes) ? (nodes as Node[]) : [];
 }
 
 
@@ -217,23 +218,25 @@ function writePageOrder(payload: PageReorderRequest): PageOrderResult {
 // normalized (reparsed) forms so untouched chunks aren't rewritten just for
 // formatting differences.
 function writeChunks(model: PageModel): void {
-  const walk = (list: AstroNode[]): void => {
+  const walk = (list: Node[]): void => {
     for (const node of list) {
-      if (node.chunkFile && Array.isArray(node.children)) {
-        const next = serializeNodes(node.children);
+      const chunkFile = chunkFileOf(node);
+      const kids = childrenOf(node);
+      if (chunkFile && Array.isArray(kids)) {
+        const next = serializeNodes(kids);
         let unchanged = false;
         try {
-          const disk = fs.readFileSync(node.chunkFile, 'utf8');
+          const disk = fs.readFileSync(chunkFile, 'utf8');
           const parsed = parseTemplate(disk);
           unchanged = parsed.clean && serializeNodes(parsed.nodes) === next;
         } catch {
           /* file missing — write it */
         }
         if (!unchanged) {
-          writeConfined(node.chunkFile, next);
+          writeConfined(chunkFile, next);
         }
       }
-      if (Array.isArray(node.children)) walk(node.children);
+      if (Array.isArray(kids)) walk(kids);
     }
   };
   walk(model.nodes);

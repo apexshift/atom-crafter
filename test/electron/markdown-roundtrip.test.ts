@@ -1,13 +1,14 @@
 // @vitest-environment node
 
 import { parseMarkdownPage, serializeMarkdownPage } from '../../engine/markdown/parse.ts';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, nameOf, type Node } from '../../shared/domain/pageNode.ts';
 
-function idsOf(nodes: readonly AstroNode[]): string[] {
+function idsOf(nodes: readonly Node[]): string[] {
   const out: string[] = [];
   for (const node of nodes) {
     out.push(node.id);
-    if (node.children) out.push(...idsOf(node.children));
+    const kids = childrenOf(node);
+    if (kids) out.push(...idsOf(kids));
   }
   return out;
 }
@@ -114,7 +115,7 @@ describe('markdown page round trip', () => {
 
   test('a heading id follows its position in the page', () => {
     const headings = (source: string) =>
-      parseMarkdownPage(source).model.nodes.filter((node) => node.name === 'h1').map((node) => node.id);
+      parseMarkdownPage(source).model.nodes.filter((node) => nameOf(node) === 'h1').map((node) => node.id);
     const plain = headings('# A\n\n# B\n');
     const again = headings('# A\n\n# B\n');
     const shifted = headings('# A\n\n\n# B\n');

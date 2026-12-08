@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { resolveInstanceProps, type InstanceNode } from '../../src/component-model/instanceProps.js';
 import { dataTree } from '../../src/page/dataSuggest.js';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -81,11 +81,12 @@ describe('instance-props — resolved, refused, offered', () => {
     if (!fs.existsSync(REAL)) return;
     const { parsePage } = require('../../engine/astro/parsePage.ts');
     const page = parsePage(fs.readFileSync(REAL, 'utf8'));
-    const found: { n: AstroNode; chain: AstroNode[] }[] = [];
-    const walk = (list: AstroNode[], chain: AstroNode[]) => {
+    const found: { n: Node; chain: Node[] }[] = [];
+    const walk = (list: Node[], chain: Node[]) => {
       for (const n of list) {
         if (n.kind === 'component' && n.name === 'LinkCard') found.push({ n, chain });
-        if (Array.isArray(n.children)) walk(n.children, [...chain, n]);
+        const kids = childrenOf(n);
+        if (Array.isArray(kids)) walk(kids, [...chain, n]);
       }
     };
     walk(page.model.nodes, []);
@@ -98,7 +99,7 @@ describe('instance-props — resolved, refused, offered', () => {
       resolveInstanceProps(asInstanceNode(n), {
         frontmatter: page.model.extraFrontmatter || '',
         imports: page.model.imports || [],
-        ancestorHeads: chain.filter((c) => c.kind === 'map' && typeof c.head === 'string').map((c) => c.head!),
+        ancestorHeads: chain.flatMap((c) => (c.kind === 'map' ? [c.head] : [])),
         collectionSamples: { portfolio: ENTRY },
       })
     );

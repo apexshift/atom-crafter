@@ -55,14 +55,13 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   iframe (#767). Values live only in this file; a ratchet test bans the
   retired historical prefix from creeping back.
 - [nodeKinds.ts](./nodeKinds.ts) — `NODE_KINDS` / `NodeKind`, the page-tree
-  node kinds. Main types the parser's `AstroNode.kind` with it (type-only).
-  The `Node` union is tagged by the same list. The renderer decoder and
+  node kinds. The `Node` union is tagged by the same list. The renderer decoder and
   main's `page:write` check (`electron/parse/pageModelWire.ts`) both test
   kinds against the runtime list.
-- [domain/pageNode.ts](./domain/pageNode.ts) — the renderer's `Node` union
-  and its member types, including `PropValue`. `src/page/node.ts` re-exports
-  the union. The parser's `AstroNode` in `engine/astro/types.ts` stays a
-  separate type.
+- [domain/pageNode.ts](./domain/pageNode.ts) — the page tree's `Node` union,
+  its member types including `PropValue`, and the cross-kind readers
+  (`childrenOf`, `propsOf`, `nameOf`). The parsers in `engine/` build it and
+  `src/page/node.ts` re-exports it.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name
   it; `src/schema/cmsSchema.ts` re-exports it alongside the inference that
