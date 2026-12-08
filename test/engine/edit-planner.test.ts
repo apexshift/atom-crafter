@@ -85,6 +85,17 @@ test('frontmatter-after-blank-line.astro: an edit between two drift regions keep
   ]);
 });
 
+test('text-beside-block-element.astro: an edit whose drift lines align across tags still saves the edited page', () => {
+  const source = fs.readFileSync(path.join(CORPUS_DIR, 'text-beside-block-element.astro'), 'utf8');
+  const anchor = findElement(editableModel(source).nodes, (n) => n.name === 'a');
+  const edited = editableModel(source);
+  const node = findElement(edited.nodes, (n) => n.id === anchor?.id);
+  if (node) node.props = { ...node.props, 'data-probe': { type: 'string', value: '1' } };
+  const saved = applySplices(source, splicesFor(source, [probe(anchor?.id ?? '')]));
+
+  expect(serializePage(editableModel(saved))).toBe(serializePage(edited));
+});
+
 const PARAGRAPH = '<p>We&rsquo;re <strong>{SITE_NAME}</strong>, and we&rsquo;ve shipped {stats.length} things since {`${year - 1}`}.</p>';
 
 describe('full-page.astro', () => {
