@@ -231,6 +231,13 @@ describe("watch -- the project's files, as a capability", () => {
     expect(() => cleanupWatch(), 'and a second call is still safe').not.toThrow();
   });
 
+  test('watch:start rejects a project path that is not a string', async () => {
+    registerWatch(bag());
+    const start = ipcHandlers.get('watch:start');
+    if (!start) throw new Error('watch:start was not registered');
+    await expect(start(null, 42)).rejects.toThrow('watch:start: projectPath must be a string');
+  });
+
   test('cleanup without register is also fine', () => {
     expect(() => cleanupWatch(), 'afterEach may call cleanup with nobody registered').not.toThrow();
   });
@@ -335,16 +342,24 @@ describe("watch -- the project's files, as a capability", () => {
     expect(reported, ['an external write within 1 second of the self-write is reported', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
-  test('start uses the open project, not the renderer path', () => {
-    const src = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'watch.ts'), 'utf8');
-    const at = src.indexOf('function registerWatch');
-    const handler = src.slice(at, src.indexOf('function cleanupWatch'));
-    expect(at !== -1, 'start is bound inside Watch').toBe(true);
-    expect(/_projectPath/.test(handler) && /const root = projectRoot\(\);/.test(handler), ['start reads identity, not the payload', handler.slice(0, 400)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
-    expect(/if \(!root\) return \{ ok: false \};/.test(handler), 'nothing open is not ok').toBe(true);
-    expect(/if \(!fs\.existsSync\(srcDir\)\) return \{ ok: false \};/.test(handler), 'and neither is a project with no src/').toBe(true);
-    expect(/if \(fs\.existsSync\(publicDir\)\)/.test(handler), 'missing public/ is still ok').toBe(true);
-    expect(/stopWatchers\(\)/.test(handler), 'restart is close-then-open').toBe(true);
+  test('start watches the open project, not the path the renderer sends', async () => {
+    const elsewhere = makeProject();
+    registerWatch(bag({ projectRoot: () => null }));
+    const start = ipcHandlers.get('watch:start');
+    if (!start) throw new Error('watch:start was not registered');
+    expect(await start(null, elsewhere.root), 'nothing open is not ok, whatever the payload says').toEqual({ ok: false });
+  });
+
+  test('start needs src/ and does not need public/', async () => {
+    const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'ac-watch-'));
+    temps.push(bare);
+    registerWatch(bag({ projectRoot: () => bare }));
+    const start = ipcHandlers.get('watch:start');
+    if (!start) throw new Error('watch:start was not registered');
+    expect(await start(null, bare), 'a project with no src/ is not ok').toEqual({ ok: false });
+    fs.mkdirSync(path.join(bare, 'src'));
+    expect(await start(null, bare), 'src/ without public/ is ok').toEqual({ ok: true });
+    expect(await start(null, bare), 'a second start restarts the watch').toEqual({ ok: true });
   });
 
   test('the host registers it, and Watch does not photograph', () => {

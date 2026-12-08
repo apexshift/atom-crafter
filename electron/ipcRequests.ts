@@ -15,7 +15,6 @@ import type {
   CssRenameVariablesRequest,
   CssSectionTitleEdit,
   CssSetVariableEdit,
-  CssVariablesRequest,
   PageCreateRequest,
   PageDeleteRequest,
   PageFolderDirRequest,
@@ -144,7 +143,7 @@ export function parseComponentMove(raw: unknown): ComponentMoveRequest {
   return { ...projectPath(f), fromPath: text(f['fromPath'], 'fromPath'), folder: text(f['folder'], 'folder') };
 }
 
-export function parseCssVariables(raw: unknown): CssVariablesRequest {
+export function parseOptionalProjectPath(raw: unknown): string | undefined {
   return raw == null ? undefined : text(raw, 'projectPath');
 }
 
