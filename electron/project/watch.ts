@@ -129,6 +129,7 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
   projectRoot = pr;
   setOwnWriteListener(() => notePageMayHaveChanged());
 
+  ipcMain.handle('watch:redProof', async () => null);
   ipcMain.handle('watch:start', async (_e, _projectPath: unknown) => {
     cancelWatchTimers();
     stopWatchers();
