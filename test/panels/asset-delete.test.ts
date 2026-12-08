@@ -144,12 +144,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
     expect(tiles().every((t) => !t.querySelector('.asset-tile-menu')), ['picking hides the menus', container.innerHTML.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
-  test('the file goes somewhere it can be got back from', () => {
-    const assetsSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'assets', 'assets.ts'), 'utf8');
-    const handler = assetsSrc.slice(assetsSrc.indexOf("ipcMain.handle('assets:delete'"), assetsSrc.indexOf("ipcMain.handle('assets:readText'"));
-    expect(/shell\.trashItem\(abs\)/.test(handler), ['deleting sends the file to the bin', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!/unlinkSync|rmSync/.test(handler), ['never unlinks it outright', handler.slice(0, 300)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/assetAbs\(root, rel\)/.test(handler), ['and only inside the asset roots', handler.slice(0, 200)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  test('the dialog says the file goes somewhere it can be got back from', () => {
     const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'AssetsPanel.tsx'), 'utf8');
     expect(/moves to your Bin/.test(panel), ['the dialog says where it went', 'the confirm does not say what happens'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

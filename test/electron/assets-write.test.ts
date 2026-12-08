@@ -15,6 +15,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 } = require(path.join(here, '..', 'loadElectronTs.cjs'));
 
 const handlers: Record<string, (event: null, payload?: unknown) => Promise<unknown>> = {};
+const trashed: string[] = [];
 
 installTsLoader();
 const realRequire = Module.prototype.require;
@@ -27,7 +28,12 @@ Module.prototype.require = function (id: string) {
         },
       },
       dialog: {},
-      shell: {},
+      shell: {
+        async trashItem(abs: string) {
+          trashed.push(abs);
+          fs.rmSync(abs, { recursive: true, force: true });
+        },
+      },
     };
   }
   return realRequire.call(this, id);
@@ -78,6 +84,7 @@ afterEach(() => {
   cleanupAssets();
   for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
   dirs.length = 0;
+  trashed.length = 0;
 });
 
 test('writeText, move, and rename keep the file bytes', async () => {
@@ -102,4 +109,25 @@ test('writeText refuses a path outside public and src', async () => {
   dirs.push(outside);
   await expect(call('assets:writeText', { rel: `../${name}`, text: 'no' })).rejects.toThrow(/invalid asset path/i);
   expect(fs.existsSync(outside)).toBe(false);
+});
+
+test('delete sends the file to the bin and only inside the asset roots', async () => {
+  const project = makeProject();
+  fs.writeFileSync(path.join(project, 'public/photo.jpg'), 'jpg');
+  fs.writeFileSync(path.join(project, 'package.json'), '{}');
+
+  expect(await call('assets:delete', { rel: 'public/photo.jpg' })).toEqual({ ok: true });
+  expect(trashed).toEqual([path.join(project, 'public/photo.jpg')]);
+  expect(await call('assets:delete', { rel: 'public/photo.jpg' }), 'a file already gone is not ok').toEqual({ ok: false });
+
+  await expect(call('assets:delete', { rel: 'package.json' })).rejects.toThrow(/invalid asset path/i);
+  expect(fs.existsSync(path.join(project, 'package.json'))).toBe(true);
+  expect(trashed).toHaveLength(1);
+});
+
+test('a malformed payload rejects with the channel and the field', async () => {
+  makeProject();
+  await expect(call('assets:writeText', { rel: 'public/a.txt', text: 42 })).rejects.toThrow('assets:writeText: text must be a string');
+  await expect(call('assets:upload', { destRel: 'public', filePaths: 'a.png' })).rejects.toThrow('assets:upload: filePaths must be an array');
+  await expect(call('assets:move', 'public/a.png')).rejects.toThrow('assets:move: payload must be an object');
 });
