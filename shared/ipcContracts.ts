@@ -22,6 +22,7 @@ import type { ContentChannels } from './ipcContracts/content.ts';
 import type { WpChannels } from './ipcContracts/wordpress.ts';
 import type { AppChannels } from './ipcContracts/app.ts';
 import type { GitChannels } from './ipcContracts/git.ts';
+import type { ProjectChannels } from './ipcContracts/project.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -38,80 +39,8 @@ export type * from './ipcContracts/assets.ts';
 export type * from './ipcContracts/content.ts';
 export type * from './ipcContracts/app.ts';
 export type * from './ipcContracts/git.ts';
+export type * from './ipcContracts/project.ts';
 
-export type ProjectCreateStarterRequest = {
-  starter?: string;
-  parentPath: string;
-  name: string;
-};
-
-export type ProjectCreateStarterResult = { projectPath: string };
-
-export type ProjectCreateAtomDesignSystemRequest = {
-  parentPath: string;
-  name: string;
-  settings: unknown;
-  css: string;
-};
-
-export type ProjectCreateAtomDesignSystemResult = { projectPath: string };
-
-export type GithubRepo = { nameWithOwner: string };
-
-export type GithubRepoListResult =
-  | { ok: true; repos: GithubRepo[] }
-  | { ok: false; message: string };
-
-export type ProjectCloneGithubRequest = {
-  parentPath: string;
-  repo: string;
-};
-
-export type ProjectCloneGithubResult = { projectPath: string };
-
-export type SrcResolveRequest = {
-  projectPath: string;
-  fromFile: string;
-  spec: string;
-};
-
-export type SrcResolveResult = {
-  ok?: boolean;
-  rel?: string | null;
-  [key: string]: unknown;
-};
-
-export type CmsFile = {
-  rel: string;
-  name?: string;
-  dir?: string;
-  [key: string]: unknown;
-};
-
-export type CmsListResult = { files: CmsFile[] };
-
-export type CmsProjectPath = { projectPath: string };
-
-
-export type CmsRelRequest = CmsProjectPath & { rel: string };
-
-export type CmsOkResult = { ok: true };
-
-export type CmsReadResult = { data: unknown };
-
-export type CmsWriteRequest = CmsRelRequest & { data: unknown };
-
-export type CmsCreateRequest = CmsProjectPath & { name: string };
-
-export type CmsCreateResult = { rel: string };
-
-export type CmsMetaResult = { meta: Record<string, unknown> };
-
-export type CmsSetMetaRequest = CmsRelRequest & { fields: unknown };
-
-export type CmsUsageResult = { files: string[] };
-
-export type CmsSetMetaResult = { ok: true };
 
 
 export type MenuChannel =
@@ -241,6 +170,7 @@ export type IpcChannels = CoreChannels
   & DesignSystemChannels
   & DevServerChannels
   & GitChannels
+  & ProjectChannels
   & StyleChannels
   & TerminalChannels
   & WpChannels;
@@ -259,19 +189,3 @@ export type ComponentFolderCreateRequest = { projectPath?: string; dir: string }
 export type ComponentFolderDeleteRequest = { projectPath?: string; dir: string };
 export type ComponentMoveRequest = { projectPath?: string; fromPath: string; folder: string };
 export type ComponentMoveResult = { path: string; rel: string };
-export type ComponentCreateRequest = {
-  projectPath?: string | undefined;
-  pagePath?: string | undefined;
-  name: string;
-  nodes?: unknown[];
-  imports?: unknown[];
-  props?: string[];
-  blank?: boolean;
-  folder?: string;
-};
-/** `text` is exactly what was written — convert's undo compares against it (#724). */
-export type ComponentCreateResult = { path: string; rel: string; name: string; text: string };
-export type ComponentUsageKind = 'page' | 'layout' | 'component' | 'file';
-export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsageKind; count: number };
-export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
-export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };

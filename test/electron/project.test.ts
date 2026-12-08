@@ -263,31 +263,62 @@ describe('project on disk — create/install, as a capability', () => {
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(projectSrc), 'Project never writes identity').toBe(true);
     expect(!/BrowserWindow/.test(projectSrc), 'Project does not construct a window').toBe(true);
+    for (const channel of ['project:scan', 'cms:list', 'src:writeText', 'component:create']) delete handlers[channel];
+    registerProject(bag());
     expect(
-      /ipcMain\.handle\('project:scan'/.test(projectSrc) &&
-        /ipcMain\.handle\('cms:list'/.test(projectSrc) &&
-        /ipcMain\.handle\('src:writeText'/.test(projectSrc) &&
-        /ipcMain\.handle\('component:create'/.test(projectSrc),
+      ['project:scan', 'cms:list', 'src:writeText', 'component:create'].filter((channel) => !handlers[channel]),
       'scan/cms/src/component now bind on Project'
-    ).toBe(true);
+    ).toEqual([]);
   });
 
   test('scan/cms/src/component ignore renderer projectPath and throw without identity', async () => {
     registerProject(bag());
-    for (const channel of [
-      'project:hasNodeModules',
-      'project:scan',
-      'project:classes',
-      'project:markupClasses',
-      'cms:list',
-      'src:writeText',
-      'component:usage',
-    ]) {
-      await expect(
-        handlers[channel](null, { projectPath: '/somewhere/else', rel: 'x', text: 'x', name: 'X' }),
-        `${channel} throws when nothing is open`
-      ).rejects.toThrow();
+    const elsewhere = '/somewhere/else';
+    const payloads: Record<string, unknown> = {
+      'project:hasNodeModules': elsewhere,
+      'project:scan': elsewhere,
+      'project:classes': elsewhere,
+      'project:markupClasses': elsewhere,
+      'cms:list': elsewhere,
+      'cms:meta': elsewhere,
+      'cms:read': { projectPath: elsewhere, rel: 'x.json' },
+      'src:writeText': { projectPath: elsewhere, rel: 'x', text: 'x' },
+      'component:usage': { projectPath: elsewhere, name: 'X' },
+    };
+    for (const [channel, payload] of Object.entries(payloads)) {
+      await expect(mustHandle(channel)(null, payload), `${channel} throws when nothing is open`).rejects.toThrow(
+        'No project is open.'
+      );
     }
+  });
+
+  test('a malformed payload is rejected with the channel and the field', async () => {
+    const dir = tmpDir();
+    registerProject(bag({ projectRoot: () => dir }));
+    await expect(mustHandle('src:writeText')(null, { rel: 'src/a.txt', text: 5 })).rejects.toThrow(
+      'src:writeText: text must be a string'
+    );
+    await expect(mustHandle('project:scaffold')(null, { dir: 5, name: 'x' })).rejects.toThrow(
+      'project:scaffold: dir must be a string'
+    );
+    await expect(mustHandle('project:scan')(null, { projectPath: dir })).rejects.toThrow(
+      'project:scan: projectPath must be a string'
+    );
+    expect(fs.existsSync(path.join(dir, 'src', 'a.txt')), 'nothing was written').toBe(false);
+    expect(spawnCalls, 'nothing was spawned').toEqual([]);
+  });
+
+  test('payloads the handlers coerced are still accepted', async () => {
+    const dir = tmpDir();
+    fs.mkdirSync(path.join(dir, 'src'));
+    registerProject(bag({ projectRoot: () => dir }));
+    await expect(mustHandle('project:resolveImport')(null, undefined)).resolves.toEqual({ path: null });
+    await expect(mustHandle('src:readSymbol')(null, { spec: './x' })).resolves.toEqual({ ok: false });
+    await expect(mustHandle('src:resolvePath')(null, null)).resolves.toEqual({ ok: false });
+    await expect(mustHandle('cms:create')(null, { name: ' Clients.json ' })).resolves.toEqual({
+      rel: 'data/clients.json',
+    });
+    expect(fs.readFileSync(path.join(dir, 'src', 'data', 'clients.json'), 'utf8')).toBe('[]\n');
   });
 
   test('src:mkdir through a shortcut does not create the outside folder', async () => {
