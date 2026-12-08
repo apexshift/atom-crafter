@@ -19,7 +19,6 @@ import {
   TEMPLATE_MARKERS_SELECTOR,
   VIRTUAL,
 } from '../../shared/canvasProtocol.ts';
-import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
@@ -39,6 +38,10 @@ import { findFreePort, portAnswers, serverAlive } from './netProbe.ts';
 import { probeUrl } from './devProbe.ts';
 import { readInjectedRoutes } from '../project/injectedRoutes.ts';
 import { ensurePreviewWorktree, removePreviewWorktree } from '../git/git.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseOptionalProjectPath } from '../ipcParse.ts';
+import { parseDevProbe, parseDevProjectPath, parseNoPayload, parsePreviewAtCommit } from './devRequests.ts';
+import type { DevDiagnoseKind, DevStartResult, TrailingSlashMode } from '../../shared/ipcContracts.ts';
 
 /** Spawned with stdio `['ignore', 'pipe', 'pipe']` — stdin ignored, out/err piped. */
 type PipedProc = ChildProcessByStdio<null, Readable, Readable>;
@@ -102,15 +105,6 @@ interface DevServerState {
   daemon?: boolean;
   external?: boolean;
   bare?: boolean;
-}
-
-type TrailingSlashMode = 'always' | 'never' | 'ignore';
-
-interface DevStartResult {
-  url: string;
-  external?: boolean;
-  bare?: boolean;
-  trailingSlash?: TrailingSlashMode;
 }
 
 interface PreviewProcState {
@@ -1180,7 +1174,7 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
 
   // Serialize dev:start calls — concurrent spawns race Astro's daemon lock
   // and the loser dies with "exited before becoming ready".
-  ipcMain.handle('dev:start', () => {
+  handle('dev:start', parseOptionalProjectPath, () => {
     if (devStartInFlight) return devStartInFlight;
     const root = requireRoot();
     devStartInFlight = doDevStart(root)
@@ -1193,14 +1187,14 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
     return devStartInFlight;
   });
 
-  ipcMain.handle('dev:stop', async () => {
+  handle('dev:stop', parseNoPayload, async () => {
     stopDevServer();
     return { ok: true };
   });
 
-  ipcMain.handle('dev:probe', (_e, url: unknown) => probeUrl(url));
+  handle('dev:probe', parseDevProbe, probeUrl);
 
-  ipcMain.handle('dev:diagnose', async () => {
+  handle('dev:diagnose', parseOptionalProjectPath, async () => {
     const projectPath = requireRoot();
     const nodePath = resolveNodeBin();
     const nodeVersion = nodePath ? nodeVersionOf(nodePath) : null;
@@ -1225,7 +1219,7 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
     const hasDeps = fs.existsSync(path.join(projectPath, 'node_modules'));
     const nodeOk = nodeVersion ? satisfiesRange(nodeVersion, requires) : false;
 
-    let kind = 'unknown';
+    let kind: DevDiagnoseKind = 'unknown';
     if (!nodePath) kind = 'no-node';
     else if (!hasDeps || !astroVersion) kind = 'no-deps';
     else if (!nodeOk) kind = 'node-too-old';
@@ -1240,8 +1234,7 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
     };
   });
 
-  ipcMain.handle('preview:atCommit', async (_e, payload: unknown) => {
-    const ref = isRecord(payload) ? String(payload['ref'] ?? '') : '';
+  handle('preview:atCommit', parsePreviewAtCommit, async ({ ref }) => {
     const projectPath = requireRoot();
     const dir = await ensurePreviewWorktree(ref);
 
@@ -1313,13 +1306,13 @@ export function registerDev({ send: s, projectRoot: pr, getWindow: _getWindow }:
     );
   });
 
-  ipcMain.handle('preview:stop', async () => {
+  handle('preview:stop', parseDevProjectPath, async () => {
     await stopPreview();
     await removePreviewWorktree();
     return { ok: true };
   });
 
-  ipcMain.handle('project:injectedRoutes', async () => ({ routes: injectedRoutes() }));
+  handle('project:injectedRoutes', parseDevProjectPath, async () => ({ routes: injectedRoutes() }));
 }
 
 /**

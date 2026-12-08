@@ -79,6 +79,12 @@ function bag(overrides: Partial<{
   };
 }
 
+function invoke(channel: string, raw?: unknown): unknown {
+  const fn = handlers[channel];
+  if (!fn) throw new Error(`${channel} was not registered`);
+  return fn(null, raw);
+}
+
 const dirs: string[] = [];
 function tmpDir() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-dev-cap-'));
@@ -135,21 +141,51 @@ describe('dev server — canvas and history preview, as a capability', () => {
 
   test('dev:stop is a no-op without identity', async () => {
     registerDev(bag());
-    await expect(handlers['dev:stop'](null), 'stopping nothing does not throw').resolves.toEqual({ ok: true });
+    await expect(invoke('dev:stop'), 'stopping nothing does not throw').resolves.toEqual({ ok: true });
   });
 
   test('dev:probe runs without identity — URL-only', async () => {
     registerDev(bag());
-    const result = await handlers['dev:probe'](null, 'http://127.0.0.1:1');
+    const result = await invoke('dev:probe', 'http://127.0.0.1:1');
     expect(result, 'a server that is not there just reads as not ok').toEqual({ ok: false, status: 0 });
   });
 
   test('dev:start, dev:diagnose, preview:atCommit throw without identity', async () => {
     registerDev(bag());
-    expect(() => handlers['dev:start'](null), 'no project to start a canvas for').toThrow();
-    await expect(handlers['dev:diagnose'](null), 'no project to diagnose').rejects.toThrow();
-    await expect(handlers['preview:atCommit'](null, { ref: 'HEAD' }), 'no project to check out from').rejects.toThrow();
-    await expect(handlers['project:injectedRoutes'](null), 'no project to list injected routes for').rejects.toThrow();
+    await expect(invoke('dev:start', '/p'), 'no project to start a canvas for').rejects.toThrow('No project is open.');
+    await expect(invoke('dev:diagnose', '/p'), 'no project to diagnose').rejects.toThrow('No project is open.');
+    await expect(invoke('preview:atCommit', { ref: 'HEAD' }), 'no project to check out from').rejects.toThrow('No project is open.');
+    await expect(invoke('project:injectedRoutes', { projectPath: '/p' }), 'no project to list injected routes for').rejects.toThrow('No project is open.');
+  });
+
+  test('dev:start and dev:diagnose take the bare project path the renderer sends, or nothing', async () => {
+    registerDev(bag());
+    await expect(invoke('dev:start'), 'no payload reaches the open-project check').rejects.toThrow('No project is open.');
+    await expect(invoke('dev:diagnose', 42), 'a non-string path is refused').rejects.toThrow('dev:diagnose: projectPath must be a string');
+  });
+
+  test('dev:probe refuses a url that is not a string', async () => {
+    registerDev(bag());
+    await expect(invoke('dev:probe', 42)).rejects.toThrow('dev:probe: url must be a string');
+  });
+
+  test('preview:atCommit refuses a payload that is not an object, and coerces ref as before', async () => {
+    registerDev(bag());
+    await expect(invoke('preview:atCommit', 'HEAD')).rejects.toThrow('preview:atCommit: payload must be an object');
+    await expect(invoke('preview:atCommit', { ref: 7 }), 'a numeric ref still reaches the open-project check').rejects.toThrow('No project is open.');
+  });
+
+  test('preview:stop and project:injectedRoutes refuse a project path that is not a string', async () => {
+    registerDev(bag());
+    await expect(invoke('preview:stop', { projectPath: 42 })).rejects.toThrow('preview:stop: projectPath must be a string');
+    await expect(invoke('project:injectedRoutes', { projectPath: 42 })).rejects.toThrow('project:injectedRoutes: projectPath must be a string');
+  });
+
+  test('register binds every dev, preview and injected-routes channel', () => {
+    registerDev(bag());
+    for (const channel of ['dev:start', 'dev:stop', 'dev:probe', 'dev:diagnose', 'preview:atCommit', 'preview:stop', 'project:injectedRoutes']) {
+      expect(typeof handlers[channel], `Dev binds ${channel}`).toBe('function');
+    }
   });
 
   test('the host registers Dev at ready, wires cleanup, and never inspects the canvas slot', () => {
@@ -160,7 +196,6 @@ describe('dev server — canvas and history preview, as a capability', () => {
     expect(!/\bdevServer\b/.test(main), ['the host never inspects the canvas slot', 'devServer is still referenced on the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const channel of ['dev:start', 'dev:stop', 'dev:probe', 'dev:diagnose', 'preview:atCommit', 'preview:stop', 'project:injectedRoutes']) {
       expect(!new RegExp(`ipcMain\\.handle\\('${channel}'`).test(main), [`${channel} moved off the host`, main.match(new RegExp(`ipcMain\\.handle\\('${channel}'.{0,40}`))?.[0]].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(new RegExp(`ipcMain\\.handle\\('${channel}'`).test(devSrc), `Dev binds ${channel}`).toBe(true);
     }
     expect(!/ipcMain\.handle\('page:dynamicPaths'/.test(devSrc), 'Dev does not bind page:dynamicPaths').toBe(true);
     expect(!/markSelfWrite/.test(devSrc), 'Dev does not stamp writes — .atom is not a watch root').toBe(true);

@@ -8,10 +8,7 @@
 // on recognising the error screen's markup or parsing the server's log — both of
 // which change with every version of Astro and Vite.
 
-export interface ProbeResult {
-  ok: boolean;
-  status: number;
-}
+import type { DevProbeResult } from '../../shared/ipcContracts.ts';
 
 interface ProbeResponse {
   ok: boolean;
@@ -32,8 +29,8 @@ type FetchLike = (
  * on. The body is drained and dropped — it can be a megabyte of stack trace,
  * and none of it is wanted.
  */
-export async function probeUrl(url: unknown, fetchImpl: FetchLike = fetch): Promise<ProbeResult> {
-  if (!url || typeof url !== 'string') return { ok: false, status: 0 };
+export async function probeUrl(url: string, fetchImpl: FetchLike = fetch): Promise<DevProbeResult> {
+  if (!url) return { ok: false, status: 0 };
   try {
     const res = await fetchImpl(url, { redirect: 'follow' });
     try {
