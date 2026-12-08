@@ -28,50 +28,7 @@ import type {
   PageWriteRequest,
 } from '../shared/ipcContracts.ts';
 import { requireBaseDigest } from './fs/writeBase.ts';
-
-type Fields = Readonly<Record<string, unknown>>;
-type Read<T> = (raw: unknown, what: string) => T;
-
-function isFields(raw: unknown): raw is Fields {
-  return typeof raw === 'object' && raw !== null && !Array.isArray(raw);
-}
-
-function fields(raw: unknown, what = 'payload'): Fields {
-  if (!isFields(raw)) throw new Error(`${what} must be an object`);
-  return raw;
-}
-
-function text(raw: unknown, what: string): string {
-  if (typeof raw !== 'string') throw new Error(`${what} must be a string`);
-  return raw;
-}
-
-function finite(raw: unknown, what: string): number {
-  if (typeof raw !== 'number' || !Number.isFinite(raw)) throw new Error(`${what} must be a finite number`);
-  return raw;
-}
-
-function list<T>(read: Read<T>): Read<T[]> {
-  return (raw, what) => {
-    if (!Array.isArray(raw)) throw new Error(`${what} must be an array`);
-    return raw.map((item: unknown, i) => read(item, `${what}[${i}]`));
-  };
-}
-
-function nullable<T>(read: Read<T>): Read<T | null> {
-  return (raw, what) => (raw === null ? null : read(raw, what));
-}
-
-function optional<K extends string, T>(f: Fields, key: K, read: Read<T>): { [P in K]?: T } {
-  const out: { [P in K]?: T } = {};
-  const value = f[key];
-  if (value !== undefined) out[key] = read(value, key);
-  return out;
-}
-
-function projectPath(f: Fields): { projectPath?: string } {
-  return optional(f, 'projectPath', text);
-}
+import { fields, finite, list, nullable, optional, projectPath, text } from './ipcParse.ts';
 
 export function parsePageRead(raw: unknown): PageReadRequest {
   return text(raw, 'pagePath');
@@ -141,10 +98,6 @@ export function parsePageFolderRename(raw: unknown): PageFolderRenameRequest {
 export function parseComponentMove(raw: unknown): ComponentMoveRequest {
   const f = fields(raw);
   return { ...projectPath(f), fromPath: text(f['fromPath'], 'fromPath'), folder: text(f['folder'], 'folder') };
-}
-
-export function parseOptionalProjectPath(raw: unknown): string | undefined {
-  return raw == null ? undefined : text(raw, 'projectPath');
 }
 
 export function parseCssSetVariable(raw: unknown): CssSetVariableEdit {

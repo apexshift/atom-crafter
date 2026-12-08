@@ -16,7 +16,8 @@ import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
-import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable, parseOptionalProjectPath } from '../ipcRequests.ts';
+import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable } from '../ipcRequests.ts';
+import { parseOptionalProjectPath } from '../ipcParse.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
 

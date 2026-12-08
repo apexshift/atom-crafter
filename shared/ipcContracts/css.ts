@@ -97,3 +97,15 @@ export type CssRenameVariablesPair = { from: string; to: string };
 export type CssMoveVariablesRequest = CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> };
 export type CssAddVariablesRequest = CssProjectPath & { adds: CssAddVariableEdit[] };
 export type CssRenameVariablesRequest = CssProjectPath & { renames?: CssRenameVariablesPair[] | null };
+
+export type CssChannels = {
+  'css:variables':       { req: CssVariablesRequest;       res: CssVariablesResult };
+  'css:setVariable':     { req: CssSetVariableEdit;        res: CssMutationResult };
+  'css:moveVariables':   { req: CssMoveVariablesRequest;   res: CssMutationResult };
+  'css:addVariables':    { req: CssAddVariablesRequest;    res: CssMutationResult };
+  'css:renameVariables': { req: CssRenameVariablesRequest; res: CssMutationResult };
+  'css:setSectionTitle': { req: CssSectionTitleEdit;       res: CssMutationResult };
+  'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
+  'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
+  'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
+};

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import type { FSWatcher } from 'node:fs';
 import { digestOf } from '../fs/projectFs.ts';
 import { handle } from '../ipcHandle.ts';
-import { parseOptionalProjectPath } from '../ipcRequests.ts';
+import { parseOptionalProjectPath } from '../ipcParse.ts';
 import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
 
 // Media under src/ is listed by the Assets panel, so a change there has to

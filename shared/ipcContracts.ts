@@ -11,19 +11,7 @@ import type { Digest } from './domain/paths.ts';
 import type { PageModel } from './domain/pageModel.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
 import type { FrameworkSettings } from './frameworkSettings';
-import type {
-  CssAddSectionEdit,
-  CssAddVariablesRequest,
-  CssMoveHeadingEdit,
-  CssMoveVariablesRequest,
-  CssMutationResult,
-  CssRemoveSectionEdit,
-  CssRenameVariablesRequest,
-  CssSectionTitleEdit,
-  CssSetVariableEdit,
-  CssVariablesRequest,
-  CssVariablesResult,
-} from './ipcContracts/css.ts';
+import type { CssChannels } from './ipcContracts/css.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -513,7 +501,7 @@ export type PageRebaseImportResult = { path: string };
  */
 export type WatchStartResult = { ok: boolean };
 
-export type IpcChannels = {
+type CoreChannels = {
   'page:read':         { req: PageReadRequest;         res: PageReadResult };
   'page:write':        { req: PageWriteRequest;        res: PageWriteResult };
   'page:writeRaw':     { req: PageWriteRawRequest;     res: PageWriteRawResult };
@@ -530,18 +518,11 @@ export type IpcChannels = {
   'pagefolder:rename': { req: PageFolderRenameRequest; res: PageOkResult };
   'pagefolder:delete': { req: PageFolderDirRequest;    res: PageOkResult };
 
-  'css:variables':       { req: CssVariablesRequest;       res: CssVariablesResult };
-  'css:setVariable':     { req: CssSetVariableEdit;        res: CssMutationResult };
-  'css:moveVariables':   { req: CssMoveVariablesRequest;   res: CssMutationResult };
-  'css:addVariables':    { req: CssAddVariablesRequest;    res: CssMutationResult };
-  'css:renameVariables': { req: CssRenameVariablesRequest; res: CssMutationResult };
-  'css:setSectionTitle': { req: CssSectionTitleEdit;       res: CssMutationResult };
-  'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
-  'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
-  'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
-
   'watch:start': { req: string | undefined; res: WatchStartResult };
 };
+
+export type IpcChannels = CoreChannels
+  & CssChannels;
 
 export type IpcChannel = keyof IpcChannels;
 export type IpcRequest<C extends IpcChannel> = IpcChannels[C]['req'];
