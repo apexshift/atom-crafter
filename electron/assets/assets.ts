@@ -5,12 +5,24 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain, dialog, shell, type BrowserWindow } from 'electron';
+import { dialog, shell, type BrowserWindow } from 'electron';
 import { confine } from '../fs/confine.ts';
 import { digestOf } from '../fs/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
 import { moveProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseOptionalProjectPath } from '../ipcParse.ts';
+import type { AssetEntry } from '../../shared/ipcContracts.ts';
+import {
+  parseAssetsDest,
+  parseAssetsMkdir,
+  parseAssetsMove,
+  parseAssetsRel,
+  parseAssetsRename,
+  parseAssetsUpload,
+  parseAssetsWriteText,
+} from './assetsRequests.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
 type ProjectRoot = () => string | null;
@@ -53,13 +65,13 @@ const MEDIA_EXT =
   /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|woff2?|ttf|otf|eot)$/i;
 
 function rootOfRel(rel: string): string {
-  return String(rel || '').split('/')[0] ?? '';
+  return rel.split('/')[0] ?? '';
 }
 
 // Refuses anything that escapes the two roots. Not host assertInProject —
 // Assets scopes to public/ and src/, not the whole open project.
 function assetAbs(root: string, rel: string): string {
-  const clean = String(rel || '').replace(/^\/+/, '');
+  const clean = rel.replace(/^\/+/, '');
   const r = rootOfRel(clean);
   if (!isAssetRoot(r)) throw new Error('Invalid asset path');
   const rootAbs = path.resolve(root, r);
@@ -108,7 +120,7 @@ function recordCopy(src: string, dest: string): string[] {
 function copyAssetsIn(root: string, destRel: string, filePaths: string[]): { added: number } {
   const parsed = parseProjectRoot(path.resolve(root));
   if (!parsed.ok) return { added: 0 };
-  const clean = String(destRel || '').replace(/^\/+/, '');
+  const clean = destRel.replace(/^\/+/, '');
   if (!confine(parsed.value, clean).ok) return { added: 0 };
   const destDir = assetAbs(root, destRel);
   mkdirRecorded(destDir);
@@ -221,17 +233,6 @@ function imageSizeOf(abs: string): { w: number; h: number } | null {
   return null;
 }
 
-interface AssetEntry {
-  rel: string;
-  name: string;
-  parent: string;
-  isDir: boolean;
-  root: string;
-  isRoot?: boolean;
-  size?: number;
-  abs?: string;
-}
-
 export interface RegisterAssetsBag {
   send: Send;
   projectRoot: ProjectRoot;
@@ -248,7 +249,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   projectRoot = pr;
   getWindow = gw;
 
-  ipcMain.handle('assets:list', async (_e, _projectPath: unknown) => {
+  handle('assets:list', parseOptionalProjectPath, async () => {
     const root = requireRoot();
     const entries: AssetEntry[] = [];
     // Folders are only worth showing when something is in them, which for
@@ -319,7 +320,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   });
 
   // Opens a picker and copies the chosen files into <root>/<destRel>.
-  ipcMain.handle('assets:pickUpload', async (_e, { destRel }: { destRel: string }) => {
+  handle('assets:pickUpload', parseAssetsDest, async ({ destRel }) => {
     const root = requireRoot();
     const win = getWindow();
     const opts: Electron.OpenDialogOptions = {
@@ -332,14 +333,11 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   });
 
   // Copies OS-dragged files into <root>/<destRel>.
-  ipcMain.handle(
-    'assets:upload',
-    async (_e, { destRel, filePaths }: { destRel: string; filePaths?: string[] }) => {
-      return copyAssetsIn(requireRoot(), destRel, filePaths || []);
-    }
-  );
+  handle('assets:upload', parseAssetsUpload, async ({ destRel, filePaths }) => {
+    return copyAssetsIn(requireRoot(), destRel, filePaths);
+  });
 
-  ipcMain.handle('assets:move', async (_e, { fromRel, toDirRel }: { fromRel: string; toDirRel: string }) => {
+  handle('assets:move', parseAssetsMove, async ({ fromRel, toDirRel }) => {
     const root = requireRoot();
     const from = assetAbs(root, fromRel);
     const toDir = assetAbs(root, toDirRel);
@@ -367,9 +365,9 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     return { ok: true };
   });
 
-  ipcMain.handle('assets:rename', async (_e, { rel, newName }: { rel: string; newName: string }) => {
+  handle('assets:rename', parseAssetsRename, async ({ rel, newName }) => {
     const root = requireRoot();
-    const clean = String(newName).trim().replace(/[/\\]/g, '');
+    const clean = newName.trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid name');
     const from = assetAbs(root, rel);
     const dest = path.join(path.dirname(from), clean);
@@ -384,7 +382,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
   // as often as it is a placeholder, references to it live in files this
   // does not read, and the app has no copy of it — so "gone" has to mean
   // somewhere they can get it back from without us.
-  ipcMain.handle('assets:delete', async (_e, { rel }: { rel: string }) => {
+  handle('assets:delete', parseAssetsRel, async ({ rel }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     if (!fs.existsSync(abs)) return { ok: false };
@@ -400,7 +398,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     return { ok: true };
   });
 
-  ipcMain.handle('assets:readText', async (_e, { rel }: { rel: string }) => {
+  handle('assets:readText', parseAssetsRel, async ({ rel }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     const stat = fs.statSync(abs);
@@ -410,7 +408,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     return { text: fs.readFileSync(abs, 'utf8') };
   });
 
-  ipcMain.handle('assets:writeText', async (_e, { rel, text }: { rel: string; text: string }) => {
+  handle('assets:writeText', parseAssetsWriteText, async ({ rel, text }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     replaceProjectText(root, abs, text);
@@ -418,9 +416,9 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     return { ok: true };
   });
 
-  ipcMain.handle('assets:mkdir', async (_e, { parentRel, name }: { parentRel: string; name: string }) => {
+  handle('assets:mkdir', parseAssetsMkdir, async ({ parentRel, name }) => {
     const root = requireRoot();
-    const clean = String(name).trim().replace(/[/\\]/g, '');
+    const clean = name.trim().replace(/[/\\]/g, '');
     if (!clean) throw new Error('Invalid folder name');
     const dir = path.join(assetAbs(root, parentRel), clean);
     mkdirRecorded(dir);
@@ -429,7 +427,7 @@ export function registerAssets({ send: s, projectRoot: pr, getWindow: gw }: Regi
     return { ok: true };
   });
 
-  ipcMain.handle('assets:dimensions', async (_e, { rel }: { rel: string }) => {
+  handle('assets:dimensions', parseAssetsRel, async ({ rel }) => {
     const root = requireRoot();
     const abs = assetAbs(root, rel);
     return { dims: imageSizeOf(abs) };

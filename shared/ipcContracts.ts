@@ -17,6 +17,7 @@ import type { StyleChannels, WriteConflict } from './ipcContracts/styles.ts';
 import type { DesignSystemChannels } from './ipcContracts/designSystem.ts';
 import type { ComponentPropertiesChannels } from './ipcContracts/componentProperties.ts';
 import type { DevServerChannels } from './ipcContracts/devServer.ts';
+import type { AssetsChannels } from './ipcContracts/assets.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -29,6 +30,7 @@ export type * from './ipcContracts/styles.ts';
 export type * from './ipcContracts/designSystem.ts';
 export type * from './ipcContracts/componentProperties.ts';
 export type * from './ipcContracts/devServer.ts';
+export type * from './ipcContracts/assets.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -84,52 +86,6 @@ export type SrcResolveResult = {
   rel?: string | null;
   [key: string]: unknown;
 };
-
-export type AssetsDimensionsRequest = {
-  projectPath: string;
-  rel: string;
-};
-
-export type AssetsDimensionsResult = {
-  dims?: { w?: number; h?: number; width?: number; height?: number };
-  [key: string]: unknown;
-};
-
-export type AssetEntry = {
-  rel: string;
-  name: string;
-  parent: string;
-  isDir: boolean;
-  root?: string;
-  isRoot?: boolean;
-  size?: number;
-  abs?: string;
-};
-
-export type AssetsListResult = {
-  entries: AssetEntry[];
-  missing: boolean;
-};
-
-export type AssetsProjectPath = { projectPath: string };
-
-export type AssetsDestRequest = AssetsProjectPath & { destRel: string };
-
-export type AssetsUploadRequest = AssetsDestRequest & { filePaths: string[] };
-
-export type AssetsMoveRequest = AssetsProjectPath & { fromRel: string; toDirRel: string };
-
-export type AssetsRenameRequest = AssetsProjectPath & { rel: string; newName: string };
-
-export type AssetsRelRequest = AssetsProjectPath & { rel: string };
-
-export type AssetsMkdirRequest = AssetsProjectPath & { parentRel: string; name: string };
-
-/** move / rename / delete / mkdir */
-export type AssetsMutationResult = { ok: boolean };
-
-/** upload / pickUpload — host returns a count, not `{ ok }`. */
-export type AssetsUploadResult = { added: number };
 
 /** Chip / History panel view of `git:info`. Soft fields omitted when `isRepo` is false. */
 export type GitInfo = {
@@ -401,11 +357,6 @@ export type MenuOnCallback<C extends MenuChannel> = C extends 'sound'
 
 
 
-// Assets text read/write
-// projectPath is accepted but unused by handlers (requireRoot pattern)
-export type AssetsReadTextRequest = { projectPath?: string | undefined; rel: string };
-export type AssetsReadTextResult = { text: string };
-export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: string; text: string };
 
 // Page and folder mutations
 // projectPath is accepted but ignored by handlers — they use requireRoot().
@@ -490,6 +441,7 @@ type CoreChannels = {
 };
 
 export type IpcChannels = CoreChannels
+  & AssetsChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
   & ComponentPropertiesChannels

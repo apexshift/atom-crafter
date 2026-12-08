@@ -2,7 +2,7 @@
 
 import { describe, expect, test, vi } from 'vitest';
 import { makeAssetRepo } from '../../src/repos/assetRepo';
-import type { AssetsListResult, AssetsMutationResult, AssetsUploadResult, AssetsMoveRequest, AssetsRenameRequest, AssetsRelRequest, AssetsMkdirRequest, AssetsReadTextRequest, AssetsWriteTextRequest, AssetsDimensionsRequest, AssetsDestRequest, AssetsUploadRequest } from '../../src/ipc/ipc';
+import type { AssetsListResult, AssetsMutationResult, AssetsUploadResult, AssetsMoveRequest, AssetsRenameRequest, AssetsRelRequest, AssetsMkdirRequest, AssetsReadTextRequest, AssetsWriteTextRequest, AssetsDimensionsRequest, AssetsDimensionsResult, AssetsDestRequest, AssetsUploadRequest } from '../../src/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 
@@ -17,7 +17,7 @@ function makeApi() {
     mkdir:       vi.fn(async (_p: AssetsMkdirRequest) => ok<AssetsMutationResult>({ ok: true })),
     readText:    vi.fn(async (_p: AssetsReadTextRequest) => ok({ text: '' })),
     writeText:   vi.fn(async (_p: AssetsWriteTextRequest) => ok<AssetsMutationResult>({ ok: true })),
-    dimensions:  vi.fn(async (_p: AssetsDimensionsRequest) => ok({ width: 0, height: 0 })),
+    dimensions:  vi.fn(async (_p: AssetsDimensionsRequest) => ok<AssetsDimensionsResult>({ dims: { w: 0, h: 0 } })),
     getFilePath: vi.fn((_f: File) => '/abs/path.jpg'),
     onChanged:   vi.fn((_cb: () => void) => () => {}),
   };
