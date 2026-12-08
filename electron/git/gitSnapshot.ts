@@ -22,8 +22,8 @@ export type GitRunner = (
 
 export interface CommitOptions {
   projectPath: string;
-  message?: string;
-  paths?: string[] | null;
+  message?: string | undefined;
+  paths?: string[] | null | undefined;
 }
 
 /**

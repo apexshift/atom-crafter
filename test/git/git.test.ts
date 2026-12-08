@@ -23,9 +23,13 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
 // Strip types to CJS so `import { ipcMain } from 'electron'` becomes a require
 // the stub below can intercept (the transpile hook in test/loadElectronTs.cjs).
 installTsLoader();
+type IpcHandler = (event: unknown, payload?: unknown) => Promise<unknown>;
+const ipcHandlers = new Map<string, IpcHandler>();
 const electronStub = {
   ipcMain: {
-    handle() {},
+    handle(channel: string, fn: IpcHandler) {
+      ipcHandlers.set(channel, fn);
+    },
     on() {},
   },
 };
@@ -92,6 +96,12 @@ async function project() {
   await sh(dir, 'commit', '-qm', 'one');
   const first = await sh(dir, 'rev-parse', 'HEAD');
   return { dir, first };
+}
+
+function invoke(channel: string, payload?: unknown): Promise<unknown> {
+  const fn = ipcHandlers.get(channel);
+  if (!fn) throw new Error(`${channel} was not registered`);
+  return fn(null, payload);
 }
 
 afterEach(async () => {
@@ -164,6 +174,40 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     root = null;
     cleanupGit();
     expect(!fs.existsSync(made), ['the remembered path is removed even with nothing open', made].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  });
+
+  test('git:checkout rejects a branch that is not a string', async () => {
+    const { dir } = await project();
+    registerGit(bag({ projectRoot: () => dir }));
+    await expect(invoke('git:checkout', { projectPath: dir, branch: 42 })).rejects.toThrow('git:checkout: branch must be a string');
+    expect(await sh(dir, 'rev-parse', '--abbrev-ref', 'HEAD'), 'nothing was switched').toBe('main');
+  });
+
+  test('the payloads the renderer sends still drive the repo', async () => {
+    const { dir, first } = await project();
+    registerGit(bag({ projectRoot: () => dir }));
+    expect(await invoke('git:info', dir)).toMatchObject({ isRepo: true, branch: 'main', trunk: 'main', dirty: false });
+    expect(await invoke('git:ghStatus')).toHaveProperty('installed');
+
+    expect(await invoke('git:checkout', { projectPath: dir, branch: 'feature', create: true })).toMatchObject({ ok: true, from: 'main' });
+    write(dir, 'src/pages/about.astro', 'about\n');
+    expect(await invoke('git:status', { projectPath: dir })).toEqual([expect.objectContaining({ path: 'src/pages/about.astro' })]);
+    expect(await invoke('git:commit', { projectPath: dir, message: 'about', paths: undefined })).toEqual({ ok: true, files: null });
+    const log = await invoke('git:log', { projectPath: dir, limit: 1, skip: 0, withFiles: true });
+    expect(log).toMatchObject({ commits: [{ subject: 'about' }], atEnd: false });
+
+    write(dir, 'src/pages/index.astro', 'unsaved\n');
+    expect(await invoke('git:checkout', { projectPath: dir, branch: 'main', parkFirst: true })).toMatchObject({ ok: true, parkedFrom: 'feature' });
+    expect(fs.readFileSync(path.join(dir, 'src/pages/index.astro'), 'utf8'), 'the unsaved work stayed on feature').toBe('version one\n');
+    expect(await invoke('git:merge', { projectPath: dir, branch: 'feature' })).toMatchObject({ ok: true, into: 'main', changed: true });
+    expect(await invoke('git:deleteBranch', { projectPath: dir, branch: 'feature' })).toEqual({ ok: true });
+
+    expect(await invoke('git:restoreFile', { projectPath: dir, ref: first, path: 'src/pages/about.astro' })).toMatchObject({ ok: false, missing: true });
+    expect(await invoke('git:restoreProject', { projectPath: dir, ref: first })).toEqual({ ok: true, parked: false });
+    expect(fs.existsSync(path.join(dir, 'src/pages/about.astro')), 'the project is back at the first commit').toBe(false);
+    expect(await invoke('git:park', { projectPath: dir })).toEqual({ ok: true, parked: true, branch: 'main' });
+    expect(await invoke('git:unpark', { projectPath: dir })).toEqual({ restored: true });
+    expect(await invoke('git:worktrees', { projectPath: dir })).toEqual([expect.objectContaining({ branch: 'main' })]);
   });
 
   test('the host registers it, and Git stays off preview servers and identity', () => {

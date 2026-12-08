@@ -21,6 +21,7 @@ import type { AssetsChannels } from './ipcContracts/assets.ts';
 import type { ContentChannels } from './ipcContracts/content.ts';
 import type { WpChannels } from './ipcContracts/wordpress.ts';
 import type { AppChannels } from './ipcContracts/app.ts';
+import type { GitChannels } from './ipcContracts/git.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -36,6 +37,7 @@ export type * from './ipcContracts/devServer.ts';
 export type * from './ipcContracts/assets.ts';
 export type * from './ipcContracts/content.ts';
 export type * from './ipcContracts/app.ts';
+export type * from './ipcContracts/git.ts';
 
 export type ProjectCreateStarterRequest = {
   starter?: string;
@@ -78,125 +80,6 @@ export type SrcResolveResult = {
   rel?: string | null;
   [key: string]: unknown;
 };
-
-/** Chip / History panel view of `git:info`. Soft fields omitted when `isRepo` is false. */
-export type GitInfo = {
-  isRepo: boolean;
-  branch?: string;
-  branches?: string[];
-  remote?: string | null;
-  dirty?: boolean;
-  dirtyFiles?: string[];
-  ahead?: number;
-  parked?: string[];
-  head?: string | null;
-  userEmail?: string | null;
-  trunk?: string | null;
-  hasUpstream?: boolean;
-};
-
-export type GitGhStatus = {
-  installed: boolean;
-  authed: boolean;
-  user?: string | null;
-};
-
-export type GitDescribedFile = {
-  path: string;
-  status?: string | null;
-  staged?: boolean;
-  kind?: string;
-  label?: string;
-  from?: string;
-};
-
-export type GitProjectPath = { projectPath: string };
-
-export type GitCheckoutRequest = GitProjectPath & {
-  branch: string;
-  create?: boolean;
-  parkFirst?: boolean;
-};
-
-export type GitCheckoutResult = {
-  ok?: boolean;
-  blocked?: boolean;
-  files?: string[];
-  error?: string;
-  restored?: boolean;
-  parked?: boolean;
-  parkedFrom?: string | null;
-  from?: string;
-  [key: string]: unknown;
-};
-
-export type GitLogRequest = GitProjectPath & {
-  ref?: string;
-  limit?: number;
-  skip?: number;
-  withFiles?: boolean;
-};
-
-export type GitLogResult = {
-  commits?: Array<Record<string, unknown>>;
-  atEnd?: boolean;
-};
-
-export type GitCommitRequest = GitProjectPath & {
-  message: string;
-  paths?: string[];
-};
-
-export type GitMergeRequest = GitProjectPath & { branch: string };
-
-export type GitMergeResult = {
-  dirty?: boolean;
-  files?: string[];
-  conflicted?: boolean;
-  changed?: boolean;
-  into?: string;
-  branch?: string;
-  from?: string;
-  [key: string]: unknown;
-};
-
-export type GitResolveMergeRequest = GitProjectPath & {
-  branch: string;
-  choices: Record<string, 'ours' | 'theirs'>;
-};
-
-export type GitDeleteBranchRequest = GitProjectPath & {
-  branch: string;
-  force?: boolean;
-};
-
-export type GitDeleteBranchResult = {
-  unmerged?: boolean;
-  message?: string;
-  [key: string]: unknown;
-};
-
-export type GitParkResult = {
-  ok?: boolean;
-  parked?: unknown;
-  branch?: string;
-  error?: string;
-  restored?: boolean;
-  [key: string]: unknown;
-};
-
-export type GitPublishRequest = GitProjectPath & {
-  repoName: string;
-  isPrivate: boolean;
-};
-
-export type GitPublishResult = {
-  ok?: boolean;
-  url?: string | null;
-  output?: string;
-};
-
-export type GitPushRequest = GitProjectPath & { branch: string };
 
 export type CmsFile = {
   rel: string;
@@ -357,6 +240,7 @@ export type IpcChannels = CoreChannels
   & CssChannels
   & DesignSystemChannels
   & DevServerChannels
+  & GitChannels
   & StyleChannels
   & TerminalChannels
   & WpChannels;
