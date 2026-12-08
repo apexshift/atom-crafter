@@ -15,6 +15,7 @@ import type { TerminalChannels } from './ipcContracts/terminal.ts';
 import type { BreakpointsChannels } from './ipcContracts/breakpoints.ts';
 import type { StyleChannels, WriteConflict } from './ipcContracts/styles.ts';
 import type { DesignSystemChannels } from './ipcContracts/designSystem.ts';
+import type { ComponentPropertiesChannels } from './ipcContracts/componentProperties.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -25,6 +26,7 @@ export type * from './ipcContracts/terminal.ts';
 export type * from './ipcContracts/breakpoints.ts';
 export type * from './ipcContracts/styles.ts';
 export type * from './ipcContracts/designSystem.ts';
+export type * from './ipcContracts/componentProperties.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -485,6 +487,7 @@ type CoreChannels = {
 export type IpcChannels = CoreChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
+  & ComponentPropertiesChannels
   & CssChannels
   & DesignSystemChannels
   & StyleChannels

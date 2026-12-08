@@ -4,17 +4,22 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain } from 'electron';
 import {
   MAX_PROP_NAME_LENGTH,
-  parsePropertyChange,
   type ComponentProperties,
+  type PropertyChange,
 } from '../../shared/componentProperties.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { writeProjectFiles } from '../fs/projectText.ts';
+import { handle } from '../ipcHandle.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
+import {
+  parseComponentPropertiesEdit,
+  parseComponentPropertiesRead,
+  parseComponentPropertyRename,
+} from './componentPropertiesRequests.ts';
 import { readPropertyConsumers } from './propertyConsumers.ts';
 import {
   diffOptionRenames,
@@ -63,7 +68,7 @@ export function updateComponentProperties(
   projectPath: string,
   file: string,
   source: string,
-  changeRaw: unknown
+  change: PropertyChange
 ): Result<ComponentProperties> {
   const abs = resolveComponentFile(projectPath, file);
   const onDisk = readFileSource(abs);
@@ -74,9 +79,6 @@ export function updateComponentProperties(
     });
   }
 
-  // Invalid payloads throw PropertyParseError (boundary bug); expected edit
-  // failures stay on the Result channel.
-  const change = parsePropertyChange(changeRaw);
   const before = change.kind === 'options' ? readComponentProperties(onDisk).props.find((p) => p.name === change.name) : undefined;
 
   const edited = editPropertyDefinition(onDisk, change);
@@ -108,13 +110,6 @@ export function updateComponentProperties(
   return ok(readComponentProperties(writes.get(abs)!));
 }
 
-function isValidRename(raw: unknown): raw is PropertyRename {
-  if (typeof raw !== 'object' || raw === null) return false;
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const { from, to } = raw as Record<string, unknown>;
-  return typeof from === 'string' && from.trim().length > 0 && typeof to === 'string' && to.trim().length > 0;
-}
-
 /** Renames a prop everywhere in the project: the definition file's `Props`
  *  member, its `Astro.props`/`Props[...]` accesses, and every consumer's
  *  call-site attribute — or refuses the whole operation (writing nothing)
@@ -123,12 +118,11 @@ export function renameComponentProperty(
   projectPath: string,
   file: string,
   source: string,
-  renameRaw: unknown
+  rename: PropertyRename
 ): Result<ComponentProperties> {
-  if (!isValidRename(renameRaw)) {
+  if (!rename.from.trim() || !rename.to.trim()) {
     return err({ code: 'rename', message: 'A rename needs a from and a to name.' });
   }
-  const rename = renameRaw;
   if (rename.from === rename.to) {
     return err({ code: 'rename', message: 'The new name must be different.' });
   }
@@ -170,21 +164,18 @@ export function renameComponentProperty(
 /** Registers `component:properties`, `component:editProperties`, and
  *  `component:renameProperty`. */
 export function registerComponentProperties({ projectRoot }: RegisterDeps): void {
-  ipcMain.handle('component:properties', async (_e, { projectPath, file }) => {
+  handle('component:properties', parseComponentPropertiesRead, ({ projectPath, file }) => {
     const root = requireRoot(projectRoot);
-    const base = typeof projectPath === 'string' && projectPath ? projectPath : root;
-    return loadComponentProperties(base, file);
+    return loadComponentProperties(projectPath ?? root, file);
   });
 
-  ipcMain.handle('component:editProperties', async (_e, { projectPath, file, source, change }) => {
+  handle('component:editProperties', parseComponentPropertiesEdit, ({ projectPath, file, source, change }) => {
     const root = requireRoot(projectRoot);
-    const base = typeof projectPath === 'string' && projectPath ? projectPath : root;
-    return updateComponentProperties(base, file, source, change);
+    return updateComponentProperties(projectPath ?? root, file, source, change);
   });
 
-  ipcMain.handle('component:renameProperty', async (_e, { projectPath, file, source, rename }) => {
+  handle('component:renameProperty', parseComponentPropertyRename, ({ projectPath, file, source, rename }) => {
     const root = requireRoot(projectRoot);
-    const base = typeof projectPath === 'string' && projectPath ? projectPath : root;
-    return renameComponentProperty(base, file, source, rename);
+    return renameComponentProperty(projectPath ?? root, file, source, rename);
   });
 }
