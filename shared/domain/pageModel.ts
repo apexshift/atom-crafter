@@ -123,10 +123,6 @@ function whyNotPageModel(input: unknown): string | null {
   return null;
 }
 
-export function isNode(input: unknown): input is Node {
-  return whyNotNode(input) === null;
-}
-
 function isPageModel(input: unknown): input is PageModel {
   return whyNotPageModel(input) === null;
 }

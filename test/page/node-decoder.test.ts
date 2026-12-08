@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { parseMarkdownPage } from '../../engine/markdown/parse.ts';
-import { decodePageModel, isNode } from '../../shared/domain/pageModel.ts';
+import { decodePageModel } from '../../shared/domain/pageModel.ts';
 import type { Node } from '../../shared/domain/pageNode.ts';
 import { NODE_KINDS } from '../../shared/nodeKinds.ts';
 
@@ -60,6 +60,8 @@ function everyKindTree(): unknown[] {
   ];
 }
 
+const nodeOf = (input: unknown): Node | null => decodePageModel({ imports: [], nodes: [input] }).model?.nodes[0] ?? null;
+
 function kindsIn(nodes: readonly Node[]): string[] {
   return nodes.flatMap((n) => [n.kind, ...('children' in n && n.children ? kindsIn(n.children) : [])]);
 }
@@ -91,31 +93,31 @@ describe('decodePageModel', () => {
   });
 
   test('rejects children that are not a list', () => {
-    expect(isNode({ id: 'e', kind: 'element', name: 'div', children: 'x' })).toBe(false);
+    expect(nodeOf({ id: 'e', kind: 'element', name: 'div', children: 'x' })).toBeNull();
   });
 });
 
-describe('isNode', () => {
+describe('a single node', () => {
   test('a comment does not surface ghost fields as typed fields', () => {
-    const node: unknown = { id: 'c', kind: 'comment', value: 'x', src: 'ghost.png' };
-    if (!isNode(node) || node.kind !== 'comment') throw new Error('expected a comment');
+    const node = nodeOf({ id: 'c', kind: 'comment', value: 'x', src: 'ghost.png' });
+    if (node?.kind !== 'comment') throw new Error('expected a comment');
     // @ts-expect-error — `src` is not a comment field.
     void node.src;
     expect(node.value).toBe('x');
   });
 
   test('rejects a variant missing a required field', () => {
-    expect(isNode({ id: 't', kind: 'text' })).toBe(false);
-    expect(isNode({ id: 'e', kind: 'element' })).toBe(false);
-    expect(isNode({ kind: 'text', value: 'no id' })).toBe(false);
-    expect(isNode({ id: 'm', kind: 'map', children: [] })).toBe(false);
-    expect(isNode({ id: 'g', kind: 'chunk-group', name: 'x', children: [] })).toBe(false);
+    expect(nodeOf({ id: 't', kind: 'text' })).toBeNull();
+    expect(nodeOf({ id: 'e', kind: 'element' })).toBeNull();
+    expect(nodeOf({ kind: 'text', value: 'no id' })).toBeNull();
+    expect(nodeOf({ id: 'm', kind: 'map', children: [] })).toBeNull();
+    expect(nodeOf({ id: 'g', kind: 'chunk-group', name: 'x', children: [] })).toBeNull();
   });
 
   test('rejects a prop outside the four PropValue shapes', () => {
-    expect(isNode({ id: 'e', kind: 'element', name: 'a', props: { href: 'raw string' } })).toBe(false);
-    expect(isNode({ id: 'e', kind: 'element', name: 'a', props: { href: { type: 'number', value: 1 } } })).toBe(false);
-    expect(isNode({ id: 'e', kind: 'element', name: 'a', props: { href: undefined } })).toBe(true);
+    expect(nodeOf({ id: 'e', kind: 'element', name: 'a', props: { href: 'raw string' } })).toBeNull();
+    expect(nodeOf({ id: 'e', kind: 'element', name: 'a', props: { href: { type: 'number', value: 1 } } })).toBeNull();
+    expect(nodeOf({ id: 'e', kind: 'element', name: 'a', props: { href: undefined } })).not.toBeNull();
   });
 });
 
