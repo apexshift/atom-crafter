@@ -4,15 +4,28 @@
 // extraction) calls ensurePreviewWorktree / removePreviewWorktree. A leftover
 // checkout is force-removed on cleanup even if a process is still in it.
 
-import { ipcMain } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { removeProjectTree } from '../fs/projectText.ts';
 import { run } from '../preview/run.ts';
 import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
+import {
+  parseGitBranch,
+  parseGitCheckout,
+  parseGitCommit,
+  parseGitDeleteBranch,
+  parseGitLog,
+  parseGitProjectPath,
+  parseGitPublish,
+  parseGitRef,
+  parseGitRefPath,
+  parseGitResolveMerge,
+} from './gitRequests.ts';
 import * as gitHistory from './gitHistory.ts';
 import * as gitSnapshot from './gitSnapshot.ts';
 import * as previewWorktree from '../preview/previewWorktree.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseOptionalProjectPath } from '../ipcParse.ts';
 
 type ProjectRoot = () => string | null;
 
@@ -119,7 +132,7 @@ interface RepoInfo {
 export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindow }: RegisterGitBag): void {
   projectRoot = pr;
 
-  ipcMain.handle('git:info', async (_e, _projectPath) => {
+  handle('git:info', parseOptionalProjectPath, async () => {
     const projectPath = projectRoot();
     if (!projectPath) return { isRepo: false as const };
     try {
@@ -242,7 +255,7 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
   // Is the GitHub CLI usable? Checked when the publish dialog opens so a
   // missing or logged-out `gh` is stated up front, instead of surfacing as a
   // failure after the user has filled the form in.
-  ipcMain.handle('git:ghStatus', async (_e, _projectPath) => {
+  handle('git:ghStatus', parseOptionalProjectPath, async () => {
     const projectPath = requireRoot();
     try {
       await run('gh', ['--version'], projectPath);
@@ -261,7 +274,7 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
     }
   });
 
-  ipcMain.handle('git:init', async (_e, _projectPath) => {
+  handle('git:init', parseOptionalProjectPath, async () => {
     const projectPath = requireRoot();
     await git(projectPath, ['init', '-b', 'main']);
     return { ok: true };
@@ -269,7 +282,7 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
 
   // Switching branches. The behaviour, and why it tries before it asks, is in
   // gitBranches.js; park/unpark are handed in because they live here.
-  ipcMain.handle('git:checkout', async (_e, { projectPath: _projectPath, branch, create, parkFirst }) => {
+  handle('git:checkout', parseGitCheckout, async ({ branch, create, parkFirst }) => {
     const projectPath = requireRoot();
     const r = await switchBranch(git, {
       projectPath,
@@ -286,73 +299,73 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
     return { ...r, parkedFrom: r.parked ? r.from : null, ...back };
   });
 
-  ipcMain.handle('git:log', async (_e, { projectPath: _projectPath, ref, limit, skip }) =>
+  handle('git:log', parseGitLog, async ({ ref, limit, skip }) =>
     gitHistory.log(git, { projectPath: requireRoot(), ref, limit, skip })
   );
 
-  ipcMain.handle('git:commitFiles', async (_e, { projectPath: _projectPath, ref }) =>
+  handle('git:commitFiles', parseGitRef, async ({ ref }) =>
     gitHistory.describeFiles(await gitHistory.commitFiles(git, { projectPath: requireRoot(), ref }))
   );
 
   // Every file in the project, with what has happened to each — the file
   // browser's list, and the same status the commit picker reads.
-  ipcMain.handle('git:allFiles', async (_e, { projectPath: _projectPath }) =>
+  handle('git:allFiles', parseGitProjectPath, async () =>
     gitHistory.describeFiles(await gitHistory.allFiles(git, { projectPath: requireRoot() }))
   );
 
-  ipcMain.handle('git:status', async (_e, { projectPath: _projectPath }) =>
+  handle('git:status', parseGitProjectPath, async () =>
     gitHistory.describeFiles(await gitHistory.status(git, { projectPath: requireRoot() }))
   );
 
-  ipcMain.handle('git:fileAt', async (_e, { projectPath: _projectPath, ref, path: filePath }) =>
+  handle('git:fileAt', parseGitRefPath, async ({ ref, path: filePath }) =>
     gitHistory.fileAt(git, { projectPath: requireRoot(), ref, path: filePath })
   );
 
-  ipcMain.handle('git:worktrees', async (_e, { projectPath: _projectPath }) =>
+  handle('git:worktrees', parseGitProjectPath, async () =>
     gitHistory.worktrees(git, { projectPath: requireRoot() })
   );
 
   // Setting work aside and picking it back up, on their own. The switch has done
   // this internally for a while; a merge that finds unsaved work in its way needs
   // the same two steps, and the user is the one deciding to take them.
-  ipcMain.handle('git:park', async (_e, { projectPath: _projectPath }) => {
+  handle('git:park', parseGitProjectPath, async () => {
     const projectPath = requireRoot();
     const branch = await currentBranch(projectPath);
     const parked = await park(projectPath, branch);
     return { ok: true, parked, branch };
   });
 
-  ipcMain.handle('git:unpark', async (_e, { projectPath: _projectPath }) => {
+  handle('git:unpark', parseGitProjectPath, async () => {
     const projectPath = requireRoot();
     const branch = await currentBranch(projectPath);
     return unpark(projectPath, branch);
   });
 
-  ipcMain.handle('git:merge', async (_e, { projectPath: _projectPath, branch }) =>
+  handle('git:merge', parseGitBranch, async ({ branch }) =>
     mergeBranch(git, { projectPath: requireRoot(), branch })
   );
 
   // Finishing a merge the user has chosen their way through. The conflicting
   // files come back from git:merge with both versions; this applies the answers.
-  ipcMain.handle('git:resolveMerge', async (_e, { projectPath: _projectPath, branch, choices }) =>
+  handle('git:resolveMerge', parseGitResolveMerge, async ({ branch, choices }) =>
     resolveMerge(git, { projectPath: requireRoot(), branch, choices })
   );
 
-  ipcMain.handle('git:deleteBranch', async (_e, { projectPath: _projectPath, branch, force }) =>
+  handle('git:deleteBranch', parseGitDeleteBranch, async ({ branch, force }) =>
     deleteBranch(git, { projectPath: requireRoot(), branch, force })
   );
 
-  ipcMain.handle('git:commit', async (_e, { projectPath: _projectPath, message, paths }) =>
+  handle('git:commit', parseGitCommit, async ({ message, paths }) =>
     gitSnapshot.commit(git, { projectPath: requireRoot(), message, paths })
   );
 
-  ipcMain.handle('git:restoreFile', async (_e, { projectPath: _projectPath, ref, path: filePath }) =>
+  handle('git:restoreFile', parseGitRefPath, async ({ ref, path: filePath }) =>
     gitSnapshot.restoreFile(git, { projectPath: requireRoot(), ref, path: filePath })
   );
 
   // `park` is handed in rather than imported: it lives here, over the stash, and
   // is the reason going back to an old version cannot lose what is on disk now.
-  ipcMain.handle('git:restoreProject', async (_e, { projectPath: _projectPath, ref }) => {
+  handle('git:restoreProject', parseGitRef, async ({ ref }) => {
     const projectPath = requireRoot();
     const branch = await currentBranch(projectPath);
     return gitSnapshot.restoreProject(git, {
@@ -362,13 +375,13 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
     });
   });
 
-  ipcMain.handle('git:push', async (_e, { projectPath: _projectPath, branch }) => {
+  handle('git:push', parseGitBranch, async ({ branch }) => {
     const projectPath = requireRoot();
     await git(projectPath, ['push', '-u', 'origin', branch], { timeout: 120000 });
     return { ok: true };
   });
 
-  ipcMain.handle('git:publish', async (_e, { projectPath: _projectPath, repoName, isPrivate }) => {
+  handle('git:publish', parseGitPublish, async ({ repoName, isPrivate }) => {
     const projectPath = requireRoot();
     try {
       await run('gh', ['--version'], projectPath);

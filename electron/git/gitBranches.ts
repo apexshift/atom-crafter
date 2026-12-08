@@ -276,7 +276,7 @@ export async function mergeBranch(
 export interface DeleteBranchOptions {
   projectPath: string;
   branch: string;
-  force?: boolean;
+  force?: boolean | undefined;
   allowTrunk?: boolean;
 }
 
@@ -343,8 +343,8 @@ export async function deleteBranch(
 export interface SwitchBranchOptions {
   projectPath: string;
   branch: string;
-  create?: boolean;
-  parkFirst?: boolean;
+  create?: boolean | undefined;
+  parkFirst?: boolean | undefined;
   park?: () => Promise<boolean>;
   unpark?: (from: string) => Promise<unknown>;
 }

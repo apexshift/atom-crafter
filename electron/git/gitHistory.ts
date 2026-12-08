@@ -48,7 +48,7 @@ export interface StatusFile {
   untracked: boolean;
 }
 
-export interface GitCommit {
+export type GitCommit = {
   files?: NameStatusFile[];
   hash: string;
   shortHash: string;
@@ -59,7 +59,7 @@ export interface GitCommit {
   parents: string[];
   refs: string[];
   isMerge: boolean;
-}
+};
 
 export interface FileDescription {
   path: string;
@@ -118,9 +118,9 @@ const isEmptyRepo = (err: unknown): boolean =>
 
 export interface LogOptions {
   projectPath: string;
-  ref?: string;
-  limit?: number;
-  skip?: number;
+  ref?: string | undefined;
+  limit?: number | undefined;
+  skip?: number | undefined;
   withFiles?: boolean;
 }
 
