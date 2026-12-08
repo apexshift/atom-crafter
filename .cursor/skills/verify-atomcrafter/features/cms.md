@@ -24,3 +24,4 @@ Preconditions:
 
 - The CMS control is a `tab`. The heading is `CMS Collections`, not `CMS`.
 - New collection creates project content. This journey stops at the empty list.
+- The empty panel has two buttons named `New collection`: the icon button in the panel head and the button in the empty state. A click by that name needs `--index`.

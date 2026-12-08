@@ -24,3 +24,4 @@ Preconditions:
 
 - The control is a `tab`. The heading matches the tab name.
 - Adding a source needs a WordPress endpoint. This journey stops at the empty state.
+- The empty panel has two buttons named `Add WordPress source`: the icon button in the panel head and the button in the empty state. A click by that name needs `--index`.

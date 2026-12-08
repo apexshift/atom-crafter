@@ -14,7 +14,7 @@ Settings is the inspector for the selected element’s source metadata: Tag, cla
 
 ## How to get to it (user POV)
 
-- Run `open`, then choose the Show Settings Panel tab on the Inspector rail. That rail is on the left of the canvas. The tab’s accessible name is `Show Settings Panel`.
+- Run `open`, then choose the Show Settings Panel tab on the Inspector rail. That rail is on the right of the canvas. The tab’s accessible name is `Show Settings Panel`.
 - With a project open and focus outside a text field, press `D`. The registry binding is the bare letter `D`.
 
 ## Driving it with control-atomcrafter
@@ -42,6 +42,7 @@ Preconditions:
 - Style’s `.verify` class step also writes `class` onto the element and rules into `verify.css`. Settings Comment, class, attributes, and Tag write only page source. Keep the proofs on `.run/site/src/pages/index.astro`.
 - The Comment field’s accessible name is the placeholder `Note above this element…`. The visible label is `Comment`.
 - Tag and class inputs often have no accessible name. Among unnamed `textbox` nodes, `--index 1` is Tag and `--index 2` is class. On `h1`, Content often appears as editable richtext text `Verify`, not a `textbox`, so it does not steal those indices — confirm in a snapshot if the unnamed count shifts. Press Enter after Tag or class fill so the field commits; fill alone only updates the draft. Prefer Comment when you need a named field.
+- Before Set tag, confirm `tab "Structure"` has `selected=true`. `open` keeps the manager tab a previous drive left selected. If Structure is hidden, the Expand clicks fail, the selection stays on `html`, and the Tag fill renames the root.
 - Parents in Structure start collapsed. Expanding `html` then `body` reveals `h1` as a leaf (`treeitem "h1"`). There is no `Expand h1`. Read Expand button names from a snapshot; do not guess treeitem labels.
 - A `style` field sits between class and Attributes. Its textbox is named by the placeholder `color: red;`. The unnamed textboxes stay Tag, then class.
 - Use the class token `verify-settings-class`, not `verify`. Style’s class step also writes `verify` onto the element and into `verify.css`; a shared token makes the Settings proof ambiguous.

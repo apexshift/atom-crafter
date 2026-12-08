@@ -29,3 +29,4 @@ Preconditions:
 - Choosing any menuitem, or the Atom Design System face button, opens a native folder dialog. Stop after the menu is visible.
 - The chevron's accessible name is `Other ways to start`, not the glyph on the button.
 - Opening this menu does not open the Open a project menu. That chevron is a different button.
+- Escape does not close this menu. Click `Other ways to start` again to close it.

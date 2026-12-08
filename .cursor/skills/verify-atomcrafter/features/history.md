@@ -18,9 +18,9 @@ Preconditions:
 - `open` has finished and `doctor` reports `editorButton: true`.
 - The page has finished loading. Snapshot until `tree "Page structure"` is present.
 
-- **Open.** Choose the History tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "History"`. Snapshot `artifacts/history/open.aria.txt` and screenshot `artifacts/history/open.png`. `tab "History"` has `selected=true`. The heading is `History`. The panel contains commit buttons. Do not click one.
+- **Open.** Choose the History tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "History"`. Snapshot `artifacts/history/open.aria.txt` and screenshot `artifacts/history/open.png`. `tab "History"` has `selected=true`. The heading is `History`. The panel contains `button "Timeline"` with `expanded=true`, commit buttons grouped by day, `button "Show older"`, and the collapsed sections `Files`, `Branches`, and `Worktrees`. Each commit button name is the subject, the author, the changed files, and the age, such as `… · electron/parse/pages.ts and 4 other files · 23 minutes ago`.
 
 ## Gotchas
 
 - `.run/site` is not its own git repository. It sits inside the Atom Crafter checkout, and this panel lists that checkout’s commits. Do not require a particular commit subject. Those subjects change.
-- Do not click a commit. That can change what the canvas shows.
+- Clicking a commit only expands its row. The row then shows `Preview this version` and `Take everything back to here`. Those two change what the canvas shows. Do not click either.

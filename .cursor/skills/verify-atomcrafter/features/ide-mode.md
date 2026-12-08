@@ -20,10 +20,10 @@ Preconditions:
 - `open` has finished and `doctor` reports `editorButton: true`.
 - The code dock is clean. A dirty dock asks before leaving Visual. This journey does not dirty the dock.
 
-- **Enter.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Code"`. Snapshot `artifacts/code-dock/leave-prompt.aria.txt`. `radio "Code"` is checked. The file tree is showing. `doctor` reports `editorButton: false` because the Keyboard Shortcuts button is not mounted.
-- **Leave.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Visual"`. Snapshot `artifacts/ide/after-visual.aria.txt`. `radio "Visual"` is checked and `button "Keyboard Shortcuts"` is back. `doctor` can still report `editorButton: false` in the same breath as the click. Snapshot first, then `doctor` again. `editorButton` is true once that button is in the tree.
+- **Enter.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Code"`. Snapshot `artifacts/ide-mode/enter.aria.txt`. `radio "Code"` is checked. The tree contains `region "IDE"`, `navigation "File tree"`, and `tablist "Open files"` with a selected tab for `index.astro`. The Code dock and Terminal are closed. `doctor` reports `editorButton: false` because the Keyboard Shortcuts button is not mounted.
+- **Leave.** Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role radio --name "Visual"`. Snapshot `artifacts/ide-mode/leave.aria.txt`. `radio "Visual"` is checked and `button "Keyboard Shortcuts"` is back. `doctor` can still report `editorButton: false` in the same breath as the click. Snapshot first, then `doctor` again. `editorButton` is true once that button is in the tree.
 
 ## Gotchas
 
 - `editorButton` is true when the tree contains exactly one button named `Keyboard Shortcuts`. After `open`, choosing Code unmounts that button, so the flag becomes false. The same false value is also the welcome screen, where that rail is absent.
-- Do not enter Code while the code dock shows `Code •`. That path asks `Apply code dock edits?`. This CLI has not produced that dirty dock.
+- Do not enter Code while the code dock shows `Code •`. That path asks `Apply code dock edits?` first. The Code dock feature drives that prompt.
