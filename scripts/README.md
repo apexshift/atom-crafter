@@ -97,7 +97,16 @@ app's runtime.
   **check-ratchet.baseline.json**.
 - **fs-write-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
-- [engine-purity.mjs](./engine-purity.mjs) (`pnpm lint`, after the fs-write
+- [ipc-handle-ratchet.mjs](./ipc-handle-ratchet.mjs) (`pnpm lint`, after the
+  fs-write ratchet) counts `ipcMain.handle` calls under `electron/` outside
+  `electron/ipcHandle.ts`. The count is real call expressions, not files, so
+  a comment or a string does not count. The message names
+  `handle(channel, parse, fn)`. The locked call count is
+  **ipc-handle-ratchet.baseline.json**. A rise fails. A fall passes and names
+  the new `maxCount`.
+- **ipc-handle-ratchet.baseline.json** — the locked call count (`maxCount`).
+  Lower it when the script says the count fell. Raise it only with a reason.
+- [engine-purity.mjs](./engine-purity.mjs) (`pnpm lint`, after the ipc-handle
   ratchet) fails when a file under `engine/` imports `node:`, `electron`,
   `react`, or `react-dom`, or when it uses `await`, `setTimeout`,
   `requestAnimationFrame`, or `requestIdleCallback`. The count is the

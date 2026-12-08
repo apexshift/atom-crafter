@@ -16,6 +16,7 @@ import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
+import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable, parseCssVariables } from '../ipcRequests.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
 
@@ -147,7 +148,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // Every CSS custom property in the project, grouped the way the stylesheets
   // themselves group them — see cssVars.ts for what "the way" means.
-  handle('css:variables', async () => {
+  handle('css:variables', parseCssVariables, async () => {
     const root = requireRoot();
     try {
       return cssVars.readVariables(root);
@@ -160,7 +161,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // A variable added at the bottom of a group. One call carries several: a row in
   // a table of modes is one name in every mode, and a row in a family is one
   // property of every member.
-  handle('css:addVariables', async ({ adds }) => {
+  handle('css:addVariables', parseCssAddVariables, async ({ adds }) => {
     const root = requireRoot();
     let last: CssMutationResult = { ok: true };
     for (const add of adds || []) {
@@ -175,6 +176,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // where the order actually lives.
   handle(
     'css:moveVariables',
+    parseCssMoveVariables,
     async ({ moves }) => {
       const root = requireRoot();
       let last: CssMutationResult = { ok: true };
@@ -190,7 +192,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // A heading that is a comment rather than a shared name: renaming it rewrites
   // the comment, in place, the same way a value is written.
-  handle('css:setSectionTitle', async (edit) => {
+  handle('css:setSectionTitle', parseCssSectionTitle, async (edit) => {
     const root = requireRoot();
     const result = cssVars.setSectionTitle(root, edit);
     if (result.ok) send('css:changed', {});
@@ -199,21 +201,21 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // A heading is a line between declarations: removing it joins the runs either
   // side, and adding one splits them.
-  handle('css:removeSection', async (edit) => {
+  handle('css:removeSection', parseCssRemoveSection, async (edit) => {
     const root = requireRoot();
     const result = cssVars.removeSection(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
   });
 
-  handle('css:moveHeading', async (edit) => {
+  handle('css:moveHeading', parseCssMoveHeading, async (edit) => {
     const root = requireRoot();
     const result = cssVars.moveHeading(root, edit);
     if (result.ok) send('css:changed', {});
     return result;
   });
 
-  handle('css:addSection', async (edit) => {
+  handle('css:addSection', parseCssAddSection, async (edit) => {
     const root = requireRoot();
     const result = cssVars.addSection(root, edit);
     if (result.ok) send('css:changed', {});
@@ -225,6 +227,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // them move or none does.
   handle(
     'css:renameVariables',
+    parseCssRenameVariables,
     async ({ renames }) => {
       const root = requireRoot();
       const edit: RenameVariablesEdit = {};
@@ -238,7 +241,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // One value, replaced where it sits. The old value is sent back with the new
   // one: if the file no longer says what the panel was showing, somebody else has
   // edited it and the offsets are meaningless.
-  handle('css:setVariable', async (edit) => {
+  handle('css:setVariable', parseCssSetVariable, async (edit) => {
     const root = requireRoot();
     const abs = path.resolve(root, edit.file);
     const result = cssVars.setVariable(root, edit);
