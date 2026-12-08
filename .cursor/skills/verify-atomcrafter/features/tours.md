@@ -1,6 +1,6 @@
 # Tours
 
-Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcuts. Fresh user-data can auto-start Getting Started. The Tours tab itself is closed when the editor first opens. Structure is the selected tab.
+Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcuts. Getting Started starts on the welcome screen, finds none of its targets there, and is marked complete before `open`, so no coach mark shows in the editor. The Tours tab itself is closed when the editor first opens. Structure is the selected tab.
 
 ## Sub-features
 
@@ -10,7 +10,6 @@ Tours lists guided walkthroughs in a manager footer panel above Keyboard Shortcu
 
 ## How to get to it (user POV)
 
-- Run `open`. Getting Started may start on first launch while the completion store is empty.
 - Choose the Tours tab on the manager rail footer. That rail is on the left. The tab’s accessible name is `Tours`. It sits above the Keyboard Shortcuts button.
 - With a project open, press `Shift+Cmd+T` on macOS or `Shift+Ctrl+T` on Windows and Linux. The registry binding is `Shift+CmdOrCtrl+T`.
 
@@ -31,7 +30,7 @@ Preconditions:
 
 - The Tours control is a `tab`, not a `button`. The heading inside the panel is also named `Tours`. `click` targets `role tab`.
 - Tours sits in the rail footer above Keyboard Shortcuts. It is not in a rail group with Pages or Layouts.
-- Empty user-data can auto-start Getting Started. The dismiss control is a button named `Dismiss tour`. Skip that click when the button is not in the tree. A completed Getting Started row may begin with `✓`.
+- The verification launch marks Getting Started complete on the welcome screen, so the row begins with `✓` and no coach mark shows. The dismiss control, when one is open, is a button named `Dismiss tour`. Skip that click when the button is not in the tree.
 - Stub tours have empty step lists and stay `disabled`. Styling & Design Tokens is the representative stub. Do not treat a disabled stub as a failed open.
 - Getting Started starts a multi-step coach overlay. Do not click that list row in this slice.
 - Reset all tours clears completion in localStorage. It does not write under `.run/site`. Skip it here.

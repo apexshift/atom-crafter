@@ -121,7 +121,22 @@ function axName(node) {
 
 async function axTree(cdp) {
   const result = await cdp.send('Accessibility.getFullAXTree');
-  return result.nodes ?? [];
+  return treeOrder(result.nodes ?? []);
+}
+
+function treeOrder(nodes) {
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  const childIds = new Set(nodes.flatMap((node) => node.childIds ?? []));
+  const ordered = [];
+  const walk = (node) => {
+    ordered.push(node);
+    for (const childId of node.childIds ?? []) {
+      const child = byId.get(childId);
+      if (child) walk(child);
+    }
+  };
+  for (const node of nodes) if (!childIds.has(node.nodeId)) walk(node);
+  return ordered;
 }
 
 function flatten(nodes) {
