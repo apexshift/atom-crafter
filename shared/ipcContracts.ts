@@ -19,6 +19,7 @@ import type { ComponentPropertiesChannels } from './ipcContracts/componentProper
 import type { DevServerChannels } from './ipcContracts/devServer.ts';
 import type { AssetsChannels } from './ipcContracts/assets.ts';
 import type { ContentChannels } from './ipcContracts/content.ts';
+import type { WpChannels } from './ipcContracts/wordpress.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -367,7 +368,8 @@ export type IpcChannels = CoreChannels
   & DesignSystemChannels
   & DevServerChannels
   & StyleChannels
-  & TerminalChannels;
+  & TerminalChannels
+  & WpChannels;
 
 export type IpcChannel = keyof IpcChannels;
 export type IpcRequest<C extends IpcChannel> = IpcChannels[C]['req'];
