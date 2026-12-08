@@ -121,6 +121,7 @@
       "dist/engine/astro/scan.js",
       "dist/engine/astro/slots.js",
       "dist/shared/canvasProtocol.js",
+      "dist/shared/domain/pageNode.js",
       "**/node_modules/node-pty/**",
       "**/node_modules/@astrojs/compiler/**"
     ],

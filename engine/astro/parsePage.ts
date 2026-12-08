@@ -1,4 +1,5 @@
-import type { AstroNode, PageImport, PageModel } from './types.ts';
+import type { PageImport, PageModel } from './types.ts';
+import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parseTemplate } from './parseTemplate.ts';
 
 export type ParsePageOpts = {
@@ -122,7 +123,7 @@ export function parsePage(source: string, opts: ParsePageOpts = {}): ParsePageRe
   );
 
   const significant = topNodes.filter((n) => n.kind !== 'comment');
-  let wrapper: AstroNode | null = null;
+  let wrapper: Node | null = null;
   const only = significant[0];
   if (significant.length === 1 && only && only.kind === 'component' && only.children !== null) {
     wrapper = only;
@@ -137,14 +138,15 @@ export function parsePage(source: string, opts: ParsePageOpts = {}): ParsePageRe
   }
   if (wrapper) wrapper.id = 'layout';
 
-  const markDynamic = (list: AstroNode[]): void => {
+  const markDynamic = (list: Node[]): void => {
     for (const n of list) {
       if (n.kind === 'component') {
         const imp = n.name ? importsByName[n.name] : undefined;
         if (!imp) n.dynamicTag = true;
         else if (imp.path === 'astro:assets') n.astroAsset = true;
       }
-      if (Array.isArray(n.children)) markDynamic(n.children);
+      const kids = childrenOf(n);
+      if (Array.isArray(kids)) markDynamic(kids);
     }
   };
   markDynamic(topNodes);

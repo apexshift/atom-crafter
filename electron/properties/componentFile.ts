@@ -15,7 +15,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
-import type { AstroNode, PageImport } from '../../engine/astro/types.ts';
+import type { PageImport } from '../../engine/astro/types.ts';
+import type { Node } from '../../shared/domain/pageNode.ts';
 
 const toPosix = (p: string): string => p.split(path.sep).join('/');
 
@@ -75,7 +76,7 @@ export type ComponentFileOpts = {
   projectPath: string;
   pagePath: string;
   name: string;
-  nodes?: AstroNode[];
+  nodes?: Node[];
   imports?: PageImport[];
   props?: string[];
   blank?: boolean;

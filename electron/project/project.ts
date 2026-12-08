@@ -44,7 +44,8 @@ import { handle } from '../ipcHandle.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
-import type { AstroNode, PageImport } from '../../engine/astro/types.ts';
+import type { PageImport } from '../../engine/astro/types.ts';
+import type { Node } from '../../shared/domain/pageNode.ts';
 
 const isWin = process.platform === 'win32';
 
@@ -665,7 +666,7 @@ function receiveComponentCreateOpts(opts: unknown, projectPath: string): Compone
     throw new Error('Invalid options.');
   }
   const out: ComponentFileOpts = { projectPath, pagePath, name };
-  if (Array.isArray(opts['nodes'])) out.nodes = opts['nodes'] as AstroNode[];
+  if (Array.isArray(opts['nodes'])) out.nodes = opts['nodes'] as Node[];
   if (Array.isArray(opts['imports'])) out.imports = opts['imports'] as PageImport[];
   if (Array.isArray(opts['props'])) {
     out.props = opts['props'].filter((p): p is string => typeof p === 'string');

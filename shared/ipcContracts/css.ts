@@ -38,7 +38,6 @@ export type CssMutationResult = CssMutationOk | CssMutationFail;
 export type CssVariablesRequest = string | undefined;
 
 // CSS edit envelopes — the only declaration; electron/style/cssVars.ts imports these (#688 D6b).
-// #514: deferred `template.serializeNodes` node narrowing until AstroNode is in shared/.
 export type CssSetVariableEdit = {
   file: string;
   valueStart: number;

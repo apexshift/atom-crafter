@@ -13,6 +13,7 @@ import { fileURLToPath } from 'url';
 import { toComponentName, componentNameError } from '../../src/component-model/componentName.js';
 import { propsForExtraction, propsDestructure } from '../../src/component-model/extractProps.js';
 import type { Node, PropValue } from '../../src/page/pageModel.ts';
+import { nameOf } from '../../shared/domain/pageNode.ts';
 import PalettePanel from '../../src/panels/PalettePanel.jsx';
 import Panel from '../../src/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
@@ -370,7 +371,7 @@ describe('component-create — making a component out of what is selected', () =
       const classAttr = root?.props?.['class'];
       const classValue = classAttr && classAttr.type !== 'bare' ? classAttr.value : undefined;
       expect(classValue === 'project-card', ['with its classes', JSON.stringify(root?.props)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c) => c.name))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect((root?.children || []).length === 2, ['and its children', JSON.stringify((root?.children || []).map((c) => nameOf(c)))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(reparsed.imports.some((i) => i.name === 'Button'), ['and the import is one the file itself declares', JSON.stringify(reparsed.imports)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });

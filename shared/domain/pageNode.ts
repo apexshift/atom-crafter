@@ -27,7 +27,7 @@ type Tag = Trivia & {
   props?: Props;
   children?: Node[] | null;
   /** Original inner text, kept when written across several lines. */
-  source?: string;
+  source?: string | undefined;
   attrSource?: string;
   closeSource?: string;
   tightClose?: boolean;
@@ -44,20 +44,20 @@ export type ElementNode = Tag & {
   mdIndent?: string;
   mdFence?: string;
   mdInfo?: string;
-  mdUnclosed?: boolean;
+  mdUnclosed?: boolean | undefined;
   mdRaw?: string;
   mdGap?: string;
   mdTrail?: string;
   mdSetext?: string;
   mdImage?: boolean;
   mdMarker?: string;
-  mdLoose?: boolean;
-  mdNumbers?: number[];
+  mdLoose?: boolean | undefined;
+  mdNumbers?: number[] | undefined;
 };
 
 export type ComponentNode = Tag & { kind: 'component' };
 
-export type TextNode = Trivia & { kind: 'text'; value: string; source?: string };
+export type TextNode = Trivia & { kind: 'text'; value: string; source?: string | undefined };
 
 export type CommentNode = Trivia & { kind: 'comment'; value?: string; jsx?: boolean };
 
@@ -77,7 +77,7 @@ export type MapNode = Trivia & {
   headSource?: string;
   bare?: boolean;
   body?: string[];
-  source?: string;
+  source?: string | undefined;
   children: Node[];
 };
 
@@ -86,7 +86,7 @@ export type CondNode = Trivia & {
   kind: 'cond';
   op: '?' | '&&';
   test: string;
-  source?: string;
+  source?: string | undefined;
   children: Node[];
 };
 
@@ -158,4 +158,8 @@ export function nameOf(n: Node | null | undefined): string | undefined {
     default:
       return undefined;
   }
+}
+
+export function chunkFileOf(n: Node | null | undefined): string | undefined {
+  return n && (n.kind === 'chunk-group' || isTag(n)) ? n.chunkFile : undefined;
 }

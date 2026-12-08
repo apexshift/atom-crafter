@@ -11,7 +11,7 @@ import path from 'node:path';
 import { expect, test } from 'vitest';
 import { locateSelection } from '../electron/parse/astroParser.ts';
 import { parsePage } from '../engine/astro/parsePage.ts';
-import type { AstroNode } from '../engine/astro/types.ts';
+import { childrenOf, type Node } from '../shared/domain/pageNode.ts';
 
 const SEED = 20261119;
 const DOCUMENTS = 80;
@@ -69,13 +69,13 @@ export function generatedPage(index: number): string {
   return `---\nconst label = 'Ada';\nconst flag = true;\n---\n${body}\n`;
 }
 
-function everyNode(nodes: AstroNode[] | null | undefined, prefix = ''): { key: string; node: AstroNode }[] {
+function everyNode(nodes: Node[] | null | undefined, prefix = ''): { key: string; node: Node }[] {
   if (!Array.isArray(nodes)) return [];
-  const out: { key: string; node: AstroNode }[] = [];
+  const out: { key: string; node: Node }[] = [];
   nodes.forEach((node, i) => {
     const key = prefix ? `${prefix}.${i}` : String(i);
     out.push({ key, node });
-    out.push(...everyNode(node.children, key));
+    out.push(...everyNode(childrenOf(node), key));
   });
   return out;
 }

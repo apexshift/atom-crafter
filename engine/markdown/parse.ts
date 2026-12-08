@@ -1,9 +1,10 @@
 import { parseTemplate } from '../astro/parseTemplate.ts';
 import { serializeNodes } from '../astro/print.ts';
-import type { AstroNode, PageImport, PageModel, PropValue } from '../astro/types.ts';
+import type { FreshNode, PageImport, PageModel } from '../astro/types.ts';
+import { childrenOf, type ElementNode, type Node, type PropValue } from '../../shared/domain/pageNode.ts';
 import { nodeIds, type NodeId } from '../nodeId.ts';
 
-type MdNodeList = AstroNode[] & { mdTrailingBlanks?: number };
+type MdNodeList = Node[] & { mdTrailingBlanks?: number };
 type ParseBlocksOpts = {
   mdx?: boolean;
   imports?: PageImport[];
@@ -11,7 +12,7 @@ type ParseBlocksOpts = {
   starts: number[];
   ids: NodeId;
 };
-type AstroNodeInit = Omit<AstroNode, 'id'> & { id?: string };
+type NodeInit = FreshNode & { id?: string };
 
 function lineAt(lines: string[], i: number): string {
   return lines[i] ?? '';
@@ -76,9 +77,9 @@ function parseBlocks(lines: string[], opts: ParseBlocksOpts): MdNodeList {
   };
 
   let pendingBlanks = 0;
-  const push = (node: AstroNodeInit, from: number, to: number): void => {
+  const push = (node: NodeInit, from: number, to: number): void => {
     const span = spanOf(lines, starts, from, to);
-    const full: AstroNode = { ...node, id: node.id ?? ids(span.start, span.end) };
+    const full: Node = { ...node, id: node.id ?? ids(span.start, span.end) };
     if (pendingBlanks) full.mdBlanksBefore = pendingBlanks;
     pendingBlanks = 0;
     nodes.push(full);
@@ -226,7 +227,7 @@ function parseBlocks(lines: string[], opts: ParseBlocksOpts): MdNodeList {
       if (!listMatch) continue;
       const listIndent = listMatch[1] ?? '';
       const ol = !!ordered;
-      const items: AstroNode[] = [];
+      const items: Node[] = [];
       let looseSeen = false;
       let marker = (ol ? ordered?.[3] : bullet?.[2]) ?? '';
       const start = ol ? Number(ordered?.[2]) : null;
@@ -352,7 +353,7 @@ function parseBlocks(lines: string[], opts: ParseBlocksOpts): MdNodeList {
 }
 
 
-function serializeBlocks(nodes: MdNodeList | AstroNode[], out: string[]): void {
+function serializeBlocks(nodes: MdNodeList | Node[], out: string[]): void {
   for (const node of nodes || []) {
     for (let b = 0; b < (node.mdBlanksBefore || 0); b++) out.push('');
     serializeBlock(node, out);
@@ -361,17 +362,18 @@ function serializeBlocks(nodes: MdNodeList | AstroNode[], out: string[]): void {
   for (let b = 0; b < trailing; b++) out.push('');
 }
 
-function serializeBlock(node: AstroNode, out: string[]): void {
-  const textOf = (n: AstroNode): string =>
-    (n.children || [])
-      .filter((c: AstroNode) => c.kind === 'text')
-      .map((c: AstroNode) => c.value ?? '')
-      .join('');
+const textOf = (n: Node): string =>
+  (childrenOf(n) || [])
+    .map((c: Node) => (c.kind === 'text' ? c.value ?? '' : ''))
+    .join('');
 
+function serializeBlock(node: Node, out: string[]): void {
   switch (node.kind) {
     case 'raw-line':
+      out.push(...String(node.value ?? '').split('\n'));
+      return;
     case 'raw':
-      out.push(...String(node.value ?? node.inner ?? '').split('\n'));
+      out.push(...String(node.inner ?? '').split('\n'));
       return;
     case 'text':
       out.push(...String(node.value ?? '').split('\n'));
@@ -379,82 +381,11 @@ function serializeBlock(node: AstroNode, out: string[]): void {
     case 'comment':
       out.push(`<!--${node.value}-->`);
       return;
+    case 'element':
+      if (serializeMarkdownElement(node, out)) return;
+      break;
     default:
       break;
-  }
-
-  const name = node.name || '';
-  const indent = node.mdIndent ?? '';
-
-  if (/^h[1-6]$/.test(name)) {
-    if (node.mdSetext) {
-      out.push(textOf(node));
-      out.push(node.mdSetext);
-      return;
-    }
-    const hashes = '#'.repeat(Number(name[1]));
-    out.push(`${indent}${hashes}${node.mdGap ?? ' '}${textOf(node)}${node.mdTrail ?? ''}`);
-    return;
-  }
-
-  if (name === 'p') {
-    out.push(...textOf(node).split('\n'));
-    return;
-  }
-
-  if (name === 'hr') {
-    out.push(node.mdRaw ?? '---');
-    return;
-  }
-
-  if (name === 'img') {
-    const val = (p: string): string => {
-      const prop = node.props?.[p];
-      return prop && 'value' in prop ? String(prop.value ?? '') : '';
-    };
-    const title = val('title') ? ` "${val('title')}"` : '';
-    out.push(`![${val('alt')}](${val('src')}${title})`);
-    return;
-  }
-
-  if (name === 'pre') {
-    const fence = node.mdFence ?? '```';
-    const langProp = node.props?.['lang'];
-    const info = node.mdInfo ?? (langProp && 'value' in langProp ? String(langProp.value ?? '') : '');
-    out.push(`${indent}${fence}${info}`);
-    out.push(...textOf(node).split('\n').filter((l: string, idx: number, arr: string[]) => !(arr.length === 1 && l === '')));
-    if (!node.mdUnclosed) out.push(`${indent}${fence}`);
-    return;
-  }
-
-  if (name === 'blockquote') {
-    const inner: string[] = [];
-    serializeBlocks(node.children || [], inner);
-    const gap = node.mdGap ?? ' ';
-    for (const l of inner) out.push(l ? `>${gap}${l}` : '>');
-    return;
-  }
-
-  if (name === 'ul' || name === 'ol') {
-    const ol = name === 'ol';
-    const marker = node.mdMarker ?? (ol ? '.' : '-');
-    const startProp = node.props?.['start'];
-    const start = Number(startProp && 'value' in startProp ? startProp.value ?? 1 : 1) || 1;
-    (node.children || []).forEach((item: AstroNode, idx: number) => {
-      for (let b = 0; b < (item.mdBlanksBefore || 0); b++) out.push('');
-      const num = ol ? String(node.mdNumbers?.[idx] ?? start + idx) : '';
-      const bullet = ol ? `${num}${marker}` : marker;
-      const gap = item.mdGap ?? ' ';
-      const inner: string[] = [];
-      serializeBlocks(item.children || [], inner);
-      const pad = ' '.repeat(indent.length + bullet.length + gap.length);
-      inner.forEach((l: string, k: number) => {
-        if (k === 0) out.push(`${indent}${bullet}${gap}${l}`);
-        else out.push(l ? pad + l : '');
-      });
-      if (!inner.length) out.push(`${indent}${bullet}`);
-    });
-    return;
   }
 
   const text = serializeNodes([node]).replace(/\n$/, '');
@@ -466,6 +397,84 @@ function serializeBlock(node: AstroNode, out: string[]): void {
     }
   }
   out.push(...text.split('\n'));
+}
+
+function serializeMarkdownElement(node: ElementNode, out: string[]): boolean {
+  const name = node.name || '';
+  const indent = node.mdIndent ?? '';
+
+  if (/^h[1-6]$/.test(name)) {
+    if (node.mdSetext) {
+      out.push(textOf(node));
+      out.push(node.mdSetext);
+      return true;
+    }
+    const hashes = '#'.repeat(Number(name[1]));
+    out.push(`${indent}${hashes}${node.mdGap ?? ' '}${textOf(node)}${node.mdTrail ?? ''}`);
+    return true;
+  }
+
+  if (name === 'p') {
+    out.push(...textOf(node).split('\n'));
+    return true;
+  }
+
+  if (name === 'hr') {
+    out.push(node.mdRaw ?? '---');
+    return true;
+  }
+
+  if (name === 'img') {
+    const val = (p: string): string => {
+      const prop = node.props?.[p];
+      return prop && 'value' in prop ? String(prop.value ?? '') : '';
+    };
+    const title = val('title') ? ` "${val('title')}"` : '';
+    out.push(`![${val('alt')}](${val('src')}${title})`);
+    return true;
+  }
+
+  if (name === 'pre') {
+    const fence = node.mdFence ?? '```';
+    const langProp = node.props?.['lang'];
+    const info = node.mdInfo ?? (langProp && 'value' in langProp ? String(langProp.value ?? '') : '');
+    out.push(`${indent}${fence}${info}`);
+    out.push(...textOf(node).split('\n').filter((l: string, idx: number, arr: string[]) => !(arr.length === 1 && l === '')));
+    if (!node.mdUnclosed) out.push(`${indent}${fence}`);
+    return true;
+  }
+
+  if (name === 'blockquote') {
+    const inner: string[] = [];
+    serializeBlocks(node.children || [], inner);
+    const gap = node.mdGap ?? ' ';
+    for (const l of inner) out.push(l ? `>${gap}${l}` : '>');
+    return true;
+  }
+
+  if (name === 'ul' || name === 'ol') {
+    const ol = name === 'ol';
+    const marker = node.mdMarker ?? (ol ? '.' : '-');
+    const startProp = node.props?.['start'];
+    const start = Number(startProp && 'value' in startProp ? startProp.value ?? 1 : 1) || 1;
+    (node.children || []).forEach((item: Node, idx: number) => {
+      for (let b = 0; b < (item.mdBlanksBefore || 0); b++) out.push('');
+      const num = ol ? String(node.mdNumbers?.[idx] ?? start + idx) : '';
+      const bullet = ol ? `${num}${marker}` : marker;
+      const gap = (item.kind === 'element' ? item.mdGap : undefined) ?? ' ';
+      const inner: string[] = [];
+      serializeBlocks(childrenOf(item) || [], inner);
+      const pad = ' '.repeat(indent.length + bullet.length + gap.length);
+      inner.forEach((l: string, k: number) => {
+        if (k === 0) out.push(`${indent}${bullet}${gap}${l}`);
+        else out.push(l ? pad + l : '');
+      });
+      if (!inner.length) out.push(`${indent}${bullet}`);
+    });
+    return true;
+  }
+
+  return false;
 }
 
 

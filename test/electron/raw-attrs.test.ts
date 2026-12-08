@@ -5,7 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PropsPanel from '../../src/panels/PropsPanel.tsx';
-import type { PageModel, AstroNode } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../engine/astro/types.ts';
+import { childrenOf, type Node, type RawNode } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 
@@ -21,10 +22,10 @@ function asLoose(c: unknown): LooseComponent {
   return c as LooseComponent;
 }
 
-const findRaw = (nodes: AstroNode[] | null | undefined): AstroNode | null => {
+const findRaw = (nodes: Node[] | null | undefined): RawNode | null => {
   for (const n of nodes || []) {
     if (n.kind === 'raw') return n;
-    const hit = findRaw(n.children);
+    const hit = findRaw(childrenOf(n));
     if (hit) return hit;
   }
   return null;
@@ -85,7 +86,7 @@ describe('raw-attrs — attributes on <style> and <script>', () => {
     expect(sBack.inner.includes('console.log(1)'), ['with the script body intact', JSON.stringify(sBack.inner)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
-  const mount = async (node: AstroNode) => {
+  const mount = async (node: Node) => {
     const host = document.createElement('div');
     document.body.appendChild(host);
     const root = createRoot(host);

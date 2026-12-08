@@ -1,7 +1,8 @@
 // Unlinking a component instance back into the markup it stood for.
 import { unlinkComponent } from '../../src/page/unlinkComponent.ts';
 import type { PageModel } from '../../src/page/pageModel.ts';
-import type { AstroNode, PageImport, PageModel as WrittenModel } from '../../engine/astro/types.ts';
+import type { PageImport, PageModel as WrittenModel } from '../../engine/astro/types.ts';
+import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 
@@ -52,11 +53,12 @@ const t = 'Hello';
 const run = (page: string, comp: string, name: string, imports?: PageImport[]) => {
   const pm = pageModel(page);
   const cm = pageModel(comp);
-  const id = (function find(list: AstroNode[]): string | null {
+  const id = (function find(list: Node[]): string | null {
     for (const n of list) {
       if (n.kind === 'component' && n.name === name) return n.id;
-      if (!Array.isArray(n.children)) continue;
-      const found = find(n.children);
+      const kids = childrenOf(n);
+      if (!Array.isArray(kids)) continue;
+      const found = find(kids);
       if (found) return found;
     }
     return null;

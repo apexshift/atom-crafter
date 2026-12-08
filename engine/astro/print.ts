@@ -1,16 +1,28 @@
 import { ATTR, COMMENT, RAW_QUERY } from '../../shared/canvasProtocol.ts';
 import { encodeText } from '../htmlText.ts';
-import type { AstroNode, PageImport, PageModel, PropValue } from './types.ts';
+import type { PageImport, PageModel } from './types.ts';
+import {
+  childrenOf,
+  isTag,
+  propsOf,
+  type CondNode,
+  type MapNode,
+  type Node,
+  type Props,
+  type PropValue,
+  type TagNode,
+  type TextNode,
+} from '../../shared/domain/pageNode.ts';
 import { blockHead, collapseText, normalizeHead, textValue } from './scan.ts';
 import { isInlineRun, parseTemplate } from './parseTemplate.ts';
 
-function attrsAsWritten(node: AstroNode): string | null {
+function attrsAsWritten(node: TagNode): string | null {
   if (!node.attrSource) return null;
   const flat = (t: string): string => t.replace(/\s+/g, ' ').trim();
   return flat(node.attrSource) === flat(serializeAttrs(node.props)) ? node.attrSource : null;
 }
 
-function serializeAttrs(props: Record<string, PropValue> | null | undefined): string {
+function serializeAttrs(props: Props | null | undefined): string {
   const parts: string[] = [];
   for (const [name, v] of Object.entries(props || {})) {
     if (v?.type === 'spread') {
@@ -72,12 +84,13 @@ export function serializePage(model: PageModel): string {
   return lines.join('\n') + '\n';
 }
 
-function inlineString(nodes: AstroNode[]): string {
+function inlineString(nodes: Node[]): string {
   let out = '';
   for (const n of nodes) {
 
     if (n.kind === 'text') out += textOut(n);
     else if (n.kind === 'expr') out += n.value ?? '';
+    else if (n.kind !== 'element') continue;
     else if (n.children === null) {
       out += n.name === 'br' ? '<br />' : `<${n.name}${serializeAttrs(n.props)} />`;
     } else if ((n.children ?? []).length === 0) {
@@ -90,11 +103,11 @@ function inlineString(nodes: AstroNode[]): string {
   return out;
 }
 
-function tagInlineRun(nodes: AstroNode[], path: string): AstroNode[] {
+function tagInlineRun(nodes: Node[], path: string): Node[] {
   return nodes.map((n, i) => {
     if (n.kind !== 'element') return n;
     const childPath = `${path}.${i}`;
-    const tagged: AstroNode = {
+    const tagged: Node = {
       ...n,
       source: undefined,
       props: { ...n.props, [ATTR.path]: { type: 'string', value: childPath } },
@@ -106,12 +119,12 @@ function tagInlineRun(nodes: AstroNode[], path: string): AstroNode[] {
   });
 }
 
-function textAsWritten(node: AstroNode): string | null | undefined {
+function textAsWritten(node: TextNode): string | null | undefined {
   if (!node.source) return node.value;
   return textValue(node.source) === node.value ? node.source : null;
 }
 
-function textOut(node: AstroNode): string {
+function textOut(node: TextNode): string {
   const source = node.source;
   return source != null && textValue(source) === node.value
     ? collapseText(source)
@@ -140,7 +153,7 @@ const flatten = (t: string): string => t.replace(/\s+/g, ' ').trim();
 
 const squash = (t: string): string => t.replace(/\s+/g, '');
 
-function inlineRunUnchanged(node: AstroNode): boolean {
+function inlineRunUnchanged(node: TagNode): boolean {
   return (
     !!node.source &&
     node.source.includes('\n') &&
@@ -149,9 +162,9 @@ function inlineRunUnchanged(node: AstroNode): boolean {
   );
 }
 
-function blockAsWritten(node: AstroNode, indent: string): string[] | null {
+function blockAsWritten(node: MapNode | CondNode, indent: string): string[] | null {
   if (!node.source) return null;
-  const probe: AstroNode = { ...node, source: undefined, blankBefore: 0, blankAfter: 0 };
+  const probe: Node = { ...node, source: undefined, blankBefore: 0, blankAfter: 0 };
   const rebuilt: string[] = [];
   serializeNode(probe, '', rebuilt);
   const flat = (t: string): string => t.replace(/[\s(){}]+/g, '').trim();
@@ -168,8 +181,8 @@ function blockAsWritten(node: AstroNode, indent: string): string[] | null {
   );
 }
 
-function serializeCondBody(node: AstroNode, indent: string, lines: string[]): void {
-  const kidsOf = (i: number): AstroNode[] => node.children?.[i]?.children || [];
+function serializeCondBody(node: CondNode, indent: string, lines: string[]): void {
+  const kidsOf = (i: number): Node[] => childrenOf(node.children?.[i]) || [];
   const thenKids = kidsOf(0);
   const elseKids = node.op === '&&' ? null : kidsOf(1);
   const chained =
@@ -178,7 +191,7 @@ function serializeCondBody(node: AstroNode, indent: string, lines: string[]): vo
   const tail = elseKids === null ? '' : chained ? ' :' : elseKids.length ? ' : (' : ' : null';
   const head = `${node.test} ${node.op === '&&' ? '&&' : '?'} `;
 
-  const branchOut = (kids: AstroNode[], at: string): void => {
+  const branchOut = (kids: Node[], at: string): void => {
     const only = kids[0];
     if (kids.length === 1 && only && only.kind === 'expr') {
       const raw = String(only.value ?? '').trim().replace(/^\{/, '').replace(/\}$/, '');
@@ -202,12 +215,12 @@ function serializeCondBody(node: AstroNode, indent: string, lines: string[]): vo
   }
 }
 
-function serializeNode(node: AstroNode, indent: string, lines: string[]): void {
+function serializeNode(node: Node, indent: string, lines: string[]): void {
 
   if (node.kind === 'chunk-group') return;
 
   for (let i = 0; i < (node.blankBefore || 0); i++) lines.push('');
-  if (node.chunkFile || node.chunkAggregate) {
+  if (isTag(node) && (node.chunkFile || node.chunkAggregate)) {
     lines.push(`${indent}<${node.name}${serializeAttrs(node.props)} />`);
     return;
   }
@@ -381,10 +394,10 @@ const markerFor = (path: string, kind: 's' | 'e', inSlotContent: boolean): strin
     ? `<Fragment set:html={${JSON.stringify(COMMENT.html(kind, path))}} />`
     : COMMENT.html(kind, path);
 
-function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], path: string, inSlot: boolean = false, atRoot: boolean = false): void {
+function serializeNodeMarked(node: Node, indent: string, lines: string[], path: string, inSlot: boolean = false, atRoot: boolean = false): void {
   if (node.kind === 'chunk-group') return;
 
-  const slotVal = node.props?.['slot'];
+  const slotVal = propsOf(node)?.['slot'];
   const slotted = slotVal && slotVal.type === 'string' && !!slotVal.value;
   const tagInPlace = slotted && node.kind === 'element';
   const slotAttr = slotted ? ` slot="${slotVal.value}"` : '';
@@ -401,7 +414,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
     node.name !== 'Fragment' &&
     node.name !== 'slot';
 
-  const forwards = Object.keys(node.props || {}).some((k) => k.startsWith('...'));
+  const forwards = Object.keys(propsOf(node) || {}).some((k) => k.startsWith('...'));
 
   const carriesCaller = forwards || atRoot;
   const pathProp: PropValue = carriesCaller
@@ -410,11 +423,10 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
         value: `[${JSON.stringify(path)}, Astro.props[${JSON.stringify(ATTR.path)}]].filter(Boolean).join(" ")`,
       }
     : { type: 'string', value: path };
-  const markedProps: Record<string, PropValue> | undefined = !carryPath
-    ? node.props
-    : forwards && node.kind === 'element'
-      ? { [ATTR.path]: pathProp, ...node.props }
-      : { ...node.props, [ATTR.path]: pathProp };
+  const withPath = (props: Props | undefined): Props =>
+    forwards && node.kind === 'element'
+      ? { [ATTR.path]: pathProp, ...props }
+      : { ...props, [ATTR.path]: pathProp };
   if (
     (node.kind === 'component' || node.kind === 'element') &&
     !node.chunkFile &&
@@ -423,7 +435,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
 
     !(node.children.length > 0 && isInlineRun(node.children))
   ) {
-    const attrs = serializeAttrs(markedProps);
+    const attrs = serializeAttrs(carryPath ? withPath(node.props) : node.props);
     lines.push(`${indent}<${node.name}${attrs}>`);
     node.children.forEach((child, i) =>
       serializeNodeMarked(child, indent + '  ', lines, `${path}.${i}`, node.kind === 'component'),
@@ -457,7 +469,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
 
     const branches = node.children || [];
     const inner = indent + '    ';
-    const branchOut = (branch: AstroNode | undefined, i: number): void => {
+    const branchOut = (branch: Node | undefined, i: number): void => {
       lines.push(inner + '<Fragment>');
 
       if (branch) serializeNodeMarked(branch, inner + '  ', lines, `${path}.${i}`, true, atRoot);
@@ -479,10 +491,9 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
     (node.children || []).forEach((child, i) =>
       serializeNodeMarked(child, indent, lines, `${path}.${i}`, inSlot, atRoot)
     );
-  } else {
-    const base = carryPath ? { ...node, props: markedProps } : node;
+  } else if (isTag(node)) {
+    const base = carryPath ? { ...node, props: withPath(node.props) } : node;
     const inlineKids =
-      (node.kind === 'component' || node.kind === 'element') &&
       !node.chunkFile &&
       !node.chunkAggregate &&
       Array.isArray(node.children) &&
@@ -495,6 +506,8 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
       indent,
       lines
     );
+  } else {
+    serializeNode(node, indent, lines);
   }
   if (!tagInPlace) {
     lines.push(
@@ -505,7 +518,7 @@ function serializeNodeMarked(node: AstroNode, indent: string, lines: string[], p
   }
 }
 
-export function serializeNodes(nodes: AstroNode[]): string {
+export function serializeNodes(nodes: Node[]): string {
   const lines: string[] = [];
   for (const node of nodes) serializeNode(node, '', lines);
   return lines.join('\n') + '\n';
@@ -513,12 +526,12 @@ export function serializeNodes(nodes: AstroNode[]): string {
 
 function chunkImportMarks(model: PageModel): Map<string, { path: string; group: boolean }> {
   const marks = new Map();
-  const walk = (list: AstroNode[], prefix: string): void => {
-    list.forEach((node: AstroNode, i: number) => {
+  const walk = (list: Node[], prefix: string): void => {
+    list.forEach((node: Node, i: number) => {
       const p = prefix ? `${prefix}.${i}` : String(i);
-      if (node.chunkFile) {
+      if ((node.kind === 'chunk-group' || isTag(node)) && node.chunkFile) {
         const group = node.kind === 'chunk-group';
-        const setHtml = node.props?.['set:html'];
+        const setHtml = propsOf(node)?.['set:html'];
         const ident = group
           ? node.name
           : setHtml && setHtml.type !== 'bare' && 'value' in setHtml
@@ -526,7 +539,8 @@ function chunkImportMarks(model: PageModel): Map<string, { path: string; group: 
             : undefined;
         if (ident) marks.set(ident, { path: p, group });
       }
-      if (Array.isArray(node.children)) walk(node.children, p);
+      const kids = childrenOf(node);
+      if (Array.isArray(kids)) walk(kids, p);
     });
   };
   walk(model.nodes, '');

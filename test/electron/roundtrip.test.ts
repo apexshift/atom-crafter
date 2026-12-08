@@ -25,7 +25,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { AstroNode } from '../../engine/astro/types.ts';
+import { childrenOf, type ElementNode, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 
@@ -79,10 +79,10 @@ function formatRegion(region: { start: number; before: string[]; after: string[]
 
 // First element node in document order — the node a locality test can safely
 // hang an extra attribute off.
-function firstElement(nodes: AstroNode[] | undefined): AstroNode | null {
+function firstElement(nodes: Node[] | undefined): ElementNode | null {
   for (const n of nodes ?? []) {
     if (n.kind === 'element') return n;
-    const nested = firstElement(n.children ?? []);
+    const nested = firstElement(childrenOf(n) ?? []);
     if (nested) return nested;
   }
   return null;
