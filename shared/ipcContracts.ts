@@ -18,6 +18,7 @@ import type { DesignSystemChannels } from './ipcContracts/designSystem.ts';
 import type { ComponentPropertiesChannels } from './ipcContracts/componentProperties.ts';
 import type { DevServerChannels } from './ipcContracts/devServer.ts';
 import type { AssetsChannels } from './ipcContracts/assets.ts';
+import type { ContentChannels } from './ipcContracts/content.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -31,6 +32,7 @@ export type * from './ipcContracts/designSystem.ts';
 export type * from './ipcContracts/componentProperties.ts';
 export type * from './ipcContracts/devServer.ts';
 export type * from './ipcContracts/assets.ts';
+export type * from './ipcContracts/content.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -217,8 +219,6 @@ export type CmsListResult = { files: CmsFile[] };
 
 export type CmsProjectPath = { projectPath: string };
 
-/** Same wire shape as CMS; named separately so content APIs don’t read as CMS-owned. */
-export type ContentProjectPath = { projectPath: string };
 
 export type CmsRelRequest = CmsProjectPath & { rel: string };
 
@@ -239,89 +239,6 @@ export type CmsSetMetaRequest = CmsRelRequest & { fields: unknown };
 export type CmsUsageResult = { files: string[] };
 
 export type CmsSetMetaResult = { ok: true };
-
-export type ContentCollectionSummary = {
-  name: string;
-  editable?: boolean;
-  loader?: unknown;
-  hasSchema?: boolean;
-  freeform?: boolean;
-  error?: string | null;
-  count?: number;
-  /** Distinguishes WP collections from native Astro loader collections. */
-  sourceType?: 'wordpress';
-  /** Links back to the sources.json entry id. */
-  sourceId?: string;
-  /** WP REST API base path, e.g. "posts". Only present when sourceType is "wordpress". */
-  restBase?: string;
-  [key: string]: unknown;
-};
-
-export type ContentCollectionsResult = {
-  collections: ContentCollectionSummary[];
-  covered?: unknown;
-  configPath?: string;
-  missing?: boolean;
-  error?: string;
-  [key: string]: unknown;
-};
-
-export type ContentNameRequest = ContentProjectPath & { name: string };
-
-export type ContentEntriesResult = {
-  collection?: Record<string, unknown>;
-  entries?: Array<Record<string, unknown>>;
-  parsed?: boolean;
-  parserNote?: string;
-  [key: string]: unknown;
-};
-
-export type ContentWriteEntryRequest = ContentProjectPath & {
-  entry: { file: string; locator?: unknown };
-  edits: unknown[];
-  body?: unknown;
-};
-
-export type ContentWriteEntryResult = { ok: true; changed?: boolean };
-
-export type ContentRenameResult = { files?: string[]; [key: string]: unknown };
-
-export type ContentValidateRequest = ContentProjectPath & {
-  collection: string;
-  data: unknown;
-};
-
-export type ContentValidateResult = { issues?: unknown[] };
-
-export type ContentTargetsResult = { targets: Array<{ id: string; title?: string }> };
-
-export type ContentRenameRequest = ContentNameRequest & { from: string; to: string };
-
-export type ContentCreateEntryRequest = ContentProjectPath & {
-  name: string;
-  format?: string;
-};
-
-export type ContentCreateEntryResult = {
-  file: string;
-  id: string;
-};
-
-export type ContentDeleteEntryRequest = ContentProjectPath & {
-  entryFile: string;
-};
-
-export type ContentDeleteEntryResult = {
-  file: string;
-};
-
-export type ContentRenamePlanResult = {
-  move?: Record<string, unknown>;
-  pointers?: unknown[];
-  imageEdits?: unknown[];
-  entry?: { id: string; file: string };
-  [key: string]: unknown;
-};
 
 
 export type MenuChannel =
@@ -445,6 +362,7 @@ export type IpcChannels = CoreChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
   & ComponentPropertiesChannels
+  & ContentChannels
   & CssChannels
   & DesignSystemChannels
   & DevServerChannels

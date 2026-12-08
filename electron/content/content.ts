@@ -5,7 +5,7 @@
 
 import { ROUTE } from '../../shared/canvasProtocol.ts';
 import path from 'node:path';
-import { ipcMain, shell } from 'electron';
+import { shell } from 'electron';
 import { forgetOwnWrite, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
 import {
   readContentConfig,
@@ -17,6 +17,18 @@ import {
 import { listEntries, writeEntry, countEntries, coveredPaths, createEntry } from './contentEntries.ts';
 import { planRename, applyRename } from './contentRefs.ts';
 import { readSources } from '../wp/sourcesJson.ts';
+import { handle } from '../ipcHandle.ts';
+import { isFields, parseOptionalProjectPath } from '../ipcParse.ts';
+import {
+  parseContentConfig,
+  parseContentCreateEntry,
+  parseContentDeleteEntry,
+  parseContentName,
+  parseContentRename,
+  parseContentSampleEntry,
+  parseContentValidate,
+  parseContentWriteEntry,
+} from './contentRequests.ts';
 import { restBaseToIdentifier } from '../wp/wpLoaderGenerator.ts';
 
 type Send = (channel: string, payload?: unknown) => void;
@@ -62,12 +74,10 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
   // zod schema amounts to. Read from the config itself rather than inferred from
   // the data, so the editor enforces the same rules the build does — see
   // contentConfig.ts for how, and why it happens in a child process.
-  ipcMain.handle('content:config', async (_e, payload?: { force?: boolean }) =>
-    readContentConfig(requireRoot(), { force: !!(payload && payload.force) })
-  );
+  handle('content:config', parseContentConfig, async ({ force }) => readContentConfig(requireRoot(), { force }));
 
   // The collections themselves, with counts, for the panel that lists them.
-  ipcMain.handle('content:collections', async () => {
+  handle('content:collections', parseOptionalProjectPath, async () => {
     const root = requireRoot();
     const config = await readContentConfig(root);
     if (config.missing || config.error) return { ...config, collections: [] };
@@ -102,7 +112,7 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
     };
   });
 
-  ipcMain.handle('content:entries', async (_e, { name }: { name: string }) => {
+  handle('content:entries', parseContentName, async ({ name }) => {
     const root = requireRoot();
     const { collection } = await collectionOf(root, name);
     return { collection, ...listEntries(root, collection) };
@@ -110,94 +120,63 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
 
   // A save is a list of edits against one entry, not a new copy of the file: see
   // contentEntries.ts and ../formats for what that protects.
-  ipcMain.handle(
-    'content:writeEntry',
-    async (
-      _e,
-      {
-        entry,
-        edits,
-        body,
-      }: {
-        entry: { file: string; locator?: Array<string | number> };
-        edits?: Array<{ path: Array<string | number>; value?: unknown; rename?: string }>;
-        body?: string;
-      }
-    ) => {
-      const root = requireRoot();
-      const abs = path.resolve(root, entry.file);
-      const result = writeEntry(root, entry, edits || [], body === undefined ? {} : { body });
-      if (result.changed) send('cms:changed', {});
-      return result;
-    }
-  );
+  handle('content:writeEntry', parseContentWriteEntry, async ({ entry, edits, body }) => {
+    const root = requireRoot();
+    const result = writeEntry(root, entry, edits, body === undefined ? {} : { body });
+    if (result.changed) send('cms:changed', {});
+    return result;
+  });
 
-  ipcMain.handle(
-    'content:validate',
-    async (_e, { collection, data }: { collection: string; data: unknown }) =>
-      validateEntry(requireRoot(), { collection, data })
+  handle('content:validate', parseContentValidate, async ({ collection, data }) =>
+    validateEntry(requireRoot(), { collection, data })
   );
 
   // What renaming an entry's id would change, and then changing it. Two calls,
   // because an id is what every reference to the entry holds: the plan is shown
   // before anything is written, so a rename that would touch six other entries
   // says so first.
-  ipcMain.handle(
-    'content:renamePlan',
-    async (_e, { name, from, to }: { name: string; from: string; to: string }) => {
-      const root = requireRoot();
-      const config = await readContentConfig(root);
-      const plan = planRename(root, config.collections || [], { collection: name, from, to });
-      // The entry data itself is big and the renderer only needs the shape of the
-      // change.
-      return { ...plan, entry: { id: plan.entry.id, file: plan.entry.file } };
-    }
-  );
+  handle('content:renamePlan', parseContentRename, async ({ name, from, to }) => {
+    const root = requireRoot();
+    const config = await readContentConfig(root);
+    const plan = planRename(root, config.collections || [], { collection: name, from, to });
+    return { ...plan, entry: { id: plan.entry.id, file: plan.entry.file } };
+  });
 
-  ipcMain.handle(
-    'content:rename',
-    async (_e, { name, from, to }: { name: string; from: string; to: string }) => {
-      const root = requireRoot();
-      const config = await readContentConfig(root);
-      const plan = planRename(root, config.collections || [], { collection: name, from, to });
-      const result = applyRename(root, plan);
-      send('cms:changed', {});
-      return result;
-    }
-  );
+  handle('content:rename', parseContentRename, async ({ name, from, to }) => {
+    const root = requireRoot();
+    const config = await readContentConfig(root);
+    const plan = planRename(root, config.collections || [], { collection: name, from, to });
+    const result = applyRename(root, plan);
+    send('cms:changed', {});
+    return result;
+  });
 
-  ipcMain.handle(
-    'content:createEntry',
-    async (_e, { name, format }: { name: string; format?: string }) => {
-      const root = requireRoot();
-      const { collection } = await collectionOf(root, name);
-      const result = createEntry(root, collection, format ? { format } : {});
-      send('cms:changed', {});
-      return result;
-    }
-  );
+  handle('content:createEntry', parseContentCreateEntry, async ({ name, format }) => {
+    const root = requireRoot();
+    const { collection } = await collectionOf(root, name);
+    const result = createEntry(root, collection, format ? { format } : {});
+    send('cms:changed', {});
+    return result;
+  });
 
-  ipcMain.handle(
-    'content:deleteEntry',
-    async (_e, { entryFile }: { entryFile: string }) => {
-      const root = requireRoot();
-      const abs = path.resolve(root, entryFile);
-      const gone = recordTreeGone(abs);
-      try {
-        await shell.trashItem(abs);
-      } catch (error) {
-        for (const target of gone) forgetOwnWrite(target);
-        throw error;
-      }
-      noteOwnWrite();
-      send('cms:changed', {});
-      return { file: entryFile };
+  handle('content:deleteEntry', parseContentDeleteEntry, async ({ entryFile }) => {
+    const root = requireRoot();
+    const abs = path.resolve(root, entryFile);
+    const gone = recordTreeGone(abs);
+    try {
+      await shell.trashItem(abs);
+    } catch (error) {
+      for (const target of gone) forgetOwnWrite(target);
+      throw error;
     }
-  );
+    noteOwnWrite();
+    send('cms:changed', {});
+    return { file: entryFile };
+  });
 
   // Every entry of a collection something can point at, as id and label — what a
   // reference field offers instead of asking the user to remember ids.
-  ipcMain.handle('content:targets', async (_e, { name }: { name: string }) => {
+  handle('content:targets', parseContentName, async ({ name }) => {
     const root = requireRoot();
     const { collection } = await collectionOf(root, name);
     const { entries } = listEntries(root, collection);
@@ -207,22 +186,20 @@ export function registerContent({ send: s, projectRoot: pr }: RegisterContentBag
   // One entry of a collection, sampled — what a picker shows beside the fields
   // of a page that lists them. Answered by the dev server because only it can
   // run the project's loaders; without one there is simply no sample.
-  ipcMain.handle(
-    'content:sampleEntry',
-    async (_e, { devUrl, name, id }: { devUrl?: string; name?: string; id?: string }) => {
-      requireRoot();
-      if (!devUrl || !name) return { entry: null };
-      try {
-        const q = `c=${encodeURIComponent(name)}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
-        const res = await fetch(`${devUrl}${ROUTE.data}?${q}`);
-        if (!res.ok) return { entry: null, error: `Dev server returned ${res.status}` };
-        return await res.json();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        return { entry: null, error: message };
-      }
+  handle('content:sampleEntry', parseContentSampleEntry, async ({ devUrl, name, id }) => {
+    requireRoot();
+    if (!devUrl || !name) return { entry: null };
+    try {
+      const q = `c=${encodeURIComponent(name)}${id ? `&id=${encodeURIComponent(id)}` : ''}`;
+      const res = await fetch(`${devUrl}${ROUTE.data}?${q}`);
+      if (!res.ok) return { entry: null, error: `Dev server returned ${res.status}` };
+      const sample: unknown = await res.json();
+      return isFields(sample) ? sample : { entry: null };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { entry: null, error: message };
     }
-  );
+  });
 }
 
 /**

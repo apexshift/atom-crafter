@@ -20,10 +20,15 @@ const require = createRequire(import.meta.url);
 // (unavailable outside Electron) package.
 const tsLoader: { install(): void; restore(): void } = require('../loadElectronTs.cjs');
 
+type Handler = (event: unknown, payload?: unknown) => Promise<unknown>;
+const ipcHandlers = new Map<string, Handler>();
+
 tsLoader.install();
 const electronStub = {
   ipcMain: {
-    handle() {},
+    handle(channel: string, fn: Handler) {
+      ipcHandlers.set(channel, fn);
+    },
     on() {},
   },
 };
@@ -49,6 +54,12 @@ function bag(overrides: Partial<RegisterContentBag> = {}): RegisterContentBag {
 afterEach(() => {
   cleanupContent();
 });
+
+function handler(channel: string): Handler {
+  const fn = ipcHandlers.get(channel);
+  if (!fn) throw new Error(`${channel} was not registered`);
+  return fn;
+}
 
 describe('content — content:* handles, as a capability', () => {
   test('register and cleanup do not need a window or a live project', () => {
@@ -101,6 +112,41 @@ describe('content — content:* handles, as a capability', () => {
       /requireRoot\(\)/.test(sampleEntryHandle.slice(0, sampleEntryHandle.indexOf('});'))),
       'content:sampleEntry still requires an open project even though it only reads devUrl'
     ).toBe(true);
+  });
+
+  test('a malformed payload is rejected before the handler runs, naming the channel and the field', async () => {
+    registerContent(bag());
+    await expect(handler('content:entries')(null, { name: 42 })).rejects.toThrow('content:entries: name must be a string');
+    await expect(handler('content:entries')(null, undefined)).rejects.toThrow('content:entries: payload must be an object');
+    await expect(
+      handler('content:writeEntry')(null, { entry: { file: 'a.md', locator: 'id' }, edits: [] })
+    ).rejects.toThrow('content:writeEntry: entry.locator must be an array');
+    await expect(
+      handler('content:writeEntry')(null, { entry: { file: 'a.md' }, edits: [{ path: [null] }] })
+    ).rejects.toThrow('content:writeEntry: edits[0].path[0] must be a string or a number');
+    await expect(
+      handler('content:createEntry')(null, { name: 'posts', format: 5 })
+    ).rejects.toThrow('content:createEntry: format must be a string');
+    await expect(handler('content:validate')(null, { projectPath: 7, collection: 'posts' })).rejects.toThrow(
+      'content:validate: projectPath must be a string'
+    );
+  });
+
+  test('a well-formed payload reaches the handler, which still needs an open project', async () => {
+    registerContent(bag());
+    await expect(handler('content:entries')(null, { projectPath: '/elsewhere', name: 'posts' })).rejects.toThrow('No project is open.');
+    await expect(handler('content:collections')(null, '/elsewhere')).rejects.toThrow('No project is open.');
+    await expect(handler('content:config')(null, undefined)).rejects.toThrow('No project is open.');
+    await expect(
+      handler('content:writeEntry')(null, { entry: { file: 'a.md', locator: null }, edits: null, body: undefined })
+    ).rejects.toThrow('No project is open.');
+    await expect(handler('content:sampleEntry')(null, { devUrl: '', name: 0 })).rejects.toThrow('No project is open.');
+  });
+
+  test('content:sampleEntry answers no sample without a dev server or a collection name', async () => {
+    registerContent(bag({ projectRoot: () => '/project' }));
+    expect(await handler('content:sampleEntry')(null, { name: 'posts' })).toEqual({ entry: null });
+    expect(await handler('content:sampleEntry')(null, { devUrl: 'http://localhost:4321', name: '' })).toEqual({ entry: null });
   });
 
   test('content:writeEntry sends cms:changed only when the write actually changed the file; no content:changed channel exists', () => {
