@@ -6,7 +6,7 @@ here over IPC).
 
 The app manages one "open project" (an Astro project on disk) at a time.
 Most modules follow the same shape: a `register*(bag)` function that wires up
-`ipcMain.handle`/`ipcMain.on` for a set of channels, and a `cleanup*()`
+`handle(channel, parse, fn)` and `ipcMain.on` for a set of channels, and a `cleanup*()`
 function `main.ts` calls when the project closes. The `bag` is usually
 `{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
 `projectRoot()` returns the open project's absolute path (or `null`), and
@@ -35,22 +35,21 @@ The renderer never talks to Node directly. The path is:
 `src/panels/*` → `src/ipc/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
 `Result`) → `window.bridge.*` (the `BridgeApi` contract in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts), implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
-`ipcMain.handle(channel, …)` registered by one of the capability modules
-below. Payload/result types for every channel live in one inventory,
+`handle(channel, parse, fn)` from [ipcHandle.ts](./ipcHandle.ts), registered by
+one of the capability modules below. Payload/result types for every channel live in one inventory,
 [../shared/ipcContracts.ts](../shared/ipcContracts.ts), so main, preload and
 renderer all type against the same wire shapes.
 
-Channels listed in `IpcChannels` (in that file — read it for which channels are
-typed today) are typed by channel name on both sides of the door:
-main registers them with `handle(channel, parse, fn)` from
-[ipcHandle.ts](./ipcHandle.ts) instead of `ipcMain.handle`, and preload wires
-them with a typed `relay(channel)` checked against `BridgeApi`. `parse` turns
-the raw payload into the channel's request type or throws, and the handler
-sees only the parsed value. The parse functions live in
-[ipcRequests.ts](./ipcRequests.ts). New channels should join the map and
-`ipcRequests.ts` rather than declare a payload bag in their handler. A raw
-`ipcMain.handle` outside `ipcHandle.ts` is counted by
-`scripts/ipc-handle-ratchet.mjs`, and that count may only fall.
+Every invoke channel is listed in `IpcChannels`, so main types it by channel
+name when it registers it with `handle()`. Preload wires a channel with a typed
+`relay(channel)` checked against `BridgeApi`, or with the untyped
+`invoke(channel)` that most channels still use.
+`parse` turns the raw payload into the channel's request type or throws, and the
+handler sees only the parsed value. Each capability keeps its parse functions in
+a `*Requests.ts` file, such as [ipcRequests.ts](./ipcRequests.ts) for pages, built
+from the field readers in [ipcParse.ts](./ipcParse.ts). A new channel joins the
+map and gets a parse function there. A raw `ipcMain.handle` outside `ipcHandle.ts` fails
+`pnpm lint`, because `scripts/ipc-handle-ratchet.mjs` caps that count at 0.
 
 Events flow the other way unprompted (file watchers, dev server logs,
 terminal output): a module calls its `send(channel, payload)`, preload

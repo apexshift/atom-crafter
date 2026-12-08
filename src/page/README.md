@@ -7,14 +7,19 @@ files are parsed or serialized. That lives in
 [`engine/astro`](../../engine/astro) and
 [`engine/markdown/parse.ts`](../../engine/markdown/parse.ts).
 [`electron/parse/pages.ts`](../../electron/parse/pages.ts) is the IPC for the page list
-and chunk writes. This directory only edits the in-memory tree the main process already
-produced, and hands mutated models back to be persisted/reserialized over IPC.
+and page writes. This directory only edits the in-memory tree the main process already
+produced. A save sends the mutated model as a `set-page` intent. Main plans that intent
+into byte-range splices with [`engine/edit`](../../engine/edit) and leaves untouched
+bytes alone.
 
 ## What lives here
 
-- **[node.ts](./node.ts)** — re-exports the `Node` union from
+- **[node.ts](./node.ts)** — re-exports the `Node` union and the cross-kind
+  readers (`childrenOf`, `propsOf`, `nameOf`) from
   [`shared/domain/pageNode.ts`](../../shared/domain/pageNode.ts). The page-read
-  decoder and the cross-kind readers (`childrenOf`, `propsOf`, `nameOf`) stay here.
+  decoder is `decodePageModel` in
+  [`shared/domain/pageModel.ts`](../../shared/domain/pageModel.ts). Only renderer
+  helpers stay here: `nodeNoun`, `setTagKind`, and the `SelectedNode` type.
 - **[pageModel.ts](./pageModel.ts)** — the `PageModel` type, a re-export of `Node`, and every
   mutation (`setProp`, `moveNode`, `removeNode`, `changeElementTag`,
   `changeLayout`, `pasteSubtree`, etc). Each mutation is a pure function:
@@ -28,6 +33,11 @@ produced, and hands mutated models back to be persisted/reserialized over IPC.
   `produce` wrapper all mutations use. Auto-freeze + strict mode in dev (so an
   accidental in-place write throws instead of silently corrupting state);
   both off in production to skip the Proxy/freeze cost on large trees.
+- **[pageSave.ts](./pageSave.ts)** — `persistPage` writes a page as a `set-page`
+  intent with the base digest, and `persistSource` writes raw source.
+  `saveOpenPage` runs the same `engine/edit` planner as main before the write
+  returns, so `pageState.source` holds the planned source at once. It then settles a
+  write conflict.
 - **[history.ts](./history.ts)** — the one `UndoCommand` type every undo
   stack caller records (`{ label, undo, redo }` + optional coalesce key; the
   label is required — it is the step's row in the Undo history list, #762), plus
