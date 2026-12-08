@@ -36,7 +36,7 @@ export interface EntryEdit {
   rename?: string;
 }
 
-export interface ContentEntry {
+export type ContentEntry = {
   id: string;
   file: string;
   format: string;
@@ -47,7 +47,7 @@ export interface ContentEntry {
   hasBody?: boolean;
   keyed?: boolean;
   error?: string;
-}
+};
 
 export interface ListEntriesResult {
   entries: ContentEntry[];
