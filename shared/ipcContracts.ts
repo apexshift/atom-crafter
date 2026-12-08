@@ -511,6 +511,8 @@ export type PageRebaseImportResult = { path: string };
  * wrong channel. Channels join it a group at a time; the rest still go
  * through the untyped relay.
  */
+export type WatchStartResult = { ok: boolean };
+
 export type IpcChannels = {
   'page:read':         { req: PageReadRequest;         res: PageReadResult };
   'page:write':        { req: PageWriteRequest;        res: PageWriteResult };
@@ -537,6 +539,8 @@ export type IpcChannels = {
   'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
   'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
   'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
+
+  'watch:start': { req: string | undefined; res: WatchStartResult };
 };
 
 export type IpcChannel = keyof IpcChannels;

@@ -16,7 +16,7 @@ import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
-import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable, parseCssVariables } from '../ipcRequests.ts';
+import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable, parseOptionalProjectPath } from '../ipcRequests.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
 
@@ -148,7 +148,7 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
 
   // Every CSS custom property in the project, grouped the way the stylesheets
   // themselves group them — see cssVars.ts for what "the way" means.
-  handle('css:variables', parseCssVariables, async () => {
+  handle('css:variables', parseOptionalProjectPath, async () => {
     const root = requireRoot();
     try {
       return cssVars.readVariables(root);

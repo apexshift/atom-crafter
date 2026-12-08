@@ -1,8 +1,9 @@
-import { ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { FSWatcher } from 'node:fs';
 import { digestOf } from '../fs/projectFs.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseOptionalProjectPath } from '../ipcRequests.ts';
 import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
 
 // Media under src/ is listed by the Assets panel, so a change there has to
@@ -129,7 +130,7 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
   projectRoot = pr;
   setOwnWriteListener(() => notePageMayHaveChanged());
 
-  ipcMain.handle('watch:start', async (_e, _projectPath: unknown) => {
+  handle('watch:start', parseOptionalProjectPath, async () => {
     cancelWatchTimers();
     stopWatchers();
     const root = projectRoot();
