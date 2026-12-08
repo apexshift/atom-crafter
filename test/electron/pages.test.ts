@@ -174,11 +174,14 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));
     const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
-    const read: unknown = await invokeHandlers['page:read'](null, pagePath);
+    const readPage = invokeHandlers['page:read'];
+    const writePage = invokeHandlers['page:write'];
+    if (readPage === undefined || writePage === undefined) throw new Error('page handles are not registered');
+    const read: unknown = await readPage(null, pagePath);
     if (typeof read !== 'object' || read === null || !('digest' in read)) throw new Error('expected a page read');
     const model = { imports: [], nodes: [{ id: 'root', kind: 'element', name: 'div', children: [child] }] };
 
-    await expect(invokeHandlers['page:write'](null, { pagePath, model, baseDigest: read.digest })).rejects.toThrow(/Malformed page model/);
+    await expect(writePage(null, { pagePath, model, baseDigest: read.digest })).rejects.toThrow(/Malformed page model/);
     expect(fs.readFileSync(pagePath, 'utf8')).toBe('<h1>home</h1>\n');
   });
 

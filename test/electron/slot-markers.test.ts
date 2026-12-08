@@ -2,7 +2,7 @@
 // Markers that survive a component reading its own slot.
 // Ported from test/slot-markers.js
 import { designHash, loadPreload } from '../loadPreload.ts';
-import type { PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePageMarked } from '../../engine/astro/print.ts';
 

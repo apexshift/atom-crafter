@@ -38,7 +38,7 @@ export interface FrontmatterNode {
 
 export interface FrontmatterModel {
   nodes: FrontmatterNode[];
-  extraFrontmatter?: string;
+  extraFrontmatter?: string | undefined;
 }
 
 // Words that are the language rather than something the page declared.

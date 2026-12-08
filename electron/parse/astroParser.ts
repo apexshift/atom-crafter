@@ -17,7 +17,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, chunkFileOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 import { parsePage, type ParsePageOpts } from '../../engine/astro/parsePage.ts';

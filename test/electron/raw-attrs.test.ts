@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PropsPanel from '../../src/panels/PropsPanel.tsx';
-import type { PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type Node, type RawNode } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';

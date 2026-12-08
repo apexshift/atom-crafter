@@ -44,7 +44,7 @@ import { handle } from '../ipcHandle.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
-import type { PageImport } from '../../engine/astro/types.ts';
+import type { PageImport } from '../../shared/domain/pageModel.ts';
 import type { Node } from '../../shared/domain/pageNode.ts';
 
 const isWin = process.platform === 'win32';

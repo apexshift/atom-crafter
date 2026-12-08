@@ -6,7 +6,7 @@ import fs from 'fs';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);
-import type { PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 
 const valueOf = (k: Node | undefined): string | undefined => (k && 'value' in k ? k.value : undefined);

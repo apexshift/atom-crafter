@@ -6,7 +6,7 @@ const CSS_IMPORT_RE = /^\s*import\s+(?:[\s\S]*?\sfrom\s+)?['"][^'"]+\.css['"]/m
 
 export function pageHasStyleSurface(model: {
   nodes?: Node[]
-  extraFrontmatter?: string
+  extraFrontmatter?: string | undefined
   imports?: Array<{ path?: string }>
 } | null | undefined): boolean {
   if (!model) return false

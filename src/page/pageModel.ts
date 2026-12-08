@@ -24,6 +24,7 @@ import {
 } from './dataSuggest.js';
 import { producePageModel } from './pageModelProduce';
 import type { PropValue } from '../../shared/domain/pageNode.ts';
+import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
 
 export type Toast = { msg: string; kind: 'info' | 'error' | 'success' };
@@ -38,23 +39,7 @@ export type { PropValue };
 // each variant carries only its real fields.
 export type { Node };
 
-export type PageImport = {
-  name: string;
-  path: string;
-  named?: boolean;
-  imported?: string;
-  quote?: string;
-  typeOnly?: boolean;
-};
-
-export type PageModel = {
-  nodes: Node[];
-  imports: PageImport[];
-  extraFrontmatter?: string;
-  extraFrontmatterSpaced?: boolean;
-  layoutPath?: string | null;
-  format?: string;
-};
+export type { PageImport, PageModel };
 
 export type SetPropResult = { model: PageModel };
 export type SetPropsResult = { model: PageModel };

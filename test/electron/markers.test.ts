@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Compile gate for the marked source the dev server serves.
 // Ported from test/markers.js — CLI extra-project walk is not part of the Vitest gate.
-import type { PageModel } from '../../engine/astro/types.ts';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePageMarked } from '../../engine/astro/print.ts';
 

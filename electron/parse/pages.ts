@@ -6,7 +6,6 @@ import fs from 'node:fs';
 import {
   resolveChunks
 } from './astroParser.ts';
-import { isPageModel } from './pageModelWire.ts';
 import { parseMarkdownPage, serializeMarkdownPage } from '../../engine/markdown/parse.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
@@ -23,7 +22,7 @@ import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderR
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
-import type { PageModel, PageImport } from '../../engine/astro/types.ts';
+import { decodePageModel, type PageModel, type PageImport } from '../../shared/domain/pageModel.ts';
 import { childrenOf, chunkFileOf, type Node } from '../../shared/domain/pageNode.ts';
 
 type ProjectRoot = () => string | null;
@@ -386,11 +385,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   handle('page:write', async (payload) => {
     const baseDigest = requireBaseDigest(payload);
     const pagePath = payload.pagePath;
-    // The wire model is `unknown`; check its structure before serialising it
-    // (pageModelWire.ts says what is and isn't checked).
-    const model = payload.model;
-    if (model === undefined || model === null) throw new Error('Missing model.');
-    if (!isPageModel(model)) throw new Error('Malformed page model.');
+    const { model, reason } = decodePageModel(payload.model);
+    if (model === null) throw new Error(`Malformed page model: ${reason}.`);
     const abs = path.resolve(String(pagePath ?? ''));
     const markdown = isMarkdownPage(abs);
     const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
