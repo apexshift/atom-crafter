@@ -13,7 +13,6 @@ describe('undo-reach', () => {
   const app = read('src', 'App.tsx');
   const undoShortcuts = read('src', 'page', 'useUndoShortcuts.ts');
   const preload = read('electron', 'preload.ts');
-  const main = read('electron', 'main.ts');
 
   // The handler lives in useUndoShortcuts.ts (extracted from App.tsx).
   // Slice from the undo registration to the copy registration.
@@ -44,8 +43,6 @@ describe('undo-reach', () => {
   test('the bridge exposes native undo/redo', () => {
     expect(/nativeUndo: invoke\('native:undo'\)/.test(preload), 'the bridge offers a native undo').toBe(true);
     expect(/nativeRedo: invoke\('native:redo'\)/.test(preload), 'and a native redo').toBe(true);
-    expect(/ipcMain\.handle\('native:undo'[\s\S]{0,120}webContents\.undo\(\)/.test(main), ['answered by the window that has the caret in it', 'native:undo does not reach webContents'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/ipcMain\.handle\('native:redo'[\s\S]{0,120}webContents\.redo\(\)/.test(main), 'and the same for redo').toBe(true);
   });
 
   test('the variables panel records its edits', () => {
