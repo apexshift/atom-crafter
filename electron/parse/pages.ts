@@ -11,8 +11,9 @@ import { assertInProject } from '../fs/inProject.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
 import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
 import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
-import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
+import { settledWrite } from '../fs/writeBase.ts';
 import { handle } from '../ipcHandle.ts';
+import { parseFolderDir, parsePageCreate, parsePageDelete, parsePageFolderRename, parsePageGetOrder, parsePageMove, parsePageRead, parsePageRename, parsePageReorder, parsePageWrite, parsePageWriteRaw } from '../ipcRequests.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
 import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
@@ -22,7 +23,7 @@ import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderR
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
-import { decodePageModel, type PageModel, type PageImport } from '../../shared/domain/pageModel.ts';
+import { type PageModel, type PageImport } from '../../shared/domain/pageModel.ts';
 import { childrenOf, chunkFileOf, type Node } from '../../shared/domain/pageNode.ts';
 
 type ProjectRoot = () => string | null;
@@ -364,10 +365,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     }
   });
 
-  // Payloads are typed by IpcChannels, but the renderer is still the other side
-  // of a trust boundary: the String(x ?? '') coercions below are deliberate.
-  handle('page:read', async (pagePath) => {
-    const abs = assertInProject(String(pagePath ?? ''), requireRoot());
+  handle('page:read', parsePageRead, async (pagePath) => {
+    const abs = assertInProject(pagePath, requireRoot());
     const bytes = fs.readFileSync(abs);
     const source = bytes.toString('utf8');
     const digest = digestOf(bytes);
@@ -382,12 +381,8 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ...parsed, source, digest };
   });
 
-  handle('page:write', async (payload) => {
-    const baseDigest = requireBaseDigest(payload);
-    const pagePath = payload.pagePath;
-    const { model, reason } = decodePageModel(payload.model);
-    if (model === null) throw new Error(`Malformed page model: ${reason}.`);
-    const abs = path.resolve(String(pagePath ?? ''));
+  handle('page:write', parsePageWrite, async ({ pagePath, model, baseDigest }) => {
+    const abs = path.resolve(pagePath);
     const markdown = isMarkdownPage(abs);
     const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
     const settled = settledWrite(abs, writePageText(abs, source, baseDigest), source);
@@ -396,20 +391,20 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ok: true, source, digest: settled.digest };
   });
 
-  handle('page:writeRaw', async (payload) => {
-    const abs = path.resolve(String(payload.pagePath ?? ''));
-    const source = String(payload.source ?? '');
-    const settled = settledWrite(abs, writePageText(abs, source, requireBaseDigest(payload)), source);
+  handle('page:writeRaw', parsePageWriteRaw, async (payload) => {
+    const abs = path.resolve(payload.pagePath);
+    const source = payload.source;
+    const settled = settledWrite(abs, writePageText(abs, source, payload.baseDigest), source);
     if (!settled.ok) return settled;
     return { ok: true, digest: settled.digest };
   });
 
-  handle('page:create', async (payload) => {
+  handle('page:create', parsePageCreate, async (payload) => {
     const name = payload.name;
     const layout = payload.layout;
     const root = requireRoot();
     const pagesDir = path.join(root, 'src', 'pages');
-    let fileName = String(name ?? '').trim().replace(/\.astro$/i, '');
+    let fileName = name.trim().replace(/\.astro$/i, '');
     fileName = fileName.replace(/[^a-zA-Z0-9/_-]+/g, '-');
     if (!fileName) throw new Error('Invalid page name');
     const pagePath = resolvePagesDir(root, fileName + '.astro');
@@ -426,9 +421,9 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { pagePath };
   });
 
-  handle('page:delete', async (pagePath) => {
+  handle('page:delete', parsePageDelete, async (pagePath) => {
     const root = requireRoot();
-    const abs = assertInProject(String(pagePath ?? ''), root);
+    const abs = assertInProject(pagePath, root);
     removeProjectFile(root, abs);
     return { ok: true };
   });
@@ -436,13 +431,13 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   // Moves/renames a page within src/pages. `to` is the new path relative to
   // the pages dir (with extension). When the folder changes, relative
   // imports in the file's frontmatter are rewritten so they keep resolving.
-  handle('page:move', async (payload) => {
+  handle('page:move', parsePageMove, async (payload) => {
     const from = payload.from;
     const to = payload.to;
     const root = requireRoot();
-    const source0 = assertInProject(String(from ?? ''), root);
+    const source0 = assertInProject(from, root);
     const pagesDir = path.join(root, 'src', 'pages');
-    const dest = path.resolve(pagesDir, String(to ?? ''));
+    const dest = path.resolve(pagesDir, to);
     if (!dest.startsWith(pagesDir + path.sep)) throw new Error('Invalid destination.');
     if (source0 === dest) return { newPath: dest };
     if (fs.existsSync(dest)) throw new Error('A page with that name already exists there.');
@@ -458,7 +453,7 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { newPath: dest };
   });
 
-  handle('page:rename', async (payload) => {
+  handle('page:rename', parsePageRename, async (payload) => {
     try {
       return renamePage(payload);
     } catch (e) {
@@ -467,28 +462,28 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     }
   });
 
-  handle('page:getOrder', async () => readPageOrder());
+  handle('page:getOrder', parsePageGetOrder, async () => readPageOrder());
 
-  handle('page:reorder', async (payload) => writePageOrder(payload));
+  handle('page:reorder', parsePageReorder, async (payload) => writePageOrder(payload));
 
-  handle('pagefolder:create', async (payload) => {
-    mkdirRecorded(resolvePagesDir(requireRoot(), String(payload.dir ?? '')));
+  handle('pagefolder:create', parseFolderDir, async (payload) => {
+    mkdirRecorded(resolvePagesDir(requireRoot(), payload.dir));
     noteOwnWrite();
     return { ok: true };
   });
 
-  handle('pagefolder:rename', async (payload) => {
+  handle('pagefolder:rename', parsePageFolderRename, async (payload) => {
     const root = requireRoot();
-    const a = resolvePagesDir(root, String(payload.from ?? ''));
-    const b = resolvePagesDir(root, String(payload.to ?? ''));
+    const a = resolvePagesDir(root, payload.from);
+    const b = resolvePagesDir(root, payload.to);
     if (fs.existsSync(b)) throw new Error('A folder with that name already exists.');
     moveProjectFile(root, a, b);
     return { ok: true };
   });
 
-  handle('pagefolder:delete', async (payload) => {
+  handle('pagefolder:delete', parseFolderDir, async (payload) => {
     const root = requireRoot();
-    const full = resolvePagesDir(root, String(payload.dir ?? ''));
+    const full = resolvePagesDir(root, payload.dir);
     const pagesDir = path.join(root, 'src', 'pages');
     if (full === pagesDir) throw new Error('Invalid folder.');
     removeProjectTree(root, full);

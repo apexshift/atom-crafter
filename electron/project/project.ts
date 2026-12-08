@@ -41,6 +41,7 @@ import { aliasMap, importersOf, resolveImport } from '../content/cmsRefs.ts';
 import { componentFile, parseComponentFolder, type ComponentFileOpts } from '../properties/componentFile.ts';
 import { moveComponentFile } from '../properties/componentMove.ts';
 import { handle } from '../ipcHandle.ts';
+import { parseComponentMove, parseFolderDir } from '../ipcRequests.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
@@ -1306,7 +1307,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     return { path: target, rel, name: createOpts.name, text };
   });
 
-  handle('componentfolder:create', async (payload) => {
+  handle('componentfolder:create', parseFolderDir, async (payload) => {
     const folder = parseComponentFolder(payload.dir);
     const dest = path.join(requireRoot(), 'src', 'components', ...folder.split('/').filter(Boolean));
     mkdirRecorded(dest);
@@ -1314,7 +1315,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     return { ok: true };
   });
 
-  handle('component:move', async (payload) => {
+  handle('component:move', parseComponentMove, async (payload) => {
     return moveComponentFile({
       projectPath: requireRoot(),
       fromPath: payload.fromPath,
@@ -1322,7 +1323,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
     });
   });
 
-  handle('componentfolder:delete', async (payload) => {
+  handle('componentfolder:delete', parseFolderDir, async (payload) => {
     const folder = parseComponentFolder(payload.dir);
     if (!folder) throw new Error('Invalid folder.');
     const componentsDir = path.resolve(requireRoot(), 'src', 'components');

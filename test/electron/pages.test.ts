@@ -335,6 +335,19 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(fs.readFileSync(outside, 'utf8')).toBe(before);
   });
 
+  test('page:writeRaw rejects a payload whose source is not a string and leaves the file untouched', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const before = fs.readFileSync(pagePath, 'utf8');
+    const writeRaw = invokeHandlers['page:writeRaw'];
+    if (writeRaw === undefined) throw new Error('page:writeRaw is not registered');
+    await expect(writeRaw(null, { pagePath, source: 42, baseDigest: null })).rejects.toThrow(
+      'page:writeRaw: source must be a string',
+    );
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe(before);
+  });
+
   test('an HTML-only write does not announce a style change', () => {
     vi.useFakeTimers();
     const sent: Array<{ channel: string; payload?: unknown }> = [];

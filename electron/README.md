@@ -42,10 +42,15 @@ renderer all type against the same wire shapes.
 
 Channels listed in `IpcChannels` (in that file — read it for which channels are
 typed today) are typed by channel name on both sides of the door:
-main registers them with `handle(channel, fn)` from
+main registers them with `handle(channel, parse, fn)` from
 [ipcHandle.ts](./ipcHandle.ts) instead of `ipcMain.handle`, and preload wires
-them with a typed `relay(channel)` checked against `BridgeApi`. New channels
-should join the map rather than declare a payload bag in their handler.
+them with a typed `relay(channel)` checked against `BridgeApi`. `parse` turns
+the raw payload into the channel's request type or throws, and the handler
+sees only the parsed value. The parse functions live in
+[ipcRequests.ts](./ipcRequests.ts). New channels should join the map and
+`ipcRequests.ts` rather than declare a payload bag in their handler. A raw
+`ipcMain.handle` outside `ipcHandle.ts` is counted by
+`scripts/ipc-handle-ratchet.mjs`, and that count may only fall.
 
 Events flow the other way unprompted (file watchers, dev server logs,
 terminal output): a module calls its `send(channel, payload)`, preload
