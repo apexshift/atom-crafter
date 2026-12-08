@@ -8,6 +8,7 @@ import { BY_ID as SHORTCUTS_BY_ID } from '../../shared/shortcuts/registry.ts';
 import { resolveStep, isFirstLaunch } from './tourEngine.ts';
 import { useTourStore, _tourCompletionStore } from './useTourStore.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../page/usePageStore.ts';
 import { TOURS_TAB } from '../ui/managerViewIds.ts';
 
 export type TourSyncDeps = {
@@ -42,11 +43,12 @@ export function useTourSync({ insertOpen }: TourSyncDeps) {
   }, []);
 
   // Auto-start Getting Started tour on first launch.
+  const pageOpen = usePageStore((s) => s.currentPage !== null);
   useEffect(() => {
-    if (isFirstLaunch(_tourCompletionStore)) {
+    if (pageOpen && isFirstLaunch(_tourCompletionStore)) {
       startTour('gettingStarted');
     }
-  }, [startTour]);
+  }, [pageOpen, startTour]);
 
   // When a step resolves to its altTarget (panel is closed), fire the step's
   // shortcut so the panel opens and the card can re-anchor on the next render.
