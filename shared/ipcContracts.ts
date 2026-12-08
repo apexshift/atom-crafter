@@ -11,10 +11,12 @@ import type { Digest } from './domain/paths.ts';
 import type { PageModel } from './domain/pageModel.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
 import type { FrameworkSettings } from './frameworkSettings';
+import type { ColumnGuidesChannels } from './ipcContracts/columnGuides.ts';
 import type { CssChannels } from './ipcContracts/css.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
+export type * from './ipcContracts/columnGuides.ts';
 export type * from './ipcContracts/css.ts';
 export type * from './ipcContracts/wordpress.ts';
 
@@ -522,6 +524,7 @@ type CoreChannels = {
 };
 
 export type IpcChannels = CoreChannels
+  & ColumnGuidesChannels
   & CssChannels;
 
 export type IpcChannel = keyof IpcChannels;

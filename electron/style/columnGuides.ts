@@ -4,15 +4,15 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain } from 'electron';
 import {
   DEFAULT_COLUMN_GUIDES,
   columnGuidesFromFile,
   columnGuidesFromUnknown,
-  isColumnGuidesSettings,
   type ColumnGuidesSettings,
 } from '../../shared/columnGuides.ts';
 import { replaceProjectText } from '../fs/projectText.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseColumnGuidesRead, parseColumnGuidesWrite } from './columnGuidesRequests.ts';
 
 export const COLUMN_GUIDES_JSON = path.join('.atomcrafter', 'column-guides.json');
 
@@ -55,20 +55,14 @@ interface RegisterDeps {
 export function registerColumnGuides({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
 
-  ipcMain.handle('column-guides:read', async (): Promise<ColumnGuidesSettings> => {
-    return readSettings(path.join(requireRoot(), COLUMN_GUIDES_JSON));
-  });
-
-  ipcMain.handle(
-    'column-guides:write',
-    async (_e, payload: unknown): Promise<{ ok: true }> => {
-      if (!isColumnGuidesSettings(payload)) {
-        throw new Error('column-guides:write expects column guides settings');
-      }
-      writeSettings(path.join(requireRoot(), COLUMN_GUIDES_JSON), payload);
-      return { ok: true };
-    },
+  handle('column-guides:read', parseColumnGuidesRead, () =>
+    readSettings(path.join(requireRoot(), COLUMN_GUIDES_JSON)),
   );
+
+  handle('column-guides:write', parseColumnGuidesWrite, (settings) => {
+    writeSettings(path.join(requireRoot(), COLUMN_GUIDES_JSON), settings);
+    return { ok: true };
+  });
 }
 
 export function cleanupColumnGuides(): void {}
