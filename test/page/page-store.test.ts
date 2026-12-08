@@ -136,7 +136,7 @@ describe('usePageStore — persistPage / persistSource', () => {
     mockPageWrite.mockResolvedValue(ipcOk({ ok: true, source: '<h1></h1>\n', digest: held }));
     const model = page();
     const written = await usePageStore.getState().persistPage('/p/index.astro', model, null);
-    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', model, baseDigest: null });
+    expect(mockPageWrite).toHaveBeenCalledWith({ pagePath: '/p/index.astro', intents: [{ kind: 'set-page', model }], baseDigest: null });
     expect(written).toEqual({ ok: true, source: '<h1></h1>\n', digest: held });
   });
 

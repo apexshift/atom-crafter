@@ -33,7 +33,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isStr = (v: unknown): v is string => typeof v === 'string';
 const optStr = (v: unknown): boolean => v === undefined || isStr(v);
 
-function isPropValue(v: unknown): v is PropValue {
+export function isPropValue(v: unknown): v is PropValue {
   if (!isRecord(v)) return false;
   switch (v['type']) {
     case 'bare':

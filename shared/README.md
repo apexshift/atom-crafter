@@ -63,8 +63,9 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `src/page/node.ts` re-exports it.
 - [domain/pageModel.ts](./domain/pageModel.ts) — `PageModel`, `PageImport`,
   and `decodePageModel`, which checks every node against its variant. The
-  renderer decodes `page:read` through it, and main's `page:write` handler
-  rejects a model it cannot decode before anything is written.
+  renderer decodes `page:read` through it. Main's `page:write` handler
+  decodes the model in each `set-page` intent and rejects one it cannot
+  decode before anything is written.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name
   it; `src/schema/cmsSchema.ts` re-exports it alongside the inference that
