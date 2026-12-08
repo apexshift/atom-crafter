@@ -105,7 +105,8 @@ app's runtime.
   **ipc-handle-ratchet.baseline.json**. A rise fails. A fall passes and names
   the new `maxCount`.
 - **ipc-handle-ratchet.baseline.json** — the locked call count (`maxCount`).
-  Lower it when the script says the count fell. Raise it only with a reason.
+  It is 0, so every `ipcMain.handle` outside `electron/ipcHandle.ts` fails.
+  Do not raise it.
 - [engine-purity.mjs](./engine-purity.mjs) (`pnpm lint`, after the ipc-handle
   ratchet) fails when a file under `engine/` imports `node:`, `electron`,
   `react`, or `react-dom`, or when it uses `await`, `setTimeout`,
