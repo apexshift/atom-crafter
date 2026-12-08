@@ -15,15 +15,9 @@
 // business — so these never join the page list the editor writes through.
 
 import { CACHE_DIR, ROUTE } from '../../shared/canvasProtocol.ts';
+import type { InjectedRoute } from '../../shared/ipcContracts.ts';
 import fs from 'node:fs';
 import path from 'node:path';
-
-export interface InjectedRoute {
-  route: string;
-  entrypoint: string | null;
-  from: string | null;
-  params: unknown[];
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
