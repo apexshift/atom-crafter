@@ -196,14 +196,29 @@ describe('pseudo layers on an element', () => {
   test('a scope whose box is no longer generated clears, and the page node stays selected', async () => {
     const ui = harness();
     const section = el('section', 'section');
-    await ui.render([section], {
-      selectedId: 'section',
-      pseudoScope: 'before',
-      beforeIds: new Set(),
-    });
+    const scoped = { selectedId: 'section', pseudoScope: 'before' };
+    await ui.render([section], { ...scoped, beforeIds: new Set(['section']) });
+    expect(ui.picks).toEqual([]);
+
+    await ui.render([section], { ...scoped, beforeIds: new Set() });
 
     expect(ui.layer('section', 'before')).toBeNull();
     expect(ui.picks.at(-1)).toEqual({ id: 'section', scope: null });
+
+    await act(async () => { ui.root.unmount(); });
+  });
+
+  test('a scope whose box has not been generated yet stays', async () => {
+    const ui = harness();
+    const section = el('section', 'section');
+    await ui.render([section], {
+      selectedId: 'section',
+      pseudoScope: 'after',
+      beforeIds: new Set(['section']),
+      afterIds: new Set(),
+    });
+
+    expect(ui.picks).toEqual([]);
 
     await act(async () => { ui.root.unmount(); });
   });
