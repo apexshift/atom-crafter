@@ -95,3 +95,18 @@ export type WpInferSchemaResult =
   | { ok: false; kind: 'invalid-url' | 'host-unreachable' | 'not-wordpress' | 'no-public-types' | 'no-entries' };
 
 export type WpSaveSchemaRequest = { sourceId: string; restBase: string; schema: WpCollectionSchema };
+
+export type WpChannels = {
+  'wp:readSources':            { req: undefined;                res: WpSourcesResult };
+  'wp:init':                   { req: undefined;                res: boolean };
+  'wordpress:test':            { req: WpTestRequest;            res: WpTestResult };
+  'wordpress:save':            { req: WpSaveRequest;            res: WpOkResult };
+  'wordpress:disable':         { req: WpIdRequest;              res: WpOkResult };
+  'wordpress:enable':          { req: WpIdRequest;              res: WpOkResult };
+  'wordpress:remove':          { req: WpIdRequest;              res: WpOkResult };
+  'wordpress:sync':            { req: WpIdRequest;              res: WpSyncResult };
+  'wordpress:collections':     { req: WpEntriesRequest;         res: WpCollectionsResult };
+  'wordpress:scaffoldProject': { req: WpScaffoldProjectRequest; res: WpScaffoldProjectResult };
+  'wordpress:inferSchema':     { req: WpInferSchemaRequest;     res: WpInferSchemaResult };
+  'wordpress:saveSchema':      { req: WpSaveSchemaRequest;      res: WpOkResult };
+};
