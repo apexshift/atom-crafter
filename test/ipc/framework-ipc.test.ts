@@ -172,6 +172,12 @@ describe('design-system:write — file output', () => {
     expect(matchesOwnWrite(cssPath, digestOf(fs.readFileSync(cssPath)), false)).toBe(true);
   });
 
+  test('rejects a payload without a css string or a settings object', async () => {
+    await expect(callHandle('design-system:write', { settings: { colors: [] } })).rejects.toThrow('design-system:write: css must be a string');
+    await expect(callHandle('design-system:write', { settings: null, css: '' })).rejects.toThrow('design-system:write: settings must be an object');
+    expect(fs.existsSync(path.join(projectDir, '.atomcrafter/design-system.json'))).toBe(false);
+  });
+
   test('returns { ok: true } on success', async () => {
     const layoutDir = path.join(projectDir, 'src', 'layouts');
     fs.mkdirSync(layoutDir, { recursive: true });
@@ -317,6 +323,7 @@ describe('design-system:remove', () => {
     expect(fs.readFileSync(metaPath, 'utf8')).toBe(meta);
     expect(await callHandle('design-system:entitled')).toBe(true);
     expect(await callHandle('design-system:entitled', path.join(projectDir, 'missing'))).toBe(false);
+    expect(await callHandle('design-system:entitled', ''), 'an empty path reads the open project').toBe(true);
   });
 
   test('succeeds when the files are already gone', async () => {
