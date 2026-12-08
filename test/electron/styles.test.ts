@@ -217,6 +217,26 @@ describe('styles — css:* and style:* handles, as a capability', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe('b {}\n');
   });
 
+  test('style:writeFile rejects a payload without css text before touching disk', async () => {
+    const dir = project();
+    registerStyles(bag({ projectRoot: () => dir }));
+    const file = stylesheet(dir, 'keep {}\n');
+    const write = invokeHandlers['style:writeFile'];
+    if (write === undefined) throw new Error('style:writeFile is not registered');
+    await expect(write(null, { filePath: file, css: 42, baseDigest: null })).rejects.toThrow('style:writeFile: css must be a string');
+    expect(fs.readFileSync(file, 'utf8')).toBe('keep {}\n');
+  });
+
+  test('style:listFiles lists the open project stylesheets whatever projectPath the renderer sends', async () => {
+    const dir = project();
+    registerStyles(bag({ projectRoot: () => dir }));
+    stylesheet(dir, 'a {}\n');
+    const list = invokeHandlers['style:listFiles'];
+    if (list === undefined) throw new Error('style:listFiles is not registered');
+    expect(await list(null, '/somewhere/else')).toMatchObject({ files: [{ rel: 'src/styles/site.css' }] });
+    expect(await list(null, undefined)).toMatchObject({ files: [{ rel: 'src/styles/site.css' }] });
+  });
+
   test('style:writeFile leaves a stylesheet outside the project untouched', async () => {
     const dir = project();
     const other = project();
