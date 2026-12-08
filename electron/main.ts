@@ -2,7 +2,6 @@ import {
   app,
   BrowserWindow,
   screen,
-  ipcMain,
   dialog,
   shell,
   Menu,
@@ -53,6 +52,8 @@ import { nodeCliCommand } from './project/nodeBin.ts';
 import { findFreePort, serverAlive } from './preview/netProbe.ts';
 import { readRecents, writeRecents } from './recents.ts';
 import { readSettings, SETTINGS_DEFAULTS, writeSettings, type Settings } from './settings.ts';
+import { handle } from './ipcHandle.ts';
+import { parseExternalUrl, parseNextProject, parseNoPayload, parseRecentPath, parseRefreshThumb, parseSelectionCopy } from './mainRequests.ts';
 let mainWindow: BrowserWindow | null = null;
 
 // --- Dev reload ------------------------------------------------------------
@@ -261,7 +262,7 @@ let pendingProject: string | null = null;
 //   - the whole process restarted ("Reload All Code"), and memory is gone —
 //     relaunchApp left the path in a file. Consumed on read, so a later cold
 //     start doesn't silently skip the welcome screen.
-ipcMain.handle('project:pending', () => {
+handle('project:pending', parseNoPayload, () => {
   const asked = pendingProject;
   pendingProject = null;
   if (asked && fs.existsSync(asked)) {
@@ -291,22 +292,22 @@ ipcMain.handle('project:pending', () => {
 
 // Native clipboard actions on the focused element, requested by the renderer
 // when a menu Copy/Paste lands while a text field has focus.
-ipcMain.handle('native:copy', () => {
+handle('native:copy', parseNoPayload, () => {
   mainWindow?.webContents.copy();
   return { ok: true };
 });
-ipcMain.handle('native:paste', () => {
+handle('native:paste', parseNoPayload, () => {
   mainWindow?.webContents.paste();
   return { ok: true };
 });
 // Undo INSIDE a field. ⌘Z is a menu accelerator, so the key never reaches the
 // page and a text field's own undo never runs — this is the app handing it
 // back when that is what the shortcut meant.
-ipcMain.handle('native:undo', () => {
+handle('native:undo', parseNoPayload, () => {
   mainWindow?.webContents.undo();
   return { ok: true };
 });
-ipcMain.handle('native:redo', () => {
+handle('native:redo', parseNoPayload, () => {
   mainWindow?.webContents.redo();
   return { ok: true };
 });
@@ -345,13 +346,8 @@ void app.whenReady().then(() => {
 // held — a page half-loaded, an undo stack, a watcher, a shell — and none of
 // this survives the reload on its own: a pty outlives the window that opened
 // it, and the dev server outlives everything.
-// The project to open once the window has started over, if one was chosen.
-function parseNextProject(value: unknown): string | null {
-  return typeof value === 'string' && value ? value : null;
-}
-
-ipcMain.handle('project:close', async (_e, next: unknown) => {
-  pendingProject = parseNextProject(next);
+handle('project:close', parseNextProject, async (next) => {
+  pendingProject = next;
   cleanupAll();
   // Nothing is open, so nothing is in reach: the asset protocol and the
   // terminals both scope themselves to this. After teardown, so watchers
@@ -748,11 +744,11 @@ let settings: Settings = { ...SETTINGS_DEFAULTS };
 
 const settingsFile = (): string => path.join(app.getPath('userData'), 'settings.json');
 
-ipcMain.handle('settings:get', () => settings);
+handle('settings:get', parseNoPayload, () => settings);
 
 const recentsFile = (): string => path.join(app.getPath('userData'), 'recents.json');
 
-ipcMain.handle('recents:list', async () => {
+handle('recents:list', parseNoPayload, async () => {
   // Drop entries whose folder is gone or no longer looks like an Astro project.
   const list = readRecents(recentsFile()).filter((r) => {
     try {
@@ -786,14 +782,7 @@ function hasDependencies(projectPath: string): boolean {
   return fs.existsSync(path.join(projectPath, 'node_modules', '.bin', binName));
 }
 
-// The one argument the recents channels take: a project path, from the renderer.
-function parseProjectPath(value: unknown): string {
-  if (typeof value !== 'string' || !value) throw new TypeError('Expected a project path.');
-  return value;
-}
-
-ipcMain.handle('recents:add', async (_e, arg: unknown) => {
-  const projectPath = parseProjectPath(arg);
+handle('recents:add', parseRecentPath, async (projectPath) => {
   // loadProject records the recent then scans. Identity has to be set here,
   // before scan and watch run — those handlers must not write it.
   setProjectRoot(projectPath);
@@ -807,8 +796,7 @@ ipcMain.handle('recents:add', async (_e, arg: unknown) => {
   return { ok: true };
 });
 
-ipcMain.handle('recents:remove', async (_e, arg: unknown) => {
-  const projectPath = parseProjectPath(arg);
+handle('recents:remove', parseRecentPath, async (projectPath) => {
   writeRecents(
     recentsFile(),
     readRecents(recentsFile()).filter((r) => r.path !== projectPath),
@@ -940,27 +928,7 @@ const cleanDevLog = (text: string): string =>
 // The editor's own trigger is a background courtesy, not a request: skipped
 // when the picture is already current, unlike an explicit click on the
 // start screen, which always re-photographs.
-// A bare project path (the start screen), or the editor's own request with the
-// URL of a server it already has up.
-interface RefreshThumbRequest {
-  projectPath: string;
-  knownUrl: string | null;
-  background: boolean;
-}
-
-function parseRefreshThumbRequest(arg: unknown): RefreshThumbRequest {
-  if (typeof arg === 'string') return { projectPath: parseProjectPath(arg), knownUrl: null, background: false };
-  if (!isRecord(arg)) throw new TypeError('Expected a project path or a refresh request.');
-  const url = arg['url'];
-  return {
-    projectPath: parseProjectPath(arg['projectPath']),
-    knownUrl: typeof url === 'string' && url ? url : null,
-    background: !!arg['background'],
-  };
-}
-
-ipcMain.handle('recents:refreshThumb', async (_e, arg: unknown) => {
-  const { projectPath, knownUrl, background } = parseRefreshThumbRequest(arg);
+handle('recents:refreshThumb', parseRefreshThumb, async ({ projectPath, knownUrl, background }) => {
   const userData = app.getPath('userData');
   if (background && !thumbs.isStale(userData, projectPath)) {
     return { ok: true, thumb: thumbs.readThumb(userData, projectPath), stale: false };
@@ -973,7 +941,7 @@ ipcMain.handle('recents:refreshThumb', async (_e, arg: unknown) => {
 // Project IPC
 // ---------------------------------------------------------------------------
 
-ipcMain.handle('project:openDialog', async () => {
+handle('project:openDialog', parseNoPayload, async () => {
   const result = await showOpenDialog({
     title: 'Open an Astro project',
     properties: ['openDirectory'],
@@ -986,7 +954,7 @@ ipcMain.handle('project:openDialog', async () => {
   return { canceled: false, projectPath: dir };
 });
 
-ipcMain.handle('project:newDialog', async () => {
+handle('project:newDialog', parseNoPayload, async () => {
   const result = await showOpenDialog({
     title: 'Choose an empty folder for the new project',
     properties: ['openDirectory', 'createDirectory'],
@@ -1002,7 +970,7 @@ ipcMain.handle('project:newDialog', async () => {
 
 // A folder to put a new project IN, rather than the project's own folder: the
 // starter arrives as a directory of its own, named by the user.
-ipcMain.handle('project:parentDialog', async () => {
+handle('project:parentDialog', parseNoPayload, async () => {
   const result = await showOpenDialog({
     title: 'Choose where the site should go',
     properties: ['openDirectory', 'createDirectory'],
@@ -1026,23 +994,10 @@ ipcMain.handle('project:parentDialog', async () => {
 
 // Turns "<file>#<path>" node keys into "<file>:<line>" / "<file>:<from>-<to>"
 // pointers, project-relative. Returns null when there's nothing to point at.
-interface SelectionState {
-  projectPath: string;
-  keys: unknown[];
-}
-
-function parseSelectionState(value: unknown): SelectionState | null {
-  if (!isRecord(value)) return null;
-  const { projectPath, keys } = value;
-  if (typeof projectPath !== 'string' || !projectPath || !Array.isArray(keys)) return null;
-  return { projectPath, keys };
-}
-
-function selectionTrail({ projectPath, keys }: SelectionState): string[] | null {
+function selectionTrail(projectPath: string, keys: string[]): string[] | null {
   const root = path.resolve(projectPath);
   const trail: string[] = [];
   for (const key of keys) {
-    if (typeof key !== 'string') continue;
     const hash = key.indexOf('#');
     if (hash === -1) continue;
     // The key's file half is renderer input; keep it inside the project.
@@ -1058,21 +1013,15 @@ function selectionTrail({ projectPath, keys }: SelectionState): string[] | null 
   return trail.length ? trail : null;
 }
 
-ipcMain.handle('selection:copy', async (_e, state: unknown) => {
-  const parsed = parseSelectionState(state);
-  const trail = parsed && selectionTrail(parsed);
+handle('selection:copy', parseSelectionCopy, async ({ projectPath, keys }) => {
+  const trail = projectPath ? selectionTrail(projectPath, keys) : null;
   if (!trail) return { ok: false };
   clipboard.writeText(trail.join('\n'));
   return { ok: true, count: trail.length };
 });
 
 // Only web links leave the app; anything else is dropped.
-function parseExternalUrl(value: unknown): string | null {
-  return typeof value === 'string' && /^https?:\/\//.test(value) ? value : null;
-}
-
-ipcMain.handle('shell:openExternal', async (_e, arg: unknown) => {
-  const url = parseExternalUrl(arg);
+handle('shell:openExternal', parseExternalUrl, async (url) => {
   if (url) void shell.openExternal(url);
   return { ok: true };
 });

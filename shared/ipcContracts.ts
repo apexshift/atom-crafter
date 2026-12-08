@@ -20,6 +20,7 @@ import type { DevServerChannels } from './ipcContracts/devServer.ts';
 import type { AssetsChannels } from './ipcContracts/assets.ts';
 import type { ContentChannels } from './ipcContracts/content.ts';
 import type { WpChannels } from './ipcContracts/wordpress.ts';
+import type { AppChannels } from './ipcContracts/app.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -34,13 +35,7 @@ export type * from './ipcContracts/componentProperties.ts';
 export type * from './ipcContracts/devServer.ts';
 export type * from './ipcContracts/assets.ts';
 export type * from './ipcContracts/content.ts';
-
-export type ProjectDialogResult = {
-  canceled?: boolean;
-  error?: string;
-  projectPath?: string;
-  [key: string]: unknown;
-};
+export type * from './ipcContracts/app.ts';
 
 export type ProjectCreateStarterRequest = {
   starter?: string;
@@ -71,12 +66,6 @@ export type ProjectCloneGithubRequest = {
 };
 
 export type ProjectCloneGithubResult = { projectPath: string };
-
-export type RecentsRefreshResult = {
-  thumb?: string;
-  stale?: boolean;
-  [key: string]: unknown;
-};
 
 export type SrcResolveRequest = {
   projectPath: string;
@@ -359,6 +348,7 @@ type CoreChannels = {
 };
 
 export type IpcChannels = CoreChannels
+  & AppChannels
   & AssetsChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
