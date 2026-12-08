@@ -194,7 +194,7 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     expect(await invoke('git:status', { projectPath: dir })).toEqual([expect.objectContaining({ path: 'src/pages/about.astro' })]);
     expect(await invoke('git:commit', { projectPath: dir, message: 'about', paths: undefined })).toEqual({ ok: true, files: null });
     const log = await invoke('git:log', { projectPath: dir, limit: 1, skip: 0, withFiles: true });
-    expect(log).toMatchObject({ commits: [{ subject: 'about' }], atEnd: false });
+    expect(log).toMatchObject({ commits: [{ subject: 'about', files: [expect.objectContaining({ path: 'src/pages/about.astro' })] }], atEnd: false });
 
     write(dir, 'src/pages/index.astro', 'unsaved\n');
     expect(await invoke('git:checkout', { projectPath: dir, branch: 'main', parkFirst: true })).toMatchObject({ ok: true, parkedFrom: 'feature' });
