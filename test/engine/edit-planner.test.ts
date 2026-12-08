@@ -168,3 +168,14 @@ test('a page the editor cannot represent is refused', () => {
 
   expect(planned.ok).toBe(false);
 });
+
+test('a large page that drifts on every line plans a splice at the edit only', () => {
+  const body = Array.from({ length: 3000 }, (_, i) => `    <div class="c${i}">\n        <p>item ${i}</p>\n    </div>`).join('\n');
+  const disk = `---\n---\n<main>\n${body}\n</main>\n`;
+  const first = findElement(editableModel(disk).nodes, (n) => n.name === 'div');
+  const at = disk.indexOf('class="c0"') + 'class="'.length;
+
+  expect(splicesFor(disk, [{ kind: 'set-prop', nodeId: first?.id ?? '', name: 'class', value: { type: 'string', value: 'x' } }])).toEqual([
+    { start: at, end: at + 2, bytes: 'x' },
+  ]);
+});

@@ -20,6 +20,19 @@ function offsetsOf(lines: readonly string[]): number[] {
   return out;
 }
 
+const MAX_DEPTH = 256;
+
+function edgeLines(a: readonly string[], b: readonly string[]): Array<[number, number]> {
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const pairs: Array<[number, number]> = [];
+  for (let i = 0; i < head; i++) pairs.push([i, i]);
+  for (let t = tail; t > 0; t--) pairs.push([a.length - t, b.length - t]);
+  return pairs;
+}
+
 function matchedLines(a: readonly string[], b: readonly string[]): Array<[number, number]> {
   const n = a.length;
   const m = b.length;
@@ -28,6 +41,7 @@ function matchedLines(a: readonly string[], b: readonly string[]): Array<[number
   const fromK = (v: Map<number, number>, k: number, d: number) =>
     k === -d || (k !== d && (v.get(k - 1) ?? -1) < (v.get(k + 1) ?? -1)) ? k + 1 : k - 1;
   search: for (let d = 0; d <= n + m; d++) {
+    if (d > MAX_DEPTH) return edgeLines(a, b);
     for (let k = -d; k <= d; k += 2) {
       const prevK = fromK(reach, k, d);
       let x = (reach.get(prevK) ?? 0) + (prevK === k + 1 ? 0 : 1);
