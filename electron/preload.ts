@@ -50,12 +50,16 @@ if (process.isMainFrame) {
     createComponentFolder: relay('componentfolder:create'),
     moveComponent: relay('component:move'),
     deleteComponentFolder: relay('componentfolder:delete'),
+    importPathFor: relay('page:importPathFor'),
+    rebaseImport: relay('page:rebaseImport'),
+    dynamicPaths: relay('page:dynamicPaths'),
   } satisfies Pick<
     BridgeApi,
     | 'readPage' | 'writePage' | 'writePageRaw' | 'createPage' | 'deletePage'
     | 'movePage' | 'renamePage' | 'reorderPages' | 'getPageOrder'
     | 'createPageFolder' | 'renamePageFolder' | 'deletePageFolder'
     | 'createComponentFolder' | 'moveComponent' | 'deleteComponentFolder'
+    | 'importPathFor' | 'rebaseImport' | 'dynamicPaths'
   >;
 
   const cssVariables = {
@@ -236,14 +240,11 @@ if (process.isMainFrame) {
 
     // Pages
     ...pages,
-    importPathFor: invoke('page:importPathFor'),
-    rebaseImport: invoke('page:rebaseImport'),
     createComponent: invoke('component:create'),
     componentUsage: invoke('component:usage'),
     readComponentProperties: invoke('component:properties'),
     editComponentProperties: invoke('component:editProperties'),
     renameComponentProperty: invoke('component:renameProperty'),
-    dynamicPaths: invoke('page:dynamicPaths'),
     injectedRoutes: invoke('project:injectedRoutes'),
     sampleEntry: invoke('content:sampleEntry'),
 

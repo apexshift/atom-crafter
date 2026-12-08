@@ -65,12 +65,6 @@ import type {
   StyleReadResult,
   StyleWriteRequest,
   StyleWriteResult,
-  PageDynamicPathsRequest,
-  PageDynamicPathsResult,
-  PageImportPathForRequest,
-  PageImportPathForResult,
-  PageRebaseImportRequest,
-  PageRebaseImportResult,
   PageMaybeChangedData,
   ComponentCreateRequest,
   ComponentCreateResult,
@@ -224,8 +218,8 @@ export interface BridgeApi {
   createPageFolder: Invoke<'pagefolder:create'>;
   renamePageFolder: Invoke<'pagefolder:rename'>;
   deletePageFolder: Invoke<'pagefolder:delete'>;
-  importPathFor: (payload: PageImportPathForRequest) => Promise<PageImportPathForResult>;
-  rebaseImport: (payload: PageRebaseImportRequest) => Promise<PageRebaseImportResult>;
+  importPathFor: Invoke<'page:importPathFor'>;
+  rebaseImport: Invoke<'page:rebaseImport'>;
   createComponent: (payload: ComponentCreateRequest) => Promise<ComponentCreateResult>;
   createComponentFolder: Invoke<'componentfolder:create'>;
   moveComponent: Invoke<'component:move'>;
@@ -234,7 +228,7 @@ export interface BridgeApi {
   readComponentProperties: (payload: { projectPath: string; file: string }) => Promise<ComponentProperties>;
   editComponentProperties: (payload: { projectPath: string; file: string; source: string; change: PropertyChange }) => Promise<SharedResult<ComponentProperties>>;
   renameComponentProperty: (payload: { projectPath: string; file: string; source: string; rename: { from: string; to: string } }) => Promise<SharedResult<ComponentProperties>>;
-  dynamicPaths: (payload: PageDynamicPathsRequest) => Promise<PageDynamicPathsResult>;
+  dynamicPaths: Invoke<'page:dynamicPaths'>;
   injectedRoutes: (payload?: unknown) => Promise<unknown>;
   sampleEntry: (payload?: unknown) => Promise<unknown>;
 

@@ -13,7 +13,7 @@ import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
 import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
 import { settledWrite } from '../fs/writeBase.ts';
 import { handle } from '../ipcHandle.ts';
-import { parseFolderDir, parsePageCreate, parsePageDelete, parsePageFolderRename, parsePageGetOrder, parsePageMove, parsePageRead, parsePageRename, parsePageReorder, parsePageWrite, parsePageWriteRaw } from '../ipcRequests.ts';
+import { parseFolderDir, parsePageCreate, parsePageDelete, parsePageDynamicPaths, parsePageFolderRename, parsePageImportPathFor, parsePageGetOrder, parsePageMove, parsePageRead, parsePageRebaseImport, parsePageRename, parsePageReorder, parsePageWrite, parsePageWriteRaw } from '../ipcRequests.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
 import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
@@ -495,16 +495,14 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   // failure — a page that can't answer is previewed at its own pattern,
   // exactly as before. The renderer supplies devUrl; Pages does not ask Dev
   // server for it and does not start one.
-  ipcMain.handle('page:dynamicPaths', async (_e, payload: { pagePath?: unknown; devUrl?: unknown }) => {
-    const pagePath = payload.pagePath;
-    const devUrl = payload.devUrl;
+  handle('page:dynamicPaths', parsePageDynamicPaths, async ({ pagePath, devUrl }) => {
     const root = requireRoot();
-    const abs = assertInProject(String(pagePath ?? ''), root);
+    const abs = assertInProject(pagePath, root);
     const pattern = routeForPage(abs);
     if (!pattern.includes('[') || !devUrl) return { entries: [] };
     const rel = toPosix(path.relative(root, abs));
     try {
-      const res = await fetch(`${String(devUrl)}${ROUTE.paths}?p=${encodeURIComponent(rel)}`);
+      const res = await fetch(`${devUrl}${ROUTE.paths}?p=${encodeURIComponent(rel)}`);
       if (!res.ok) return { entries: [], error: `Dev server returned ${res.status}` };
       const data: unknown = await res.json();
       const record = isRecord(data) ? data : {};
@@ -533,10 +531,10 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     }
   });
 
-  ipcMain.handle('page:importPathFor', async (_e, payload: { pagePath?: unknown; targetPath?: unknown }) => {
+  handle('page:importPathFor', parsePageImportPathFor, async ({ pagePath, targetPath }) => {
     const root = requireRoot();
-    const absPage = assertInProject(String(payload.pagePath ?? ''), root);
-    const absTarget = assertInProject(String(payload.targetPath ?? ''), root);
+    const absPage = assertInProject(pagePath, root);
+    const absTarget = assertInProject(targetPath, root);
     const rel = toPosix(path.relative(path.dirname(absPage), absTarget));
     const relative = rel.startsWith('.') ? rel : './' + rel;
     const srcDir = path.join(root, 'src');
@@ -553,16 +551,13 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
   // src/pages/blog/post.astro points at nothing. Anything else — an alias, a
   // bare package, `astro:content` — means the same thing wherever it is
   // written, and is handed back untouched.
-  ipcMain.handle('page:rebaseImport', async (_e, payload: { fromPagePath?: unknown; toPagePath?: unknown; spec?: unknown }) => {
-    const fromPagePath = payload.fromPagePath;
-    const toPagePath = payload.toPagePath;
+  handle('page:rebaseImport', parsePageRebaseImport, async ({ fromPagePath, toPagePath, spec }) => {
     const root = requireRoot();
-    const text = String(payload.spec || '');
-    if (!text.startsWith('.')) return { path: text };
-    if (!fromPagePath || !toPagePath) return { path: text };
-    const absFrom = assertInProject(String(fromPagePath), root);
-    const absTo = assertInProject(String(toPagePath), root);
-    const abs = path.resolve(path.dirname(absFrom), text);
+    if (!spec.startsWith('.')) return { path: spec };
+    if (!fromPagePath || !toPagePath) return { path: spec };
+    const absFrom = assertInProject(fromPagePath, root);
+    const absTo = assertInProject(toPagePath, root);
+    const abs = path.resolve(path.dirname(absFrom), spec);
     const rel = toPosix(path.relative(path.dirname(absTo), abs));
     return { path: rel.startsWith('.') ? rel : './' + rel };
   });
