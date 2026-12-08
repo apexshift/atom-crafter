@@ -205,6 +205,17 @@ describe('column-guides file', () => {
     expect(fs.readFileSync(jsonPath(), 'utf8')).toBe(before);
   });
 
+  test('a write payload that is not settings rejects naming the channel', async () => {
+    await expect(callHandle('column-guides:write', 'visible')).rejects.toThrow(
+      'column-guides:write: payload must be column guides settings',
+    );
+    expect(fs.existsSync(jsonPath())).toBe(false);
+  });
+
+  test('a read ignores whatever payload arrives', async () => {
+    expect(await callHandle('column-guides:read', { stray: true })).toEqual(DEFAULT_COLUMN_GUIDES);
+  });
+
   test('main.ts registers and cleans up column guides', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
     expect(/registerColumnGuides\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
