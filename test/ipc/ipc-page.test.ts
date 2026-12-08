@@ -44,6 +44,6 @@ describe('makePageFakes', () => {
       readPage: () => Promise.resolve({ editable: false }),
     });
     expect(await stubs.readPage('/test.astro')).toEqual({ editable: false });
-    expect(await stubs.writePage({ pagePath: '/test.astro', model: { imports: [], nodes: [] }, baseDigest: null })).toBeUndefined();
+    expect(await stubs.writePage({ pagePath: '/test.astro', intents: [{ kind: 'set-page', model: { imports: [], nodes: [] } }], baseDigest: null })).toBeUndefined();
   });
 });

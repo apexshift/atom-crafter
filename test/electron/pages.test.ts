@@ -9,6 +9,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import type { PageModel } from '../../shared/domain/pageModel.ts';
+import { childrenOf, type ElementNode, type Node } from '../../shared/domain/pageNode.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -101,6 +103,23 @@ function payloadStyles(p: unknown): boolean | undefined {
 
 const dirs: string[] = [];
 
+function invoke(channel: string, payload: unknown): unknown {
+  const run = invokeHandlers[channel];
+  return run ? run(null, payload) : Promise.reject(new Error(`${channel} is not registered`));
+}
+
+function isPageRead(read: unknown): read is { model: PageModel; digest: string } {
+  return typeof read === 'object' && read !== null && 'model' in read && 'digest' in read && typeof read.digest === 'string';
+}
+
+function findSection(nodes: Node[] | undefined): ElementNode | null {
+  for (const n of nodes ?? []) {
+    const found = n.kind === 'element' && n.name === 'section' ? n : findSection(childrenOf(n) ?? undefined);
+    if (found) return found;
+  }
+  return null;
+}
+
 function project() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-pages-cap-'));
   dirs.push(dir);
@@ -153,15 +172,60 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     registerPages(bag({ projectRoot: () => dir }));
     const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
     fs.writeFileSync(pagePath, '<h1>home</h1>');
-    const read: unknown = await invokeHandlers['page:read'](null, pagePath);
+    const read: unknown = await invoke('page:read', pagePath);
     if (typeof read !== 'object' || read === null || !('model' in read)) throw new Error('expected a page read');
 
     const baseDigest = 'digest' in read && typeof read.digest === 'string' ? read.digest : null;
-    const res: unknown = await invokeHandlers['page:write'](null, { pagePath, model: read.model, baseDigest });
+    const res: unknown = await invoke('page:write', { pagePath, intents: [{ kind: 'set-page', model: read.model }], baseDigest });
 
     if (typeof res !== 'object' || res === null || !('source' in res)) throw new Error('expected a source in the write result');
     expect(res.source).toBe(fs.readFileSync(pagePath, 'utf8'));
-    expect(res.source, 'the serialiser normalised the file').toBe('<h1>home</h1>\n');
+    expect(res.source, 'an unchanged page keeps its disk bytes').toBe('<h1>home</h1>');
+  });
+
+  test('page:write returns a conflict when an outside edit left the page unparseable', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const read: unknown = await invoke('page:read', pagePath);
+    if (!isPageRead(read)) throw new Error('expected an editable page read');
+    const broken = '<h1>home</h1>\n{items.map((x) =>\n';
+    fs.writeFileSync(pagePath, broken);
+
+    const res: unknown = await invoke('page:write', { pagePath, intents: [{ kind: 'set-page', model: read.model }], baseDigest: read.digest });
+
+    expect(res).toMatchObject({ ok: false, code: 'conflict', diskText: broken });
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe(broken);
+  });
+
+  test('page:write of one class edit leaves every other byte as it was on disk', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const disk = fs.readFileSync(path.join(__dirname, '..', 'corpus', 'full-page.astro'), 'utf8');
+    fs.writeFileSync(pagePath, disk);
+    const read: unknown = await invoke('page:read', pagePath);
+    if (!isPageRead(read)) throw new Error('expected an editable page read');
+    const hero = findSection(read.model.nodes);
+    if (hero === null) throw new Error('expected the hero section');
+    hero.props = { ...hero.props, class: { type: 'string', value: 'hero wide' } };
+
+    const res: unknown = await invoke('page:write', { pagePath, intents: [{ kind: 'set-page', model: read.model }], baseDigest: read.digest });
+
+    const at = disk.indexOf('class="hero"') + 'class="hero'.length;
+    expect(res).toMatchObject({ ok: true });
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe(disk.slice(0, at) + ' wide' + disk.slice(at));
+  });
+
+  test('page:write rejects an intent of unknown kind and leaves the file untouched', async () => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const read: unknown = await invoke('page:read', pagePath);
+    if (!isPageRead(read)) throw new Error('expected an editable page read');
+
+    await expect(invoke('page:write', { pagePath, intents: [{ kind: 'replace-file', text: 'x' }], baseDigest: read.digest })).rejects.toThrow(/kind must be/);
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe('<h1>home</h1>\n');
   });
 
   test.each([
@@ -181,7 +245,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     if (typeof read !== 'object' || read === null || !('digest' in read)) throw new Error('expected a page read');
     const model = { imports: [], nodes: [{ id: 'root', kind: 'element', name: 'div', children: [child] }] };
 
-    await expect(writePage(null, { pagePath, model, baseDigest: read.digest })).rejects.toThrow(/Malformed page model/);
+    await expect(writePage(null, { pagePath, intents: [{ kind: 'set-page', model }], baseDigest: read.digest })).rejects.toThrow(/Malformed page model/);
     expect(fs.readFileSync(pagePath, 'utf8')).toBe('<h1>home</h1>\n');
   });
 
@@ -202,7 +266,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     fs.writeFileSync(pagePath, external);
     const conflict: unknown = await writePage(null, {
       pagePath,
-      model: read.model,
+      intents: [{ kind: 'set-page', model: read.model }],
       baseDigest: read.digest,
     });
     if (typeof conflict !== 'object' || conflict === null || !('code' in conflict)) {
@@ -220,7 +284,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     }
     const overwritten: unknown = await writePage(null, {
       pagePath,
-      model: read.model,
+      intents: [{ kind: 'set-page', model: read.model }],
       baseDigest: conflict.diskDigest,
     });
     if (typeof overwritten !== 'object' || overwritten === null || !('ok' in overwritten)) {
@@ -445,7 +509,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     fs.writeFileSync(nav, navBefore);
     registerPages(bag({ projectRoot: () => dir }));
 
-    const renamed: unknown = await invokeHandlers['page:rename'](null, { from: about, to: 'team.astro' });
+    const renamed: unknown = await invoke('page:rename', { from: about, to: 'team.astro' });
     expect(renamed).toMatchObject({ ok: true, value: { renamedFile: team } });
     expect(fs.existsSync(about), 'the old page file is gone').toBe(false);
     expect(fs.readFileSync(team, 'utf8')).toBe('<a href="/team">About</a>\n');
@@ -465,7 +529,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
 
     fs.writeFileSync(about, '<a href="/about">About</a>\n');
     const teamBefore = fs.readFileSync(team, 'utf8');
-    const conflict: unknown = await invokeHandlers['page:rename'](null, { from: about, to: 'team.astro' });
+    const conflict: unknown = await invoke('page:rename', { from: about, to: 'team.astro' });
     expect(conflict).toMatchObject({
       ok: false,
       error: { code: 'CONFLICT', existing: team, message: 'name already in use' },
@@ -478,19 +542,19 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
   test('page:getOrder is empty when pages.json is missing or unreadable, and page:reorder reads back', async () => {
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));
-    const missing: unknown = await invokeHandlers['page:getOrder'](null, {});
+    const missing: unknown = await invoke('page:getOrder', {});
     expect(missing).toEqual({ order: [] });
 
     fs.mkdirSync(path.join(dir, '.atom-crafter'), { recursive: true });
     fs.writeFileSync(path.join(dir, '.atom-crafter', 'pages.json'), '{');
-    const broken: unknown = await invokeHandlers['page:getOrder'](null, {});
+    const broken: unknown = await invoke('page:getOrder', {});
     expect(broken).toEqual({ order: [] });
 
-    const written: unknown = await invokeHandlers['page:reorder'](null, {
+    const written: unknown = await invoke('page:reorder', {
       order: ['team.astro', 'about.astro', 3],
     });
     expect(written).toEqual({ order: ['team.astro', 'about.astro'] });
-    const again: unknown = await invokeHandlers['page:getOrder'](null, {});
+    const again: unknown = await invoke('page:getOrder', {});
     expect(again).toEqual({ order: ['team.astro', 'about.astro'] });
   });
 

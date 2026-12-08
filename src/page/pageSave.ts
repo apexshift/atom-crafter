@@ -34,7 +34,7 @@ export async function persistPage(
 ): Promise<PageSaveResult> {
   const base = digestForWrite(baseDigest);
   if (!base.ok) return base;
-  const r = await pageRepo.write({ pagePath, model, baseDigest: base.digest });
+  const r = await pageRepo.write({ pagePath, intents: [{ kind: 'set-page', model }], baseDigest: base.digest });
   if (!r.ok) return { ok: false, code: 'error', message: r.error.message };
   return r.value;
 }

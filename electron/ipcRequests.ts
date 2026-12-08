@@ -1,4 +1,5 @@
-import { decodePageModel } from '../shared/domain/pageModel.ts';
+import { decodePageModel, isPropValue } from '../shared/domain/pageModel.ts';
+import type { Intent } from '../engine/edit/intent.ts';
 import type {
   ComponentFolderCreateRequest,
   ComponentFolderDeleteRequest,
@@ -41,12 +42,29 @@ export function parsePageDelete(raw: unknown): PageDeleteRequest {
   return text(raw, 'pagePath');
 }
 
+function parseIntent(raw: unknown, what: string): Intent {
+  const f = fields(raw, what);
+  switch (f['kind']) {
+    case 'set-page': {
+      const { model, reason } = decodePageModel(f['model']);
+      if (model === null) throw new Error(`Malformed page model: ${reason}.`);
+      return { kind: 'set-page', model };
+    }
+    case 'set-prop': {
+      const value = f['value'];
+      if (value !== undefined && !isPropValue(value)) throw new Error(`${what}.value must be a prop value`);
+      return { kind: 'set-prop', nodeId: text(f['nodeId'], `${what}.nodeId`), name: text(f['name'], `${what}.name`), value };
+    }
+    default:
+      throw new Error(`${what}.kind must be set-page or set-prop`);
+  }
+}
+
 export function parsePageWrite(raw: unknown): PageWriteRequest {
   const f = fields(raw);
   const baseDigest = requireBaseDigest(f);
-  const { model, reason } = decodePageModel(f['model']);
-  if (model === null) throw new Error(`Malformed page model: ${reason}.`);
-  return { pagePath: text(f['pagePath'], 'pagePath'), model, baseDigest };
+  const intents = list(parseIntent)(f['intents'], 'intents');
+  return { pagePath: text(f['pagePath'], 'pagePath'), intents, baseDigest };
 }
 
 export function parsePageWriteRaw(raw: unknown): PageWriteRawRequest {

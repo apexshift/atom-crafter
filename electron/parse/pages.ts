@@ -19,6 +19,9 @@ import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFile
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { openDocument } from '../../engine/document/documentHost.ts';
+import { applyIntent, type Intent } from '../../engine/edit/intent.ts';
+import { plan } from '../../engine/edit/planner.ts';
+import { applySplices } from '../../engine/edit/splice.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
@@ -242,6 +245,24 @@ function writeChunks(model: PageModel): void {
   walk(model.nodes);
 }
 
+function editedText(pagePath: string, intents: readonly Intent[]): string {
+  const disk = fs.existsSync(pagePath) ? fs.readFileSync(pagePath, 'utf8') : '';
+  if (!isMarkdownPage(pagePath)) {
+    const planned = plan(disk, intents);
+    if (planned.ok) return applySplices(disk, planned.value);
+    const page = intents.filter((i) => i.kind === 'set-page').pop();
+    if (planned.error.code !== 'not-editable' || page === undefined) throw new Error(planned.error.message);
+    return serializePage(page.model);
+  }
+  let model = parseMarkdownPage(disk, { mdx: isMdx(pagePath) }).model;
+  for (const intent of intents) {
+    const applied = applyIntent(model, intent);
+    if (!applied.ok) throw new Error(applied.error.message);
+    model = applied.value;
+  }
+  return serializeMarkdownPage(model);
+}
+
 const styleReloads = new Map<string, () => void>();
 
 export function styleBlocks(text: string): string {
@@ -271,7 +292,7 @@ function cancelStyleReload(pagePath: string): void {
   cancel();
 }
 
-export function writePageText(pagePath: string, text: string, baseDigest?: Digest | null): Result<{ digest: Digest }, WriteError> {
+export function writePageText(pagePath: string, text: string, baseDigest?: Digest | null, intents: readonly Intent[] = []): Result<{ digest: Digest }, WriteError> {
   let prev = '';
   let disk: Digest | null = null;
   try {
@@ -284,7 +305,7 @@ export function writePageText(pagePath: string, text: string, baseDigest?: Diges
   const stylesChanged = styleBlocks(prev) !== styleBlocks(text);
   const base = baseDigest === undefined ? disk : baseDigest;
   const failure: { error: WriteError | null } = { error: null };
-  const host = base === null ? null : openDocument<string>(base, {
+  const host = base === null ? null : openDocument<Intent>(base, {
     readDigest: () => digestOf(fs.readFileSync(pagePath)),
     write: (bytes, writeBase) => {
       const attempt = writeConfined(pagePath, bytes, { baseDigest: writeBase });
@@ -296,10 +317,10 @@ export function writePageText(pagePath: string, text: string, baseDigest?: Diges
     return () => clearTimeout(timer);
   });
   let written: Result<{ digest: Digest }, WriteError>;
-  if (host === null) {
-    written = writeConfined(pagePath, text, baseDigest === undefined ? undefined : { baseDigest: null });
+  if (host === null || intents.length === 0) {
+    written = writeConfined(pagePath, text, baseDigest === undefined ? undefined : { baseDigest: base });
   } else {
-    host.intent(text);
+    for (const intent of intents) host.intent(intent);
     const saved = host.save(text);
     const error = failure.error;
     if (saved.ok) written = ok({ digest: saved.digest });
@@ -381,13 +402,12 @@ export function registerPages({ send: s, projectRoot: pr, getWindow: _getWindow 
     return { ...parsed, source, digest };
   });
 
-  handle('page:write', parsePageWrite, async ({ pagePath, model, baseDigest }) => {
+  handle('page:write', parsePageWrite, async ({ pagePath, intents, baseDigest }) => {
     const abs = path.resolve(pagePath);
-    const markdown = isMarkdownPage(abs);
-    const source = markdown ? serializeMarkdownPage(model) : serializePage(model);
-    const settled = settledWrite(abs, writePageText(abs, source, baseDigest), source);
+    const source = editedText(abs, intents);
+    const settled = settledWrite(abs, writePageText(abs, source, baseDigest, intents), source);
     if (!settled.ok) return settled;
-    if (!markdown) writeChunks(model);
+    if (!isMarkdownPage(abs)) for (const intent of intents) if (intent.kind === 'set-page') writeChunks(intent.model);
     return { ok: true, source, digest: settled.digest };
   });
 
