@@ -223,10 +223,22 @@ export default function StructurePanel({
   }, [pageState, selectedId, pseudoScope, beforeIds, afterIds, toggled, onSelect]);
 
   // The row is gone when the preview stops generating that box. The page node stays.
+  const boxedLayer = useRef<string | null>(null);
   useEffect(() => {
-    if (!selectedId || !pseudoScope) return;
+    if (!selectedId || !pseudoScope) {
+      boxedLayer.current = null;
+      return;
+    }
     const ids = pseudoScope === 'before' ? beforeIds : afterIds;
-    if (ids && !ids.has(selectedId)) onSelect(selectedId, null);
+    if (!ids) return;
+    const layer = `${selectedId}:${pseudoScope}`;
+    if (ids.has(selectedId)) {
+      boxedLayer.current = layer;
+      return;
+    }
+    const lost = boxedLayer.current === layer;
+    boxedLayer.current = null;
+    if (lost) onSelect(selectedId, null);
   }, [selectedId, pseudoScope, beforeIds, afterIds, onSelect]);
 
   // Reveal the selection: with everything collapsed by default, selecting a
