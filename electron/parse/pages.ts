@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import {
   resolveChunks
 } from './astroParser.ts';
-import { parseMarkdownPage, serializeMarkdownPage } from '../../engine/markdown/parse.ts';
+import { parseMarkdownPage } from '../../engine/markdown/parse.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
 import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
@@ -19,9 +19,8 @@ import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFile
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { openDocument } from '../../engine/document/documentHost.ts';
-import { applyIntent, type Intent } from '../../engine/edit/intent.ts';
-import { plan } from '../../engine/edit/planner.ts';
-import { applySplices } from '../../engine/edit/splice.ts';
+import type { Intent } from '../../engine/edit/intent.ts';
+import { editPage } from '../../engine/edit/editPage.ts';
 import type { PageOrderResult, PageRenameRequest, PageRenameResult, PageReorderRequest } from '../../shared/ipcContracts.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage, serializeNodes } from '../../engine/astro/print.ts';
@@ -247,20 +246,9 @@ function writeChunks(model: PageModel): void {
 
 function editedText(pagePath: string, intents: readonly Intent[]): string {
   const disk = fs.existsSync(pagePath) ? fs.readFileSync(pagePath, 'utf8') : '';
-  if (!isMarkdownPage(pagePath)) {
-    const planned = plan(disk, intents);
-    if (planned.ok) return applySplices(disk, planned.value);
-    const page = intents.filter((i) => i.kind === 'set-page').pop();
-    if (planned.error.code !== 'not-editable' || page === undefined) throw new Error(planned.error.message);
-    return serializePage(page.model);
-  }
-  let model = parseMarkdownPage(disk, { mdx: isMdx(pagePath) }).model;
-  for (const intent of intents) {
-    const applied = applyIntent(model, intent);
-    if (!applied.ok) throw new Error(applied.error.message);
-    model = applied.value;
-  }
-  return serializeMarkdownPage(model);
+  const edited = editPage(pagePath, disk, intents);
+  if (!edited.ok) throw new Error(edited.error.message);
+  return edited.value;
 }
 
 const styleReloads = new Map<string, () => void>();
