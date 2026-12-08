@@ -81,7 +81,15 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   useEffect(() => {
     const identity = tokens.map((token) => token.name).join('|')
     if (identity === tokenIdentityRef.current) return
+    const sameElement = tokenIdentityRef.current !== ''
     tokenIdentityRef.current = identity
+    const keptTokens = sameElement && selectedSelectorText != null
+      ? selectorToClassTokens(selectedSelectorText, tokens)
+      : null
+    if (keptTokens) {
+      setSelectedTokens(keptTokens)
+      return
+    }
     const next = defaultSelectorTokens(tokens)
     setSelectedTokens(next)
     setSelectedSelectorText(null)
