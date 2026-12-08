@@ -252,6 +252,12 @@ describe('breakpoints:write', () => {
       }),
     ).rejects.toThrow(/maxWidth|width|duplicate/i);
   });
+
+  test('rejects a payload that is not an object, naming the channel', async () => {
+    await expect(callHandle('breakpoints:write', null)).rejects.toThrow('breakpoints:write: payload must be an object');
+    await expect(callHandle('breakpoints:write', {})).rejects.toThrow('breakpoints:write: breakpoints must be a non-empty array');
+    expect(fs.existsSync(jsonPath())).toBe(false);
+  });
 });
 
 // --- breakpoints:remove ------------------------------------------------------
