@@ -179,3 +179,13 @@ test('a large page that drifts on every line plans a splice at the edit only', (
     { start: at, end: at + 2, bytes: 'x' },
   ]);
 });
+
+test('an edit on a line with drift leaves the reflowed lines below it as disk bytes', () => {
+  const disk = "---\nimport '../styles/verify.css';\n---\n<html lang='en'>\n  <head><title>Verify</title></head>\n  <body><h1    >Verify</h1></body>\n</html>\n";
+  const html = findElement(editableModel(disk).nodes, (n) => n.name === 'html');
+  const splices = splicesFor(disk, [{ kind: 'set-prop', nodeId: html?.id ?? '', name: 'data-verify-s47', value: { type: 'bare' } }]);
+
+  expect(applySplices(disk, splices)).toBe(
+    "---\nimport '../styles/verify.css';\n---\n<html lang='en' data-verify-s47>\n  <head><title>Verify</title></head>\n  <body><h1    >Verify</h1></body>\n</html>\n"
+  );
+});
