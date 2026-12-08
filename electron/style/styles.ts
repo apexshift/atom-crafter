@@ -9,17 +9,17 @@ import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
 import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain } from 'electron';
 import { openDocument } from '../../engine/document/documentHost.ts';
 import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
-import { requireBaseDigest, settledWrite } from '../fs/writeBase.ts';
+import { settledWrite } from '../fs/writeBase.ts';
 import { assertInProject } from '../fs/inProject.ts';
 import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable } from '../ipcRequests.ts';
 import { parseOptionalProjectPath } from '../ipcParse.ts';
+import { parseStyleReadFile, parseStyleWriteFile } from './stylesRequests.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
-import type { CssMutationResult, StyleWriteRequest } from '../../shared/ipcContracts.ts';
+import type { CssMutationResult } from '../../shared/ipcContracts.ts';
 
 // Wire shapes live in shared IpcChannels; only the main-side rename edit
 // (which adds markWrite) is derived here.
@@ -49,12 +49,12 @@ function toPosix(p: string): string {
 // config is skipped — those aren't the author's to edit.
 const CSS_SKIP_DIRS = new Set(['node_modules', 'dist', '.git', '.astro', 'release', CACHE_DIR]);
 
-interface StyleFile {
+type StyleFile = {
   rel: string;
   name: string;
   path: string;
   size: number;
-}
+};
 
 function listCssFiles(root: string): StyleFile[] {
   const out: StyleFile[] = [];
@@ -250,15 +250,15 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
     return result;
   });
 
-  ipcMain.handle('style:listFiles', async () => {
+  handle('style:listFiles', parseOptionalProjectPath, async () => {
     return { files: listCssFiles(requireRoot()) };
   });
 
-  ipcMain.handle('style:listAstroStyles', async () => {
+  handle('style:listAstroStyles', parseOptionalProjectPath, async () => {
     return { files: listAstroStyleFiles(requireRoot()) };
   });
 
-  ipcMain.handle('style:readFile', async (_e, filePath: string) => {
+  handle('style:readFile', parseStyleReadFile, async (filePath) => {
     const abs = assertInProject(filePath, requireRoot());
     const bytes = fs.readFileSync(abs);
     return { css: bytes.toString('utf8'), digest: digestOf(bytes) };
@@ -268,9 +268,9 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
   // the caller sends the file's full text either way. Custom properties can
   // live in either kind of file, so a write here notifies the Variables
   // panel the same as a css:* write does.
-  ipcMain.handle('style:writeFile', async (_e, payload: StyleWriteRequest) => {
-    const abs = path.resolve(payload.filePath);
-    const settled = settledWrite(abs, writeStyleText(abs, payload.css, requireBaseDigest(payload)), payload.css);
+  handle('style:writeFile', parseStyleWriteFile, async ({ filePath, css, baseDigest }) => {
+    const abs = path.resolve(filePath);
+    const settled = settledWrite(abs, writeStyleText(abs, css, baseDigest), css);
     if (!settled.ok) return settled;
     send('css:changed', {});
     return { ok: true, digest: settled.digest };

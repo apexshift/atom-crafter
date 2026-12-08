@@ -14,6 +14,7 @@ import type { ColumnGuidesChannels } from './ipcContracts/columnGuides.ts';
 import type { CssChannels } from './ipcContracts/css.ts';
 import type { TerminalChannels } from './ipcContracts/terminal.ts';
 import type { BreakpointsChannels } from './ipcContracts/breakpoints.ts';
+import type { StyleChannels, WriteConflict } from './ipcContracts/styles.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -22,6 +23,7 @@ export type * from './ipcContracts/css.ts';
 export type * from './ipcContracts/wordpress.ts';
 export type * from './ipcContracts/terminal.ts';
 export type * from './ipcContracts/breakpoints.ts';
+export type * from './ipcContracts/styles.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -360,32 +362,6 @@ export type ContentRenamePlanResult = {
   [key: string]: unknown;
 };
 
-export type StyleFileInfo = {
-  path: string;
-  rel?: string;
-  name?: string;
-  size?: number;
-  [key: string]: unknown;
-};
-
-export type StyleFilesResult = { files: StyleFileInfo[] };
-
-export type StyleReadResult = { css: string; digest?: Digest };
-
-export type WriteConflict = {
-  ok: false;
-  code: 'conflict';
-  message: string;
-  diskDigest: Digest;
-  diskText: string;
-  localText: string;
-};
-
-export type StyleWriteRequest = { filePath: string; css: string; baseDigest: Digest | null };
-
-export type StyleWriteResult =
-  | { ok: true; digest: Digest }
-  | WriteConflict;
 
 export type MenuChannel =
   | 'sound'
@@ -518,6 +494,7 @@ export type IpcChannels = CoreChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
   & CssChannels
+  & StyleChannels
   & TerminalChannels;
 
 export type IpcChannel = keyof IpcChannels;
