@@ -44,6 +44,7 @@
   "test/electron/selection.test.ts",
   "test/electron/starter.test.ts",
   "test/electron/styles.test.ts",
+  "test/electron/terminal.test.ts",
   "test/electron/thumbs.test.ts",
   "test/electron/unpacked-parser.test.ts",
   "test/electron/watch.test.ts",

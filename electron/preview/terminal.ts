@@ -21,6 +21,13 @@ import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { appRoot } from '../appPaths.ts';
+import { handle } from '../ipcHandle.ts';
+import {
+  parseTerminalClipboardImage,
+  parseTerminalClose,
+  parseTerminalResize,
+  parseTerminalStart,
+} from './terminalRequests.ts';
 
 const requireFromHere = createRequire(__filename);
 
@@ -355,11 +362,7 @@ export function registerTerminal({
   projectRoot,
   getWindow: _getWindow,
 }: RegisterTerminalBag): void {
-  ipcMain.handle('terminal:start', async (_e, payload: unknown) => {
-    const body = isRecord(payload) ? payload : {};
-    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
-    const cwd = typeof body['cwd'] === 'string' ? body['cwd'] : undefined;
-    const autoLaunch = body['autoLaunch'];
+  handle('terminal:start', parseTerminalStart, async ({ id, cwd, autoLaunch }) => {
 
     // The shell can go anywhere the user takes it, but the app only ever opens
     // one *at* the project it has open — same reach as the asset protocol.
@@ -425,7 +428,7 @@ export function registerTerminal({
     // nothing is reading stdin yet, leaving the user at an empty prompt. Wait
     // for init to fall quiet instead, which is a reliable proxy for "the
     // prompt is up".
-    const command = typeof autoLaunch === 'string' ? autoLaunch.trim() : '';
+    const command = autoLaunch.trim();
     let launched = !command;
     let quietTimer: NodeJS.Timeout | null = null;
     let fallbackTimer: NodeJS.Timeout | null = null;
@@ -521,12 +524,7 @@ export function registerTerminal({
     }
   });
 
-  ipcMain.handle('terminal:resize', (_e, payload: unknown) => {
-    const body = isRecord(payload) ? payload : {};
-    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
-    const cols = typeof body['cols'] === 'number' ? body['cols'] : undefined;
-    const rows = typeof body['rows'] === 'number' ? body['rows'] : undefined;
-    if (!id || cols === undefined || rows === undefined) return { ok: false };
+  handle('terminal:resize', parseTerminalResize, ({ id, cols, rows }) => {
     const entry = terminals.get(id);
     if (!entry) return { ok: false };
     try {
@@ -537,10 +535,7 @@ export function registerTerminal({
     return { ok: true };
   });
 
-  ipcMain.handle('terminal:close', (_e, payload: unknown) => {
-    const body = isRecord(payload) ? payload : {};
-    const id = typeof body['id'] === 'string' ? body['id'] : undefined;
-    if (!id) return { ok: false };
+  handle('terminal:close', parseTerminalClose, ({ id }) => {
     const entry = terminals.get(id);
     terminals.delete(id);
     flowState.delete(id);
@@ -556,23 +551,9 @@ export function registerTerminal({
 
   // Persist pasted image bytes and hand back the path. Returns ok:false so the
   // renderer can fall back to forwarding the raw Ctrl+V byte.
-  ipcMain.handle('terminal:clipboardImage', (_e, payload: unknown) => {
+  handle('terminal:clipboardImage', parseTerminalClipboardImage, ({ bytes, mime }) => {
     try {
-      const body = isRecord(payload) ? payload : {};
-      const bytes = body['bytes'];
-      const mime = typeof body['mime'] === 'string' ? body['mime'] : undefined;
-      let buf: Buffer;
-      if (Buffer.isBuffer(bytes)) {
-        buf = bytes;
-      } else if (bytes instanceof ArrayBuffer) {
-        buf = Buffer.from(bytes);
-      } else if (ArrayBuffer.isView(bytes)) {
-        buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-      } else if (Array.isArray(bytes)) {
-        buf = Buffer.from(bytes.filter((n): n is number => typeof n === 'number'));
-      } else {
-        buf = Buffer.alloc(0);
-      }
+      const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       if (buf.length === 0) return { ok: false, error: 'empty image' };
       pruneOldClipboardImages();
       fs.mkdirSync(CLIPBOARD_DIR, { recursive: true });
