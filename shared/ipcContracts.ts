@@ -6,7 +6,6 @@
 // Error-code unions and the `Result`/`IpcError` wrapper stay in src/ipc.ts:
 // they describe how the renderer wraps a call, not what a channel sends.
 
-import type { Breakpoint } from './breakpoints.ts';
 import type { Digest } from './domain/paths.ts';
 import type { PageModel } from './domain/pageModel.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
@@ -14,6 +13,7 @@ import type { FrameworkSettings } from './frameworkSettings';
 import type { ColumnGuidesChannels } from './ipcContracts/columnGuides.ts';
 import type { CssChannels } from './ipcContracts/css.ts';
 import type { TerminalChannels } from './ipcContracts/terminal.ts';
+import type { BreakpointsChannels } from './ipcContracts/breakpoints.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -21,6 +21,7 @@ export type * from './ipcContracts/columnGuides.ts';
 export type * from './ipcContracts/css.ts';
 export type * from './ipcContracts/wordpress.ts';
 export type * from './ipcContracts/terminal.ts';
+export type * from './ipcContracts/breakpoints.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -427,18 +428,6 @@ export type FrameworkWriteResult = {
   needsManualImport?: boolean;
 };
 
-export type { Breakpoint };
-
-export type BreakpointModelFile = {
-  rel: string;
-  name: string;
-  path: string;
-  kind: 'css' | 'astro';
-};
-
-export type BreakpointsWriteRequest = {
-  breakpoints: Breakpoint[];
-};
 
 // Assets text read/write
 // projectPath is accepted but unused by handlers (requireRoot pattern)
@@ -526,6 +515,7 @@ type CoreChannels = {
 };
 
 export type IpcChannels = CoreChannels
+  & BreakpointsChannels
   & ColumnGuidesChannels
   & CssChannels
   & TerminalChannels;

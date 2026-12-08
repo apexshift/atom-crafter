@@ -8,14 +8,10 @@
 import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain } from 'electron';
-import {
-  DEFAULT_BREAKPOINTS,
-  isValidBreakpointList,
-  RESERVED_BREAKPOINT_IDS,
-  type Breakpoint,
-} from '../../shared/breakpoints.ts';
-import type { BreakpointModelFile, BreakpointsWriteRequest } from '../../shared/ipcContracts.ts';
+import { DEFAULT_BREAKPOINTS, isValidBreakpointList, RESERVED_BREAKPOINT_IDS } from '../../shared/breakpoints.ts';
+import type { BreakpointModelFile } from '../../shared/ipcContracts.ts';
+import { handle } from '../ipcHandle.ts';
+import { parseBreakpointsWrite, parseNoPayload } from './breakpointsRequests.ts';
 import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
 import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
@@ -94,13 +90,6 @@ export function listModelFiles(root: string): BreakpointModelFile[] {
   return out.sort((a, b) => a.rel.localeCompare(b.rel));
 }
 
-function isBreakpointsWriteRequest(value: unknown): value is BreakpointsWriteRequest {
-  // Payload envelope only — list shape is checked with isValidBreakpointList
-  // before the file write (#792).
-  if (!value || typeof value !== 'object') return false;
-  return Array.isArray(Reflect.get(value, 'breakpoints'));
-}
-
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -118,9 +107,10 @@ interface RegisterDeps {
 export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
 
-  ipcMain.handle(
+  handle(
     'breakpoints:read',
-    async (): Promise<Breakpoint[] | { error: string }> => {
+    parseNoPayload,
+    async () => {
       const root = requireRoot();
       const jsonPath = path.join(root, BREAKPOINTS_JSON);
       if (!fs.existsSync(jsonPath)) {
@@ -149,27 +139,14 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
     }
   );
 
-  ipcMain.handle('breakpoints:write', async (_e, payload: unknown): Promise<{ ok: true }> => {
-    if (!isBreakpointsWriteRequest(payload)) {
-      throw new Error('breakpoints:write expects { breakpoints }');
-    }
-    const { breakpoints } = payload;
-    // Same shape gate as read (#792): refuse reserved ids, missing/duplicate base,
-    // and duplicate maxWidth so disk never holds a list that mis-attributes media.
-    if (!isValidBreakpointList(breakpoints)) {
-      throw new Error(
-        '.atomcrafter/breakpoints.json must be a non-empty array with exactly one entry flagged base, ' +
-          'unique maxWidth values (including at most one null/fills), ' +
-          `and no id spelled ${RESERVED_BREAKPOINT_IDS.map((id) => `"${id}"`).join(' or ')} (reserved for canvas view-modes)`,
-      );
-    }
+  handle('breakpoints:write', parseBreakpointsWrite, async ({ breakpoints }) => {
     const root = requireRoot();
     const jsonPath = path.join(root, BREAKPOINTS_JSON);
     writeBreakpoints(jsonPath, breakpoints);
     return { ok: true };
   });
 
-  ipcMain.handle('breakpoints:remove', async (): Promise<{ ok: true }> => {
+  handle('breakpoints:remove', parseNoPayload, async () => {
     const root = requireRoot();
     const jsonPath = path.join(root, BREAKPOINTS_JSON);
     if (fs.existsSync(jsonPath)) {
@@ -182,12 +159,7 @@ export function registerBreakpoints({ projectRoot: pr }: RegisterDeps): void {
     return { ok: true };
   });
 
-  ipcMain.handle(
-    'breakpoints:listModelFiles',
-    async (): Promise<{ files: BreakpointModelFile[] }> => {
-      return { files: listModelFiles(requireRoot()) };
-    }
-  );
+  handle('breakpoints:listModelFiles', parseNoPayload, async () => ({ files: listModelFiles(requireRoot()) }));
 }
 
 export function cleanupBreakpoints(): void {}
