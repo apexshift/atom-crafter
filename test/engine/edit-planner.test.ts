@@ -75,6 +75,18 @@ describe('a set-prop intent on a corpus page', () => {
   }
 });
 
+test('frontmatter-after-blank-line.astro: an edit between two drift regions keeps both on disk', () => {
+  const source = fs.readFileSync(path.join(CORPUS_DIR, 'frontmatter-after-blank-line.astro'), 'utf8');
+  const anchor = findElement(editableModel(source).nodes, (n) => n.name === 'a');
+  const at = source.indexOf('class="text-5xl"') + 'class="text-5xl'.length;
+
+  expect(splicesFor(source, [{ kind: 'set-prop', nodeId: anchor?.id ?? '', name: 'class', value: { type: 'string', value: 'text-5xl wide' } }])).toEqual([
+    { start: at, end: at, bytes: ' wide' },
+  ]);
+});
+
+const PARAGRAPH = '<p>We&rsquo;re <strong>{SITE_NAME}</strong>, and we&rsquo;ve shipped {stats.length} things since {`${year - 1}`}.</p>';
+
 describe('full-page.astro', () => {
   const source = fs.readFileSync(path.join(CORPUS_DIR, 'full-page.astro'), 'utf8');
   const hero = findElement(editableModel(source).nodes, (n) => n.name === 'section');
@@ -103,6 +115,30 @@ describe('full-page.astro', () => {
     expect(splicesFor(source, [{ kind: 'set-prop', nodeId: notice?.id ?? '', name: 'class', value: { type: 'string', value: 'notice wide' } }])).toEqual([
       { start: at, end: at, bytes: ' wide' },
     ]);
+  });
+
+  test('an edit below the paragraph drift leaves the paragraph as it is on disk', () => {
+    const copyright = findElement(editableModel(source).nodes, (n) => n.props?.['class']?.type === 'string' && n.props['class'].value === 'copyright');
+    const saved = applySplices(source, splicesFor(source, [probe(copyright?.id ?? '')]));
+
+    expect(saved).toContain(PARAGRAPH);
+    expect(saved).toContain('<p class="copyright" data-probe="1">');
+  });
+
+  test('two edits on either side of the paragraph drift splice only their own bytes', () => {
+    const notice = findElement(editableModel(source).nodes, (n) => n.props?.['class']?.type === 'string' && n.props['class'].value === 'notice');
+    const heroAt = source.indexOf('class="hero"') + 'class="hero'.length;
+    const noticeAt = source.indexOf('class="notice"') + 'class="notice'.length;
+    const splices = splicesFor(source, [
+      { kind: 'set-prop', nodeId: heroId, name: 'class', value: { type: 'string', value: 'hero wide' } },
+      { kind: 'set-prop', nodeId: notice?.id ?? '', name: 'class', value: { type: 'string', value: 'notice wide' } },
+    ]);
+
+    expect(splices).toEqual([
+      { start: heroAt, end: heroAt, bytes: ' wide' },
+      { start: noticeAt, end: noticeAt, bytes: ' wide' },
+    ]);
+    expect(applySplices(source, splices)).toContain(PARAGRAPH);
   });
 
   test('an intent that changes nothing yields no splices, even on a page that does not round-trip', () => {
