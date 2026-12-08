@@ -9,12 +9,12 @@
 import type { Digest } from './domain/paths.ts';
 import type { PageModel } from './domain/pageModel.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
-import type { FrameworkSettings } from './frameworkSettings';
 import type { ColumnGuidesChannels } from './ipcContracts/columnGuides.ts';
 import type { CssChannels } from './ipcContracts/css.ts';
 import type { TerminalChannels } from './ipcContracts/terminal.ts';
 import type { BreakpointsChannels } from './ipcContracts/breakpoints.ts';
 import type { StyleChannels, WriteConflict } from './ipcContracts/styles.ts';
+import type { DesignSystemChannels } from './ipcContracts/designSystem.ts';
 
 // Domain files, one per channel family that outgrew this file. Consumers
 // still import from here — this file is the inventory's single entry point.
@@ -24,6 +24,7 @@ export type * from './ipcContracts/wordpress.ts';
 export type * from './ipcContracts/terminal.ts';
 export type * from './ipcContracts/breakpoints.ts';
 export type * from './ipcContracts/styles.ts';
+export type * from './ipcContracts/designSystem.ts';
 
 export type ProjectDialogResult = {
   canceled?: boolean;
@@ -394,15 +395,6 @@ export type MenuOnCallback<C extends MenuChannel> = C extends 'sound'
   ? (on: boolean) => void
   : () => void;
 
-export type FrameworkWriteRequest = {
-  settings: FrameworkSettings;
-  css: string;
-};
-
-export type FrameworkWriteResult = {
-  ok: true;
-  needsManualImport?: boolean;
-};
 
 
 // Assets text read/write
@@ -494,6 +486,7 @@ export type IpcChannels = CoreChannels
   & BreakpointsChannels
   & ColumnGuidesChannels
   & CssChannels
+  & DesignSystemChannels
   & StyleChannels
   & TerminalChannels;
 

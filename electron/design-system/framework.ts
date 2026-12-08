@@ -4,11 +4,12 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ipcMain } from 'electron';
-import type { FrameworkWriteRequest, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
+import type { DesignSystemJson, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
 import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { handle } from '../ipcHandle.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';
+import { parseDesignSystemWrite, parseEntitledProjectPath, parseNoPayload } from './designSystemRequests.ts';
 
 type ProjectRoot = () => string | null;
 
@@ -112,13 +113,6 @@ function injectImport(source: string, importLine: string): string {
   return `<style is:global>\n  ${importLine}\n</style>\n` + source;
 }
 
-function isFrameworkWriteRequest(value: unknown): value is FrameworkWriteRequest {
-  if (!value || typeof value !== 'object') return false;
-  const css = Reflect.get(value, 'css');
-  const settings = Reflect.get(value, 'settings');
-  return typeof css === 'string' && !!settings && typeof settings === 'object';
-}
-
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -136,28 +130,23 @@ interface RegisterDeps {
 export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
   projectRoot = pr;
 
-  ipcMain.handle('design-system:entitled', async (_e, projectPath: unknown): Promise<boolean> => {
-    const root = typeof projectPath === 'string' && projectPath.length > 0 ? projectPath : requireRoot();
-    return readDesignSystemEntitled(root);
-  });
+  handle('design-system:entitled', parseEntitledProjectPath, (projectPath) =>
+    readDesignSystemEntitled(projectPath ?? requireRoot()),
+  );
 
-  ipcMain.handle('design-system:read', async (): Promise<unknown> => {
+  handle('design-system:read', parseNoPayload, () => {
     const root = requireRoot();
     const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
     if (!fs.existsSync(jsonPath)) return null;
     try {
-      const parsed: unknown = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+      const parsed: DesignSystemJson = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
       return parsed;
     } catch (err) {
       return { error: String(errorMessage(err) || err) };
     }
   });
 
-  ipcMain.handle('design-system:write', async (_e, payload: unknown): Promise<FrameworkWriteResult> => {
-    if (!isFrameworkWriteRequest(payload)) {
-      throw new Error('design-system:write expects { settings, css }');
-    }
-    const { settings, css } = payload;
+  handle('design-system:write', parseDesignSystemWrite, ({ settings, css }): FrameworkWriteResult => {
     const root = requireRoot();
     const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
     const cssPath = path.join(root, DESIGN_SYSTEM_CSS);
@@ -208,7 +197,7 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
     return { ok: true };
   });
 
-  ipcMain.handle('design-system:remove', async (): Promise<{ ok: true }> => {
+  handle('design-system:remove', parseNoPayload, (): { ok: true } => {
     const root = requireRoot();
     const jsonPath = path.join(root, DESIGN_SYSTEM_JSON);
     const cssPath = path.join(root, DESIGN_SYSTEM_CSS);
