@@ -176,6 +176,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       showToast: (message) => showToastRef.current(message, 'error'),
       reloadFromDisk: () => reloadFromDiskRef.current?.() ?? Promise.resolve(),
       currentModel: () => pageStateRef.current?.model,
+      showSource: (source) => setPageState((s) => (!s || s.path !== state.path ? s : { ...s, source })),
     });
     if (outcome.kind === 'page') {
       const { path, source, digest, model } = outcome;

@@ -11,6 +11,12 @@ import { propsOf, type Props } from '../../src/page/node';
 import { page } from '../helpers/pageModel.ts';
 import { pasteNode } from '../../src/page/use-cases/structureEdits.ts';
 import { asPreview } from '../../src/page/previewEdit.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
+import type { ConfirmDialogResult } from '../../src/ui/ConfirmDialog.tsx';
+import { isDigest } from '../../shared/domain/paths.ts';
+
+const dialog = vi.hoisted(() => ({ answer: (): Promise<ConfirmDialogResult> => Promise.resolve(false) }));
+vi.mock('../../src/ui/ConfirmDialog.tsx', () => ({ confirmDialog: () => dialog.answer() }));
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 
@@ -57,7 +63,7 @@ function renderHook<T>(hook: () => T) {
   };
 }
 
-function mount(insertables: Insertable[] = []) {
+function mount(insertables: Insertable[] = [], reloadFromDisk?: () => Promise<void>) {
   const savedDigest = 'a'.repeat(64);
   const persistPage = vi.fn<PersistPage>(async () => ({ ok: true, source: '', digest: savedDigest }));
   const persistSource = vi.fn<PersistSource>(async () => ({ ok: true, digest: savedDigest }));
@@ -69,6 +75,7 @@ function mount(insertables: Insertable[] = []) {
       showToast,
       persistPage,
       persistSource,
+      ...(reloadFromDisk ? { reloadFromDisk } : {}),
       setSelectedId: useSelectionStore.getState().setSelectedId,
     })
   );
@@ -1045,6 +1052,72 @@ describe('usePageModel — dropdown previews are not undo steps (#762)', () => {
       await result.current.undo();
     });
     expect(theme(result)).toEqual(str('other'));
+    unmount();
+  });
+});
+
+describe('usePageModel — the source while a page write is in flight', () => {
+  const DISK = "---\nconst title = 'Hi';\n---\n<main>\n    <h1   id=\"t\">{title}</h1>\n  <p>Body</p>\n</main>\n";
+  const PLANNED = "---\nconst title = 'Hi';\n---\n<main>\n    <h1   id=\"t\" class=\"big\">{title}</h1>\n  <p>Body</p>\n</main>\n";
+  const DIGEST = 'd'.repeat(64);
+  afterEach(() => {
+    dialog.answer = () => Promise.resolve(false);
+  });
+
+  function opened() {
+    const parsed = parsePage(DISK);
+    if (!parsed.editable) throw new Error(parsed.reason);
+    const h1 = parsed.model.nodes[0]?.kind === 'element' ? parsed.model.nodes[0].children?.[0] : undefined;
+    if (!h1) throw new Error('no h1');
+    return { state: { ...editable(parsed.model), source: DISK, digest: DIGEST }, h1: h1.id };
+  }
+
+  async function editAndSave(result: ReturnType<typeof mount>['result']) {
+    const { state, h1 } = opened();
+    act(() => {
+      result.current.setPageState(state);
+    });
+    act(() => {
+      result.current.setProp(h1, 'class', str('big'));
+    });
+    await act(async () => {
+      void result.current.flushSave();
+    });
+  }
+
+  test('shows the planned bytes before the write returns', async () => {
+    const { result, persistPage, unmount } = mount();
+    persistPage.mockImplementation(() => new Promise(() => {}));
+    await editAndSave(result);
+    expect(result.current.pageState?.source).toBe(PLANNED);
+    unmount();
+  });
+
+  test('a failed write reloads from disk', async () => {
+    const reloadFromDisk = vi.fn(async () => {});
+    const { result, persistPage, unmount } = mount([], reloadFromDisk);
+    persistPage.mockResolvedValue({ ok: false, code: 'error', message: 'disk full' });
+    await editAndSave(result);
+    expect(reloadFromDisk).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
+  test('a conflict settled with Reload ends on the disk bytes', async () => {
+    const ONDISK = '<p>Changed elsewhere</p>\n';
+    const diskDigest = 'e'.repeat(64);
+    if (!isDigest(diskDigest)) throw new Error('bad digest');
+    let pick: (answer: ConfirmDialogResult) => void = () => {};
+    dialog.answer = () => new Promise((resolve) => (pick = resolve));
+    const { result, persistPage, unmount } = mount([], async () => {
+      result.current.setPageState({ editable: false, path: PAGE_PATH, source: ONDISK, digest: diskDigest });
+    });
+    persistPage.mockResolvedValue({ ok: false, code: 'conflict', message: 'changed', diskDigest, diskText: ONDISK, localText: PLANNED });
+    await editAndSave(result);
+    expect(result.current.pageState?.source).toBe(PLANNED);
+    await act(async () => {
+      pick(false);
+    });
+    expect(result.current.pageState?.source).toBe(ONDISK);
     unmount();
   });
 });
