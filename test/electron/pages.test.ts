@@ -164,6 +164,27 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
     expect(res.source, 'the serialiser normalised the file').toBe('<h1>home</h1>\n');
   });
 
+  test.each([
+    ['a nested node of unknown kind', { id: 'w', kind: 'widget' }],
+    ['a text node without a value', { id: 't', kind: 'text' }],
+    ['an element without a name', { id: 'e', kind: 'element' }],
+    ['a prop that is not a PropValue', { id: 'a', kind: 'element', name: 'a', props: { href: 'raw' } }],
+    ['a map without children', { id: 'm', kind: 'map', head: 'xs.map((x) =>' }],
+  ])('page:write rejects %s and leaves the file untouched', async (_label, child) => {
+    const dir = project();
+    registerPages(bag({ projectRoot: () => dir }));
+    const pagePath = path.join(dir, 'src', 'pages', 'index.astro');
+    const readPage = invokeHandlers['page:read'];
+    const writePage = invokeHandlers['page:write'];
+    if (readPage === undefined || writePage === undefined) throw new Error('page handles are not registered');
+    const read: unknown = await readPage(null, pagePath);
+    if (typeof read !== 'object' || read === null || !('digest' in read)) throw new Error('expected a page read');
+    const model = { imports: [], nodes: [{ id: 'root', kind: 'element', name: 'div', children: [child] }] };
+
+    await expect(writePage(null, { pagePath, model, baseDigest: read.digest })).rejects.toThrow(/Malformed page model/);
+    expect(fs.readFileSync(pagePath, 'utf8')).toBe('<h1>home</h1>\n');
+  });
+
   test('page:write returns a conflict and keeps the external edit until overwrite', async () => {
     const dir = project();
     registerPages(bag({ projectRoot: () => dir }));

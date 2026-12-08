@@ -1,4 +1,4 @@
-import type { PageImport, PageModel } from './types.ts';
+import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parseTemplate } from './parseTemplate.ts';
 

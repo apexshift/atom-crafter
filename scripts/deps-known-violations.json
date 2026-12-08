@@ -99,44 +99,6 @@
   {
     "type": "cycle",
     "from": "src/drag/insertTarget.ts",
-    "to": "src/page/node.ts",
-    "unresolvedTo": "../page/node.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/page/node.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/page/pageModel.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/drag/insertTarget.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/drag/insertTarget.ts",
     "to": "src/page/pageModel.ts",
     "unresolvedTo": "../page/pageModel.js",
     "dependencyTypes": [
@@ -159,44 +121,6 @@
       },
       {
         "name": "src/drag/insertTarget.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/drag/treeSelection.ts",
-    "to": "src/page/node.ts",
-    "unresolvedTo": "../page/node.js",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/page/node.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/page/pageModel.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/drag/treeSelection.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -261,38 +185,6 @@
       },
       {
         "name": "src/page/frontmatterMove.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/page/node.ts",
-    "to": "src/page/pageModel.ts",
-    "unresolvedTo": "./pageModel",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/page/pageModel.ts",
-        "dependencyTypes": [
-          "local",
-          "type-only",
-          "import"
-        ]
-      },
-      {
-        "name": "src/page/node.ts",
         "dependencyTypes": [
           "local",
           "import"

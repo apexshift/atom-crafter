@@ -8,6 +8,7 @@
 
 import type { Breakpoint } from './breakpoints.ts';
 import type { Digest } from './domain/paths.ts';
+import type { PageModel } from './domain/pageModel.ts';
 import type { InspectorMenuId, ManagerMenuId } from './shortcuts/registry.ts';
 import type { FrameworkSettings } from './frameworkSettings';
 import type {
@@ -456,7 +457,7 @@ export type AssetsWriteTextRequest = { projectPath?: string | undefined; rel: st
 // Page and folder mutations
 // projectPath is accepted but ignored by handlers — they use requireRoot().
 export type PageOkResult = { ok: true };
-export type PageWriteRequest = { pagePath: string; model: unknown; baseDigest: Digest | null };
+export type PageWriteRequest = { pagePath: string; model: PageModel; baseDigest: Digest | null };
 export type PageWriteResult =
   | { ok: true; source: string; digest: Digest }
   | WriteConflict;

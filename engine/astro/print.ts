@@ -1,6 +1,6 @@
 import { ATTR, COMMENT, RAW_QUERY } from '../../shared/canvasProtocol.ts';
 import { encodeText } from '../htmlText.ts';
-import type { PageImport, PageModel } from './types.ts';
+import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import {
   childrenOf,
   isTag,

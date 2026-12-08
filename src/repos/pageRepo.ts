@@ -2,7 +2,7 @@
 import { ipc, type IpcError, type Result } from '../ipc/ipc';
 import { err } from '../../shared/result.ts';
 import type { PageReadResult } from '../../shared/ipcContracts';
-import { decodePageModel, type DecodedPageModel } from '../page/node';
+import { decodePageModel, type PageModel } from '../../shared/domain/pageModel.ts';
 
 type PageSlice = typeof ipc.page;
 
@@ -11,7 +11,7 @@ type PageSlice = typeof ipc.page;
  * editable model or source only: the wire's `model: unknown` never leaves the repo.
  */
 export type PageRead =
-  | { editable: true; model: DecodedPageModel; source?: string; reason?: string; digest?: string }
+  | { editable: true; model: PageModel; source?: string; reason?: string; digest?: string }
   | { editable: false; model?: undefined; source?: string; reason?: string; digest?: string };
 
 /**

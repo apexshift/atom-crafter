@@ -1,6 +1,7 @@
 import { parseTemplate } from '../astro/parseTemplate.ts';
 import { serializeNodes } from '../astro/print.ts';
-import type { FreshNode, PageImport, PageModel } from '../astro/types.ts';
+import type { FreshNode } from '../astro/types.ts';
+import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type ElementNode, type Node, type PropValue } from '../../shared/domain/pageNode.ts';
 import { nodeIds, type NodeId } from '../nodeId.ts';
 

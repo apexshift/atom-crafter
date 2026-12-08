@@ -58,8 +58,7 @@ describe('checkEditable — allowlist gate', () => {
 // ── Seam 2: commit round-trip ────────────────────────────────────────────────
 
 import { setNodeInline } from '../../src/page/pageModel.js';
-import { decodePageModel } from '../../src/page/node.ts';
-import { isPageModel } from '../../electron/parse/pageModelWire.ts';
+import { decodePageModel } from '../../shared/domain/pageModel.ts';
 
 const page = (body: string) => `---\n---\n${body}\n`;
 
@@ -80,7 +79,7 @@ function commitInline(body: string, inline: Node[]): string {
   const target = decoded.model.nodes[0];
   if (!target) throw new Error('expected a top-level node');
   const { model: next } = setNodeInline(decoded.model, target.id, inline);
-  if (!isPageModel(next)) throw new Error('page:write would reject the committed model');
+  if (!decodePageModel(next).model) throw new Error('page:write would reject the committed model');
   return serializePage(next);
 }
 

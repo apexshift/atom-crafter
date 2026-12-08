@@ -1,7 +1,6 @@
 // Unlinking a component instance back into the markup it stood for.
 import { unlinkComponent } from '../../src/page/unlinkComponent.ts';
-import type { PageModel } from '../../src/page/pageModel.ts';
-import type { PageImport, PageModel as WrittenModel } from '../../engine/astro/types.ts';
+import type { PageImport } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
@@ -12,15 +11,6 @@ function pageModel(source: string) {
   return parsed.model;
 }
 
-function writtenModel(model: PageModel): WrittenModel {
-  if (!('nodes' in model)) throw new Error('expected model');
-  return model as WrittenModel;
-}
-
-function hostModel(model: WrittenModel): PageModel {
-  if (!('nodes' in model)) throw new Error('expected model');
-  return model as PageModel;
-}
 const COMPONENT = `---
 import Icon from './Icon.astro';
 interface Props { title: string; href?: string }
@@ -64,8 +54,8 @@ const run = (page: string, comp: string, name: string, imports?: PageImport[]) =
     return null;
   })(pm.nodes);
   if (!id) throw new Error('instance not found');
-  const result = unlinkComponent(hostModel(pm), { instanceId: id, component: hostModel(cm), imports });
-  return { ...result, text: serializePage(writtenModel(result.model)) };
+  const result = unlinkComponent(pm, { instanceId: id, component: cm, imports });
+  return { ...result, text: serializePage(result.model) };
 };
 
 describe('unlink component', () => {
@@ -142,7 +132,7 @@ describe('unlink component', () => {
     const pm = pageModel(PAGE);
     const root = pm.nodes[0];
     if (!root) throw new Error('expected a node');
-    const res = unlinkComponent(hostModel(pm), { instanceId: root.id, component: hostModel(pageModel(COMPONENT)) });
+    const res = unlinkComponent(pm, { instanceId: root.id, component: pageModel(COMPONENT) });
     expect(res.error).toMatch(/component/i);
     expect(res.model).toBe(pm);
   });

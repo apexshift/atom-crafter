@@ -26,7 +26,7 @@ export type UnlinkOptions = {
   /** The component's file, parsed. */
   component: PageModel;
   /** The component's imports, with paths already valid from the page's folder. */
-  imports?: PageImport[];
+  imports?: PageImport[] | undefined;
 };
 
 export type UnlinkResult = {
