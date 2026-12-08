@@ -299,8 +299,8 @@ export function registerGit({ send: _send, projectRoot: pr, getWindow: _getWindo
     return { ...r, parkedFrom: r.parked ? r.from : null, ...back };
   });
 
-  handle('git:log', parseGitLog, async ({ ref, limit, skip }) =>
-    gitHistory.log(git, { projectPath: requireRoot(), ref, limit, skip })
+  handle('git:log', parseGitLog, async ({ ref, limit, skip, withFiles }) =>
+    gitHistory.log(git, { projectPath: requireRoot(), ref, limit, skip, withFiles })
   );
 
   handle('git:commitFiles', parseGitRef, async ({ ref }) =>

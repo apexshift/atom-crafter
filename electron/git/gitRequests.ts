@@ -12,7 +12,7 @@ import type {
   GitRefRequest,
   GitResolveMergeRequest,
 } from '../../shared/ipcContracts.ts';
-import { fields, finite, list, optional, projectPath, text, type Fields, type Read } from '../ipcParse.ts';
+import { bool, fields, finite, list, optional, projectPath, text, type Fields, type Read } from '../ipcParse.ts';
 
 function present<K extends string, T>(f: Fields, key: K, read: Read<T>): { [P in K]?: T } {
   return f[key] == null ? {} : optional(f, key, read);
@@ -64,6 +64,7 @@ export function parseGitLog(raw: unknown): GitLogRequest {
     ...present(f, 'ref', text),
     ...optional(f, 'limit', finite),
     ...optional(f, 'skip', finite),
+    ...optional(f, 'withFiles', bool),
   };
 }
 

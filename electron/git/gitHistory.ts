@@ -121,7 +121,7 @@ export interface LogOptions {
   ref?: string | undefined;
   limit?: number | undefined;
   skip?: number | undefined;
-  withFiles?: boolean;
+  withFiles?: boolean | undefined;
 }
 
 /**
