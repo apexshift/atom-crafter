@@ -135,7 +135,7 @@ export interface UsageFile {
 export interface ComponentUsageOpts {
   projectPath: string;
   name: string;
-  exclude?: string | null;
+  exclude?: string | null | undefined;
 }
 
 /**
