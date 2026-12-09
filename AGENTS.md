@@ -28,6 +28,8 @@ The skills you may use are listed in `CLAUDE.md`.
 | Files in `src/` do not import the `electron` package or `electron/`, including a type-only import. | `pnpm deps`, dependency-cruiser rule `src-not-to-electron` |
 | Files in `electron/` and `shared/` do not import `src/`. | `pnpm deps`, dependency-cruiser rule `electron-shared-not-to-src` |
 | Files in `src/ui` do not import `src/panels`, `src/App.tsx`, or `src/ipc`. | `pnpm deps`, dependency-cruiser rule `ui-not-to-panels-ipc-app` |
+| A file under `src/features/<a>/` does not import `src/features/<b>/` when `<b>` is a different feature. | `pnpm deps`, dependency-cruiser rule `features-not-to-other-features` |
+| Files in `src/ui` do not import `src/features/`. | `pnpm deps`, dependency-cruiser rule `ui-not-to-features` |
 | Files in `frame/` do not import the `electron` package, `electron/`, or `src/`, including a type-only import. | `pnpm deps`, dependency-cruiser rule `frame-not-to-electron-or-src` |
 | Files in `frame/` do not import a Node core module, with or without the `node:` prefix. | `pnpm deps`, dependency-cruiser rule `frame-not-to-node` |
 | Files in `electron/` do not import `frame/`. `electron/preload.ts` is the one exception. A file under `electron/preload/` is not. | `pnpm deps`, dependency-cruiser rule `electron-not-to-frame` |

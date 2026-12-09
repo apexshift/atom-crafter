@@ -88,6 +88,34 @@ function cruise(knownPath: string) {
   });
 }
 
+function writeFeatureFixture() {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deps-cruise-'));
+  writeFile(
+    'tsconfig.deps.json',
+    JSON.stringify({
+      compilerOptions: {
+        target: 'ESNext',
+        module: 'ESNext',
+        moduleResolution: 'bundler',
+        strict: true,
+        noEmit: true,
+      },
+      include: ['src/**/*', 'electron/**/*', 'shared/**/*', 'frame/**/*'],
+    }),
+  );
+  writeFile('frame/.gitkeep', '');
+  writeFile('scripts/known.json', '[]\n');
+}
+
+function cruiseFeatures() {
+  return runDependencyCruise({
+    cwd: dir,
+    configPath,
+    knownPath: path.join(dir, 'scripts', 'known.json'),
+    roots: ['src', 'frame'],
+  });
+}
+
 describe('dependency cruise', () => {
   it('rejects a type-only import of electron from src, and the other forbidden edges', () => {
     writeTree();
@@ -206,6 +234,87 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(/electron-not-to-frame: electron\/leak-frame\.ts → frame\/api\.ts/);
     expect(result.output).toMatch(/electron-not-to-frame: electron\/preload\/nested\.ts → frame\/api\.ts/);
     expect(result.output).not.toMatch(/electron-not-to-frame: electron\/preload\.ts/);
+  });
+
+  it('rejects a cross-feature import and a ui import of a feature, and allows the same feature', () => {
+    writeFeatureFixture();
+    writeFile('src/features/a/a.ts', 'export const a = 1;\n');
+    writeFile('src/features/a/inner.ts', 'export const inner = 1;\n');
+    writeFile(
+      'src/features/a/same.ts',
+      "import { a } from './a.ts';\nimport { inner } from './inner.ts';\nexport const same = a + inner;\n",
+    );
+    writeFile(
+      'src/features/a/nested/deep.ts',
+      "import { inner } from '../inner.ts';\nexport const deep = inner;\n",
+    );
+    writeFile('src/features/a-extra/extra.ts', 'export const extra = 1;\n');
+    writeFile('src/features/b/b.ts', 'export const b = 1;\nexport type FeatureB = number;\n');
+    writeFile(
+      'src/features/a/from-b.ts',
+      "import { b } from '../b/b.ts';\nexport const fromB = b;\n",
+    );
+    writeFile(
+      'src/features/a/type-from-b.ts',
+      "import type { FeatureB } from '../b/b.ts';\nexport type FromB = FeatureB;\n",
+    );
+    writeFile(
+      'src/features/a/from-extra.ts',
+      "import { extra } from '../a-extra/extra.ts';\nexport const fromExtra = extra;\n",
+    );
+    writeFile(
+      'src/ui/from-feature.ts',
+      "import { a } from '../features/a/a.ts';\nexport const widget = a;\n",
+    );
+    writeFile(
+      'src/panels/host.ts',
+      "import { a } from '../features/a/a.ts';\nimport { b } from '../features/b/b.ts';\nexport const host = { a, b };\n",
+    );
+    writeFile(
+      'src/style-panel/view.ts',
+      "import { a } from '../features/a/a.ts';\nexport const view = a;\n",
+    );
+
+    const result = cruiseFeatures();
+
+    expect(result.status).not.toBe(0);
+    expect(result.output).toMatch(
+      /features-not-to-other-features: src\/features\/a\/from-b\.ts → src\/features\/b\/b\.ts/,
+    );
+    expect(result.output).toMatch(
+      /features-not-to-other-features: src\/features\/a\/type-from-b\.ts → src\/features\/b\/b\.ts/,
+    );
+    expect(result.output).toMatch(
+      /features-not-to-other-features: src\/features\/a\/from-extra\.ts → src\/features\/a-extra\/extra\.ts/,
+    );
+    expect(result.output).toMatch(
+      /ui-not-to-features: src\/ui\/from-feature\.ts → src\/features\/a\/a\.ts/,
+    );
+    expect(result.output).not.toMatch(/features-not-to-other-features: src\/features\/a\/same\.ts/);
+    expect(result.output).not.toMatch(/features-not-to-other-features: src\/features\/a\/nested\/deep\.ts/);
+    expect(result.output).not.toMatch(/src\/panels\/host\.ts → /);
+    expect(result.output).not.toMatch(/src\/style-panel\/view\.ts → /);
+  });
+
+  it('accepts an empty features directory and a feature that only imports itself', () => {
+    writeFeatureFixture();
+    writeFile('src/features/.gitkeep', '');
+    writeFile('src/ok.ts', 'export const ok = true;\n');
+    writeFile('src/ui/plain.ts', "import { ok } from '../ok.ts';\nexport const plain = ok;\n");
+    writeFile('src/panels/panel.ts', 'export const panel = true;\n');
+    writeFile('src/style-panel/view.ts', 'export const view = true;\n');
+
+    const empty = cruiseFeatures();
+    expect(empty.status).toBe(0);
+    expect(empty.output).not.toMatch(/features-not-to-other-features|ui-not-to-features/);
+
+    writeFile('src/features/pages/page.ts', 'export const page = 1;\n');
+    writeFile(
+      'src/features/pages/use-page.ts',
+      "import { page } from './page.ts';\nexport const used = page;\n",
+    );
+    const same = cruiseFeatures();
+    expect(same.status).toBe(0);
   });
 
   it('cruises preload and morphClient', () => {

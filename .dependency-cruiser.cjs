@@ -28,6 +28,22 @@ module.exports = {
       to: { path: ['^src/panels/', '^src/ipc/', '^src/App\\.tsx$'] },
     },
     {
+      name: 'features-not-to-other-features',
+      severity: 'error',
+      comment:
+        'A file under src/features/<a>/ must not import src/features/<b>/ when <b> is a different feature. The panel host in src/panels/ composes features.',
+      from: { path: '^src/features/([^/]+)/' },
+      to: { path: '^src/features/[^/]+/', pathNot: '^src/features/$1/' },
+    },
+    {
+      name: 'ui-not-to-features',
+      severity: 'error',
+      comment:
+        'src/ui must not import src/features/. Pass the value in as a prop or callback.',
+      from: { path: '^src/ui/' },
+      to: { path: '^src/features/' },
+    },
+    {
       name: 'frame-not-to-electron-or-src',
       severity: 'error',
       comment:
