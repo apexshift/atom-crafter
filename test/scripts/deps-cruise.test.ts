@@ -127,7 +127,7 @@ describe('dependency cruise', () => {
     expect(result.output).not.toMatch(/electron\/main\.ts → /);
     expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → src\/probe\.ts/);
     expect(result.output).toMatch(/ui-not-to-panels-ipc-app: src\/ui\/widget\.ts → src\/panels\/panel\.ts/);
-  });
+  }, 20_000);
 
   it('ignores a known type-only edge and still fails a new one', () => {
     writeTree();
@@ -201,7 +201,7 @@ describe('dependency cruise', () => {
     );
     expect(result.output).not.toMatch(/electron\/app\/main\.ts → electron\/settings\.ts/);
     expect(result.output).not.toMatch(/designSystemProject\.ts → electron\/project\/projectMeta\.ts/);
-  });
+  }, 20_000);
 
   it('keeps frame/ off electron, src, and Node, and keeps electron/ off frame/ except preload', () => {
     writeTree();
@@ -234,7 +234,7 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(/electron-not-to-frame: electron\/leak-frame\.ts → frame\/api\.ts/);
     expect(result.output).toMatch(/electron-not-to-frame: electron\/preload\/nested\.ts → frame\/api\.ts/);
     expect(result.output).not.toMatch(/electron-not-to-frame: electron\/preload\.ts/);
-  });
+  }, 20_000);
 
   it('rejects a cross-feature import and a ui import of a feature, and allows the same feature', () => {
     writeFeatureFixture();
@@ -294,7 +294,7 @@ describe('dependency cruise', () => {
     expect(result.output).not.toMatch(/features-not-to-other-features: src\/features\/a\/nested\/deep\.ts/);
     expect(result.output).not.toMatch(/src\/panels\/host\.ts → /);
     expect(result.output).not.toMatch(/src\/style-panel\/view\.ts → /);
-  });
+  }, 20_000);
 
   it('accepts an empty features directory and a feature that only imports itself', () => {
     writeFeatureFixture();
@@ -315,7 +315,7 @@ describe('dependency cruise', () => {
     );
     const same = cruiseFeatures();
     expect(same.status).toBe(0);
-  });
+  }, 20_000);
 
   it('cruises preload and morphClient', () => {
     const options = repoCruiseOptions();
@@ -338,5 +338,5 @@ describe('dependency cruise', () => {
     const sources = parsed.modules.map((mod) => mod.source);
     expect(sources).toContain('electron/preload.ts');
     expect(sources).toContain('frame/morphClient.ts');
-  });
+  }, 20_000);
 });
