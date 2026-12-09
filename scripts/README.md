@@ -9,7 +9,7 @@ app's runtime.
   launches Electron under. `npm run dev` runs Vite and Electron together via
   `concurrently -k`, which would kill Vite the moment Electron exits — so
   "Reload All Code" can't just be `app.relaunch()`. Instead Electron exits
-  with `RELAUNCH_CODE` (42, kept in sync with `electron/main.ts`) and this
+  with `RELAUNCH_CODE` (42, kept in sync with `electron/app/main.ts`) and this
   script — the long-lived process concurrently actually watches — respawns
   it, leaving Vite untouched. It also owns two watchers that must finish
   their first pass before Electron starts: `tsc -b --watch` on

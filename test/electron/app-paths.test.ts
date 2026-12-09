@@ -60,7 +60,7 @@ describe('app paths', () => {
   });
 
   test('a source run resolves the directory that contains package.json', () => {
-    expectAppRoot(loadAppPaths(path.join(ROOT, 'electron', 'appPaths.ts')), '.ts');
+    expectAppRoot(loadAppPaths(path.join(ROOT, 'electron', 'app', 'appPaths.ts')), '.ts');
   });
 
   test('a dist run resolves the directory that contains package.json', () => {
@@ -69,6 +69,6 @@ describe('app paths', () => {
       cwd: ROOT,
       stdio: 'inherit',
     });
-    expectAppRoot(loadAppPaths(path.join(ROOT, 'dist', 'electron', 'appPaths.js')), '.js');
+    expectAppRoot(loadAppPaths(path.join(ROOT, 'dist', 'electron', 'app', 'appPaths.js')), '.js');
   });
 });

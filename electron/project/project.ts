@@ -17,7 +17,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { spawn, type ChildProcess } from 'node:child_process';
 
-import { MODULE_EXT } from '../appPaths.ts';
+import { MODULE_EXT } from '../app/appPaths.ts';
 import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
 import { readMarkupClasses } from './markupClasses.ts';

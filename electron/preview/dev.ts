@@ -32,7 +32,7 @@ import {
 } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
-import { morphClientPath, MODULE_EXT } from '../appPaths.ts';
+import { morphClientPath, MODULE_EXT } from '../app/appPaths.ts';
 import { resolveNodeBin, nodeCliCommand } from '../project/nodeBin.ts';
 import { findFreePort, portAnswers, serverAlive } from './netProbe.ts';
 import { probeUrl } from './devProbe.ts';

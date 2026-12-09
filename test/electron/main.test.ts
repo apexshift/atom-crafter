@@ -106,21 +106,21 @@ const capability = new Proxy(
 );
 
 const CAPABILITIES = [
-  './preview/terminal.ts',
-  './project/watch.ts',
-  './git/git.ts',
-  './parse/pages.ts',
-  './assets/assets.ts',
-  './style/styles.ts',
-  './content/content.ts',
-  './project/project.ts',
-  './preview/dev.ts',
-  './design-system/framework.ts',
-  './design-system/designSystemMigrate.ts',
-  './style/breakpoints.ts',
-  './style/columnGuides.ts',
-  './properties/componentPropertiesIpc.ts',
-  './wp/wp.ts',
+  '../preview/terminal.ts',
+  '../project/watch.ts',
+  '../git/git.ts',
+  '../parse/pages.ts',
+  '../assets/assets.ts',
+  '../style/styles.ts',
+  '../content/content.ts',
+  '../project/project.ts',
+  '../preview/dev.ts',
+  '../design-system/framework.ts',
+  '../design-system/designSystemMigrate.ts',
+  '../style/breakpoints.ts',
+  '../style/columnGuides.ts',
+  '../properties/componentPropertiesIpc.ts',
+  '../wp/wp.ts',
 ];
 
 const realRequire = Module.prototype.require;
@@ -151,7 +151,7 @@ beforeAll(async () => {
     if (CAPABILITIES.includes(id)) return capability;
     return realRequire.call(this, id);
   };
-  require('../../electron/main.ts');
+  require('../../electron/app/main.ts');
   await Promise.resolve();
 });
 

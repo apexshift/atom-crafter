@@ -7,7 +7,7 @@ here over IPC).
 The app manages one "open project" (an Astro project on disk) at a time.
 Most modules follow the same shape: a `register*(bag)` function that wires up
 `handle(channel, parse, fn)` and `ipcMain.on` for a set of channels, and a `cleanup*()`
-function `main.ts` calls when the project closes. The `bag` is usually
+function `app/main.ts` calls when the project closes. The `bag` is usually
 `{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
 `projectRoot()` returns the open project's absolute path (or `null`), and
 capabilities call `assertInProject()` (see [inProject.ts](./fs/inProject.ts))
@@ -15,10 +15,10 @@ before touching any renderer-supplied path.
 
 ## Entry points
 
-- [main.ts](./main.ts) — app lifecycle, window creation, and the IPC handles
+- [app/main.ts](./app/main.ts) — app lifecycle, window creation, and the IPC handles
   that don't belong to a more specific module (native clipboard/undo,
   settings, recents, dialogs, selection copy). Imports and registers every
-  other capability module. Also owns "Reload All Code": main.ts and
+  other capability module. Also owns "Reload All Code": app/main.ts and
   astroParser.ts are bound into the process at require time, so a full code
   reload means exiting with `RELAUNCH_CODE` and letting
   [../scripts/dev-electron.mjs](../scripts/dev-electron.mjs) relaunch it.
@@ -136,9 +136,9 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [menuTemplate.ts](./app/menuTemplate.ts) — the native menu, built from
   [../shared/shortcuts/registry.ts](../shared/shortcuts/registry.ts) so
   accelerators aren't duplicated.
-- [windowBounds.ts](./app/windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
-  opening window geometry; resolving app paths correctly whether running from
-  source (`.ts`) or the packaged `dist/` emit (`.js`) — see `MODULE_EXT`.
+- [windowBounds.ts](./app/windowBounds.ts) / [app/appPaths.ts](./app/appPaths.ts) —
+  opening window geometry. `appRoot()` walks parent directories until it finds
+  `package.json`.
 - [inProject.ts](./fs/inProject.ts) — the one containment check
   (`assertInProject`) every capability uses to refuse touching a path outside
   the open project.
@@ -155,7 +155,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   `vite.morph.config.mjs` into `dist/electron/morphClient.js` so the project's
   Vite can serve it as a virtual module without resolving relative imports
   into AtomCrafter. `tsconfig.preload.json` and `tsconfig.morphClient.json`
-  typecheck those trees (`noEmit`). `appPaths.ts`'s `MODULE_EXT` is how code
+  typecheck those trees (`noEmit`). `app/appPaths.ts`'s `MODULE_EXT` is how code
   tells whether it's running from source (`.ts`, tests) or the dist emit
   (`.js`, real Electron).
 - **`@ts-nocheck` is ratcheted, not banned outright.** See
