@@ -8,4 +8,4 @@ This directory owns the tour catalog. `tours.ts` exports `TOUR_SCHEMA_VERSION`, 
 
 ## How it relates to neighbors
 
-`src/tours/useTourStore.ts`, `src/tours/tourEngine.ts`, and `src/panels/ToursPanel.tsx` import the catalog, and `src/ui/CoachMark.tsx` imports `TourStep`. `src/tours/useTourSync.ts` looks a step's `shortcutId` up in `shared/shortcuts/registry.ts` before it synthesizes a key event, and it skips `insert` and any id the registry does not have.
+`src/tours/useTourStore.ts`, `src/tours/tourEngine.ts`, and `src/features/tours/ToursPanel.tsx` import the catalog, and `src/ui/CoachMark.tsx` imports `TourStep`. `src/tours/useTourSync.ts` looks a step's `shortcutId` up in `shared/shortcuts/registry.ts` before it synthesizes a key event, and it skips `insert` and any id the registry does not have.

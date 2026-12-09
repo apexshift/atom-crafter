@@ -12,7 +12,7 @@ import Panel from '../../src/ui/Panel.tsx';
 import { CompassIcon, PagePanelIcon } from '../../src/icons/index.ts';
 import { railFooter, railGroups } from '../../src/ui/managerGroups.ts';
 import { ManagerRail } from '../../src/shell/ManagerRail.tsx';
-import { ToursPanel } from '../../src/panels/ToursPanel.tsx';
+import { ToursPanel } from '../../src/features/tours/ToursPanel.tsx';
 import { useTourStore, _tourCompletionStore } from '../../src/tours/useTourStore.ts';
 import { useTourSync } from '../../src/tours/useTourSync.ts';
 import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';

@@ -17,6 +17,7 @@ What's deliberately *not* here:
 - `src/features/pages` holds `PagesPanel.tsx`, the page tree from a `project:scan`, plus folders, injected routes, and page CRUD. The Pages manager body is `pages.tsx` in that folder.
 - `src/features/structure` holds `StructurePanel.tsx` and the Structure manager body `structure.tsx`. The panel draws the open page's node tree, including expand, collapse, drag-reparent, visibility, lock, and the context menu. It reads `EditorPageState` and `Node` from `src/page`.
 - `src/features/assets` holds `AssetsPanel.tsx` and the Assets manager body `assets.tsx`. The panel browses the project's asset roots, with upload, thumbnailing, and asset-pick mode.
+- `src/features/tours` holds `ToursPanel.tsx` and the Tours manager body `tours.tsx`. The panel lists the tour catalog, starts a tour, and resets completion from the panel footer.
 - `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
   view over — the state machine lives there, not in the panel component.
 
@@ -36,7 +37,7 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`.
+  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`. The Tours body is `src/features/tours/tours.tsx`.
 - [inspector-bodies/](./inspector-bodies) — settings / props. The style body is `src/features/style-panel/style.tsx`.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
