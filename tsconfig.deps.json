@@ -8,5 +8,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*", "electron/**/*", "shared/**/*"]
+  "include": ["src/**/*", "electron/**/*", "shared/**/*", "frame/**/*"]
 }

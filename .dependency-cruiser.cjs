@@ -28,6 +28,32 @@ module.exports = {
       to: { path: ['^src/panels/', '^src/ipc/', '^src/App\\.tsx$'] },
     },
     {
+      name: 'frame-not-to-electron-or-src',
+      severity: 'error',
+      comment:
+        'frame/ is the canvas iframe. It must not import the electron package, the electron/ tree, or src/. Move the shared type into shared/.',
+      from: { path: '^frame/' },
+      to: {
+        path: ['^electron$', '^electron/', '(^|/)node_modules/electron/', '^src/'],
+      },
+    },
+    {
+      name: 'frame-not-to-node',
+      severity: 'error',
+      comment:
+        'frame/ is the canvas iframe and has no Node runtime. It must not import a Node core module, with or without the node: prefix.',
+      from: { path: '^frame/' },
+      to: { dependencyTypes: ['core'] },
+    },
+    {
+      name: 'electron-not-to-frame',
+      severity: 'error',
+      comment:
+        'Only electron/preload.ts may import frame/. Main and the rest of electron/ talk to the iframe through preload.',
+      from: { path: '^electron/', pathNot: '^electron/preload\\.ts$' },
+      to: { path: '^frame/' },
+    },
+    {
       name: 'app-settings-setters-only-owner',
       severity: 'error',
       comment:
