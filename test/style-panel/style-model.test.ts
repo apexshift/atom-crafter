@@ -23,12 +23,12 @@ import {
   setModelValue,
   stripBreakpointFromRoot,
   writeModelValue,
-} from '../../src/style-panel/lib/style-model'
-import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles'
+} from '../../src/features/style-panel/lib/style-model'
+import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
-import type { ParsedRule } from '../../src/style-panel/lib/types'
+import type { ParsedRule } from '../../src/features/style-panel/lib/types'
 import { bp } from '../helpers/breakpoints'
 
 

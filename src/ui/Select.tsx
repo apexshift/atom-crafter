@@ -13,10 +13,9 @@ import { endDragNotes, hoverNote } from './sound.js'
 import { useSoundHere } from './soundScope.jsx'
 import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
-import { panelBounds } from '../style-panel/lib/panel-box.ts'
+import { panelBounds } from './panel-box.ts'
 import { asPreview } from '../page/previewEdit.ts'
 import './Select.css'
-import '../style-panel/utilities.css'
 
 export const POPUP_GAP = 4
 const POPUP_EDGE = 8

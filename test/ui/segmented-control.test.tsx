@@ -6,6 +6,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import SegmentedControl, { type SegmentedFieldOption } from '../../src/ui/SegmentedControl.tsx'
+import VariableConnect from '../../src/features/style-panel/VariableConnect'
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -126,7 +127,7 @@ describe('SegmentedControl — field variant', () => {
   const menu = () => host.querySelector('.u-segmented-menu')
   const input = () => host.querySelector<HTMLInputElement>('.u-segmented-input')
 
-  function fieldControl(overrides: { value?: string; important?: boolean; busy?: boolean; fallback?: string } = {}) {
+  function fieldControl(overrides: { value?: string; important?: boolean; busy?: boolean; fallback?: string; resolvedValue?: string } = {}) {
     const onCommit = vi.fn()
     const el = (
       <SegmentedControl
@@ -137,6 +138,7 @@ describe('SegmentedControl — field variant', () => {
         fallback={overrides.fallback ?? 'none'}
         busy={overrides.busy ?? false}
         ariaLabel="Outline style"
+        {...(overrides.resolvedValue !== undefined ? { resolvedValue: overrides.resolvedValue } : {})}
         onCommit={onCommit}
       />
     )
@@ -226,7 +228,7 @@ describe('SegmentedControl — field variant', () => {
     await render(
       <SegmentedControl
         variant="field" value="unset" important={false} options={FIELD_OPTS} fallback="none"
-        busy={false} ariaLabel="Outline style" prop="outline-style" variablePicker onCommit={vi.fn()}
+        busy={false} ariaLabel="Outline style" prop="outline-style" variablePicker connectVariable={VariableConnect} onCommit={vi.fn()}
       />
     )
     expect(input()).not.toBeNull()
@@ -290,10 +292,9 @@ describe('SegmentedControl — field variant', () => {
     expect(arrow()!.disabled).toBe(true)
   })
 
-  test('the fallback option is highlighted when value is empty and no canvas', async () => {
-    const { el } = fieldControl({ value: '', fallback: 'none' })
+  test('resolvedValue selects that option when the authored value is empty', async () => {
+    const { el } = fieldControl({ value: '', fallback: 'none', resolvedValue: 'none' })
     await render(el)
-    // With no canvas, useHighlight returns fallback. The 'none' button should be selected.
     const noneBtn = [...buttons()].find(b => b.textContent === 'None')
     expect(noneBtn?.classList.contains('is-selected')).toBe(true)
   })

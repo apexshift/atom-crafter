@@ -4,8 +4,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import GapControl from '../../src/style-panel/GapControl.js';
-import { HostReaderContext } from '../../src/style-panel/styleStoreReader';
+import GapControl from '../../src/features/style-panel/GapControl.js';
+import { HostReaderContext } from '../../src/features/style-panel/styleStoreReader';
 import { fakeHostReader } from '../helpers/fakeHostReader';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {

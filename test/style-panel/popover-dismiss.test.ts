@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import LayerPopover from '../../src/style-panel/LayerPopover.js';
+import LayerPopover from '../../src/features/style-panel/LayerPopover.js';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -5,11 +5,11 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import { resolveTarget, type StyleScan, type CanvasAsk, type CanvasIdentity } from '../../src/style-panel/lib/embed-sources.ts';
+import { resolveTarget, type StyleScan, type CanvasAsk, type CanvasIdentity } from '../../src/features/style-panel/lib/embed-sources.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader';
-import { matchSelectorList, type MatchTarget } from '../../src/style-panel/lib/selectors.ts';
-import { defaultSelectorTokens, tokensToSelector } from '../../src/style-panel/lib/element-tokens.ts';
-import type { ClassToken } from '../../src/style-panel/components/ClassPicker.tsx';
+import { matchSelectorList, type MatchTarget } from '../../src/features/style-panel/lib/selectors.ts';
+import { defaultSelectorTokens, tokensToSelector } from '../../src/features/style-panel/lib/element-tokens.ts';
+import type { ClassToken } from '../../src/features/style-panel/components/ClassPicker.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');
@@ -99,9 +99,9 @@ describe('style-target — layout, component instance, no canvas', () => {
     const noTag = [cls('card_component'), cls('is-featured')];
     expect(target(noTag) === '.card_component', ['a tagless element still targets its first class', target(noTag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    const choice = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'useSelectorChoice.ts'), 'utf8');
+    const choice = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'useSelectorChoice.ts'), 'utf8');
     expect(/const next = defaultSelectorTokens\(tokens\)/.test(choice), 'the panel defaults through it').toBe(true);
-    const chips = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'useSelectorChips.ts'), 'utf8');
+    const chips = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'useSelectorChips.ts'), 'utf8');
     expect(/const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(chips), 'and the upgrade still searches every class').toBe(true);
   });
 });

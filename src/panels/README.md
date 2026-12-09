@@ -10,10 +10,10 @@ component per file.
 What's deliberately *not* here:
 - `src/ui` holds generic, reusable controls (dropdowns, popovers, code editor
   wrappers) with no editor-domain knowledge. Panels are built out of those.
-- `src/style-panel` is the dedicated CSS/design-token editing UI. Panels here
-  (`StylePanel.tsx`, `VariablesView.tsx`) are thin hosts that wire the app's
-  state into that package via `style-panel/lib/host.ts`; the actual style
-  editing logic is not duplicated here.
+- `src/features/style-panel` is the dedicated CSS/design-token editing UI.
+  `StylePanel.tsx` and the style inspector body `style.tsx` live there.
+  `VariablesView.tsx` stays in this folder and wires app state into that feature
+  through `src/features/style-panel/lib/host.ts`.
 - `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
   view over — the state machine lives there, not in the panel component.
 
@@ -34,7 +34,7 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
   `{ id, render }`.
-- [inspector-bodies/](./inspector-bodies) — style / settings / props.
+- [inspector-bodies/](./inspector-bodies) — settings / props. The style body is `src/features/style-panel/style.tsx`.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
@@ -125,7 +125,7 @@ App (`clampDockHeight`).
 
 ## Other
 
-- [StylePanel.tsx](./StylePanel.tsx) — host adapter feeding app state (selected node, breakpoints, project stylesheets) into the imported style-panel package via `lib/host.ts`; the panel UI itself is not implemented here.
+- `StylePanel.tsx` lives in `src/features/style-panel` and feeds app state (selected node, breakpoints, project stylesheets) into the style feature through `lib/host.ts`.
 - [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props (Settings) vs. prop schema" above.
 - [propSchemaGate.ts](./propSchemaGate.ts) — pure enter/leave helpers for the Prop Schema rail tab (#393).
 - [ComponentPropertiesPanel.css](./ComponentPropertiesPanel.css) — styles for the `Property*` cluster.

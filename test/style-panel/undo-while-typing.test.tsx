@@ -6,14 +6,14 @@ import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
-import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx'
-import { useStyleStore } from '../../src/style-panel/useStyleStore.ts'
-import { useStyleViewStore } from '../../src/style-panel/useStyleViewStore.ts'
+import EmbedEditor from '../../src/features/style-panel/EmbedEditor.tsx'
+import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts'
+import { useStyleViewStore } from '../../src/features/style-panel/useStyleViewStore.ts'
 import { useUndoStack } from '../../src/page/useUndoStack.ts'
 import { useUndoShortcuts, type UndoShortcutsDeps } from '../../src/page/useUndoShortcuts.ts'
 import { UndoRedoGroup, undoHistoryRows } from '../../src/shell/UndoRedoGroup.tsx'
 import { COALESCE_MS, type UndoCommand } from '../../src/page/history.ts'
-import type { HostNode } from '../../src/style-panel/lib/host.ts'
+import type { HostNode } from '../../src/features/style-panel/lib/host.ts'
 
 const nativeUndo = vi.fn()
 const nativeRedo = vi.fn()

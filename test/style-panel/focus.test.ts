@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { RatioOtherInput } from '../../src/style-panel/SizeSection.tsx';
+import { RatioOtherInput } from '../../src/features/style-panel/SizeSection.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -82,7 +82,7 @@ describe('focus — who takes the caret', () => {
 
   describe('source checks', () => {
     test('Ratio asks for the caret only when Other was picked', () => {
-      const size = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'SizeSection.tsx'), 'utf8');
+      const size = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'SizeSection.tsx'), 'utf8');
       expect(/autoFocus=\{askedForOther\.current\}/.test(size), 'Ratio asks for the caret only when Other was picked').toBe(true);
       expect(/autoFocus=\{askedForCustom\.current\}/.test(size), 'and Image fit only when Custom was').toBe(true);
       expect(/prop="aspect-ratio"/.test(size) && /prop="object-fit"/.test(size), 'both tell the picker which property they are').toBe(true);
@@ -90,7 +90,7 @@ describe('focus — who takes the caret', () => {
     });
 
     test('no field in the panel focuses itself unasked', () => {
-      const panel = path.join(ROOT, 'src', 'style-panel');
+      const panel = path.join(ROOT, 'src', 'features', 'style-panel');
       const OPENED_ON_PURPOSE = new Set(['SpacingBox.tsx']);
       const ungated: string[] = [];
       for (const file of fs.readdirSync(panel).filter((f) => f.endsWith('.tsx') && !OPENED_ON_PURPOSE.has(f))) {

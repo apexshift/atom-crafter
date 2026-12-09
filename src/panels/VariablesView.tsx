@@ -11,14 +11,15 @@ import useDismiss from '../ui/useDismiss.js';
 import MoreMenu from '../ui/MoreMenu.jsx';
 import FluidBadge from '../ui/FluidBadge.jsx';
 import { fluidCheck, resolveValue, type FluidCheck } from '../tokens/fluid.js';
-import ColorSwatch from '../style-panel/components/ColorSwatch';
-import VariableConnect from '../style-panel/VariableConnect';
-import EasingEditor, { MiniCurve } from '../style-panel/EasingEditor';
-import { easingToBezier, isEasing } from '../style-panel/lib/transition';
-import { useStyleStore } from '../style-panel/useStyleStore';
+import ColorSwatch from '../features/style-panel/components/ColorSwatch';
+import VariableConnect from '../features/style-panel/VariableConnect';
+import EasingEditor, { MiniCurve } from '../features/style-panel/EasingEditor';
+import { easingToBezier, isEasing } from '../features/style-panel/lib/transition';
+import { useStyleStore } from '../features/style-panel/useStyleStore';
+import { registerPopupLayer } from '../features/style-panel/lib/popup-layer';
 import { popupBox, POPUP_GAP } from '../ui/Select.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../ui/CustomValueEditor.jsx';
-import '../style-panel/utilities.css';
+import '../features/style-panel/utilities.css';
 import type { UndoCommand } from '../page/history.ts';
 
 function asFluidBadge(value: unknown): Pick<FluidCheck, 'status' | 'link'> | null {
@@ -419,6 +420,12 @@ function Cell({
           value={value}
           label={cell.name}
           anchor={custom}
+          registerLayer={registerPopupLayer}
+          wrapField={(setDraft, field) => (
+            <VariableConnect className="is-multiline" code onDraft={setDraft} onPick={(next) => setDraft(next)}>
+              {field}
+            </VariableConnect>
+          )}
           onCancel={() => {
             setCustom(null);
             setDraft(null);

@@ -2,15 +2,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import EmbedEditor from '../../src/style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../../src/style-panel/useStyleStore.ts';
+import EmbedEditor from '../../src/features/style-panel/EmbedEditor.tsx';
+import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
 import {
   appendCssImport,
   cssImportStatement,
   pageHasStyleSurface,
   styleBlockTarget,
   stylesheetRel,
-} from '../../src/style-panel/lib/style-surface.ts';
+} from '../../src/features/style-panel/lib/style-surface.ts';
 import type { Node } from '../../src/page/node.ts';
 import { insertNode, newId } from '../../src/page/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';

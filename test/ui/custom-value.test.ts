@@ -5,6 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { CustomValue, isLong, doesNotFit, withBinding } from '../../src/ui/CustomValueEditor.jsx';
+import VariableConnect from '../../src/features/style-panel/VariableConnect';
+import { registerPopupLayer } from '../../src/features/style-panel/lib/popup-layer';
 describe('custom-value — deciding when a value has outgrown its field', () => {
   beforeAll(() => {
     Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value: () => Object.assign(new DOMRect(), { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 }) });
@@ -104,6 +106,15 @@ describe('custom-value — deciding when a value has outgrown its field', () => 
             value: 'calc(2rem + )var(--nav-height)',
             label: 'width',
             anchor: { left: 10, top: 10, bottom: 40, right: 200, width: 190, height: 30 },
+            registerLayer: registerPopupLayer,
+            wrapField: (setDraft: (value: string) => void, field: React.ReactNode) =>
+              React.createElement(VariableConnect, {
+                className: 'is-multiline',
+                code: true,
+                onDraft: setDraft,
+                onPick: (next: string) => setDraft(next),
+                children: field,
+              }),
             onSave: (v: string) => saved.push(v),
             onCancel: () => saved.push('CANCELLED'),
           })

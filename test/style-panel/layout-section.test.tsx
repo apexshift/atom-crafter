@@ -5,8 +5,8 @@
 import React, { act } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, test, expect, vi, afterEach } from 'vitest'
-import { StylePanelContext } from '../../src/style-panel/StylePanelContext'
-import LayoutSection from '../../src/style-panel/LayoutSection'
+import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext'
+import LayoutSection from '../../src/features/style-panel/LayoutSection'
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel'
 
 describe('LayoutSection', () => {

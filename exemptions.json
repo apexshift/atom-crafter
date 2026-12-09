@@ -1,6 +1,6 @@
 [
   {
-    "file": "src/style-panel/clip-path/ClipPath.tsx",
+    "file": "src/features/style-panel/clip-path/ClipPath.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -21,7 +21,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/TypographySection.tsx",
+    "file": "src/features/style-panel/TypographySection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -56,7 +56,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/EffectsSection.tsx",
+    "file": "src/features/style-panel/EffectsSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -70,14 +70,14 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/VariableConnect.tsx",
+    "file": "src/features/style-panel/VariableConnect.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/SpacingBox.tsx",
+    "file": "src/features/style-panel/SpacingBox.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -98,21 +98,21 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/BackgroundSection.tsx",
+    "file": "src/features/style-panel/BackgroundSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/SizeSection.tsx",
+    "file": "src/features/style-panel/SizeSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/GridSettings.tsx",
+    "file": "src/features/style-panel/GridSettings.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -133,7 +133,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/GridControls.tsx",
+    "file": "src/features/style-panel/GridControls.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -161,7 +161,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/BordersSection.tsx",
+    "file": "src/features/style-panel/BordersSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -210,14 +210,14 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/FlexChildSection.tsx",
+    "file": "src/features/style-panel/FlexChildSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/PositionSection.tsx",
+    "file": "src/features/style-panel/PositionSection.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -245,21 +245,21 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/lib/embed-sources.ts",
+    "file": "src/features/style-panel/lib/embed-sources.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/lib/css.ts",
+    "file": "src/features/style-panel/lib/css.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/style-panel/lib/selectors.ts",
+    "file": "src/features/style-panel/lib/selectors.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

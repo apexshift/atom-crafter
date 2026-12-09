@@ -9,7 +9,7 @@ import {
   type ActiveBreakpoint,
   type ProjectBreakpointId,
 } from '../../src/canvas/activeBreakpoint'
-import { getEditingBreakpoint } from '../../src/style-panel/lib/embed-sources'
+import { getEditingBreakpoint } from '../../src/features/style-panel/lib/embed-sources'
 import { fakeHostReader } from '../helpers/fakeHostReader'
 import { bp } from '../helpers/breakpoints'
 

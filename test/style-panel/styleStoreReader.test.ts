@@ -3,8 +3,8 @@
 // Moved from style-target's "the panel hears about undo" when lib code started
 // listening through the host reader instead of a module singleton (#709).
 
-import { styleStoreReader } from '../../src/style-panel/styleStoreReader'
-import { useStyleStore } from '../../src/style-panel/useStyleStore'
+import { styleStoreReader } from '../../src/features/style-panel/styleStoreReader'
+import { useStyleStore } from '../../src/features/style-panel/useStyleStore'
 import { bp } from '../helpers/breakpoints'
 
 const settle = () => Promise.resolve().then(() => {})

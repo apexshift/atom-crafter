@@ -149,7 +149,7 @@ in the registry, the shortcuts panel, or a shortcut tooltip.
 The test is what the binding **is**, not where its listener is registered, and not
 which file it lives in. `src/ui/Panel.tsx` registers on `window` from inside one
 component and its panel toggles are commands. That component renders `src/ui/Rail.tsx`.
-`src/style-panel/ColorPicker.tsx`
+`src/features/style-panel/components/ColorPicker.tsx`
 registers on `window` too and is widget-local. See
 [ADR-0002](docs/adr/0002-registry-membership-by-intent.md).
 _Avoid_: app shortcut, system shortcut (means something else — an OS-level binding)
@@ -519,14 +519,14 @@ held it (`HostState` with `setHost` / `getHost` / `onHostChange`) is gone (#713)
 _Avoid_: HostState (the deleted singleton's name)
 
 **`useStyleStore`**:
-The Zustand store at `src/style-panel/useStyleStore.ts` that is the authoritative source
+The Zustand store at `src/features/style-panel/useStyleStore.ts` that is the authoritative source
 of truth for style panel host state. `StylePanel` writes into it during its render (not
 in an effect) so `EmbedEditor` sees current host data before its own effects run.
 `EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`, from `useBreakpointDots`.
 All other host fields are written only by the host (`StylePanel`, `VariablesView`).
 
 **Host reader**:
-The `{ getState, subscribe }` interface (`HostReader`, `src/style-panel/lib/host-reader.ts`)
+The `{ getState, subscribe }` interface (`HostReader`, `src/features/style-panel/lib/host-reader.ts`)
 through which style-panel lib code reads host state instead of importing the store.
 `getState()` returns a **host snapshot** (`HostSnapshot`: host data plus host
 callbacks). Production uses `styleStoreReader`, which notifies on a coalesced microtask;
@@ -549,7 +549,7 @@ names the callbacks stored beside them. Together they are the style panel host c
 _Avoid_: `HostState` (deleted in #713)
 
 **`StylePanelContext`**:
-The React context at `src/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
+The React context at `src/features/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
 ephemeral UI-local state so sections can read it directly instead of receiving it as
 drilled props. Provided by `StyleCard` (`StyleCard.tsx`, rendered by EmbedEditor); consumed by sections via
 `useStylePanelContext()`. Scope: state that does not survive across mounts and is not
@@ -568,10 +568,10 @@ of receiving a `Props` argument — the returned object is structurally compatib
 each section's local `Props` type so existing `{...props}` spreads continue to work.
 
 **`useStyleViewStore`**:
-The Zustand store at `src/style-panel/useStyleViewStore.ts` that owns the active view
+The Zustand store at `src/features/style-panel/useStyleViewStore.ts` that owns the active view
 mode for the inspector's Style tab. Fields: `view: 'tokens' | 'css'` and `requestView`
 (a callback set by `StyleCard` so the inspector body can ask for a view change without
-knowing `StyleCard`'s internals). The inspector body (`src/panels/inspector-bodies/style.tsx`)
+knowing `StyleCard`'s internals). The inspector body (`src/features/style-panel/style.tsx`)
 reads `view` and `requestView` from this store and renders a two-segment icon toggle in the
 panel footer via `usePanelViewHead`'s third `foot` argument.
 In `'css'` view, `StyleCard` renders an "Edit Rule" accordion containing a CodeMirror

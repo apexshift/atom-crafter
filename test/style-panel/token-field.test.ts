@@ -1,7 +1,7 @@
 // The field that draws a value's variables as chips.
 // Ported from test/token-field.js — uses jsdom (provided by Vitest), no React.
 
-import { buildTokenHtml, serializeTokens } from '../../src/style-panel/VariableConnect.tsx';
+import { buildTokenHtml, serializeTokens } from '../../src/features/style-panel/VariableConnect.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -76,7 +76,7 @@ describe('token-field — chips, and the space between them', () => {
 
   describe('CSS rule', () => {
     test('the space keeps its width against the field\'s nowrap', () => {
-      const css = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'embed-editor.css'), 'utf8');
+      const css = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'embed-editor.css'), 'utf8');
       const rule = css.slice(css.indexOf('.embed-editor_varconnect-space'));
       expect(/white-space:\s*pre/.test(rule.slice(0, rule.indexOf('}'))), ['the space keeps its width against the field\'s nowrap', rule.slice(0, rule.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

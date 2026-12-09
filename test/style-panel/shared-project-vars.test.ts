@@ -6,8 +6,8 @@ import {
   peekSharedVars,
   resetSharedVarsCache,
   subscribeSharedVars,
-} from '../../src/style-panel/lib/shared-project-vars'
-import type { ProjectVariable } from '../../src/style-panel/lib/embed-sources'
+} from '../../src/features/style-panel/lib/shared-project-vars'
+import type { ProjectVariable } from '../../src/features/style-panel/lib/embed-sources'
 import { fakeHostReader } from '../helpers/fakeHostReader'
 
 afterEach(() => {

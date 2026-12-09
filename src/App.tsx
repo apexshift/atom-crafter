@@ -6,6 +6,7 @@ import React, {
 } from "react";
 import './panels/Panel.css';
 import './panels/manager-views.css';
+import './features/style-panel/utilities.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import { useWorkspaceStore } from "./workspace/useWorkspaceStore.ts";
 import { useCanvasStore, useCanvasStoreEffects } from './canvas/useCanvasStore';

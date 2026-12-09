@@ -1,7 +1,7 @@
 // consumer: narrow page-model adapters used by inspector bodies (#700)
 import type { Node } from '../page/pageModel.ts';
 import type { BindCtx } from './propBindings.tsx';
-import type { HostNode } from '../style-panel/lib/host.ts';
+import type { HostNode } from '../features/style-panel/lib/host.ts';
 import { isParent } from '../page/node';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

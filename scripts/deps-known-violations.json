@@ -225,8 +225,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/clip-path/canvas-units.ts",
-    "to": "src/style-panel/clip-path/preview.ts",
+    "from": "src/features/style-panel/clip-path/canvas-units.ts",
+    "to": "src/features/style-panel/clip-path/preview.ts",
     "unresolvedTo": "./preview",
     "dependencyTypes": [
       "local",
@@ -238,14 +238,14 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/clip-path/preview.ts",
+        "name": "src/features/style-panel/clip-path/preview.ts",
         "dependencyTypes": [
           "local",
           "import"
         ]
       },
       {
-        "name": "src/style-panel/clip-path/canvas-units.ts",
+        "name": "src/features/style-panel/clip-path/canvas-units.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -255,8 +255,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/clip-path/preview.ts",
-    "to": "src/style-panel/clip-path/shape-fit.ts",
+    "from": "src/features/style-panel/clip-path/preview.ts",
+    "to": "src/features/style-panel/clip-path/shape-fit.ts",
     "unresolvedTo": "./shape-fit",
     "dependencyTypes": [
       "local",
@@ -268,14 +268,14 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/clip-path/shape-fit.ts",
+        "name": "src/features/style-panel/clip-path/shape-fit.ts",
         "dependencyTypes": [
           "local",
           "import"
         ]
       },
       {
-        "name": "src/style-panel/clip-path/preview.ts",
+        "name": "src/features/style-panel/clip-path/preview.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -285,8 +285,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useEmbedScan.ts",
-    "to": "src/style-panel/useNativeModel.ts",
+    "from": "src/features/style-panel/useEmbedScan.ts",
+    "to": "src/features/style-panel/useNativeModel.ts",
     "unresolvedTo": "./useNativeModel",
     "dependencyTypes": [
       "local",
@@ -299,7 +299,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useNativeModel.ts",
+        "name": "src/features/style-panel/useNativeModel.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -307,7 +307,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useEmbedScan.ts",
+        "name": "src/features/style-panel/useEmbedScan.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -318,8 +318,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useEmbedSource.ts",
-    "to": "src/style-panel/useResolvedStyle.ts",
+    "from": "src/features/style-panel/useEmbedSource.ts",
+    "to": "src/features/style-panel/useResolvedStyle.ts",
     "unresolvedTo": "./useResolvedStyle",
     "dependencyTypes": [
       "local",
@@ -332,7 +332,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useResolvedStyle.ts",
+        "name": "src/features/style-panel/useResolvedStyle.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -340,7 +340,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useEmbedSource.ts",
+        "name": "src/features/style-panel/useEmbedSource.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -351,8 +351,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useEmbedSource.ts",
-    "to": "src/style-panel/useStyleContexts.ts",
+    "from": "src/features/style-panel/useEmbedSource.ts",
+    "to": "src/features/style-panel/useStyleContexts.ts",
     "unresolvedTo": "./useStyleContexts",
     "dependencyTypes": [
       "local",
@@ -365,7 +365,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useStyleContexts.ts",
+        "name": "src/features/style-panel/useStyleContexts.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -373,7 +373,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useEmbedSource.ts",
+        "name": "src/features/style-panel/useEmbedSource.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -384,8 +384,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useNativeModel.ts",
-    "to": "src/style-panel/useSelectorChoice.ts",
+    "from": "src/features/style-panel/useNativeModel.ts",
+    "to": "src/features/style-panel/useSelectorChoice.ts",
     "unresolvedTo": "./useSelectorChoice",
     "dependencyTypes": [
       "local",
@@ -398,7 +398,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useSelectorChoice.ts",
+        "name": "src/features/style-panel/useSelectorChoice.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -406,7 +406,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useNativeModel.ts",
+        "name": "src/features/style-panel/useNativeModel.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -416,8 +416,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useResolvedStyle.ts",
-    "to": "src/style-panel/useStyleContexts.ts",
+    "from": "src/features/style-panel/useResolvedStyle.ts",
+    "to": "src/features/style-panel/useStyleContexts.ts",
     "unresolvedTo": "./useStyleContexts",
     "dependencyTypes": [
       "local",
@@ -430,7 +430,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useStyleContexts.ts",
+        "name": "src/features/style-panel/useStyleContexts.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -438,7 +438,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useEmbedSource.ts",
+        "name": "src/features/style-panel/useEmbedSource.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -446,7 +446,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useResolvedStyle.ts",
+        "name": "src/features/style-panel/useResolvedStyle.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -457,8 +457,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useSelectorChips.ts",
-    "to": "src/style-panel/useStyleContexts.ts",
+    "from": "src/features/style-panel/useSelectorChips.ts",
+    "to": "src/features/style-panel/useStyleContexts.ts",
     "unresolvedTo": "./useStyleContexts",
     "dependencyTypes": [
       "local",
@@ -471,7 +471,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useStyleContexts.ts",
+        "name": "src/features/style-panel/useStyleContexts.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -479,7 +479,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useSelectorChips.ts",
+        "name": "src/features/style-panel/useSelectorChips.ts",
         "dependencyTypes": [
           "local",
           "import"
@@ -489,8 +489,8 @@
   },
   {
     "type": "cycle",
-    "from": "src/style-panel/useSelectorChoice.ts",
-    "to": "src/style-panel/useEmbedScan.ts",
+    "from": "src/features/style-panel/useSelectorChoice.ts",
+    "to": "src/features/style-panel/useEmbedScan.ts",
     "unresolvedTo": "./useEmbedScan",
     "dependencyTypes": [
       "local",
@@ -503,7 +503,7 @@
     },
     "cycle": [
       {
-        "name": "src/style-panel/useEmbedScan.ts",
+        "name": "src/features/style-panel/useEmbedScan.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -511,7 +511,7 @@
         ]
       },
       {
-        "name": "src/style-panel/useNativeModel.ts",
+        "name": "src/features/style-panel/useNativeModel.ts",
         "dependencyTypes": [
           "local",
           "type-only",
@@ -519,40 +519,10 @@
         ]
       },
       {
-        "name": "src/style-panel/useSelectorChoice.ts",
+        "name": "src/features/style-panel/useSelectorChoice.ts",
         "dependencyTypes": [
           "local",
           "type-only",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
-    "from": "src/style-panel/VariableConnect.tsx",
-    "to": "src/ui/CustomValueEditor.tsx",
-    "unresolvedTo": "../ui/CustomValueEditor.jsx",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/ui/CustomValueEditor.tsx",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/style-panel/VariableConnect.tsx",
-        "dependencyTypes": [
-          "local",
           "import"
         ]
       }

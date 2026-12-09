@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { ipc } from '../ipc/ipc';
 import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
-import { styleFieldOwnsAppUndo } from '../style-panel/styleFieldUndo';
+import { styleFieldOwnsAppUndo } from '../features/style-panel/styleFieldUndo';
 import { register } from '../shortcuts/commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../selection/useSelectionStore.ts';

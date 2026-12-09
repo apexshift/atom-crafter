@@ -16,7 +16,7 @@ const ROOT = path.join(__dirname, '..', '..');
 describe('segmented — display bar, sliding pill', () => {
   describe('source checks', () => {
     test('all migrated files use no SegmentPill or embed-editor_display-* classes', () => {
-      const panel = path.join(ROOT, 'src', 'style-panel');
+      const panel = path.join(ROOT, 'src', 'features', 'style-panel');
       const migrated = [
         'DisplayControl.tsx',
         'DirectionControl.tsx',
@@ -39,7 +39,7 @@ describe('segmented — display bar, sliding pill', () => {
     });
 
     test('no style-panel file renders embed-editor_display-seg or embed-editor_display-arrow', () => {
-      const panel = path.join(ROOT, 'src', 'style-panel');
+      const panel = path.join(ROOT, 'src', 'features', 'style-panel');
       const files = fs.readdirSync(panel).filter((f) => f.endsWith('.tsx'));
       const segUsers = files.filter((f) => fs.readFileSync(path.join(panel, f), 'utf8').includes('embed-editor_display-seg'));
       const arrowUsers = files.filter((f) => fs.readFileSync(path.join(panel, f), 'utf8').includes('embed-editor_display-arrow'));
@@ -50,7 +50,7 @@ describe('segmented — display bar, sliding pill', () => {
     // #750: one SegmentedControl, in generic UI (style panel and IDE both use it).
     test('SegmentedControl lives only in src/ui and nothing imports the old style-panel path', () => {
       expect(fs.existsSync(path.join(ROOT, 'src', 'ui', 'SegmentedControl.tsx'))).toBe(true);
-      expect(fs.existsSync(path.join(ROOT, 'src', 'style-panel', 'components', 'SegmentedControl.tsx'))).toBe(false);
+      expect(fs.existsSync(path.join(ROOT, 'src', 'features', 'style-panel', 'components', 'SegmentedControl.tsx'))).toBe(false);
       const walk = (dir: string): string[] =>
         fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
           e.isDirectory() ? walk(path.join(dir, e.name)) : /\.(ts|tsx|js|jsx)$/.test(e.name) ? [path.join(dir, e.name)] : []);
@@ -63,7 +63,7 @@ describe('segmented — display bar, sliding pill', () => {
 
   describe('CSS checks', () => {
     test('the embed-editor_display-* CSS family has been deleted', () => {
-      const css = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'embed-editor.css'), 'utf8');
+      const css = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'embed-editor.css'), 'utf8');
       expect(css.includes('.embed-editor_display-indicator'), 'embed-editor_display-indicator still present').toBe(false);
       expect(css.includes('.embed-editor_display-seg'), 'embed-editor_display-seg still present').toBe(false);
       expect(css.includes('.embed-editor_display-arrow'), 'embed-editor_display-arrow still present').toBe(false);

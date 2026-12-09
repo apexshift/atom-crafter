@@ -10,7 +10,7 @@ Three layers, imported in order from [`src/main.tsx`](../main.tsx):
 2. [`semantic.css`](./semantic.css) — the only place that maps `--color-*` (and other role-based) tokens to primitives. Also owns all non-colour scales (typography, spacing, radius, sizing, transitions, z-index) — these use raw values directly since they don't vary by theme. Ends with an `@media (prefers-color-scheme: light)` block that re-overrides every single `--color-*` token for light mode; dark values in the `:root` block are the defaults.
 3. [`components/*.css`](./components) — one file per UI area (`panels.css`, `ui.css`, `style-panel.css`, `shell.css`), each defining component-scoped tokens (e.g. `--nav-node-color`, `--rail-bg`) that alias a `--color-*`/`--surface-*` token from `semantic.css`. Each declaration has a one-line comment above it describing what it controls — the comments call this out as read by "the docs generator," but no such generator exists in the codebase currently; treat the comments as documentation for humans only.
 
-Component token groups roughly track the sibling UI directories: `panels.css` → `src/panels`, `style-panel.css` → `src/style-panel`, `shell.css` → shell chrome (rail, git chip, page switcher), `ui.css` → generic `src/ui` primitives (dropdown, modal, code overlays).
+Component token groups roughly track the sibling UI directories: `panels.css` → `src/panels`, `style-panel.css` → `src/features/style-panel`, `shell.css` → shell chrome (rail, git chip, page switcher), `ui.css` → generic `src/ui` primitives (dropdown, modal, code overlays).
 
 ## Lint
 

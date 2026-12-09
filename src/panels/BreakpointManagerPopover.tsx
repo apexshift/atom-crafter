@@ -12,7 +12,7 @@ import {
   type Breakpoint,
 } from '../breakpoints/breakpointEditing.ts';
 import type { ProjectBreakpointId } from '../../shared/breakpoints.ts';
-import { inOwnedPopup } from '../style-panel/lib/popup-layer.ts';
+import { inOwnedPopup } from '../features/style-panel/lib/popup-layer.ts';
 
 const WIDTH = 320;
 

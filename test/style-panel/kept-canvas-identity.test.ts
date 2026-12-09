@@ -3,7 +3,7 @@ import {
   keptCanvasIdentity,
   resetReportedIdentityForTests,
   type CanvasIdentity,
-} from '../../src/style-panel/lib/embed-sources';
+} from '../../src/features/style-panel/lib/embed-sources';
 
 const hero: CanvasIdentity = {
   tag: 'div',

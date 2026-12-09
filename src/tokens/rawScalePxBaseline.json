@@ -8,13 +8,13 @@
   "src/panels/PreviewPane.css": 41,
   "src/panels/PropsPanel.css": 110,
   "src/panels/SettingsPane.css": 7,
-  "src/panels/StylePanel.css": 1,
+  "src/features/style-panel/StylePanel.css": 1,
   "src/panels/TerminalDock.css": 12,
   "src/ui/ClassInput.css": 5,
   "src/ui/CodeWindow.css": 3,
   "src/ui/FluidBadge.css": 1,
-  "src/style-panel/embed-editor.css": 19,
-  "src/style-panel/utilities.css": 4,
+  "src/features/style-panel/embed-editor.css": 19,
+  "src/features/style-panel/utilities.css": 4,
   "src/styles.css": 820,
   "src/ui/CoachMark.css": 1
 }

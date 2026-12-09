@@ -7,11 +7,11 @@ import { act } from 'react';
 import {
   parseOrigin, serializeOrigin, originPreset, ORIGIN_PRESETS,
   takeSelfPerspective, withSelfPerspective,
-} from '../../src/style-panel/lib/transform-settings.js';
-import { parseTransforms, serializeTransforms, type Transform } from '../../src/style-panel/lib/transform.js';
-import { parseHideable, serializeHideable, type Hideable } from '../../src/style-panel/lib/hideable.js';
-import EffectsSection from '../../src/style-panel/EffectsSection.tsx';
-import { StylePanelContext } from '../../src/style-panel/StylePanelContext.tsx';
+} from '../../src/features/style-panel/lib/transform-settings.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../../src/features/style-panel/lib/transform.js';
+import { parseHideable, serializeHideable, type Hideable } from '../../src/features/style-panel/lib/hideable.js';
+import EffectsSection from '../../src/features/style-panel/EffectsSection.tsx';
+import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext.tsx';
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
 describe('transform-settings — origin, backface, and the two perspectives', () => {
   test('reading an origin', () => {

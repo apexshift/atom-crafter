@@ -8,7 +8,7 @@ const { catalog, writeStyleDoc } = vi.hoisted(() => ({
   writeStyleDoc: vi.fn(),
 }));
 
-vi.mock('../../src/style-panel/lib/embed-sources', () => ({
+vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     for (const v of catalog) onAdd(v);
     return [];
@@ -19,14 +19,14 @@ vi.mock('../../src/style-panel/lib/embed-sources', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import * as styleWrite from '../../src/style-panel/lib/style-write';
-import { resetSharedVarsCache } from '../../src/style-panel/lib/shared-project-vars';
-import { useStyleStore } from '../../src/style-panel/useStyleStore';
+import * as styleWrite from '../../src/features/style-panel/lib/style-write';
+import { resetSharedVarsCache } from '../../src/features/style-panel/lib/shared-project-vars';
+import { useStyleStore } from '../../src/features/style-panel/useStyleStore';
 import { setCanvasFrame } from '../../src/canvas/canvasQuery';
 import { MSG } from '../../shared/canvasProtocol';
 import { listenForApp } from '../../frame/inbound';
 import type { UndoCommand } from '../../src/page/history';
-import VariableConnect from '../../src/style-panel/VariableConnect.tsx';
+import VariableConnect from '../../src/features/style-panel/VariableConnect.tsx';
 
 const BRAND = { name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', type: 'Color' };
 const INK = { name: 'ink', collection: 'Colors', group: '', value: '#00f', binding: 'var(--ink)', type: 'Color' };

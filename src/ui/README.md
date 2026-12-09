@@ -1,7 +1,7 @@
 # src/ui
 
 Generic, reusable UI building blocks — not tied to any one panel or feature.
-Consumers are `src/panels` and `src/style-panel` (which build the actual
+Consumers are `src/panels` and `src/features/style-panel` (which build the actual
 feature surfaces: Assets panel, Style panel, History panel, etc.) and
 occasionally each other. Nothing in here should import from `src/panels` or
 `src/App.tsx`; the dependency runs one way.

@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
-import { nativeStylingAvailable } from '../../src/style-panel/lib/embed-sources'
-import { routeCreateWrite, routeCommitWrite } from '../../src/style-panel/lib/style-write'
+import { nativeStylingAvailable } from '../../src/features/style-panel/lib/embed-sources'
+import { routeCreateWrite, routeCommitWrite } from '../../src/features/style-panel/lib/style-write'
 import { bp } from '../helpers/breakpoints'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -14,7 +14,7 @@ const read = (rel: string) => readFileSync(join(root, rel), 'utf8')
 describe('nativeStylingAvailable forever-false (#797)', () => {
   test('production host never enables a second styling system', () => {
     expect(nativeStylingAvailable()).toBe(false)
-    const src = read('src/style-panel/lib/embed-sources.ts')
+    const src = read('src/features/style-panel/lib/embed-sources.ts')
     expect(src).toMatch(/nativeStylingAvailable[\s\S]*?return false/)
     expect(src).toMatch(/#797|Style surface|only CSS/)
   })
@@ -22,7 +22,7 @@ describe('nativeStylingAvailable forever-false (#797)', () => {
 
 describe('useStyleWrites — CSS Style surface only (#797)', () => {
   test('dead native write APIs are not called from the write router', () => {
-    const src = read('src/style-panel/useStyleWrites.ts')
+    const src = read('src/features/style-panel/useStyleWrites.ts')
     expect(src).not.toContain('applyNativePropertyAt')
     expect(src).not.toContain('applyNativeToNewBaseClass')
     expect(src).not.toContain('removeNativePropertyAt')
@@ -35,7 +35,7 @@ describe('useStyleWrites — CSS Style surface only (#797)', () => {
   })
 
   test('user-facing status strings avoid Webflow / HTML-embed product voice', () => {
-    const src = read('src/style-panel/useStyleWrites.ts')
+    const src = read('src/features/style-panel/useStyleWrites.ts')
     expect(src).not.toMatch(/Saved to Webflow/)
     expect(src).not.toMatch(/Creating Webflow/)
     expect(src).not.toMatch(/HTML embed/)
@@ -47,10 +47,10 @@ describe('useStyleWrites — CSS Style surface only (#797)', () => {
 describe('Styles Panel chrome copy (#797)', () => {
   test('visible empty/status/aria strings prefer Style surface vocabulary', () => {
     const files = [
-      'src/style-panel/EmbedEditor.tsx',
-      'src/style-panel/StyleCard.tsx',
-      'src/style-panel/useRuleEdits.ts',
-      'src/style-panel/useEmbedScan.ts',
+      'src/features/style-panel/EmbedEditor.tsx',
+      'src/features/style-panel/StyleCard.tsx',
+      'src/features/style-panel/useRuleEdits.ts',
+      'src/features/style-panel/useEmbedScan.ts',
     ]
     for (const file of files) {
       const src = read(file)
