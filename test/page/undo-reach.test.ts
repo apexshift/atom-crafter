@@ -65,7 +65,7 @@ describe('undo-reach', () => {
   });
 
   test('other panels record their edits', () => {
-    const assets = read('src', 'panels', 'AssetsPanel.tsx');
+    const assets = read('src', 'features', 'assets', 'AssetsPanel.tsx');
     expect(/onRecordUndo\?\.\(\{/.test(assets), 'the assets panel records a move').toBe(true);
     const cms = read('src', 'panels', 'CmsView.tsx');
     expect(/onRecordUndo\(\{/.test(cms), 'and the CMS records a save').toBe(true);

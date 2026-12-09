@@ -2,7 +2,7 @@
 
 Pure logic for how assets (images, video, audio, and Astro's built-in `<Image>`/
 `<Picture>`) are named, requested, and represented — no UI, no IPC calls. The
-actual browsing UI lives in [`src/panels/AssetsPanel.tsx`](../panels/AssetsPanel.tsx)
+actual browsing UI lives in [`src/features/assets/AssetsPanel.tsx`](../features/assets/AssetsPanel.tsx)
 and [`src/ui/AssetField.tsx`](../ui/AssetField.tsx); those talk to the main
 process via `ipc.ts` for the real file listing (`assets:list` etc.) and import
 from here for path math and the pick-request protocol.
