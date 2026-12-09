@@ -217,7 +217,7 @@ describe('column-guides file', () => {
   });
 
   test('main.ts registers and cleans up column guides', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     expect(/registerColumnGuides\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupColumnGuides\(\)/.test(main)).toBe(true);
   });

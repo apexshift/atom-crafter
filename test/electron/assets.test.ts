@@ -87,7 +87,7 @@ describe('assets — public/ and src/ media, as a capability', () => {
   });
 
   test('the host registers it, cleanup is a no-op, and containment is assetAbs not host assertInProject', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const assetsSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'assets', 'assets.ts'), 'utf8');
     expect(
       /registerAssets\(\{ send, projectRoot, getWindow \}\)/.test(main),

@@ -240,7 +240,7 @@ describe('project on disk — create/install, as a capability', () => {
   });
 
   test('the host registers Project at ready, wires cleanup, and no longer creates/installs itself', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const projectSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'project.ts'), 'utf8');
     expect(
       /registerProject\(\{ send, projectRoot, getWindow \}\)/.test(main),

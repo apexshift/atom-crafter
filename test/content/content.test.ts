@@ -78,7 +78,7 @@ describe('content — content:* handles, as a capability', () => {
   });
 
   test('the host registers it, cleanup tears down config children, and cms:* stays off Content', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const contentSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'content', 'content.ts'), 'utf8');
     expect(
       /registerContent\(\{ send, projectRoot, getWindow \}\)/.test(main),

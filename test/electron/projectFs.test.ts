@@ -566,7 +566,7 @@ test('a same-bytes restore after remove is not the app delete', () => {
 });
 
 test('opening a project sweeps stale temp files after migration', () => {
-  const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'main.ts'), 'utf8');
+  const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
   const open = main.slice(main.indexOf('function setProjectRoot'));
   const body = open.slice(0, open.indexOf('\nfunction '));
   const migrateAt = body.indexOf('migrateDesignSystemFiles(');

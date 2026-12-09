@@ -127,7 +127,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
   });
 
   test('the host registers it, cleanup is a no-op, and containment is host assertInProject', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const stylesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'style', 'styles.ts'), 'utf8');
     expect(
       /registerStyles\(\{ send, projectRoot, getWindow \}\)/.test(main),
