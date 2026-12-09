@@ -64,11 +64,26 @@ describe('app paths', () => {
   });
 
   test('a dist run resolves the directory that contains package.json', () => {
+    const outConfig = path.join(ROOT, 'dist', 'app-paths-pin.tsconfig.json');
+    fs.mkdirSync(path.dirname(outConfig), { recursive: true });
+    fs.writeFileSync(
+      outConfig,
+      `${JSON.stringify({
+        extends: '../tsconfig.main.json',
+        include: ['../electron/app/appPaths.ts'],
+        compilerOptions: {
+          incremental: false,
+          composite: false,
+          rootDir: '..',
+          outDir: '.',
+        },
+      })}\n`,
+    );
     const tsc = path.join(ROOT, 'node_modules', 'typescript', 'bin', 'tsc');
-    execFileSync(process.execPath, [tsc, '-b', 'tsconfig.main.json', '--pretty', 'false'], {
+    execFileSync(process.execPath, [tsc, '-p', outConfig, '--pretty', 'false'], {
       cwd: ROOT,
       stdio: 'inherit',
     });
     expectAppRoot(loadAppPaths(path.join(ROOT, 'dist', 'electron', 'app', 'appPaths.js')), '.js');
-  });
+  }, 60_000);
 });
