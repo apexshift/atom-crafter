@@ -45,6 +45,16 @@ function isMaxCountBaseline(value) {
   return keys.length === 1 && keys[0] === 'maxCount' && isNonNegativeInteger(value.maxCount);
 }
 
+function isCountsBaseline(value) {
+  if (!isPlainObject(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== 1 || keys[0] !== 'counts' || !isPlainObject(value.counts)) return false;
+  for (const count of Object.values(value.counts)) {
+    if (!isNonNegativeInteger(count)) return false;
+  }
+  return true;
+}
+
 function isGroupsBaseline(value) {
   if (!isPlainObject(value)) return false;
   const keys = Object.keys(value);
@@ -76,10 +86,12 @@ export function readRatchetBaselines(rootDir) {
     }
     if (isMaxCountBaseline(parsed)) {
       entries.push({ file, kind: 'maxCount', maxCount: parsed.maxCount });
+    } else if (isCountsBaseline(parsed)) {
+      entries.push({ file, kind: 'counts', counts: parsed.counts });
     } else if (isGroupsBaseline(parsed)) {
       entries.push({ file, kind: 'groups', groups: parsed });
     } else {
-      fail(`${file} is not a maxCount baseline or a groups baseline`);
+      fail(`${file} is not a maxCount baseline, a counts baseline, or a groups baseline`);
     }
   }
   return entries;
