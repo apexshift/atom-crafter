@@ -1,16 +1,16 @@
-import { DND } from '../../shared/canvasProtocol.ts';
+import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePanelViewHead } from '../ui/Panel.tsx';
-import { canContainTag } from '../schema/elementSchemas.js';
-import { isDataBound } from '../component-model/bindings.js';
-import { setDrag, clearDrag, getDrag } from '../drag/dragState.js';
-import { elementLabel, renderedClassLabel } from '../class/classNames.js';
-import { hidesChildRows, noteText } from '../drag/treeSelection.js';
-import type { PseudoElementScope } from '../selection/useSelectionStore.ts';
-import { thenBranch, rowChildren, rowHost } from '../git/branches.js';
-import { isInTextField } from '../shortcuts/focus-context.ts';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import Tooltip from '../ui/Tooltip.tsx';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { canContainTag } from '../../schema/elementSchemas.js';
+import { isDataBound } from '../../component-model/bindings.js';
+import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
+import { elementLabel, renderedClassLabel } from '../../class/classNames.js';
+import { hidesChildRows, noteText } from '../../drag/treeSelection.js';
+import type { PseudoElementScope } from '../../selection/useSelectionStore.ts';
+import { thenBranch, rowChildren, rowHost } from '../../git/branches.js';
+import { isInTextField } from '../../shortcuts/focus-context.ts';
+import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import Tooltip from '../../ui/Tooltip.tsx';
 import {
   LayoutIcon,
   ElementComponentIcon,
@@ -32,11 +32,11 @@ import {
   elementIcon,
   CustomIcon,
   UnlinkIcon,
-} from '../icons/index.ts';
-import type { EditorPageState } from '../page/usePageModel.js';
-import type { MoveTarget, Node } from '../page/pageModel.js';
-import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from './astroMeta.ts';
-import { hasProps, isParent, nameOf, type CommentNode } from '../page/node.js';
+} from '../../icons/index.ts';
+import type { EditorPageState } from '../../page/usePageModel.js';
+import type { MoveTarget, Node } from '../../page/pageModel.js';
+import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../panels/astroMeta.ts';
+import { hasProps, isParent, nameOf, type CommentNode } from '../../page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =

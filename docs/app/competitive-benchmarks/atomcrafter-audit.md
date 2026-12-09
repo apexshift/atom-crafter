@@ -53,7 +53,7 @@ rebuild.
 | Responsive control indicator | Magenta overlay on a breakpoint button when that breakpoint has authored values differing from the active breakpoint | CONTEXT.md, `src/style-panel/useStyleStore.ts` |
 | Click-to-select | Click any element on the canvas to select it; zero-height elements and pointer-capturing carousels/sliders are handled by cursor hit-test | CHANGELOG 0.1.5 |
 | Element outlines and hover rings | Outlines track animated elements (CSS marquees), `display: contents` islands, and `<Fragment set:html>` chunks | CHANGELOG 0.1.4 |
-| Navigator (layer tree) | Hierarchical node tree with expand/collapse, drag-reparent, context menu (wrap/unwrap, convert to component, link/unlink, copy, delete), per-node visibility lock, and `class:list` label support | `src/panels/StructurePanel.tsx` |
+| Navigator (layer tree) | Hierarchical node tree with expand/collapse, drag-reparent, context menu (wrap/unwrap, convert to component, link/unlink, copy, delete), per-node visibility lock, and `class:list` label support | `src/features/structure/StructurePanel.tsx` |
 | Selection scrolling | Selecting a node auto-scrolls both vertically and horizontally to bring it into view | CHANGELOG 0.1.23 |
 | Zoom and canvas dimensions | W/H/% numeric fields on the preview toolbar, width-lock toggle, auto-fit zoom for over-wide frames | CHANGELOG 0.1.24 |
 | Element hide/show without delete | Layer visibility toggle that keeps the element in source | CHANGELOG 0.1.13 |

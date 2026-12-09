@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import StructurePanel from '../../src/panels/StructurePanel.jsx';
+import StructurePanel from '../../src/features/structure/StructurePanel.jsx';
 import { contentGeneratesBox } from '../../frame/pageReports.ts';
 import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts';
 import {

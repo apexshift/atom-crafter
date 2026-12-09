@@ -2,3 +2,4 @@
 // Adding a Manager tab: create manager-views/foo.ts (rail) plus manager-bodies/foo.tsx (body).
 import.meta.glob('./manager-bodies/*.tsx', { eager: true });
 import '../features/pages/pages.tsx';
+import '../features/structure/structure.tsx';

@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { thenBranch, elseBranch, rowChildren, rowHost } from '../../src/git/branches.ts';
-import StructurePanel from '../../src/panels/StructurePanel.tsx';
+import StructurePanel from '../../src/features/structure/StructurePanel.tsx';
 import Panel from '../../src/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../src/page/pageModel.ts';

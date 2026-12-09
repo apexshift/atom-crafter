@@ -15,6 +15,7 @@ What's deliberately *not* here:
   `VariablesView.tsx` stays in this folder and wires app state into that feature
   through `src/features/style-panel/lib/host.ts`.
 - `src/features/pages` holds `PagesPanel.tsx`, the page tree from a `project:scan`, plus folders, injected routes, and page CRUD. The Pages manager body is `pages.tsx` in that folder.
+- `src/features/structure` holds `StructurePanel.tsx` and the Structure manager body `structure.tsx`. The panel draws the open page's node tree, including expand, collapse, drag-reparent, visibility, lock, and the context menu. It reads `EditorPageState` and `Node` from `src/page`.
 - `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
   view over — the state machine lives there, not in the panel component.
 
@@ -34,7 +35,7 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`.
+  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`.
 - [inspector-bodies/](./inspector-bodies) — settings / props. The style body is `src/features/style-panel/style.tsx`.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -46,7 +47,6 @@ Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
-- [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (Structure): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.
 - [AssetsPanel.tsx](./AssetsPanel.tsx) — project file browser scoped to assets, with upload, thumbnailing, and asset-pick mode for other fields to drive.
 - [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself). CmsPanel's grouping and WordPress-row logic is pure, in [cmsPanelModel.ts](./cmsPanelModel.ts); its two non-folder groups are [CmsContentSection.tsx](./CmsContentSection.tsx) and [CmsWordPressSection.tsx](./CmsWordPressSection.tsx).
 - [WpCollectionView.tsx](./WpCollectionView.tsx) — center-frame view of one WordPress collection, Browse and Fields tabs. Browse detail is [WpEntryDetail.tsx](./WpEntryDetail.tsx); the Fields tab is [WpFieldsTab.tsx](./WpFieldsTab.tsx), with its state in [useWpFieldMappings.ts](./useWpFieldMappings.ts) (called by the view, so unsaved mappings survive tab switches); which entry fields show or can be mapped is [wpEntryFields.ts](./wpEntryFields.ts).
