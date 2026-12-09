@@ -1,9 +1,9 @@
 // consumer: Manager body for the History view
-import HistoryPanel from '../HistoryPanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import HistoryPanel from './HistoryPanel.tsx';
+import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
 import { usePageStore, selectProject } from '../../page/usePageStore.ts';
-import { useGitStore, selectGitInfo, selectPreviewRef } from '../../git/useGitStore.ts';
+import { useGitStore, selectGitInfo, selectPreviewRef } from '../../client/git/useGitStore.ts';
 
 function HistoryBody() {
   const project = usePageStore(selectProject);

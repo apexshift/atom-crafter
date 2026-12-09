@@ -1,7 +1,7 @@
 // consumer: editor shell — titlebar slot: place cluster, address field, mode toggle beside the git chip (#860, #862)
 import React, { useSyncExternalStore } from "react";
 import { Titlebar } from "./Titlebar.tsx";
-import GitChip from "../panels/GitChip.jsx";
+import GitChip from "../features/git/GitChip.jsx";
 import PageSwitcher from "../ui/PageSwitcher.jsx";
 import DynamicPicker from "../ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
@@ -19,7 +19,7 @@ import { usePageStore, filePathOf, type ProjectRef, type PageStore } from "../pa
 import { getDockDraft, subscribeDockDraft } from "../code-dock/dockDraft.ts";
 import { acceleratorParts } from "../shortcuts/acceleratorParts.ts";
 import { ipc } from "../ipc/ipc";
-import { useGitStore } from "../git/useGitStore.ts";
+import { useGitStore } from "../client/git/useGitStore.ts";
 import type { EditorMode } from "../ide/ideModeController.ts";
 
 export type EditorTitlebarProps = {

@@ -10,7 +10,7 @@ import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
 import type PagesPanel from '../features/pages/PagesPanel.tsx';
 import type StructurePanel from '../features/structure/StructurePanel.tsx';
 import type PalettePanel from './PalettePanel.tsx';
-import type HistoryPanel from './HistoryPanel.tsx';
+import type HistoryPanel from '../features/git/HistoryPanel.tsx';
 import type AssetsPanel from '../features/assets/AssetsPanel.tsx';
 import type { PaletteComponent } from './PalettePanel.tsx';
 import type { TagOption } from '../features/props/propNodeEditors.tsx';

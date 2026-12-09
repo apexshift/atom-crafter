@@ -1,13 +1,13 @@
 // consumer: editor shell — git modal host: merge conflicts and the branch-switch question (#706)
 import React from "react";
-import MergeConflictModal from "../panels/MergeConflictModal.tsx";
-import SwitchBranchModal from "../panels/SwitchBranchModal.tsx";
-import { leaveChangesAndSwitch, commitThenSwitch } from "../git/branchSwitch.ts";
-import { tidyUp } from "../git/gitActions.js";
-import { useGitStore } from "../git/useGitStore.ts";
+import MergeConflictModal from "../features/git/MergeConflictModal.tsx";
+import SwitchBranchModal from "../features/git/SwitchBranchModal.tsx";
+import { leaveChangesAndSwitch, commitThenSwitch } from "../features/git/branchSwitch.ts";
+import { tidyUp } from "../features/git/gitActions.js";
+import { useGitStore } from "../client/git/useGitStore.ts";
 import { ipc, type GitResolveMergeRequest } from "../ipc/ipc";
 import { cleanError } from "./cleanError.js";
-import type { ConflictChoices } from "../panels/gitConflictModel.ts";
+import type { ConflictChoices } from "../features/git/gitConflictModel.ts";
 
 function asResolveMergeChoices(
   choices: ConflictChoices,

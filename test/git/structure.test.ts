@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { thenBranch, elseBranch, rowChildren, rowHost } from '../../electron-renderer/git/branches.ts';
+import { thenBranch, elseBranch, rowChildren, rowHost } from '../../electron-renderer/features/structure/branches.ts';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';

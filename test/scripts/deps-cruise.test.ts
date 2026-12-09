@@ -182,10 +182,10 @@ describe('dependency cruise', () => {
       'electron-main/leak-settings.ts',
       "import { sound } from './settings.ts';\nimport { recents } from './recents.ts';\nimport { meta } from './project/projectMeta.ts';\nexport const leak = { sound, recents, meta };\n",
     );
-    writeFile('electron-renderer/git/useGitStore.ts', 'export const git = true;\n');
+    writeFile('electron-renderer/client/git/useGitStore.ts', 'export const git = true;\n');
     writeFile(
       'electron-renderer/page/usePageStore.ts',
-      "import { git } from '../git/useGitStore.ts';\nexport const page = git;\n",
+      "import { git } from '../client/git/useGitStore.ts';\nexport const page = git;\n",
     );
 
     const result = cruise(path.join(dir, 'scripts', 'known.json'));
@@ -197,7 +197,7 @@ describe('dependency cruise', () => {
       /project-meta-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/project\/projectMeta\.ts/,
     );
     expect(result.output).toMatch(
-      /zustand-setters-only-owner: electron-renderer\/page\/usePageStore\.ts → electron-renderer\/git\/useGitStore\.ts/,
+      /zustand-setters-only-owner: electron-renderer\/page\/usePageStore\.ts → electron-renderer\/client\/git\/useGitStore\.ts/,
     );
     expect(result.output).not.toMatch(/electron-main\/app\/main\.ts → electron-main\/settings\.ts/);
     expect(result.output).not.toMatch(/designSystemProject\.ts → electron-main\/project\/projectMeta\.ts/);

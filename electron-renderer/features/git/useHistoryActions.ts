@@ -5,14 +5,14 @@
 // modal through the git store.
 
 import { useCallback, type RefObject } from "react";
-import { ipc } from "../ipc/ipc";
-import { confirmDialog } from "../ui/ConfirmDialog.jsx";
-import { cleanError } from "../shell/cleanError.js";
+import { ipc } from "../../ipc/ipc";
+import { confirmDialog } from "../../ui/ConfirmDialog.jsx";
+import { cleanError } from "../../shell/cleanError.js";
 import { mergeBranchAction, deleteBranchAction, type MergeConflictPayload } from "./gitActions.js";
-import { useGitStore, selectGitInfo } from "./useGitStore.ts";
-import { usePageStore } from "../page/usePageStore";
-import type { WireConflictResult, WireMergeClash } from "../panels/gitConflictModel.ts";
-import type { ScanPage } from "../features/pages/PagesPanel.tsx";
+import { useGitStore, selectGitInfo } from "../../client/git/useGitStore.ts";
+import { usePageStore } from "../../page/usePageStore";
+import type { WireConflictResult, WireMergeClash } from "./gitConflictModel.ts";
+import type { ScanPage } from "../../page/use-cases/pageCrud.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";

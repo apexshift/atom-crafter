@@ -7,7 +7,7 @@ import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
 import AtomDesignSystemWizard from './AtomDesignSystemWizard.tsx';
 import WelcomeSplit from './WelcomeSplit.tsx';
-import GithubOpenDialog from './GithubOpenDialog.tsx';
+import GithubOpenDialog from '../features/git/GithubOpenDialog.tsx';
 import WpWizard from './WpWizard.tsx';
 
 export interface RecentProject {

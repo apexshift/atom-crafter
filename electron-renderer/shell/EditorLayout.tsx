@@ -11,7 +11,7 @@ import IdeShell from "../ide/IdeShell.tsx";
 import { AppModeContext } from "../shortcuts/appModeContext";
 import { inspectorRailGroups } from "../ui/inspectorGroups.ts";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { useGitStore } from "../git/useGitStore.ts";
+import { useGitStore } from "../client/git/useGitStore.ts";
 import { EditorTitlebar } from "./EditorTitlebar.tsx";
 import { ManagerRail } from "./ManagerRail.tsx";
 import { EditorCanvas } from "./EditorCanvas.tsx";

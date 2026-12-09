@@ -10,10 +10,10 @@
 // here is the asking: which questions get put to the user, in what order, and
 // in what words.
 
-import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import { ipc } from '../ipc/ipc';
-import type { GitMergeResult } from '../../shared/ipcContracts.js';
-import type { Toast } from '../page/pageModel.js';
+import { confirmDialog } from '../../ui/ConfirmDialog.jsx';
+import { ipc } from '../../ipc/ipc';
+import type { GitMergeResult } from '../../../shared/ipcContracts.js';
+import type { Toast } from '../../page/pageModel.js';
 
 type ShowToast = (msg: string, kind: Toast['kind']) => void;
 type RunWork = (work: () => Promise<void>, label: string) => void;

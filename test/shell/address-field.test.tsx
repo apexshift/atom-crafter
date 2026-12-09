@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Titlebar } from '../../electron-renderer/shell/Titlebar.tsx';
 import { EditorTitlebar } from '../../electron-renderer/shell/EditorTitlebar.tsx';
 import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
-import { useGitStore } from '../../electron-renderer/git/useGitStore.ts';
+import { useGitStore } from '../../electron-renderer/client/git/useGitStore.ts';
 import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
 
 const openExternal = vi.fn(async () => undefined);

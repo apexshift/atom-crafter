@@ -22,7 +22,7 @@ import {
   createGitHubRepository,
   runGitPublishWorkflow,
   slugifyRepoName,
-} from '../../electron-renderer/git/gitPublishWorkflow.ts';
+} from '../../electron-renderer/features/git/gitPublishWorkflow.ts';
 
 beforeEach(() => {
   commit.mockReset();

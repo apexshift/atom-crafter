@@ -7,7 +7,7 @@
 import { isInlineRun } from "../drag/treeSelection.js";
 import { rendersOwnElement } from "../class/liveClasses.js";
 import { renderedClassLabel } from "../class/classNames.js";
-import { thenBranch } from "../git/branches.js";
+import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../component-model/bindings.js";
 import { clientDirectiveOf } from "../panels/astroMeta.ts";
 import { nodeAtPath, pathOfNode } from "../page/pageModelQueries.js";

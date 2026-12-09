@@ -12,7 +12,7 @@ import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useSelectionStore } from "../selection/useSelectionStore.ts";
 import { usePageStore } from "../page/usePageStore";
 import { useCanvasStore } from "../canvas/useCanvasStore";
-import { useGitStore } from "../git/useGitStore.ts";
+import { useGitStore } from "../client/git/useGitStore.ts";
 import { MODAL_SELECTOR, matchEvent, commandIsActive, type AppMode } from "../shortcuts/matcher";
 import { getDockDraft, saveDockDraft } from "../code-dock/dockDraft.ts";
 import { setSoundEnabled } from "../ui/sound.js";

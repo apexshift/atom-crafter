@@ -6,3 +6,4 @@ import '../features/structure/structure.tsx';
 import '../features/assets/assets.tsx';
 import '../features/tours/tours.tsx';
 import '../features/props/prop-schema.tsx';
+import '../features/git/history.tsx';
