@@ -128,7 +128,7 @@ describe('stage 5 layout', () => {
   test('electron/preload.ts is the only electron file that imports frame', () => {
     const importers = walkSources(path.join(ROOT, 'electron'))
       .filter((file) => frameSpecifiers(fs.readFileSync(file, 'utf8')).length > 0)
-      .map((file) => path.relative(ROOT, file));
+      .map((file) => path.relative(ROOT, file).split(path.sep).join('/'));
     expect(importers).toEqual(['electron/preload.ts']);
   });
 
