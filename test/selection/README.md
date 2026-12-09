@@ -1,6 +1,6 @@
 # test/selection/
 
-These tests lock the selection store in `src/selection/useSelectionStore.ts`. The store holds the selected ids, the hover id, the classes last received for the anchor, and three focus counters. This folder does not decide which node a canvas click hits.
+These tests lock the selection store in `electron-renderer/selection/useSelectionStore.ts`. The store holds the selected ids, the hover id, the classes last received for the anchor, and three focus counters. This folder does not decide which node a canvas click hits.
 
 ## What these tests lock
 
@@ -8,4 +8,4 @@ These tests lock the selection store in `src/selection/useSelectionStore.ts`. Th
 
 ## How it relates to neighbors
 
-Canvas click handling lives in `src/canvas/` and is covered from `test/canvas/`. This store records the ids and the class list those callers pass in.
+Canvas click handling lives in `electron-renderer/canvas/` and is covered from `test/canvas/`. This store records the ids and the class list those callers pass in.

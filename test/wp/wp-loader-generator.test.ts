@@ -6,8 +6,8 @@
 // Zod schema generation from WpCollectionSchema mappings.
 
 import { describe, test, expect } from 'vitest';
-import { generateLoader, SOFT_HEADER } from '../../electron/wp/wpLoaderGenerator.ts';
-import type { SourceEntry, WpCollectionSchema } from '../../electron/wp/sourcesJson.ts';
+import { generateLoader, SOFT_HEADER } from '../../electron-main/wp/wpLoaderGenerator.ts';
+import type { SourceEntry, WpCollectionSchema } from '../../electron-main/wp/sourcesJson.ts';
 
 function makeEntry(overrides: Partial<SourceEntry> = {}): SourceEntry {
   return {

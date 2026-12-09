@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { onePerPlace, hoverIsSelection, sameCopy } from '../../src/canvas/outlineBoxes.js';
+import { onePerPlace, hoverIsSelection, sameCopy } from '../../electron-renderer/canvas/outlineBoxes.js';
 import { designHash, loadPreload, stubRects } from '../loadPreload.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -116,7 +116,7 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
   });
 
   describe('the overlay uses it', () => {
-    const pane = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'PreviewPane.tsx'), 'utf8');
+    const pane = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'panels', 'PreviewPane.tsx'), 'utf8');
     test('a structure hover draws one box per place', () => {
       expect(/o\.occ == null \? onePerPlace\(all\)/.test(pane), ['a structure hover draws one box per place', 'the hover outlines are back to one box per run'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });

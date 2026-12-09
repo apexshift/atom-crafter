@@ -54,7 +54,7 @@ function isWatchModule(value: unknown): value is WatchModule {
   return typeof value === 'object' && value !== null && 'registerWatch' in value && 'cleanupWatch' in value;
 }
 function requireWatch(): WatchModule {
-  const loaded: unknown = require('../../electron/project/watch.ts');
+  const loaded: unknown = require('../../electron-main/project/watch.ts');
   if (!isWatchModule(loaded)) throw new Error('expected watch');
   return loaded;
 }
@@ -81,7 +81,7 @@ function isProjectFsModule(value: unknown): value is ProjectFsModule {
   return typeof value === 'object' && value !== null && 'projectFs' in value;
 }
 function requireProjectFs(): ProjectFsModule {
-  const loaded: unknown = require('../../electron/fs/projectFs.ts');
+  const loaded: unknown = require('../../electron-main/fs/projectFs.ts');
   if (!isProjectFsModule(loaded)) throw new Error('expected projectFs');
   return loaded;
 }
@@ -93,7 +93,7 @@ function isOwnWriteModule(value: unknown): value is OwnWriteModule {
   return typeof value === 'object' && value !== null && 'recordTreeGone' in value;
 }
 function requireOwnWrite(): OwnWriteModule {
-  const loaded: unknown = require('../../electron/fs/ownWrite.ts');
+  const loaded: unknown = require('../../electron-main/fs/ownWrite.ts');
   if (!isOwnWriteModule(loaded)) throw new Error('expected ownWrite');
   return loaded;
 }
@@ -105,7 +105,7 @@ function isTextModule(value: unknown): value is TextModule {
   return typeof value === 'object' && value !== null && 'writeProjectFiles' in value;
 }
 function requireText(): TextModule {
-  const loaded: unknown = require('../../electron/fs/projectText.ts');
+  const loaded: unknown = require('../../electron-main/fs/projectText.ts');
   if (!isTextModule(loaded)) throw new Error('expected projectText');
   return loaded;
 }
@@ -117,7 +117,7 @@ function isMoveModule(value: unknown): value is MoveModule {
   return typeof value === 'object' && value !== null && 'moveComponentFile' in value;
 }
 function requireMove(): MoveModule {
-  const loaded: unknown = require('../../electron/properties/componentMove.ts');
+  const loaded: unknown = require('../../electron-main/properties/componentMove.ts');
   if (!isMoveModule(loaded)) throw new Error('expected componentMove');
   return loaded;
 }
@@ -363,8 +363,8 @@ describe("watch -- the project's files, as a capability", () => {
   });
 
   test('the host registers it, and Watch does not photograph', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
-    const watch = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'watch.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
+    const watch = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'project', 'watch.ts'), 'utf8');
     expect(/registerWatch\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Watch at ready with the full bag', 'Watch is still inlined in the host'].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(/cleanupWatch\(\)/.test(main), ['and tears it down through cleanupAll', 'the host still closes watchers itself'].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
     expect(!/markSelfWrite/.test(main), 'the host has no writers of its own left to stamp').toBe(true);

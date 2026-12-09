@@ -8,7 +8,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import App from '../../src/App.tsx';
+import App from '../../electron-renderer/App.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
@@ -143,8 +143,8 @@ describe('close-project — a project you can leave', () => {
   });
 
   test('what main does with it', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
-    const template = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'menuTemplate.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
+    const template = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'menuTemplate.ts'), 'utf8');
     expect(/label: 'Open Project…'/.test(template), ['the File menu offers a way in', 'no Open Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/label: 'Close Project'/.test(template), ['and a way out', 'no Close Project item'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/const asked = pendingProject;\s*\n\s*pendingProject = null;/.test(main), ['the project to open next is consumed as it is handed over', 'a pending project would be opened again on the next reload'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

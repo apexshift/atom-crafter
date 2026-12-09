@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, test } from 'vitest'
-import { StyleHonestyLegend } from '../../src/features/style-panel/StyleHonestyLegend'
+import { StyleHonestyLegend } from '../../electron-renderer/features/style-panel/StyleHonestyLegend'
 
 let root: Root | null = null
 let host: HTMLDivElement | null = null

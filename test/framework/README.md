@@ -1,6 +1,6 @@
 # test/framework/
 
-Tests for the renderer schedule and the three effect hooks. Both live in [src/framework](../../src/framework). These tests do not cover timers in `electron/`.
+Tests for the renderer schedule and the three effect hooks. Both live in [electron-renderer/framework](../../electron-renderer/framework). These tests do not cover timers in `electron-main/`.
 
 ## What these tests lock
 
@@ -9,4 +9,4 @@ Tests for the renderer schedule and the three effect hooks. Both live in [src/fr
 
 ## How it relates to neighbors
 
-[src/framework/index.ts](../../src/framework/index.ts) exports the four schedule functions and implements the three hooks with `useEffect`. Call sites outside that file are not what these tests mount.
+[electron-renderer/framework/index.ts](../../electron-renderer/framework/index.ts) exports the four schedule functions and implements the three hooks with `useEffect`. Call sites outside that file are not what these tests mount.

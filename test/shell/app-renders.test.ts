@@ -28,10 +28,10 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import App from '../../src/App.tsx';
+import App from '../../electron-renderer/App.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SRC_DIR = path.join(__dirname, '..', '..', 'src');
+const SRC_DIR = path.join(__dirname, '..', '..', 'electron-renderer');
 const NATIVE_CALL = /(?<![.\w])(?:window\.)?(confirm|alert)\s*\(/g;
 
 function walkSource(dir: string, files: string[] = []) {

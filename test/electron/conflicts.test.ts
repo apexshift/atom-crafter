@@ -13,7 +13,7 @@ installTsLoader();
 type ConflictPart = { kind: string; ours?: string; theirs?: string; text?: string; changedBy?: string; merged?: string };
 type DiffRun = { common: string[]; ours?: undefined; theirs?: undefined } | { ours: string[]; theirs: string[]; common?: undefined; changedBy?: string };
 function requireConflicts() {
-  const _m = require('../../electron/parse/conflicts.ts');
+  const _m = require('../../electron-main/parse/conflicts.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

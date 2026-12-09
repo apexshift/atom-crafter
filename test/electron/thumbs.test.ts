@@ -93,7 +93,7 @@ type ThumbsModule = {
   thumbPathFor: (userData: string, projectDir: string) => string;
 };
 function requireThumbs(): ThumbsModule {
-  const _m = require('../../electron/preview/thumbs.ts');
+  const _m = require('../../electron-main/preview/thumbs.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as ThumbsModule;

@@ -1,6 +1,6 @@
 # test/ide/
 
-Tests for IDE mode, the file tree, Monaco markers, and import links. The production modules live in [src/ide](../../src/ide). One file drives the design preload instead of that folder. These tests do not mount the full editor shell.
+Tests for IDE mode, the file tree, Monaco markers, and import links. The production modules live in [electron-renderer/ide](../../electron-renderer/ide). One file drives the design preload instead of that folder. These tests do not mount the full editor shell.
 
 ## What these tests lock
 

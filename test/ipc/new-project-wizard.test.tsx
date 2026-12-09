@@ -11,12 +11,12 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 const createAstroProject = vi.fn();
 const subscribeCreateLog = vi.fn();
 
-vi.mock('../../src/ipc/welcomeBridge.ts', () => ({
+vi.mock('../../electron-renderer/ipc/welcomeBridge.ts', () => ({
   createAstroProject: (...args: unknown[]) => createAstroProject(...args),
   subscribeCreateLog: (...args: unknown[]) => subscribeCreateLog(...args),
 }));
 
-import NewProjectWizard from '../../src/panels/NewProjectWizard.tsx';
+import NewProjectWizard from '../../electron-renderer/panels/NewProjectWizard.tsx';
 
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

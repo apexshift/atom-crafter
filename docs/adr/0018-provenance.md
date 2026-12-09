@@ -18,7 +18,7 @@ The next first-parent commit is `c65feaa720e258fae4ead20494728664a79e9fdb` on 7 
 
 Inside the shared tree, `package.json` names the package `stacki`, sets `"license": "MIT"`, sets the author to Timothy Ricks, sets `appId` to `com.stacki.editor`, and publishes to `flowtricks/stacki-releases`. `LICENSE` in that tree is the MIT licence and begins `Copyright (c) 2026 Timothy Ricks`.
 
-`git log --follow` on `electron/app/main.ts` reaches `c7f86d7`. `git log --follow` on `src/style-panel/lib/selectors.ts` reaches `a09ad46` (`v0.1.3`), which is inside the shared range. Fourteen paths from the root commit are still at `HEAD`, including `LICENSE`, `README.md`, `src/styles.css`, and `vite.config.mjs`.
+`git log --follow` on `electron-main/app/main.ts` reaches `c7f86d7`. `git log --follow` on `src/style-panel/lib/selectors.ts` reaches `a09ad46` (`v0.1.3`), which is inside the shared range. Fourteen paths from the root commit are still at `HEAD`, including `LICENSE`, `README.md`, `electron-renderer/styles.css`, and `vite.config.mjs`.
 
 ## How much 0.1.23 text remains
 

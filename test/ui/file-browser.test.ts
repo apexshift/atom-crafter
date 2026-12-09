@@ -2,7 +2,7 @@
 // Finding a file, and seeing where it lives.
 // Ported from test/file-browser.js
 
-import { fuzzyScore, search, buildTree } from '../../src/ui/FileBrowser.jsx';
+import { fuzzyScore, search, buildTree } from '../../electron-renderer/ui/FileBrowser.jsx';
 const f = (p: string, status: string | null = null) => ({ path: p, status });
 const project = [
   f('src/pages/index.astro', 'M'),

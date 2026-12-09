@@ -15,8 +15,8 @@ import {
   codeParts,
   templateHoles,
   type CodePart,
-} from '../../src/component-model/bindings.js';
-import { deleteChipAtCaret } from '../../src/ui/chipKeys.js';
+} from '../../electron-renderer/component-model/bindings.js';
+import { deleteChipAtCaret } from '../../electron-renderer/ui/chipKeys.js';
 import {
   autoQueryName,
   dataTree,
@@ -25,9 +25,9 @@ import {
   queriesInScope,
   removeMarkedQuery,
   QUERY_MARK,
-} from '../../src/page/dataSuggest.js';
-import BindInput from '../../src/ui/BindInput.jsx';
-import ExprInput from '../../src/ui/ExprInput.jsx';
+} from '../../electron-renderer/page/dataSuggest.js';
+import BindInput from '../../electron-renderer/ui/BindInput.jsx';
+import ExprInput from '../../electron-renderer/ui/ExprInput.jsx';
 import { serializePage } from '../../engine/astro/print.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 
@@ -395,7 +395,7 @@ describe('binding — values, chips, and the picker', () => {
         'features/props/PropsPanel.tsx',
         'features/props/propBindings.tsx',
       ]
-        .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8'))
+        .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', rel), 'utf8'))
         .join('\n');
       expect(/const holes = templateHoles\(text\)/.test(panel), 'the code field marks its holes').toBe(true);
       expect(/scopeChips\(text, scopeNames\)/.test(panel), 'and the values the code names').toBe(true);

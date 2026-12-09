@@ -30,7 +30,7 @@ function makeFile(rel: string, contents: string) {
 describe('countTree', () => {
   it('counts a call that follows a template literal', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
-    makeFile('src/after-template.tsx', 'const id = `${name}`;\nuseEffect(() => {}, []);\n');
+    makeFile('electron-renderer/after-template.tsx', 'const id = `${name}`;\nuseEffect(() => {}, []);\n');
 
     expect(countTree(dir).useEffect).toBe(1);
   });
@@ -38,7 +38,7 @@ describe('countTree', () => {
   it('counts calls, not the same names in strings or comments', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
     makeFile(
-      'src/sample.ts',
+      'electron-renderer/sample.ts',
       [
         'const label = "useEffect(";',
         '// useEffect(',
@@ -55,14 +55,14 @@ describe('countTree', () => {
     expect(counts.setTimeout).toBe(0);
     expect(counts.writeFileSync).toBe(1);
     expect(counts.comments).toBe(2);
-    expect(counts.roots).toEqual(['src', 'electron', 'shared']);
+    expect(counts.roots).toEqual(['electron-renderer', 'electron-main', 'shared']);
     expect(counts.extensions).toEqual(['.ts', '.tsx', '.js', '.mjs', '.jsx', '.cjs']);
   });
 
   it('counts one eslint-disable comment as one exemption', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
     makeFile(
-      'src/lint.ts',
+      'electron-renderer/lint.ts',
       [
         '// eslint-disable-next-line no-unused-vars',
         'const unused = 1;',
@@ -81,19 +81,19 @@ describe('countTree', () => {
 
   it('counts each line of a block comment and one trailing comment line', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
-    makeFile('src/block.ts', '/*\ntwo\nthree */\n');
+    makeFile('electron-renderer/block.ts', '/*\ntwo\nthree */\n');
     expect(countTree(dir).comments).toBe(3);
 
     fs.rmSync(dir, { recursive: true, force: true });
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
-    makeFile('src/trail.ts', 'const value = 1; // trailing\n');
+    makeFile('electron-renderer/trail.ts', 'const value = 1; // trailing\n');
     expect(countTree(dir).comments).toBe(1);
   });
 
   it('sums setTimeout, setInterval, and setImmediate into timers', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
     makeFile(
-      'electron/timers.js',
+      'electron-main/timers.js',
       ['setTimeout(() => {}, 0);', 'setInterval(() => {}, 0);', 'setImmediate(() => {});', ''].join('\n'),
     );
 
@@ -107,7 +107,7 @@ describe('countTree', () => {
   it('does not count import specifiers or import.meta, and still counts a later call', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
     makeFile(
-      'src/imports.ts',
+      'electron-renderer/imports.ts',
       [
         'const url = import.meta.url;',
         'import { useEffect } from "react"',
@@ -126,21 +126,21 @@ describe('countTree', () => {
 
   it('skips node_modules, dist, release, and extensions outside the list', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
-    makeFile('src/ok.ts', 'useEffect(() => {}, []);\n');
-    makeFile('src/node_modules/pkg/skip.ts', 'useEffect(() => {}, []);\n');
-    makeFile('src/dist/skip.ts', 'useEffect(() => {}, []);\n');
-    makeFile('src/release/skip.ts', 'useEffect(() => {}, []);\n');
-    makeFile('src/note.md', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/ok.ts', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/node_modules/pkg/skip.ts', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/dist/skip.ts', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/release/skip.ts', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/note.md', 'useEffect(() => {}, []);\n');
 
     expect(countTree(dir).useEffect).toBe(1);
   });
 
   it('counts @ts-nocheck files the same way findTsNocheckFiles does', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
-    makeFile('src/a.ts', '// @ts-nocheck\nexport const x = 1;\n');
-    makeFile('src/b.ts', 'export const x = 1;\n');
-    makeFile('electron/c.tsx', '/* @ts-nocheck */\nexport const y = 1;\n');
-    makeFile('src/d.js', '// @ts-nocheck\n');
+    makeFile('electron-renderer/a.ts', '// @ts-nocheck\nexport const x = 1;\n');
+    makeFile('electron-renderer/b.ts', 'export const x = 1;\n');
+    makeFile('electron-main/c.tsx', '/* @ts-nocheck */\nexport const y = 1;\n');
+    makeFile('electron-renderer/d.js', '// @ts-nocheck\n');
     makeFile('other/e.ts', '// @ts-nocheck\n');
 
     expect(countTree(dir).tsNocheckFiles).toBe(findTsNocheckFiles(dir).length);

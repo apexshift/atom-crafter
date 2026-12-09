@@ -6,13 +6,13 @@ codebase and its issues use, so the same concept isn't called three things.
 
 ## IPC boundary layer
 
-Renderer code talks to the Electron main process through `src/ipc/ipc.ts`, which wraps
+Renderer code talks to the Electron main process through `electron-renderer/ipc/ipc.ts`, which wraps
 `window.bridge` calls in a typed `Result<T, IpcError>` shape. Callers should not import
 `ipc.*` directly for the three primary domains — instead use the repository modules:
 
-- `src/repos/pageRepo` — all page read/write operations (`ipc.page`). `read` is the one repo call that does more than delegate: it decodes the model with `decodePageModel` (`shared/domain/pageModel.ts`) into the `Node` union (`shared/domain/pageNode.ts`), and a model the decoder rejects comes back not editable, as source only, with the decoder's reason
-- `src/repos/styleRepo` — stylesheet list/read/write (`ipc.style`)
-- `src/repos/assetRepo` — asset list/upload/move/delete (`ipc.assets`)
+- `electron-renderer/repos/pageRepo` — all page read/write operations (`ipc.page`). `read` is the one repo call that does more than delegate: it decodes the model with `decodePageModel` (`shared/domain/pageModel.ts`) into the `Node` union (`shared/domain/pageNode.ts`), and a model the decoder rejects comes back not editable, as source only, with the decoder's reason
+- `electron-renderer/repos/styleRepo` — stylesheet list/read/write (`ipc.style`)
+- `electron-renderer/repos/assetRepo` — asset list/upload/move/delete (`ipc.assets`)
 
 Each repository exports a `makeXxxRepo(api)` factory that accepts the IPC slice as a
 plain object, giving tests a seam without requiring `vi.mock` of the full IPC module.
@@ -131,10 +131,10 @@ _Avoid_: collision guard, registry validator (name the check, not a component)
 
 **Declaration lint**:
 The check that every **app-wide listener** declares what its binding is, carrying
-`// global-shortcut:` or `// widget-local:` with a reason — or, in `electron/` only,
+`// global-shortcut:` or `// widget-local:` with a reason — or, in `electron-main/` only,
 `// key-relay:`, for the one listener that declares no binding at all. It asks the source
 to declare itself rather than inferring: it never reads a handler body, and an undeclared
-listener is a failure, as is a `key-relay:` marker under `src/**`, where every listener
+listener is a failure, as is a `key-relay:` marker under `electron-renderer/**`, where every listener
 does carry a binding. See
 [ADR-0005](docs/adr/0005-shortcut-enforcement-by-declaration-marker.md) and
 [ADR-0007](docs/adr/0007-canvas-keys-relayed-not-matched.md).
@@ -147,9 +147,9 @@ control — which is an ambient UI convention, is not a command, and never appea
 in the registry, the shortcuts panel, or a shortcut tooltip.
 
 The test is what the binding **is**, not where its listener is registered, and not
-which file it lives in. `src/ui/Panel.tsx` registers on `window` from inside one
-component and its panel toggles are commands. That component renders `src/ui/Rail.tsx`.
-`src/features/style-panel/components/ColorPicker.tsx`
+which file it lives in. `electron-renderer/ui/Panel.tsx` registers on `window` from inside one
+component and its panel toggles are commands. That component renders `electron-renderer/ui/Rail.tsx`.
+`electron-renderer/features/style-panel/components/ColorPicker.tsx`
 registers on `window` too and is widget-local. See
 [ADR-0002](docs/adr/0002-registry-membership-by-intent.md).
 _Avoid_: app shortcut, system shortcut (means something else — an OS-level binding)
@@ -219,7 +219,7 @@ shows, never what is written to disk. Distinct from **breakpoint**, the project-
 definition it's displaying one of. In code (`activeBreakpoint`) it holds a project
 breakpoint id or one of two **breakpoint view-modes**: `canvas` (All) and `custom` (a
 dragged or typed width that matches no button). It is typed `ActiveBreakpoint`
-(`src/canvas/activeBreakpoint.ts`), a closed union of the branded `ProjectBreakpointId`
+(`electron-renderer/canvas/activeBreakpoint.ts`), a closed union of the branded `ProjectBreakpointId`
 and the two view-modes — an arbitrary string is neither. The view-modes' spellings are
 defined beside the breakpoint list (`shared/breakpoints.ts`, where they are **reserved
 ids**); everything else reads them through `isViewMode` / `isAllView` /
@@ -267,7 +267,7 @@ paused tiers omitted — same rule as the canvas buttons.
 _Avoid_: style-panel control dot, responsive badge
 
 **CommandRegistry**:
-The thin `id → handler` map at `src/shortcuts/commandRegistry.ts` that lets the
+The thin `id → handler` map at `electron-renderer/shortcuts/commandRegistry.ts` that lets the
 command palette (and future callers) invoke a shortcut by id without duplicating the
 labels and keys that `SHORTCUTS` already owns. `register(id, handler)` adds a handler;
 `invoke(id)` calls it (no-op if none is registered yet, throws for an id not in
@@ -318,18 +318,18 @@ _Avoid_: widget (reserve it for the independent, reusable unit)
 ### Compositor
 
 **Compositor**:
-`src/App.tsx` — the thin React root that owns named cross-store reactions (see ADR-0009),
+`electron-renderer/App.tsx` — the thin React root that owns named cross-store reactions (see ADR-0009),
 subscribes to exactly the selectors chrome needs, and slots either the **Welcome screen**
 or the editor shell (`EditorLayout` + `useEditorSession`). It carries no panel bodies or
 view registrations; those belong to the host components (`ManagerViewHost`,
 `InspectorViewHost`) it mounts inside `EditorLayout`. Load-project and select-page are
 use-cases the compositor invokes with toast, preview, and busy as explicit arguments; they
-live in `src/page/use-cases/`. Calling a store method that expects injected deps without
+live in `electron-renderer/page/use-cases/`. Calling a store method that expects injected deps without
 passing them throws in development — the silent no-op that `wire()` once provided is gone.
 
 `useEditorSession` only composes: each concern is its own hook (`usePreviewMode`,
-`useEditorShortcuts`, `usePageData`, `useSessionView` in `src/shell/`; `useComponentDrilling`,
-`usePageEditActions`, `usePageFileActions` in `src/page/`; `useHistoryActions`,
+`useEditorShortcuts`, `usePageData`, `useSessionView` in `electron-renderer/shell/`; `useComponentDrilling`,
+`usePageEditActions`, `usePageFileActions` in `electron-renderer/page/`; `useHistoryActions`,
 `useTourSession`, `useAssetPick`, `useIdeModeSwitch` beside their domains), and what the
 canvas and inspectors show is computed by pure functions in `sessionTreeView` and
 `sessionInspectorView`. `EditorLayout` arranges slots (`EditorTitlebar`, `EditorCanvas`,
@@ -347,7 +347,7 @@ One reversible edit on the editor's single undo stack: an `undo` and a `redo`, a
 `label` (its row in the **Undo history**, e.g. "Paste h2") and an optional `coalesceKey`
 (edits sharing a key within one burst collapse into one step). Style-file writes, breakpoint changes and code-window saves record UndoCommands on
 the page model's stack beside tree edits, so undo order matches what the user did. There
-is exactly one declaration, in `src/page/history.ts`. The style panel's host re-exports
+is exactly one declaration, in `electron-renderer/page/history.ts`. The style panel's host re-exports
 it, and Electron never sees it.
 _Avoid_: Command (that is a shortcut-registry entry, see *Keyboard shortcuts*)
 
@@ -519,14 +519,14 @@ held it (`HostState` with `setHost` / `getHost` / `onHostChange`) is gone (#713)
 _Avoid_: HostState (the deleted singleton's name)
 
 **`useStyleStore`**:
-The Zustand store at `src/features/style-panel/useStyleStore.ts` that is the authoritative source
+The Zustand store at `electron-renderer/features/style-panel/useStyleStore.ts` that is the authoritative source
 of truth for style panel host state. `StylePanel` writes into it during its render (not
 in an effect) so `EmbedEditor` sees current host data before its own effects run.
 `EmbedEditor` writes back one field (`differingBreakpoints`) via `setDifferingBreakpoints`, from `useBreakpointDots`.
 All other host fields are written only by the host (`StylePanel`, `VariablesView`).
 
 **Host reader**:
-The `{ getState, subscribe }` interface (`HostReader`, `src/features/style-panel/lib/host-reader.ts`)
+The `{ getState, subscribe }` interface (`HostReader`, `electron-renderer/features/style-panel/lib/host-reader.ts`)
 through which style-panel lib code reads host state instead of importing the store.
 `getState()` returns a **host snapshot** (`HostSnapshot`: host data plus host
 callbacks). Production uses `styleStoreReader`, which notifies on a coalesced microtask;
@@ -549,7 +549,7 @@ names the callbacks stored beside them. Together they are the style panel host c
 _Avoid_: `HostState` (deleted in #713)
 
 **`StylePanelContext`**:
-The React context at `src/features/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
+The React context at `electron-renderer/features/style-panel/StylePanelContext.tsx` that carries EmbedEditor's
 ephemeral UI-local state so sections can read it directly instead of receiving it as
 drilled props. Provided by `StyleCard` (`StyleCard.tsx`, rendered by EmbedEditor); consumed by sections via
 `useStylePanelContext()`. Scope: state that does not survive across mounts and is not
@@ -568,10 +568,10 @@ of receiving a `Props` argument — the returned object is structurally compatib
 each section's local `Props` type so existing `{...props}` spreads continue to work.
 
 **`useStyleViewStore`**:
-The Zustand store at `src/features/style-panel/useStyleViewStore.ts` that owns the active view
+The Zustand store at `electron-renderer/features/style-panel/useStyleViewStore.ts` that owns the active view
 mode for the inspector's Style tab. Fields: `view: 'tokens' | 'css'` and `requestView`
 (a callback set by `StyleCard` so the inspector body can ask for a view change without
-knowing `StyleCard`'s internals). The inspector body (`src/features/style-panel/style.tsx`)
+knowing `StyleCard`'s internals). The inspector body (`electron-renderer/features/style-panel/style.tsx`)
 reads `view` and `requestView` from this store and renders a two-segment icon toggle in the
 panel footer via `usePanelViewHead`'s third `foot` argument.
 In `'css'` view, `StyleCard` renders an "Edit Rule" accordion containing a CodeMirror
@@ -634,7 +634,7 @@ every sync. Shown read-only in the UI.
 The project-owned token and type scale the editor can edit — colours, typography,
 spacing, and related preferences — persisted in the open site and emitted as CSS
 custom properties the preview can use. Formerly called Framework in the product.
-Distinct from the app's own UI tokens (`src/tokens/`), which style Atom Crafter
+Distinct from the app's own UI tokens (`electron-renderer/tokens/`), which style Atom Crafter
 itself and are not a user-project Design System.
 _Avoid_: Framework (product sense), theme, brand kit, app design tokens
 

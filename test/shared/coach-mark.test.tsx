@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import CoachMark from '../../src/ui/CoachMark.tsx';
+import CoachMark from '../../electron-renderer/ui/CoachMark.tsx';
 import type { TourStep } from '../../shared/tours/tours.ts';
 
 const MID_STEP: TourStep = {

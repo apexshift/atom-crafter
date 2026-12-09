@@ -7,8 +7,8 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fireEvent, screen } from '@testing-library/react';
-import { moveComponentFile } from '../../electron/properties/componentMove.ts';
-import PalettePanel from '../../src/panels/PalettePanel.tsx';
+import { moveComponentFile } from '../../electron-main/properties/componentMove.ts';
+import PalettePanel from '../../electron-renderer/panels/PalettePanel.tsx';
 
 function projectWithCard() {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-move-'));

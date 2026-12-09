@@ -10,9 +10,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', '..', ...p), 'utf8');
 
 describe('undo-reach', () => {
-  const app = read('src', 'App.tsx');
-  const undoShortcuts = read('src', 'page', 'useUndoShortcuts.ts');
-  const preload = read('electron', 'preload.ts');
+  const app = read('electron-renderer', 'App.tsx');
+  const undoShortcuts = read('electron-renderer', 'page', 'useUndoShortcuts.ts');
+  const preload = read('electron-main', 'preload.ts');
 
   // The handler lives in useUndoShortcuts.ts (extracted from App.tsx).
   // Slice from the undo registration to the copy registration.
@@ -46,7 +46,7 @@ describe('undo-reach', () => {
   });
 
   test('the variables panel records its edits', () => {
-    const vars = read('src', 'panels', 'VariablesView.tsx');
+    const vars = read('electron-renderer', 'panels', 'VariablesView.tsx');
     for (const [what, near] of [
       ['a value', 'const save = useCallback'],
       ['a new variable', 'const add = useCallback'],
@@ -65,9 +65,9 @@ describe('undo-reach', () => {
   });
 
   test('other panels record their edits', () => {
-    const assets = read('src', 'features', 'assets', 'AssetsPanel.tsx');
+    const assets = read('electron-renderer', 'features', 'assets', 'AssetsPanel.tsx');
     expect(/onRecordUndo\?\.\(\{/.test(assets), 'the assets panel records a move').toBe(true);
-    const cms = read('src', 'panels', 'CmsView.tsx');
+    const cms = read('electron-renderer', 'panels', 'CmsView.tsx');
     expect(/onRecordUndo\(\{/.test(cms), 'and the CMS records a save').toBe(true);
   });
 });

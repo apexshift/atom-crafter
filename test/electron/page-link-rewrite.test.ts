@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import path from 'node:path';
-import { rewritePageReferences, type PageLinkRewriteContext } from '../../electron/parse/pageLinkRewrite.ts';
+import { rewritePageReferences, type PageLinkRewriteContext } from '../../electron-main/parse/pageLinkRewrite.ts';
 
 const root = path.join('/proj', 'src');
 const about = path.join(root, 'pages', 'about.astro');

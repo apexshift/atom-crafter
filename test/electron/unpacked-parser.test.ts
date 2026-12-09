@@ -10,7 +10,7 @@ import { fileURLToPath } from 'url';
 import ts from 'typescript';
 import { covers } from '../buildPatterns';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const ENTRY = path.join('electron', 'parse', 'astroParser.ts');
+const ENTRY = path.join('electron-main', 'parse', 'astroParser.ts');
 
 // Where tsc emits a main-process source file: tsconfig.main.json compiles
 // electron/**/*.ts into dist/ with rootDir `.`, so electron/x.ts → dist/electron/x.js.
@@ -57,7 +57,7 @@ describe('unpacked-parser — what the dev server loads is on disk', () => {
   const files = [...closureOf(ENTRY)];
 
   test('the parser and everything it pulls in is unpacked', () => {
-    expect(/astroParser\$\{MODULE_EXT\}/.test(fs.readFileSync(path.join(ROOT, 'electron', 'preview', 'dev.ts'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
+    expect(/astroParser\$\{MODULE_EXT\}/.test(fs.readFileSync(path.join(ROOT, 'electron-main', 'preview', 'dev.ts'), 'utf8')), 'the parser is what the generated config requires').toBe(true);
     expect(files.length > 1, ['and it pulls in more than itself', files.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     for (const rel of files.map(emitted)) {
       expect(patterns.some((p) => covers(p, rel)), [`${rel} is unpacked, so plain Node can read it`, `no asarUnpack pattern covers it — ${patterns.join(' , ')}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

@@ -7,12 +7,12 @@ import { vi, describe, test, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { Node } from '../../src/page/pageModel';
+import type { Node } from '../../electron-renderer/page/pageModel';
 
-vi.mock('../../src/ipc/ipc', async () =>
+vi.mock('../../electron-renderer/ipc/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../../src/page/usePageStore';
+import { usePageStore } from '../../electron-renderer/page/usePageStore';
 import {
   mockScan,
   mockListClasses,
@@ -242,7 +242,7 @@ describe('usePageStore — plain setters', () => {
 // Page store consumes nextSelectedIdAfterReload and must not import selection.
 // ---------------------------------------------------------------------------
 
-const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src/page/usePageStore.ts');
+const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/page/usePageStore.ts');
 
 function el(id: string, name: string, children: Node[] = []): Node {
   return { id, kind: 'element', name, children };

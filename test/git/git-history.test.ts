@@ -24,8 +24,8 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { afterEach, describe, expect, test } from 'vitest';
-import { log, commitFiles, status, fileAt, worktrees, describeFile, describeFiles, allFiles } from '../../electron/git/gitHistory.ts';
-import type { GitRunner, StatusFile } from '../../electron/git/gitHistory.ts';
+import { log, commitFiles, status, fileAt, worktrees, describeFile, describeFiles, allFiles } from '../../electron-main/git/gitHistory.ts';
+import type { GitRunner, StatusFile } from '../../electron-main/git/gitHistory.ts';
 const git: GitRunner = (cwd, args) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd, maxBuffer: 1 << 24 }, (err, stdout, stderr) => {
@@ -321,7 +321,7 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     expect(d('src/components/Card.astro').kind === 'component', 'and is marked a component').toBe(true);
     expect(d('src/layouts/Base.astro').kind === 'layout', 'a layout is marked a layout').toBe(true);
     expect(d('public/logo.svg').kind === 'asset', 'something in public is an asset').toBe(true);
-    expect(d('src/styles.css').kind === 'style', 'a stylesheet is a style').toBe(true);
+    expect(d('electron-renderer/styles.css').kind === 'style', 'a stylesheet is a style').toBe(true);
     expect(d('package.json').kind === 'config', 'package.json is config').toBe(true);
     // A path this knows nothing about keeps its own name. Guessing a label for
     // it would be worse than saying the path.

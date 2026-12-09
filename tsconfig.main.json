@@ -12,10 +12,10 @@
     "allowImportingTsExtensions": true,
     "esModuleInterop": true
   },
-  "include": ["electron/**/*.ts"],
+  "include": ["electron-main/**/*.ts"],
   "exclude": [
-    "electron/content/content-config-stubs/**",
-    "electron/preload.ts",
+    "electron-main/content/content-config-stubs/**",
+    "electron-main/preload.ts",
     "node_modules",
     "dist",
     "release"

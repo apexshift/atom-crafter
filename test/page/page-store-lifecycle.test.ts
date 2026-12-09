@@ -5,14 +5,14 @@
 
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
-vi.mock('../../src/ipc/ipc', async () =>
+vi.mock('../../electron-renderer/ipc/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../../src/page/usePageStore';
+import { usePageStore } from '../../electron-renderer/page/usePageStore';
 import {
   loadProject,
   leaveProject,
-} from '../../src/page/use-cases/projectLifecycle';
+} from '../../electron-renderer/page/use-cases/projectLifecycle';
 import {
   mockScan,
   mockPageRead,

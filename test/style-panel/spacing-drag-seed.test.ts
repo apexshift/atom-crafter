@@ -2,7 +2,7 @@
 // Drag seed for a spacing side (#777) — especially when the authored value is var().
 
 import { describe, expect, test } from 'vitest'
-import { dragSeedFromSide } from '../../src/features/style-panel/lib/spacing-drag-seed.ts'
+import { dragSeedFromSide } from '../../electron-renderer/features/style-panel/lib/spacing-drag-seed.ts'
 
 describe('dragSeedFromSide — spacing side drag start (#777)', () => {
   test('a plain length keeps its number and unit', () => {

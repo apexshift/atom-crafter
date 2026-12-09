@@ -5,7 +5,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { useEffectBanMessage } from './use-effect-hooks.mjs';
 
-export const APPROVED_DIR = 'src/framework';
+export const APPROVED_DIR = 'electron-renderer/framework';
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 
 function scriptKind(ext) {
@@ -52,7 +52,7 @@ function walk(dir, rootDir, files) {
   }
 }
 
-export function findUseEffectFiles(rootDir, scanDirs = ['src']) {
+export function findUseEffectFiles(rootDir, scanDirs = ['electron-renderer']) {
   const offenders = [];
   for (const dir of scanDirs) {
     const files = [];

@@ -12,7 +12,7 @@ export function repoCruiseOptions() {
     cwd: rootDir,
     configPath: path.join(rootDir, '.dependency-cruiser.cjs'),
     knownPath: path.join(rootDir, 'scripts', 'deps-known-violations.json'),
-    roots: ['src', 'electron', 'shared', 'frame'],
+    roots: ['electron-renderer', 'electron-main', 'shared', 'frame'],
   };
 }
 

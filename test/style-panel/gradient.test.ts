@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { parseGradient, serializeGradient, blankGradientOf } from '../../src/features/style-panel/lib/gradient.js';
+import { parseGradient, serializeGradient, blankGradientOf } from '../../electron-renderer/features/style-panel/lib/gradient.js';
 
 const switchKind = (css: string, next: 'linear' | 'radial' | 'conic') => {
   const current = parseGradient(css);

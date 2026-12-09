@@ -4,8 +4,8 @@
 // payload. Because it is a pure function there is nothing to mock.
 
 import { describe, test, expect } from 'vitest';
-import { generateWpProjectFiles } from '../../electron/wp/wpProjectScaffolder.ts';
-import type { PageNode } from '../../electron/wp/wpRestClient.ts';
+import { generateWpProjectFiles } from '../../electron-main/wp/wpProjectScaffolder.ts';
+import type { PageNode } from '../../electron-main/wp/wpRestClient.ts';
 
 const BASE_URL = 'https://example.com';
 

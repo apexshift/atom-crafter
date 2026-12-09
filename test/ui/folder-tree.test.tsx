@@ -2,8 +2,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import FolderTree, { collectLeaves } from '../../src/ui/FolderTree.tsx';
-import type { FolderTreeNode } from '../../src/ui/FolderTree.tsx';
+import FolderTree, { collectLeaves } from '../../electron-renderer/ui/FolderTree.tsx';
+import type { FolderTreeNode } from '../../electron-renderer/ui/FolderTree.tsx';
 
 // ---------------------------------------------------------------------------
 // Test helpers

@@ -9,13 +9,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../../src/tokens/tokenLint';
-import baseline from '../../src/tokens/rawColorBaseline.json';
-import scalePxBaseline from '../../src/tokens/rawScalePxBaseline.json';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../../electron-renderer/tokens/tokenLint';
+import baseline from '../../electron-renderer/tokens/rawColorBaseline.json';
+import scalePxBaseline from '../../electron-renderer/tokens/rawScalePxBaseline.json';
 import { walkFiles } from '../walkFiles';
 
 const REPO = path.join(__dirname, '..', '..');
-const SRC_CSS = path.join(REPO, 'src');
+const SRC_CSS = path.join(REPO, 'electron-renderer');
 
 const cssFiles = () => walkFiles(SRC_CSS, (n) => n.endsWith('.css'));
 
@@ -47,7 +47,7 @@ const allProblems = () =>
     return lintTokens(relative, fs.readFileSync(file, 'utf8'));
   });
 
-describe('token lint — the real src/**/*.css tree', () => {
+describe('token lint — the real electron-renderer/**/*.css tree', () => {
   test('zero token violations across all CSS files', () => {
     const problems = allProblems().filter((p) => p.rule !== 'no-raw-colors');
     expect(problems.map(line)).toEqual([]);
@@ -87,14 +87,14 @@ describe('token lint — the real src/**/*.css tree', () => {
   test('the widget rule exempts the global stylesheet and consumer CSS', () => {
     for (const file of cssFiles()) {
       const relative = path.relative(REPO, file).replace(/\\/g, '/');
-      if (relative.startsWith('src/ui/')) continue;
+      if (relative.startsWith('electron-renderer/ui/')) continue;
       expect(lintWidgetTokens(relative, 'a { color: var(--color-x); }')).toEqual([]);
     }
   });
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {
     const files = tsxFiles().map((f) => f.split(path.sep).join('/'));
-    expect(files.some((f) => f.endsWith('src/App.tsx'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/App.tsx'))).toBe(true);
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);
     expect(files.some((f) => f.includes('/prototypes/'))).toBe(false);
   });
@@ -103,8 +103,8 @@ describe('token lint — the real src/**/*.css tree', () => {
   // checking nothing — the failure mode the lint exists to prevent.
   test('the sweep reaches all CSS files, including nested ones', () => {
     const files = cssFiles().map((f) => f.split(path.sep).join('/'));
-    expect(files.some((f) => f.endsWith('src/tokens/semantic.css'))).toBe(true);
-    expect(files.some((f) => f.endsWith('src/styles.css'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/tokens/semantic.css'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/styles.css'))).toBe(true);
     // Nested component CSS is included.
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);
     expect(files.length).toBeGreaterThan(10);

@@ -5,8 +5,8 @@ import {
   pausedBreakpointTooltip,
   pausedEditingBanner,
   viewingEditingChrome,
-} from '../../src/canvas/viewingEditing.ts'
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts'
+} from '../../electron-renderer/canvas/viewingEditing.ts'
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../electron-renderer/canvas/activeBreakpoint.ts'
 import { bp } from '../helpers/breakpoints'
 
 const DESKTOP = bp('desktop')

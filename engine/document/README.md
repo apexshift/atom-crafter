@@ -14,4 +14,4 @@ The save state machine for one open document. The status is `clean`, `editing`, 
 
 ## How it relates to neighbors
 
-[../../electron/parse/pages.ts](../../electron/parse/pages.ts) opens a host for page writes and passes `setTimeout` as the schedule. [../../electron/style/styles.ts](../../electron/style/styles.ts) opens a host for stylesheet writes and passes a schedule that throws, because that save does not defer. [../../scripts/verify-document-writer.mjs](../../scripts/verify-document-writer.mjs) runs the model checker on `DocumentWriter.cfg`. The `document-writer` CI job runs that script. `pnpm test` does not.
+[../../electron-main/parse/pages.ts](../../electron-main/parse/pages.ts) opens a host for page writes and passes `setTimeout` as the schedule. [../../electron-main/style/styles.ts](../../electron-main/style/styles.ts) opens a host for stylesheet writes and passes a schedule that throws, because that save does not defer. [../../scripts/verify-document-writer.mjs](../../scripts/verify-document-writer.mjs) runs the model checker on `DocumentWriter.cfg`. The `document-writer` CI job runs that script. `pnpm test` does not.

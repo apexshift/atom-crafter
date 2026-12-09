@@ -10,13 +10,13 @@ import {
   routeLiveWrite,
   shouldCancelStaleWrite,
   snapshotRegionCss,
-} from '../../src/features/style-panel/lib/style-write'
+} from '../../electron-renderer/features/style-panel/lib/style-write'
 import {
   getModelValue,
   readModelFromRoot,
   writeModelValue,
-} from '../../src/features/style-panel/lib/style-model'
-import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles'
+} from '../../electron-renderer/features/style-panel/lib/style-model'
+import { breakpointDefsFrom } from '../../electron-renderer/features/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
 

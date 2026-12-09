@@ -81,7 +81,7 @@ export function rendererVerdict(count, maxCount, checkerStopped = false) {
       ok: false,
       lines: [
         `renderer tsc ratchet: ${count} diagnostics, baseline is ${maxCount}.`,
-        `src/ stops gaining type errors. Fix the new diagnostic, or raise "maxCount" in ${BASELINE_REL} with a reason.`,
+        `electron-renderer/ stops gaining type errors. Fix the new diagnostic, or raise "maxCount" in ${BASELINE_REL} with a reason.`,
       ],
     };
   }

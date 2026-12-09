@@ -9,9 +9,9 @@ import {
   holdsInlineText,
   nextSelectedIdAfterReload,
   describeNode,
-} from '../../src/page/pageModelQueries.js';
-import type { Node, PageModel } from '../../src/page/pageModel.js';
-import { childrenOf, isParent, type ElementNode } from '../../src/page/node';
+} from '../../electron-renderer/page/pageModelQueries.js';
+import type { Node, PageModel } from '../../electron-renderer/page/pageModel.js';
+import { childrenOf, isParent, type ElementNode } from '../../electron-renderer/page/node';
 
 // ---------------------------------------------------------------------------
 // Fixture helpers

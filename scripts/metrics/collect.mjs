@@ -12,7 +12,7 @@ import eslintConfig from '../../eslint.config.js';
 import { findTsNocheckFiles } from '../ts-nocheck-ratchet.mjs';
 import { countLintRules, readRatchetBaselines } from './guardrails.mjs';
 
-const ROOTS = ['src', 'electron', 'shared'];
+const ROOTS = ['electron-renderer', 'electron-main', 'shared'];
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.jsx', '.cjs'];
 const EXTENSION_SET = new Set(EXTENSIONS);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'release']);

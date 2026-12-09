@@ -16,9 +16,9 @@ import {
   noteToneFor as _noteToneFor,
   rowHzFor,
   clickNote,
-} from '../../src/ui/sound.js';
-import Select from '../../src/ui/Select.tsx';
-import { SoundHere } from '../../src/ui/soundScope.tsx';
+} from '../../electron-renderer/ui/sound.js';
+import Select from '../../electron-renderer/ui/Select.tsx';
+import { SoundHere } from '../../electron-renderer/ui/soundScope.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -379,16 +379,16 @@ describe('sound — muted synth, silent by default', () => {
 
   describe('wiring', () => {
     test('the colour drag plays the note', () => {
-      const picker = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'components', 'ColorPicker.tsx'), 'utf8');
+      const picker = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'components', 'ColorPicker.tsx'), 'utf8');
       expect(/if \(live\) dragNote\(fx, tall \? fy : undefined\)/.test(picker), 'the colour drag plays the note').toBe(true);
       expect(/endDragNotes\(\)/.test(picker), 'and releasing ends the run').toBe(true);
       expect(/const dragSB = useDrag\(.*, true\)/.test(picker) && !/const dragHue = useDrag\(.*, true\)/.test(picker) && !/const dragAlpha = useDrag\(.*, true\)/.test(picker), 'the square is the one that hears its vertical').toBe(true);
     });
 
     test('the setting is a menu item', () => {
-      const template = fs.readFileSync(path.join(ROOT, 'electron', 'app', 'menuTemplate.ts'), 'utf8');
-      const main = fs.readFileSync(path.join(ROOT, 'electron', 'app', 'main.ts'), 'utf8');
-      const settings = fs.readFileSync(path.join(ROOT, 'electron', 'settings.ts'), 'utf8');
+      const template = fs.readFileSync(path.join(ROOT, 'electron-main', 'app', 'menuTemplate.ts'), 'utf8');
+      const main = fs.readFileSync(path.join(ROOT, 'electron-main', 'app', 'main.ts'), 'utf8');
+      const settings = fs.readFileSync(path.join(ROOT, 'electron-main', 'settings.ts'), 'utf8');
       expect(/label: 'Interface Sounds'/.test(template), 'the setting is a menu item').toBe(true);
       expect(/type: 'checkbox'/.test(template), 'a checkbox, so it reads as a toggle').toBe(true);
       expect(/SETTINGS_DEFAULTS: Settings = \{ sound: false \}/.test(settings), 'off unless it has been turned on').toBe(true);
@@ -396,22 +396,22 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the menu sounds its highlight', () => {
-      const select = fs.readFileSync(path.join(ROOT, 'src', 'ui', 'Select.tsx'), 'utf8');
+      const select = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'ui', 'Select.tsx'), 'utf8');
       expect(/hoverNote\(activeIndex, displayed\.length\)/.test(select), 'the menu sounds its highlight').toBe(true);
       expect(/open, activeIndex, displayed/.test(select), 'from the highlight itself, so arrowing sounds like hovering').toBe(true);
       expect(/if \(!soundOpenedRef\.current\) \{\s*soundOpenedRef\.current = true\s*return\s*\}/.test(select), ['but not for the row it opens on', 'the highlight the menu opens with should not sound'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('style panel taps on button press', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'StylePanel.tsx'), 'utf8');
+      const panel = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'StylePanel.tsx'), 'utf8');
       expect(/closest\('button'\)/.test(panel) && /clickNote\(\)/.test(panel), 'the style panel taps on a button press').toBe(true);
       expect(/!button\.disabled/.test(panel), 'but not on a disabled one').toBe(true);
     });
 
     test('the app reads and follows the sound setting', () => {
-      const app = fs.readFileSync(path.join(ROOT, 'src', 'App.tsx'), 'utf8');
+      const app = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'App.tsx'), 'utf8');
       // Sound wiring lives with the app-wide shortcut and menu bridges (#706).
-      const session = fs.readFileSync(path.join(ROOT, 'src', 'shell', 'useEditorShortcuts.ts'), 'utf8');
+      const session = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'shell', 'useEditorShortcuts.ts'), 'utf8');
       expect(/ipc\.settings\.get\(\)/.test(app) || /ipc\.settings\.get\(\)/.test(session), 'the app reads it on load').toBe(true);
       expect(/ipc\.menu\.on\(['"]sound['"]/.test(app) || /ipc\.menu\.on\(['"]sound['"]/.test(session), 'and follows the menu after that').toBe(true);
     });

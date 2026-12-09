@@ -14,7 +14,7 @@ const rule = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow direct fs write calls under electron/ outside electron/fs/.',
+      description: 'Disallow direct fs write calls under electron-main/ outside electron-main/fs/.',
     },
     schema: [],
     messages: {

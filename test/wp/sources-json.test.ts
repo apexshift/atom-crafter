@@ -15,8 +15,8 @@ import {
   updateSource,
   setEnabled,
   deleteSource,
-} from '../../electron/wp/sourcesJson.ts';
-import type { SourceEntry, SourcesFile, WpCollectionSchema } from '../../electron/wp/sourcesJson.ts';
+} from '../../electron-main/wp/sourcesJson.ts';
+import type { SourceEntry, SourcesFile, WpCollectionSchema } from '../../electron-main/wp/sourcesJson.ts';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

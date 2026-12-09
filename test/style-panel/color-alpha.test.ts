@@ -7,7 +7,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import ColorPicker from '../../src/features/style-panel/components/ColorPicker.js';
+import ColorPicker from '../../electron-renderer/features/style-panel/components/ColorPicker.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SIZE = 240;
@@ -220,7 +220,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
   });
 
   test('a committed write is not converted on its way out', () => {
-    const editor = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'style-panel', 'useStyleWrites.ts'), 'utf8');
+    const editor = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'style-panel', 'useStyleWrites.ts'), 'utf8');
     const setPropAt = editor.indexOf('const setProp = (prop: string');
     expect(!/hslaToRgba/.test(editor.slice(setPropAt, setPropAt + 700)), ['a committed write is not converted on its way out', 'setProp still normalizes hsl away'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const liveAt = editor.indexOf('const liveSetProp = (prop: string');
@@ -230,10 +230,10 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
   });
 
   test('the hex field has room and the app paints no hover over it', () => {
-    const css = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'style-panel', 'utilities.css'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'style-panel', 'utilities.css'), 'utf8');
     const wide = css.slice(css.indexOf('.u-color-field.is-wide .u-color-field-input'));
     expect(/padding-inline: var\(--space-4\)/.test(wide.slice(0, wide.indexOf('}'))), ['the hex field has room at the edge its text starts from', wide.slice(0, wide.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const app = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'styles.css'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'styles.css'), 'utf8');
     const unscoped = app
       .split('\n')
       .filter((line) => /^\s*(input|select|textarea):hover[^{]*\{/.test(line))

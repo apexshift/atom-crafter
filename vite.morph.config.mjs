@@ -13,7 +13,7 @@ export default defineConfig({
       formats: ['es'],
       fileName: () => 'morphClient.js',
     },
-    outDir: 'dist/electron',
+    outDir: 'dist/electron-main',
     emptyOutDir: false,
     minify: false,
     sourcemap: true,

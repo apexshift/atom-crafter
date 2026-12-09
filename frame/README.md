@@ -2,7 +2,7 @@
 
 Scripts that run in a preview iframe. They read the live DOM and answer the app with `postMessage`. They do not parse project source files and they do not write them. An import in this directory names `shared/` or another file here.
 
-`canvasDomEngine.ts` calls `markFrameMode`, `installDesignInput`, and `listenForApp` while the module is loading. [../electron/preload.ts](../electron/preload.ts) calls `start` only when that preload is not in the main frame.
+`canvasDomEngine.ts` calls `markFrameMode`, `installDesignInput`, and `listenForApp` while the module is loading. [../electron-main/preload.ts](../electron-main/preload.ts) calls `start` only when that preload is not in the main frame.
 
 `morphClient.ts` fetches the rendered page and patches the live DOM where the previous server HTML and the new server HTML disagree. A class the client added stays. Text the client changed stays when it no longer matches the previous server text.
 
@@ -28,4 +28,4 @@ Scripts that run in a preview iframe. They read the live DOM and answer the app 
 
 ## How it relates to neighbors
 
-[../electron/preload.ts](../electron/preload.ts) imports `start` from `canvasDomEngine.ts`. [../vite.preload.config.mjs](../vite.preload.config.mjs) bundles that preload. [../vite.morph.config.mjs](../vite.morph.config.mjs) bundles `morphClient.ts` alone, and [../electron/preview/dev.ts](../electron/preview/dev.ts) serves that bundle to the project dev server. Message names live in [../shared/canvasProtocol.ts](../shared/canvasProtocol.ts).
+[../electron-main/preload.ts](../electron-main/preload.ts) imports `start` from `canvasDomEngine.ts`. [../vite.preload.config.mjs](../vite.preload.config.mjs) bundles that preload. [../vite.morph.config.mjs](../vite.morph.config.mjs) bundles `morphClient.ts` alone, and [../electron-main/preview/dev.ts](../electron-main/preview/dev.ts) serves that bundle to the project dev server. Message names live in [../shared/canvasProtocol.ts](../shared/canvasProtocol.ts).

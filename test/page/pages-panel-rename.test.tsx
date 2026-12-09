@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import PagesPanel from '../../src/features/pages/PagesPanel.jsx';
+import PagesPanel from '../../electron-renderer/features/pages/PagesPanel.jsx';
 import type { PageRenameResult } from '../../shared/ipcContracts.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;

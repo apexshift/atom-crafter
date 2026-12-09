@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { TIMER_ALLOW_PATH, timerBanMessage } from '../../scripts/timer-hosts.mjs';
 import { fileHasTimerCall, findTimerFiles } from '../../scripts/timer-ratchet.mjs';
-import { debounce, delay, idle, nextFrame } from '../../src/framework';
+import { debounce, delay, idle, nextFrame } from '../../electron-renderer/framework';
 
 let dir: string;
 
@@ -59,12 +59,12 @@ describe('findTimerFiles', () => {
     expect(findTimerFiles(dir, ['src'])).toEqual(['src/twice.ts']);
   });
 
-  it('skips src/framework/schedule.ts and still counts src/core/framework/schedule.ts', () => {
+  it('skips electron-renderer/framework/schedule.ts and still counts electron-renderer/core/framework/schedule.ts', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'timer-ratchet-'));
-    makeFile('src/framework/schedule.ts', 'setTimeout(() => {}, 0);\n');
-    makeFile('src/core/framework/schedule.ts', 'setTimeout(() => {}, 0);\n');
+    makeFile('electron-renderer/framework/schedule.ts', 'setTimeout(() => {}, 0);\n');
+    makeFile('electron-renderer/core/framework/schedule.ts', 'setTimeout(() => {}, 0);\n');
 
-    expect(findTimerFiles(dir, ['src'])).toEqual(['src/core/framework/schedule.ts']);
+    expect(findTimerFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/core/framework/schedule.ts']);
   });
 
   it('counts window.setTimeout', () => {

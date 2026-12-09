@@ -63,16 +63,16 @@ describe('findTsNocheckFiles', () => {
   it('tolerates a scan directory that does not exist', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-nocheck-ratchet-'));
 
-    expect(findTsNocheckFiles(dir, ['src', 'shared', 'electron'])).toEqual([]);
+    expect(findTsNocheckFiles(dir, ['electron-renderer', 'shared', 'electron-main'])).toEqual([]);
   });
 
   it('finds nested files across multiple scan directories', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ts-nocheck-ratchet-'));
-    makeFile('src/panels/a.tsx', '// @ts-nocheck\n');
-    makeFile('electron/deep/nested/b.ts', '// @ts-nocheck\n');
+    makeFile('electron-renderer/panels/a.tsx', '// @ts-nocheck\n');
+    makeFile('electron-main/deep/nested/b.ts', '// @ts-nocheck\n');
 
-    expect(findTsNocheckFiles(dir, ['src', 'shared', 'electron']).sort()).toEqual(
-      ['electron/deep/nested/b.ts', 'src/panels/a.tsx'].sort(),
+    expect(findTsNocheckFiles(dir, ['electron-renderer', 'shared', 'electron-main']).sort()).toEqual(
+      ['electron-main/deep/nested/b.ts', 'electron-renderer/panels/a.tsx'].sort(),
     );
   });
 });

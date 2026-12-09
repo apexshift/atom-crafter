@@ -7,7 +7,7 @@ Tests that lock shared constants and a few callers spread across renderer, frame
 The suite checks the following behavior:
 
 - Canvas protocol strings in [shared/canvasProtocol.ts](../../shared/canvasProtocol.ts) use the `atom` prefix for messages, markers, hash, and routes. A comment-region case checks that a click reports the comment above the node, not the node under it.
-- The shortcut registry and `validateRegistry` reject colliding chords and check accelerator notation. The command registry registers, invokes, and lists commands. Accelerators in [electron/app/menuTemplate.ts](../../electron/app/menuTemplate.ts) match the registry, and every send channel except sound resolves to a registry id. Breakpoint buttons are generated from [shared/breakpoints.ts](../../shared/breakpoints.ts).
+- The shortcut registry and `validateRegistry` reject colliding chords and check accelerator notation. The command registry registers, invokes, and lists commands. Accelerators in [electron-main/app/menuTemplate.ts](../../electron-main/app/menuTemplate.ts) match the registry, and every send channel except sound resolves to a registry id. Breakpoint buttons are generated from [shared/breakpoints.ts](../../shared/breakpoints.ts).
 - The tour registry lists every tour in `BY_ID`. `CoachMark` renders a step from that registry.
 - Column guides use [shared/columnGuides.ts](../../shared/columnGuides.ts). One case paints them in [frame/columnGuidesOverlay.ts](../../frame/columnGuidesOverlay.ts). Another drives the canvas overlay.
 - Morph cases lift patch helpers from [frame/morphClient.ts](../../frame/morphClient.ts) and patch a live tree that already contains page script markers.

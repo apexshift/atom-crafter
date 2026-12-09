@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { BindField } from '../../src/features/props/PropsPanel.tsx';
+import { BindField } from '../../electron-renderer/features/props/PropsPanel.tsx';
 const FRONTMATTER = 'const media = "(min-width: 40em)";\nconst spare = 1;\n';
 const IMPORTS = "import theme from '../lib/theme.js';\n";
 

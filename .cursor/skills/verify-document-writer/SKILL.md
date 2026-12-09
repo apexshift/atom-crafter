@@ -44,7 +44,7 @@ The model stores one edit, the string `edit`. It uses two digests, `d0` and `d1`
 
 `WriteOk` sets the model disk to the new digest. `onWriteOk` only sets the document digest. The disk update is the write that just landed.
 
-`writePageText` in `electron/parse/pages.ts` is not in the model. A pass does not describe that function. The style-block path reloads canvas style modules from the document host timer and does not write the page a second time.
+`writePageText` in `electron-main/parse/pages.ts` is not in the model. A pass does not describe that function. The style-block path reloads canvas style modules from the document host timer and does not write the page a second time.
 
 The document host is not in the model. `StartWrite` is `startWrite` from `editing`, and only when the disk digest equals the base.
 

@@ -1,6 +1,6 @@
 # test/workspace/
 
-Tests for workspace panel views and for overlay updates that must not repaint the compositor. The store and overlays live in [src/workspace](../../src/workspace). This folder does not cover dev server, CMS, or dock actions. Those sit in [test/shell](../shell).
+Tests for workspace panel views and for overlay updates that must not repaint the compositor. The store and overlays live in [electron-renderer/workspace](../../electron-renderer/workspace). This folder does not cover dev server, CMS, or dock actions. Those sit in [test/shell](../shell).
 
 ## What these tests lock
 

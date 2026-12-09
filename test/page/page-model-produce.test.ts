@@ -1,9 +1,9 @@
 // @vitest-environment node
 // Shared Mutative producer: next model + DEV freeze contract.
 
-import { producePageModel } from '../../src/page/pageModelProduce';
-import type { PageModel, Node } from '../../src/page/pageModel';
-import { nameOf } from '../../src/page/node';
+import { producePageModel } from '../../electron-renderer/page/pageModelProduce';
+import type { PageModel, Node } from '../../electron-renderer/page/pageModel';
+import { nameOf } from '../../electron-renderer/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
 

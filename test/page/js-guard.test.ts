@@ -4,11 +4,11 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { BindField } from '../../src/features/props/PropsPanel.tsx';
+import { BindField } from '../../electron-renderer/features/props/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import { checkStatement, type StatementCheck } from '../../src/page/jsCheck.ts';
+import { checkStatement, type StatementCheck } from '../../electron-renderer/page/jsCheck.ts';
 import { EditorView } from '@codemirror/view';
 describe('js-guard — commit on leave, refuse broken, TS-safe', () => {
   beforeAll(() => {

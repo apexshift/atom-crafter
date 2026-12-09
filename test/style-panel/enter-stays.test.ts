@@ -4,9 +4,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import SizeSection from '../../src/features/style-panel/SizeSection.tsx';
-import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext.tsx';
-import { commitInPlace } from '../../src/features/style-panel/lib/commit-in-place.ts';
+import SizeSection from '../../electron-renderer/features/style-panel/SizeSection.tsx';
+import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext.tsx';
+import { commitInPlace } from '../../electron-renderer/features/style-panel/lib/commit-in-place.ts';
 import { makeTestCtx } from '../helpers/stylePanel';
 describe('enter-stays — type, Enter, arrow, Enter', () => {
   let rootEl: HTMLDivElement;

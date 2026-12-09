@@ -32,13 +32,13 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 ### 2.1 `Dropdown` vs `Select`
 
-**Files.** `src/ui/Dropdown.tsx` (359 lines) and `src/style-panel/components/Select.tsx` (614 lines).
+**Files.** `electron-renderer/ui/Dropdown.tsx` (359 lines) and `src/style-panel/components/Select.tsx` (614 lines).
 
 **Consumers.**
 
 - Dropdown (non-test): `panels/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/ui/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
 - Select (non-test): ten files, all under `src/style-panel/` (`AlignControl`, `BackgroundSection`, `EffectsSection`, `EmbedEditor`, `FilterFields`, `GridControls`, `LayoutSection`, `PositionSection`, `SizeSection`, `TypographySection`). Test: `test/ui/sound.test.ts`. About 20 `<Select` elements.
-- The consumer split follows the folder split exactly: no `src/panels` or `src/ui` file imports `Select`, and no `src/style-panel` file imports `Dropdown` (`ClipPath.tsx` has neither; it has its own preset dropdown, section 3.6).
+- The consumer split follows the folder split exactly: no `electron-renderer/panels` or `electron-renderer/ui` file imports `Select`, and no `src/style-panel` file imports `Dropdown` (`ClipPath.tsx` has neither; it has its own preset dropdown, section 3.6).
 - Native `<select>`: 4 elements, all in `panels/ContentView.tsx` (the 5th grep hit is the comment in `Dropdown.tsx` "replaces native <select>").
 
 **Prop and behaviour diff.**
@@ -61,8 +61,8 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 **CSS they depend on.**
 
-- Dropdown: `dd-*` classes, 56 lines in `src/styles.css` only. `dd-popup` is **reused by other components**: `ui/ClassInput.tsx` (twice), `ui/RichContent.tsx`, `panels/propBindings.tsx` (twice), `panels/propNodeEditors.tsx`. So `.dd-popup` is a shared popup surface independent of the Dropdown component. The `dd-*` block is the only `--dropdown-*` component-token consumer (`docs/design-system.md`).
-- Select: `u-select*` classes: 55 lines in `style-panel/utilities.css`, 14 in `style-panel/embed-editor.css`, 1 in `src/base.css`. So Select lives in the `embed-editor.css` coupling zone (first audit section 4). `u-select-chevron-btn` also appears in the first audit's ad-hoc button list.
+- Dropdown: `dd-*` classes, 56 lines in `electron-renderer/styles.css` only. `dd-popup` is **reused by other components**: `ui/ClassInput.tsx` (twice), `ui/RichContent.tsx`, `panels/propBindings.tsx` (twice), `panels/propNodeEditors.tsx`. So `.dd-popup` is a shared popup surface independent of the Dropdown component. The `dd-*` block is the only `--dropdown-*` component-token consumer (`docs/design-system.md`).
+- Select: `u-select*` classes: 55 lines in `style-panel/utilities.css`, 14 in `style-panel/embed-editor.css`, 1 in `electron-renderer/base.css`. So Select lives in the `embed-editor.css` coupling zone (first audit section 4). `u-select-chevron-btn` also appears in the first audit's ad-hoc button list.
 - Neither depends on the other's class family.
 
 **History / why.** Dropdown is from the import commit `d44acab`. Select arrived in `3355ebf` ("Adds the style panel (moden's, adapted)"). Its header calls it "modeled on the clip-path preset picker" and "reusable across tools", i.e. it descends from `ClipPath.tsx`'s own dropdown (section 3.6) and from moden, not from Dropdown. `3355ebf` also states "New: hovering a dropdown option previews it live on the canvas, and closing the list without picking restores the original value" (that describes Dropdown's `livePreview`; Select's `onPreview` docs credit "Webflow's hover scrub"). No commit message or doc explains why a second component was written instead of extending Dropdown. `docs/adr/0001` and `0008` list `Dropdown.jsx (.dd-popup)` only, and mention no `Select`.
@@ -71,7 +71,7 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 ### 2.2 The two `CodeEditor`s
 
-**Files.** `src/ui/CodeEditor.tsx` (205 lines) and `src/style-panel/components/CodeEditor.tsx` (176 lines) plus `CodeEditor.css` (43 lines).
+**Files.** `electron-renderer/ui/CodeEditor.tsx` (205 lines) and `src/style-panel/components/CodeEditor.tsx` (176 lines) plus `CodeEditor.css` (43 lines).
 
 **Consumers.**
 
@@ -98,14 +98,14 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 ### 2.3 The two `PropTip`s
 
-**Files.** `src/ui/PropTip.tsx` (27 lines) and `src/style-panel/components/PropTip.tsx` (119 lines).
+**Files.** `electron-renderer/ui/PropTip.tsx` (27 lines) and `src/style-panel/components/PropTip.tsx` (119 lines).
 
 **They are different components, not versions of one.**
 
 - ui `PropTip({text})`: a `HelpCircleIcon` (13px) wrapped in `shortcuts/Tooltip` (`className="u-segmented-popup"`, `placement="right-start"`, `delay={120}`), showing a prop's own doc comment. **1 importer**: `panels/PropField.tsx`. (The first audit's "11" was the basename merge.)
 - style-panel exports three things: `PropTip({props,note})` (a two-line tooltip body listing the CSS property names a label writes), `useHoverTip(content)` (500 ms hover timer, dismissal on pointermove-away/pointerdown/keydown/scroll/blur, renders `HoverTooltip`), and `ProvenanceLabel` (the orange "set through another selector" label button). **10 importers**: `BackgroundSection`, `BordersSection`, `EffectsSection`, `EmbedEditor`, `GridControls`, `PositionSection`, `SizeSection`, `TransformSettings`, `TypographySection`, and `components/FieldLabel` (which uses `useHoverTip`).
 
-**Shared CSS.** ui PropTip depends on `.prop-tip-icon` (`styles.css`) and `.u-segmented-popup` (`style-panel/utilities.css`, 21 lines of `u-segmented*`). style-panel depends on `.u-prop-tip`, `.u-prop-tip-note`, `.u-segmented-popup*`, and `embed-editor_size-label`/`embed-editor_prop-orange` (defaults in `ProvenanceLabel`). So the ui component, which `src/ui/README.md` says may not import from panels, reaches into a style-panel stylesheet by class name.
+**Shared CSS.** ui PropTip depends on `.prop-tip-icon` (`styles.css`) and `.u-segmented-popup` (`style-panel/utilities.css`, 21 lines of `u-segmented*`). style-panel depends on `.u-prop-tip`, `.u-prop-tip-note`, `.u-segmented-popup*`, and `embed-editor_size-label`/`embed-editor_prop-orange` (defaults in `ProvenanceLabel`). So the ui component, which `electron-renderer/ui/README.md` says may not import from panels, reaches into a style-panel stylesheet by class name.
 
 **History.** ui PropTip: `c86d089` (rebuilt props panel, 12 Aug), rewritten onto `Tooltip` in `dff1ed3` (#133, 15 Sep), whose message says it was "hand-rolled positioning + timers" before. style-panel PropTip: 5 commits from `3355ebf`/`270cd15`. `#133` migrated the ui one and five style-panel tooltip sites to `Tooltip` and left `HoverTooltip` and `useHoverTip` in place (see 2.4).
 
@@ -117,7 +117,7 @@ The first audit found "three"; the tree has four mechanisms.
 
 | Mechanism | Where | Positioning | Delay / dismissal | Portal | Consumers |
 |---|---|---|---|---|---|
-| `shortcuts/Tooltip` (221 lines) | `src/shortcuts/Tooltip.tsx` | own `getBoundingClientRect` code, `position: fixed`; placements `right-start`, `right`, `left-start`, `left`, `bottom`, `top`; comment says no floating-ui hooks | `delay` number or `{open,close}`; `FloatingDelayGroup` warm-up; focus opens too; `onOpenChange` | yes | 15 non-test files: `App`, `CodeDock`, `FrameworkColorsTab`, `FrameworkPanel`, `PalettePanel`, `PreviewPane`, `ShortcutTooltip`, `DirectionControl`, `DisplayControl`, `EmbedEditor`, `GradientEditor`, `SizeSection`, `FluidBadge`, `PanelRail`, `ui/PropTip` |
+| `shortcuts/Tooltip` (221 lines) | `electron-renderer/shortcuts/Tooltip.tsx` | own `getBoundingClientRect` code, `position: fixed`; placements `right-start`, `right`, `left-start`, `left`, `bottom`, `top`; comment says no floating-ui hooks | `delay` number or `{open,close}`; `FloatingDelayGroup` warm-up; focus opens too; `onOpenChange` | yes | 15 non-test files: `App`, `CodeDock`, `FrameworkColorsTab`, `FrameworkPanel`, `PalettePanel`, `PreviewPane`, `ShortcutTooltip`, `DirectionControl`, `DisplayControl`, `EmbedEditor`, `GradientEditor`, `SizeSection`, `FluidBadge`, `PanelRail`, `ui/PropTip` |
 | `HoverTooltip` | `style-panel/components/SegmentedControl.tsx` (exported) | fixed, centred over anchor, above else below, arrow `--tip-arrow-left`, `ResizeObserver` re-measure | driven by caller (`useHoverTip` 500 ms, `SegmentedControl` `TOOLTIP_DELAY_MS` 500) | yes | `GridControls`, `SizeSection`, `SpacingBox`, `PropTip`(style-panel), `SegmentedControl` (5 files besides itself) |
 | rail tooltip | `.rail-tooltip` CSS; `--rail-tooltip-*` tokens in `tokens/components/shell.css` | absolute, `style={{left,top}}` | hand-rolled | no | `panels/StructurePanel.tsx:370` (`rail-tooltip below`) |
 | native `title` | 262 `title=` attributes across `.tsx` | browser | browser | n/a | widespread |
@@ -133,7 +133,7 @@ The first audit found "three"; the tree has four mechanisms.
 
 ### 2.5 The two `PropField` files
 
-- `src/panels/PropField.tsx` (1,123 lines): renders one prop of a component instance (bindings, assets, lists, expressions). Extracted from `PropsPanel.jsx` on 22 Sep (`fc248c5`), then converted to TypeScript. 1 importer: `PropsPanel.tsx`.
+- `electron-renderer/panels/PropField.tsx` (1,123 lines): renders one prop of a component instance (bindings, assets, lists, expressions). Extracted from `PropsPanel.jsx` on 22 Sep (`fc248c5`), then converted to TypeScript. 1 importer: `PropsPanel.tsx`.
 - `src/style-panel/PropField.tsx` (107 lines): a labeled text field bound to one CSS property on a `ParsedRule`. **0 importers** by the scan (source and tests). Its header claims "Shared by the bespoke section controls". `SizeSection.tsx:104` defines a local `LivePropField` with the same job, the same `draft`/`focused`/`liveTimer` state and comments, but reads through a `read(prop)` function and `displayOf()` instead of a `rule`, and it is the one actually rendered (`SizeSection.tsx:1071`).
 
 **History.** style-panel `PropField` came in `3355ebf`, gained scrub in `9423771` ("Drag numeric fields to change their value", 4 Aug) and a responsive indicator in `d338570`/`878cb1c` (#213, 17 Sep). So it kept receiving edits after it lost its importers, or lost them afterwards; the commits do not say when the last importer went (not bisected).
@@ -237,7 +237,7 @@ Counts are from `grep` on `.tsx` and are indicative.
 
 ### 4.7 Icons
 
-- `src/icons/` has a barrel `index.ts` (311 `export` lines), `wrapIcon.tsx`, folders `ui`, `elements`, `brand`, and a README. The catalog pipeline arrived in `ae05bd4` (#186/#192), whose message says "the existing inline catalog is untouched" at that point.
+- `electron-renderer/icons/` has a barrel `index.ts` (311 `export` lines), `wrapIcon.tsx`, folders `ui`, `elements`, `brand`, and a README. The catalog pipeline arrived in `ae05bd4` (#186/#192), whose message says "the existing inline catalog is untouched" at that point.
 - Inline `<svg` remains in `style-panel/clip-path/ClipPath.tsx` (3), `EasingEditor` (2), `SpacingBox` (1), `EffectsSection` (1). Hard-coded icon colours in `InsertSearch`/`propNodeEditors` are in the first audit.
 
 ## 5. Load-bearing versus accidental (evidence only)
@@ -264,7 +264,7 @@ Differences with no stated reason and an origin in the moden port (`3355ebf`) or
 ## Limitations
 
 - Deliberate-versus-accidental is inferred from comments and commit bodies only; there are no ADRs or issues (none searched beyond commit text) for these pairs. History is dominated by a few large commits, so "why" is often unrecoverable.
-- Importer scan is static; it does not run the TypeScript compiler, so a component reached only through re-exports under a different name (none found) or a computed specifier would be missed. The `src/ui/README.md` sentence that `ui` must not import from `panels` was not audited against `ui/PropTip`'s use of style-panel CSS.
+- Importer scan is static; it does not run the TypeScript compiler, so a component reached only through re-exports under a different name (none found) or a computed specifier would be missed. The `electron-renderer/ui/README.md` sentence that `ui` must not import from `panels` was not audited against `ui/PropTip`'s use of style-panel CSS.
 - CSS class counts are line-based (`grep -c`) and include comments; they show coupling, not exact selector counts. CSS for ad-hoc button classes, list rows and modals was not diffed for visual equivalence.
 - Runtime behaviour (keyboard, focus, screen-reader output) was not exercised. The behaviour tables come from reading source; `ContentView`/`CodeDock`/`CodeWindow` use of the ui `CodeEditor` component versus only its theme exports was inferred from the import lines.
 - Section 4 is a survey (counts and class names), not a diff.

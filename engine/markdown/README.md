@@ -10,4 +10,4 @@ A run of lines that starts with `<` becomes structured nodes only when [../astro
 
 ## How it relates to neighbors
 
-[../edit/editPage.ts](../edit/editPage.ts) calls `parseMarkdownPage` and `serializeMarkdownPage` when the path ends in `.md` or `.mdx`. [../../electron/parse/pages.ts](../../electron/parse/pages.ts) calls `parseMarkdownPage`. The Astro template parser is [../astro/parseTemplate.ts](../astro/parseTemplate.ts).
+[../edit/editPage.ts](../edit/editPage.ts) calls `parseMarkdownPage` and `serializeMarkdownPage` when the path ends in `.md` or `.mdx`. [../../electron-main/parse/pages.ts](../../electron-main/parse/pages.ts) calls `parseMarkdownPage`. The Astro template parser is [../astro/parseTemplate.ts](../astro/parseTemplate.ts).

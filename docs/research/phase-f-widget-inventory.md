@@ -10,8 +10,8 @@ Findings plus a verdict per row (merge / load-bearing split / keep / new spec), 
 
 ## Method
 
-- **Importers are by resolved path, not basename.** A throwaway Node scan (not committed, ~60 lines) walks every `.ts/.tsx/.js/.jsx/.mjs/.css` under `src/`, `electron/`, `shared/`, `test/` and `scripts/`. It matches relative specifiers after `from`, `import`, `import(`, `require(`, CSS `@import` and `vi.mock(`, resolves each against the importing file (trying the bare path, `.js→.ts/.tsx`, `.ts`, `.tsx`, `.css`, `index.ts(x)`), and records the importer under the **resolved file**.
-- Counts split three ways: **prod** (`src/`, `electron/`, `shared/`, excluding `*.examples.tsx`), **examples** (`*.examples.tsx`, the catalogue), **test** (`test/`, `scripts/`). The file itself is not counted.
+- **Importers are by resolved path, not basename.** A throwaway Node scan (not committed, ~60 lines) walks every `.ts/.tsx/.js/.jsx/.mjs/.css` under `src/`, `electron-main/`, `shared/`, `test/` and `scripts/`. It matches relative specifiers after `from`, `import`, `import(`, `require(`, CSS `@import` and `vi.mock(`, resolves each against the importing file (trying the bare path, `.js→.ts/.tsx`, `.ts`, `.tsx`, `.css`, `index.ts(x)`), and records the importer under the **resolved file**.
+- Counts split three ways: **prod** (`src/`, `electron-main/`, `shared/`, excluding `*.examples.tsx`), **examples** (`*.examples.tsx`, the catalogue), **test** (`test/`, `scripts/`). The file itself is not counted.
 - Package importers: `grep -E "(from|import|require)\s*\(?\s*['\"]<pkg>(/…)?['\"]"` over `src`, `electron`, `shared` and both Vite configs.
 - Behaviour claims come from reading source at the audited commit. Runtime was not exercised.
 
@@ -19,9 +19,9 @@ Findings plus a verdict per row (merge / load-bearing split / keep / new spec), 
 
 | Claim (spec #690) | Verdict | Evidence |
 |---|---|---|
-| One Select | **Confirmed** | Only `src/ui/Select.tsx` (709 lines). No `Dropdown.tsx`, no `style-panel/components/Select.tsx` in `git ls-files`. 22 prod importers across `panels/`, `ui/`, `style-panel/` and `property-editor/` (table 2). |
-| One SegmentedControl, in the style-panel folder but used by IDE | **Confirmed** | `src/style-panel/components/SegmentedControl.tsx` (350 lines) is the only implementation file. Its CSS already lives at `src/ui/SegmentedControl.css`. `src/ide/ModeToggle.tsx` imports it: 1 IDE importer + 15 style-panel importers. But see §4: four style-panel controls hand-roll its field pattern. |
-| ShortcutTooltip wraps Tooltip | **Confirmed** | `src/shortcuts/ShortcutTooltip.tsx` imports `ui/Tooltip`, takes open/close delay from `tooltipTimings` and `TOOLTIP_STAGE2_DELAY` for the description stage. |
+| One Select | **Confirmed** | Only `electron-renderer/ui/Select.tsx` (709 lines). No `Dropdown.tsx`, no `style-panel/components/Select.tsx` in `git ls-files`. 22 prod importers across `panels/`, `ui/`, `style-panel/` and `property-editor/` (table 2). |
+| One SegmentedControl, in the style-panel folder but used by IDE | **Confirmed** | `src/style-panel/components/SegmentedControl.tsx` (350 lines) is the only implementation file. Its CSS already lives at `electron-renderer/ui/SegmentedControl.css`. `electron-renderer/ide/ModeToggle.tsx` imports it: 1 IDE importer + 15 style-panel importers. But see §4: four style-panel controls hand-roll its field pattern. |
+| ShortcutTooltip wraps Tooltip | **Confirmed** | `electron-renderer/shortcuts/ShortcutTooltip.tsx` imports `ui/Tooltip`, takes open/close delay from `tooltipTimings` and `TOOLTIP_STAGE2_DELAY` for the description stage. |
 | ClipPath has a private preset listbox | **Confirmed** | `src/style-panel/clip-path/ClipPath.tsx:4110–4170`: own trigger (`aria-haspopup="listbox"`), `role="listbox"` + `aria-activedescendant`, `role="option"` rows with `PresetIcon`. Hand-written keys at `:3053`/`:3093`: Arrow Up/Down, Home/End, Enter/Space, Escape, type-ahead (own timer at `:3039`). It does not import `ui/Select`. Hover only moves the highlight (`onMouseEnter → setActivePresetIndex`), so **there is no canvas preview-on-hover to keep**. No sound calls. |
 | Code, CodeEditor, StyleEditor, ExprInput each build an editor view but share one theme | **Confirmed** | Exactly four `new EditorView(` sites: `ui/Code.tsx:103`, `ui/CodeEditor.tsx:252`, `ui/ExprInput.tsx:313`, `ui/StyleEditor.tsx:172`. One `EditorView.theme` (`appTheme`, `CodeEditor.tsx:23`) and one `HighlightStyle.define` (`appHighlight`, `:81–82`). Code, ExprInput and StyleEditor import both from `./CodeEditor.jsx`. No other file imports `@codemirror/*`, `codemirror` or `@uiw/*`. `@uiw/react-codemirror` is gone from `package.json`. |
 | `gsap` has no production importer | **Confirmed** | `package.json` lists `gsap`. No production file imports it. |
@@ -30,24 +30,24 @@ Findings plus a verdict per row (merge / load-bearing split / keep / new spec), 
 
 | Widget (resolved path) | Lines | Prod | Ex. | Test | Domains | Verdict | Ticket |
 |---|---:|---:|---:|---:|---|---|---|
-| `src/ui/Select.tsx` | 709 | 22 | 1 | 3 | panels, ui, style-panel, property-editor | **Done, single.** Do not reopen. Extend only if F4 finds a gap. | — |
+| `electron-renderer/ui/Select.tsx` | 709 | 22 | 1 | 3 | panels, ui, style-panel, property-editor | **Done, single.** Do not reopen. Extend only if F4 finds a gap. | — |
 | `src/style-panel/components/SegmentedControl.tsx` | 350 | 16 | 1 | 1 | style-panel (15), ide (1: `ModeToggle`) | **Move** to generic UI: two domains. | [F1 #750](https://github.com/apexshift/atom-crafter/issues/750) |
 | ↳ hand-rolled segmented fields (§4) | — | — | — | — | style-panel | 3 **merge** into the field variant, 2 **load-bearing split** | F1 #750 |
-| `src/ui/Tooltip.tsx` | 279 | 21 | 1 | 2 | ide, panels, shell, shortcuts, style-panel, ui | **Single hover engine.** Delay values leak (§3). | [F2 #751](https://github.com/apexshift/atom-crafter/issues/751) |
-| `src/shortcuts/ShortcutTooltip.tsx` | 87 | 11 | 0 | 1 | ide, panels, shell, ui | **Keep as wrapper** (command-id → keys). | — |
-| `src/shortcuts/tooltipTimings.ts` | 9 | 6 | 0 | 2 | panels, shell, shortcuts, ui | The timing source. Tooltip itself does not import it (§3). | F2 #751 |
+| `electron-renderer/ui/Tooltip.tsx` | 279 | 21 | 1 | 2 | ide, panels, shell, shortcuts, style-panel, ui | **Single hover engine.** Delay values leak (§3). | [F2 #751](https://github.com/apexshift/atom-crafter/issues/751) |
+| `electron-renderer/shortcuts/ShortcutTooltip.tsx` | 87 | 11 | 0 | 1 | ide, panels, shell, ui | **Keep as wrapper** (command-id → keys). | — |
+| `electron-renderer/shortcuts/tooltipTimings.ts` | 9 | 6 | 0 | 2 | panels, shell, shortcuts, ui | The timing source. Tooltip itself does not import it (§3). | F2 #751 |
 | `src/style-panel/components/PropertyLabelTip.tsx` | — | 9 | 0 | 0 | style-panel | Tooltip **content** + `ProvenanceLabel`; already uses Tooltip. Not a duplicate. | — |
 | `src/style-panel/components/FieldLabel.tsx` | — | 10 | 0 | 0 | style-panel | Uses Tooltip (default delay). Not a duplicate. | — |
-| `src/ui/PropDocHint.tsx` | — | 3 | 1 | 0 | panels | "?" + Tooltip. Literal `delay={120}` (§3). It is the natural home for ClipPath's CSS help tip. | F2 #751 |
-| `src/ui/CodeEditor.tsx` (full surface + `appTheme`/`appHighlight`) | 377 | 8 | 1 | 0 | panels, style-panel, ui | **Keep:** full CodeMirror surface (`<CodeEditor` in CodeDock, ContentView, CodeWindow, StyleCard, ClipPath). Theme already single. | [F3 #752](https://github.com/apexshift/atom-crafter/issues/752) |
-| `src/ui/Code.tsx` | 129 | 1 | 1 | 0 | panels (`MergeConflictModal`) | **Load-bearing split:** tiny read-only highlighted field. | F3 #752 (document only) |
-| `src/ui/ExprInput.tsx` | 383 | 6 | 1 | 1 | panels | **Load-bearing split:** composes JS + autocomplete extensions on the shared theme. | F3 #752 (document only) |
-| `src/ui/StyleEditor.tsx` | 219 | 2 | 1 | 1 | panels | **Load-bearing split:** composes a CSS stream language on the shared theme. | F3 #752 (document only) |
-| `src/ide/MonacoEditor.tsx` (Monaco) | 207 | — | — | — | ide | **Keep (deliberate):** Monaco for IDE mode; markers are the Problems source (ADR-0014). CodeMirror stays for inline/CSS/expression/markdown. Two engines is an accepted cost. | — |
+| `electron-renderer/ui/PropDocHint.tsx` | — | 3 | 1 | 0 | panels | "?" + Tooltip. Literal `delay={120}` (§3). It is the natural home for ClipPath's CSS help tip. | F2 #751 |
+| `electron-renderer/ui/CodeEditor.tsx` (full surface + `appTheme`/`appHighlight`) | 377 | 8 | 1 | 0 | panels, style-panel, ui | **Keep:** full CodeMirror surface (`<CodeEditor` in CodeDock, ContentView, CodeWindow, StyleCard, ClipPath). Theme already single. | [F3 #752](https://github.com/apexshift/atom-crafter/issues/752) |
+| `electron-renderer/ui/Code.tsx` | 129 | 1 | 1 | 0 | panels (`MergeConflictModal`) | **Load-bearing split:** tiny read-only highlighted field. | F3 #752 (document only) |
+| `electron-renderer/ui/ExprInput.tsx` | 383 | 6 | 1 | 1 | panels | **Load-bearing split:** composes JS + autocomplete extensions on the shared theme. | F3 #752 (document only) |
+| `electron-renderer/ui/StyleEditor.tsx` | 219 | 2 | 1 | 1 | panels | **Load-bearing split:** composes a CSS stream language on the shared theme. | F3 #752 (document only) |
+| `electron-renderer/ide/MonacoEditor.tsx` (Monaco) | 207 | — | — | — | ide | **Keep (deliberate):** Monaco for IDE mode; markers are the Problems source (ADR-0014). CodeMirror stays for inline/CSS/expression/markdown. Two engines is an accepted cost. | — |
 | ClipPath preset listbox (in `ClipPath.tsx`) | ~60 + handlers | — | — | — | style-panel | **Merge** into Select (§5). | [F4 #753](https://github.com/apexshift/atom-crafter/issues/753) |
-| `src/ui/PopupSurface.tsx` | — | 6 | 1 | 1 | panels, ui | Shared popup skin (formerly `dd-popup`). Not a duplicate. | — |
-| `src/ui/MoreMenu.tsx` | — | 4 | 1 | 0 | panels | Menu popover. See §6 for other menus. | — |
-| `src/ui/Button.tsx` | — | 13 | 1 | 1 | shell, style-panel, ui | Single button primitive (old `IconButton` row is gone). | — |
+| `electron-renderer/ui/PopupSurface.tsx` | — | 6 | 1 | 1 | panels, ui | Shared popup skin (formerly `dd-popup`). Not a duplicate. | — |
+| `electron-renderer/ui/MoreMenu.tsx` | — | 4 | 1 | 0 | panels | Menu popover. See §6 for other menus. | — |
+| `electron-renderer/ui/Button.tsx` | — | 13 | 1 | 1 | shell, style-panel, ui | Single button primitive (old `IconButton` row is gone). | — |
 | `src/style-panel/lib/panel-box.ts` vs `popupBox` (now in `ui/Select.tsx`) | — | 8 / 3 | — | — | style-panel / ui, panels | **Load-bearing split:** clamp inside the style panel vs flip in the window (header of `panel-box.ts`). Unchanged from the old note. | — |
 
 Markdown pages in the code view use `CodeEditor` with `language="markdown"` (`ContentView.tsx:1426`), so there is no third markdown engine.
@@ -58,13 +58,13 @@ No hover-tip component bypasses `Tooltip` except the ClipPath CSS tip. `HoverToo
 
 | # | Site | What bypasses | Verdict |
 |---|---|---|---|
-| T1 | `src/ui/Tooltip.tsx` (defaults: `delay ?? 500`, close `200`) | Tooltip's own default delays are literals. It does not import `tooltipTimings`, so every caller without `delay` (13 prod files: `FieldLabel`, `PropertyLabelTip`, `SegmentedControl`, `SizeSection`, `SpacingBox`, `GridControls`, `TransformSettings`, `IdeFileTree`, `StructurePanel`, `FrameworkPanel`, `FrameworkColorsTab`, `PalettePanel`, `PreviewPane`) runs on an unnamed 500/200. | **Merge:** name the content-tip default in `tooltipTimings` and have Tooltip read it. |
-| T2 | `src/ui/PropDocHint.tsx:16` `delay={120}` | literal | **Merge:** use a named constant. |
+| T1 | `electron-renderer/ui/Tooltip.tsx` (defaults: `delay ?? 500`, close `200`) | Tooltip's own default delays are literals. It does not import `tooltipTimings`, so every caller without `delay` (13 prod files: `FieldLabel`, `PropertyLabelTip`, `SegmentedControl`, `SizeSection`, `SpacingBox`, `GridControls`, `TransformSettings`, `IdeFileTree`, `StructurePanel`, `FrameworkPanel`, `FrameworkColorsTab`, `PalettePanel`, `PreviewPane`) runs on an unnamed 500/200. | **Merge:** name the content-tip default in `tooltipTimings` and have Tooltip read it. |
+| T2 | `electron-renderer/ui/PropDocHint.tsx:16` `delay={120}` | literal | **Merge:** use a named constant. |
 | T3 | `src/style-panel/GradientEditor.tsx:51` `delay={500}` | literal (same value as the default) | **Merge:** drop it or use the constant. |
-| T4 | `src/ui/FluidBadge.tsx:62`, `src/style-panel/SaveIndicator.tsx:32` `delay={0}` | literal instant open | **Merge:** a named "instant / status" constant, or justify inline. No comment states why it is 0. |
+| T4 | `electron-renderer/ui/FluidBadge.tsx:62`, `src/style-panel/SaveIndicator.tsx:32` `delay={0}` | literal instant open | **Merge:** a named "instant / status" constant, or justify inline. No comment states why it is 0. |
 | T5 | `src/style-panel/clip-path/ClipPath.tsx:4200–4209` `clip-path_label-help-tip` (+ `clip-path.css:428–451`) | **Pure-CSS** `:hover`/`:focus-visible` tip: no delay, no warm-up, no portal, own skin | **Merge:** replace with `PropDocHint` (same "?" + text job). Coordinate with F4, which edits the same file. |
-| T6 | `src/panels/PalettePanel.tsx:207–218` component preview | own 450 ms hover timer and own side-flip placement | **Load-bearing split:** a hover *card* that renders a live component preview, not a text tip. Out of F2. |
-| T7 | `src/ui/CoachMark.tsx` | header says it copies Tooltip's placement algorithm | **Load-bearing split:** tour callout, not hover; no delay. |
+| T6 | `electron-renderer/panels/PalettePanel.tsx:207–218` component preview | own 450 ms hover timer and own side-flip placement | **Load-bearing split:** a hover *card* that renders a live component preview, not a text tip. Out of F2. |
+| T7 | `electron-renderer/ui/CoachMark.tsx` | header says it copies Tooltip's placement algorithm | **Load-bearing split:** tour callout, not hover; no delay. |
 | T9 | Native `title=` (284 in `.tsx`, e.g. `ClassPicker.tsx:74`) | browser tooltip | **New spec** if wanted. Not a Tooltip reimplementation, so not F2. |
 
 `FloatingDelayGroup` warm-up is already consistent: all five production groups (`Rail`, `EditorTitlebar`, `CodeDock`, `PalettePanel`, `PreviewPane`) pass `TOOLTIP_OPEN_DELAY`/`TOOLTIP_CLOSE_DELAY`/`TOOLTIP_WARMUP_MS`.

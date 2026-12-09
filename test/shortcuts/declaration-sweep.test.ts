@@ -11,15 +11,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { scanDeclarations, type DeclarationProblem } from '../../src/shortcuts/declarationLint';
+import { scanDeclarations, type DeclarationProblem } from '../../electron-renderer/shortcuts/declarationLint';
 import { walkFiles } from '../walkFiles';
 
 const REPO = path.join(__dirname, '..', '..');
 
 /** The two trees the lint scans, and what counts as source in each — ADR-0005. */
 const TREES: readonly { dir: string; source: RegExp }[] = [
-  { dir: 'src', source: /\.(js|jsx|ts|tsx)$/ },
-  { dir: 'electron', source: /\.(js|ts)$/ },
+  { dir: 'electron-renderer', source: /\.(js|jsx|ts|tsx)$/ },
+  { dir: 'electron-main', source: /\.(js|ts)$/ },
 ];
 
 function sourceFiles(): string[] {
@@ -37,7 +37,7 @@ function line(problem: DeclarationProblem): string {
   return `${problem.path}:${problem.line} — ${problem.kind}: ${problem.message}`;
 }
 
-describe('declaration lint — the real src/ and electron/ trees', () => {
+describe('declaration lint — the real electron-renderer/ and electron-main/ trees', () => {
   test('every app-wide keydown listener declares what its binding is', () => {
     const problems = sourceFiles().flatMap((file) =>
       scanDeclarations(file, fs.readFileSync(path.join(REPO, file), 'utf8'))
@@ -49,11 +49,11 @@ describe('declaration lint — the real src/ and electron/ trees', () => {
   // checking nothing, which is the failure mode the lint exists to rule out.
   test('the sweep reaches both trees, and the whole of each', () => {
     const files = sourceFiles();
-    expect(files).toContain('electron/preload.ts');
-    expect(files).toContain('src/App.tsx');
+    expect(files).toContain('electron-main/preload.ts');
+    expect(files).toContain('electron-renderer/App.tsx');
     // Nested, so a walk that stops at a tree's top level is caught.
-    expect(files).toContain('src/features/style-panel/components/ColorPicker.tsx');
-    expect(files.filter((f) => f.startsWith('src/')).length).toBeGreaterThan(100);
-    expect(files.filter((f) => f.startsWith('electron/')).length).toBeGreaterThan(20);
+    expect(files).toContain('electron-renderer/features/style-panel/components/ColorPicker.tsx');
+    expect(files.filter((f) => f.startsWith('electron-renderer/')).length).toBeGreaterThan(100);
+    expect(files.filter((f) => f.startsWith('electron-main/')).length).toBeGreaterThan(20);
   });
 });

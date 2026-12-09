@@ -26,7 +26,7 @@ type DeclEntry = { kind: string; name: string };
 type DeclRow = { entries: DeclEntry[] };
 
 function requireCssVars() {
-  const _m = require('../../electron/style/cssVars.ts');
+  const _m = require('../../electron-main/style/cssVars.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

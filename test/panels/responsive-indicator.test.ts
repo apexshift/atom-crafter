@@ -3,8 +3,8 @@
 // differ from the active canvas breakpoint — not when it merely inherits.
 
 import { describe, expect, test } from 'vitest'
-import { differingBreakpointIds, differingPropertyNames, displayedOf } from '../../src/features/style-panel/lib/responsive-indicator'
-import type { Contributor, ResolvedProp, ResolvedStyle } from '../../src/features/style-panel/lib/resolved'
+import { differingBreakpointIds, differingPropertyNames, displayedOf } from '../../electron-renderer/features/style-panel/lib/responsive-indicator'
+import type { Contributor, ResolvedProp, ResolvedStyle } from '../../electron-renderer/features/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -174,14 +174,14 @@ describe('displayedOf', () => {
 
 describe('the magenta overlay lives on the canvas breakpoint buttons', () => {
   test('PreviewPane paints the reused section-block-dot over a breakpoint button', () => {
-    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/panels/PreviewPane.tsx'), 'utf8')
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/panels/PreviewPane.tsx'), 'utf8')
     expect(src).toContain('section-block-dot')
     expect(src).toContain('is-responsive')
     expect(src).toContain('differingBreakpoints')
   })
 
   test('the overlay uses --color-tag-bg, not blue or orange', () => {
-    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../src/panels/PreviewPane.css'), 'utf8')
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/panels/PreviewPane.css'), 'utf8')
     const rule = css.match(/\.breakpoint-btns[\s\S]*?\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
     expect(rule).toContain('--color-tag-bg')
     expect(rule).not.toContain('--color-info')

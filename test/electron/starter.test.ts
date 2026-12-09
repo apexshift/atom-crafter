@@ -19,7 +19,7 @@ type StarterModule = {
   STARTERS: Record<string, { create: string }>;
 };
 function requireStarter(): StarterModule {
-  const _m = require('../../electron/project/starter.ts');
+  const _m = require('../../electron-main/project/starter.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as StarterModule;

@@ -2,8 +2,8 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { ResponsivePropDot } from '../../src/features/style-panel/components/ResponsivePropDot'
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore'
+import { ResponsivePropDot } from '../../electron-renderer/features/style-panel/components/ResponsivePropDot'
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore'
 
 let root: Root | null = null
 let host: HTMLDivElement | null = null

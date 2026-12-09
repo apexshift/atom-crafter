@@ -6,12 +6,12 @@ import React from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import { vi } from 'vitest'
-import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../../src/panels/PreviewPane.jsx'
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts'
-import { AppModeContext } from '../../src/shortcuts/appModeContext.ts'
+import PreviewPane, { MIN_PREVIEW_WIDTH, WIDTH_TYPING_DEBOUNCE_MS } from '../../electron-renderer/panels/PreviewPane.jsx'
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts'
+import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
-import type { ActiveBreakpoint } from '../../src/canvas/activeBreakpoint.ts'
+import type { ActiveBreakpoint } from '../../electron-renderer/canvas/activeBreakpoint.ts'
 
 function makeBridgeProxy() {
   const base: Record<string, unknown> = { platform: 'darwin' };

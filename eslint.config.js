@@ -78,8 +78,8 @@ export default tseslint.config(
   },
 
   {
-    files: ['src/**/*.{ts,tsx,js,jsx}'],
-    ignores: ['src/framework/**'],
+    files: ['electron-renderer/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['electron-renderer/framework/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -108,16 +108,16 @@ export default tseslint.config(
   },
 
   {
-    files: ['src/**/*.{ts,tsx,js,jsx}'],
-    ignores: ['src/framework/schedule.ts'],
+    files: ['electron-renderer/**/*.{ts,tsx,js,jsx}'],
+    ignores: ['electron-renderer/framework/schedule.ts'],
     rules: {
       'local/no-raw-timer': 'error',
     },
   },
 
   {
-    files: ['electron/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
-    ignores: ['electron/fs/**'],
+    files: ['electron-main/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
+    ignores: ['electron-main/fs/**'],
     plugins: { local: localPlugin },
     rules: {
       'local/no-direct-fs-write': 'error',

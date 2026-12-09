@@ -4,8 +4,8 @@
 // before importing this, so the refs below are the mocked vi.fn instances.
 
 import { vi } from 'vitest';
-import { ipc } from '../../src/ipc/ipc';
-import { usePageStore } from '../../src/page/usePageStore';
+import { ipc } from '../../electron-renderer/ipc/ipc';
+import { usePageStore } from '../../electron-renderer/page/usePageStore';
 import { ipcOk } from './ipcResult.ts';
 
 export const mockScan = vi.mocked(ipc.project.scan);

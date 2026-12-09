@@ -30,19 +30,19 @@ A request that changes a journey waits for the operator's review before merge. T
 | D5 | Four client stores | D3 | yes, editor still opens |
 | D6 | App, platform, panel host | D5 | yes, editor chrome |
 | D7 | Primitives, including `ListField.tsx` | D2 | yes, a primitive still renders |
-| D8 | `src/asset` into `features/assets` | D4 | yes, assets |
+| D8 | `electron-renderer/asset` into `features/assets` | D4 | yes, assets |
 | D9 | Tours commands and `useTourStore` | D4, D5 | yes, tours |
-| D10 | Code dock panel and `src/code-dock` | D4 | yes, code dock |
-| D11 | CMS, WordPress, data sources, `src/schema` CMS files, `ContentView.tsx` | D4 | yes, cms and data sources |
+| D10 | Code dock panel and `electron-renderer/code-dock` | D4 | yes, code dock |
+| D11 | CMS, WordPress, data sources, `electron-renderer/schema` CMS files, `ContentView.tsx` | D4 | yes, cms and data sources |
 | D12 | Variables panel and `manager-bodies/variables.tsx` | D4 | yes, variables |
 | D13 | Design-system panel into `features/design-system` | D4 | yes, framework panel if the map has one, else the panel opens |
-| D14 | `src/class`, `src/breakpoints`, breakpoint popover, `ColumnGuidesModal.tsx` into `features/style-panel` | D4 | yes, style |
-| D15 | `src/component-model`, `src/property-editor`, `useInstanceProps.ts`, props CSS into `features/props` | D4, D5 | yes, settings |
+| D14 | `electron-renderer/class`, `electron-renderer/breakpoints`, breakpoint popover, `ColumnGuidesModal.tsx` into `features/style-panel` | D4 | yes, style |
+| D15 | `electron-renderer/component-model`, `electron-renderer/property-editor`, `useInstanceProps.ts`, props CSS into `features/props` | D4, D5 | yes, settings |
 | D16 | Page model cluster and the pure helpers it imports move to `engine/` | D5 | yes, edit a page |
 | D17 | Canvas modules and `CanvasView.tsx`, `PreviewPane.tsx` into `app` | D5, D6 | yes, canvas still hits |
-| D18 | `src/repos` into `platform` | D6 | no |
+| D18 | `electron-renderer/repos` into `platform` | D6 | no |
 | D19 | Shortcuts and `ShortcutsPanel.tsx` into `app` | D6 | yes, shortcuts |
-| D20 | `src/ide` into `features/ide` | D4 | yes, ide mode |
+| D20 | `electron-renderer/ide` into `features/ide` | D4 | yes, ide mode |
 | D21 | Welcome and wizards into `app` | D6 | yes, welcome, start menu, open menu |
 | D22 | Terminal into `features/terminal` | D4 | yes, terminal |
 | D23 | `LayoutsPanel.tsx` and `manager-bodies/layouts.tsx` into `features/layouts` | D4 | yes, layouts |
@@ -109,7 +109,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D6. App, platform, and the panel host
 
 - [ ] Depends on D5
-- [ ] Files: `App.tsx`, `main.tsx`, `base.css`, `styles.css`, `global.d.ts`, `src/shell/**`, `src/ipc/**`, `editorPanelContext.tsx`, `PanelBodyRegistry.ts`, `PanelBodyHost.tsx`, `loadManagerBodies.ts`, `loadInspectorBodies.ts`, `panelAdapters.ts`, `Panel.css`, `manager-views.css`
+- [ ] Files: `App.tsx`, `main.tsx`, `base.css`, `styles.css`, `global.d.ts`, `electron-renderer/shell/**`, `electron-renderer/ipc/**`, `editorPanelContext.tsx`, `PanelBodyRegistry.ts`, `PanelBodyHost.tsx`, `loadManagerBodies.ts`, `loadInspectorBodies.ts`, `panelAdapters.ts`, `Panel.css`, `manager-views.css`
 - [ ] Change: composer and host to `electron-renderer/app`. IPC client to `electron-renderer/platform`. Only `app` imports many features
 - [ ] Result: the registry is not inside a panel directory
 - [ ] Unit: `pnpm check`
@@ -119,7 +119,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D7. Primitives
 
 - [ ] Depends on D2. Independent of D3
-- [ ] Files: `src/ui/**`, `src/icons/**`, `src/tokens/**`, `ListField.tsx`
+- [ ] Files: `electron-renderer/ui/**`, `electron-renderer/icons/**`, `electron-renderer/tokens/**`, `ListField.tsx`
 - [ ] Change: move to `electron-renderer/primitives`
 - [ ] Result: visual pieces with no product knowledge share one directory
 - [ ] Unit: `pnpm check`
@@ -129,7 +129,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D8. Assets
 
 - [ ] Depends on D4
-- [ ] Files: `src/asset/**` except a file D16 takes because `pageModel.ts` imports it
+- [ ] Files: `electron-renderer/asset/**` except a file D16 takes because `pageModel.ts` imports it
 - [ ] Change: join `electron-renderer/features/assets`
 - [ ] Result: the old asset directory is gone or contains only a file named in D16
 - [ ] Unit: asset tests that import the old path
@@ -139,7 +139,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D9. Tours
 
 - [ ] Depends on D4 and D5
-- [ ] Files: `src/tours/**`
+- [ ] Files: `electron-renderer/tours/**`
 - [ ] Change: commands to `electron-renderer/features/tours`. `useTourStore` to `electron-renderer/client/tours`
 - [ ] Result: the old tours directory is gone
 - [ ] Unit: tours tests
@@ -149,7 +149,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D10. Code dock
 
 - [ ] Depends on D4
-- [ ] Files: `CodeDock.tsx`, `CodeDock.css`, `src/code-dock/**`
+- [ ] Files: `CodeDock.tsx`, `CodeDock.css`, `electron-renderer/code-dock/**`
 - [ ] Change: join `electron-renderer/features/code`
 - [ ] Result: the old code-dock directory is gone
 - [ ] Unit: `pnpm check`
@@ -159,7 +159,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D11. CMS, WordPress, and data sources
 
 - [ ] Depends on D4
-- [ ] Files: CMS panels and sections, `ContentView.tsx`, `cmsPanelModel.ts`, `manager-bodies/cms.tsx`, `src/schema/cmsSchema.ts`, `src/schema/contentSchema.ts`, data-source panels, `dataSourcesModel.ts`, `manager-bodies/data-sources.tsx`, WordPress views, `wpEntryFields.ts`, `useWpFieldMappings.ts`, `manager-bodies` has no wordpress file
+- [ ] Files: CMS panels and sections, `ContentView.tsx`, `cmsPanelModel.ts`, `manager-bodies/cms.tsx`, `electron-renderer/schema/cmsSchema.ts`, `electron-renderer/schema/contentSchema.ts`, data-source panels, `dataSourcesModel.ts`, `manager-bodies/data-sources.tsx`, WordPress views, `wpEntryFields.ts`, `useWpFieldMappings.ts`, `manager-bodies` has no wordpress file
 - [ ] Change: CMS files to `electron-renderer/features/cms`. WordPress files to `electron-renderer/features/wordpress`. Data sources to `electron-renderer/features/data-sources`
 - [ ] Result: those panel files are gone from `panels/`
 - [ ] Unit: `pnpm check`
@@ -189,7 +189,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D14. Style leftovers
 
 - [ ] Depends on D4
-- [ ] Files: `src/class/**` except a file D16 still imports, `src/breakpoints/**`, `BreakpointManagerPopover.tsx`, `BreakpointManagerPopover.css`, `ColumnGuidesModal.tsx`
+- [ ] Files: `electron-renderer/class/**` except a file D16 still imports, `electron-renderer/breakpoints/**`, `BreakpointManagerPopover.tsx`, `BreakpointManagerPopover.css`, `ColumnGuidesModal.tsx`
 - [ ] Change: join `electron-renderer/features/style-panel`
 - [ ] Result: the landed folder name stays `style-panel`
 - [ ] Unit: `pnpm check`
@@ -199,7 +199,7 @@ D7 and D26 can branch from `main` once D2 has merged. Every other row waits for 
 ## D15. Props leftovers
 
 - [ ] Depends on D4 and D5
-- [ ] Files: `src/component-model/**` except a file D16 still imports, `src/property-editor/**`, `selection/useInstanceProps.ts`, `PropsPanel.css`, `ComponentPropertiesPanel.css`, `inspector-bodies/settings.tsx`
+- [ ] Files: `electron-renderer/component-model/**` except a file D16 still imports, `electron-renderer/property-editor/**`, `selection/useInstanceProps.ts`, `PropsPanel.css`, `ComponentPropertiesPanel.css`, `inspector-bodies/settings.tsx`
 - [ ] Change: join `electron-renderer/features/props`
 - [ ] Result: settings still renders instance props
 - [ ] Unit: props tests
@@ -221,7 +221,7 @@ This is the request that is not a rename. Measured on 9 Dec 2026, `pageModel.ts`
 ## D17. Canvas
 
 - [ ] Depends on D5 and D6
-- [ ] Files: `src/canvas/**` except `useCanvasStore.ts`, `CanvasView.tsx`, `PreviewPane.tsx`, `PreviewPane.css`
+- [ ] Files: `electron-renderer/canvas/**` except `useCanvasStore.ts`, `CanvasView.tsx`, `PreviewPane.tsx`, `PreviewPane.css`
 - [ ] Change: join `electron-renderer/app`
 - [ ] Result: the old canvas directory is gone
 - [ ] Unit: canvas tests
@@ -231,7 +231,7 @@ This is the request that is not a rename. Measured on 9 Dec 2026, `pageModel.ts`
 ## D18. Repos
 
 - [ ] Depends on D6
-- [ ] Files: `src/repos/**`
+- [ ] Files: `electron-renderer/repos/**`
 - [ ] Change: join `electron-renderer/platform`
 - [ ] Result: the old repos directory is gone
 - [ ] Unit: `pnpm check`
@@ -241,7 +241,7 @@ This is the request that is not a rename. Measured on 9 Dec 2026, `pageModel.ts`
 ## D19. Shortcuts
 
 - [ ] Depends on D6
-- [ ] Files: `src/shortcuts/**`, `ShortcutsPanel.tsx`
+- [ ] Files: `electron-renderer/shortcuts/**`, `ShortcutsPanel.tsx`
 - [ ] Change: join `electron-renderer/app`
 - [ ] Result: the old shortcuts directory is gone
 - [ ] Unit: shortcut tests
@@ -251,7 +251,7 @@ This is the request that is not a rename. Measured on 9 Dec 2026, `pageModel.ts`
 ## D20. IDE
 
 - [ ] Depends on D4
-- [ ] Files: `src/ide/**`
+- [ ] Files: `electron-renderer/ide/**`
 - [ ] Change: join `electron-renderer/features/ide`
 - [ ] Result: the old ide directory is gone
 - [ ] Unit: `pnpm check`

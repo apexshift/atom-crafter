@@ -4,11 +4,11 @@
 
 ## Context
 
-Before this ADR, call sites across `App.tsx`, `usePageStore`, `AssetsPanel`, `StylePanel`, `embed-sources`, and others imported `ipc.page`, `ipc.style`, and `ipc.assets` directly. Every test that exercised these paths had to mock the entire `ipc` module with `vi.mock('../src/ipc/ipc', ...)`.
+Before this ADR, call sites across `App.tsx`, `usePageStore`, `AssetsPanel`, `StylePanel`, `embed-sources`, and others imported `ipc.page`, `ipc.style`, and `ipc.assets` directly. Every test that exercised these paths had to mock the entire `ipc` module with `vi.mock('../electron-renderer/ipc/ipc', ...)`.
 
 ## Decision
 
-Introduce three thin repository modules at `src/repos/`:
+Introduce three thin repository modules at `electron-renderer/repos/`:
 
 - `pageRepo` — wraps `ipc.page` for all page read/write/lifecycle operations
 - `styleRepo` — wraps `ipc.style` for stylesheet list/read/write operations
@@ -21,5 +21,5 @@ Call sites that previously used `ipc.page`, `ipc.style`, or `ipc.assets` directl
 ## Consequences
 
 - Unit tests for breakpoint actions, style editing, and page operations can inject a minimal fake via `makeStyleRepo({ readFile: ... })` instead of mocking the full IPC module.
-- If cross-cutting concerns (logging, caching, telemetry) need to be added to these domains, `src/repos/` is the one place to do it.
+- If cross-cutting concerns (logging, caching, telemetry) need to be added to these domains, `electron-renderer/repos/` is the one place to do it.
 - Code that still reads `ipc.project`, `ipc.git`, `ipc.cms`, etc. directly has not been changed — those domains were out of scope for this ticket.

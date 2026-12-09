@@ -6,7 +6,7 @@ import {
   resetDockDraftForTests,
   saveDockDraft,
   setDockDraft,
-} from '../../src/code-dock/dockDraft';
+} from '../../electron-renderer/code-dock/dockDraft';
 
 const DRAFT = {
   docKey: 'src/pages/index.astro',

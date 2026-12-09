@@ -10,7 +10,7 @@ and cannot follow, because the seam's exports are keyed by command id
 command and has no id to pass.
 
 We decided the predicate moves **out** of the seam rather than being exported from it.
-`src/shortcuts/focus-context.ts` holds three functions named for the **scope** terms they
+`electron-renderer/shortcuts/focus-context.ts` holds three functions named for the **scope** terms they
 decide — `isInTextField(target)`, `isInCodeEditor(target)`, `isOnActivatable(target)` —
 and the matcher becomes one of its callers rather than its owner. Widget-local handlers
 import it directly. The seam stays at the two command-keyed exports #137 gave it, and
@@ -55,7 +55,7 @@ sharing already solves.
 
 - **Four sites adopt the module**: `src/style-panel/GradientEditor.tsx:263`,
   `src/style-panel/clip-path/ClipPath.tsx:7133` and `:7200`, and
-  `src/panels/StructurePanel.jsx:97` (byte-identical to the `src/ui/PanelRail.jsx:53`
+  `electron-renderer/panels/StructurePanel.jsx:97` (byte-identical to the `electron-renderer/ui/PanelRail.jsx:53`
   spelling the seam is replacing).
 - **`GradientEditor` changes behaviour**: it is the only one of the four reading
   `document.activeElement` rather than the event target, the same divergence that produces
@@ -75,8 +75,8 @@ sharing already solves.
   `// widget-local:` markers with reasons, which is already its whole interest in them.
 - **Adoption is available, not enforced.** A future hand-rolled spelling is a review
   matter.
-- **`electron/preload.js:116` cannot use this module.** It carries a sixth spelling on a
-  genuinely global surface, and is unreachable three ways over: outside the lint's `src/**`
-  scan, shipped unbundled through `build.files: electron/**/*` so it cannot import from
+- **`electron-main/preload.js:116` cannot use this module.** It carries a sixth spelling on a
+  genuinely global surface, and is unreachable three ways over: outside the lint's `electron-renderer/**`
+  scan, shipped unbundled through `build.files: electron-main/**/*` so it cannot import from
   `src/`, and running in the canvas iframe's realm where `e.target` is page content rather
   than app UI. Tracked separately.

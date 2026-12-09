@@ -11,7 +11,7 @@ import {
   extractDeclaredNames,
   extractFrontmatter,
   shadowUriFor,
-} from '../../src/ide/astroMarkers.ts';
+} from '../../electron-renderer/ide/astroMarkers.ts';
 
 type Monaco = typeof import('monaco-editor');
 let monaco: Monaco;

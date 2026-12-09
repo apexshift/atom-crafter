@@ -40,7 +40,7 @@ export default defineConfig({
     // SVGR applies only to the icons catalog. User-project SVGs, public/
     // URLs, and CSS url(...) keep loading as URLs.
     svgr({
-      include: /[/\\]src[/\\]icons[/\\].+\.svg(?:\?react)?$/,
+      include: /[/\\]electron-renderer[/\\]icons[/\\].+\.svg(?:\?react)?$/,
       svgrOptions: {
         plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
         svgoConfig: iconSvgo,

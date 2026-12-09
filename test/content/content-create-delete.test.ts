@@ -6,8 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { createEntry, writeEntry } from '../../electron/content/contentEntries.ts';
-import type { ContentCollection } from '../../electron/content/contentConfig.ts';
+import { createEntry, writeEntry } from '../../electron-main/content/contentEntries.ts';
+import type { ContentCollection } from '../../electron-main/content/contentConfig.ts';
 
 function globCollection(base: string, pattern = '**/*.md', overrides: Partial<ContentCollection> = {}): ContentCollection {
   return {

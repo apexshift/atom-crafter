@@ -18,7 +18,7 @@ import valueParser from 'postcss-value-parser';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const TOKENS_DIR = join(ROOT, 'src/tokens/components');
+const TOKENS_DIR = join(ROOT, 'electron-renderer/tokens/components');
 const OUT_DIR = join(ROOT, 'docs/theme-api');
 
 // Ordered so the README lists groups in a sensible reading order.

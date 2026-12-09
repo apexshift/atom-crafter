@@ -7,12 +7,12 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, test, vi } from 'vitest';
 
 const writeFile = vi.fn(async (_p: { filePath: string; css: string }) => ({ ok: true as const, value: { ok: true as const } }));
-vi.mock('../../src/repos/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
+vi.mock('../../electron-renderer/repos/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
 
-import { useCodeWindow } from '../../src/workspace/useCodeWindow.ts';
-import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
-import { usePageStore } from '../../src/page/usePageStore.ts';
-import type { UndoCommand } from '../../src/page/history.ts';
+import { useCodeWindow } from '../../electron-renderer/workspace/useCodeWindow.ts';
+import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
+import type { UndoCommand } from '../../electron-renderer/page/history.ts';
 
 function mount() {
   const deps = { showToast: vi.fn(), pushCommand: vi.fn<(cmd: UndoCommand) => void>(), bumpHistoryTick: vi.fn() };

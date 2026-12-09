@@ -15,7 +15,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SRC = (...parts: string[]) => path.join(__dirname, '..', '..', 'src', ...parts);
+const SRC = (...parts: string[]) => path.join(__dirname, '..', '..', 'electron-renderer', ...parts);
 
 const MIGRATED_FILES = [
   SRC('ui', 'Panel.tsx'),

@@ -8,11 +8,11 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import EmbedEditor from '../../src/features/style-panel/EmbedEditor.tsx';
-import { SelectorPicker } from '../../src/features/style-panel/SelectorPicker.tsx';
-import type { HostNode } from '../../src/features/style-panel/lib/host.ts';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
-import { setCanvasFrame } from '../../src/canvas/canvasQuery.js';
+import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx';
+import { SelectorPicker } from '../../electron-renderer/features/style-panel/SelectorPicker.tsx';
+import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
+import { setCanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
@@ -128,7 +128,7 @@ describe('selector-well — spinner while the scan is running', () => {
 
     {
       const css = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'features', 'style-panel', 'embed-editor.css'),
+        path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'style-panel', 'embed-editor.css'),
         'utf8'
       );
       const chipHeight = /--embed-editor_chip-h:/.test(css);
@@ -136,7 +136,7 @@ describe('selector-well — spinner while the scan is running', () => {
       const loading = css.slice(css.indexOf('.embed-editor_selector-loading {'));
       expect(/min-height:\s*var\(\s*--embed-editor_chip-h\s*\)/.test(loading.slice(0, loading.indexOf('}'))), ['the spinner row is exactly that tall', loading.slice(0, loading.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const src = fs.readFileSync(
-        path.join(__dirname, '..', '..', 'src', 'features', 'style-panel', 'SelectorPicker.tsx'),
+        path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'style-panel', 'SelectorPicker.tsx'),
         'utf8'
       );
       const check_ = src.slice(src.indexOf('embed-editor_globals-check'));

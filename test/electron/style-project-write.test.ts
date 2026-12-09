@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { setVariable } from '../../electron/style/cssVars.ts';
+import { setVariable } from '../../electron-main/style/cssVars.ts';
 
 const dirs: string[] = [];
 

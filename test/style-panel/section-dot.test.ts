@@ -5,8 +5,8 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, vi } from 'vitest';
-import EmbedEditor from '../../src/features/style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
+import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('section-dot — orange vs blue, right edge, closed only', () => {

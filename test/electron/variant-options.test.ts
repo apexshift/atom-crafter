@@ -7,7 +7,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import PropsPanel from '../../src/features/props/PropsPanel.tsx';
+import PropsPanel from '../../electron-renderer/features/props/PropsPanel.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -205,7 +205,7 @@ describe('variant-options — the prop that chooses the branch offers every bran
   });
 
   test('narrowing asks whether the prop chooses the branch', () => {
-    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'props', 'PropsPanel.tsx'), 'utf8');
+    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'props', 'PropsPanel.tsx'), 'utf8');
     expect(/choosesBranch\(union, field\.name\)/.test(panel), ['narrowing asks whether the prop chooses the branch', 'narrowOptions no longer excuses the discriminant'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/pinning > 1/.test(panel), ['and a prop pinned by one branch alone does not count as choosing', 'a single pinned branch would make direction a chooser'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

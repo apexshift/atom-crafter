@@ -4,8 +4,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } from '../../src/features/style-panel/lib/grid-template.ts';
-import GridSettings from '../../src/features/style-panel/GridSettings.tsx';
+import { trackForm, asRepeat, asTrackList, parseTrackList, canEditAsTracks } from '../../electron-renderer/features/style-panel/lib/grid-template.ts';
+import GridSettings from '../../electron-renderer/features/style-panel/GridSettings.tsx';
 import fs from 'fs';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {
@@ -145,7 +145,7 @@ describe('grid-tracks — two ways of writing the same grid', () => {
     expect(!!field(), ['pressing them opens one field for the whole value', 'no expression field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(field()?.tagName === 'TEXTAREA', ['as the multi-line editor, not a slot', field()?.tagName].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!field()?.closest('.embed-editor_varconnect.is-multiline'), ['with the value editor around it, so variables are chips', field()?.parentElement?.className].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/expanded/.test(fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'GridSettings.tsx'), 'utf8')), ['and it says it is already the room a long value needs', 'a long value would open the popup over this field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/expanded/.test(fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'GridSettings.tsx'), 'utf8')), ['and it says it is already the room a long value needs', 'a long value would open the popup over this field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(field()?.value === 'repeat(2, minmax(0, 1fr))', ['holding what the property holds', field()?.value].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(sw()?.disabled === true, 'the repeat switch is not offered while it is open').toBe(true);
     expect(!button('Add a Columns'), ['nor is adding a track', 'the + is still there'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -210,14 +210,14 @@ describe('grid-tracks — two ways of writing the same grid', () => {
   });
 
   test('a field that is already big does not open a box over itself', () => {
-    const vc = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'VariableConnect.tsx'), 'utf8');
+    const vc = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'VariableConnect.tsx'), 'utf8');
     expect(/expanded\?: boolean/.test(vc), ['a field can say it is already expanded', 'nothing stops the big editor opening over a big field'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/if \(disabled \|\| big \|\| expanded[^)]*\) return/.test(vc), 'the press that opens it respects that').toBe(true);
     expect(/e\.key === '=' && !disabled && !big && !expanded/.test(vc), "and so does the '=' shortcut").toBe(true);
   });
 
   test('the custom-value editor opens over the modal, not under it', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'manager-views.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'manager-views.css'), 'utf8');
     const block = css.slice(css.indexOf('.var-custom {'), css.indexOf('.var-custom-head'));
     const z = Number((block.match(/z-index:\s*(\d+)/) || [])[1]);
     expect(Number.isFinite(z), ['the custom value editor has a z-index', block.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -226,7 +226,7 @@ describe('grid-tracks — two ways of writing the same grid', () => {
   });
 
   test('the settings offer it', () => {
-    const settings = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'GridSettings.tsx'), 'utf8');
+    const settings = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'GridSettings.tsx'), 'utf8');
     expect(/function RepeatSwitch/.test(settings), 'the grid settings have the switch').toBe(true);
     expect(/<RepeatSwitch/.test(settings), 'on both track lists, since each is written its own way').toBe(true);
     expect(/const write = \(next: string\[\]\) => \{ const s = asWritten\(next\)/.test(settings), ['and every edit writes the form it is showing', 'an edit would write in its own form regardless of the switch'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

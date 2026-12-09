@@ -8,11 +8,11 @@ import { vi } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { thenBranch, elseBranch, rowChildren, rowHost } from '../../src/git/branches.ts';
-import StructurePanel from '../../src/features/structure/StructurePanel.tsx';
-import Panel from '../../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
-import type { Node } from '../../src/page/pageModel.ts';
+import { thenBranch, elseBranch, rowChildren, rowHost } from '../../electron-renderer/git/branches.ts';
+import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import type { Node } from '../../electron-renderer/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
@@ -222,7 +222,7 @@ describe('structure — the rows for a condition', () => {
 
   test('a new condition is the one thing it is', () => {
     const app = fs.readFileSync(
-      path.join(ROOT, 'src', 'canvas', 'useCanvasActionHandlers.ts'),
+      path.join(ROOT, 'electron-renderer', 'canvas', 'useCanvasActionHandlers.ts'),
       'utf8',
     );
     const insert = app.slice(app.search(/item\.type === ['"]cond['"]/), app.search(/item\.type === ['"]comment['"]/));
@@ -232,7 +232,7 @@ describe('structure — the rows for a condition', () => {
   });
 
   test('a folded comment, on whatever row it belongs to', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'manager-views.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'manager-views.css'), 'utf8');
     const rule = css.slice(css.indexOf('.node-note {'));
     const note = /color:\s*rgba\(([^)]+)\)/.exec(rule.slice(0, rule.indexOf('}')));
     expect(!!note, ['the note is written as a colour with alpha', rule.slice(0, rule.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

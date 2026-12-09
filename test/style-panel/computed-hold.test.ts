@@ -9,7 +9,7 @@ declare global {
   var __computed: Record<string, string> | undefined;
 }
 
-vi.mock('../../src/canvas/canvasQuery.js', () => ({
+vi.mock('../../electron-renderer/canvas/canvasQuery.js', () => ({
   hasCanvas: () => !globalThis.__noCanvas,
   queryCanvas: (_p: unknown, _a: unknown, _b: unknown, props: string[]) =>
     new Promise((resolve) => {
@@ -24,11 +24,11 @@ vi.mock('../../src/canvas/canvasQuery.js', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import EffectsSection from '../../src/features/style-panel/EffectsSection.tsx';
-import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext.tsx';
-import { HostReaderContext } from '../../src/features/style-panel/styleStoreReader.ts';
+import EffectsSection from '../../electron-renderer/features/style-panel/EffectsSection.tsx';
+import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext.tsx';
+import { HostReaderContext } from '../../electron-renderer/features/style-panel/styleStoreReader.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader';
-import { forgetComputedStyles } from '../../src/features/style-panel/lib/computed-style.ts';
+import { forgetComputedStyles } from '../../electron-renderer/features/style-panel/lib/computed-style.ts';
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
   const reader = fakeHostReader({ selectedId: 'n1', pathOf: () => 'page:1', nodes: [{ id: 'n1', kind: 'element', name: 'div' }] });

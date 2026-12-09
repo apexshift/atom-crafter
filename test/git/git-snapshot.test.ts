@@ -22,8 +22,8 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { afterEach, describe, expect, test } from 'vitest';
-import { commit as snapCommit, restoreFile, restoreProject } from '../../electron/git/gitSnapshot.ts';
-import type { GitRunner } from '../../electron/git/gitSnapshot.ts';
+import { commit as snapCommit, restoreFile, restoreProject } from '../../electron-main/git/gitSnapshot.ts';
+import type { GitRunner } from '../../electron-main/git/gitSnapshot.ts';
 const git: GitRunner = (cwd, args) =>
   new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
     execFile('git', args, { cwd }, (err, stdout, stderr) => {

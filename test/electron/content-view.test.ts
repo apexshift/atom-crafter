@@ -15,13 +15,13 @@ import path from 'path';
 import os from 'os';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import ContentView from '../../src/panels/ContentView.jsx';
+import ContentView from '../../electron-renderer/panels/ContentView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 type ContentCollection = { name: string; editable: boolean; [key: string]: unknown };
 type ContentConfig = { collections: ContentCollection[]; error?: string };
 function requireContentConfig() {
-  const _m = require('../../electron/content/contentConfig.ts');
+  const _m = require('../../electron-main/content/contentConfig.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -32,7 +32,7 @@ function requireContentConfig() {
 }
 const { readContentConfig, validateEntry, stopAllServices } = requireContentConfig();
 function requireContentEntries() {
-  const _m = require('../../electron/content/contentEntries.ts');
+  const _m = require('../../electron-main/content/contentEntries.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {

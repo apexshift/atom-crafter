@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { removeHostFile, writeHostBytes } from '../../electron/fs/hostFs.ts';
-import { clearOwnWrites, setOwnWriteListener } from '../../electron/fs/ownWrite.ts';
-import { replaceProjectText, writeProjectFiles, writeProjectText } from '../../electron/fs/projectText.ts';
+import { removeHostFile, writeHostBytes } from '../../electron-main/fs/hostFs.ts';
+import { clearOwnWrites, setOwnWriteListener } from '../../electron-main/fs/ownWrite.ts';
+import { replaceProjectText, writeProjectFiles, writeProjectText } from '../../electron-main/fs/projectText.ts';
 
 const tmpDirs: string[] = [];
 

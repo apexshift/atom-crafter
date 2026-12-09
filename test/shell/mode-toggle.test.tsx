@@ -7,8 +7,8 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import ModeToggle from '../../src/ide/ModeToggle.tsx';
-import { EditorTitlebar } from '../../src/shell/EditorTitlebar.tsx';
+import ModeToggle from '../../electron-renderer/ide/ModeToggle.tsx';
+import { EditorTitlebar } from '../../electron-renderer/shell/EditorTitlebar.tsx';
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -87,7 +87,7 @@ describe('mode toggle', () => {
   });
 
   test('keeps the title-bar padding that clears the window traffic lights', () => {
-    const css = readFileSync('src/styles.css', 'utf8');
+    const css = readFileSync('electron-renderer/styles.css', 'utf8');
     const block = css.match(/\.titlebar \{[^}]*\}/)?.[0] ?? '';
     expect(block).toContain('padding: 0 12px 0 84px');
   });

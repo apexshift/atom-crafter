@@ -2,11 +2,11 @@
 // Blue = picked selector sets it here; orange other-selector ≠ inherited-from-wider.
 
 import { describe, expect, test } from 'vitest'
-import { collectRules, extractStyleRegions, parseRegion } from '../../src/features/style-panel/lib/css'
-import type { MatchedRule, RuleModel } from '../../src/features/style-panel/lib/cascade'
-import { resolveStyle } from '../../src/features/style-panel/lib/resolved'
-import { chipInLayerView, scopeForSelector, selectorForScope } from '../../src/features/style-panel/lib/selectors'
-import { orangeProvenanceNote } from '../../src/features/style-panel/components/PropertyLabelTip'
+import { collectRules, extractStyleRegions, parseRegion } from '../../electron-renderer/features/style-panel/lib/css'
+import type { MatchedRule, RuleModel } from '../../electron-renderer/features/style-panel/lib/cascade'
+import { resolveStyle } from '../../electron-renderer/features/style-panel/lib/resolved'
+import { chipInLayerView, scopeForSelector, selectorForScope } from '../../electron-renderer/features/style-panel/lib/selectors'
+import { orangeProvenanceNote } from '../../electron-renderer/features/style-panel/components/PropertyLabelTip'
 
 function modelFromCss(css: string): RuleModel {
   const [region] = extractStyleRegions(`<style>${css}</style>`)

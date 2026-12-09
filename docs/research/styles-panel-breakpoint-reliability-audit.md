@@ -10,11 +10,11 @@
 
 | Area | Paths |
 |---|---|
-| Style panel host / store | `src/panels/StylePanel.tsx`, `src/style-panel/README.md`, `useStyleStore.ts`, ADR-0010 / 0011 / 0012 |
+| Style panel host / store | `electron-renderer/panels/StylePanel.tsx`, `src/style-panel/README.md`, `useStyleStore.ts`, ADR-0010 / 0011 / 0012 |
 | Style engine | `src/style-panel/lib/style-model.ts`, `lib/css.ts`, `lib/cascade.ts`, `lib/resolved.ts`, `lib/computed-style.ts`, `lib/native-styles.ts`, `lib/embed-sources.ts`, `lib/responsive-indicator.ts` |
 | Write path | `useStyleWrites.ts`, `useRuleEdits.ts`, `useStyleContexts.ts`, `useBreakpointDots.ts` |
-| Breakpoints | `shared/breakpoints.ts`, `electron/style/breakpoints.ts`, `src/breakpoints/*`, `src/canvas/activeBreakpoint.ts`, `src/canvas/useCanvasStore.ts` |
-| Manager UI | `src/panels/BreakpointManagerPopover.tsx`, `PreviewPane.tsx` (canvas chrome) |
+| Breakpoints | `shared/breakpoints.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/breakpoints/*`, `electron-renderer/canvas/activeBreakpoint.ts`, `electron-renderer/canvas/useCanvasStore.ts` |
+| Manager UI | `electron-renderer/panels/BreakpointManagerPopover.tsx`, `PreviewPane.tsx` (canvas chrome) |
 | Prior research | issue [#779](https://github.com/apexshift/atom-crafter/issues/779). `docs/research/claim-model-block-paths.md` is not in this repo. Wayfinder prompt `docs/app/wayfinder/phase-2/2.2-responsive-indicator-dots-style-properties.md` |
 | Vocabulary | `CONTEXT.md` — Breakpoint / Active / Editing / Responsive control indicator |
 | Tests | `test/style-panel/style-model.test.ts`, `native-styles-breakpoints.test.ts`, `run-breakpoint-action.test.ts`, `breakpoint-*.test.*`, `responsive-indicator*.test.*`, `breakpoint-write-sync.test.ts` |
@@ -61,7 +61,7 @@ See **§8** for full ticket briefs. Suggested parent map: *“Styles Panel & Bre
 | Concern | Authoritative store | Derived / preview-only |
 |---|---|---|
 | CSS declarations | Project CSS files and Astro `<style>` regions (hand-authored + `/* atomcrafter:model */` block) | Canvas iframe CSSOM |
-| Breakpoint definitions | `.atomcrafter/breakpoints.json` via `electron/style/breakpoints.ts` | Canvas button widths, panel context list |
+| Breakpoint definitions | `.atomcrafter/breakpoints.json` via `electron-main/style/breakpoints.ts` | Canvas button widths, panel context list |
 | What the panel is editing | Style store host data + `StylePanelContext` (ADR-0010 / 0011) | — |
 | Which breakpoints “differ” | Computed by `differingBreakpointIds` → `differingBreakpoints` in style store | Magenta overlays on canvas buttons |
 | “What does it look like when nothing is authored?” | `lib/computed-style.ts` / `computed-color.ts` (canvas `getComputedStyle`) | Explicitly **must not** mark a property as set |
@@ -119,7 +119,7 @@ Honesty = the UI’s claim about *what is authored, where, and what an edit will
 | **H6** | **P1** | Magenta dots answer “breakpoint differs” at button level only; property rows cannot show the same honesty cue (deferred). Dots are `aria-hidden` with no tooltip teaching the rule. | Indicator implemented for buttons only. | `responsive-indicator.ts`; wayfinder 2.2; `PreviewPane.tsx` |
 | **H7** | **P1** | After a claim, the property moves to the trailing model block (document-order win). Cascade *result* usually matches intent; source view / raw CSS can surprise authors who expected in-place edit. | `applyModelToRoot` always appends. | `style-model.ts`; claim-path research |
 | **H8** | **P1** | Shorthand vs longhand can split across hand-authored zone and model (`margin` vs `margin-top`). Panel longhand editing is intentional via `box-shorthand.ts`, but disk honesty is subtle. | Exact-prop claim only. | issue #779 |
-| **H9** | **P2** | Delete confirmation quotes impact on **compiled model** files only. Hand-authored `@media` for that width remains; user may think “all styles for this breakpoint” are gone. | `measureDeleteImpact` / `listModelFiles` marker scan. | `electron/style/breakpoints.ts` `listModelFiles`; delete dialog copy in `useCanvasStore.deleteBreakpointAction` |
+| **H9** | **P2** | Delete confirmation quotes impact on **compiled model** files only. Hand-authored `@media` for that width remains; user may think “all styles for this breakpoint” are gone. | `measureDeleteImpact` / `listModelFiles` marker scan. | `electron-main/style/breakpoints.ts` `listModelFiles`; delete dialog copy in `useCanvasStore.deleteBreakpointAction` |
 | **H10** | **P2** | Pause visually dims the manager row; canvas buttons have **no** paused affordance. Magenta dots can still light for paused tiers. Paused values remain under never-matching media — correct engine behavior, easy to misread. | Pause encoding; dots do not filter `paused`. | `BreakpointManagerPopover` `is-paused`; `pausedMediaParams`; `useBreakpointDots.ts` |
 | **H11** | **P2** | Blue/orange is selector provenance at the **editing** breakpoint; magenta is cross-breakpoint. Easy to conflate if not taught in-product. | By design, documented. | `CONTEXT.md`; README “Gotchas” |
 | **H12** | **P2** | `propLayer` / native-first logic still exists though native is unavailable — dead branches imply a second styling system. | Port residue. | `useStyleWrites.propLayer`, `useNativeModel` |
@@ -146,7 +146,7 @@ Honesty = the UI’s claim about *what is authored, where, and what an edit will
 | **R4** | **P1** | **Module-level live `BREAKPOINTS`** | `native-styles.setBreakpoints` is process global; StylePanel sets it during render; tests must `afterEach` reset. Concurrent host updates / ordering bugs are possible if something reads before StylePanel renders. |
 | **R5** | **P1** | **Reorder changes cascade math without rewriting CSS** | List order drives `breakpointCascade`. Reorder via manager updates JSON + live list, but existing `@media` pixel bands do not move. Inheritance display vs CSS application can diverge until a recompile that still won’t fix hand-authored media. |
 | **R6** | **P1** | **Undo asymmetry** | List edits: coalesce undo of JSON only (`updateBreakpoints`). Engine actions: multi-file CSS + JSON undo (`commandFromPatch`). Width change that *should* rewrite CSS currently has no CSS undo because no CSS write occurs — after a fix, undo must cover both. |
-| **R7** | **P1** | **Write path skips list validation** | `breakpoints:read` runs `isValidBreakpointList`; `breakpoints:write` only checks “array present” (`isBreakpointsWriteRequest`). Invalid lists (0/2 bases, reserved ids) can be persisted; next read errors / falls back. | `electron/style/breakpoints.ts` |
+| **R7** | **P1** | **Write path skips list validation** | `breakpoints:read` runs `isValidBreakpointList`; `breakpoints:write` only checks “array present” (`isBreakpointsWriteRequest`). Invalid lists (0/2 bases, reserved ids) can be persisted; next read errors / falls back. | `electron-main/style/breakpoints.ts` |
 | **R8** | **P0** | **Engine rewrite fail-open** | `listModelFiles` failure → `loadModelFiles` returns `[]` → base flip / pause can toast success after **zero** CSS rewrites while JSON already changed. Per-file read skips are silent partial applies. Persist-before-rewrite order on base/pause worsens rollback. | `runBreakpointAction.ts` `loadModelFiles`; `useCanvasStore` actions |
 | **R9** | **P1** | **Duplicate `maxWidth` values** | Two breakpoints sharing a width: `breakpointForAtContext` returns the **first** media match — second BP’s model rules mis-attribute / collide. No manager warning. | `native-styles.ts` `breakpointForAtContext`; manager |
 | **R10** | **P1** | **`createSelectedRule` / `writeEmptyContext` not cancelled on reselect** | Async create captures `doc` at start; late completion can write after selection change. | `useStyleWrites.ts` |
@@ -168,7 +168,7 @@ Honesty = the UI’s claim about *what is authored, where, and what an edit will
 
 ## 4. Breakpoint Manager UI audit
 
-**File:** `src/panels/BreakpointManagerPopover.tsx` (+ CSS).  
+**File:** `electron-renderer/panels/BreakpointManagerPopover.tsx` (+ CSS).  
 **Entry:** canvas breakpoint-manager button in `PreviewPane` (not Framework-gated — correct per header comment).
 
 | Capability | Present? | Reliability / honesty notes |
@@ -452,11 +452,11 @@ W3.2 / W3.4 / W5 / W7 polish after integrity lands
 | `createSelectedRule` / `writeEmbedProp` / `liveSetProp` | `src/style-panel/useStyleWrites.ts` | Panel write router |
 | `onSetProp` / `onLiveSetProp` | `src/style-panel/useRuleEdits.ts` | Existing-rule edits |
 | `useEditingBreakpoint` | `src/style-panel/useStyleContexts.ts` | Canvas → panel context |
-| `editingBreakpointFor` | `src/canvas/activeBreakpoint.ts` | View-mode → base |
-| `updateBreakpoints` / `*BreakpointAction` | `src/canvas/useCanvasStore.ts` | List vs engine mutations |
-| `runSetBase` / `runPauseToggle` / `runDeleteBreakpoint` | `src/breakpoints/runBreakpointAction.ts` | Multi-file engine actions |
-| `listModelFiles` | `electron/style/breakpoints.ts` | Marker-only file scan |
-| `BreakpointManagerPopover` | `src/panels/BreakpointManagerPopover.tsx` | Manager UI |
+| `editingBreakpointFor` | `electron-renderer/canvas/activeBreakpoint.ts` | View-mode → base |
+| `updateBreakpoints` / `*BreakpointAction` | `electron-renderer/canvas/useCanvasStore.ts` | List vs engine mutations |
+| `runSetBase` / `runPauseToggle` / `runDeleteBreakpoint` | `electron-renderer/breakpoints/runBreakpointAction.ts` | Multi-file engine actions |
+| `listModelFiles` | `electron-main/style/breakpoints.ts` | Marker-only file scan |
+| `BreakpointManagerPopover` | `electron-renderer/panels/BreakpointManagerPopover.tsx` | Manager UI |
 | `nativeStylingAvailable` | `src/style-panel/lib/embed-sources.ts` | Always `false` |
 
 ---

@@ -2,14 +2,14 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
-import type { Breakpoint } from '../../src/breakpoints/breakpointEditing.ts';
-import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../src/canvas/canvasQuery.ts';
+import type { Breakpoint } from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.ts';
 
 // ---------------------------------------------------------------------------
 // IPC stub (breakpoints.write is called by updateBreakpoints)
 // ---------------------------------------------------------------------------
 
-vi.mock('../../src/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/ipc/ipc', () => ({
   ipc: {
     breakpoints: {
       write: vi.fn().mockResolvedValue({ ok: true, value: {} }),
@@ -24,7 +24,7 @@ vi.mock('../../src/ipc/ipc', () => ({
 }));
 
 // confirmDialog is only triggered by deleteBreakpointAction; stub it to confirm.
-vi.mock('../../src/ui/ConfirmDialog.tsx', () => ({
+vi.mock('../../electron-renderer/ui/ConfirmDialog.tsx', () => ({
   confirmDialog: vi.fn().mockResolvedValue(true),
 }));
 
@@ -32,7 +32,7 @@ vi.mock('../../src/ui/ConfirmDialog.tsx', () => ({
 // Store import (after mocks so ipc is already stubbed)
 // ---------------------------------------------------------------------------
 
-import { useCanvasStore } from '../../src/canvas/useCanvasStore.ts';
+import { useCanvasStore } from '../../electron-renderer/canvas/useCanvasStore.ts';
 import { bp } from '../helpers/breakpoints'
 
 function freshStore() {
@@ -82,7 +82,7 @@ describe('active breakpoint / breakpoints', () => {
   });
 
   test('updateBreakpoints sets list and calls ipc.breakpoints.write', async () => {
-    const { ipc } = await import('../../src/ipc/ipc');
+    const { ipc } = await import('../../electron-renderer/ipc/ipc');
     const next: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().updateBreakpoints(next);
     expect(useCanvasStore.getState().breakpoints).toBe(next);

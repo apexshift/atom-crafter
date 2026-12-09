@@ -4,8 +4,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import PositionSection from '../../src/features/style-panel/PositionSection.tsx';
-import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext.tsx';
+import PositionSection from '../../electron-renderer/features/style-panel/PositionSection.tsx';
+import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext.tsx';
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
 describe('inset-presets — pinning to a corner, an edge, or the whole box', () => {
   const mount = async (decls: Record<string, string>) => {

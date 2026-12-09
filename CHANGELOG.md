@@ -274,7 +274,7 @@ two new manager panels, a Command Palette, and a broad WCAG AA accessibility pas
   in glob collections and deleting existing ones, with an undo step registered for
   each operation.
 - **Component dependency graph (dev builds).** A force-directed SVG view of the
-  module-import graph for `src/` and `electron/`, with layer violations highlighted.
+  module-import graph for `electron-renderer/` and `electron-main/`, with layer violations highlighted.
   Available in the Developer menu in dev builds.
 - **Registry Browser (dev builds).** A dev-only window for browsing all registered
   StyleSections, PanelViews, and Commands. Available in the Developer menu.
@@ -381,12 +381,12 @@ several packaging fixes.
 - **TypeScript conversion, end to end.** Every renderer and main-process
   source file was converted from `.js`/`.jsx` to `.ts`/`.tsx`, in dependency
   order, with a typecheck/lint gate added first so each conversion PR had to
-  land clean: renderer leaf utilities and UI primitives, all `src/panels`,
-  `App.jsx`/`main.jsx` (renderer program locked), `electron/content`,
-  `electron/formats`, `electron/git`, remaining top-level `electron/*.js`
-  files, `electron/dev`/`project`/`terminal`, `main.js` (Electron now runs
-  from the compiled `dist` emit), `electron/preload.js` (preload program
-  locked), and `electron/morphClient.js` (converted as its own browser
+  land clean: renderer leaf utilities and UI primitives, all `electron-renderer/panels`,
+  `App.jsx`/`main.jsx` (renderer program locked), `electron-main/content`,
+  `electron-main/formats`, `electron-main/git`, remaining top-level `electron-main/*.js`
+  files, `electron-main/dev`/`project`/`terminal`, `main.js` (Electron now runs
+  from the compiled `dist` emit), `electron-main/preload.js` (preload program
+  locked), and `electron-main/morphClient.js` (converted as its own browser
   ES-module program). Test helpers and remaining `test/*` escape hatches
   (`@ts-nocheck`) were converted last, and every locked program's ratchet was
   lowered to zero outstanding suppressions.
@@ -453,9 +453,9 @@ several packaging fixes.
   CSS/variables, dev-server/terminal, assets, welcome/shell) was migrated
   onto the seam, and a static-analysis test now enforces that nothing
   outside the seam touches `window.avb` directly.
-- Source layout reorganized into domain folders: `electron/content`,
-  `electron/git`, `src/class`, `src/asset`, `src/page`, `src/code-dock`,
-  `src/schema`.
+- Source layout reorganized into domain folders: `electron-main/content`,
+  `electron-main/git`, `electron-renderer/class`, `electron-renderer/asset`, `electron-renderer/page`, `electron-renderer/code-dock`,
+  `electron-renderer/schema`.
 - Test suite ported from a custom runner (and private JSDOM setup) to
   Vitest, file by file: pure-logic tests, all DOM/UI tests, style-panel and
   panel-section tests, binding/outline/history-panel tests, filesystem/git/

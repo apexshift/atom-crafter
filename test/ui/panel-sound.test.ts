@@ -5,12 +5,12 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import Select from '../../src/ui/Select.jsx';
+import Select from '../../electron-renderer/ui/Select.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import { SoundHere } from '../../src/ui/soundScope.jsx';
-import { setSoundEnabled } from '../../src/ui/sound.js';
+import { SoundHere } from '../../electron-renderer/ui/soundScope.jsx';
+import { setSoundEnabled } from '../../electron-renderer/ui/sound.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -145,20 +145,20 @@ describe('panel-sound — which panels answer with a sound', () => {
     const read = (...p: string[]) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 
     test('the settings panel taps and is a sound scope', () => {
-      const props = read('src', 'features', 'props', 'PropsPanel.tsx');
+      const props = read('electron-renderer', 'features', 'props', 'PropsPanel.tsx');
       expect(/closest\('button'\)/.test(props) && /clickNote\(\)/.test(props), 'the settings panel taps on a button press').toBe(true);
       expect(/!button\.disabled/.test(props), 'but not on a disabled one').toBe(true);
       expect(/<SoundHere>/.test(props), ['and it is a sound scope', 'its dropdowns would be silent'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
 
     test('the style panel is a sound scope', () => {
-      const style = read('src', 'features', 'style-panel', 'StylePanel.tsx');
+      const style = read('electron-renderer', 'features', 'style-panel', 'StylePanel.tsx');
       expect(/<SoundHere>/.test(style), 'so is the style panel').toBe(true);
     });
 
     test('nothing else is a sound scope', () => {
       const scopes = ['App.tsx', 'features/pages/PagesPanel.tsx', 'panels/TerminalDock.tsx', 'panels/WelcomeScreen.tsx']
-        .filter((f) => /<SoundHere>/.test(read('src', ...f.split('/'))));
+        .filter((f) => /<SoundHere>/.test(read('electron-renderer', ...f.split('/'))));
       expect(scopes.length === 0, ['and nothing else is', scopes.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });

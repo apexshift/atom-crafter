@@ -43,7 +43,7 @@ Module.prototype.require = function (id: string) {
 };
 
 function requireColumnGuides() {
-  const _m = require('../../electron/style/columnGuides.ts');
+  const _m = require('../../electron-main/style/columnGuides.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -62,9 +62,9 @@ function isOwnWrite(value: unknown): value is {
 function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array) => Digest } {
   return typeof value === 'object' && value !== null && 'digestOf' in value;
 }
-const ownLoaded: unknown = require('../../electron/fs/ownWrite.ts');
+const ownLoaded: unknown = require('../../electron-main/fs/ownWrite.ts');
 if (!isOwnWrite(ownLoaded)) throw new Error('expected ownWrite');
-const digestLoaded: unknown = require('../../electron/fs/projectFs.ts');
+const digestLoaded: unknown = require('../../electron-main/fs/projectFs.ts');
 if (!isDigestModule(digestLoaded)) throw new Error('expected digestOf');
 const { matchesOwnWrite } = ownLoaded;
 const { digestOf } = digestLoaded;
@@ -217,7 +217,7 @@ describe('column-guides file', () => {
   });
 
   test('main.ts registers and cleans up column guides', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
     expect(/registerColumnGuides\(\{ send, projectRoot, getWindow \}\)/.test(main)).toBe(true);
     expect(/cleanupColumnGuides\(\)/.test(main)).toBe(true);
   });

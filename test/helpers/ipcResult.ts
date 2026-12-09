@@ -1,7 +1,7 @@
 // Typed fixtures for what the renderer's `ipc` client resolves to: the same
 // Result<T, IpcError> shape `invoke` builds, so a mocked call can't return a
 // value the real client never would.
-import type { IpcError, IpcErrorCode, Result } from '../../src/ipc/ipc';
+import type { IpcError, IpcErrorCode, Result } from '../../electron-renderer/ipc/ipc';
 
 export function ipcOk<T>(value: T): Result<T, never> {
   return { ok: true, value };

@@ -6,8 +6,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { resolveInstanceProps, type InstanceNode } from '../../src/component-model/instanceProps.js';
-import { dataTree } from '../../src/page/dataSuggest.js';
+import { resolveInstanceProps, type InstanceNode } from '../../electron-renderer/component-model/instanceProps.js';
+import { dataTree } from '../../electron-renderer/page/dataSuggest.js';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

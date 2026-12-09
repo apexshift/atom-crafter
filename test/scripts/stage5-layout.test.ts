@@ -101,40 +101,40 @@ function viteLib(configName: string): { entry: string; fileName: string; outDir:
 describe('stage 5 layout', () => {
   test('frame holds the sixteen canvas modules and morphClient, and the electron copies are gone', () => {
     expect(namesIn(path.join(ROOT, 'frame'))).toEqual([...FRAME_MODULES]);
-    expect(fs.existsSync(path.join(ROOT, 'electron', 'canvas'))).toBe(false);
-    expect(fs.existsSync(path.join(ROOT, 'electron', 'morphClient.ts'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, 'electron-main', 'canvas'))).toBe(false);
+    expect(fs.existsSync(path.join(ROOT, 'electron-main', 'morphClient.ts'))).toBe(false);
   });
 
-  test('electron/app holds the five app modules', () => {
-    expect(namesIn(path.join(ROOT, 'electron', 'app'))).toEqual([...APP_MODULES]);
+  test('electron-main/app holds the five app modules', () => {
+    expect(namesIn(path.join(ROOT, 'electron-main', 'app'))).toEqual([...APP_MODULES]);
   });
 
-  test('package main points at electron/app, and Vite still writes the preload and morph bundles beside each other', () => {
+  test('package main points at electron-main/app, and Vite still writes the preload and morph bundles beside each other', () => {
     const pkg: unknown = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
     if (!isRecord(pkg) || typeof pkg['main'] !== 'string') throw new Error('package.json main is missing');
-    expect(pkg['main']).toBe('dist/electron/app/main.js');
+    expect(pkg['main']).toBe('dist/electron-main/app/main.js');
     expect(viteLib('vite.preload.config.mjs')).toEqual({
-      entry: 'electron/preload.ts',
+      entry: 'electron-main/preload.ts',
       fileName: 'preload.js',
-      outDir: 'dist/electron',
+      outDir: 'dist/electron-main',
     });
     expect(viteLib('vite.morph.config.mjs')).toEqual({
       entry: 'frame/morphClient.ts',
       fileName: 'morphClient.js',
-      outDir: 'dist/electron',
+      outDir: 'dist/electron-main',
     });
   });
 
-  test('electron/preload.ts is the only electron file that imports frame', () => {
-    const importers = walkSources(path.join(ROOT, 'electron'))
+  test('electron-main/preload.ts is the only electron file that imports frame', () => {
+    const importers = walkSources(path.join(ROOT, 'electron-main'))
       .filter((file) => frameSpecifiers(fs.readFileSync(file, 'utf8')).length > 0)
       .map((file) => path.relative(ROOT, file).split(path.sep).join('/'));
-    expect(importers).toEqual(['electron/preload.ts']);
+    expect(importers).toEqual(['electron-main/preload.ts']);
   });
 
   test('the eight host modules stay directly under electron', () => {
     for (const name of ELECTRON_ROOT) {
-      const full = path.join(ROOT, 'electron', name);
+      const full = path.join(ROOT, 'electron-main', name);
       expect(fs.statSync(full).isFile(), name).toBe(true);
     }
   });

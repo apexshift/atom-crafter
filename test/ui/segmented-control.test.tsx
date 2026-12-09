@@ -5,8 +5,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
-import SegmentedControl, { type SegmentedFieldOption } from '../../src/ui/SegmentedControl.tsx'
-import VariableConnect from '../../src/features/style-panel/VariableConnect'
+import SegmentedControl, { type SegmentedFieldOption } from '../../electron-renderer/ui/SegmentedControl.tsx'
+import VariableConnect from '../../electron-renderer/features/style-panel/VariableConnect'
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 

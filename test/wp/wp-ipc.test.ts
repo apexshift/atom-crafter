@@ -45,7 +45,7 @@ function isWpModule(value: unknown): value is WpModule {
   return typeof value === 'object' && value !== null && 'registerWp' in value && 'cleanupWp' in value;
 }
 function requireWp(): WpModule {
-  const loaded: unknown = require('../../electron/wp/wp.ts');
+  const loaded: unknown = require('../../electron-main/wp/wp.ts');
   if (!isWpModule(loaded)) throw new Error('expected wp');
   return loaded;
 }

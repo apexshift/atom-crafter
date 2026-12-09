@@ -6,8 +6,8 @@ import {
   peekSharedVars,
   resetSharedVarsCache,
   subscribeSharedVars,
-} from '../../src/features/style-panel/lib/shared-project-vars'
-import type { ProjectVariable } from '../../src/features/style-panel/lib/embed-sources'
+} from '../../electron-renderer/features/style-panel/lib/shared-project-vars'
+import type { ProjectVariable } from '../../electron-renderer/features/style-panel/lib/embed-sources'
 import { fakeHostReader } from '../helpers/fakeHostReader'
 
 afterEach(() => {

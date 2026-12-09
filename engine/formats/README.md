@@ -16,4 +16,4 @@ Edits JSON, YAML, TOML, CSV, NDJSON, and YAML frontmatter as text. Each format e
 
 ## How it relates to neighbors
 
-[../../electron/content/contentEntries.ts](../../electron/content/contentEntries.ts) calls these modules and writes the text with `replaceProjectText`.
+[../../electron-main/content/contentEntries.ts](../../electron-main/content/contentEntries.ts) calls these modules and writes the text with `replaceProjectText`.

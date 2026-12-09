@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { addLoneClass, typedClassSelector } from '../../src/features/style-panel/useClassSync';
-import type { HostReader } from '../../src/features/style-panel/lib/host-reader';
+import { addLoneClass, typedClassSelector } from '../../electron-renderer/features/style-panel/useClassSync';
+import type { HostReader } from '../../electron-renderer/features/style-panel/lib/host-reader';
 
 function readerRecording(added: string[]): HostReader {
   return {

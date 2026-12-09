@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import usePopupOpen from '../../src/ui/usePopupOpen.js';
+import usePopupOpen from '../../electron-renderer/ui/usePopupOpen.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -122,15 +122,15 @@ describe('popup-scroll — panel locked while a popup is open', () => {
 
   describe('CSS and source checks', () => {
     test('the locked panel stops scrolling', () => {
-      const css = fs.readFileSync(path.join(ROOT, 'src', 'styles.css'), 'utf8');
+      const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'styles.css'), 'utf8');
       // The lock rule moved with the panel's co-located CSS (#511).
-      const panelCss = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'StylePanel.css'), 'utf8');
+      const panelCss = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'StylePanel.css'), 'utf8');
       expect(/\.style-panel-host\.is-locked > \* \{\s*overflow-y: hidden;\s*\}/.test(panelCss), 'the locked panel stops scrolling').toBe(true);
       expect(/scrollbar-gutter:\s*stable/.test(css), 'and its gutter is reserved, so losing the bar costs no layout').toBe(true);
     });
 
     test('the panel asks and wears the answer', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'StylePanel.tsx'), 'utf8');
+      const panel = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'StylePanel.tsx'), 'utf8');
       expect(/usePopupOpen\(hostRef\)/.test(panel), 'the panel asks').toBe(true);
       expect(/popupOpen \? 'is-locked' : ''/.test(panel), 'and wears the answer').toBe(true);
     });

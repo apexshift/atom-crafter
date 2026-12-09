@@ -6,12 +6,12 @@ import path from 'node:path';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import StylePanel from '../../src/features/style-panel/StylePanel.tsx';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore';
+import StylePanel from '../../electron-renderer/features/style-panel/StylePanel.tsx';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
 
 const STYLE_PANEL_SRC = fs.readFileSync(
-  path.join(process.cwd(), 'src/features/style-panel/StylePanel.tsx'),
+  path.join(process.cwd(), 'electron-renderer/features/style-panel/StylePanel.tsx'),
   'utf8'
 );
 

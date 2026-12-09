@@ -1,5 +1,5 @@
 // Unlinking a component instance back into the markup it stood for.
-import { unlinkComponent } from '../../src/page/unlinkComponent.ts';
+import { unlinkComponent } from '../../electron-renderer/page/unlinkComponent.ts';
 import type { PageImport } from '../../shared/domain/pageModel.ts';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';

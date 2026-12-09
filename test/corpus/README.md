@@ -1,6 +1,6 @@
 # test/corpus/
 
-`.astro` fixture files for the round-trip gate. They are not test runners. [test/electron/roundtrip.test.ts](../electron/roundtrip.test.ts) reads every `.astro` file in this folder. The gate is described in [test/README.md](../README.md).
+`.astro` fixture files for the round-trip gate. They are not test runners. [test/electron/roundtrip.test.ts](../electron-main/roundtrip.test.ts) reads every `.astro` file in this folder. The gate is described in [test/README.md](../README.md).
 
 ## What these fixtures lock
 

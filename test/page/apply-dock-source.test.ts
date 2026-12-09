@@ -5,13 +5,13 @@
 // read/writeRaw — the compositor is not mounted.
 
 import { describe, expect, test, vi } from 'vitest';
-import { applyDockSource, type ApplyDockSourceDeps } from '../../src/page/use-cases/applyDockSource.ts';
-import type { EditorPageState } from '../../src/page/usePageModel.ts';
-import type { UndoCommand } from '../../src/page/history.ts';
-import type { PageModel } from '../../src/page/pageModel.ts';
+import { applyDockSource, type ApplyDockSourceDeps } from '../../electron-renderer/page/use-cases/applyDockSource.ts';
+import type { EditorPageState } from '../../electron-renderer/page/usePageModel.ts';
+import type { UndoCommand } from '../../electron-renderer/page/history.ts';
+import type { PageModel } from '../../electron-renderer/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
-import type { IpcError } from '../../src/ipc/ipc.ts';
-import { decodePageRead, type PageRead } from '../../src/repos/pageRepo.ts';
+import type { IpcError } from '../../electron-renderer/ipc/ipc.ts';
+import { decodePageRead, type PageRead } from '../../electron-renderer/repos/pageRepo.ts';
 import type { PageWriteRawRequest, PageWriteRawResult } from '../../shared/ipcContracts.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';
 

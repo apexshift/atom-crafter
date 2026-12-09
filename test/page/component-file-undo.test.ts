@@ -8,8 +8,8 @@ import {
   withComponentFile,
   type ComponentFileUndoDeps,
   type CreatedComponentFile,
-} from '../../src/page/use-cases/componentFileUndo.ts';
-import type { UndoCommand } from '../../src/page/history.ts';
+} from '../../electron-renderer/page/use-cases/componentFileUndo.ts';
+import type { UndoCommand } from '../../electron-renderer/page/history.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';
 
 const FILE: CreatedComponentFile = {

@@ -9,7 +9,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import ContentView from '../../src/panels/ContentView.jsx';
+import ContentView from '../../electron-renderer/panels/ContentView.jsx';
 import { queryAs } from '../helpers/dom.ts';
 
 function asLoose(c: unknown): React.ComponentType<Record<string, unknown>> {

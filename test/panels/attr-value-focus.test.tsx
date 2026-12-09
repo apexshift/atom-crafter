@@ -8,7 +8,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { AttrEditor } from '../../src/features/props/propAttributes.tsx';
+import { AttrEditor } from '../../electron-renderer/features/props/propAttributes.tsx';
 
 const settle = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
 

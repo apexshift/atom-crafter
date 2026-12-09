@@ -13,7 +13,7 @@ closing the modal. We decided that all three handlers gate on a document-level
 "is a modal dialog open" query written against `[role="dialog"],[role="alertdialog"]`,
 and that any surface wanting Escape declares itself by carrying one of those roles.
 
-This is the rule the codebase already argues for elsewhere: `src/ui/usePopupOpen.js`
+This is the rule the codebase already argues for elsewhere: `electron-renderer/ui/usePopupOpen.js`
 queries `[role="menu"],[role="dialog"],[role="listbox"]` and says why in its own comment
 — *"a rule written against that is one a new popup obeys without being added to a list."*
 Two mechanisms for the same question, one of which silently fails open, is the actual
@@ -46,7 +46,7 @@ with its own regression surface.
   Handlers #27 and #28 never inspect the target at all, so they need the document-level
   form regardless.
 - Prefer extending the existing pure-predicate pattern over inlining queries:
-  `isCodeFullscreenEscape` in `src/code-dock/codeDockFullscreen.ts` already takes an
+  `isCodeFullscreenEscape` in `electron-renderer/code-dock/codeDockFullscreen.ts` already takes an
   options bag (`fullscreen`, `inPreview`, `findOpen`) and is unit-testable. A `modalOpen`
   flag belongs there, with `App` doing the DOM query and owning the boolean.
 - Any future surface that wants Escape must carry `role="dialog"`. Getting the role wrong
@@ -54,14 +54,14 @@ with its own regression surface.
   it is noticed.
 - **The roles largely don't exist yet, and that is why the class list exists.**
   `usePopupOpen`'s claim that surfaces "already say what they are" holds inside
-  `src/style-panel/` (32 role declarations) and not in `src/ui/`, where the app-level
+  `src/style-panel/` (32 role declarations) and not in `electron-renderer/ui/`, where the app-level
   overlays live: `Dropdown.jsx` (`.dd-popup`), `CodeWindow.jsx` (`.code-window`) and
   `InsertSearch.jsx` (`.insert-overlay`) declare **no role at all**. Declaring them is
   part of this change, not a precondition someone else already met.
 - **The query is `[role="dialog"],[role="alertdialog"]`, not `[role="dialog"]`.**
   `ConfirmDialog.jsx` is `role="alertdialog"` with `aria-modal="true"` — a sibling role,
   not a narrower one, so a plain `[role="dialog"]` selector silently misses the one
-  overlay in `src/ui/` that *is* correctly marked up. Matching on `aria-modal="true"`
+  overlay in `electron-renderer/ui/` that *is* correctly marked up. Matching on `aria-modal="true"`
   instead was considered and rejected: nothing else in the app sets it today, so it would
   encode an attribute we would have to remember to add rather than one that describes
   what the element is. **Amendment (ADR-0008):** both halves of this premise became false
