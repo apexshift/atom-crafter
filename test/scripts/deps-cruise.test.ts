@@ -143,8 +143,8 @@ describe('dependency cruise', () => {
     writeFile('electron/recents.ts', 'export const recents: string[] = [];\n');
     writeFile('electron/project/projectMeta.ts', 'export const meta = true;\n');
     writeFile(
-      'electron/main.ts',
-      "import { sound } from './settings.ts';\nexport const mainSound = sound;\n",
+      'electron/app/main.ts',
+      "import { sound } from '../settings.ts';\nexport const mainSound = sound;\n",
     );
     writeFile(
       'electron/design-system/designSystemProject.ts',
@@ -171,7 +171,7 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(
       /zustand-setters-only-owner: src\/page\/usePageStore\.ts → src\/git\/useGitStore\.ts/,
     );
-    expect(result.output).not.toMatch(/electron\/main\.ts → electron\/settings\.ts/);
+    expect(result.output).not.toMatch(/electron\/app\/main\.ts → electron\/settings\.ts/);
     expect(result.output).not.toMatch(/designSystemProject\.ts → electron\/project\/projectMeta\.ts/);
   });
 

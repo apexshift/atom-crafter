@@ -294,7 +294,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron/main.ts",
+    "file": "electron/app/main.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

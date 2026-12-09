@@ -258,7 +258,7 @@ rebuild.
 | UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `src/tours/`, CHANGELOG 0.1.26 |
 | Six named tours | "Getting Started" tour is fully populated; "Styling & Design Tokens", "Code & Customisation", "Content & CMS", "Assets & Media", "Git & Version Control" tours are defined but have no steps yet | `shared/tours/tours.ts` |
 | Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `src/ui/ToursMenu.tsx` |
-| Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron/main.ts`, docs/release-housekeeping.md |
+| Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron/app/main.ts`, docs/release-housekeeping.md |
 | Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `src/tokens/semantic.css`, docs/follow-ups.md |
 | Integrations panel | Lists Astro integrations configured in `astro.config.mjs`; dev-server-required flag | `src/panels/IntegrationsPanel.tsx`, CHANGELOG 0.2.0 |
 | Site Map panel | Top-level tree view of every page and route in the project | `src/panels/SiteMapPanel.tsx`, CHANGELOG 0.2.0 |

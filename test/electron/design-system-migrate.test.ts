@@ -114,7 +114,7 @@ describe('migrate Design System files on open', () => {
 
   test('opening a project runs this migration', () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
-    const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(here, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const open = main.slice(main.indexOf('function setProjectRoot'));
     expect(open.startsWith('function setProjectRoot')).toBe(true);
     expect(open.slice(0, open.indexOf('\nfunction '))).toContain('migrateDesignSystemFiles(');

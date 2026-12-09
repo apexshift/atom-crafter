@@ -57,26 +57,26 @@ module.exports = {
       name: 'app-settings-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron/main.ts may import electron/settings.ts. That module is the writer for settings.json.',
-      from: { pathNot: '^electron/main\\.ts$' },
+        'Only electron/app/main.ts may import electron/settings.ts. That module is the writer for settings.json.',
+      from: { pathNot: '^electron/app/main\\.ts$' },
       to: { path: '^electron/settings\\.ts$' },
     },
     {
       name: 'recents-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron/main.ts may import electron/recents.ts. That module is the writer for recents.json.',
-      from: { pathNot: '^electron/main\\.ts$' },
+        'Only electron/app/main.ts may import electron/recents.ts. That module is the writer for recents.json.',
+      from: { pathNot: '^electron/app/main\\.ts$' },
       to: { path: '^electron/recents\\.ts$' },
     },
     {
       name: 'app-host-files-only-owner',
       severity: 'error',
       comment:
-        'Only main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
+        'Only app/main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
       from: {
         pathNot: [
-          '^electron/main\\.ts$',
+          '^electron/app/main\\.ts$',
           '^electron/preview/thumbs\\.ts$',
           '^electron/preview/terminal\\.ts$',
           '^electron/settings\\.ts$',

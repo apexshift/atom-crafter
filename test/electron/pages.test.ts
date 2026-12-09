@@ -567,7 +567,7 @@ describe('pages — page:* and pagefolder:* handles, as a capability', () => {
   });
 
   test('the host registers it, and Pages stays off Dev, selection and injected routes', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'main.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
     const pagesSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'parse', 'pages.ts'), 'utf8');
     expect(
       /registerPages\(\{ send, projectRoot, getWindow \}\)/.test(main),

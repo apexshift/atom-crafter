@@ -17,10 +17,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const APPLY = process.argv.includes('--apply');
 
 const ELECTRON_STAY = new Set([
-  'main.ts',
   'preload.ts',
   'ipcHandle.ts',
-  'appPaths.ts',
 ]);
 
 /** @type {Record<string, string>} old repo-relative path -> new */

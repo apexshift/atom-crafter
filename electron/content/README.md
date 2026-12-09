@@ -51,7 +51,7 @@ that aren't Astro content collections stay on [../project.ts](../project/project
 
 - Depends on `../../engine/formats` for the actual byte-level entry edits (JSON,
   YAML, TOML, CSV, NDJSON, frontmatter).
-- Depends on `../watch.ts` (self-write marking) and `../appPaths.ts`
+- Depends on `../watch.ts` (self-write marking) and `../app/appPaths.ts`
   (`MODULE_EXT`, to require sibling modules correctly from source vs. the
   dist emit).
 - `../project.ts` explicitly does *not* handle Astro content collections —

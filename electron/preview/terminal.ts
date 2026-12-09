@@ -20,7 +20,7 @@ import { createRequire } from 'node:module';
 import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
-import { appRoot } from '../appPaths.ts';
+import { appRoot } from '../app/appPaths.ts';
 import { handle } from '../ipcHandle.ts';
 import {
   parseTerminalClipboardImage,

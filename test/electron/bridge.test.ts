@@ -66,18 +66,17 @@ for (const line of ipcObj.split('\n')) {
   if (method && domain) seamKeys.add(`${domain}.${method[1]}`);
 }
 
-const main = fs.readFileSync(path.join(root, 'electron', 'main.ts'), 'utf8');
+const mainFile = path.join(root, 'electron', 'app', 'main.ts');
+const main = fs.readFileSync(mainFile, 'utf8');
 const handled = new Set<string>();
 const mainSide = [main];
-// Main imports its capability modules (`./styles.ts`, `./git/git.ts`). Try
-// the captured id as written, then with each extension.
-for (const m of main.matchAll(/\bfrom\s+'\.\/([\w./-]+)'/g)) {
+for (const m of main.matchAll(/\bfrom\s+'(\.[^']+)'/g)) {
   const id = m[1];
   const stem = id.replace(/\.(?:js|ts)$/, '');
   let loaded = false;
   for (const cand of [id, `${stem}.ts`, `${stem}.js`, stem]) {
     try {
-      mainSide.push(fs.readFileSync(path.join(root, 'electron', cand), 'utf8'));
+      mainSide.push(fs.readFileSync(path.resolve(path.dirname(mainFile), cand), 'utf8'));
       loaded = true;
       break;
     } catch {

@@ -30,7 +30,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import electron from 'electron';
 
-const RELAUNCH_CODE = 42; // keep in sync with electron/main.ts
+const RELAUNCH_CODE = 42;
 const args = process.argv.slice(2);
 import { dirname, join } from 'node:path';
 const _require = createRequire(import.meta.url);
