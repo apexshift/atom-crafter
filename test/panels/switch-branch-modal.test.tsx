@@ -8,7 +8,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import SwitchBranchModal from '../../src/panels/SwitchBranchModal.tsx';
+import SwitchBranchModal from '../../src/features/git/SwitchBranchModal.tsx';
 
 type MountOpts = {
   from?: string;

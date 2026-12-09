@@ -11,7 +11,7 @@ import { cleanError } from "../shell/cleanError.js";
 import { mergeBranchAction, deleteBranchAction, type MergeConflictPayload } from "./gitActions.js";
 import { useGitStore, selectGitInfo } from "./useGitStore.ts";
 import { usePageStore } from "../page/usePageStore";
-import type { WireConflictResult, WireMergeClash } from "../panels/gitConflictModel.ts";
+import type { WireConflictResult, WireMergeClash } from "../features/git/gitConflictModel.ts";
 import type { ScanPage } from "../features/pages/PagesPanel.tsx";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

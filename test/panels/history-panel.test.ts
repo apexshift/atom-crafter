@@ -2,7 +2,7 @@
 // How the history panel says things.
 // Ported from test/history-panel.js
 
-import { relativeTime, dayGroup, summarize } from '../../src/panels/HistoryPanel.jsx';
+import { relativeTime, dayGroup, summarize } from '../../src/features/git/HistoryPanel.tsx';
 describe('history-panel — how the history panel says things', () => {
   const now = new Date('2026-08-18T15:00:00Z').getTime();
   const ago = (ms: number) => new Date(now - ms).toISOString();

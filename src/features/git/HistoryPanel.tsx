@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ipc, type GitDescribedFile, type GitInfo } from '../ipc/ipc';
-import FileBrowser from '../ui/FileBrowser.jsx';
-import type { FileBrowserFile } from '../ui/FileBrowser.jsx';
-import FileStatus from '../ui/FileStatus.jsx';
-import BranchActions from '../ui/BranchActions.jsx';
+import { ipc, type GitDescribedFile, type GitInfo } from '../../ipc/ipc';
+import FileBrowser from '../../ui/FileBrowser.jsx';
+import type { FileBrowserFile } from '../../ui/FileBrowser.jsx';
+import FileStatus from '../../ui/FileStatus.jsx';
+import BranchActions from '../../ui/BranchActions.jsx';
 import {
   BranchIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   PreviewIcon,
-} from '../icons/index.ts';
-import type { ShowToast } from '../page/usePageModel.ts';
+} from '../../icons/index.ts';
+import type { ShowToast } from '../../page/usePageModel.ts';
 
 // The project's history: what happened, on which branch, and in which
 // checkout.

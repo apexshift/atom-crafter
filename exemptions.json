@@ -140,7 +140,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/GitChip.tsx",
+    "file": "src/features/git/GitChip.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -189,7 +189,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/HistoryPanel.tsx",
+    "file": "src/features/git/HistoryPanel.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

@@ -1,7 +1,7 @@
 // consumer: editor shell — titlebar slot: place cluster, address field, mode toggle beside the git chip (#860, #862)
 import React, { useSyncExternalStore } from "react";
 import { Titlebar } from "./Titlebar.tsx";
-import GitChip from "../panels/GitChip.jsx";
+import GitChip from "../features/git/GitChip.tsx";
 import PageSwitcher from "../ui/PageSwitcher.jsx";
 import DynamicPicker from "../ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";

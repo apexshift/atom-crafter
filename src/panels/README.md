@@ -38,7 +38,7 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`. The Tours body is `src/features/tours/tours.tsx`. The Prop Schema body is `src/features/props/prop-schema.tsx`. The Components body stays in this folder.
+  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`. The Tours body is `src/features/tours/tours.tsx`. The Prop Schema body is `src/features/props/prop-schema.tsx`. The History body is `src/features/git/history.tsx`. The Components body stays in this folder.
 - [inspector-bodies/](./inspector-bodies) — settings. The style body is `src/features/style-panel/style.tsx`. The props body is `src/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -115,9 +115,9 @@ App (`clampDockHeight`).
 
 ## Git
 
-- [GitChip.tsx](./GitChip.tsx) — top-of-window branch/status chip; owns the modal flow for switching branches, merge conflicts, and publishing to GitHub (gh CLI only, no separate auth UI). Opens [SwitchBranchModal.tsx](./SwitchBranchModal.tsx), [MergeConflictModal.tsx](./MergeConflictModal.tsx), and [PublishModal.tsx](./PublishModal.tsx).
-- [gitConflictModel.ts](./gitConflictModel.ts) — pure types/helpers for merge-conflict picks (ours/theirs/merged/both per hunk), shared by GitChip and MergeConflictModal.
-- [HistoryPanel.tsx](./HistoryPanel.tsx) — commit timeline / branches / worktrees, written for someone with no git vocabulary ("You changed Home and 2 other pages") with the hash present but small.
+- [GitChip.tsx](../features/git/GitChip.tsx) — top-of-window branch/status chip; owns the modal flow for switching branches, merge conflicts, and publishing to GitHub (gh CLI only, no separate auth UI). Opens [SwitchBranchModal.tsx](../features/git/SwitchBranchModal.tsx), [MergeConflictModal.tsx](../features/git/MergeConflictModal.tsx), and [PublishModal.tsx](./PublishModal.tsx).
+- [gitConflictModel.ts](../features/git/gitConflictModel.ts) — pure types/helpers for merge-conflict picks (ours/theirs/merged/both per hunk), shared by GitChip and MergeConflictModal.
+- [HistoryPanel.tsx](../features/git/HistoryPanel.tsx) — commit timeline / branches / worktrees, written for someone with no git vocabulary ("You changed Home and 2 other pages") with the hash present but small.
 
 ## Project creation
 

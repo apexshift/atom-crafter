@@ -1,20 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { cleanError } from '../shell/cleanError.js';
-import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../icons/index.ts';
-import { branchNameError, sanitizeBranchName } from '../git/branchName.js';
-import { mergeBranchAction, deleteBranchAction, tidyUp, type MergeConflictPayload } from '../git/gitActions.js';
-import { leaveChangesAndSwitch, commitThenSwitch } from '../git/branchSwitch.ts';
-import { runGitPublishWorkflow } from '../git/gitPublishWorkflow.ts';
-import FileBrowser from '../ui/FileBrowser.jsx';
-import BranchActions from '../ui/BranchActions.jsx';
-import useDismiss from '../ui/useDismiss.js';
-import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../ipc/ipc';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import { cleanError } from '../../shell/cleanError.js';
+import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../../icons/index.ts';
+import { branchNameError, sanitizeBranchName } from '../../git/branchName.js';
+import { mergeBranchAction, deleteBranchAction, tidyUp, type MergeConflictPayload } from '../../git/gitActions.js';
+import { leaveChangesAndSwitch, commitThenSwitch } from '../../git/branchSwitch.ts';
+import { runGitPublishWorkflow } from '../../git/gitPublishWorkflow.ts';
+import FileBrowser from '../../ui/FileBrowser.jsx';
+import BranchActions from '../../ui/BranchActions.jsx';
+import useDismiss from '../../ui/useDismiss.js';
+import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../../ipc/ipc';
+import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
-import PublishModal, { type PublishRequest } from './PublishModal.tsx';
+import PublishModal, { type PublishRequest } from '../../panels/PublishModal.tsx';
 import SwitchBranchModal from './SwitchBranchModal.tsx';
 import { type ConflictChoices, type WireConflictResult, type WireMergeClash } from './gitConflictModel';
-import type { Toast } from '../page/pageModel.js';
+import type { Toast } from '../../page/pageModel.js';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
 const repoSlug = (url: unknown) => {

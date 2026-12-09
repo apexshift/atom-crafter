@@ -4,7 +4,7 @@ import CmsView from "../panels/CmsView.jsx";
 import ContentView from "../panels/ContentView.jsx";
 import WpCollectionView from "../panels/WpCollectionView.jsx";
 import VariablesView from "../panels/VariablesView.jsx";
-import { relativeTime } from "../panels/HistoryPanel.jsx";
+import { relativeTime } from "../features/git/HistoryPanel.tsx";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../git/useGitStore.ts";
 import type { ProjectRef } from "../page/usePageStore";

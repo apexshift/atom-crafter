@@ -2,7 +2,7 @@
 
 Renderer-side git/GitHub logic: the sequences of confirmations, IPC calls, and
 error wording behind the branch chip and History panel. It is not the UI —
-[`GitChip.tsx`](../panels/GitChip.tsx) and `HistoryPanel` (in `src/panels`) own
+[`GitChip.tsx`](../features/git/GitChip.tsx) and `HistoryPanel` (in `src/features/git`) own
 the rendering, layout, and busy/error display. It is not where git actually
 runs, either — every real git/`gh` invocation happens in Electron's main
 process (`electron/git/*.ts`: `git.ts`, `gitBranches.ts`, `gitHistory.ts`,
