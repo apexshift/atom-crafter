@@ -12,5 +12,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["electron/preload.ts", "frame/**/*.ts"]
+  "include": ["electron/preload.ts", "frame/**/*.ts"],
+  "exclude": ["frame/morphClient.ts"]
 }

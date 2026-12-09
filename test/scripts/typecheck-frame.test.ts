@@ -23,9 +23,9 @@ describe('frame typecheck', () => {
     expect(acceptFrameTypecheck({ status: 2, output, sourceCount: 0 })).toBe(false);
   });
 
-  it('typechecks the 16 frame modules in this repo', () => {
+  it('typechecks the 17 frame modules in this repo', () => {
     const result = runFrameTypecheck();
-    expect(result.sourceCount).toBe(16);
+    expect(result.sourceCount).toBe(17);
     expect(result.ok, result.output).toBe(true);
   }, 20_000);
 });

@@ -6,10 +6,6 @@
 //   node scripts/move-root-files.mjs --apply  # git mv and rewrite paths
 //
 // Electron root modules move into the domain folder for the job they do.
-// Process entries stay at electron/: main, preload, morphClient, ipcHandle,
-// menuTemplate, autoUpdateSupport, appPaths, windowBounds.
-// Their paths are the vite entries, the tsc program excludes, and the
-// appPaths root calculation.
 //
 // Top-level *.test.ts and *.test.tsx move under test/<domain>/, matching the
 // src/ or electron/ imports they use. Harness files stay at test/.
@@ -23,7 +19,6 @@ const APPLY = process.argv.includes('--apply');
 const ELECTRON_STAY = new Set([
   'main.ts',
   'preload.ts',
-  'morphClient.ts',
   'ipcHandle.ts',
   'menuTemplate.ts',
   'autoUpdateSupport.ts',

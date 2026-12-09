@@ -10,7 +10,7 @@ import { describe, expect, test } from 'vitest';
 import type { CanvasFrame } from '../../src/canvas/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const morphSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'morphClient.ts'), 'utf8');
+const morphSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frame', 'morphClient.ts'), 'utf8');
 
 function applyFrameworkPreview(css: string) {
   const start = morphSource.indexOf('function applyFrameworkPreview');
