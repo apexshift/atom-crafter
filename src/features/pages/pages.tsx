@@ -1,9 +1,8 @@
-// consumer: Manager body for the Pages view
 import { useCallback, useEffect, useRef, useState } from 'react';
-import PagesPanel, { type ScanPage } from '../PagesPanel.tsx';
+import PagesPanel, { type ScanPage } from './PagesPanel.tsx';
 import { pageRepo } from '../../repos/pageRepo.ts';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
 import {
   usePageStore,
   selectScan,

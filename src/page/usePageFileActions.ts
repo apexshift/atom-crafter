@@ -20,7 +20,7 @@ import {
   deleteFolder as deleteFolderUseCase,
 } from "./use-cases/folderCrud.ts";
 import type { EditorPageState } from "./usePageModel";
-import type { ScanPage } from "../panels/PagesPanel.tsx";
+import type { ScanPage } from "../features/pages/PagesPanel.tsx";
 
 export type PageFileActionsDeps = {
   showToast: (msg: string, kind?: string) => void;

@@ -4,7 +4,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { screen } from '@testing-library/react';
-import PagesPanel from '../../src/panels/PagesPanel.jsx';
+import PagesPanel from '../../src/features/pages/PagesPanel.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent {

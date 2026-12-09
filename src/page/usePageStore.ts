@@ -9,7 +9,7 @@ import { persistPage as persistPageFile, persistSource as persistSourceFile } fr
 import { nextSelectedIdAfterReload } from './pageModelQueries';
 import type { CollectionInfo } from './dataSuggest.js';
 import type { EditorPageState } from './usePageModel';
-import type { ScanPage, InjectedRoute } from '../panels/PagesPanel.tsx';
+import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
 import type { PageModel, Node, Insertable } from './pageModel';
 import type { PaletteComponent } from '../panels/PalettePanel.tsx';
 import { isParent } from './node';

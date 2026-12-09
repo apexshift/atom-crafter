@@ -7,7 +7,7 @@ import { usePageStore } from '../usePageStore.ts';
 import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
 import { viewWithoutDesignSystem } from '../../panels/designSystemGate.ts';
 import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
-import type { ScanPage } from '../../panels/PagesPanel.tsx';
+import type { ScanPage } from '../../features/pages/PagesPanel.tsx';
 
 export type LoadProjectDeps = {
   showToast: (msg: string, kind?: string) => void;

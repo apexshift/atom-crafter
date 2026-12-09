@@ -12,7 +12,7 @@ import { mergeBranchAction, deleteBranchAction, type MergeConflictPayload } from
 import { useGitStore, selectGitInfo } from "./useGitStore.ts";
 import { usePageStore } from "../page/usePageStore";
 import type { WireConflictResult, WireMergeClash } from "../panels/gitConflictModel.ts";
-import type { ScanPage } from "../panels/PagesPanel.tsx";
+import type { ScanPage } from "../features/pages/PagesPanel.tsx";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
