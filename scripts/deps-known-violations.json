@@ -541,20 +541,5 @@
       "severity": "error",
       "name": "ui-not-to-panels-ipc-app"
     }
-  },
-  {
-    "type": "dependency",
-    "from": "src/ui/LinkField.tsx",
-    "to": "src/panels/propBindings.tsx",
-    "unresolvedTo": "../panels/propBindings.tsx",
-    "dependencyTypes": [
-      "local",
-      "type-only",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "ui-not-to-panels-ipc-app"
-    }
   }
 ]

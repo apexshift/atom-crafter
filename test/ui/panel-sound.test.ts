@@ -145,7 +145,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     const read = (...p: string[]) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
 
     test('the settings panel taps and is a sound scope', () => {
-      const props = read('src', 'panels', 'PropsPanel.tsx');
+      const props = read('src', 'features', 'props', 'PropsPanel.tsx');
       expect(/closest\('button'\)/.test(props) && /clickNote\(\)/.test(props), 'the settings panel taps on a button press').toBe(true);
       expect(/!button\.disabled/.test(props), 'but not on a disabled one').toBe(true);
       expect(/<SoundHere>/.test(props), ['and it is a sound scope', 'its dropdowns would be silent'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

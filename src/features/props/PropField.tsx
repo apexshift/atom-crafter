@@ -5,20 +5,20 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import Select, { selectPreviewHandlers } from '../ui/Select.jsx';
-import AutoTextarea from '../ui/AutoTextarea.jsx';
-import PropDocHint from '../ui/PropDocHint.jsx';
-import ClassInput from '../ui/ClassInput.jsx';
-import ListField from './ListField.jsx';
-import { arrayItems } from '../component-model/arrayValue.js';
-import StyleEditor, { collapseDeclarations } from '../ui/StyleEditor.jsx';
-import ExprInput from '../ui/ExprInput.jsx';
-import AssetField from '../ui/AssetField.jsx';
-import { looksLikeAssetPath, mediaKindFor } from '../ui/AssetThumb.jsx';
-import { findImportOf } from '../page/dataSuggest.js';
-import LinkField, { type LinkFieldContext } from '../ui/LinkField.jsx';
-import { partsFromValue, valueFromParts } from '../component-model/bindings.js';
-import { ipc } from '../ipc/ipc';
+import Select, { selectPreviewHandlers } from '../../ui/Select.jsx';
+import AutoTextarea from '../../ui/AutoTextarea.jsx';
+import PropDocHint from '../../ui/PropDocHint.jsx';
+import ClassInput from '../../ui/ClassInput.jsx';
+import ListField from '../../panels/ListField.jsx';
+import { arrayItems } from '../../component-model/arrayValue.js';
+import StyleEditor, { collapseDeclarations } from '../../ui/StyleEditor.jsx';
+import ExprInput from '../../ui/ExprInput.jsx';
+import AssetField from '../../ui/AssetField.jsx';
+import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb.jsx';
+import { findImportOf } from '../../page/dataSuggest.js';
+import LinkField, { type LinkFieldContext } from '../../ui/LinkField.jsx';
+import { partsFromValue, valueFromParts } from '../../component-model/bindings.js';
+import { ipc } from '../../ipc/ipc';
 import {
   BindField,
   BindHandle,
@@ -42,7 +42,7 @@ import {
   ChevronDownIcon,
   BracesIcon,
   CornerIcon,
-} from '../icons/index.ts';
+} from '../../icons/index.ts';
 
 const noLabelActivation = (event: ReactMouseEvent) => event.preventDefault();
 

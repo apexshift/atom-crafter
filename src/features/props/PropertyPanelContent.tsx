@@ -4,11 +4,11 @@
 // just shapes PropertyChange values from user actions.
 
 import React, { useState } from 'react';
-import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
+import type { ComponentProperties, PropertyChange } from '../../../shared/componentProperties.ts';
 import PropertyList from './PropertyList.tsx';
 import PropertyEditor, { EMPTY_PROPERTY, type PropertyRename } from './PropertyEditor.tsx';
-import { PlusIcon } from '../icons/index.ts';
-import { usePanelViewHead } from '../ui/Panel.tsx';
+import { PlusIcon } from '../../icons/index.ts';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
 
 export type PropertyPanelContentProps = {
   data: ComponentProperties;

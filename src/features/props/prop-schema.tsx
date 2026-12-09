@@ -1,7 +1,7 @@
 // consumer: Manager body for the Prop Schema view
-import ComponentPropertiesPanel from '../ComponentPropertiesPanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import ComponentPropertiesPanel from './ComponentPropertiesPanel.tsx';
+import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
 import { usePageStore, selectProject } from '../../page/usePageStore.ts';
 import { PROP_SCHEMA_TAB } from '../../ui/managerViewIds.ts';
 

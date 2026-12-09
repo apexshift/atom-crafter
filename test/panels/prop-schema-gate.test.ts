@@ -6,7 +6,7 @@ import {
   PROP_SCHEMA_TAB,
   onPropSchemaGateEnter,
   onPropSchemaGateLeave,
-} from '../../src/panels/propSchemaGate.ts';
+} from '../../src/features/props/propSchemaGate.ts';
 
 describe('propSchemaGate — drill-in auto-open and leave restore', () => {
   test('entering a definition selects Prop Schema and remembers the prior tab', () => {

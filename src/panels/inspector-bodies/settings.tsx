@@ -1,6 +1,6 @@
 // consumer: Inspector body for the Settings view
 import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
-import { InstancePropsBody } from './InstancePropsBody.tsx';
+import { InstancePropsBody } from '../../features/props/InstancePropsBody.tsx';
 
 function SettingsBody() {
   // Always `settings`: this tab *is* Settings, so fields render open — no

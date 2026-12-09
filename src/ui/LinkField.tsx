@@ -3,7 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Select, { selectPreviewHandlers } from './Select.jsx';
 import AssetField from './AssetField.jsx';
 import { ElementLinkIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
-import type { PropValue } from '../panels/propBindings.tsx';
+type PropValue = { type: 'string' | 'expr'; value: string };
 
 // classic link settings for href props: a Type segmented control
 // (URL / Page / Section / Email / Phone / Asset) whose fields all compile

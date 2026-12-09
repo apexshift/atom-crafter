@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import ExprInput, { type ExprChipRange, type ExprCompletion, type ExprInputApi } from '../ui/ExprInput.jsx';
-import BindInput, { type BindInputApi, type BindPart } from '../ui/BindInput.jsx';
-import DataPicker, { type DataPickerEntries, type DataQuery, type DataTreeNode } from '../ui/DataPicker.jsx';
+import ExprInput, { type ExprChipRange, type ExprCompletion, type ExprInputApi } from '../../ui/ExprInput.jsx';
+import BindInput, { type BindInputApi, type BindPart } from '../../ui/BindInput.jsx';
+import DataPicker, { type DataPickerEntries, type DataQuery, type DataTreeNode } from '../../ui/DataPicker.jsx';
 import {
   dataTree,
   findDeclaration,
   findImportOf,
   scopeChips,
   scopeCompletions,
-} from '../page/dataSuggest.js';
+} from '../../page/dataSuggest.js';
 import {
   partsFromValue,
   resolvePick,
   templateHoles,
   valueFromParts,
   valueModeOf,
-} from '../component-model/bindings.js';
-import { checkStatement } from '../page/jsCheck.js';
-import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../icons/index.ts';
-import PopupSurface from '../ui/PopupSurface.tsx';
+} from '../../component-model/bindings.js';
+import { checkStatement } from '../../page/jsCheck.js';
+import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../../icons/index.ts';
+import PopupSurface from '../../ui/PopupSurface.tsx';
 
 // A prop's stored value: literal text, or an expression (which may itself be
 // plain data, a template with data in it, or a program).

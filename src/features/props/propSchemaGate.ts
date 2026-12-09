@@ -3,7 +3,7 @@
 // prior left-rail tab. Pure helpers so App owns the effect and tests stay off
 // the App mount.
 
-import { PROP_SCHEMA_TAB, STRUCTURE_TAB } from '../ui/managerViewIds.ts';
+import { PROP_SCHEMA_TAB, STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 
 export { PROP_SCHEMA_TAB, STRUCTURE_TAB };
 

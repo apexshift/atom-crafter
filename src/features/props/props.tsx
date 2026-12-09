@@ -1,5 +1,5 @@
 // consumer: Inspector body for the Props view
-import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
+import { InspectorBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
 import { InstancePropsBody } from './InstancePropsBody.tsx';
 
 InspectorBodyRegistry.register({

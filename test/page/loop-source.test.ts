@@ -38,9 +38,9 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
   // now spans that file plus the modules it imports from, so the source
   // checks below read all of them concatenated.
   const source = [
-    'panels/PropsPanel.tsx',
-    'panels/propBindings.tsx',
-    'panels/propNodeEditors.tsx',
+    'features/props/PropsPanel.tsx',
+    'features/props/propBindings.tsx',
+    'features/props/propNodeEditors.tsx',
   ]
     .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8'))
     .join('\n');

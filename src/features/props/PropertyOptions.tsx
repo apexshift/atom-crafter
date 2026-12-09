@@ -4,13 +4,13 @@
 // consumer: prop schema Options list inside PropertyEditor (#394)
 
 import React, { useRef } from 'react';
-import { arrayItems, arrayText, moveItem } from '../component-model/arrayValue.js';
+import { arrayItems, arrayText, moveItem } from '../../component-model/arrayValue.js';
 import {
   literalOptions,
   optionLabel,
   type PropertyOptionRename,
-} from '../component-model/propertyOptions.ts';
-import ListField, { type ListFieldChange } from './ListField.tsx';
+} from '../../component-model/propertyOptions.ts';
+import ListField, { type ListFieldChange } from '../../panels/ListField.tsx';
 
 export type PropertyOptionChange =
   | {

@@ -17,9 +17,9 @@ import {
   readComponentProperties,
   editComponentProperties,
   renameComponentProperty,
-} from '../component-model/componentPropertiesBridge.ts';
-import { ipc } from '../ipc/ipc.ts';
-import './ComponentPropertiesPanel.css';
+} from '../../component-model/componentPropertiesBridge.ts';
+import { ipc } from '../../ipc/ipc.ts';
+import '../../panels/ComponentPropertiesPanel.css';
 
 // `src:readText`'s handler (electron/project/project.ts) always resolves `rel`
 // against the single globally-active project — unlike `component:properties`,

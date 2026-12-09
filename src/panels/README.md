@@ -18,6 +18,7 @@ What's deliberately *not* here:
 - `src/features/structure` holds `StructurePanel.tsx` and the Structure manager body `structure.tsx`. The panel draws the open page's node tree, including expand, collapse, drag-reparent, visibility, lock, and the context menu. It reads `EditorPageState` and `Node` from `src/page`.
 - `src/features/assets` holds `AssetsPanel.tsx` and the Assets manager body `assets.tsx`. The panel browses the project's asset roots, with upload, thumbnailing, and asset-pick mode.
 - `src/features/tours` holds `ToursPanel.tsx` and the Tours manager body `tours.tsx`. The panel lists the tour catalog, starts a tour, and resets completion from the panel footer.
+- `src/features/props` holds the instance-props panel and the prop-schema editor. The props inspector body is `props.tsx` and the Prop Schema manager body is `prop-schema.tsx`. The Components manager body stays in `manager-bodies/components.tsx`.
 - `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
   view over — the state machine lives there, not in the panel component.
 
@@ -37,8 +38,8 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`. The Tours body is `src/features/tours/tours.tsx`.
-- [inspector-bodies/](./inspector-bodies) — settings / props. The style body is `src/features/style-panel/style.tsx`.
+  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`. The Structure body is `src/features/structure/structure.tsx`. The Assets body is `src/features/assets/assets.tsx`. The Tours body is `src/features/tours/tours.tsx`. The Prop Schema body is `src/features/props/prop-schema.tsx`. The Components body stays in this folder.
+- [inspector-bodies/](./inspector-bodies) — settings. The style body is `src/features/style-panel/style.tsx`. The props body is `src/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
@@ -71,15 +72,15 @@ Two different things both live under "props," and it's easy to conflate them
 (glossary: **instance props** vs **prop schema** in `CONTEXT.md`):
 
 - **PropsPanel and friends edit *instance props*** — the values already set on
-  the selected node in the current file. [PropsPanel.tsx](./PropsPanel.tsx) is the
-  dispatcher (per node `kind`); [PropField.tsx](./PropField.tsx) renders one
-  field per schema entry; [propAttributes.tsx](./propAttributes.tsx) handles
+  the selected node in the current file. [PropsPanel.tsx](../features/props/PropsPanel.tsx) is the
+  dispatcher (per node `kind`); [PropField.tsx](../features/props/PropField.tsx) renders one
+  field per schema entry; [propAttributes.tsx](../features/props/propAttributes.tsx) handles
   free-form HTML attributes and object-shaped props;
-  [propBindings.tsx](./propBindings.tsx) is the shared machinery for binding a
+  [propBindings.tsx](../features/props/propBindings.tsx) is the shared machinery for binding a
   field to page data (`BindField`, the data picker, expression editing);
-  [propNodeEditors.tsx](./propNodeEditors.tsx) covers node-kind-specific
+  [propNodeEditors.tsx](../features/props/propNodeEditors.tsx) covers node-kind-specific
   editors (loop head, tag switcher); [ListField.tsx](./ListField.tsx) edits
-  array-valued props as a reorderable list. [SettingsPane.tsx](./SettingsPane.tsx)
+  array-valued props as a reorderable list and stays in this folder. [SettingsPane.tsx](./SettingsPane.tsx)
   hosts that instance/Content surface only (#393). While drilled into a
   definition with a nested instance selected, it shows a `definition › instance`
   trail and an Open schema CTA.
@@ -87,13 +88,13 @@ Two different things both live under "props," and it's easy to conflate them
   the `interface Props` / destructured props a `.astro` component or layout
   declares, i.e. what schema PropsPanel later reads. Mounted on the left-rail
   **Prop Schema** tab, which exists only while a definition is open (#393).
-  [ComponentPropertiesPanel.tsx](./ComponentPropertiesPanel.tsx) wires
-  [useComponentProperties.ts](./useComponentProperties.ts) (the load/edit/save
+  [ComponentPropertiesPanel.tsx](../features/props/ComponentPropertiesPanel.tsx) wires
+  [useComponentProperties.ts](../features/props/useComponentProperties.ts) (the load/edit/save
   hook — IO is injected so tests don't touch `window.bridge`) to
-  [PropertyPanelContent.tsx](./PropertyPanelContent.tsx), which composes
-  [PropertyList.tsx](./PropertyList.tsx) (rows, drag-reorder via
+  [PropertyPanelContent.tsx](../features/props/PropertyPanelContent.tsx), which composes
+  [PropertyList.tsx](../features/props/PropertyList.tsx) (rows, drag-reorder via
   `PropertyGrip.tsx`, `PropertyTypeIcon.tsx`) and
-  [PropertyEditor.tsx](./PropertyEditor.tsx) (the add/edit form, using
+  [PropertyEditor.tsx](../features/props/PropertyEditor.tsx) (the add/edit form, using
   `PropertyType.tsx` and `PropertyDefault.tsx`).
 
 Gotcha: `useComponentProperties`'s save/rename calls are optimistic-locked —
@@ -128,7 +129,7 @@ App (`clampDockHeight`).
 
 - `StylePanel.tsx` lives in `src/features/style-panel` and feeds app state (selected node, breakpoints, project stylesheets) into the style feature through `lib/host.ts`.
 - [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props (Settings) vs. prop schema" above.
-- [propSchemaGate.ts](./propSchemaGate.ts) — pure enter/leave helpers for the Prop Schema rail tab (#393).
+- [propSchemaGate.ts](../features/props/propSchemaGate.ts) — pure enter/leave helpers for the Prop Schema rail tab (#393).
 - [ComponentPropertiesPanel.css](./ComponentPropertiesPanel.css) — styles for the `Property*` cluster.
 
 ## Conventions / gotchas

@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { BindField } from '../../src/panels/PropsPanel.tsx';
+import { BindField } from '../../src/features/props/PropsPanel.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -143,8 +143,8 @@ describe('code-prop — a prop that takes an array, typed into', () => {
     // wayfinder #260 / #275); BindField's code-vs-template rule now lives in
     // propBindings.tsx, so the source check reads both concatenated.
     const panel = [
-      'panels/PropsPanel.tsx',
-      'panels/propBindings.tsx',
+      'features/props/PropsPanel.tsx',
+      'features/props/propBindings.tsx',
     ]
       .map((rel) => fs.readFileSync(path.join(ROOT, 'src', rel), 'utf8'))
       .join('\n');

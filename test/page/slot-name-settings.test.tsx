@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import PropsPanel from '../../src/panels/PropsPanel.tsx';
+import PropsPanel from '../../src/features/props/PropsPanel.tsx';
 import { getElementSchema } from '../../src/schema/elementSchemas.ts';
 import { withClassField } from '../../src/shell/sessionInspectorView.ts';
 import type { TagNode } from '../../src/page/node.ts';

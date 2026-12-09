@@ -392,8 +392,8 @@ describe('binding — values, chips, and the picker', () => {
       // wayfinder #260 / #275); BindField now lives in propBindings.tsx, so
       // the source check reads both concatenated.
       const panel = [
-        'panels/PropsPanel.tsx',
-        'panels/propBindings.tsx',
+        'features/props/PropsPanel.tsx',
+        'features/props/propBindings.tsx',
       ]
         .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8'))
         .join('\n');

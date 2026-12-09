@@ -12,7 +12,7 @@ import {
   type ReadProperties,
   type ReadSource,
   type RenameProperty,
-} from '../../src/panels/useComponentProperties.ts';
+} from '../../src/features/props/useComponentProperties.ts';
 import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../shared/result.ts';
 
