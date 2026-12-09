@@ -7,6 +7,7 @@ that aren't Astro content collections stay on [../project.ts](../project/project
 
 ## Files
 
+- [contentRequests.ts](./contentRequests.ts). Parse functions for `content:*` payloads. `content.ts` passes them to `handle()`.
 - [content.ts](./content.ts) — registers the `content:*` IPC handles. Thin
   glue over the other files here: reads the config, lists/writes/renames
   entries. Writes go through `projectFs`, which records a digest so the

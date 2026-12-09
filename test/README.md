@@ -58,3 +58,39 @@ shape. `named-imports.astro` covers named imports, not named imports *and* slots
 Currently uncovered, worth adding: CRLF line endings, `.mdx`, framework components
 (`.jsx`/`.vue`/`.svelte`), dynamic routes (`[slug].astro`), TypeScript path aliases
 in import specifiers.
+
+## Folders
+
+Each subdirectory has its own README.
+
+- [breakpoints/](breakpoints/README.md)
+- [canvas/](canvas/README.md)
+- [class/](class/README.md)
+- [code-dock/](code-dock/README.md)
+- [component-model/](component-model/README.md)
+- [content/](content/README.md)
+- [corpus/](corpus/README.md)
+- [drag/](drag/README.md)
+- [electron/](electron/README.md)
+- [engine/](engine/README.md)
+- [eslint-rules/](eslint-rules/README.md)
+- [framework/](framework/README.md)
+- [git/](git/README.md)
+- [helpers/](helpers/README.md)
+- [icons/](icons/README.md)
+- [ide/](ide/README.md)
+- [ipc/](ipc/README.md)
+- [page/](page/README.md)
+- [panels/](panels/README.md)
+- [schema/](schema/README.md)
+- [scripts/](scripts/README.md)
+- [selection/](selection/README.md)
+- [shared/](shared/README.md)
+- [shell/](shell/README.md)
+- [shortcuts/](shortcuts/README.md)
+- [style-panel/](style-panel/README.md)
+- [tokens/](tokens/README.md)
+- [tours/](tours/README.md)
+- [ui/](ui/README.md)
+- [workspace/](workspace/README.md)
+- [wp/](wp/README.md)

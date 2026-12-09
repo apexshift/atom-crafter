@@ -10,6 +10,7 @@ that goes through `../run.ts`'s PATH repair for the packaged app.
 
 ## Files
 
+- [gitRequests.ts](./gitRequests.ts). Parse functions for `git:*` payloads. `git.ts` passes them to `handle()`.
 - [git.ts](./git.ts) — registers the `git:*` IPC handles: history, branches,
   GitHub, and preview-checkout bookkeeping (`ensurePreviewWorktree` /
   `removePreviewWorktree`, called by `../dev.ts` — not by Pages). Owns the

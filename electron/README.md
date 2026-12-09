@@ -79,13 +79,19 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 
 ## Subdirectories (own READMEs)
 
-- [content/](./content/README.md) — Astro content collections (`content:*`):
-  reading `content.config.ts`, listing/writing entries, planning renames.
-- [formats/](./formats/README.md) — notes on the diff-minimal editors for
-  JSON, YAML, TOML, CSV, NDJSON and Markdown frontmatter. The modules live in
-  [../engine/formats](../engine/formats). content/ imports that folder.
-- [git/](./git/README.md) — history, branches, merge/park, GitHub publish,
-  and preview-checkout worktrees.
+- [app/](./app/README.md). The Electron process, the window, the menu, and the `atomcrafter-asset` scheme.
+- [assets/](./assets/README.md). Files under `public/` and media under `src/`.
+- [content/](./content/README.md). Astro content collections (`content:*`). The config stubs are in [content/content-config-stubs/](./content/content-config-stubs/README.md).
+- [design-system/](./design-system/README.md). `.atomcrafter/design-system.json` and the entitled starter.
+- [formats/](./formats/README.md). Notes on the diff-minimal editors. The modules live in [../engine/formats](../engine/formats).
+- [fs/](./fs/README.md). The only project and host byte writes under `electron/`.
+- [git/](./git/README.md). History, branches, merge and park, GitHub publish, and preview-checkout worktrees.
+- [parse/](./parse/README.md). Page files under `src/pages`, selection lines, and conflict markers.
+- [preview/](./preview/README.md). The canvas dev server, old-commit preview, terminal, and start-screen photograph.
+- [project/](./project/README.md). Create, install, scan, watch, and JSON or JavaScript collections.
+- [properties/](./properties/README.md). Component props, and extracting or moving a component file.
+- [style/](./style/README.md). CSS custom properties, stylesheets, breakpoints, and column guides.
+- [wp/](./wp/README.md). The WordPress REST connection and `src/wordpress.ts`.
 
 ## Other notable files
 
