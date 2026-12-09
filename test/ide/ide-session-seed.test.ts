@@ -3,7 +3,7 @@
 // as the active tab; the rest of the session is restored around it.
 
 import { describe, test, expect, vi } from 'vitest';
-import { createIdeModeController, type IdeSessionState } from '../../src/ide/ideModeController.ts';
+import { createIdeModeController, type IdeSessionState } from '../../electron-renderer/ide/ideModeController.ts';
 
 const PAGE = '/proj/src/pages/index.astro';
 

@@ -12,6 +12,6 @@
     "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.tests.tsbuildinfo",
     "allowImportingTsExtensions": true
   },
-  "include": ["shared/**/*", "src/**/*", "electron/**/*", "test/**/*"],
+  "include": ["shared/**/*", "electron-renderer/**/*", "electron-main/**/*", "test/**/*"],
   "exclude": ["node_modules", "dist", "release"]
 }

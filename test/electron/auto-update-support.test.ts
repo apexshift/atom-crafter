@@ -6,7 +6,7 @@ import {
   isMacCodeSignatureError,
   macAppBundlePathFromExecPath,
   verifyMacAppCodeSignature,
-} from '../../electron/app/autoUpdateSupport.ts';
+} from '../../electron-main/app/autoUpdateSupport.ts';
 
 describe('autoUpdateSupport', () => {
   test('recognises the Squirrel macOS code-signature error', () => {

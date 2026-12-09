@@ -10,14 +10,14 @@ import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { toComponentName, componentNameError } from '../../src/component-model/componentName.js';
-import { propsForExtraction, propsDestructure } from '../../src/component-model/extractProps.js';
-import type { Node, PropValue } from '../../src/page/pageModel.ts';
+import { toComponentName, componentNameError } from '../../electron-renderer/component-model/componentName.js';
+import { propsForExtraction, propsDestructure } from '../../electron-renderer/component-model/extractProps.js';
+import type { Node, PropValue } from '../../electron-renderer/page/pageModel.ts';
 import { nameOf } from '../../shared/domain/pageNode.ts';
-import PalettePanel from '../../src/panels/PalettePanel.jsx';
-import Panel from '../../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
-import { TOOLTIP_OPEN_DELAY } from '../../src/shortcuts/tooltipTimings.ts';
+import PalettePanel from '../../electron-renderer/panels/PalettePanel.jsx';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/shortcuts/tooltipTimings.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 
 function pageModel(source: string) {
@@ -37,7 +37,7 @@ function WithPanelView({ children }: { children: React.ReactNode }) {
 
 const require = createRequire(import.meta.url);
 function requireComponentFile() {
-  const _m = require('../../electron/properties/componentFile.ts');
+  const _m = require('../../electron-main/properties/componentFile.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as { componentFile: (opts: Record<string, unknown>) => { rel: string; path: string; text: string } };
@@ -47,7 +47,7 @@ type ParsedNode = { kind: string; name?: string; children?: ParsedNode[]; props?
 type UsageFile = { rel: string; path: string; kind: string; count: number };
 type UsageResult = { files: UsageFile[]; total: number };
 function requireComponentUsage() {
-  const _m = require('../../electron/properties/componentUsage.ts');
+  const _m = require('../../electron-main/properties/componentUsage.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -417,7 +417,7 @@ describe('component-create — making a component out of what is selected', () =
       expect(!byRel['src/pages/decoys.astro'], ['a longer name that starts the same is a different component', JSON.stringify(byRel['src/pages/decoys.astro'])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(countIn('</Section>', 'Section') === 0, ['a closing tag is not an instance', String(countIn('</Section>', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section') === 1, ['and neither is a mention up in the frontmatter', String(countIn('---\nconst a = "<Section />";\n---\n<Section />\n', 'Section'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-      expect(/instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'project.ts'), 'utf8')), ['the palette counts with this same function', 'project:scan counts instances its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/instancesIn\(text, \{ file, targetPath: comp\.path/.test(fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'project', 'project.ts'), 'utf8')), ['the palette counts with this same function', 'project:scan counts instances its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       expect(componentUsage({ projectPath: proj, name: 'Hero' }).files.length === 0, ['an unused component says so plainly', ''].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const layout = componentUsage({
@@ -731,11 +731,11 @@ describe('component-create — making a component out of what is selected', () =
       await render({ reason: 'Select an element on the canvas first.' });
       expect(!document.querySelector('.modal'), ['with nothing selected it asks nothing', 'asked for a name with nothing to name'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.tsx'), 'utf8').replace(/"/g, "'");
+      const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'App.tsx'), 'utf8').replace(/"/g, "'");
       // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
-      const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
+      const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
       // requestConvert lives with the page edit actions (#706).
-      const sessionSource = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'page', 'usePageEditActions.ts'), 'utf8').replace(/"/g, "'");
+      const sessionSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'page', 'usePageEditActions.ts'), 'utf8').replace(/"/g, "'");
       const makeCompSrc = shortcutsSource.indexOf("case 'makeComponent':") >= 0 ? shortcutsSource : appSource;
       const binding = makeCompSrc.slice(
         makeCompSrc.indexOf("case 'makeComponent':") - 50,

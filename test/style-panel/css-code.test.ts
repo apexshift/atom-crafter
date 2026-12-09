@@ -2,7 +2,7 @@
 // The CSS value field's two halves: the colouring, and the arrow keys.
 // Ported from test/css-code.js
 
-import { cssTokens, highlightCss, stepNumberAt, stepSize, caretOffset, setCaretOffset } from '../../src/features/style-panel/lib/css-code.ts';
+import { cssTokens, highlightCss, stepNumberAt, stepSize, caretOffset, setCaretOffset } from '../../electron-renderer/features/style-panel/lib/css-code.ts';
 const same = (what: string, got: unknown, want: unknown) =>
   expect(JSON.stringify(got) === JSON.stringify(want), [what, `got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

@@ -3,8 +3,8 @@
 // mock in-memory completion store — no real DOM or localStorage dependency.
 
 import { describe, expect, test } from 'vitest';
-import { type TourCompletionStore } from '../../src/tours/tourCompletion.ts';
-import { resolveStep, isFirstLaunch, type QueryFn } from '../../src/tours/tourEngine.ts';
+import { type TourCompletionStore } from '../../electron-renderer/tours/tourCompletion.ts';
+import { resolveStep, isFirstLaunch, type QueryFn } from '../../electron-renderer/tours/tourEngine.ts';
 import { type Tour } from '../../shared/tours/tours.ts';
 
 function memoryStore(): TourCompletionStore {

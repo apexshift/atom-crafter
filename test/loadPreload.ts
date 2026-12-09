@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url);
 // source, the same way test/loadElectronTs.cjs loads the main-process
 // program — `require()` can't parse TypeScript on its own.
 const tsLoader: { install(): void; restore(): void } = require('./loadElectronTs.cjs');
-export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.ts');
+export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron-main', 'preload.ts');
 // see docs/adr/0019
 export const CANVAS_DIR = path.join(path.dirname(PRELOAD), '..', 'frame');
 

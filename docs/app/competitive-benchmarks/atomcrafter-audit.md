@@ -2,7 +2,7 @@
 
 **Audited:** 2026-11-05
 **Version at audit:** 0.2.8 (released 2026-11-04)
-**Later, on main:** release 0.3.4 (2026-11-12). Inline text shipped in 0.2.9. Interaction, column guides, and pseudo layers are on `main` and not in a release. The product name of the old Framework panel is Design System. The component file is still `src/panels/FrameworkPanel.tsx`.
+**Later, on main:** release 0.3.4 (2026-11-12). Inline text shipped in 0.2.9. Interaction, column guides, and pseudo layers are on `main` and not in a release. The product name of the old Framework panel is Design System. The component file is still `electron-renderer/panels/FrameworkPanel.tsx`.
 **Sources:** source tree at `apexshift/atom-crafter` (private); CHANGELOG.md; docs/roadmap.md;
 docs/adr/ (ADR-0001 – ADR-0017); CONTEXT.md; docs/design-system.md; docs/follow-ups.md;
 docs/competitive/sitereal-audit.md; docs/competitive/stacki-audit.md; docs/competitive/instatic-audit.md
@@ -46,23 +46,23 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Live canvas with Astro dev preview | Embeds the running `astro dev` server in an iframe; the canvas is the site's real output | `src/panels/PreviewPane.tsx` |
+| Live canvas with Astro dev preview | Embeds the running `astro dev` server in an iframe; the canvas is the site's real output | `electron-renderer/panels/PreviewPane.tsx` |
 | Patch-based DOM updates | Diffs rendered HTML against itself and patches the DOM in place for most edits — no iframe reload, no scroll-position loss | CHANGELOG 0.1.8 |
-| Multi-breakpoint canvas | Project-owned breakpoints (Desktop, Tablet, Mobile landscape, Mobile portrait by default); "All" mode shows every breakpoint side by side simultaneously | CONTEXT.md, `src/panels/CanvasView.tsx` |
-| Breakpoint manager | Add, rename, reorder, pause, and delete breakpoints from a popover; any breakpoint can be flagged as the base | `src/panels/BreakpointManagerPopover.tsx` |
+| Multi-breakpoint canvas | Project-owned breakpoints (Desktop, Tablet, Mobile landscape, Mobile portrait by default); "All" mode shows every breakpoint side by side simultaneously | CONTEXT.md, `electron-renderer/panels/CanvasView.tsx` |
+| Breakpoint manager | Add, rename, reorder, pause, and delete breakpoints from a popover; any breakpoint can be flagged as the base | `electron-renderer/panels/BreakpointManagerPopover.tsx` |
 | Responsive control indicator | Magenta overlay on a breakpoint button when that breakpoint has authored values differing from the active breakpoint | CONTEXT.md, `src/style-panel/useStyleStore.ts` |
 | Click-to-select | Click any element on the canvas to select it; zero-height elements and pointer-capturing carousels/sliders are handled by cursor hit-test | CHANGELOG 0.1.5 |
 | Element outlines and hover rings | Outlines track animated elements (CSS marquees), `display: contents` islands, and `<Fragment set:html>` chunks | CHANGELOG 0.1.4 |
-| Navigator (layer tree) | Hierarchical node tree with expand/collapse, drag-reparent, context menu (wrap/unwrap, convert to component, link/unlink, copy, delete), per-node visibility lock, and `class:list` label support | `src/features/structure/StructurePanel.tsx` |
+| Navigator (layer tree) | Hierarchical node tree with expand/collapse, drag-reparent, context menu (wrap/unwrap, convert to component, link/unlink, copy, delete), per-node visibility lock, and `class:list` label support | `electron-renderer/features/structure/StructurePanel.tsx` |
 | Selection scrolling | Selecting a node auto-scrolls both vertically and horizontally to bring it into view | CHANGELOG 0.1.23 |
 | Zoom and canvas dimensions | W/H/% numeric fields on the preview toolbar, width-lock toggle, auto-fit zoom for over-wide frames | CHANGELOG 0.1.24 |
 | Element hide/show without delete | Layer visibility toggle that keeps the element in source | CHANGELOG 0.1.13 |
 | Astro Islands visualisation | Islands with `client:load`, `client:idle`, etc. are identified and annotated on the canvas | CHANGELOG 0.2.0 |
 | Named slot visualisation | Slot boundaries shown on the canvas for component-heavy pages | CHANGELOG 0.2.0 |
-| Insert palette | Searchable list of every component under `src/components`, insertable by drag or double-click | `src/panels/PalettePanel.tsx` |
+| Insert palette | Searchable list of every component under `src/components`, insertable by drag or double-click | `electron-renderer/panels/PalettePanel.tsx` |
 | `astro:assets` Image/Picture insert | `<Image>` and `<Picture>` from `astro:assets` available in the insert palette | CHANGELOG 0.1.6 |
 | Lumos starter template | Welcome screen can scaffold a new Astro project from the project's own Lumos starter | CHANGELOG 0.1.11 |
-| `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `src/panels/NewProjectWizard.tsx` |
+| `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `electron-renderer/panels/NewProjectWizard.tsx` |
 | Multi-select | Shift+click adds or removes a page node. The Navigator highlights every selected row. More than one id shows Multi-select mode: one class add, or one hide or show, for the list. Delete of the list is one undo step. Escape clears the list when it is not already leaving preview, a component, or code fullscreen | On main after 0.3.4. See [the selection audit](../../research/multi-select.md) |
 
 **Not yet shipped on canvas:**
@@ -76,7 +76,7 @@ rebuild.
 | Selector chip UI | The panel shows the computed selector for the selected element; a chooser navigates to other selectors that apply | `src/style-panel/EmbedEditor.tsx` |
 | Provenance indicators | Property labels show origin: blue = this selector, orange = from an embed/external file; provenance popover shows the full source chain | `src/style-panel/ProvenanceList.tsx` |
 | Responsive breakpoint indicator on breakpoint buttons | Magenta dot on the breakpoint button when that breakpoint differs from the active one | `src/style-panel/useStyleStore.ts` |
-| CSS custom properties surfaced as variables | `var(--name)` references resolve to their variable value and are shown with the variable name | `src/panels/VariablesPanel.tsx` |
+| CSS custom properties surfaced as variables | `var(--name)` references resolve to their variable value and are shown with the variable name | `electron-renderer/panels/VariablesPanel.tsx` |
 | Spacing box | Interactive padding/margin visual with drag-to-scrub on each side; Shift = all four sides, Option = opposite pair | CHANGELOG 0.1.11, `src/style-panel/SpacingBox.tsx` |
 | Grid controls | Grid editor UI for `grid-template-columns` / rows / areas | `src/style-panel/GridControls.tsx`, `GridSettings.tsx` |
 | Easing editor | Visual cubic-bezier editor for `animation-timing-function` and `transition-timing-function` | `src/style-panel/EasingEditor.tsx` |
@@ -88,7 +88,7 @@ rebuild.
 | `color-mix()` and computed colour swatches | Colour swatches resolve `color-mix()` and computed values to real colours | CHANGELOG 0.1.20 |
 | Shorthand parsing | Gap, flex, border shorthand values split correctly around `clamp()`/`min()`/`var()` | CHANGELOG 0.1.4 |
 | "Add custom styles in" default | Defaults to the file that already defines the selected rule | CHANGELOG 0.1.4 |
-| Variables panel | Left-rail panel listing all CSS custom-property groups from project stylesheets, with a matrix table per group; undo/redo support | `src/panels/VariablesPanel.tsx`, `VariablesView.tsx` |
+| Variables panel | Left-rail panel listing all CSS custom-property groups from project stylesheets, with a matrix table per group; undo/redo support | `electron-renderer/panels/VariablesPanel.tsx`, `VariablesView.tsx` |
 | Timing-function curve preview | Easing variables render as a visual curve in the variables panel | CHANGELOG 0.1.10 |
 
 **Not yet shipped in the style panel:**
@@ -104,16 +104,16 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Components panel with insert | Every `.astro` file under `src/components` is available; drag or double-click to insert; hover preview at 1440×810 viewport | `src/panels/PalettePanel.tsx` |
-| Layouts panel with insert | Same drag-to-insert idea scoped to `src/layouts` | `src/panels/LayoutsPanel.tsx` |
+| Components panel with insert | Every `.astro` file under `src/components` is available; drag or double-click to insert; hover preview at 1440×810 viewport | `electron-renderer/panels/PalettePanel.tsx` |
+| Layouts panel with insert | Same drag-to-insert idea scoped to `src/layouts` | `electron-renderer/panels/LayoutsPanel.tsx` |
 | New component from panel | Create a new component file directly from the Components panel | CHANGELOG 0.1.14 |
 | Convert to component | Right-click canvas selection → "Convert to component" (with rename); also works for layouts | CHANGELOG 0.1.24 |
-| Unlink component | Revert a component or layout back to inline markup | `src/panels/PalettePanel.tsx` |
+| Unlink component | Revert a component or layout back to inline markup | `electron-renderer/panels/PalettePanel.tsx` |
 | Delete component | Delete a component file from its panel row | CHANGELOG 0.1.24 |
-| Props panel (instance props) | Reads `interface Props` / `Astro.props` destructure; generates typed fields for text, number, boolean, array, enum, discriminated union, image, link | `src/panels/PropsPanel.tsx`, `PropField.tsx` |
-| Prop type catalogue | Searchable catalogue of types (Text, Number, Switch, Choice/literal union, List, Image, Link, Group…); braces toggle for free type expressions | CHANGELOG 0.1.24, `src/panels/PropertyType.tsx` |
-| Prop schema editor (left rail) | While a component or layout definition is open, a Prop Schema tab appears; add/rename/reorder/delete props; type catalogue; Options list for literal unions | `src/panels/ComponentPropertiesPanel.tsx` |
-| Project-wide prop rename | Renaming a prop updates every call site in the project | `electron/properties/propertyRename.ts`, CHANGELOG 0.1.24 |
+| Props panel (instance props) | Reads `interface Props` / `Astro.props` destructure; generates typed fields for text, number, boolean, array, enum, discriminated union, image, link | `electron-renderer/panels/PropsPanel.tsx`, `PropField.tsx` |
+| Prop type catalogue | Searchable catalogue of types (Text, Number, Switch, Choice/literal union, List, Image, Link, Group…); braces toggle for free type expressions | CHANGELOG 0.1.24, `electron-renderer/panels/PropertyType.tsx` |
+| Prop schema editor (left rail) | While a component or layout definition is open, a Prop Schema tab appears; add/rename/reorder/delete props; type catalogue; Options list for literal unions | `electron-renderer/panels/ComponentPropertiesPanel.tsx` |
+| Project-wide prop rename | Renaming a prop updates every call site in the project | `electron-main/properties/propertyRename.ts`, CHANGELOG 0.1.24 |
 | Restricted/advanced prop modes | Per-prop override, restricted, and advanced degrade paths | CHANGELOG 0.1.24 |
 | Prop binding to data sources | Props, content, and loops can be bound to visible data sources via the bind mechanism | CHANGELOG 0.1.9 |
 | Reorderable list props | Array-valued props edit as a draggable list UI | CHANGELOG 0.1.15 |
@@ -140,20 +140,20 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Astro content collection browser | CMS panel lists all Astro content collections discovered from `content.config.ts` | `src/panels/CmsPanel.tsx`, `CmsView.tsx` |
-| Generic JSON/YAML/CSV CMS panel | Glob collections (one file per entry) and file collections (single-file, all entries) supported; custom collections shown read-only | CONTEXT.md, `src/panels/ContentView.tsx` |
+| Astro content collection browser | CMS panel lists all Astro content collections discovered from `content.config.ts` | `electron-renderer/panels/CmsPanel.tsx`, `CmsView.tsx` |
+| Generic JSON/YAML/CSV CMS panel | Glob collections (one file per entry) and file collections (single-file, all entries) supported; custom collections shown read-only | CONTEXT.md, `electron-renderer/panels/ContentView.tsx` |
 | Create / delete glob entries | The CMS panel supports creating new entries and deleting existing ones, with undo | CHANGELOG 0.2.0 |
-| Schema-driven collection editor | `ContentView` uses the project's actual `content.config.ts` to enforce required/bounded/typed fields | `src/panels/ContentView.tsx`, `electron/content/contentConfig.ts` |
-| Zod schema introspection | `$ref` dereferencing, discriminated unions, cycle detection, minimal write-back; understands complex union types | `electron/content/contentConfig.ts`, docs/roadmap.md strength |
+| Schema-driven collection editor | `ContentView` uses the project's actual `content.config.ts` to enforce required/bounded/typed fields | `electron-renderer/panels/ContentView.tsx`, `electron-main/content/contentConfig.ts` |
+| Zod schema introspection | `$ref` dereferencing, discriminated unions, cycle detection, minimal write-back; understands complex union types | `electron-main/content/contentConfig.ts`, docs/roadmap.md strength |
 | Data bindings (loop source) | A loop's data field shows a chip to follow to the list it points at | CHANGELOG 0.1.10 |
-| WordPress headless connector | Full setup wizard, CPT discovery, soft-disconnect, re-enable; at most one WP source per project in v1 | `src/panels/WpWizard.tsx`, `electron/wp/` |
-| WP content type browsing | Browse WP posts, pages, CPTs from the CMS panel; entry list with detail view | `src/panels/WpCollectionView.tsx`, CHANGELOG 0.2.8 |
-| ACF and plugin namespace support | WP collection entry detail view surfaces ACF fields, Yoast SEO, RankMath, and other plugin namespaces in labelled sections | `src/panels/WpCollectionView.tsx` |
-| Field inference from live WP data | "Infer from live data" button in the Fields tab calls `inferFieldSchema()` over the first batch of published entries | `electron/wp/wp.ts`, ADR-0017 |
-| WP field mapping editor (Fields tab) | Full field-mapping editor: include/exclude checkboxes, type dropdown, Label/WP-key/Status per field, ACF/core namespace classification | `src/panels/WpCollectionView.tsx`, ADR-0017 |
-| Zod schema generation for WP collections | WP loader file includes generated Zod schema when a WP Collection Schema is present | `electron/wp/wpLoaderGenerator.ts` |
-| Data Sources panel | "Data Sources" tab in Project Settings for managing WordPress source: add, edit, remove, refresh CPT list, read-only entry browser | `src/panels/DataSourcesPanel.tsx` |
-| Injected routes in Pages panel | Routes served by an Astro integration with no file (e.g., `@astrojs/sitemap`) are listed in the Pages panel | CHANGELOG 0.1.11, `src/features/pages/PagesPanel.tsx` |
+| WordPress headless connector | Full setup wizard, CPT discovery, soft-disconnect, re-enable; at most one WP source per project in v1 | `electron-renderer/panels/WpWizard.tsx`, `electron-main/wp/` |
+| WP content type browsing | Browse WP posts, pages, CPTs from the CMS panel; entry list with detail view | `electron-renderer/panels/WpCollectionView.tsx`, CHANGELOG 0.2.8 |
+| ACF and plugin namespace support | WP collection entry detail view surfaces ACF fields, Yoast SEO, RankMath, and other plugin namespaces in labelled sections | `electron-renderer/panels/WpCollectionView.tsx` |
+| Field inference from live WP data | "Infer from live data" button in the Fields tab calls `inferFieldSchema()` over the first batch of published entries | `electron-main/wp/wp.ts`, ADR-0017 |
+| WP field mapping editor (Fields tab) | Full field-mapping editor: include/exclude checkboxes, type dropdown, Label/WP-key/Status per field, ACF/core namespace classification | `electron-renderer/panels/WpCollectionView.tsx`, ADR-0017 |
+| Zod schema generation for WP collections | WP loader file includes generated Zod schema when a WP Collection Schema is present | `electron-main/wp/wpLoaderGenerator.ts` |
+| Data Sources panel | "Data Sources" tab in Project Settings for managing WordPress source: add, edit, remove, refresh CPT list, read-only entry browser | `electron-renderer/panels/DataSourcesPanel.tsx` |
+| Injected routes in Pages panel | Routes served by an Astro integration with no file (e.g., `@astrojs/sitemap`) are listed in the Pages panel | CHANGELOG 0.1.11, `electron-renderer/features/pages/PagesPanel.tsx` |
 | Dynamic route preview | `[slug].astro` dynamic routes resolve real paths for preview | CHANGELOG 0.1.6 |
 
 **Not yet shipped for CMS/content:**
@@ -174,16 +174,16 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Three-tier token architecture | Primitive → Semantic → Component CSS custom-property cascade | `docs/design-system.md`, `src/tokens/` |
-| Primitive layer | Gray ramp, alpha whites/blacks, accent hues (blue, red, green, amber, purple, fuchsia, orange) | `src/tokens/primitive.css` |
-| Semantic layer | 60+ role-based tokens for surfaces, text, borders, status, selection; light/dark switching via `@media (prefers-color-scheme: light)` | `src/tokens/semantic.css` |
-| Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `src/tokens/components/`, `docs/theme-api/` |
+| Three-tier token architecture | Primitive → Semantic → Component CSS custom-property cascade | `docs/design-system.md`, `electron-renderer/tokens/` |
+| Primitive layer | Gray ramp, alpha whites/blacks, accent hues (blue, red, green, amber, purple, fuchsia, orange) | `electron-renderer/tokens/primitive.css` |
+| Semantic layer | 60+ role-based tokens for surfaces, text, borders, status, selection; light/dark switching via `@media (prefers-color-scheme: light)` | `electron-renderer/tokens/semantic.css` |
+| Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `electron-renderer/tokens/components/`, `docs/theme-api/` |
 | Token documentation generation | `pnpm tokens:docs` generates `docs/theme-api/tokens.json` and per-group Markdown from inline CSS comments | `scripts/tokens-docs.mjs` |
-| Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `src/tokens/tokenLint.ts` |
-| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `src/panels/FrameworkPanel.tsx`, `src/tokens/framework-engine.ts` |
-| Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `src/panels/FrameworkColorsTab.tsx` |
-| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `src/panels/FrameworkTypographyTab.tsx`, `src/tokens/framework-engine.ts` |
-| Spacing scale editor | Spacing scale editor backed by the same framework engine | `src/panels/FrameworkSpacingTab.tsx` |
+| Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `electron-renderer/tokens/tokenLint.ts` |
+| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `electron-renderer/panels/FrameworkPanel.tsx`, `electron-renderer/tokens/framework-engine.ts` |
+| Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `electron-renderer/panels/FrameworkColorsTab.tsx` |
+| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `electron-renderer/panels/FrameworkTypographyTab.tsx`, `electron-renderer/tokens/framework-engine.ts` |
+| Spacing scale editor | Spacing scale editor backed by the same framework engine | `electron-renderer/panels/FrameworkSpacingTab.tsx` |
 | Preferences-first tab layout | Design System panel opens to the Preferences tab; action toasts on save | CHANGELOG 0.1.24 |
 | VSCode 2026 default palette | App UI aligned to VSCode 2026 light/dark palettes | CHANGELOG 0.1.24 |
 | VSCode-style user theming (planned) | Three-tier architecture was deliberately designed to enable this; component token layer is the public API | `docs/follow-ups.md` |
@@ -197,16 +197,16 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| IDE mode (Monaco) | Full code editor surface toggled with ⌘\ (UI label: "Code"); Visual ↔ IDE toggle in the title bar | `src/ide/IdeShell.tsx`, CHANGELOG 0.2.0 |
-| File tree | Project explorer: entire project on disk (minus gitignore, `node_modules`, `.git`); single-click open; create/rename/delete from toolbar; resizable; indent guides; expand/collapse-all | `src/ide/IdeFileTree.tsx`, CHANGELOG 0.2.0 |
-| Monaco editor tabs | Open buffers; tab strip with dirty indicator; `⌘S` saves active buffer; session persists across app restarts | `src/ide/IdeTabStrip.tsx`, CHANGELOG 0.2.0 |
+| IDE mode (Monaco) | Full code editor surface toggled with ⌘\ (UI label: "Code"); Visual ↔ IDE toggle in the title bar | `electron-renderer/ide/IdeShell.tsx`, CHANGELOG 0.2.0 |
+| File tree | Project explorer: entire project on disk (minus gitignore, `node_modules`, `.git`); single-click open; create/rename/delete from toolbar; resizable; indent guides; expand/collapse-all | `electron-renderer/ide/IdeFileTree.tsx`, CHANGELOG 0.2.0 |
+| Monaco editor tabs | Open buffers; tab strip with dirty indicator; `⌘S` saves active buffer; session persists across app restarts | `electron-renderer/ide/IdeTabStrip.tsx`, CHANGELOG 0.2.0 |
 | Apply-on-exit sync | Leaving IDE mode prompts Apply (write dirty buffers, reload page model) or Discard; `⌘S` writes to disk without leaving IDE | ADR-0013 |
 | Astro frontmatter syntax highlighting | Dedicated mixed-language highlighting distinguishing TypeScript frontmatter from HTML template | CHANGELOG 0.2.0 |
-| Cmd+click import navigation | Jump to any imported file (ES imports, CSS `@import`, Sass `@use`, CommonJS `require`, tsconfig aliases) | CHANGELOG 0.2.0, `src/ide/importLinkProvider.ts` |
-| Problems panel (⌘⇧M) | Lists all Monaco diagnostics for the active file; HTML and `.astro` unclosed/mismatched tags checked additionally | CHANGELOG 0.2.0, `src/ide/IdeProblemsPanel.tsx` |
-| IDE session state | Ordered open tab paths, active path, and File tree width persisted in `localStorage` per project | `src/ide/ideSessionStorage.ts`, ADR-0013 |
-| Code dock | Bottom-panel accordion for Frontmatter, HTML, CSS, JS panes — live CodeMirror editors bound to the selected component; single-editor with staged apply; Cmd+click import navigation; edit-target chip | `src/panels/CodeDock.tsx`, `src/code-dock/`, CHANGELOG 0.1.27 |
-| Embedded terminal (⌘J) | Full node-pty xterm.js terminal docked at the bottom of the window; multiple tabs; resize handle | `src/panels/TerminalDock.tsx`, `TerminalPane.tsx`, CHANGELOG 0.1.15 |
+| Cmd+click import navigation | Jump to any imported file (ES imports, CSS `@import`, Sass `@use`, CommonJS `require`, tsconfig aliases) | CHANGELOG 0.2.0, `electron-renderer/ide/importLinkProvider.ts` |
+| Problems panel (⌘⇧M) | Lists all Monaco diagnostics for the active file; HTML and `.astro` unclosed/mismatched tags checked additionally | CHANGELOG 0.2.0, `electron-renderer/ide/IdeProblemsPanel.tsx` |
+| IDE session state | Ordered open tab paths, active path, and File tree width persisted in `localStorage` per project | `electron-renderer/ide/ideSessionStorage.ts`, ADR-0013 |
+| Code dock | Bottom-panel accordion for Frontmatter, HTML, CSS, JS panes — live CodeMirror editors bound to the selected component; single-editor with staged apply; Cmd+click import navigation; edit-target chip | `electron-renderer/panels/CodeDock.tsx`, `electron-renderer/code-dock/`, CHANGELOG 0.1.27 |
+| Embedded terminal (⌘J) | Full node-pty xterm.js terminal docked at the bottom of the window; multiple tabs; resize handle | `electron-renderer/panels/TerminalDock.tsx`, `TerminalPane.tsx`, CHANGELOG 0.1.15 |
 | Drag-to-scrub on numeric fields | LiveInput drag-scrub on all numeric fields app-wide | CHANGELOG 0.1.15 |
 | Markdown page editing | `.md`/`.mdx` files parsed into the same node model and serialized back byte-identical | CHANGELOG 0.1.6 |
 
@@ -215,29 +215,29 @@ rebuild.
 | Feature | Detail | Source |
 |---|---|---|
 | Shortcut registry | Single shared registry (`shared/shortcuts/registry.ts`) readable from both main process and renderer; commands, not combinations; `CATEGORIES`, `BY_ID`, `acceleratorFor` | `shared/shortcuts/registry.ts` |
-| Registry validation | Duplicate id check, unknown category check, scope-term-polarity check, unparseable accelerator check, Shift/Alt constraint checks, platform-aware collision detection | `src/shortcuts/validateRegistry.ts` |
-| Declaration lint | Regex-based source scanner enforcing every `window.addEventListener('keydown')` carries a `// global-shortcut:`, `// widget-local:`, or `// key-relay:` marker comment | `src/shortcuts/declarationLint.ts`, ADR-0005 |
-| Keyboard matcher | Single seam resolving whether a keypress belongs to a command; `matchEvent(e, appMode)` + `commandIsActive(id, target, mode)`; `e.code` for letter/digit, `e.key` for Alt/Option-modified | `src/shortcuts/matcher.ts`, ADR-0004 |
-| Focus context predicates | `isInTextField`, `isInCodeEditor`, `isOnActivatable` — shared module used by both the matcher and widget-local handlers | `src/shortcuts/focus-context.ts`, ADR-0006 |
+| Registry validation | Duplicate id check, unknown category check, scope-term-polarity check, unparseable accelerator check, Shift/Alt constraint checks, platform-aware collision detection | `electron-renderer/shortcuts/validateRegistry.ts` |
+| Declaration lint | Regex-based source scanner enforcing every `window.addEventListener('keydown')` carries a `// global-shortcut:`, `// widget-local:`, or `// key-relay:` marker comment | `electron-renderer/shortcuts/declarationLint.ts`, ADR-0005 |
+| Keyboard matcher | Single seam resolving whether a keypress belongs to a command; `matchEvent(e, appMode)` + `commandIsActive(id, target, mode)`; `e.code` for letter/digit, `e.key` for Alt/Option-modified | `electron-renderer/shortcuts/matcher.ts`, ADR-0004 |
+| Focus context predicates | `isInTextField`, `isInCodeEditor`, `isOnActivatable` — shared module used by both the matcher and widget-local handlers | `electron-renderer/shortcuts/focus-context.ts`, ADR-0006 |
 | Canvas key relay | Canvas iframe forwards keypresses to the app's `document`; the relay carries no binding of its own | `frame/morphClient.ts`, ADR-0007 |
 | Escape precedence by scope | Three handlers share `Escape` legitimately, separated by app mode (modal > drilled-in > preview) | ADR-0003 |
-| Shortcuts panel (⌘/) | In-app dialog listing every registry command, grouped by category, filterable; read-only, launches nothing | `src/panels/ShortcutsPanel.tsx` |
-| Shortcut tooltips | Two-stage tooltip (label+keycap immediately; description after longer dwell) on hover/focus of shortcut-bound controls | `src/shortcuts/ShortcutTooltip.tsx` |
-| Command Palette (⌘K) | Searchable list of every registered command built on `CommandRegistry`; Wave 1 handlers wired (15 store-backed ids) | `src/shortcuts/CommandPalette.tsx`, `commandRegistry.ts`, CHANGELOG 0.2.0 |
-| Wave 1 command handlers | 15 commands wired via `registerWaveOneHandlers` including toggles for all major panels | `src/shortcuts/waveOneHandlers.ts` |
+| Shortcuts panel (⌘/) | In-app dialog listing every registry command, grouped by category, filterable; read-only, launches nothing | `electron-renderer/panels/ShortcutsPanel.tsx` |
+| Shortcut tooltips | Two-stage tooltip (label+keycap immediately; description after longer dwell) on hover/focus of shortcut-bound controls | `electron-renderer/shortcuts/ShortcutTooltip.tsx` |
+| Command Palette (⌘K) | Searchable list of every registered command built on `CommandRegistry`; Wave 1 handlers wired (15 store-backed ids) | `electron-renderer/shortcuts/CommandPalette.tsx`, `commandRegistry.ts`, CHANGELOG 0.2.0 |
+| Wave 1 command handlers | 15 commands wired via `registerWaveOneHandlers` including toggles for all major panels | `electron-renderer/shortcuts/waveOneHandlers.ts` |
 
 ### 2.8 Git and Publishing
 
 | Feature | Detail | Source |
 |---|---|---|
-| GitChip (branch chip) | Title-bar chip showing current branch and dirty/clean state; dropdown for branch switch/create, commit, push, publish | `src/panels/GitChip.tsx` |
+| GitChip (branch chip) | Title-bar chip showing current branch and dirty/clean state; dropdown for branch switch/create, commit, push, publish | `electron-renderer/panels/GitChip.tsx` |
 | Branch switch and creation | Branch switcher with branch creation from the chip dropdown | CHANGELOG 0.1.11 |
 | Commit and push | Commit dialog and push from inside the app | CHANGELOG 0.1.1 |
-| GitHub publish flow | Publishes a new repo via the `gh` CLI; name/privacy selection; OAuth handled entirely by `gh` | `src/panels/PublishModal.tsx` |
-| Merge conflict resolution modal | Per-hunk ours/theirs/merged picks; file list; resolve modal | `src/panels/MergeConflictModal.tsx`, `gitConflictModel.ts`, CHANGELOG 0.1.24 |
-| SwitchBranchModal | Switching branches with uncommitted changes shows a guard modal instead of failing silently | `src/panels/SwitchBranchModal.tsx`, CHANGELOG 0.1.24 |
-| History panel | Commit timeline with branch-aware view; human vocabulary ("You changed Home and 2 other pages") | `src/panels/HistoryPanel.tsx` |
-| Copy selection as file:line (⇧⌘C) | Copies the selected element's file and line reference — the "Tell an AI" affordance | CHANGELOG 0.1.5, `src/shortcuts/waveOneHandlers.ts` |
+| GitHub publish flow | Publishes a new repo via the `gh` CLI; name/privacy selection; OAuth handled entirely by `gh` | `electron-renderer/panels/PublishModal.tsx` |
+| Merge conflict resolution modal | Per-hunk ours/theirs/merged picks; file list; resolve modal | `electron-renderer/panels/MergeConflictModal.tsx`, `gitConflictModel.ts`, CHANGELOG 0.1.24 |
+| SwitchBranchModal | Switching branches with uncommitted changes shows a guard modal instead of failing silently | `electron-renderer/panels/SwitchBranchModal.tsx`, CHANGELOG 0.1.24 |
+| History panel | Commit timeline with branch-aware view; human vocabulary ("You changed Home and 2 other pages") | `electron-renderer/panels/HistoryPanel.tsx` |
+| Copy selection as file:line (⇧⌘C) | Copies the selected element's file and line reference — the "Tell an AI" affordance | CHANGELOG 0.1.5, `electron-renderer/shortcuts/waveOneHandlers.ts` |
 | File watcher for external edits | External editor saves are detected via the app's own file watcher and trigger a preview re-check | CHANGELOG 0.1.19 |
 
 **Not yet shipped for git/publishing:**
@@ -253,17 +253,17 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Welcome screen | Recent project list; two new-project flows (Lumos starter, `npm create astro`) | `src/panels/WelcomeScreen.tsx` |
+| Welcome screen | Recent project list; two new-project flows (Lumos starter, `npm create astro`) | `electron-renderer/panels/WelcomeScreen.tsx` |
 | Close Project (⇧⌘W) | File > Close Project returns to the welcome screen without quitting | CHANGELOG 0.1.18 |
-| UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `src/tours/`, CHANGELOG 0.1.26 |
+| UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `electron-renderer/tours/`, CHANGELOG 0.1.26 |
 | Six named tours | "Getting Started" tour is fully populated; "Styling & Design Tokens", "Code & Customisation", "Content & CMS", "Assets & Media", "Git & Version Control" tours are defined but have no steps yet | `shared/tours/tours.ts` |
-| Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `src/ui/ToursMenu.tsx` |
-| Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron/app/main.ts`, docs/release-housekeeping.md |
-| Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `src/tokens/semantic.css`, docs/follow-ups.md |
-| Integrations panel | Lists Astro integrations configured in `astro.config.mjs`; dev-server-required flag | `src/panels/IntegrationsPanel.tsx`, CHANGELOG 0.2.0 |
-| Site Map panel | Top-level tree view of every page and route in the project | `src/panels/SiteMapPanel.tsx`, CHANGELOG 0.2.0 |
+| Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `electron-renderer/ui/ToursMenu.tsx` |
+| Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron-main/app/main.ts`, docs/release-housekeeping.md |
+| Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `electron-renderer/tokens/semantic.css`, docs/follow-ups.md |
+| Integrations panel | Lists Astro integrations configured in `astro.config.mjs`; dev-server-required flag | `electron-renderer/panels/IntegrationsPanel.tsx`, CHANGELOG 0.2.0 |
+| Site Map panel | Top-level tree view of every page and route in the project | `electron-renderer/panels/SiteMapPanel.tsx`, CHANGELOG 0.2.0 |
 | WCAG AA accessibility | Full WCAG AA audit and fixes across style panel, manager panels, app chrome | CHANGELOG 0.2.0 |
-| Sound scope | Sound affordance infrastructure | `src/ui/sound.ts`, `soundScope.tsx` |
+| Sound scope | Sound affordance infrastructure | `electron-renderer/ui/sound.ts`, `soundScope.tsx` |
 
 ### 2.10 AI and Integrations
 
@@ -280,7 +280,7 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| GitHub publish via `gh` CLI | Publish a new repo to GitHub from inside the app | `src/panels/PublishModal.tsx` |
+| GitHub publish via `gh` CLI | Publish a new repo to GitHub from inside the app | `electron-renderer/panels/PublishModal.tsx` |
 
 **Not yet shipped:**
 - Direct deploy to Vercel, Netlify, Cloudflare Pages/Workers, FTP, SFTP, SSH — Phase 3
@@ -341,7 +341,7 @@ The shortcut system is unusually mature for this stage:
 - A shortcuts panel (⌘/) listing every command.
 - Shortcut tooltips on all major controls.
 
-The Command Palette (⌘K) is the latest addition and complements the shortcuts panel: the panel is read-only reference; the palette is searchable invocation. The two are intentionally distinct (`src/shortcuts/README.md`).
+The Command Palette (⌘K) is the latest addition and complements the shortcuts panel: the panel is read-only reference; the palette is searchable invocation. The two are intentionally distinct (`electron-renderer/shortcuts/README.md`).
 
 The main gap is `CommandRegistry` wave coverage: Wave 1 wires 15 store-backed commands; dock/preview and canvas editing commands are not yet wired, so selecting them from the palette is a no-op. This is an acknowledged phased rollout, not a bug.
 

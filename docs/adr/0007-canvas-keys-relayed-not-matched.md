@@ -3,9 +3,9 @@
 **Status:** accepted — decided while resolving [#142](https://github.com/apexshift/atom-crafter/issues/142), to be implemented with the scope model and matcher seam.
 
 Clicking the canvas puts keyboard focus inside the previewed site's iframe, so every key
-after that is delivered to that frame and never reaches the app. `electron/preload.js`
+after that is delivered to that frame and never reaches the app. `electron-main/preload.js`
 bridges the gap, and in doing so had become a third consumer of accelerator matching —
-after `electron/menu.js` and the renderer — comparing keys by hand:
+after `electron-main/menu.js` and the renderer — comparing keys by hand:
 
 ```js
 if (mod && (e.key.toLowerCase() === 'f' || e.key.toLowerCase() === 'e')) {
@@ -52,7 +52,7 @@ reach `shared/shortcuts/registry.ts` the literals go away. Rejected because it c
 for two independent reasons. `main.js` leaves `sandbox` unset with `nodeIntegration:
 false`, so the renderer is **sandboxed** — a sandboxed preload's `require` is a polyfill
 over `electron` and a handful of built-ins and cannot resolve a relative path at all,
-ESM or CJS. And `build.files` ships `electron/**/*` as raw source with no bundle step, so
+ESM or CJS. And `build.files` ships `electron-main/**/*` as raw source with no bundle step, so
 nothing can be inlined either. Note this is *not* the packaging question
 [#124](https://github.com/apexshift/atom-crafter/issues/124) answered: `require(esm)` works
 for the main process and does not carry to a sandboxed preload. Moving the module to
@@ -77,7 +77,7 @@ to drift.
   `name: 'insert' | 'arrow' | 'key'` and two replay targets becomes a single
   `{ type: 'avb:key', key, code, metaKey, ctrlKey, shiftKey, altKey }` replayed on
   `document`. A `document`-dispatched event bubbles to `window`, so the arrow consumer
-  (`src/panels/StructurePanel.jsx:121`, registered on `window`) still sees it.
+  (`electron-renderer/panels/StructurePanel.jsx:121`, registered on `window`) still sees it.
 - **The replayed event's target is `document`, not an Element.** The existing code leans
   on this already — `src/App.jsx:1580` notes the handler's own check "still sees a
   non-field target" — but it now has to be a contract rather than an accident:
@@ -92,7 +92,7 @@ to drift.
   lives inside the `#avb-design` branch, so it runs in the canvas and the editor preview,
   where links and submits are already inert, and never in the interactive preview.
 - **The preload keeps its own spelling of the focus-context predicate**
-  (`electron/preload.js:113`), a sixth copy that ADR-0006's module cannot reach across the
+  (`electron-main/preload.js:113`), a sixth copy that ADR-0006's module cannot reach across the
   sandbox boundary. Accepted deliberately, with a comment naming the module it mirrors:
   it is already the *correct* spelling, since it includes `SELECT` and so agrees with the
   four widget-local sites ADR-0006 followed rather than with `src/App.jsx:1832`.

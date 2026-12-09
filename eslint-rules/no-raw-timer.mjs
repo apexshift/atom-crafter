@@ -14,7 +14,7 @@ const rule = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Disallow raw timer calls outside src/framework/schedule.ts.',
+      description: 'Disallow raw timer calls outside electron-renderer/framework/schedule.ts.',
     },
     schema: [],
     messages: {

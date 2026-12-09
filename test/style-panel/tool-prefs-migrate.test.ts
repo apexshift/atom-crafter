@@ -8,9 +8,9 @@ import {
   saveLastTool,
   saveStyleSource,
   saveToolOrder,
-} from '../../src/features/style-panel/shared/tool-prefs'
-import { clearSession, loadSession, saveSession } from '../../src/features/style-panel/shared/storage'
-import type { AuthSession } from '../../src/features/style-panel/shared/auth-client'
+} from '../../electron-renderer/features/style-panel/shared/tool-prefs'
+import { clearSession, loadSession, saveSession } from '../../electron-renderer/features/style-panel/shared/storage'
+import type { AuthSession } from '../../electron-renderer/features/style-panel/shared/auth-client'
 
 const store = new Map<string, string>()
 

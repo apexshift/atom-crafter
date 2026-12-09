@@ -53,7 +53,7 @@ function walk(dir, rootDir, files) {
   }
 }
 
-export function findTimerFiles(rootDir, scanDirs = ['src']) {
+export function findTimerFiles(rootDir, scanDirs = ['electron-renderer']) {
   const offenders = [];
   for (const dir of scanDirs) {
     const files = [];

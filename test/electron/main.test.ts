@@ -151,7 +151,7 @@ beforeAll(async () => {
     if (CAPABILITIES.includes(id)) return capability;
     return realRequire.call(this, id);
   };
-  require('../../electron/app/main.ts');
+  require('../../electron-main/app/main.ts');
   await Promise.resolve();
 });
 

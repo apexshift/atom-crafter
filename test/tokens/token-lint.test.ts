@@ -3,10 +3,10 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../../src/tokens/tokenLint';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../../electron-renderer/tokens/tokenLint';
 
-const SEMANTIC = 'src/tokens/semantic.css';
-const COMPONENT = 'src/ui/Button.css';
+const SEMANTIC = 'electron-renderer/tokens/semantic.css';
+const COMPONENT = 'electron-renderer/ui/Button.css';
 
 describe('token lint — no-old-tokens', () => {
   test('var(--bg...) in a component file is reported', () => {
@@ -211,12 +211,12 @@ describe('token lint — no-raw-colors', () => {
   });
 
   test('primitive.css may define raw colours', () => {
-    expect(raw('src/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
+    expect(raw('electron-renderer/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
   });
 });
 
 describe('token lint — no-raw-colors in TSX', () => {
-  const tsx = (source: string) => lintTsxColors('src/ui/Thing.tsx', source);
+  const tsx = (source: string) => lintTsxColors('electron-renderer/ui/Thing.tsx', source);
 
   test('hex, rgb() and rgba() in style objects and themes are reported', () => {
     expect(tsx(`<Icon style={{ color: '#79e09c' }} />`)).toHaveLength(1);
@@ -289,7 +289,7 @@ describe('token lint — no-raw-scale-px', () => {
 });
 
 describe('token lint — widget-own-tokens', () => {
-  const WIDGET = 'src/ui/Dropdown.css';
+  const WIDGET = 'electron-renderer/ui/Dropdown.css';
 
   test('a widget referencing its own component tokens passes', () => {
     const css = `.dd { background: var(--dropdown-trigger-bg); color: var(--dropdown-option-color, var(--dropdown-fallback)); }`;
@@ -317,8 +317,8 @@ describe('token lint — widget-own-tokens', () => {
   });
 
   test('multi-word widget names map to kebab-case prefixes', () => {
-    expect(lintWidgetTokens('src/ui/ConfirmDialog.css', `.c { color: var(--confirm-dialog-bg); }`)).toEqual([]);
-    expect(lintWidgetTokens('src/ui/ConfirmDialog.css', `.c { color: var(--modal-bg); }`)).toHaveLength(1);
+    expect(lintWidgetTokens('electron-renderer/ui/ConfirmDialog.css', `.c { color: var(--confirm-dialog-bg); }`)).toEqual([]);
+    expect(lintWidgetTokens('electron-renderer/ui/ConfirmDialog.css', `.c { color: var(--modal-bg); }`)).toHaveLength(1);
   });
 
   test('comments are ignored', () => {
@@ -327,7 +327,7 @@ describe('token lint — widget-own-tokens', () => {
 
   test('consumer CSS and the global stylesheet are exempt', () => {
     const css = `.p { color: var(--color-text-primary); }`;
-    expect(lintWidgetTokens('src/panels/SettingsPane.css', css)).toEqual([]);
-    expect(lintWidgetTokens('src/styles.css', css)).toEqual([]);
+    expect(lintWidgetTokens('electron-renderer/panels/SettingsPane.css', css)).toEqual([]);
+    expect(lintWidgetTokens('electron-renderer/styles.css', css)).toEqual([]);
   });
 });

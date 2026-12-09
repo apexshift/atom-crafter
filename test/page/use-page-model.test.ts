@@ -4,19 +4,19 @@
 
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { usePageModel, type PersistPage, type PersistSource } from '../../src/page/usePageModel';
-import { anchorId, useSelectionStore } from '../../src/selection/useSelectionStore';
-import type { PageModel, Node, PropValue, Insertable } from '../../src/page/pageModel';
-import { propsOf, type Props } from '../../src/page/node';
+import { usePageModel, type PersistPage, type PersistSource } from '../../electron-renderer/page/usePageModel';
+import { anchorId, useSelectionStore } from '../../electron-renderer/selection/useSelectionStore';
+import type { PageModel, Node, PropValue, Insertable } from '../../electron-renderer/page/pageModel';
+import { propsOf, type Props } from '../../electron-renderer/page/node';
 import { page } from '../helpers/pageModel.ts';
-import { pasteNode } from '../../src/page/use-cases/structureEdits.ts';
-import { asPreview } from '../../src/page/previewEdit.ts';
+import { pasteNode } from '../../electron-renderer/page/use-cases/structureEdits.ts';
+import { asPreview } from '../../electron-renderer/page/previewEdit.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
-import type { ConfirmDialogResult } from '../../src/ui/ConfirmDialog.tsx';
+import type { ConfirmDialogResult } from '../../electron-renderer/ui/ConfirmDialog.tsx';
 import { isDigest } from '../../shared/domain/paths.ts';
 
 const dialog = vi.hoisted(() => ({ answer: (): Promise<ConfirmDialogResult> => Promise.resolve(false) }));
-vi.mock('../../src/ui/ConfirmDialog.tsx', () => ({ confirmDialog: () => dialog.answer() }));
+vi.mock('../../electron-renderer/ui/ConfirmDialog.tsx', () => ({ confirmDialog: () => dialog.answer() }));
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 

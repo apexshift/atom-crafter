@@ -9,13 +9,13 @@ import path from 'node:path';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { readMarkupClasses } from '../../electron/project/markupClasses.ts';
+import { readMarkupClasses } from '../../electron-main/project/markupClasses.ts';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
-import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../src/page/usePageStore.ts';
-import StylePanel from '../../src/features/style-panel/StylePanel.tsx';
-import { SelectorPicker } from '../../src/features/style-panel/SelectorPicker.tsx';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
-import ClassInput from '../../src/ui/ClassInput.tsx';
+import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../electron-renderer/page/usePageStore.ts';
+import StylePanel from '../../electron-renderer/features/style-panel/StylePanel.tsx';
+import { SelectorPicker } from '../../electron-renderer/features/style-panel/SelectorPicker.tsx';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
+import ClassInput from '../../electron-renderer/ui/ClassInput.tsx';
 
 const MIXED = ['only-in-sheet', 'button-primary'];
 

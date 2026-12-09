@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { BindField } from '../../src/features/props/PropsPanel.tsx';
+import { BindField } from '../../electron-renderer/features/props/PropsPanel.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -146,7 +146,7 @@ describe('code-prop — a prop that takes an array, typed into', () => {
       'features/props/PropsPanel.tsx',
       'features/props/propBindings.tsx',
     ]
-      .map((rel) => fs.readFileSync(path.join(ROOT, 'src', rel), 'utf8'))
+      .map((rel) => fs.readFileSync(path.join(ROOT, 'electron-renderer', rel), 'utf8'))
       .join('\n');
     expect(/field\?\.type === 'code' \|\|/.test(panel), ['a code prop is written as an expression', 'nothing marks an array prop as written-as-code'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/mode: field\?\.type === 'code' \? 'code' : mode/.test(panel), ['and its parts join as code rather than into a template', 'text beside a chip would be quoted into a template string'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

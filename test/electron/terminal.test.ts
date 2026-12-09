@@ -72,7 +72,7 @@ function isTerminalModule(value: unknown): value is TerminalModule {
   return typeof value === 'object' && value !== null && 'registerTerminal' in value && 'cleanupTerminal' in value;
 }
 function requireTerminal(): TerminalModule {
-  const loaded: unknown = require('../../electron/preview/terminal.ts');
+  const loaded: unknown = require('../../electron-main/preview/terminal.ts');
   if (!isTerminalModule(loaded)) throw new Error('expected terminal');
   return loaded;
 }

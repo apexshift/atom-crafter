@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 export const TS_NOCHECK = /^\s*(\/\/|\/\*)\s*@ts-nocheck\b/;
-export const DEFAULT_SCAN_DIRS = ['src', 'shared', 'electron'];
+export const DEFAULT_SCAN_DIRS = ['electron-renderer', 'shared', 'electron-main'];
 const EXTENSIONS = new Set(['.ts', '.tsx']);
 
 function walk(dir, files = []) {

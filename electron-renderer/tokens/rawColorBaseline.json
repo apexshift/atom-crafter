@@ -1,0 +1,20 @@
+{
+  "electron-renderer/base.css": 1,
+  "electron-renderer/panels/manager-views.css": 22,
+  "electron-renderer/panels/PreviewPane.css": 8,
+  "electron-renderer/panels/PropsPanel.css": 5,
+  "electron-renderer/features/props/propNodeEditors.tsx": 2,
+  "electron-renderer/panels/SettingsPane.css": 1,
+  "electron-renderer/panels/TerminalPane.tsx": 21,
+  "electron-renderer/features/style-panel/clip-path/clip-path.css": 13,
+  "electron-renderer/features/style-panel/components/ColorPicker.tsx": 13,
+  "electron-renderer/features/style-panel/EffectsSection.tsx": 2,
+  "electron-renderer/features/style-panel/embed-editor.css": 35,
+  "electron-renderer/features/style-panel/SpacingBox.tsx": 2,
+  "electron-renderer/features/style-panel/TypographySection.tsx": 2,
+  "electron-renderer/features/style-panel/utilities.css": 10,
+  "electron-renderer/styles.css": 61,
+  "electron-renderer/ui/CoachMark.css": 3,
+  "electron-renderer/ui/CodeEditor.tsx": 0,
+  "electron-renderer/ui/InsertSearch.tsx": 4
+}

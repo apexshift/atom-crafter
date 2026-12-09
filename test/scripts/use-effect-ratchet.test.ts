@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { APPROVED_EFFECT_HOOKS } from '../../scripts/use-effect-hooks.mjs';
 import { fileHasUseEffectCall, findUseEffectFiles } from '../../scripts/use-effect-ratchet.mjs';
-import { useCanvasMessage, useDomListener, useIpcSubscription } from '../../src/framework';
+import { useCanvasMessage, useDomListener, useIpcSubscription } from '../../electron-renderer/framework';
 
 let dir: string;
 
@@ -37,11 +37,11 @@ describe('findUseEffectFiles', () => {
   it('does not count the usePageStore comment that only mentions useEffect', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
     makeFile(
-      'src/page/usePageStore.ts',
+      'electron-renderer/page/usePageStore.ts',
       '// exported so App.tsx can call it inside a useEffect([project?.path]) if needed.\nexport const x = 1;\n',
     );
 
-    expect(findUseEffectFiles(dir, ['src'])).toEqual([]);
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual([]);
     expect(
       fileHasUseEffectCall(
         'usePageStore.ts',
@@ -52,17 +52,17 @@ describe('findUseEffectFiles', () => {
 
   it('counts a file once when it calls useEffect twice, including React.useEffect', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
-    makeFile('src/ui/AssetThumb.tsx', 'useEffect(() => {}, []);\nReact.useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/ui/AssetThumb.tsx', 'useEffect(() => {}, []);\nReact.useEffect(() => {}, []);\n');
 
-    expect(findUseEffectFiles(dir, ['src'])).toEqual(['src/ui/AssetThumb.tsx']);
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/ui/AssetThumb.tsx']);
   });
 
-  it('skips src/framework and still counts src/core/framework', () => {
+  it('skips electron-renderer/framework and still counts electron-renderer/core/framework', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
-    makeFile('src/framework/index.ts', 'useEffect(() => subscribe(), deps);\n');
-    makeFile('src/core/framework/colors.ts', 'React.useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/framework/index.ts', 'useEffect(() => subscribe(), deps);\n');
+    makeFile('electron-renderer/core/framework/colors.ts', 'React.useEffect(() => {}, []);\n');
 
-    expect(findUseEffectFiles(dir, ['src'])).toEqual(['src/core/framework/colors.ts']);
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/core/framework/colors.ts']);
   });
 
   it('ignores an import of useEffect that is never called', () => {

@@ -3,7 +3,7 @@
 // then the candidate files a specifier could mean. Pure — no Monaco, no I/O.
 
 import { describe, test, expect } from 'vitest';
-import { findImportSpecifiers, importCandidates, parseTsconfigAliases } from '../../src/ide/importLinks.ts';
+import { findImportSpecifiers, importCandidates, parseTsconfigAliases } from '../../electron-renderer/ide/importLinks.ts';
 
 const specs = (src: string) =>
   findImportSpecifiers(src).map((s) => ({ ...s, text: src.slice(s.start, s.end) }));
@@ -93,7 +93,7 @@ describe('tsconfig path aliases', () => {
       "baseUrl": ".",
       "paths": {
         "@/*": ["src/*"],
-        "@components/*": ["src/components/*", "src/ui/*"],
+        "@components/*": ["src/components/*", "electron-renderer/ui/*"],
         "@config": ["src/config.ts"],
       },
     },
@@ -104,7 +104,7 @@ describe('tsconfig path aliases', () => {
       baseDir: '',
       paths: {
         '@/*': ['src/*'],
-        '@components/*': ['src/components/*', 'src/ui/*'],
+        '@components/*': ['src/components/*', 'electron-renderer/ui/*'],
         '@config': ['src/config.ts'],
       },
     });
@@ -145,8 +145,8 @@ describe('tsconfig path aliases', () => {
     const card = importCandidates(FROM, '@components/Card', '/proj', ALIASES);
     expect(card[0]).toBe('/proj/src/components/Card.ts');
     expect(card).toContain('/proj/src/components/Card.astro');
-    expect(card).toContain('/proj/src/ui/Card.astro');
-    expect(card.indexOf('/proj/src/components/Card.astro')).toBeLessThan(card.indexOf('/proj/src/ui/Card.astro'));
+    expect(card).toContain('/proj/electron-renderer/ui/Card.astro');
+    expect(card.indexOf('/proj/src/components/Card.astro')).toBeLessThan(card.indexOf('/proj/electron-renderer/ui/Card.astro'));
     expect(importCandidates(FROM, '@config', '/proj', ALIASES)).toEqual(['/proj/src/config.ts']);
   });
 

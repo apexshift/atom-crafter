@@ -1,9 +1,9 @@
 // @vitest-environment node
 // Template codec bridge for the code dock HTML pane (#103).
 import { vi, afterEach } from 'vitest';
-import { getTemplateCodec, resetTemplateCodecCache } from '../../src/component-model/templateCodec';
-import type { Node } from '../../src/page/pageModel';
-import { nameOf } from '../../src/page/node';
+import { getTemplateCodec, resetTemplateCodecCache } from '../../electron-renderer/component-model/templateCodec';
+import type { Node } from '../../electron-renderer/page/pageModel';
+import { nameOf } from '../../electron-renderer/page/node';
 import { serializeNodes } from '../../engine/astro/print.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 describe('getTemplateCodec', () => {

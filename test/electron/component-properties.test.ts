@@ -2,8 +2,8 @@
 // Pure-function tests for readComponentProperties and editPropertyDefinition —
 // no IPC, no filesystem.
 
-import { readComponentProperties } from '../../electron/properties/readComponentProperties.ts';
-import { editPropertyDefinition } from '../../electron/properties/propertyDefinitions.ts';
+import { readComponentProperties } from '../../electron-main/properties/readComponentProperties.ts';
+import { editPropertyDefinition } from '../../electron-main/properties/propertyDefinitions.ts';
 import { parsePropertyChange, PropertyParseError } from '../../shared/componentProperties.ts';
 
 const astro = (frontmatter: string, body = '') =>

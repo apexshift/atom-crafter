@@ -9,11 +9,11 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   useCanvasActionHandlers,
   type CanvasActionHandlersDeps,
-} from '../../src/canvas/useCanvasActionHandlers';
-import { usePageStore } from '../../src/page/usePageStore';
-import { useSelectionStore } from '../../src/selection/useSelectionStore';
-import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore';
-import type { PageModel, Node } from '../../src/page/pageModel';
+} from '../../electron-renderer/canvas/useCanvasActionHandlers';
+import { usePageStore } from '../../electron-renderer/page/usePageStore';
+import { useSelectionStore } from '../../electron-renderer/selection/useSelectionStore';
+import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore';
+import type { PageModel, Node } from '../../electron-renderer/page/pageModel';
 import { page } from '../helpers/pageModel.ts';
 import { kindOf } from '../helpers/nodes';
 

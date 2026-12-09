@@ -15,9 +15,9 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const REPO = path.join(__dirname, '..', '..');
-const ICONS = path.join(REPO, 'src', 'icons');
+const ICONS = path.join(REPO, 'electron-renderer', 'icons');
 const BARREL = path.join(ICONS, 'index.ts');
-const SRC = path.join(REPO, 'src');
+const SRC = path.join(REPO, 'electron-renderer');
 
 const SOURCE = /\.(js|jsx|ts|tsx)$/;
 
@@ -53,11 +53,11 @@ function authoredSvgs(): string[] {
  * never a failure of the single-source scan.
  */
 const INLINE_SVG_ALLOWLIST: readonly string[] = [
-  'src/features/style-panel/clip-path/presets.tsx',
-  'src/features/style-panel/clip-path/css/svg-elements.ts', // matches pasted user SVG markup, no authored icons
-  'src/features/style-panel/EasingEditor.tsx',
-  'src/features/style-panel/EffectsSection.tsx',
-  'src/features/style-panel/SpacingBox.tsx',
+  'electron-renderer/features/style-panel/clip-path/presets.tsx',
+  'electron-renderer/features/style-panel/clip-path/css/svg-elements.ts', // matches pasted user SVG markup, no authored icons
+  'electron-renderer/features/style-panel/EasingEditor.tsx',
+  'electron-renderer/features/style-panel/EffectsSection.tsx',
+  'electron-renderer/features/style-panel/SpacingBox.tsx',
 ];
 
 const ALLOWLIST = new Set(INLINE_SVG_ALLOWLIST);
@@ -108,8 +108,8 @@ describe('catalog completeness', () => {
 describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
-    expect(files).toContain('src/panels/WelcomeScreen.tsx');
-    expect(files).toContain('src/features/style-panel/components/ColorPicker.tsx');
+    expect(files).toContain('electron-renderer/panels/WelcomeScreen.tsx');
+    expect(files).toContain('electron-renderer/features/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });
 

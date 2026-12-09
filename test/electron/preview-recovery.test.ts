@@ -7,12 +7,12 @@ import path from 'path';
 import http from 'http';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { createPreviewWatch } from '../../src/shell/previewRecovery.js';
+import { createPreviewWatch } from '../../electron-renderer/shell/previewRecovery.js';
 
 const require = createRequire(import.meta.url);
 type DevProbeModule = { probeUrl: (url: string) => Promise<{ ok: boolean; status: number }> };
 function requireDevProbe(): DevProbeModule {
-  const _m = require('../../electron/preview/devProbe.ts');
+  const _m = require('../../electron-main/preview/devProbe.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as DevProbeModule;
@@ -253,7 +253,7 @@ describe('preview-recovery — getting the preview back after a compile error', 
   });
 
   test('who asks the first question', () => {
-    const watch = fs.readFileSync(path.join(ROOT, 'electron', 'project', 'watch.ts'), 'utf8');
+    const watch = fs.readFileSync(path.join(ROOT, 'electron-main', 'project', 'watch.ts'), 'utf8');
     const at = watch.indexOf('watcher = fs.watch(srcDir');
     const handler = watch.slice(at, watch.indexOf('const publicDir', at));
     expect(at !== -1, 'the src watcher is still there').toBe(true);

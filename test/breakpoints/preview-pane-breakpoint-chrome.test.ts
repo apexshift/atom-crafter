@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { walkFiles } from '../walkFiles';
 
 const ROOT = path.join(__dirname, '..', '..');
-const SRC = path.join(ROOT, 'src');
+const SRC = path.join(ROOT, 'electron-renderer');
 
 const FORBIDDEN = [
   'device-btns',

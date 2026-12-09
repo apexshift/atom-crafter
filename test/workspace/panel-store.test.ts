@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, expect, test, beforeEach } from 'vitest';
-import { useWorkspaceStore, type PanelName } from '../../src/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore, type PanelName } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
 
 const view = (panel: PanelName) => useWorkspaceStore.getState()[panel].view;
 

@@ -21,4 +21,4 @@ This directory owns the IPC payload types that outgrew `shared/ipcContracts.ts`.
 
 ## How it relates to neighbors
 
-`shared/ipcContracts.ts` is the only importer of this directory, keeps page, folder, and watch channels in `CoreChannels`, and is where `electron/style/cssVars.ts` imports the css edit types. `shared/bridgeApi.ts` types `designSystemWrite` with `FrameworkWriteRequest`, while `design-system:write` in `designSystem.ts` uses `DesignSystemWritePayload`, whose `settings` field is `object`.
+`shared/ipcContracts.ts` is the only importer of this directory, keeps page, folder, and watch channels in `CoreChannels`, and is where `electron-main/style/cssVars.ts` imports the css edit types. `shared/bridgeApi.ts` types `designSystemWrite` with `FrameworkWriteRequest`, while `design-system:write` in `designSystem.ts` uses `DesignSystemWritePayload`, whose `settings` field is `object`.

@@ -1,12 +1,12 @@
 // Turning a layer off without throwing it away.
 // Ported from test/hideable.js — helpers imported directly; browser probe skipped.
 
-import { parseHideable, serializeHideable, allHidden, type Hideable } from '../../src/features/style-panel/lib/hideable.js';
-import { parseFilters, serializeFilters, type Filter } from '../../src/features/style-panel/lib/filter.js';
-import { parseTransforms, serializeTransforms, type Transform } from '../../src/features/style-panel/lib/transform.js';
-import { parseTransitions, serializeTransitions, type Transition } from '../../src/features/style-panel/lib/transition.js';
-import { parseBoxShadows, serializeBoxShadows, type BoxShadow } from '../../src/features/style-panel/lib/box-shadow.js';
-import { parseShadows, serializeShadows, type Shadow } from '../../src/features/style-panel/lib/text-shadow.js';
+import { parseHideable, serializeHideable, allHidden, type Hideable } from '../../electron-renderer/features/style-panel/lib/hideable.js';
+import { parseFilters, serializeFilters, type Filter } from '../../electron-renderer/features/style-panel/lib/filter.js';
+import { parseTransforms, serializeTransforms, type Transform } from '../../electron-renderer/features/style-panel/lib/transform.js';
+import { parseTransitions, serializeTransitions, type Transition } from '../../electron-renderer/features/style-panel/lib/transition.js';
+import { parseBoxShadows, serializeBoxShadows, type BoxShadow } from '../../electron-renderer/features/style-panel/lib/box-shadow.js';
+import { parseShadows, serializeShadows, type Shadow } from '../../electron-renderer/features/style-panel/lib/text-shadow.js';
 
 // Each kind has its own pair of rowsOf/textOf helpers that keep the item type
 // within the closure — no cross-kind casts needed.

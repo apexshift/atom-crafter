@@ -65,7 +65,7 @@ describe('code-search — find, inside a code block', () => {
   });
 
   test('our stylesheet lands on the real panel DOM', () => {
-    const sheet = postcss.parse(read('src/styles.css'));
+    const sheet = postcss.parse(read('electron-renderer/styles.css'));
     const panelRules: Rule[] = [];
     const narrowRules: Rule[] = [];
     sheet.walkRules((rule) => {
@@ -127,7 +127,7 @@ describe('code-search — find, inside a code block', () => {
   });
 
   test('find opens at the top and match colours live in the editor theme', () => {
-    const sheet = postcss.parse(read('src/styles.css'));
+    const sheet = postcss.parse(read('electron-renderer/styles.css'));
     const panelRules: Rule[] = [];
     sheet.walkRules((rule) => {
       if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
@@ -136,19 +136,19 @@ describe('code-search — find, inside a code block', () => {
       if (!inContainer) panelRules.push(rule);
     });
     for (const [what, file] of [
-      ['the app editor', 'src/ui/CodeEditor.tsx'],
+      ['the app editor', 'electron-renderer/ui/CodeEditor.tsx'],
     ] satisfies [string, string][]) {
       expect(/search\(\{\s*top:\s*true\s*\}\)/.test(read(file)), [`${what} opens find at the top`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     expect(
-      /indentWithTab/.test(read('src/ui/CodeEditor.tsx')),
+      /indentWithTab/.test(read('electron-renderer/ui/CodeEditor.tsx')),
       'Tab indents in the code dock / CodeWindow rather than moving focus'
     ).toBe(true);
     expect(panelRules.some((rule) => /cm-panels-top/.test(rule.selector) && /border-bottom/.test(rule.toString())), ['and the top panel is the one the divider goes under', 'a panel at the top needs its line below it, not above'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const themeSrc = read('src/ui/codeTheme.ts');
+    const themeSrc = read('electron-renderer/ui/codeTheme.ts');
     expect(/'\.cm-searchMatch'/.test(themeSrc), 'the app theme themes its search matches').toBe(true);
     expect(/cm-searchMatch-selected/.test(themeSrc), 'the app theme marks the current match apart').toBe(true);
     expect(/cm-searchMatch-selected[\s\S]{0,220}outline:/.test(themeSrc), ['and the current match is a ring, not another wash over the selection', 'two translucent fills over each other came out a muddy third colour'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!/\.cm-searchMatch/.test(read('src/styles.css')), ['the search-match colours are not left to a stylesheet, where they would tie', 'styles.css sets .cm-searchMatch — a base theme ties with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/\.cm-searchMatch/.test(read('electron-renderer/styles.css')), ['the search-match colours are not left to a stylesheet, where they would tie', 'styles.css sets .cm-searchMatch — a base theme ties with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

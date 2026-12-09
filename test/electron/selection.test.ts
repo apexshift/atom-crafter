@@ -18,7 +18,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { locateSelection } from '../../electron/parse/astroParser.ts';
+import { locateSelection } from '../../electron-main/parse/astroParser.ts';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 

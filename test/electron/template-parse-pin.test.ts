@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveChunks } from '../../electron/parse/astroParser.ts';
+import { resolveChunks } from '../../electron-main/parse/astroParser.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 import { childrenOf, nameOf, type Node } from '../../shared/domain/pageNode.ts';

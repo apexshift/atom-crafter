@@ -12,7 +12,7 @@ import {
   type ReadProperties,
   type ReadSource,
   type RenameProperty,
-} from '../../src/features/props/useComponentProperties.ts';
+} from '../../electron-renderer/features/props/useComponentProperties.ts';
 import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../shared/result.ts';
 

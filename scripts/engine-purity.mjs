@@ -9,7 +9,7 @@ const TIMER_CALLS = new Set(['setTimeout', 'requestAnimationFrame', 'requestIdle
 
 const MODULE_BANS = [
   { test: (specifier) => specifier.startsWith('node:') },
-  { test: (specifier) => specifier === 'electron' || specifier.startsWith('electron/') },
+  { test: (specifier) => specifier === 'electron' || specifier.startsWith('electron-main/') },
   { test: (specifier) => specifier === 'react' || specifier.startsWith('react/') },
   { test: (specifier) => specifier === 'react-dom' || specifier.startsWith('react-dom/') },
 ];

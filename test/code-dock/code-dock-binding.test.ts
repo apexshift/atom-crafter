@@ -2,7 +2,7 @@
 // Code dock binding: isEditableInDock format guard + parseLocalImports.
 
 import { describe, expect, test } from 'vitest';
-import { isEditableInDock, parseLocalImports } from '../../src/code-dock/codeDockBinding';
+import { isEditableInDock, parseLocalImports } from '../../electron-renderer/code-dock/codeDockBinding';
 
 describe('isEditableInDock', () => {
   test('returns false for md', () => {

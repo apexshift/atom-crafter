@@ -6,15 +6,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import StructurePanel from '../../src/features/structure/StructurePanel.jsx';
+import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.jsx';
 import { contentGeneratesBox } from '../../frame/pageReports.ts';
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../electron-renderer/canvas/activeBreakpoint.ts';
 import {
   acceptsGenerationReport,
   askGeneration,
   generationQuestionKey,
   isEnteringAll,
-} from '../../src/canvas/generationReport.ts';
+} from '../../electron-renderer/canvas/generationReport.ts';
 import type { CanvasCommand } from '../loadPreload.ts';
 import { designHash, loadPreload } from '../loadPreload.ts';
 import { bp } from '../helpers/breakpoints.ts';

@@ -15,7 +15,7 @@ The machine was a Mac with 16 cores. Load average before the run was 11.01. The 
 | comment lines | 18382 | 18310 |
 | `@ts-nocheck` files | 0 | 0 |
 
-`writeFileSync` fell by 58. The remaining call is the temp write inside `electron/fs/projectText.ts`. The count cannot fall to 0 while that call exists. `useEffect`, timers, exemptions, and comment lines moved with the tree since November. They are not a stage 1 speed result.
+`writeFileSync` fell by 58. The remaining call is the temp write inside `electron-main/fs/projectText.ts`. The count cannot fall to 0 while that call exists. `useEffect`, timers, exemptions, and comment lines moved with the tree since November. They are not a stage 1 speed result.
 
 `scripts/fs-write-ratchet.baseline.json` is 0. The renderer error baseline is 1060. The collector's renderer pass printed 1060 errors and no `Check time`, so that pass did not recheck. Its `checkMs` is null.
 

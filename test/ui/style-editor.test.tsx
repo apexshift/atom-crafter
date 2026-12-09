@@ -7,7 +7,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import StyleEditor from '../../src/ui/StyleEditor.tsx';
+import StyleEditor from '../../electron-renderer/ui/StyleEditor.tsx';
 
 const settle = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
 

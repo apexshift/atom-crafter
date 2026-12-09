@@ -1,10 +1,10 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import PropsPanel from '../../src/features/props/PropsPanel.tsx';
-import { getElementSchema } from '../../src/schema/elementSchemas.ts';
-import { withClassField } from '../../src/shell/sessionInspectorView.ts';
-import type { TagNode } from '../../src/page/node.ts';
+import PropsPanel from '../../electron-renderer/features/props/PropsPanel.tsx';
+import { getElementSchema } from '../../electron-renderer/schema/elementSchemas.ts';
+import { withClassField } from '../../electron-renderer/shell/sessionInspectorView.ts';
+import type { TagNode } from '../../electron-renderer/page/node.ts';
 
 const noop = () => {};
 

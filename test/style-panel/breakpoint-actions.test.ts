@@ -12,14 +12,14 @@ import {
   transformAstroWithModels,
   transformFileText,
   transformModelCss,
-} from '../../src/breakpoints/breakpointActions.ts';
+} from '../../electron-renderer/breakpoints/breakpointActions.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
   getModelValue,
   setModelValue,
-} from '../../src/features/style-panel/lib/style-model';
-import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles';
+} from '../../electron-renderer/features/style-panel/lib/style-model';
+import { breakpointDefsFrom } from '../../electron-renderer/features/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);

@@ -108,7 +108,7 @@ type ProjectModule = {
 };
 
 function requireProject(): ProjectModule {
-  const m = require('../../electron/project/project.ts');
+  const m = require('../../electron-main/project/project.ts');
   if (typeof m !== 'object') throw new Error('project module must be an object');
   if (m === null) throw new Error('project module must be non-null');
   return m as ProjectModule;
@@ -240,8 +240,8 @@ describe('project on disk — create/install, as a capability', () => {
   });
 
   test('the host registers Project at ready, wires cleanup, and no longer creates/installs itself', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
-    const projectSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'project', 'project.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
+    const projectSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'project', 'project.ts'), 'utf8');
     expect(
       /registerProject\(\{ send, projectRoot, getWindow \}\)/.test(main),
       'the host registers Project at ready with the full bag'
@@ -256,7 +256,7 @@ describe('project on disk — create/install, as a capability', () => {
     expect(!/ipcMain\.handle\('cms:/.test(main), 'cms:* moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('src:/.test(main), 'src:* moved off the host').toBe(true);
     expect(!/ipcMain\.handle\('component:/.test(main), 'component:* moved off the host').toBe(true);
-    const devSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'preview', 'dev.ts'), 'utf8');
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'preview', 'dev.ts'), 'utf8');
     expect(
       /require\(`\.\.\/project\/project\$\{MODULE_EXT\}`\)/.test(devSrc) && /await projectMod\.install\(\)/.test(devSrc),
       'Dev server lazy-requires Project and calls install() when astro is missing'
@@ -362,8 +362,8 @@ describe('project on disk — create/install, as a capability', () => {
     // Pages and Dev both require('electron') at module scope, which isn't
     // available under plain Node — so the fakes are injected straight into
     // the module cache rather than loading the real files.
-    const pagesPath = require.resolve(path.join(__dirname, '..', '..', 'electron', 'parse', 'pages.ts'));
-    const devPath = require.resolve(path.join(__dirname, '..', '..', 'electron', 'preview', 'dev.ts'));
+    const pagesPath = require.resolve(path.join(__dirname, '..', '..', 'electron-main', 'parse', 'pages.ts'));
+    const devPath = require.resolve(path.join(__dirname, '..', '..', 'electron-main', 'preview', 'dev.ts'));
     const calls: string[] = [];
     function fakeNodeModule(id: string, exports: NodeModule['exports']): NodeModule {
       const mod: NodeModule = {

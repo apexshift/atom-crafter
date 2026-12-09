@@ -4,13 +4,13 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../src/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/ipc/ipc', () => ({
   ipc: { platform: 'darwin', menu: { on: () => () => {} } },
 }));
 
-import { useTourSync } from '../../src/tours/useTourSync.ts';
-import { useTourStore, _tourCompletionStore } from '../../src/tours/useTourStore.ts';
-import { usePageStore } from '../../src/page/usePageStore.ts';
+import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
+import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
+import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
 
 function mountTourSync() {
   function Harness() {

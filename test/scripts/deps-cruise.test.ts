@@ -39,31 +39,31 @@ function writeTree() {
         jsx: 'react-jsx',
         noEmit: true,
       },
-      include: ['src/**/*', 'electron/**/*', 'shared/**/*', 'frame/**/*'],
+      include: ['electron-renderer/**/*', 'electron-main/**/*', 'shared/**/*', 'frame/**/*'],
     }),
   );
   writeFile('frame/.gitkeep', '');
   writeFile(
-    'src/probe.ts',
+    'electron-renderer/probe.ts',
     "import type { BrowserWindow } from 'electron';\nexport type Probe = BrowserWindow;\n",
   );
   writeFile(
-    'src/folder.ts',
-    "import type { MainProbe } from '../electron/main.ts';\nexport type FolderProbe = MainProbe;\n",
+    'electron-renderer/folder.ts',
+    "import type { MainProbe } from '../electron-main/main.ts';\nexport type FolderProbe = MainProbe;\n",
   );
   writeFile(
-    'electron/main.ts',
+    'electron-main/main.ts',
     "import type { BrowserWindow } from 'electron';\nexport type MainProbe = BrowserWindow;\n",
   );
   writeFile(
     'shared/leak.ts',
-    "import type { Probe } from '../src/probe.ts';\nexport type Leak = Probe;\n",
+    "import type { Probe } from '../electron-renderer/probe.ts';\nexport type Leak = Probe;\n",
   );
   writeFile(
-    'src/ui/widget.ts',
+    'electron-renderer/ui/widget.ts',
     "import type { Panel } from '../panels/panel.ts';\nexport type Widget = Panel;\n",
   );
-  writeFile('src/panels/panel.ts', 'export type Panel = { id: string };\n');
+  writeFile('electron-renderer/panels/panel.ts', 'export type Panel = { id: string };\n');
   writeFile('scripts/known.json', '[]\n');
   const electronPkg = path.join(
     dir,
@@ -84,7 +84,7 @@ function cruise(knownPath: string) {
     cwd: dir,
     configPath,
     knownPath,
-    roots: ['src', 'electron', 'shared', 'frame'],
+    roots: ['electron-renderer', 'electron-main', 'shared', 'frame'],
   });
 }
 
@@ -100,7 +100,7 @@ function writeFeatureFixture() {
         strict: true,
         noEmit: true,
       },
-      include: ['src/**/*', 'electron/**/*', 'shared/**/*', 'frame/**/*'],
+      include: ['electron-renderer/**/*', 'electron-main/**/*', 'shared/**/*', 'frame/**/*'],
     }),
   );
   writeFile('frame/.gitkeep', '');
@@ -112,7 +112,7 @@ function cruiseFeatures() {
     cwd: dir,
     configPath,
     knownPath: path.join(dir, 'scripts', 'known.json'),
-    roots: ['src', 'frame'],
+    roots: ['electron-renderer', 'frame'],
   });
 }
 
@@ -122,11 +122,11 @@ describe('dependency cruise', () => {
     const result = cruise(path.join(dir, 'scripts', 'known.json'));
 
     expect(result.status).not.toBe(0);
-    expect(result.output).toMatch(/src-not-to-electron: src\/probe\.ts → node_modules\/\.pnpm\/electron@1\.0\.0\/node_modules\/electron\//);
-    expect(result.output).toMatch(/src-not-to-electron: src\/folder\.ts → electron\/main\.ts/);
-    expect(result.output).not.toMatch(/electron\/main\.ts → /);
-    expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → src\/probe\.ts/);
-    expect(result.output).toMatch(/ui-not-to-panels-ipc-app: src\/ui\/widget\.ts → src\/panels\/panel\.ts/);
+    expect(result.output).toMatch(/src-not-to-electron: electron-renderer\/probe\.ts → node_modules\/\.pnpm\/electron@1\.0\.0\/node_modules\/electron\//);
+    expect(result.output).toMatch(/src-not-to-electron: electron-renderer\/folder\.ts → electron-main\/main\.ts/);
+    expect(result.output).not.toMatch(/electron-main\/main\.ts → /);
+    expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → electron-renderer\/probe\.ts/);
+    expect(result.output).toMatch(/ui-not-to-panels-ipc-app: electron-renderer\/ui\/widget\.ts → electron-renderer\/panels\/panel\.ts/);
   }, 20_000);
 
   it('ignores a known type-only edge and still fails a new one', () => {
@@ -136,8 +136,8 @@ describe('dependency cruise', () => {
       process.execPath,
       [
         dependencyCruiseBin,
-        'src',
-        'electron',
+        'electron-renderer',
+        'electron-main',
         'shared',
         'frame',
         '--config',
@@ -157,69 +157,69 @@ describe('dependency cruise', () => {
     expect(ignored.status).toBe(0);
 
     writeFile(
-      'src/again.ts',
+      'electron-renderer/again.ts',
       "import type { app } from 'electron';\nexport type Again = typeof app;\n",
     );
     const added = cruise(knownPath);
     expect(added.status).not.toBe(0);
-    expect(added.output).toMatch(/src-not-to-electron: src\/again\.ts → /);
+    expect(added.output).toMatch(/src-not-to-electron: electron-renderer\/again\.ts → /);
   }, 20_000);
 
   it('rejects a non-owner import of a saved-state setter', () => {
     writeTree();
-    writeFile('electron/settings.ts', 'export const sound = false;\n');
-    writeFile('electron/recents.ts', 'export const recents: string[] = [];\n');
-    writeFile('electron/project/projectMeta.ts', 'export const meta = true;\n');
+    writeFile('electron-main/settings.ts', 'export const sound = false;\n');
+    writeFile('electron-main/recents.ts', 'export const recents: string[] = [];\n');
+    writeFile('electron-main/project/projectMeta.ts', 'export const meta = true;\n');
     writeFile(
-      'electron/app/main.ts',
+      'electron-main/app/main.ts',
       "import { sound } from '../settings.ts';\nexport const mainSound = sound;\n",
     );
     writeFile(
-      'electron/design-system/designSystemProject.ts',
+      'electron-main/design-system/designSystemProject.ts',
       "import { meta } from '../project/projectMeta.ts';\nexport const project = meta;\n",
     );
     writeFile(
-      'electron/leak-settings.ts',
+      'electron-main/leak-settings.ts',
       "import { sound } from './settings.ts';\nimport { recents } from './recents.ts';\nimport { meta } from './project/projectMeta.ts';\nexport const leak = { sound, recents, meta };\n",
     );
-    writeFile('src/git/useGitStore.ts', 'export const git = true;\n');
+    writeFile('electron-renderer/git/useGitStore.ts', 'export const git = true;\n');
     writeFile(
-      'src/page/usePageStore.ts',
+      'electron-renderer/page/usePageStore.ts',
       "import { git } from '../git/useGitStore.ts';\nexport const page = git;\n",
     );
 
     const result = cruise(path.join(dir, 'scripts', 'known.json'));
 
     expect(result.status).not.toBe(0);
-    expect(result.output).toMatch(/app-settings-setters-only-owner: electron\/leak-settings\.ts → electron\/settings\.ts/);
-    expect(result.output).toMatch(/recents-setters-only-owner: electron\/leak-settings\.ts → electron\/recents\.ts/);
+    expect(result.output).toMatch(/app-settings-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/settings\.ts/);
+    expect(result.output).toMatch(/recents-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/recents\.ts/);
     expect(result.output).toMatch(
-      /project-meta-setters-only-owner: electron\/leak-settings\.ts → electron\/project\/projectMeta\.ts/,
+      /project-meta-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/project\/projectMeta\.ts/,
     );
     expect(result.output).toMatch(
-      /zustand-setters-only-owner: src\/page\/usePageStore\.ts → src\/git\/useGitStore\.ts/,
+      /zustand-setters-only-owner: electron-renderer\/page\/usePageStore\.ts → electron-renderer\/git\/useGitStore\.ts/,
     );
-    expect(result.output).not.toMatch(/electron\/app\/main\.ts → electron\/settings\.ts/);
-    expect(result.output).not.toMatch(/designSystemProject\.ts → electron\/project\/projectMeta\.ts/);
+    expect(result.output).not.toMatch(/electron-main\/app\/main\.ts → electron-main\/settings\.ts/);
+    expect(result.output).not.toMatch(/designSystemProject\.ts → electron-main\/project\/projectMeta\.ts/);
   }, 20_000);
 
-  it('keeps frame/ off electron, src, and Node, and keeps electron/ off frame/ except preload', () => {
+  it('keeps frame/ off electron, src, and Node, and keeps electron-main/ off frame/ except preload', () => {
     writeTree();
     writeFile(
       'frame/bridge.ts',
-      "import { app } from 'electron';\nimport fs from 'node:fs';\nimport type { Probe } from '../src/probe.ts';\nexport type Bridge = Probe;\nexport const bridge = { app, fs };\n",
+      "import { app } from 'electron';\nimport fs from 'node:fs';\nimport type { Probe } from '../electron-renderer/probe.ts';\nexport type Bridge = Probe;\nexport const bridge = { app, fs };\n",
     );
     writeFile('frame/api.ts', 'export const frameApi = true;\n');
     writeFile(
-      'electron/leak-frame.ts',
+      'electron-main/leak-frame.ts',
       "import { frameApi } from '../frame/api.ts';\nexport const leak = frameApi;\n",
     );
     writeFile(
-      'electron/preload/nested.ts',
+      'electron-main/preload/nested.ts',
       "import { frameApi } from '../../frame/api.ts';\nexport const nested = frameApi;\n",
     );
     writeFile(
-      'electron/preload.ts',
+      'electron-main/preload.ts',
       "import { frameApi } from '../frame/api.ts';\nexport const preload = frameApi;\n",
     );
 
@@ -229,49 +229,49 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(
       /frame-not-to-electron-or-src: frame\/bridge\.ts → node_modules\/\.pnpm\/electron@1\.0\.0\/node_modules\/electron\//,
     );
-    expect(result.output).toMatch(/frame-not-to-electron-or-src: frame\/bridge\.ts → src\/probe\.ts/);
+    expect(result.output).toMatch(/frame-not-to-electron-or-src: frame\/bridge\.ts → electron-renderer\/probe\.ts/);
     expect(result.output).toMatch(/frame-not-to-node: frame\/bridge\.ts → fs/);
-    expect(result.output).toMatch(/electron-not-to-frame: electron\/leak-frame\.ts → frame\/api\.ts/);
-    expect(result.output).toMatch(/electron-not-to-frame: electron\/preload\/nested\.ts → frame\/api\.ts/);
-    expect(result.output).not.toMatch(/electron-not-to-frame: electron\/preload\.ts/);
+    expect(result.output).toMatch(/electron-not-to-frame: electron-main\/leak-frame\.ts → frame\/api\.ts/);
+    expect(result.output).toMatch(/electron-not-to-frame: electron-main\/preload\/nested\.ts → frame\/api\.ts/);
+    expect(result.output).not.toMatch(/electron-not-to-frame: electron-main\/preload\.ts/);
   }, 20_000);
 
   it('rejects a cross-feature import and a ui import of a feature, and allows the same feature', () => {
     writeFeatureFixture();
-    writeFile('src/features/a/a.ts', 'export const a = 1;\n');
-    writeFile('src/features/a/inner.ts', 'export const inner = 1;\n');
+    writeFile('electron-renderer/features/a/a.ts', 'export const a = 1;\n');
+    writeFile('electron-renderer/features/a/inner.ts', 'export const inner = 1;\n');
     writeFile(
-      'src/features/a/same.ts',
+      'electron-renderer/features/a/same.ts',
       "import { a } from './a.ts';\nimport { inner } from './inner.ts';\nexport const same = a + inner;\n",
     );
     writeFile(
-      'src/features/a/nested/deep.ts',
+      'electron-renderer/features/a/nested/deep.ts',
       "import { inner } from '../inner.ts';\nexport const deep = inner;\n",
     );
-    writeFile('src/features/a-extra/extra.ts', 'export const extra = 1;\n');
-    writeFile('src/features/b/b.ts', 'export const b = 1;\nexport type FeatureB = number;\n');
+    writeFile('electron-renderer/features/a-extra/extra.ts', 'export const extra = 1;\n');
+    writeFile('electron-renderer/features/b/b.ts', 'export const b = 1;\nexport type FeatureB = number;\n');
     writeFile(
-      'src/features/a/from-b.ts',
+      'electron-renderer/features/a/from-b.ts',
       "import { b } from '../b/b.ts';\nexport const fromB = b;\n",
     );
     writeFile(
-      'src/features/a/type-from-b.ts',
+      'electron-renderer/features/a/type-from-b.ts',
       "import type { FeatureB } from '../b/b.ts';\nexport type FromB = FeatureB;\n",
     );
     writeFile(
-      'src/features/a/from-extra.ts',
+      'electron-renderer/features/a/from-extra.ts',
       "import { extra } from '../a-extra/extra.ts';\nexport const fromExtra = extra;\n",
     );
     writeFile(
-      'src/ui/from-feature.ts',
+      'electron-renderer/ui/from-feature.ts',
       "import { a } from '../features/a/a.ts';\nexport const widget = a;\n",
     );
     writeFile(
-      'src/panels/host.ts',
+      'electron-renderer/panels/host.ts',
       "import { a } from '../features/a/a.ts';\nimport { b } from '../features/b/b.ts';\nexport const host = { a, b };\n",
     );
     writeFile(
-      'src/style-panel/view.ts',
+      'electron-renderer/style-panel/view.ts',
       "import { a } from '../features/a/a.ts';\nexport const view = a;\n",
     );
 
@@ -279,38 +279,38 @@ describe('dependency cruise', () => {
 
     expect(result.status).not.toBe(0);
     expect(result.output).toMatch(
-      /features-not-to-other-features: src\/features\/a\/from-b\.ts → src\/features\/b\/b\.ts/,
+      /features-not-to-other-features: electron-renderer\/features\/a\/from-b\.ts → electron-renderer\/features\/b\/b\.ts/,
     );
     expect(result.output).toMatch(
-      /features-not-to-other-features: src\/features\/a\/type-from-b\.ts → src\/features\/b\/b\.ts/,
+      /features-not-to-other-features: electron-renderer\/features\/a\/type-from-b\.ts → electron-renderer\/features\/b\/b\.ts/,
     );
     expect(result.output).toMatch(
-      /features-not-to-other-features: src\/features\/a\/from-extra\.ts → src\/features\/a-extra\/extra\.ts/,
+      /features-not-to-other-features: electron-renderer\/features\/a\/from-extra\.ts → electron-renderer\/features\/a-extra\/extra\.ts/,
     );
     expect(result.output).toMatch(
-      /ui-not-to-features: src\/ui\/from-feature\.ts → src\/features\/a\/a\.ts/,
+      /ui-not-to-features: electron-renderer\/ui\/from-feature\.ts → electron-renderer\/features\/a\/a\.ts/,
     );
-    expect(result.output).not.toMatch(/features-not-to-other-features: src\/features\/a\/same\.ts/);
-    expect(result.output).not.toMatch(/features-not-to-other-features: src\/features\/a\/nested\/deep\.ts/);
-    expect(result.output).not.toMatch(/src\/panels\/host\.ts → /);
-    expect(result.output).not.toMatch(/src\/style-panel\/view\.ts → /);
+    expect(result.output).not.toMatch(/features-not-to-other-features: electron-renderer\/features\/a\/same\.ts/);
+    expect(result.output).not.toMatch(/features-not-to-other-features: electron-renderer\/features\/a\/nested\/deep\.ts/);
+    expect(result.output).not.toMatch(/electron-renderer\/panels\/host\.ts → /);
+    expect(result.output).not.toMatch(/electron-renderer\/style-panel\/view\.ts → /);
   }, 20_000);
 
   it('accepts an empty features directory and a feature that only imports itself', () => {
     writeFeatureFixture();
-    writeFile('src/features/.gitkeep', '');
-    writeFile('src/ok.ts', 'export const ok = true;\n');
-    writeFile('src/ui/plain.ts', "import { ok } from '../ok.ts';\nexport const plain = ok;\n");
-    writeFile('src/panels/panel.ts', 'export const panel = true;\n');
-    writeFile('src/style-panel/view.ts', 'export const view = true;\n');
+    writeFile('electron-renderer/features/.gitkeep', '');
+    writeFile('electron-renderer/ok.ts', 'export const ok = true;\n');
+    writeFile('electron-renderer/ui/plain.ts', "import { ok } from '../ok.ts';\nexport const plain = ok;\n");
+    writeFile('electron-renderer/panels/panel.ts', 'export const panel = true;\n');
+    writeFile('electron-renderer/style-panel/view.ts', 'export const view = true;\n');
 
     const empty = cruiseFeatures();
     expect(empty.status).toBe(0);
     expect(empty.output).not.toMatch(/features-not-to-other-features|ui-not-to-features/);
 
-    writeFile('src/features/pages/page.ts', 'export const page = 1;\n');
+    writeFile('electron-renderer/features/pages/page.ts', 'export const page = 1;\n');
     writeFile(
-      'src/features/pages/use-page.ts',
+      'electron-renderer/features/pages/use-page.ts',
       "import { page } from './page.ts';\nexport const used = page;\n",
     );
     const same = cruiseFeatures();
@@ -323,7 +323,7 @@ describe('dependency cruise', () => {
       process.execPath,
       [
         dependencyCruiseBin,
-        'electron/preload.ts',
+        'electron-main/preload.ts',
         'frame/morphClient.ts',
         '--config',
         options.configPath,
@@ -336,7 +336,7 @@ describe('dependency cruise', () => {
     );
     const parsed: { modules: { source: string }[] } = JSON.parse(listed.stdout ?? '');
     const sources = parsed.modules.map((mod) => mod.source);
-    expect(sources).toContain('electron/preload.ts');
+    expect(sources).toContain('electron-main/preload.ts');
     expect(sources).toContain('frame/morphClient.ts');
   }, 20_000);
 });

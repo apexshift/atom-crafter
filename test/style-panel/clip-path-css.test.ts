@@ -11,7 +11,7 @@ import {
   parseSvgClipPathShape,
   shapesEqual,
   type ClipShape,
-} from '../../src/features/style-panel/clip-path/css'
+} from '../../electron-renderer/features/style-panel/clip-path/css'
 
 function parsed(css: string): ClipShape {
   const shape = parseClipPath(css)

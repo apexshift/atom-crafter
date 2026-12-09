@@ -20,14 +20,14 @@ function makeFile(rel: string, contents: string) {
 describe('findIpcMainHandleCalls', () => {
   it('counts every ipcMain.handle call in a file', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-handle-ratchet-'));
-    makeFile('electron/git/git.ts', "ipcMain.handle('a', f);\nipcMain.handle('b', g);\n");
+    makeFile('electron-main/git/git.ts', "ipcMain.handle('a', f);\nipcMain.handle('b', g);\n");
 
-    expect(findIpcMainHandleCalls(dir)).toEqual({ 'electron/git/git.ts': 2 });
+    expect(findIpcMainHandleCalls(dir)).toEqual({ 'electron-main/git/git.ts': 2 });
   });
 
-  it('skips electron/ipcHandle.ts, the one registrar', () => {
+  it('skips electron-main/ipcHandle.ts, the one registrar', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ipc-handle-ratchet-'));
-    makeFile('electron/ipcHandle.ts', 'ipcMain.handle(channel, fn);\n');
+    makeFile('electron-main/ipcHandle.ts', 'ipcMain.handle(channel, fn);\n');
 
     expect(findIpcMainHandleCalls(dir)).toEqual({});
   });

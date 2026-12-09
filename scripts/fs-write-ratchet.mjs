@@ -53,7 +53,7 @@ function walk(dir, rootDir, files) {
   }
 }
 
-export function findFsWriteFiles(rootDir, scanDirs = ['electron']) {
+export function findFsWriteFiles(rootDir, scanDirs = ['electron-main']) {
   const offenders = [];
   for (const dir of scanDirs) {
     const files = [];

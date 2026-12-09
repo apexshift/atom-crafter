@@ -1,7 +1,7 @@
 // Unit tests for useGitStore — branch/status mutations, preview commit/exit, conflict state.
 
 import { beforeEach, describe, test, expect } from 'vitest';
-import { useGitStore } from '../../src/git/useGitStore.ts';
+import { useGitStore } from '../../electron-renderer/git/useGitStore.ts';
 
 function reset() {
   useGitStore.setState({
@@ -124,7 +124,7 @@ describe('useGitStore — branch switching', () => {
     useGitStore.getState().setBranchSwitch({
       from: 'main',
       branch: 'feature/y',
-      files: ['src/App.tsx'],
+      files: ['electron-renderer/App.tsx'],
     });
     const sw = useGitStore.getState().branchSwitch;
     expect(sw?.branch).toBe('feature/y');

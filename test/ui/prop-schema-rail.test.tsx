@@ -5,11 +5,11 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Panel from '../../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
-import { AppModeContext } from '../../src/shortcuts/appModeContext.ts';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
-import { railGroups } from '../../src/ui/managerGroups.ts';
+import { railGroups } from '../../electron-renderer/ui/managerGroups.ts';
 
 function settle(ms = 0) {
   return new Promise((r) => setTimeout(r, ms));

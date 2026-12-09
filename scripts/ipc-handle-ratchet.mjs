@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import ts from 'typescript';
 
-export const IPC_HANDLE_HOST = 'electron/ipcHandle.ts';
+export const IPC_HANDLE_HOST = 'electron-main/ipcHandle.ts';
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 
 function scriptKind(ext) {
@@ -49,7 +49,7 @@ function walk(dir, files) {
   }
 }
 
-export function findIpcMainHandleCalls(rootDir, scanDirs = ['electron']) {
+export function findIpcMainHandleCalls(rootDir, scanDirs = ['electron-main']) {
   const byFile = {};
   for (const dir of scanDirs) {
     const files = [];

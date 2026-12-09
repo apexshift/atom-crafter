@@ -11,7 +11,7 @@ problem and exactly the ones a data-only check is blind to.
 We decided both run as **Vitest tests**, and that the lint **asks the source to declare
 itself** rather than inferring anything from it. Every `keydown` registration on `window`
 or `document` in `src/` must carry one of two comment markers naming what the binding is
-(`electron/` is in scope too, with a third marker — see the correction under
+(`electron-main/` is in scope too, with a third marker — see the correction under
 Consequences):
 
 ```js
@@ -65,30 +65,30 @@ checked-in baseline of pre-existing sites is a second source of truth that rots.
 - **~48 markers land in one change**, mostly one-line `// widget-local:` annotations. That
   diff is the only moment anyone will ever review all the app-wide listeners together,
   which is when a miscategorised one gets caught.
-- **The lint scans `src/**/*.{js,jsx,ts,tsx}` and `electron/**/*.js`, `keydown` only.**
+- **The lint scans `electron-renderer/**/*.{js,jsx,ts,tsx}` and `electron-main/**/*.js`, `keydown` only.**
   `shared/` is the registry itself. The four `keyup` registrations are Alt-held modifier
   tracking in scrub and clip-path widgets, and marking them would teach a reader nothing;
   that narrowing is deliberate, and a shortcut built on `keyup` would evade this check.
 
   **Corrected while resolving [#142](https://github.com/apexshift/atom-crafter/issues/142).**
-  This bullet originally narrowed to `src/` on the grounds that "`electron/` has no DOM
-  listeners". That premise was false: `electron/preload.js` registers three key listeners
+  This bullet originally narrowed to `src/` on the grounds that "`electron-main/` has no DOM
+  listeners". That premise was false: `electron-main/preload.js` registers three key listeners
   on `window`, one of them a **key relay** that was matching accelerators by hand. The
   decision above is untouched — markers, census-not-analysis, Vitest — only its scope was
-  wrong, and a premise that failed once is not a premise to keep trusting. `electron/`
+  wrong, and a premise that failed once is not a premise to keep trusting. `electron-main/`
   carries a third marker, `// key-relay:`, for a listener that re-injects keys across a
   focus boundary and declares no binding of its own; the marker is **legal only in
-  `electron/`**, and a `key-relay:` marker in `src/**` is itself a lint failure, so the
+  `electron-main/`**, and a `key-relay:` marker in `electron-renderer/**` is itself a lint failure, so the
   two-valued test stays intact where every listener genuinely does carry a binding. See
   [ADR-0007](./0007-canvas-keys-relayed-not-matched.md).
 - **Element-bound handlers stay out**, which is the whole point of the **app-wide
   listener** term being separate from **global shortcut**. One registration in `src/` is
-  element-bound (`src/panels/TerminalPane.jsx:190`), alongside 109 `onKeyDown=` props.
+  element-bound (`electron-renderer/panels/TerminalPane.jsx:190`), alongside 109 `onKeyDown=` props.
 - **Neither check runs today.** The only workflow is `release.yml`, which fires on `v*`
   tags and never runs the tests, so this decision carries a CI workflow with it: `pnpm
   test` on push and pull request. Without it both checks are advisory, and a new global
   listener walks straight past.
 - **Validation is a module, not test-resident code.** `validateRegistry(SHORTCUTS) →
-  Problem[]` lives in `src/shortcuts/`, not beside the registry in `shared/`, because
+  Problem[]` lives in `electron-renderer/shortcuts/`, not beside the registry in `shared/`, because
   `shared/**` is in `build.files` and would ship it to every user. The failure message is
   the deliverable, so it needs to be callable against a fixture registry.

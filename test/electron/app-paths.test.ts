@@ -45,8 +45,8 @@ function expectAppRoot(paths: AppPaths, ext: string): void {
   const root = paths.appRoot();
   expect(root, 'appRoot is the directory that contains package.json').toBe(ROOT);
   expect(packageName(root)).toBe('atomcrafter');
-  expect(paths.preloadPath()).toBe(path.join(root, 'dist', 'electron', 'preload.js'));
-  expect(paths.morphClientPath()).toBe(path.join(root, 'dist', 'electron', 'morphClient.js'));
+  expect(paths.preloadPath()).toBe(path.join(root, 'dist', 'electron-main', 'preload.js'));
+  expect(paths.morphClientPath()).toBe(path.join(root, 'dist', 'electron-main', 'morphClient.js'));
   expect(paths.MODULE_EXT).toBe(ext);
 }
 
@@ -60,7 +60,7 @@ describe('app paths', () => {
   });
 
   test('a source run resolves the directory that contains package.json', () => {
-    expectAppRoot(loadAppPaths(path.join(ROOT, 'electron', 'app', 'appPaths.ts')), '.ts');
+    expectAppRoot(loadAppPaths(path.join(ROOT, 'electron-main', 'app', 'appPaths.ts')), '.ts');
   });
 
   test('a dist run resolves the directory that contains package.json', () => {
@@ -70,7 +70,7 @@ describe('app paths', () => {
       outConfig,
       `${JSON.stringify({
         extends: '../tsconfig.main.json',
-        include: ['../electron/app/appPaths.ts'],
+        include: ['../electron-main/app/appPaths.ts'],
         compilerOptions: {
           incremental: false,
           composite: false,
@@ -84,6 +84,6 @@ describe('app paths', () => {
       cwd: ROOT,
       stdio: 'inherit',
     });
-    expectAppRoot(loadAppPaths(path.join(ROOT, 'dist', 'electron', 'app', 'appPaths.js')), '.js');
+    expectAppRoot(loadAppPaths(path.join(ROOT, 'dist', 'electron-main', 'app', 'appPaths.js')), '.js');
   }, 60_000);
 });

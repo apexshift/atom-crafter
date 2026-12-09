@@ -12,7 +12,7 @@ import {
   listCommands,
   getCommand,
   _reset,
-} from '../../src/shortcuts/commandRegistry.ts';
+} from '../../electron-renderer/shortcuts/commandRegistry.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
 
 beforeEach(() => _reset());

@@ -10,9 +10,9 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
-import VariablesPanel, { type VarsGroupSelection } from '../../src/panels/VariablesPanel.tsx';
-import Panel from '../../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
+import VariablesPanel, { type VarsGroupSelection } from '../../electron-renderer/panels/VariablesPanel.tsx';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {
@@ -20,7 +20,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('../loadElectronTs.cjs');
 installTsLoader();
-const cssVars = require('../../electron/style/cssVars.ts');
+const cssVars = require('../../electron-main/style/cssVars.ts');
 restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

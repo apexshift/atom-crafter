@@ -1,6 +1,6 @@
 # test/class/
 
-These tests lock how a class is written onto a node and how the structure tree labels that node. The modules are `src/class/classAttr.ts`, `src/class/liveClasses.ts`, and `src/class/classNames.ts`. This folder does not parse Astro source.
+These tests lock how a class is written onto a node and how the structure tree labels that node. The modules are `electron-renderer/class/classAttr.ts`, `electron-renderer/class/liveClasses.ts`, and `electron-renderer/class/classNames.ts`. This folder does not parse Astro source.
 
 ## What these tests lock
 
@@ -10,4 +10,4 @@ These tests lock how a class is written onto a node and how the structure tree l
 
 ## How it relates to neighbors
 
-`src/shell/useSessionView.ts` and `src/shell/sessionTreeView.ts` ask `rendersOwnElement` before the tree draws a row. `src/panels/StructurePanel` is rendered only by the fragment test, to check the labels that map produces.
+`electron-renderer/shell/useSessionView.ts` and `electron-renderer/shell/sessionTreeView.ts` ask `rendersOwnElement` before the tree draws a row. `electron-renderer/panels/StructurePanel` is rendered only by the fragment test, to check the labels that map produces.

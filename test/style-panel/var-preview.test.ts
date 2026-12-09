@@ -8,7 +8,7 @@ const { catalog, writeStyleDoc } = vi.hoisted(() => ({
   writeStyleDoc: vi.fn(),
 }));
 
-vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
+vi.mock('../../electron-renderer/features/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     for (const v of catalog) onAdd(v);
     return [];
@@ -19,14 +19,14 @@ vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import * as styleWrite from '../../src/features/style-panel/lib/style-write';
-import { resetSharedVarsCache } from '../../src/features/style-panel/lib/shared-project-vars';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore';
-import { setCanvasFrame } from '../../src/canvas/canvasQuery';
+import * as styleWrite from '../../electron-renderer/features/style-panel/lib/style-write';
+import { resetSharedVarsCache } from '../../electron-renderer/features/style-panel/lib/shared-project-vars';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore';
+import { setCanvasFrame } from '../../electron-renderer/canvas/canvasQuery';
 import { MSG } from '../../shared/canvasProtocol';
 import { listenForApp } from '../../frame/inbound';
-import type { UndoCommand } from '../../src/page/history';
-import VariableConnect from '../../src/features/style-panel/VariableConnect.tsx';
+import type { UndoCommand } from '../../electron-renderer/page/history';
+import VariableConnect from '../../electron-renderer/features/style-panel/VariableConnect.tsx';
 
 const BRAND = { name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', type: 'Color' };
 const INK = { name: 'ink', collection: 'Colors', group: '', value: '#00f', binding: 'var(--ink)', type: 'Color' };

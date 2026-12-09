@@ -1,7 +1,7 @@
 // What a click on the canvas means.
 // Ported from test/canvas-click.js — no DOM or jsdom required.
 
-import { canvasClickAction } from '../../src/canvas/canvasClick.js';
+import { canvasClickAction } from '../../electron-renderer/canvas/canvasClick.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -53,7 +53,7 @@ describe('canvas-click — what a click on the canvas means', () => {
   describe('source checks', () => {
     test('the panel goes through canvasClickAction', () => {
       const handlers = fs.readFileSync(
-        path.join(ROOT, 'src', 'canvas', 'useCanvasActionHandlers.ts'),
+        path.join(ROOT, 'electron-renderer', 'canvas', 'useCanvasActionHandlers.ts'),
         'utf8',
       );
       expect(/canvasClickAction\(\{/.test(handlers), 'the canvas handler goes through it').toBe(true);
@@ -70,7 +70,7 @@ describe('canvas-click — what a click on the canvas means', () => {
 
     test('closing is the only thing that closes', () => {
       const handlers = fs.readFileSync(
-        path.join(ROOT, 'src', 'canvas', 'useCanvasActionHandlers.ts'),
+        path.join(ROOT, 'electron-renderer', 'canvas', 'useCanvasActionHandlers.ts'),
         'utf8',
       );
       expect(

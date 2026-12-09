@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { confine } from '../../electron/fs/confine.ts';
+import { confine } from '../../electron-main/fs/confine.ts';
 import { parseDigest, parseProjectRoot } from '../../shared/domain/paths.ts';
 
 const tmpDirs: string[] = [];

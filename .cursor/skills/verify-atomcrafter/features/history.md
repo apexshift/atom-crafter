@@ -18,7 +18,7 @@ Preconditions:
 - `open` has finished and `doctor` reports `editorButton: true`.
 - The page has finished loading. Snapshot until `tree "Page structure"` is present.
 
-- **Open.** Choose the History tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "History"`. Snapshot `artifacts/history/open.aria.txt` and screenshot `artifacts/history/open.png`. `tab "History"` has `selected=true`. The heading is `History`. The panel contains `button "Timeline"` with `expanded=true`, commit buttons grouped by day, `button "Show older"`, and the collapsed sections `Files`, `Branches`, and `Worktrees`. Each commit button name is the subject, the author, the changed files, and the age, such as `… · electron/parse/pages.ts and 4 other files · 23 minutes ago`.
+- **Open.** Choose the History tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "History"`. Snapshot `artifacts/history/open.aria.txt` and screenshot `artifacts/history/open.png`. `tab "History"` has `selected=true`. The heading is `History`. The panel contains `button "Timeline"` with `expanded=true`, commit buttons grouped by day, `button "Show older"`, and the collapsed sections `Files`, `Branches`, and `Worktrees`. Each commit button name is the subject, the author, the changed files, and the age, such as `… · electron-main/parse/pages.ts and 4 other files · 23 minutes ago`.
 
 ## Gotchas
 

@@ -3,7 +3,7 @@
 // page. Tests inject collaborators and never load the compositor.
 
 import { describe, expect, test, vi } from 'vitest';
-import { goToUrl } from '../../src/shell/goToUrl.ts';
+import { goToUrl } from '../../electron-renderer/shell/goToUrl.ts';
 
 type Page = { name: string; route: string; path: string };
 

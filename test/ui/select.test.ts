@@ -10,10 +10,10 @@ import { describe, test, expect, beforeEach, afterEach, vi, beforeAll, afterAll 
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import Select from '../../src/ui/Select.tsx';
-import { SoundHere } from '../../src/ui/soundScope.jsx';
-import { setSoundEnabled } from '../../src/ui/sound.js';
-import type { SelectOption } from '../../src/ui/Select.tsx';
+import Select from '../../electron-renderer/ui/Select.tsx';
+import { SoundHere } from '../../electron-renderer/ui/soundScope.jsx';
+import { setSoundEnabled } from '../../electron-renderer/ui/sound.js';
+import type { SelectOption } from '../../electron-renderer/ui/Select.tsx';
 
 const settle = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms));
 

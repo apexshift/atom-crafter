@@ -4,7 +4,7 @@ Shipped on `main` in `d7eb7aa`. This note audits `937e763`, before that change. 
 
 **Wayfinder:** phase-1 / 1.6 (multi-select)
 **Audited commit:** `937e763` (`feature/p1-multi-select`)
-**Primary sources:** `src/selection/useSelectionStore.ts`, `src/shell/useSessionView.ts`, `src/canvas/useCanvasActionHandlers.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `src/panels/PreviewPane.tsx`, `src/panels/StructurePanel.tsx`, `src/panels/StylePanel.tsx`, `src/panels/inspector-bodies/style.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/useClassSync.ts`, `src/page/pageModel.ts`, `src/page/use-cases/structureEdits.ts`, `src/page/usePageModel.ts`, `src/page/useUndoShortcuts.ts`, `src/class/classAttr.ts`, `src/drag/treeSelection.ts`, `shared/shortcuts/registry.ts`, `src/shell/useEditorShortcuts.ts`.
+**Primary sources:** `electron-renderer/selection/useSelectionStore.ts`, `electron-renderer/shell/useSessionView.ts`, `electron-renderer/canvas/useCanvasActionHandlers.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/StructurePanel.tsx`, `electron-renderer/panels/StylePanel.tsx`, `electron-renderer/panels/inspector-bodies/style.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/useClassSync.ts`, `electron-renderer/page/pageModel.ts`, `electron-renderer/page/use-cases/structureEdits.ts`, `electron-renderer/page/usePageModel.ts`, `electron-renderer/page/useUndoShortcuts.ts`, `electron-renderer/class/classAttr.ts`, `electron-renderer/drag/treeSelection.ts`, `shared/shortcuts/registry.ts`, `electron-renderer/shell/useEditorShortcuts.ts`.
 
 ## Question
 
@@ -12,7 +12,7 @@ Where does the single selected element live, who reads it, and which edits alrea
 
 ## Selection state
 
-The selection is one page-node id. `useSelectionStore` (`src/selection/useSelectionStore.ts`) is a Zustand store that imports no other store. The field is `selectedId: string | null`. It is not a DOM node, not a canvas path, and not an array.
+The selection is one page-node id. `useSelectionStore` (`electron-renderer/selection/useSelectionStore.ts`) is a Zustand store that imports no other store. The field is `selectedId: string | null`. It is not a DOM node, not a canvas path, and not an array.
 
 The same store holds signals that all assume that one id:
 
@@ -29,7 +29,7 @@ The same store holds signals that all assume that one id:
 
 `setSelectedId` accepts `string | null` or a function of the previous id. Both paths write `pseudoScope: null`.
 
-A second copy lives on the style host. `StylePanel` writes `useStyleStore` `selectedId: node?.id || null` (`src/panels/StylePanel.tsx`). That id is the same node, pushed in from `selectedNode`. It is not an independent selection.
+A second copy lives on the style host. `StylePanel` writes `useStyleStore` `selectedId: node?.id || null` (`electron-renderer/panels/StylePanel.tsx`). That id is the same node, pushed in from `selectedNode`. It is not an independent selection.
 
 The canvas outline is a path, not an id. `PreviewPane` takes one `selPath` and one `selOcc`. Classes reported from `MSG.rects` are the runs for that path only.
 
@@ -40,7 +40,7 @@ A canvas click does not carry Shift.
 1. The design iframe listens for `click` in `frame/outlines.ts`. Interaction mode returns first. The handler posts `MSG.clickNode` with `path`, `occurrence`, and `outside`. The message has no modifier keys.
 2. Shift and Alt leave the frame on a different channel. `frame/frameMode.ts` posts `MSG.modifiers` whenever the held pair changes. `PreviewPane` stores that pair with `setModifiers`. The style panel uses it for spacing. Nothing in the click path reads it.
 3. `PreviewPane` handles `MSG.clickNode` by storing the path and occurrence, then calling `onSelectPath(path, { outside })`.
-4. `onSelectPath` (`src/canvas/useCanvasActionHandlers.ts`) runs `canvasClickAction`. Kind `nothing` returns. Kind `close` leaves the open component. Kind `layout` reveals the layout node. Any other path resolves with `nodeAtPath` and `reveal`.
+4. `onSelectPath` (`electron-renderer/canvas/useCanvasActionHandlers.ts`) runs `canvasClickAction`. Kind `nothing` returns. Kind `close` leaves the open component. Kind `layout` reveals the layout node. Any other path resolves with `nodeAtPath` and `reveal`.
 5. `reveal` calls `setSelectedId(node.id)`, switches the manager to the Navigator, and bumps `revealTick`.
 
 A Navigator row click is local. `TreeNode` sets `isSelected` when `selectedId === node.id && !pseudoScope`. The click calls `onSelect(node.id, null)`. `StructureBody` writes `setSelectedId(id)`, which clears `pseudoScope`, then calls `setPseudoScope(pseudo)` only when the row passed a pseudo. An element row passes `null`, so the scope stays clear. A pseudo row puts `'before'` or `'after'` back. Arrow keys in `StructurePanel` return immediately when Shift, Meta, Ctrl, or Alt is held, then move from `findWithParent(nodes, selectedId)`.
@@ -87,9 +87,9 @@ A multi-select banner replaces `EmbedEditor` for the token, selector, and proper
 
 ## Class apply
 
-`addClass(model, nodeId, className)` in `src/page/pageModel.ts` loads the node, returns the same model when the class is already present, and otherwise writes one prop via `withClass` (`src/class/classAttr.ts`). The prop is `class`, `class:list`, or a template. A value it cannot extend returns a toast and does not edit.
+`addClass(model, nodeId, className)` in `electron-renderer/page/pageModel.ts` loads the node, returns the same model when the class is already present, and otherwise writes one prop via `withClass` (`electron-renderer/class/classAttr.ts`). The prop is `class`, `class:list`, or a template. A value it cannot extend returns a toast and does not edit.
 
-`addClassToNode({ applyMutation }, { nodeId, className })` in `src/page/use-cases/structureEdits.ts` trims the name and calls `applyMutation` with label `Add class ${clean}` and `immediate: true`. The use-case does not read `selectedId`. The Style panel does, and passes one id in.
+`addClassToNode({ applyMutation }, { nodeId, className })` in `electron-renderer/page/use-cases/structureEdits.ts` trims the name and calls `applyMutation` with label `Add class ${clean}` and `immediate: true`. The use-case does not read `selectedId`. The Style panel does, and passes one id in.
 
 One call records one undo step. Calling the use-case once per selected id records one step per id. Calling `addClass` inside a single `applyMutation`, folding over the ids, records one step. A node whose class cannot be edited returns a toast from `addClass` and leaves that node unchanged. The others can still change in the same fold.
 
@@ -99,7 +99,7 @@ There is no show/hide command. The Navigator context menu actions are `copy`, `p
 
 Delete is parameterized by node id, and the selection update is not.
 
-`removeNode(model, nodeId)` in `src/page/pageModel.ts` splices that node (and a comment folded into its row) out of its parent list, prunes imports, and returns `suggestedNextId` from `selectionAfterDelete`. The callback in `usePageModel.ts` passes `nodeId` into `applyMutation`. When the result carries `suggestedNextId`, `applyMutation` sets the selection to it if `opts.nodeId` is absent, or replaces the selection only when it still equals `opts.nodeId`.
+`removeNode(model, nodeId)` in `electron-renderer/page/pageModel.ts` splices that node (and a comment folded into its row) out of its parent list, prunes imports, and returns `suggestedNextId` from `selectionAfterDelete`. The callback in `usePageModel.ts` passes `nodeId` into `applyMutation`. When the result carries `suggestedNextId`, `applyMutation` sets the selection to it if `opts.nodeId` is absent, or replaces the selection only when it still equals `opts.nodeId`.
 
 `useUndoShortcuts` handles `deleteElement` by reading `selectedIdRef.current` once and calling `removeNode(selId)`. `App` assigns that ref during render (`selectedIdRef.current = selectedId`), so the ref still holds the pre-delete id until the next render. The context menu calls `onRemoveNode(ctxMenu.nodeId)` with the row's id, which can differ from the selection.
 

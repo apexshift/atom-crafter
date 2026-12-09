@@ -3,9 +3,9 @@
 
 import { describe, test, expect, vi } from 'vitest';
 
-vi.mock('../../src/ipc/ipc', () => ({ ipc: {} }));
+vi.mock('../../electron-renderer/ipc/ipc', () => ({ ipc: {} }));
 
-import { drillInEntry, filePathOf, routeOf, type EditStackEntry } from '../../src/page/usePageStore';
+import { drillInEntry, filePathOf, routeOf, type EditStackEntry } from '../../electron-renderer/page/usePageStore';
 
 const page: EditStackEntry = { kind: 'page', name: 'index.astro', path: '/p/index.astro', route: '/' };
 const target = { name: 'Card', path: '/c/Card.astro' };

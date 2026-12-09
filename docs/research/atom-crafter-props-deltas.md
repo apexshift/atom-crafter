@@ -27,16 +27,16 @@ Atom Crafter co-locates **schema authoring** and **instance values** under the r
 
 ### What it is
 
-`src/panels/SettingsPane.tsx` — one right-tab shell, two modes:
+`electron-renderer/panels/SettingsPane.tsx` — one right-tab shell, two modes:
 
 | Mode | Renders | Copy |
 |---|---|---|
 | **Props** | `ComponentPropertiesPanel` for `propsFile` | “Define the props this component accepts…” |
 | **Content** | `children` (`PropsPanel`) | “Set the values passed to this component on the current page.” |
 
-The mode bar is omitted when `propsFile` is null (plain elements / non-definition selections). Documented in `src/panels/README.md` as “Variant E, #261”. Covered by `test/settings-pane.test.tsx`.
+The mode bar is omitted when `propsFile` is null (plain elements / non-definition selections). Documented in `electron-renderer/panels/README.md` as “Variant E, #261”. Covered by `test/settings-pane.test.tsx`.
 
-### When `propsFile` / authoring are set (`src/App.tsx`)
+### When `propsFile` / authoring are set (`electron-renderer/App.tsx`)
 
 ```text
 authoringComponent = currentPage?.kind === "component" && !!currentPage.path
@@ -69,7 +69,7 @@ Stacki has **no** Props \| Content switch. Schema availability is structural (le
 | | Atom Crafter | Stacki (#380 / #381) |
 |---|---|---|
 | Mount | Inside right Settings → `SettingsPane` Props mode (`App.tsx` ~L5149–L5249) | Left rail when `leftTab === 'properties'` |
-| Left rail | `PanelRail` tabs: pages, navigator, layouts, components, templates, framework, variables, assets, cms, history — **no Properties** (`src/ui/PanelRail.tsx`) | Properties tab + shortcut **`K`**, filtered by `componentOpen` |
+| Left rail | `PanelRail` tabs: pages, navigator, layouts, components, templates, framework, variables, assets, cms, history — **no Properties** (`electron-renderer/ui/PanelRail.tsx`) | Properties tab + shortcut **`K`**, filtered by `componentOpen` |
 | Gate | Toggle appears whenever `propsFile` resolves (page selection **or** drill-in) | Tab exists only while open file is component/layout |
 | Auto-open | Selecting component/layout forces right tab to **settings** (`App.tsx` ~L3504–L3508); does **not** force Props mode | Drill-in unlocks Properties; does not auto-select it |
 | Schema without drill-in | **Yes** (page instance / layout selection) | **No** |
@@ -128,7 +128,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 | 15 | `+` → New property draft, default `string` | **match** | `EMPTY_PROPERTY` |
 | 16 | Add hidden while draft open; disabled when busy/advanced | **diverge** | `+` stays visible; editor sits below list |
 | 17 | Client-side invalid identifier guidance | **missing** | Empty name blocks Save; no identifier regex/message in editor |
-| 18 | Duplicate / field-count errors visible | **match** | Server/IPC (e.g. `MAX_PROP_COUNT` / limit message in `electron/properties/propertyDefinitions.ts`) |
+| 18 | Duplicate / field-count errors visible | **match** | Server/IPC (e.g. `MAX_PROP_COUNT` / limit message in `electron-main/properties/propertyDefinitions.ts`) |
 
 ### Property settings (editable)
 
@@ -144,7 +144,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 | 26 | Rename help (site-wide) | **match** | Confirm step copy in `PropertyEditor.tsx` (#274) |
 | 27 | Declaration details tooltip | **missing** | No declaration-info control |
 | 28 | Variant rules summary | **missing** | No variant UI |
-| 29 | Override (inherited HTML) partial edit | **missing** | `getPropertyEditing` is only `advanced → restricted` else `editable` (`electron/properties/propertyContracts.ts`) |
+| 29 | Override (inherited HTML) partial edit | **missing** | `getPropertyEditing` is only `advanced → restricted` else `editable` (`electron-main/properties/propertyContracts.ts`) |
 | 30 | Restricted opens read-only settings with reason | **diverge** | Whole-panel advanced: row click does not open editor; no per-prop restricted settings chrome |
 
 ### Types and unions
@@ -176,7 +176,7 @@ Status key: **match** ≈ present with comparable UX · **diverge** ≈ present 
 
 | # | Item | AC status | Note |
 |---:|---|---|---|
-| 56 | In-use delete refused with guidance | **match** | Message in `electron/properties/propertyDefinitions.ts` |
+| 56 | In-use delete refused with guidance | **match** | Message in `electron-main/properties/propertyDefinitions.ts` |
 | 57 | Ambiguous rename consumers refused with actionable messages | **match** / **unclear** | Rename IPC + `propertyConsumers` / `propertyRename` present; full message parity with Stacki not exhaustively re-audited here |
 | 58 | Default-binding / name-collision refusals | **unclear** | `validatePropertyCode` on save; user-facing matrix vs Stacki not fully mapped |
 | 59 | Inherited HTML refuse delete/rename | **missing** | No override contract in AC `propertyContracts.ts` |
@@ -244,14 +244,14 @@ Highest-impact structural deltas for later map tickets (#383+): (1) right-rail P
 
 | Path | Relevance |
 |---|---|
-| `src/panels/SettingsPane.tsx` | Props \| Content shell (#261) |
-| `src/App.tsx` | `propsFile` / `authoringComponent`, Settings mount, edit stack, `drilledIn`, `selectedSchema` |
-| `src/ui/PanelRail.tsx` | Left tabs (no Properties) |
-| `src/panels/ComponentPropertiesPanel.tsx` | Schema panel chrome |
-| `src/panels/PropertyPanelContent.tsx`, `PropertyList.tsx`, `PropertyEditor.tsx`, `PropertyType.tsx`, `PropertyDefault.tsx`, `PropertyGrip.tsx` | List/editor behaviour |
-| `src/panels/useComponentProperties.ts` | Load/save/refresh/busy |
-| `src/panels/PropsPanel.tsx` | Instance Content path |
-| `shared/componentProperties.ts`, `electron/properties/propertyContracts.ts`, `electron/properties/propertyDefinitions.ts` | Types, editing kinds, IPC errors |
+| `electron-renderer/panels/SettingsPane.tsx` | Props \| Content shell (#261) |
+| `electron-renderer/App.tsx` | `propsFile` / `authoringComponent`, Settings mount, edit stack, `drilledIn`, `selectedSchema` |
+| `electron-renderer/ui/PanelRail.tsx` | Left tabs (no Properties) |
+| `electron-renderer/panels/ComponentPropertiesPanel.tsx` | Schema panel chrome |
+| `electron-renderer/panels/PropertyPanelContent.tsx`, `PropertyList.tsx`, `PropertyEditor.tsx`, `PropertyType.tsx`, `PropertyDefault.tsx`, `PropertyGrip.tsx` | List/editor behaviour |
+| `electron-renderer/panels/useComponentProperties.ts` | Load/save/refresh/busy |
+| `electron-renderer/panels/PropsPanel.tsx` | Instance Content path |
+| `shared/componentProperties.ts`, `electron-main/properties/propertyContracts.ts`, `electron-main/properties/propertyDefinitions.ts` | Types, editing kinds, IPC errors |
 | `shared/shortcuts/registry.ts` | `D` / Escape / left-rail letters |
 | `test/settings-pane.test.tsx`, `test/panels/component-properties-panel.test.tsx` | Observed toggle and panel contracts |
 

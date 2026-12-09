@@ -5,9 +5,9 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
-import { listEntries } from '../../electron/content/contentEntries.ts';
-import { planRename, applyRename, rewriteRelative, type RenameMove } from '../../electron/content/contentRefs.ts';
+import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron-main/content/contentConfig.ts';
+import { listEntries } from '../../electron-main/content/contentEntries.ts';
+import { planRename, applyRename, rewriteRelative, type RenameMove } from '../../electron-main/content/contentRefs.ts';
 import * as frontmatter from '../../engine/formats/frontmatter.ts';
 import * as jsonFormat from '../../engine/formats/json.ts';
 import { record, list } from './unknownAccess.ts';

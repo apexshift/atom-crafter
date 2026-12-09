@@ -34,14 +34,14 @@ import {
   serializeImportLines,
   type PageModel,
   type Node,
-} from '../../src/page/pageModel';
-import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../src/asset/astroAssets.js';
-import { QUERY_MARK } from '../../src/page/dataSuggest.js';
-import { childrenOf, nameOf, propsOf, type Props } from '../../src/page/node';
+} from '../../electron-renderer/page/pageModel';
+import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../electron-renderer/asset/astroAssets.js';
+import { QUERY_MARK } from '../../electron-renderer/page/dataSuggest.js';
+import { childrenOf, nameOf, propsOf, type Props } from '../../electron-renderer/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
-import { asPageNode } from '../../src/panels/panelAdapters.ts';
-import type { ComponentRenderInfo } from '../../src/drag/insertTarget.js';
+import { asPageNode } from '../../electron-renderer/panels/panelAdapters.ts';
+import type { ComponentRenderInfo } from '../../electron-renderer/drag/insertTarget.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });
 const expr = (value: string) => ({ type: 'expr' as const, value });
@@ -57,7 +57,7 @@ function element(
 
 describe('pageModel — public seam', () => {
   test('does not export tree-walking helpers', async () => {
-    const mod: Record<string, unknown> = await import('../../src/page/pageModel');
+    const mod: Record<string, unknown> = await import('../../electron-renderer/page/pageModel');
     expect(mod.findNodeById).toBeUndefined();
     expect(mod.loopVarsAt).toBeUndefined();
     expect(mod.stripLostBindings).toBeUndefined();

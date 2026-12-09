@@ -21,9 +21,9 @@ import os from 'os';
 import path from 'path';
 import { execFile } from 'child_process';
 import { afterEach, describe, expect, test } from 'vitest';
-import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from '../../electron/git/gitBranches.ts';
-import type { GitRunner } from '../../electron/git/gitBranches.ts';
-import type { ConflictPart, ClashPart } from '../../electron/parse/conflicts.ts';
+import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from '../../electron-main/git/gitBranches.ts';
+import type { GitRunner } from '../../electron-main/git/gitBranches.ts';
+import type { ConflictPart, ClashPart } from '../../electron-main/parse/conflicts.ts';
 
 // The runner the module takes, without main.ts's PATH repair — nothing here
 // runs from a packaged app.

@@ -10,7 +10,7 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import VariablesView from '../../src/panels/VariablesView.jsx';
+import VariablesView from '../../electron-renderer/panels/VariablesView.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
@@ -21,7 +21,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('../loadElectronTs.cjs');
 installTsLoader();
-const cssVars = require('../../electron/style/cssVars.ts');
+const cssVars = require('../../electron-main/style/cssVars.ts');
 restoreTsLoader();
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 

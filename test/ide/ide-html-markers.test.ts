@@ -8,7 +8,7 @@ import {
   extractHtmlTemplate,
   parseHtmlErrors,
   attachHtmlMarkers,
-} from '../../src/ide/htmlMarkers.ts';
+} from '../../electron-renderer/ide/htmlMarkers.ts';
 
 // ─── extractHtmlTemplate ─────────────────────────────────────────────────────
 
@@ -149,7 +149,7 @@ beforeAll(async () => {
     });
   }
   monaco = await loadMonaco();
-  const { registerAstroLanguage } = await import('../../src/ide/astroLanguage.ts');
+  const { registerAstroLanguage } = await import('../../electron-renderer/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
 }, 60_000);
 

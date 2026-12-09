@@ -3,7 +3,7 @@
 // in-memory store — no localStorage dependency.
 
 import { describe, expect, test } from 'vitest';
-import { type TourCompletionStore } from '../../src/tours/tourCompletion.ts';
+import { type TourCompletionStore } from '../../electron-renderer/tours/tourCompletion.ts';
 
 function memoryStore(): TourCompletionStore {
   const completed = new Set<string>();

@@ -2,11 +2,11 @@
 // Tests that each repo method calls the underlying API with the correct arguments.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makePageRepo } from '../../src/repos/pageRepo';
-import type { IpcError, Result } from '../../src/ipc/ipc';
-import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../src/ipc/ipc';
+import { makePageRepo } from '../../electron-renderer/repos/pageRepo';
+import type { IpcError, Result } from '../../electron-renderer/ipc/ipc';
+import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../electron-renderer/ipc/ipc';
 import { parseDigest } from '../../shared/domain/paths.ts';
-import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../src/ipc/ipc';
+import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../electron-renderer/ipc/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 

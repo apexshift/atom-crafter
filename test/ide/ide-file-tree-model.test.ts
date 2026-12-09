@@ -7,7 +7,7 @@ import {
   shouldHideRelPath,
   filterProjectRels,
   buildIdeFolderNodes,
-} from '../../src/ide/fileTreeModel.ts';
+} from '../../electron-renderer/ide/fileTreeModel.ts';
 
 describe('File tree path filtering (#593)', () => {
   test('hides node_modules, .git, and nested matches', () => {

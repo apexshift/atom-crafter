@@ -42,7 +42,7 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
     'features/props/propBindings.tsx',
     'features/props/propNodeEditors.tsx',
   ]
-    .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8'))
+    .map((rel) => fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', rel), 'utf8'))
     .join('\n');
 
   test('the panel still derives and swaps the source', () => {
@@ -92,7 +92,7 @@ describe('loop-source — the loop\'s data field: a source you can type past', (
   });
 
   test('the chip is a mark over text', () => {
-    const expr = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'ui', 'ExprInput.tsx'), 'utf8');
+    const expr = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'ui', 'ExprInput.tsx'), 'utf8');
     expect(/Decoration\.mark\(\{ class: 'cm-chip' \}\)/.test(expr), 'the chip is a mark, not a widget').toBe(true);
     expect(/closest\('\.cm-chip, \.expr-chip'\)/.test(expr), 'and clicking it is handled').toBe(true);
     expect(/stops being a chip/.test(expr), ['a chip whose text is edited away stops being one', 'the decoration is mapped through edits instead of re-found'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

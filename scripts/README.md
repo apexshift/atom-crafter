@@ -9,14 +9,14 @@ app's runtime.
   launches Electron under. `npm run dev` runs Vite and Electron together via
   `concurrently -k`, which would kill Vite the moment Electron exits — so
   "Reload All Code" can't just be `app.relaunch()`. Instead Electron exits
-  with `RELAUNCH_CODE` (42, kept in sync with `electron/app/main.ts`) and this
+  with `RELAUNCH_CODE` (42, kept in sync with `electron-main/app/main.ts`) and this
   script — the long-lived process concurrently actually watches — respawns
   it, leaving Vite untouched. It also owns two watchers that must finish
   their first pass before Electron starts: `tsc -b --watch` on
   `tsconfig.main.json`/`tsconfig.morphClient.json` (main and morph client
-  emit into `dist/electron/`), and `vite build --config
-  vite.preload.config.mjs --watch` (bundles `electron/preload.ts` +
-  the `frame/` engine into a single sandboxed `dist/electron/preload.js`).
+  emit into `dist/electron-main/`), and `vite build --config
+  vite.preload.config.mjs --watch` (bundles `electron-main/preload.ts` +
+  the `frame/` engine into a single sandboxed `dist/electron-main/preload.js`).
   Preload is not tsc-emitted — a sandboxed Electron 44 preload cannot
   `require()` relative local files. The watchers are incremental and never
   restart Electron on their own.
@@ -69,7 +69,7 @@ app's runtime.
   `eslint.config.js` deliberately leaves `@ts-nocheck` out of
   `ban-ts-comment` (see [../eslint-rules/README.md](../eslint-rules/README.md));
   this script counts current `@ts-nocheck` suppressions under `src/`,
-  `shared/`, `electron/` against the locked baseline in
+  `shared/`, `electron-main/` against the locked baseline in
   **ts-nocheck-ratchet.baseline.json** and fails only on a regression (a
   *new* suppression, or more than the baseline allows). As a ticket removes a
   suppression, lower `maxCount` in that JSON file to lock the improvement in
@@ -78,9 +78,9 @@ app's runtime.
   of writing) consumed by the ratchet script above. Not a script itself, but
   lives here because it's the ratchet's only state.
 - [use-effect-ratchet.mjs](./use-effect-ratchet.mjs) (`pnpm lint`, fourth) counts
-  `src/` files outside `src/framework/` that call `useEffect`. The count is
+  `src/` files outside `electron-renderer/framework/` that call `useEffect`. The count is
   real call expressions, so a comment or a string does not count, and a call
-  after a template literal still does. `src/framework/` is the only place a
+  after a template literal still does. `electron-renderer/framework/` is the only place a
   call is allowed. The message names `useIpcSubscription`, `useDomListener`,
   and `useCanvasMessage`. The locked file count is
   **use-effect-ratchet.baseline.json**. A rise fails. A fall passes and names
@@ -90,10 +90,10 @@ app's runtime.
 - **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
 - [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
-  timer ratchet) counts `electron/` files outside `electron/fs/` that call
+  timer ratchet) counts `electron-main/` files outside `electron-main/fs/` that call
   `writeFile`, `writeFileSync`, `rename`, `renameSync`, `unlink`,
   `unlinkSync`, `rm`, or `rmSync`. The count is real call expressions, so a
-  comment or a string does not count. `electron/fs/` is the only place a call
+  comment or a string does not count. `electron-main/fs/` is the only place a call
   is allowed. The message names `projectFs.write`. The locked file count is
   **fs-write-ratchet.baseline.json**. A rise fails. A fall passes and names
   the new `maxCount`. The same ban is an ESLint error
@@ -102,14 +102,14 @@ app's runtime.
 - **fs-write-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
 - [ipc-handle-ratchet.mjs](./ipc-handle-ratchet.mjs) (`pnpm lint`, after the
-  fs-write ratchet) counts `ipcMain.handle` calls under `electron/` outside
-  `electron/ipcHandle.ts`. The count is real call expressions, not files, so
+  fs-write ratchet) counts `ipcMain.handle` calls under `electron-main/` outside
+  `electron-main/ipcHandle.ts`. The count is real call expressions, not files, so
   a comment or a string does not count. The message names
   `handle(channel, parse, fn)`. The locked call count is
   **ipc-handle-ratchet.baseline.json**. A rise fails. A fall passes and names
   the new `maxCount`.
 - **ipc-handle-ratchet.baseline.json** — the locked call count (`maxCount`).
-  It is 0, so every `ipcMain.handle` outside `electron/ipcHandle.ts` fails.
+  It is 0, so every `ipcMain.handle` outside `electron-main/ipcHandle.ts` fails.
   Do not raise it.
 - [engine-purity.mjs](./engine-purity.mjs) (`pnpm lint`, after the ipc-handle
   ratchet) fails when a file under `engine/` imports `node:`, `electron`,
@@ -133,7 +133,7 @@ app's runtime.
   is a report, not a gate — `npm test` is the actual gate; this just answers
   "what's left to fix" rather than "did anything regress."
 - [tokens-docs.mjs](./tokens-docs.mjs) (`pnpm tokens:docs`) — generates
-  `docs/theme-api/*.md` from `src/tokens/components/*.css`. Deterministic —
+  `docs/theme-api/*.md` from `electron-renderer/tokens/components/*.css`. Deterministic —
   re-running on unchanged CSS produces identical output — so a diff here
   means the token set actually changed, not that the generator drifted.
 - [fix-node-pty-permissions.js](./fix-node-pty-permissions.js) (`postinstall`)

@@ -43,7 +43,7 @@ type WorktreeModule = {
 };
 
 function requireWorktree(): WorktreeModule {
-  const m = require('../../electron/preview/previewWorktree.ts');
+  const m = require('../../electron-main/preview/previewWorktree.ts');
   if (typeof m !== 'object') throw new Error('previewWorktree must be an object');
   if (m === null) throw new Error('previewWorktree must be non-null');
   return m as WorktreeModule;

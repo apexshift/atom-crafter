@@ -5,7 +5,7 @@
 // (including the absorbed fullscreen-toggle predicate).
 
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { commandIsActive, matchEvent, type AppMode } from '../../src/shortcuts/matcher';
+import { commandIsActive, matchEvent, type AppMode } from '../../electron-renderer/shortcuts/matcher';
 
 // ---------------------------------------------------------------------------
 // Helpers.

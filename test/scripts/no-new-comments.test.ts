@@ -118,7 +118,7 @@ describe('commentViolations', () => {
   it('passes one copy of a comment line removed in the same diff', () => {
     const text = '/** kept */\nexport type A = { id: string };\n';
     const added = [{ path: 'shared/domain/pageNode.ts', line: 1, text: '/** kept */' }];
-    const removed = [{ path: 'src/page/node.ts', text: '/** kept */' }];
+    const removed = [{ path: 'electron-renderer/page/node.ts', text: '/** kept */' }];
     expect(commentViolations(added, () => text, removed)).toEqual([]);
   });
 
@@ -128,15 +128,15 @@ describe('commentViolations', () => {
       { path: 'shared/domain/pageNode.ts', line: 1, text: '/** kept */' },
       { path: 'shared/domain/pageNode.ts', line: 2, text: '/** kept */' },
     ];
-    const removed = [{ path: 'src/page/node.ts', text: '/** kept */' }];
+    const removed = [{ path: 'electron-renderer/page/node.ts', text: '/** kept */' }];
     expect(commentViolations(added, () => text, removed)).toEqual([
       violation('shared/domain/pageNode.ts', 2, '/** kept */'),
     ]);
   });
 
   it('fails the effects raw CSS comment', () => {
-    expect(linesOf('src/features/style-panel/EffectsSection.tsx', `${effectsLine}\n`)).toEqual([
-      violation('src/features/style-panel/EffectsSection.tsx', 1, effectsLine),
+    expect(linesOf('electron-renderer/features/style-panel/EffectsSection.tsx', `${effectsLine}\n`)).toEqual([
+      violation('electron-renderer/features/style-panel/EffectsSection.tsx', 1, effectsLine),
     ]);
   });
 

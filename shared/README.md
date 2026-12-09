@@ -1,7 +1,7 @@
 # shared/
 
 Code and types imported by **both** the Electron main process (CommonJS,
-`electron/`) and the Vite renderer (`src/`), so the two sides type — and in a
+`electron-main/`) and the Vite renderer (`src/`), so the two sides type — and in a
 few cases literally run — against one definition instead of two copies that
 can drift.
 
@@ -22,10 +22,10 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 ## Files
 
 - [ipcContracts.ts](./ipcContracts.ts) — the inventory of every IPC channel's
-  payload/result types. `bridgeApi.ts` and `src/ipc/ipc.ts` both type against
+  payload/result types. `bridgeApi.ts` and `electron-renderer/ipc/ipc.ts` both type against
   this rather than one declaring the shapes and the other reaching into it.
   Error-code unions and the `Result`/`IpcError` wrapper are *not* here — they
-  describe how the renderer wraps a call, and live in `src/ipc/ipc.ts`.
+  describe how the renderer wraps a call, and live in `electron-renderer/ipc/ipc.ts`.
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `BridgeApi`'s `Invoke<C>` methods all key off it.
   Channel families too big to sit inline live in
@@ -34,9 +34,9 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `IpcChannels`. Always import from `ipcContracts.ts`. The domain files are
   where a type is declared, not where it is consumed.
 - [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`BridgeApi`) the preload
-  script implements (`electron/preload.ts`) and the renderer calls through.
+  script implements (`electron-main/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
-  `Result` stay in `src/ipc/ipc.ts` — that's the consumption point, not the
+  `Result` stay in `electron-renderer/ipc/ipc.ts` — that's the consumption point, not the
   contract.
 - [frameworkSettings.ts](./frameworkSettings.ts) — the on-disk/IPC shape of a
   project's Core Framework config (colors, scales). The engine that
@@ -59,27 +59,27 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 - [domain/pageNode.ts](./domain/pageNode.ts) — the page tree's `Node` union,
   its member types including `PropValue`, and the cross-kind readers
   (`childrenOf`, `propsOf`, `nameOf`). The parsers in `engine/` build it and
-  `src/page/node.ts` re-exports it.
+  `electron-renderer/page/node.ts` re-exports it.
 - [domain/pageModel.ts](./domain/pageModel.ts) — `PageModel`, `PageImport`,
   and `decodePageModel`, which checks every node against its variant. The
   renderer decodes `page:read` through it. Main's `page:write` handler
   decodes the model in each `set-page` intent and rejects one it cannot
   decode before anything is written.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
-  union. The WordPress connector (`electron/wp/`) and `ipcContracts.ts` name
-  it; `src/schema/cmsSchema.ts` re-exports it alongside the inference that
+  union. The WordPress connector (`electron-main/wp/`) and `ipcContracts.ts` name
+  it; `electron-renderer/schema/cmsSchema.ts` re-exports it alongside the inference that
   produces it, which stays renderer-side.
 - [componentProperties.ts](./componentProperties.ts) — shared types/limits
   for the Component Properties panel (`ComponentProperty`, `PropertyEditing`,
   max name/type/description lengths), used by both the renderer panel and
-  `electron/property*.ts`.
+  `electron-main/property*.ts`.
 - [result.ts](./result.ts) — the app's general `Result<T, E>` /
   `ok`/`err` helpers. Convention: **expected failures are values, programmer
   errors throw** — don't catch a throw into a `Result`.
 - [shortcuts/registry.ts](./shortcuts/registry.ts) — the single place every
   keyboard accelerator string is declared. Data only — no `KeyboardEvent`
   handling, no platform detection, no validation logic; those live
-  renderer-side in `src/shortcuts/` (not packaged, since `validateRegistry`
+  renderer-side in `electron-renderer/shortcuts/` (not packaged, since `validateRegistry`
   is a dev-time check with no business shipping to users). Entries are
   **commands, not key combinations**: Redo is one command with two bindings;
   the four breakpoint keys are four separate commands because their bindings
@@ -100,4 +100,4 @@ Don't import from `src/` into anything here — `bridgeApi.ts`'s header comment
 calls this out explicitly ("nothing at runtime — or in the type graph —
 depends on `src/`"), because `shared/` has to stay loadable from the main
 process, which never bundles the renderer. ESLint's `no-restricted-imports`
-enforces this for `shared/` and `electron/` (#737).
+enforces this for `shared/` and `electron-main/` (#737).

@@ -56,11 +56,11 @@ const project = new Project({
 });
 
 project.addSourceFilesAtPaths([
-  'electron/**/*.ts',
+  'electron-main/**/*.ts',
   'engine/**/*.ts',
   'shared/**/*.ts',
-  'src/**/*.ts',
-  'src/**/*.tsx',
+  'electron-renderer/**/*.ts',
+  'electron-renderer/**/*.tsx',
   'test/**/*.ts',
   'test/**/*.tsx',
   'scripts/**/*.ts',
@@ -948,7 +948,7 @@ function touches(sourceFile: SourceFile): boolean {
 const pures = new Map<string, string>();
 const movedMaps: MovedMap = new Map();
 for (const sourceFile of project.getSourceFiles()) {
-  if (!rel(sourceFile.getFilePath()).startsWith('electron/')) continue;
+  if (!rel(sourceFile.getFilePath()).startsWith('electron-main/')) continue;
   if (!sourceFile.getFullText().includes('engine/')) continue;
   const pure = pureTarget(sourceFile);
   if (pure) {

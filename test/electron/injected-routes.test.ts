@@ -14,7 +14,7 @@ type InjectedRoutesModule = {
 };
 const require = createRequire(import.meta.url);
 function requireInjectedRoutes(): InjectedRoutesModule {
-  const _m = require('../../electron/project/injectedRoutes.ts');
+  const _m = require('../../electron-main/project/injectedRoutes.ts');
   if (typeof _m !== 'object') throw new Error('expected object');
   if (_m === null) throw new Error('expected non-null');
   return _m as InjectedRoutesModule;

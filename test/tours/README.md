@@ -1,6 +1,6 @@
 # test/tours/
 
-Tests for tour step resolution, completion, and the tour store. Production code lives in [src/tours](../../src/tours). Tour definitions live in [shared/tours](../../shared/tours). This folder does not render the coach mark.
+Tests for tour step resolution, completion, and the tour store. Production code lives in [electron-renderer/tours](../../electron-renderer/tours). Tour definitions live in [shared/tours](../../shared/tours). This folder does not render the coach mark.
 
 ## What these tests lock
 
@@ -11,4 +11,4 @@ Tests for tour step resolution, completion, and the tour store. Production code 
 
 ## How it relates to neighbors
 
-`useTourStore` reads completion from [src/tours/tourCompletion.ts](../../src/tours/tourCompletion.ts) and does not close the manager view in [src/workspace](../../src/workspace). The coach mark that draws a step is tested in [test/shared](../shared).
+`useTourStore` reads completion from [electron-renderer/tours/tourCompletion.ts](../../electron-renderer/tours/tourCompletion.ts) and does not close the manager view in [electron-renderer/workspace](../../electron-renderer/workspace). The coach mark that draws a step is tested in [test/shared](../shared).

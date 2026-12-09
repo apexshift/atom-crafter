@@ -3,22 +3,22 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
-import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../../src/breakpoints/runBreakpointAction.ts';
+import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../../electron-renderer/breakpoints/runBreakpointAction.ts';
 import {
   deleteBreakpoint,
   reorderBreakpoints,
   setBaseBreakpoint,
   updateBreakpoint,
-} from '../../src/breakpoints/breakpointEditing.ts';
-import { makeStyleRepo } from '../../src/repos/styleRepo.ts';
+} from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+import { makeStyleRepo } from '../../electron-renderer/repos/styleRepo.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,
   getModelValue,
   readModelFromRoot,
   setModelValue,
-} from '../../src/features/style-panel/lib/style-model';
-import { breakpointDefsFrom, mediaAttributionChanged } from '../../src/features/style-panel/lib/native-styles';
+} from '../../electron-renderer/features/style-panel/lib/style-model';
+import { breakpointDefsFrom, mediaAttributionChanged } from '../../electron-renderer/features/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';
 import { bp } from '../helpers/breakpoints';
@@ -42,7 +42,7 @@ const harness = vi.hoisted(() => ({
   writeFileFailPath: null as string | null,
 }));
 
-vi.mock('../../src/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/ipc/ipc', () => ({
   ipc: {
     breakpoints: {
       listModelFiles: async () =>

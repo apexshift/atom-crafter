@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
-import PropsPanel from '../../src/features/props/PropsPanel.tsx';
+import PropsPanel from '../../electron-renderer/features/props/PropsPanel.tsx';
 import { parseSlots, defaultSlotInline } from '../../engine/astro/slots.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;

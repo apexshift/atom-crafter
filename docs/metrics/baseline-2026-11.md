@@ -30,7 +30,7 @@ Roots are `src`, `electron`, and `shared`. Extensions are `.ts`, `.tsx`, `.js`, 
 
 A call is a call expression whose callee is that name, or a property access with that name (`fs.writeFileSync(...)`). An import specifier is not a call. A comment line is a source line that contains a comment. One `eslint-disable` comment is one exemption, however many rules it names. `@ts-nocheck` files use `findTsNocheckFiles` from `scripts/ts-nocheck-ratchet.mjs`, and the ratchet baseline is already 0.
 
-The TypeScript scanner is the wrong counter. It stops at the first template literal, so later calls in that file disappear. On this tree that undercount was 208 `useEffect` calls against the parser's 376. A text search for `useEffect(` finds 377. The extra hit is a comment in `src/page/usePageStore.ts` at the line that says `useEffect([project?.path])`. The unit test `counts a call that follows a template literal` fails if the scanner bug comes back.
+The TypeScript scanner is the wrong counter. It stops at the first template literal, so later calls in that file disappear. On this tree that undercount was 208 `useEffect` calls against the parser's 376. A text search for `useEffect(` finds 377. The extra hit is a comment in `electron-renderer/page/usePageStore.ts` at the line that says `useEffect([project?.path])`. The unit test `counts a call that follows a template literal` fails if the scanner bug comes back.
 
 ## CI wall time
 

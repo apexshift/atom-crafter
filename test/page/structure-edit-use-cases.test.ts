@@ -3,7 +3,7 @@
 // change layout, add class, set asset props. Tests must not import the compositor.
 
 import { describe, expect, test, vi } from 'vitest';
-import type { ApplyMutation } from '../../src/page/usePageModel.ts';
+import type { ApplyMutation } from '../../electron-renderer/page/usePageModel.ts';
 import {
   addClassToNode,
   setAssetProp,
@@ -20,9 +20,9 @@ import {
   type PasteNodeDeps,
   type ChangeNodeKindDeps,
   type ChangeLayoutDeps,
-} from '../../src/page/use-cases/structureEdits.ts';
-import type { Node, PageModel } from '../../src/page/pageModel.ts';
-import type { ComponentNode, ElementNode } from '../../src/page/node';
+} from '../../electron-renderer/page/use-cases/structureEdits.ts';
+import type { Node, PageModel } from '../../electron-renderer/page/pageModel.ts';
+import type { ComponentNode, ElementNode } from '../../electron-renderer/page/node';
 
 // ----------------------------------------------------------------
 // Shared helpers

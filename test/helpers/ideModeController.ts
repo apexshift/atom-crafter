@@ -2,7 +2,7 @@
 // IDE mode controller test files. Override any dependency per test.
 
 import { vi } from 'vitest';
-import { createIdeModeController } from '../../src/ide/ideModeController.ts';
+import { createIdeModeController } from '../../electron-renderer/ide/ideModeController.ts';
 
 export function makeController(
   overrides: Partial<Parameters<typeof createIdeModeController>[0]> = {},

@@ -3,18 +3,18 @@
 
 import { vi } from 'vitest';
 
-vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
+vi.mock('../../electron-renderer/features/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return Promise.resolve([]);
   },
 }));
 
-import { registerPopupLayer, inOwnedPopup, hasOwnedPopup } from '../../src/features/style-panel/lib/popup-layer.ts';
+import { registerPopupLayer, inOwnedPopup, hasOwnedPopup } from '../../electron-renderer/features/style-panel/lib/popup-layer.ts';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { SpacingEditor } from '../../src/features/style-panel/SpacingBox.tsx';
+import { SpacingEditor } from '../../electron-renderer/features/style-panel/SpacingBox.tsx';
 import fs from 'fs';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
@@ -95,7 +95,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
         'SpacingBox.tsx': 'the spacing editor',
       };
       for (const [file, what] of Object.entries(files)) {
-        const src = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', file), 'utf8');
+        const src = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', file), 'utf8');
         expect(/inOwnedPopup\(/.test(src), [`${what} asks before closing on a press`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });
@@ -106,7 +106,7 @@ describe('popup-layers — ownership, chains, wiring', () => {
         'VariableConnect.tsx': 'the variable picker',
       };
       for (const [file, what] of Object.entries(pickers)) {
-        const src = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', file), 'utf8');
+        const src = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', file), 'utf8');
         expect(/registerPopupLayer\(/.test(src), [`${what} says where it was opened from`, file].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       }
     });

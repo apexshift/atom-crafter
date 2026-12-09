@@ -15,4 +15,4 @@ Functions here turn source text into models and models back into text. [document
 
 ## How it relates to neighbors
 
-[astro/parseTemplate.ts](./astro/parseTemplate.ts) and [markdown/parse.ts](./markdown/parse.ts) call `nodeIds`. [astro/scan.ts](./astro/scan.ts) calls `decodeEntities`. [astro/print.ts](./astro/print.ts) calls `encodeText`. [electron/](../electron/) and [src/page/pageSave.ts](../src/page/pageSave.ts) call into the child directories. Those callers own the disk and the editor UI.
+[astro/parseTemplate.ts](./astro/parseTemplate.ts) and [markdown/parse.ts](./markdown/parse.ts) call `nodeIds`. [astro/scan.ts](./astro/scan.ts) calls `decodeEntities`. [astro/print.ts](./astro/print.ts) calls `encodeText`. [electron-main/](../electron-main/) and [electron-renderer/page/pageSave.ts](../electron-renderer/page/pageSave.ts) call into the child directories. Those callers own the disk and the editor UI.

@@ -7,7 +7,7 @@ import {
   planLinkedWrite,
   spacingProp,
   spacingSideLabel,
-} from '../../src/features/style-panel/lib/spacing-link'
+} from '../../electron-renderer/features/style-panel/lib/spacing-link'
 
 describe('spacing-link', () => {
   test('linkedSides expands by mode', () => {

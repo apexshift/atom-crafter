@@ -22,11 +22,11 @@ Static read of Stacki docs + panel/renderer/main sources and the panel lifecycle
 | Source | Role |
 |---|---|
 | `docs/component-properties.md` | Product-facing behaviour contract |
-| `src/panels/ComponentPropertiesPanel.tsx` | List, add, empty/loading/error chrome |
-| `src/panels/PropertyEditor.tsx` (+ Type/Default/Options/Reorder/DeclarationInfo/ReadOnly) | Settings draft UX |
-| `src/panels/useComponentProperties.ts` | Load/save, busy, external refresh |
-| `src/ui/LeftRail.tsx`, `src/App.tsx` | Gate, shortcut, mount, saving overlay |
-| `shared/component-properties.ts`, `electron/property*.ts` | Limits and user-visible error strings |
+| `electron-renderer/panels/ComponentPropertiesPanel.tsx` | List, add, empty/loading/error chrome |
+| `electron-renderer/panels/PropertyEditor.tsx` (+ Type/Default/Options/Reorder/DeclarationInfo/ReadOnly) | Settings draft UX |
+| `electron-renderer/panels/useComponentProperties.ts` | Load/save, busy, external refresh |
+| `electron-renderer/ui/LeftRail.tsx`, `electron-renderer/App.tsx` | Gate, shortcut, mount, saving overlay |
+| `shared/component-properties.ts`, `electron-main/property*.ts` | Limits and user-visible error strings |
 | `test/component-properties-panel.test.js` | Exercised interactions and edge cases |
 
 ---
@@ -147,7 +147,7 @@ Curated values (labels/hints as shown): `string` (Text / link), `number`, `boole
 
 ### Project-wide rename outcomes (surfaced as panel `role="alert"` errors)
 
-Observed message strings from `electron/properties/propertyRename.ts` / `propertyConsumers.ts` / `propertyDefinitions.ts` (non-exhaustive of codes, exhaustive of user copy found):
+Observed message strings from `electron-main/properties/propertyRename.ts` / `propertyConsumers.ts` / `propertyDefinitions.ts` (non-exhaustive of codes, exhaustive of user copy found):
 
 | Situation | Message (as authored) |
 |---|---|
@@ -325,18 +325,18 @@ One line per user-visible behaviour for the eventual #379 spec. (Findings invent
 ## Sources (Stacki `039dc5b`)
 
 - `/tmp/stacki-research-381/docs/component-properties.md`
-- `/tmp/stacki-research-381/src/panels/ComponentPropertiesPanel.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyEditor.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyType.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyDefault.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyOptions.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyReorder.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyDeclarationInfo.tsx`
-- `/tmp/stacki-research-381/src/panels/PropertyReadOnlyFields.tsx`
-- `/tmp/stacki-research-381/src/panels/useComponentProperties.ts`
-- `/tmp/stacki-research-381/src/panels/componentProperties.css`
-- `/tmp/stacki-research-381/src/panels/ListField.tsx`, `src/ui/ListFieldRow.tsx`, `src/ui/useDismiss.ts`, `src/ui/LeftRail.tsx`
-- `/tmp/stacki-research-381/src/App.tsx`, `src/usePropertySaveGuard.ts`
+- `/tmp/stacki-research-381/electron-renderer/panels/ComponentPropertiesPanel.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyEditor.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyType.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyDefault.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyOptions.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyReorder.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyDeclarationInfo.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/PropertyReadOnlyFields.tsx`
+- `/tmp/stacki-research-381/electron-renderer/panels/useComponentProperties.ts`
+- `/tmp/stacki-research-381/electron-renderer/panels/componentProperties.css`
+- `/tmp/stacki-research-381/electron-renderer/panels/ListField.tsx`, `electron-renderer/ui/ListFieldRow.tsx`, `electron-renderer/ui/useDismiss.ts`, `electron-renderer/ui/LeftRail.tsx`
+- `/tmp/stacki-research-381/electron-renderer/App.tsx`, `src/usePropertySaveGuard.ts`
 - `/tmp/stacki-research-381/shared/component-properties.ts`
-- `/tmp/stacki-research-381/electron/properties/propertyDefinitions.ts`, `propertyContracts.ts`, `propertyRename.ts`, `propertyConsumers.ts`, `propertySyntax.ts`
+- `/tmp/stacki-research-381/electron-main/properties/propertyDefinitions.ts`, `propertyContracts.ts`, `propertyRename.ts`, `propertyConsumers.ts`, `propertySyntax.ts`
 - `/tmp/stacki-research-381/test/component-properties-panel.test.js`

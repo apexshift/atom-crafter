@@ -17,7 +17,7 @@ const walk = (dir: string, test: (name: string) => boolean, out: string[] = []) 
   return out;
 };
 
-const sources = walk(path.join(root, 'src'), (name) => /\.(jsx?|tsx?)$/.test(name));
+const sources = walk(path.join(root, 'electron-renderer'), (name) => /\.(jsx?|tsx?)$/.test(name));
 const used = new Map<string, string[]>();
 for (const file of sources) {
   const text = fs.readFileSync(file, 'utf8');
@@ -32,7 +32,7 @@ for (const file of sources) {
   if (/\bipc\.platform\b/.test(text)) record('platform');
 }
 
-const preload = fs.readFileSync(path.join(root, 'electron', 'preload.ts'), 'utf8');
+const preload = fs.readFileSync(path.join(root, 'electron-main', 'preload.ts'), 'utf8');
 const exposed = new Set<string>();
 const bridgeStart = preload.indexOf('contextBridge.exposeInMainWorld');
 const bridgeText = preload.slice(bridgeStart);
@@ -40,7 +40,7 @@ for (const m of bridgeText.matchAll(/^\s{4}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.a
 // Typed channels are wired through `relay(...)` in a const spread into the bridge.
 for (const m of preload.matchAll(/^\s+([A-Za-z_$][\w$]*)\s*:\s*relay\(/gm)) exposed.add(m[1]);
 
-const ipcText = fs.readFileSync(path.join(root, 'src', 'ipc', 'ipc.ts'), 'utf8');
+const ipcText = fs.readFileSync(path.join(root, 'electron-renderer', 'ipc', 'ipc.ts'), 'utf8');
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
@@ -66,7 +66,7 @@ for (const line of ipcObj.split('\n')) {
   if (method && domain) seamKeys.add(`${domain}.${method[1]}`);
 }
 
-const mainFile = path.join(root, 'electron', 'app', 'main.ts');
+const mainFile = path.join(root, 'electron-main', 'app', 'main.ts');
 const main = fs.readFileSync(mainFile, 'utf8');
 const handled = new Set<string>();
 const mainSide = [main];
@@ -159,7 +159,7 @@ describe('bridge — everything the app asks for, against everything that answer
 
     expect(channels.size > 20, ['the preload wires channels the handler check can see', `${channels.size}`].join('\n    ')).toBe(true);
     for (const [method, channel] of [...channels].sort()) {
-      expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron/preload.ts invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(handled.has(channel), [`${method} has a handler for ${channel}`, `electron-main/preload.ts invokes '${channel}', which no ipcMain.handle registers`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -167,13 +167,13 @@ describe('bridge — everything the app asks for, against everything that answer
     expect(bridgeCalls.size > 20, ['ipc.ts wraps something', `${bridgeCalls.size}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const method of [...exposed].sort()) {
-      expect(bridgeCalls.has(method), [`window.bridge.${method} has a corresponding wrapper in src/ipc.ts`, `electron/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(bridgeCalls.has(method), [`window.bridge.${method} has a corresponding wrapper in src/ipc.ts`, `electron-main/preload.ts exposes ${method}, which no wrapper in ipc.ts calls`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
   test('every window.bridge call in ipc.ts is exposed on the preload', () => {
     for (const method of [...bridgeCalls].sort()) {
-      expect(exposed.has(method), [`window.bridge.${method} is on the preload`, `src/ipc.ts calls window.bridge.${method}, which electron/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(exposed.has(method), [`window.bridge.${method} is on the preload`, `src/ipc.ts calls window.bridge.${method}, which electron-main/preload.ts never exposes`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
   });
 
@@ -181,10 +181,10 @@ describe('bridge — everything the app asks for, against everything that answer
   // Test fixtures may still mention window.bridge when asserting the seam.
   test('no raw window.bridge outside the ipc seam files', () => {
     const allow = new Set([
-      path.join(root, 'src', 'ipc', 'ipc.ts'),
-      path.join(root, 'src', 'ipc', 'ipcFake.ts'),
-      path.join(root, 'src', 'global.d.ts'),
-      path.join(root, 'src', 'ipc', 'welcomeBridge.ts'),
+      path.join(root, 'electron-renderer', 'ipc', 'ipc.ts'),
+      path.join(root, 'electron-renderer', 'ipc', 'ipcFake.ts'),
+      path.join(root, 'electron-renderer', 'global.d.ts'),
+      path.join(root, 'electron-renderer', 'ipc', 'welcomeBridge.ts'),
     ]);
     const leaks: string[] = [];
     for (const file of sources) {

@@ -10,8 +10,8 @@ import {
   stopAllServices,
   validateEntry,
   type ContentCollection,
-} from '../../electron/content/contentConfig.ts';
-import { listEntries } from '../../electron/content/contentEntries.ts';
+} from '../../electron-main/content/contentConfig.ts';
+import { listEntries } from '../../electron-main/content/contentEntries.ts';
 import {
   collectionFields,
   describeField,
@@ -21,7 +21,7 @@ import {
   hintFor,
   type ContentField,
   type JsonSchemaNode,
-} from '../../src/schema/contentSchema.ts';
+} from '../../electron-renderer/schema/contentSchema.ts';
 import { record, list } from '../content/unknownAccess.ts';
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');

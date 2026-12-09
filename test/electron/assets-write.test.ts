@@ -51,7 +51,7 @@ function isAssets(value: unknown): value is {
 }
 
 function requireAssets() {
-  const loaded: unknown = require('../../electron/assets/assets.ts');
+  const loaded: unknown = require('../../electron-main/assets/assets.ts');
   if (!isAssets(loaded)) throw new Error('expected assets');
   return loaded;
 }

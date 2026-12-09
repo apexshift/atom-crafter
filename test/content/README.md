@@ -1,6 +1,6 @@
 # test/content/
 
-Tests for Astro content collections and for the format writers that patch an entry file. Collection IPC and disk edits live in [electron/content](../../electron/content). Byte patches live in [engine/formats](../../engine/formats). This folder does not render the content panel.
+Tests for Astro content collections and for the format writers that patch an entry file. Collection IPC and disk edits live in [electron-main/content](../../electron-main/content). Byte patches live in [engine/formats](../../engine/formats). This folder does not render the content panel.
 
 ## What these tests lock
 
@@ -12,4 +12,4 @@ Tests for Astro content collections and for the format writers that patch an ent
 
 ## How it relates to neighbors
 
-The content view in [src/panels](../../src/panels) is locked in [test/panels](../panels). `content.ts` does not register a `cms:` handle.
+The content view in [electron-renderer/panels](../../electron-renderer/panels) is locked in [test/panels](../panels). `content.ts` does not register a `cms:` handle.

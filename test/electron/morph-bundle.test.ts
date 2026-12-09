@@ -34,7 +34,7 @@ describe('morph client bundle', () => {
   });
 
   test('vite morph bundle has no relative canvasProtocol import', { timeout: 30000 }, () => {
-    const morphPath = path.join(ROOT, 'dist', 'electron', 'morphClient.js');
+    const morphPath = path.join(ROOT, 'dist', 'electron-main', 'morphClient.js');
     const built = spawnSync(
       process.execPath,
       [viteBin, 'build', '--config', 'vite.morph.config.mjs'],

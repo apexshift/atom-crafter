@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
 import { DND } from '../../shared/canvasProtocol.ts';
-import PagesPanel from '../../src/features/pages/PagesPanel.jsx';
+import PagesPanel from '../../electron-renderer/features/pages/PagesPanel.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent {

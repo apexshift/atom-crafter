@@ -27,7 +27,7 @@ if (typeof globalThis.cancelAnimationFrame !== 'function') {
 
 // Monaco can't boot under jsdom (document.queryCommandSupported, workers), and the
 // IDE contract is tested at the controller seam (#589) — stand it in with a textarea.
-vi.mock('../src/ide/MonacoEditor.tsx', async () => {
+vi.mock('../electron-renderer/ide/MonacoEditor.tsx', async () => {
   const { createElement } = await import('react');
   return {
     default: ({ value, onChange }: { value: string; onChange: (text: string) => void }) =>

@@ -15,7 +15,7 @@ import {
   stateIdsOf,
   selectionKeysOf,
   overlayInfoOf,
-} from '../../src/shell/sessionTreeView.ts';
+} from '../../electron-renderer/shell/sessionTreeView.ts';
 import {
   schemaFor,
   withClassField,
@@ -28,10 +28,10 @@ import {
   createFromOf,
   definitionOf,
   commentAbove,
-} from '../../src/shell/sessionInspectorView.ts';
-import { routeToPath } from '../../src/shell/usePreviewMode.ts';
-import type { Node, PageModel } from '../../src/page/pageModel.ts';
-import type { ComponentNode, ElementNode } from '../../src/page/node.ts';
+} from '../../electron-renderer/shell/sessionInspectorView.ts';
+import { routeToPath } from '../../electron-renderer/shell/usePreviewMode.ts';
+import type { Node, PageModel } from '../../electron-renderer/page/pageModel.ts';
+import type { ComponentNode, ElementNode } from '../../electron-renderer/page/node.ts';
 
 const el = (id: string, extra: Partial<ElementNode> = {}): Node => ({ id, kind: 'element', name: 'div', children: [], ...extra });
 const comp = (id: string, name: string, extra: Partial<ComponentNode> = {}): Node => ({ id, kind: 'component', name, children: [], ...extra });

@@ -1,6 +1,6 @@
 # test/ui/
 
-Tests for shared controls in [src/ui](../../src/ui). A few files mount a panel or the design preload and check a control that [src/ui](../../src/ui) owns. This folder does not own page-tree mutations or the page store.
+Tests for shared controls in [electron-renderer/ui](../../electron-renderer/ui). A few files mount a panel or the design preload and check a control that [electron-renderer/ui](../../electron-renderer/ui) owns. This folder does not own page-tree mutations or the page store.
 
 ## What these tests lock
 
@@ -17,4 +17,4 @@ The suite checks the following behavior:
 
 ## How it relates to neighbors
 
-Panel state is read from [src/workspace](../../src/workspace). Tours and the framework screen are implemented in [src/panels](../../src/panels). Canvas press behavior comes from the design preload.
+Panel state is read from [electron-renderer/workspace](../../electron-renderer/workspace). Tours and the framework screen are implemented in [electron-renderer/panels](../../electron-renderer/panels). Canvas press behavior comes from the design preload.

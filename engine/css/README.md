@@ -8,4 +8,4 @@ Reads custom properties out of CSS text. It does not write CSS. A rule that cont
 
 ## How it relates to neighbors
 
-[../../electron/style/cssVars.ts](../../electron/style/cssVars.ts) imports `readDeclarations` and `leadingWs`. That file writes the stylesheet.
+[../../electron-main/style/cssVars.ts](../../electron-main/style/cssVars.ts) imports `readDeclarations` and `leadingWs`. That file writes the stylesheet.

@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
-import type { CanvasFrame } from '../../src/canvas/canvasQuery.js';
+import type { CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const morphSource = fs.readFileSync(path.join(__dirname, '..', '..', 'frame', 'morphClient.ts'), 'utf8');
@@ -50,7 +50,7 @@ describe('framework-preview — canvas style tag', () => {
 
 describe('framework-preview — replay when the canvas is ready', () => {
   test('a preview posted before the frame exists is sent again when the canvas is ready', async () => {
-    const { setCanvasFrame, tellFrameworkPreview, noteCanvasReady } = await import('../../src/canvas/canvasQuery.js');
+    const { setCanvasFrame, tellFrameworkPreview, noteCanvasReady } = await import('../../electron-renderer/canvas/canvasQuery.js');
     const posted: unknown[] = [];
     tellFrameworkPreview(':root { --brand: red; }');
     expect(posted).toHaveLength(0);

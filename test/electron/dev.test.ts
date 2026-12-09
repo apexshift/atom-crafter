@@ -44,7 +44,7 @@ Module.prototype.require = function (id: string) {
 };
 type DevRoute = { pattern: string; route: string; origin: string; entrypoint: string; params: string[] };
 function requireDev() {
-  const _m = require('../../electron/preview/dev.ts');
+  const _m = require('../../electron-main/preview/dev.ts');
   if (typeof _m !== 'object' && typeof _m !== 'function') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
   return _m as {
@@ -189,8 +189,8 @@ describe('dev server — canvas and history preview, as a capability', () => {
   });
 
   test('the host registers Dev at ready, wires cleanup, and never inspects the canvas slot', () => {
-    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'app', 'main.ts'), 'utf8');
-    const devSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'preview', 'dev.ts'), 'utf8');
+    const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
+    const devSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'preview', 'dev.ts'), 'utf8');
     expect(/registerDev\(\{ send, projectRoot, getWindow \}\)/.test(main), ['the host registers Dev at ready with the full bag', 'Dev is still inlined in the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/cleanupDev\(\)/.test(main), 'cleanupAll tears Dev down').toBe(true);
     expect(!/\bdevServer\b/.test(main), ['the host never inspects the canvas slot', 'devServer is still referenced on the host'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

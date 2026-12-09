@@ -3,7 +3,7 @@
   "productName": "Atom Crafter",
   "version": "0.3.4",
   "description": "AtomCrafter — a visual builder for Astro projects — pages, layouts, components, props, live preview, and GitHub publishing.",
-  "main": "dist/electron/app/main.js",
+  "main": "dist/electron-main/app/main.js",
   "author": "Aaron Smyth <hi@apexshift.co.uk>",
   "license": "UNLICENSED",
   "scripts": {
@@ -100,7 +100,7 @@
     "productName": "AtomCrafter",
     "afterPack": "./scripts/afterPack.js",
     "files": [
-      "electron/**/*",
+      "electron-main/**/*",
       "shared/**/*",
       "dist/**/*",
       "!dist/*.tsbuildinfo",
@@ -111,7 +111,7 @@
       "node_modules/typescript/**/*"
     ],
     "asarUnpack": [
-      "dist/electron/parse/astroParser.js",
+      "dist/electron-main/parse/astroParser.js",
       "dist/engine/htmlText.js",
       "dist/engine/nodeId.js",
       "dist/engine/astro/parsePage.js",

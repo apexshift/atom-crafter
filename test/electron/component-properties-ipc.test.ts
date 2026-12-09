@@ -16,7 +16,7 @@ vi.mock('electron', () => ({
   },
 }));
 
-const { registerComponentProperties } = await import('../../electron/properties/componentPropertiesIpc.ts');
+const { registerComponentProperties } = await import('../../electron-main/properties/componentPropertiesIpc.ts');
 
 const CARD = '---\ninterface Props {\n  title: string;\n}\nconst { title } = Astro.props;\n---\n<h2>{title}</h2>\n';
 const temps: string[] = [];

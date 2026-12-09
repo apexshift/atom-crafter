@@ -7,8 +7,8 @@
 import React, { act } from 'react'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, test, expect, vi, afterEach } from 'vitest'
-import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext'
-import SizeSection from '../../src/features/style-panel/SizeSection'
+import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext'
+import SizeSection from '../../electron-renderer/features/style-panel/SizeSection'
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel'
 
 describe('SizeSection', () => {

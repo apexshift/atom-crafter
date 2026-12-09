@@ -127,7 +127,7 @@ describe('findEngineViolations', () => {
 
   it('ignores node:fs outside engine/', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-purity-'));
-    makeFile('electron/host.ts', "import fs from 'node:fs';\n");
+    makeFile('electron-main/host.ts', "import fs from 'node:fs';\n");
     makeFile('engine/pure.ts', 'export const value = 1;\n');
 
     expect(findEngineViolations(dir)).toEqual([]);

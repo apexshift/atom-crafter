@@ -10,12 +10,12 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi, type Mock } from 'vitest';
-import ComponentPropertiesPanel from '../../src/features/props/ComponentPropertiesPanel.tsx';
-import type { EditProperties, RenameProperty } from '../../src/features/props/useComponentProperties.ts';
+import ComponentPropertiesPanel from '../../electron-renderer/features/props/ComponentPropertiesPanel.tsx';
+import type { EditProperties, RenameProperty } from '../../electron-renderer/features/props/useComponentProperties.ts';
 import type { ComponentProperties } from '../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../shared/result.ts';
-import Panel from '../../src/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
 
 const PROJECT = '/proj';
 const FILE = '/proj/src/components/Button.astro';

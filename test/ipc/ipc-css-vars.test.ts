@@ -2,8 +2,8 @@
 // Unit tests for the ipc.css.* typed seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../../src/ipc/ipc';
-import { ipcFake, makeCssFakes } from '../../src/ipc/ipcFake';
+import { ipc } from '../../electron-renderer/ipc/ipc';
+import { ipcFake, makeCssFakes } from '../../electron-renderer/ipc/ipcFake';
 import type { BridgeApi } from '../../shared/bridgeApi';
 
 function bridge(): BridgeApi {

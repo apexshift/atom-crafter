@@ -4,9 +4,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { useRemovedClasses, withoutClasses } from '../../src/features/style-panel/useClassSync.ts';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
-import type { ElementSnapshot } from '../../src/features/style-panel/lib/types.ts';
+import { useRemovedClasses, withoutClasses } from '../../electron-renderer/features/style-panel/useClassSync.ts';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
+import type { ElementSnapshot } from '../../electron-renderer/features/style-panel/lib/types.ts';
 function Probe() {
   const removed = useRemovedClasses();
   return React.createElement('div', { 'data-removed': [...removed].join(',') });

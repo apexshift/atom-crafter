@@ -8,11 +8,11 @@ import React from 'react';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { Titlebar } from '../../src/shell/Titlebar.tsx';
-import { EditorTitlebar } from '../../src/shell/EditorTitlebar.tsx';
-import { usePageStore } from '../../src/page/usePageStore.ts';
-import { useGitStore } from '../../src/git/useGitStore.ts';
-import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
+import { Titlebar } from '../../electron-renderer/shell/Titlebar.tsx';
+import { EditorTitlebar } from '../../electron-renderer/shell/EditorTitlebar.tsx';
+import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
+import { useGitStore } from '../../electron-renderer/git/useGitStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
 
 const openExternal = vi.fn(async () => undefined);
 
@@ -271,7 +271,7 @@ describe('address group beside the git chip', () => {
       'titlebar__field',
     ]);
     expect(leading!.querySelector('.titlebar__title')?.textContent).toBe('Site');
-    const css = readFileSync('src/styles.css', 'utf8');
+    const css = readFileSync('electron-renderer/styles.css', 'utf8');
     const bar = document.querySelector('.titlebar--editor');
     expect([...bar!.children].map((el) => el.classList.item(0))).toEqual([
       'titlebar__leading',

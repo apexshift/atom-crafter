@@ -3,7 +3,7 @@
 
 import { vi } from 'vitest';
 
-vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
+vi.mock('../../electron-renderer/features/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     onAdd({ name: 'site-margin', collection: 'Sizes', group: '', value: '2rem', binding: 'var(--site-margin)', kind: 'Size' });
     return [];
@@ -13,7 +13,7 @@ vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { SpacingEditor } from '../../src/features/style-panel/SpacingBox.tsx';
+import { SpacingEditor } from '../../electron-renderer/features/style-panel/SpacingBox.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }

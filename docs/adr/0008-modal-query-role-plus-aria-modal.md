@@ -33,7 +33,7 @@ correctly today.
 [role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]
 ```
 
-This lives in `src/shortcuts/matcher.ts` as `MODAL_SELECTOR`. Everything else follows
+This lives in `electron-renderer/shortcuts/matcher.ts` as `MODAL_SELECTOR`. Everything else follows
 from what overlays declare, not from a list that has to be maintained.
 
 ## Named consequences

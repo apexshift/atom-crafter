@@ -8,17 +8,17 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import Panel from '../../src/ui/Panel.tsx';
-import { CompassIcon, PagePanelIcon } from '../../src/icons/index.ts';
-import { railFooter, railGroups } from '../../src/ui/managerGroups.ts';
-import { ManagerRail } from '../../src/shell/ManagerRail.tsx';
-import { ToursPanel } from '../../src/features/tours/ToursPanel.tsx';
-import { useTourStore, _tourCompletionStore } from '../../src/tours/useTourStore.ts';
-import { useTourSync } from '../../src/tours/useTourSync.ts';
-import { useWorkspaceStore } from '../../src/workspace/useWorkspaceStore.ts';
-import { invoke } from '../../src/shortcuts/commandRegistry.ts';
-import { registerWaveOneHandlers } from '../../src/shortcuts/waveOneHandlers.ts';
-import type { RailTab } from '../../src/ui/Rail.tsx';
+import Panel from '../../electron-renderer/ui/Panel.tsx';
+import { CompassIcon, PagePanelIcon } from '../../electron-renderer/icons/index.ts';
+import { railFooter, railGroups } from '../../electron-renderer/ui/managerGroups.ts';
+import { ManagerRail } from '../../electron-renderer/shell/ManagerRail.tsx';
+import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.tsx';
+import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
+import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
+import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { invoke } from '../../electron-renderer/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';
+import type { RailTab } from '../../electron-renderer/ui/Rail.tsx';
 
 const PAGES: RailTab = { id: 'pages', commandId: 'togglePagesPanel', Icon: PagePanelIcon };
 const TOURS: RailTab = { id: 'tours', commandId: 'showTours', Icon: CompassIcon };

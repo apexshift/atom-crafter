@@ -10,7 +10,7 @@ name: Test
 # only `docs/**` or a `.md` — ADRs and CONTEXT.md, which is how this codebase
 # records decisions — and each waited on 147 test files that could not fail.
 # Verified before narrowing: no test reads a `.md` or anything under `docs/`,
-# and the declaration lint walks `src/` and `electron/` only.
+# and the declaration lint walks `electron-renderer/` and `electron-main/` only.
 #
 # `lint` runs on every pull request and every push to main. `test` and
 # `typecheck` skip a change whose files are all `.md` or under `docs/`.
@@ -139,7 +139,7 @@ jobs:
       # Frozen: the lockfile is the input under test, and an install that
       # silently resolves something newer tests a tree nobody has.
       - run: pnpm install --frozen-lockfile
-      # `electron/starter.js` makes the new site's first commit with a plain
+      # `electron-main/project/starter.ts` makes the new site's first commit with a plain
       # `git commit`, so test/electron/starter.test.ts needs an identity git will
       # accept. A dev machine has one globally and a runner has none, which is
       # the whole of why that test is green locally and was red here. The app

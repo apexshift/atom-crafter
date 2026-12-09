@@ -5,7 +5,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { readPropertyConsumers } from '../../electron/properties/propertyConsumers.ts';
+import { readPropertyConsumers } from '../../electron-main/properties/propertyConsumers.ts';
 
 function project() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-consumers-'));

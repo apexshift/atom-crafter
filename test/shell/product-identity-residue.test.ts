@@ -12,7 +12,7 @@ const RESIDUE = /\b([Ww]ebflow|moden|Moden|[Ss]tacki)\b|the designer|parity comp
 const LEGACY_KEY = /['"`]moden\.(?:toolOrder|lastTool|embedEditor\.source|session)['"`]/
 const LEGACY_COMMENT = /legacy (?:moden\.\*|prefs key|key)|moden\.\* → atomcrafter|#799/
 
-const ROOTS = ['src', 'electron']
+const ROOTS = ['electron-renderer', 'electron-main']
 const ROOT_DOCS = ['CONTEXT.md', 'GLOSSARY.md']
 
 function productFiles(): Array<{ rel: string; lines: string[] }> {

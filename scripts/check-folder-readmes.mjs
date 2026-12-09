@@ -6,7 +6,7 @@ const SKIP = new Set(['node_modules', 'dist', 'out', 'coverage'])
 const MENTION_CAP = 15
 
 const ROOTS = [
-  { root: 'electron', includeRoot: false },
+  { root: 'electron-main', includeRoot: false },
   { root: 'engine', includeRoot: true },
   { root: 'frame', includeRoot: true },
   { root: 'shared', includeRoot: false },

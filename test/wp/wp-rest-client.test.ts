@@ -12,8 +12,8 @@ import {
   fetchPublishedPages,
   fetchCollection,
   inferFieldSchema,
-} from '../../electron/wp/wpRestClient.ts';
-import type { WpFetchResult, WpFetcher } from '../../electron/wp/wpRestClient.ts';
+} from '../../electron-main/wp/wpRestClient.ts';
+import type { WpFetchResult, WpFetcher } from '../../electron-main/wp/wpRestClient.ts';
 
 // ── Fake HTTP helpers ─────────────────────────────────────────────────────────
 

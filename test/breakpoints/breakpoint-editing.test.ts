@@ -11,9 +11,9 @@ import {
   uniqueBreakpointId,
   updateBreakpoint,
   type Breakpoint,
-} from '../../src/breakpoints/breakpointEditing.ts';
+} from '../../electron-renderer/breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
-import { isViewMode } from '../../src/canvas/activeBreakpoint.ts';
+import { isViewMode } from '../../electron-renderer/canvas/activeBreakpoint.ts';
 import { bp } from '../helpers/breakpoints'
 
 const list: Breakpoint[] = DEFAULT_BREAKPOINTS;

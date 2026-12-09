@@ -5,52 +5,52 @@ module.exports = {
       name: 'src-not-to-electron',
       severity: 'error',
       comment:
-        'src/ must not import the electron package or the electron/ tree, including type-only imports. Move the shared type into shared/.',
-      from: { path: '^src/' },
+        'electron-renderer/ must not import the electron package or the electron-main/ tree, including type-only imports. Move the shared type into shared/.',
+      from: { path: '^electron-renderer/' },
       to: {
-        path: ['^electron$', '^electron/', '(^|/)node_modules/electron/'],
+        path: ['^electron$', '^electron-main/', '(^|/)node_modules/electron/'],
       },
     },
     {
       name: 'electron-shared-not-to-src',
       severity: 'error',
       comment:
-        'electron/ and shared/ must not import src/. Move the shared type into shared/.',
-      from: { path: '^(electron|shared)/' },
-      to: { path: '^src/' },
+        'electron-main/ and shared/ must not import electron-renderer/. Move the shared type into shared/.',
+      from: { path: '^(electron-main|shared)/' },
+      to: { path: '^electron-renderer/' },
     },
     {
       name: 'ui-not-to-panels-ipc-app',
       severity: 'error',
       comment:
-        'src/ui must not import src/panels, src/ipc, or src/App.tsx. Pass the value in as a prop or callback.',
-      from: { path: '^src/ui/' },
-      to: { path: ['^src/panels/', '^src/ipc/', '^src/App\\.tsx$'] },
+        'electron-renderer/ui must not import electron-renderer/panels, electron-renderer/ipc, or electron-renderer/App.tsx. Pass the value in as a prop or callback.',
+      from: { path: '^electron-renderer/ui/' },
+      to: { path: ['^electron-renderer/panels/', '^electron-renderer/ipc/', '^electron-renderer/App\\.tsx$'] },
     },
     {
       name: 'features-not-to-other-features',
       severity: 'error',
       comment:
-        'A file under src/features/<a>/ must not import src/features/<b>/ when <b> is a different feature. The panel host in src/panels/ composes features.',
-      from: { path: '^src/features/([^/]+)/' },
-      to: { path: '^src/features/[^/]+/', pathNot: '^src/features/$1/' },
+        'A file under electron-renderer/features/<a>/ must not import electron-renderer/features/<b>/ when <b> is a different feature. The panel host in electron-renderer/panels/ composes features.',
+      from: { path: '^electron-renderer/features/([^/]+)/' },
+      to: { path: '^electron-renderer/features/[^/]+/', pathNot: '^electron-renderer/features/$1/' },
     },
     {
       name: 'ui-not-to-features',
       severity: 'error',
       comment:
-        'src/ui must not import src/features/. Pass the value in as a prop or callback.',
-      from: { path: '^src/ui/' },
-      to: { path: '^src/features/' },
+        'electron-renderer/ui must not import electron-renderer/features/. Pass the value in as a prop or callback.',
+      from: { path: '^electron-renderer/ui/' },
+      to: { path: '^electron-renderer/features/' },
     },
     {
       name: 'frame-not-to-electron-or-src',
       severity: 'error',
       comment:
-        'frame/ is the canvas iframe. It must not import the electron package, the electron/ tree, or src/. Move the shared type into shared/.',
+        'frame/ is the canvas iframe. It must not import the electron package, the electron-main/ tree, or electron-renderer/. Move the shared type into shared/.',
       from: { path: '^frame/' },
       to: {
-        path: ['^electron$', '^electron/', '(^|/)node_modules/electron/', '^src/'],
+        path: ['^electron$', '^electron-main/', '(^|/)node_modules/electron/', '^electron-renderer/'],
       },
     },
     {
@@ -65,50 +65,50 @@ module.exports = {
       name: 'electron-not-to-frame',
       severity: 'error',
       comment:
-        'Only electron/preload.ts may import frame/. Main and the rest of electron/ talk to the iframe through preload.',
-      from: { path: '^electron/', pathNot: '^electron/preload\\.ts$' },
+        'Only electron-main/preload.ts may import frame/. Main and the rest of electron-main/ talk to the iframe through preload.',
+      from: { path: '^electron-main/', pathNot: '^electron-main/preload\\.ts$' },
       to: { path: '^frame/' },
     },
     {
       name: 'app-settings-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron/app/main.ts may import electron/settings.ts. That module is the writer for settings.json.',
-      from: { pathNot: '^electron/app/main\\.ts$' },
-      to: { path: '^electron/settings\\.ts$' },
+        'Only electron-main/app/main.ts may import electron-main/settings.ts. That module is the writer for settings.json.',
+      from: { pathNot: '^electron-main/app/main\\.ts$' },
+      to: { path: '^electron-main/settings\\.ts$' },
     },
     {
       name: 'recents-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron/app/main.ts may import electron/recents.ts. That module is the writer for recents.json.',
-      from: { pathNot: '^electron/app/main\\.ts$' },
-      to: { path: '^electron/recents\\.ts$' },
+        'Only electron-main/app/main.ts may import electron-main/recents.ts. That module is the writer for recents.json.',
+      from: { pathNot: '^electron-main/app/main\\.ts$' },
+      to: { path: '^electron-main/recents\\.ts$' },
     },
     {
       name: 'app-host-files-only-owner',
       severity: 'error',
       comment:
-        'Only app/main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
+        'Only app/main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron-main/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
       from: {
         pathNot: [
-          '^electron/app/main\\.ts$',
-          '^electron/preview/thumbs\\.ts$',
-          '^electron/preview/terminal\\.ts$',
-          '^electron/settings\\.ts$',
-          '^electron/recents\\.ts$',
+          '^electron-main/app/main\\.ts$',
+          '^electron-main/preview/thumbs\\.ts$',
+          '^electron-main/preview/terminal\\.ts$',
+          '^electron-main/settings\\.ts$',
+          '^electron-main/recents\\.ts$',
           '^test/',
         ],
       },
-      to: { path: '^electron/fs/hostFs\\.ts$' },
+      to: { path: '^electron-main/fs/hostFs\\.ts$' },
     },
     {
       name: 'project-meta-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron/design-system/designSystemProject.ts may import electron/project/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
-      from: { pathNot: '^electron/design-system/designSystemProject\\.ts$' },
-      to: { path: '^electron/project/projectMeta\\.ts$' },
+        'Only electron-main/design-system/designSystemProject.ts may import electron-main/project/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
+      from: { pathNot: '^electron-main/design-system/designSystemProject\\.ts$' },
+      to: { path: '^electron-main/project/projectMeta\\.ts$' },
     },
     {
       name: 'zustand-setters-only-owner',

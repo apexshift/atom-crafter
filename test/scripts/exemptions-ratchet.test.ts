@@ -11,7 +11,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const script = path.join(repo, 'scripts/exemptions-ratchet.mjs');
 
 const entry = {
-  file: 'src/App.tsx',
+  file: 'electron-renderer/App.tsx',
   rule: 'max-lines',
   reason: 'Over the cap.',
   issue: 977,
@@ -46,7 +46,7 @@ describe('exemptions ratchet', () => {
     const result = run([{ ...entry, reason: '  ' }], { maxCount: 1 });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('src/App.tsx max-lines needs a reason');
+    expect(result.stderr).toContain('electron-renderer/App.tsx max-lines needs a reason');
   });
 
   it('fails an expired entry', () => {
@@ -57,7 +57,7 @@ describe('exemptions ratchet', () => {
   });
 
   it('fails when the ledger grows past the baseline', () => {
-    const result = run([entry, { ...entry, file: 'src/page/pageModel.ts' }], { maxCount: 1 });
+    const result = run([entry, { ...entry, file: 'electron-renderer/page/pageModel.ts' }], { maxCount: 1 });
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('2 entries, baseline is 1');

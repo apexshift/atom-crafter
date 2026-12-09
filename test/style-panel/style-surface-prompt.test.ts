@@ -2,17 +2,17 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import EmbedEditor from '../../src/features/style-panel/EmbedEditor.tsx';
-import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
+import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx';
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
 import {
   appendCssImport,
   cssImportStatement,
   pageHasStyleSurface,
   styleBlockTarget,
   stylesheetRel,
-} from '../../src/features/style-panel/lib/style-surface.ts';
-import type { Node } from '../../src/page/node.ts';
-import { insertNode, newId } from '../../src/page/pageModel.ts';
+} from '../../electron-renderer/features/style-panel/lib/style-surface.ts';
+import type { Node } from '../../electron-renderer/page/node.ts';
+import { insertNode, newId } from '../../electron-renderer/page/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 

@@ -8,11 +8,11 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     lib: {
-      entry: 'electron/preload.ts',
+      entry: 'electron-main/preload.ts',
       formats: ['cjs'],
       fileName: () => 'preload.js',
     },
-    outDir: 'dist/electron',
+    outDir: 'dist/electron-main',
     // Never wipe the entire dist/electron dir — main.js lives there too.
     emptyOutDir: false,
     rollupOptions: {

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { debounce, delay, idle, nextFrame } from '../../src/framework';
+import { debounce, delay, idle, nextFrame } from '../../electron-renderer/framework';
 
 const savedAnimationFrame = globalThis.requestAnimationFrame;
 const savedCancelAnimationFrame = globalThis.cancelAnimationFrame;

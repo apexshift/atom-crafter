@@ -6,7 +6,7 @@ import {
   useDomListener,
   useIpcSubscription,
   type Unsubscribe,
-} from '../../src/framework';
+} from '../../electron-renderer/framework';
 
 function mount(ui: ReactNode) {
   const container = document.createElement('div');

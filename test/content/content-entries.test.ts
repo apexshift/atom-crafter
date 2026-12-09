@@ -5,8 +5,8 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron/content/contentConfig.ts';
-import { listEntries, writeEntry, type ContentEntry, type EntryEdit, type ListEntriesResult } from '../../electron/content/contentEntries.ts';
+import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron-main/content/contentConfig.ts';
+import { listEntries, writeEntry, type ContentEntry, type EntryEdit, type ListEntriesResult } from '../../electron-main/content/contentEntries.ts';
 import * as jsonFormat from '../../engine/formats/json.ts';
 import * as yamlFormat from '../../engine/formats/yaml.ts';
 import * as tomlFormat from '../../engine/formats/toml.ts';

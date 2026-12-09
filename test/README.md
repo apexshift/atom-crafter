@@ -71,7 +71,7 @@ Each subdirectory has its own README.
 - [content/](content/README.md)
 - [corpus/](corpus/README.md)
 - [drag/](drag/README.md)
-- [electron/](electron/README.md)
+- [electron-main/](electron-main/README.md)
 - [engine/](engine/README.md)
 - [eslint-rules/](eslint-rules/README.md)
 - [framework/](framework/README.md)

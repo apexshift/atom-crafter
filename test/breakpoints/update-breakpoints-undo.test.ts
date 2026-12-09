@@ -5,13 +5,13 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../../shared/breakpoints.ts';
-import { addBreakpoint, updateBreakpoint } from '../../src/breakpoints/breakpointEditing.ts';
-import type { UndoCommand } from '../../src/page/history.ts';
+import { addBreakpoint, updateBreakpoint } from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+import type { UndoCommand } from '../../electron-renderer/page/history.ts';
 import { bp } from '../helpers/breakpoints'
 
 const writes: Breakpoint[][] = [];
 
-vi.mock('../../src/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/ipc/ipc', () => ({
   ipc: {
     breakpoints: {
       read: async () => ({ ok: true, value: DEFAULT_BREAKPOINTS }),
@@ -24,7 +24,7 @@ vi.mock('../../src/ipc/ipc', () => ({
 }));
 
 // Must import after the mock is registered.
-const { useCanvasStore } = await import('../../src/canvas/useCanvasStore.ts');
+const { useCanvasStore } = await import('../../electron-renderer/canvas/useCanvasStore.ts');
 
 afterEach(() => {
   writes.length = 0;
