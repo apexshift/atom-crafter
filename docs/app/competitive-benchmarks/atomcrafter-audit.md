@@ -153,7 +153,7 @@ rebuild.
 | WP field mapping editor (Fields tab) | Full field-mapping editor: include/exclude checkboxes, type dropdown, Label/WP-key/Status per field, ACF/core namespace classification | `src/panels/WpCollectionView.tsx`, ADR-0017 |
 | Zod schema generation for WP collections | WP loader file includes generated Zod schema when a WP Collection Schema is present | `electron/wp/wpLoaderGenerator.ts` |
 | Data Sources panel | "Data Sources" tab in Project Settings for managing WordPress source: add, edit, remove, refresh CPT list, read-only entry browser | `src/panels/DataSourcesPanel.tsx` |
-| Injected routes in Pages panel | Routes served by an Astro integration with no file (e.g., `@astrojs/sitemap`) are listed in the Pages panel | CHANGELOG 0.1.11, `src/panels/PagesPanel.tsx` |
+| Injected routes in Pages panel | Routes served by an Astro integration with no file (e.g., `@astrojs/sitemap`) are listed in the Pages panel | CHANGELOG 0.1.11, `src/features/pages/PagesPanel.tsx` |
 | Dynamic route preview | `[slug].astro` dynamic routes resolve real paths for preview | CHANGELOG 0.1.6 |
 
 **Not yet shipped for CMS/content:**

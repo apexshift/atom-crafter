@@ -14,6 +14,7 @@ What's deliberately *not* here:
   `StylePanel.tsx` and the style inspector body `style.tsx` live there.
   `VariablesView.tsx` stays in this folder and wires app state into that feature
   through `src/features/style-panel/lib/host.ts`.
+- `src/features/pages` holds `PagesPanel.tsx`, the page tree from a `project:scan`, plus folders, injected routes, and page CRUD. The Pages manager body is `pages.tsx` in that folder.
 - `src/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
   view over — the state machine lives there, not in the panel component.
 
@@ -33,7 +34,7 @@ command, icon, visibility). Body registration lives here, keyed by the same id:
 - [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`.
+  `{ id, render }`. The Pages body is `src/features/pages/pages.tsx`.
 - [inspector-bodies/](./inspector-bodies) — settings / props. The style body is `src/features/style-panel/style.tsx`.
 - [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -43,7 +44,6 @@ Adding a Manager tab: create `src/ui/manager-views/foo.ts` plus
 
 ## Left rail / Structure
 
-- [PagesPanel.tsx](./PagesPanel.tsx) — the page tree from a `project:scan`, plus folders, injected (non-file) routes, and page CRUD.
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
 - [StructurePanel.tsx](./StructurePanel.tsx) — the current page's node tree (Structure): expand/collapse, drag-reparent, per-node visibility/lock overlays, context menu. The biggest panel besides the prop-editing cluster; reads `EditorPageState`/`Node` types from `src/page`.

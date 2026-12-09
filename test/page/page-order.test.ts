@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { applyPageOrder, comparePageNames, leadsFolders, pageRank, splicePageOrder } from '../../src/page/pageOrder.js';
-import PagesPanel from '../../src/panels/PagesPanel.jsx';
+import PagesPanel from '../../src/features/pages/PagesPanel.jsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('page-order — the front door is not filed under the furniture', () => {

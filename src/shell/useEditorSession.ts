@@ -35,7 +35,7 @@ import type { IdeModeController } from "../ide/ideModeController.ts";
 import type { ApplyMutation, EditorPageState } from "../page/usePageModel";
 import type { UndoCommand } from "../page/history";
 import type { Insertable, MoveTarget, Node, PageModel, PropValue } from "../page/pageModel";
-import type { ScanPage } from "../panels/PagesPanel.tsx";
+import type { ScanPage } from "../features/pages/PagesPanel.tsx";
 
 type Immediate = boolean | "live";
 

@@ -1,9 +1,9 @@
-import { DND } from '../../shared/canvasProtocol.ts';
-import type { PageRenameResult } from '../../shared/ipcContracts.ts';
+import { DND } from '../../../shared/canvasProtocol.ts';
+import type { PageRenameResult } from '../../../shared/ipcContracts.ts';
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
-import { usePanelViewHead } from '../ui/Panel.tsx';
-import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../page/pageOrder.js';
-import Select from '../ui/Select.jsx';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../../page/pageOrder.js';
+import Select from '../../ui/Select.jsx';
 import {
   FileIcon,
   CollectionIcon,
@@ -14,7 +14,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
-} from '../icons/index.ts';
+} from '../../icons/index.ts';
 
 /** One page from `project:scan`. */
 export interface ScanPage {
