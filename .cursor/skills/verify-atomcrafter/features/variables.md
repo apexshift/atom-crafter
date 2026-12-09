@@ -29,7 +29,7 @@ Preconditions:
 - `.run/site/src/styles/verify.css` contains `--verify-ink: #111`.
 
 - **Open.** Choose the Variables tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Variables"`. The tab is selected and a heading `Variables` appears.
-- **List.** Confirm the seeded stylesheet. Snapshot `artifacts/variables/open.aria.txt` and screenshot `artifacts/variables/open.png`. The snapshot contains `tab "Variables"` with `selected=true`, `heading "Variables"`, and the button `verify.css 1 variable`. It does not contain `No CSS custom properties found in this project's stylesheets.`
+- **List.** Confirm the seeded stylesheet. Snapshot `artifacts/variables/open.aria.txt` and screenshot `artifacts/variables/open.png`. The snapshot contains `tab "Variables"` with `selected=true`, `heading "Variables"`, and the button `verify.css 1 variable`. It does not contain `No CSS custom properties found in this project’s stylesheets.`
 - **Open sheet.** Open the only group for that file. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "verify.css 1 variable"`. Snapshot `artifacts/variables/sheet.aria.txt` and screenshot `artifacts/variables/sheet.png`. The sheet shows `:root`, `src/styles/verify.css`, the textbox `Search variables`, the button `New variable`, the text `verify-ink`, and the textbox `Connect to variable`.
 - **Search miss.** Type a query that matches nothing. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value "zzzz"`. Snapshot `artifacts/variables/search-miss.aria.txt` and screenshot `artifacts/variables/search-miss.png`. The sheet contains `Nothing matches the search.` and does not contain `verify-ink`.
 - **Search hit.** Replace the query with part of the variable name. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Search variables" --value "ink"`. Snapshot `artifacts/variables/search-hit.aria.txt` and screenshot `artifacts/variables/search-hit.png`. The sheet contains `verify-ink` and the textbox `Connect to variable`, and does not contain `Nothing matches the search.`
@@ -42,7 +42,7 @@ Preconditions:
 ## Gotchas
 
 - The Variables control is a `tab`, not a `button`. The heading inside the panel is also named `Variables`. `click` targets `role tab`.
-- Stylesheets with no custom properties are omitted from the list. Empty-library copy is `No CSS custom properties found in this project's stylesheets.`
+- Stylesheets with no custom properties are omitted from the list. Empty-library copy is `No CSS custom properties found in this project’s stylesheets.`
 - A stylesheet with one group opens the Variables sheet immediately. `Back to all stylesheets` appears only after drilling a multi-group file.
 - The visible value field is a textbox named `Connect to variable`. Commit with Enter. Escape on that textbox does not write the file and does not restore the previous text. A hidden input still carries the title `--verify-ink: #111`. Do not fill that hidden input. Do not click away after fill before Escape. Blur commits.
 - The search field’s accessible name is the placeholder `Search variables`. Miss copy is `Nothing matches the search.` Run search before edit so the value title stays `--verify-ink: #111`.

@@ -10,6 +10,7 @@ Terminal is a bottom dock opened from Show Terminal on the manager rail. It is c
 ## How to get to it (user POV)
 
 - Run `open`, then choose Show Terminal on the manager rail. That rail is on the left. The button’s accessible name is `Show Terminal` when the dock is closed and `Hide Terminal` when it is open.
+- With a project open, press `Cmd+J` or `Ctrl+J`, or Ctrl and the backtick key. The registry bindings are `CmdOrCtrl+J` and Ctrl plus the backtick key.
 
 ## Driving it with control-atomcrafter
 

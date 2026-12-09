@@ -30,4 +30,4 @@ Preconditions:
 
 - The button and the dialog share the accessible name `Keyboard Shortcuts`. `click` targets `role button`. The dialog's role is `dialog`.
 - The welcome screen has no Keyboard Shortcuts button. Run `open` before this journey. A click that finds zero buttons means the editor did not open.
-- Cmd+/ is delivered by the editor shortcut listener. It does nothing useful on the welcome screen. Do not count a welcome-screen keypress as this feature.
+- Cmd+/ is delivered by the editor shortcut listener, including on the welcome screen. The dialog is not mounted there, but the open flag stays set, so the dialog can already be open on the next project open. Do not count a welcome-screen keypress as this feature's proof.
