@@ -1,6 +1,6 @@
 // What a node IS on the page, per occurrence: its boxes, its classes, its
 // elements. Read from the page model; writes nothing.
-import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
+import { ATOMCRAFTER_CLASSES } from '../shared/inlineEditTags.js';
 import { addNode, isElement, toRect, withoutHollow, type Box, type Rect } from './nodeBoxes.js';
 import { elementsWithPath, PATH_ATTR, pathsOf, regions, runsOf, taggedPlaces } from './pageModel.js';
 

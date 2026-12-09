@@ -24,7 +24,7 @@ import { resetSharedVarsCache } from '../../src/style-panel/lib/shared-project-v
 import { useStyleStore } from '../../src/style-panel/useStyleStore';
 import { setCanvasFrame } from '../../src/canvas/canvasQuery';
 import { MSG } from '../../shared/canvasProtocol';
-import { listenForApp } from '../../electron/canvas/inbound';
+import { listenForApp } from '../../frame/inbound';
 import type { UndoCommand } from '../../src/page/history';
 import VariableConnect from '../../src/style-panel/VariableConnect.tsx';
 

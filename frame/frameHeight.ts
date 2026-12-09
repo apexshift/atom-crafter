@@ -5,7 +5,7 @@
 // so once the frame is stretched it can never report a smaller page — a
 // one-way ratchet. Measure the body's own content height instead; the
 // frozen-mode override un-stretches html/body so this reflects content.
-import { CSS, DOM_ID, MSG } from '../../shared/canvasProtocol.js';
+import { CSS, DOM_ID, MSG } from '../shared/canvasProtocol.js';
 export const reportHeight = () => {
   try {
     const body = document.body;

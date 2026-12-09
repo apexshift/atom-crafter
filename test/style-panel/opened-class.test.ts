@@ -156,7 +156,7 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
   describe('source checks', () => {
     test('classes named in one place and filtered', () => {
       const tags = fs.readFileSync(
-        path.join(CANVAS_DIR, '..', '..', 'shared', 'inlineEditTags.ts'),
+        path.join(CANVAS_DIR, '..', 'shared', 'inlineEditTags.ts'),
         'utf8',
       );
       expect(/export const ATOMCRAFTER_CLASSES = new Set\(\[/.test(tags), ['the classes the canvas adds are named in one place', 'a second list of them will drift from the first'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

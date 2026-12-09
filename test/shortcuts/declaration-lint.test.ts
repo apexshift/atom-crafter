@@ -160,7 +160,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an EVENT.* protocol constant is readable and not a key listener', () => {
     const problems = scanDeclarations(
-      'electron/canvas/outlines.ts',
+      'frame/outlines.ts',
       src(`document.addEventListener(EVENT.morphed, () => collectRegions());`)
     );
     expect(problems).toEqual([]);

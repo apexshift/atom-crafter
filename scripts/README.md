@@ -16,7 +16,7 @@ app's runtime.
   `tsconfig.main.json`/`tsconfig.morphClient.json` (main and morph client
   emit into `dist/electron/`), and `vite build --config
   vite.preload.config.mjs --watch` (bundles `electron/preload.ts` +
-  the `electron/canvas/` engine into a single sandboxed `dist/electron/preload.js`).
+  the `frame/` engine into a single sandboxed `dist/electron/preload.js`).
   Preload is not tsc-emitted — a sandboxed Electron 44 preload cannot
   `require()` relative local files. The watchers are incremental and never
   restart Electron on their own.

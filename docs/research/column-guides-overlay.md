@@ -2,7 +2,7 @@
 
 **Ticket:** [#846](https://github.com/apexshift/atom-crafter/issues/846) (map [#845](https://github.com/apexshift/atom-crafter/issues/845))  
 **Audited commit:** `31d122b` (`feature/column-guides`)  
-**Primary sources:** `src/panels/PreviewPane.tsx`, `src/panels/PreviewPane.css`, `src/panels/CanvasView.tsx`, `src/shell/CanvasOverlays.tsx`, `electron/canvas/pageQuery.ts`, `electron/canvas/outlines.ts`, `electron/canvas/frameMode.ts`, `electron/canvas/pageModel.ts`, `src/canvas/canvasQuery.ts`, `electron/style/cssVars.ts`, `electron/style/breakpoints.ts`, `src/canvas/useCanvasStore.ts`, `src/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `src/panels/FrameworkPanel.tsx`.
+**Primary sources:** `src/panels/PreviewPane.tsx`, `src/panels/PreviewPane.css`, `src/panels/CanvasView.tsx`, `src/shell/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `src/canvas/canvasQuery.ts`, `electron/style/cssVars.ts`, `electron/style/breakpoints.ts`, `src/canvas/useCanvasStore.ts`, `src/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `src/panels/FrameworkPanel.tsx`.
 
 ## Question
 
@@ -24,11 +24,11 @@ The single-frame canvas (`src/panels/PreviewPane.tsx`) puts the preview `<iframe
 
 Positions are iframe coordinates: `style={{ left: r.x, top: r.y, width: r.w, height: r.h }}`. The parent `.frame-sized` may carry `transform: scale(fitScale)`, so the overlays scale with the iframe. They do not need a second coordinate transform.
 
-The iframe's job is measurement and hit-testing (`electron/canvas/outlines.ts`, `electron/canvas/pageReports.ts`). Design mode does inject one stylesheet, `ensureDesignStyle` (`electron/canvas/frameMode.ts`), for the editor cursor and inert links. That sheet is not the ring.
+The iframe's job is measurement and hit-testing (`frame/outlines.ts`, `frame/pageReports.ts`). Design mode does inject one stylesheet, `ensureDesignStyle` (`frame/frameMode.ts`), for the editor cursor and inert links. That sheet is not the ring.
 
-**Interaction** is a workspace flag (`useWorkspaceStore.interaction` in `src/workspace/useWorkspaceStore.ts`), session only. `PreviewPane` posts `atom:interaction` into the frame (`sendInteraction`). The preload stores it (`setInteractionOn` in `electron/canvas/pageModel.ts`). While it is on:
+**Interaction** is a workspace flag (`useWorkspaceStore.interaction` in `src/workspace/useWorkspaceStore.ts`), session only. `PreviewPane` posts `atom:interaction` into the frame (`sendInteraction`). The preload stores it (`setInteractionOn` in `frame/pageModel.ts`). While it is on:
 
-- Iframe listeners in `electron/canvas/outlines.ts` and `electron/canvas/frameMode.ts` return before posting hover, click, or double-click, and before cancelling navigation. The page receives the pointer.
+- Iframe listeners in `frame/outlines.ts` and `frame/frameMode.ts` return before posting hover, click, or double-click, and before cancelling navigation. The page receives the pointer.
 - The host drops late `hoverNode`, `clickNode`, `openNode`, `checkEditable`, and `textEditStart` messages (`PreviewPane.tsx`).
 - The host does not render `.node-outline` (`!interaction && …`). Selection state stays. Spacing bands and `.node-focus` are not gated on the flag (`test/shared/interaction-canvas.test.tsx` expects `.spacing-band` to remain).
 
@@ -52,7 +52,7 @@ The slot immediately before Interaction is the start of `.preview-toolbar-end`, 
 
 Two readers exist. Neither is a column-count API.
 
-**Computed style on the preview.** `queryCanvas` (`src/canvas/canvasQuery.ts`) posts `atom:query` to the design iframe. `answerQuery` (`electron/canvas/pageQuery.ts`) does two different things:
+**Computed style on the preview.** `queryCanvas` (`src/canvas/canvasQuery.ts`) posts `atom:query` to the design iframe. `answerQuery` (`frame/pageQuery.ts`) does two different things:
 
 - `compute`: a hidden span inherits custom properties and the value is assigned to `probe.style.color`. The reply is a computed **colour** (`getComputedStyle(probe).color`), or `null` when the engine rejects the assignment. With no matched element, the host is `document.documentElement`, so this half can ask the page root — but only for colours. A column count such as `12` assigned to `color` stays the sentinel `rgb(1, 2, 3)` and comes back `null`.
 - `props`: `getComputedStyle(element).getPropertyValue(prop)` on the first element for that path. A custom property name is a legal argument, and custom properties inherit, so `--site-columns` on `:root` would come back from an element that inherits it. This half runs only when `elementsForPath` finds an element. The renderer then drops the whole reply when `found` is false (`receiveCanvasReply`), so a query with no node cannot return a root custom property today. Callers (`useComputedValue` in `src/style-panel/lib/computed-style.ts`, `computed-color.ts`) always pass the selected node's path.

@@ -3,8 +3,8 @@
 // `var(--max-width-main)`) only resolve there. The host posts the settings;
 // this paints them when `<html>` carries `atomcrafter-designer` — the class
 // frameMode adds to a canvas frame and withholds from the full-site preview.
-import { DOM_ID, EVENT } from '../../shared/canvasProtocol.js';
-import { columnGuidesFromUnknown, type ColumnGuidesSettings } from '../../shared/columnGuides.js';
+import { DOM_ID, EVENT } from '../shared/canvasProtocol.js';
+import { columnGuidesFromUnknown, type ColumnGuidesSettings } from '../shared/columnGuides.js';
 
 const DESIGNER_CLASS = 'atomcrafter-designer';
 
