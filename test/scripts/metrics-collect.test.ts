@@ -343,6 +343,14 @@ describe('readRatchetBaselines', () => {
     ]);
   });
 
+  it('returns a counts baseline', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
+    const counts = { 'electron-renderer/panels': 2 };
+    makeFile('scripts/paths.baseline.json', `${JSON.stringify({ counts })}\n`);
+
+    expect(readRatchetBaselines(dir)).toEqual([{ file: 'scripts/paths.baseline.json', kind: 'counts', counts }]);
+  });
+
   it('throws when maxCount is a string', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'metrics-collect-'));
     makeFile('scripts/bad.baseline.json', `${JSON.stringify({ maxCount: '3' })}\n`);
@@ -361,7 +369,11 @@ describe('readRatchetBaselines', () => {
 
     expect(entries.map((entry) => entry.file)).toEqual(files);
     expect(entries.map((entry) => entry.kind)).toEqual(
-      files.map((file) => (file === 'scripts/check-ratchet.baseline.json' ? 'groups' : 'maxCount')),
+      files.map((file) => {
+        if (file === 'scripts/check-ratchet.baseline.json') return 'groups';
+        if (file === 'scripts/legal-path.baseline.json') return 'counts';
+        return 'maxCount';
+      }),
     );
   });
 });
