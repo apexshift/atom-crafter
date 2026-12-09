@@ -16,7 +16,7 @@
 //      Keeps the main process emit current.
 //
 //   2. vite build --config vite.preload.config.mjs --watch
-//      Bundles electron/preload.ts + the electron/canvas/ engine into a single
+//      see docs/adr/0019
 //      dist/electron/preload.js.  Required because Electron 44 defaults to
 //      sandbox: true, and a sandboxed preload cannot require() relative local
 //      files — the preload must be a self-contained bundle.

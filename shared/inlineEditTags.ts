@@ -1,8 +1,4 @@
-// Shared canonical sets for inline text editing.
-// Imported by both src/canvas/checkEditable.ts (renderer) and
-// the electron/canvas/ engine modules (canvas sub-frame preload).
-// The two consumers cannot import from each other — this shared/ module is
-// the single source of truth.
+// see docs/adr/0019
 
 /** Tags whose elements can be double-clicked to enter in-place edit mode. */
 import { CSS } from './canvasProtocol.js';

@@ -179,7 +179,7 @@ diagnostic source. There is no third engine.
   comment.
 - [FluidBadge.tsx](./FluidBadge.tsx) — accessibility error/warning badge for fluid
   `clamp()` values that fail WCAG 1.4.4 zoom checks (math lives in
-  `electron/cssVars.js`).
+  `src/tokens/fluid.ts`).
 - [SectionBlock.tsx](./SectionBlock.tsx) — collapsible labeled section wrapper, optionally
   renamable, optionally marked with an "own"/"other" dot (used in the style
   panel to show which selector styles are inherited from).

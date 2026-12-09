@@ -1,8 +1,5 @@
 // @vitest-environment node
-// Tests for electron/style/breakpoints.ts (#210) — the IPC module that reads,
-// writes, and removes atomcrafter.breakpoints.json, seeding Bricks-matched
-// defaults the first time a project is read. ipcMain is stubbed; the real fs
-// is exercised under os.tmpdir().
+// see docs/adr/0019
 
 import fs from 'fs';
 import path from 'path';
@@ -122,7 +119,7 @@ describe('breakpoints:read', () => {
     expect(result).toEqual(DEFAULT_BREAKPOINTS);
   });
 
-  test('writes atomcrafter.breakpoints.json on first read (independent of Framework)', async () => {
+  test('writes .atomcrafter/breakpoints.json on first read (independent of a design system)', async () => {
     expect(fs.existsSync(jsonPath())).toBe(false);
     await callHandle('breakpoints:read');
     expect(fs.existsSync(jsonPath())).toBe(true);
@@ -202,7 +199,7 @@ describe('breakpoints:read', () => {
 // --- breakpoints:write -------------------------------------------------------
 
 describe('breakpoints:write', () => {
-  test('writes the given list to atomcrafter.breakpoints.json', async () => {
+  test('writes the given list to .atomcrafter/breakpoints.json', async () => {
     const breakpoints = [{ id: 'desktop', label: 'Desktop', maxWidth: null, base: true }];
     const result = await callHandle('breakpoints:write', { breakpoints });
     expect(result).toEqual({ ok: true });
@@ -263,7 +260,7 @@ describe('breakpoints:write', () => {
 // --- breakpoints:remove ------------------------------------------------------
 
 describe('breakpoints:remove', () => {
-  test('deletes atomcrafter.breakpoints.json', async () => {
+  test('deletes .atomcrafter/breakpoints.json', async () => {
     fs.mkdirSync(path.dirname(jsonPath()), { recursive: true });
     fs.writeFileSync(jsonPath(), JSON.stringify(DEFAULT_BREAKPOINTS), 'utf8');
     const result = await callHandle('breakpoints:remove');

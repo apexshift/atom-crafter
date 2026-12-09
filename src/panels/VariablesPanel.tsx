@@ -3,12 +3,7 @@ import { ipc } from '../ipc/ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../icons/index.ts';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 
-// The left rail's variables panel: the project's stylesheets, and what each one
-// declares.
-//
-// A file is the top level because that is the division the author made — one
-// stylesheet is the design tokens, another is the utilities — and inside it the
-// groups are the rules those variables live in (see electron/cssVars.js).
+// see docs/adr/0019
 
 /** One CSS custom-property group inside a stylesheet (from css:variables). */
 export interface CssVarGroup {

@@ -32,7 +32,7 @@ The **domain model is strong**. Breakpoints are project-owned; canvas view is se
 The system is **not yet “super reliable and honest”** because three structural debts remain:
 
 1. **Dual write engines** — compiled style model vs direct AST patch; first breakpoint override often bypasses the model (`createRuleInMedia`), and live scrubbing mutates AST without claiming into the model.
-2. **Breakpoint definition changes that do not rewrite CSS** — changing `maxWidth` / reorder via the manager updates `atomcrafter.breakpoints.json` and the canvas pin, but does **not** recompile model `@media` params the way base flip / pause do. Because `readModelFromRoot` attributes media by matching *current* `mediaParamsForBreakpoint`, a width edit can **orphan or drop** previously authored model values on the next read/recompile.
+2. **Breakpoint definition changes that do not rewrite CSS** — changing `maxWidth` / reorder via the manager updates `.atomcrafter/breakpoints.json` and the canvas pin, but does **not** recompile model `@media` params the way base flip / pause do. Because `readModelFromRoot` attributes media by matching *current* `mediaParamsForBreakpoint`, a width edit can **orphan or drop** previously authored model values on the next read/recompile.
 3. **Webflow-era surface area still in the live write path** — `nativeStylingAvailable()` is hard-`false`, yet `useStyleWrites` still routes through native-first / “Saved to Webflow…” / “add an HTML embed” messaging and a large native helper surface. That is cognitive and UX honesty debt even when the dead path is never taken.
 
 ### Recommended posture for the refactor
@@ -61,7 +61,7 @@ See **§8** for full ticket briefs. Suggested parent map: *“Styles Panel & Bre
 | Concern | Authoritative store | Derived / preview-only |
 |---|---|---|
 | CSS declarations | Project CSS files and Astro `<style>` regions (hand-authored + `/* atomcrafter:model */` block) | Canvas iframe CSSOM |
-| Breakpoint definitions | `atomcrafter.breakpoints.json` via `electron/style/breakpoints.ts` | Canvas button widths, panel context list |
+| Breakpoint definitions | `.atomcrafter/breakpoints.json` via `electron/style/breakpoints.ts` | Canvas button widths, panel context list |
 | What the panel is editing | Style store host data + `StylePanelContext` (ADR-0010 / 0011) | — |
 | Which breakpoints “differ” | Computed by `differingBreakpointIds` → `differingBreakpoints` in style store | Magenta overlays on canvas buttons |
 | “What does it look like when nothing is authored?” | `lib/computed-style.ts` / `computed-color.ts` (canvas `getComputedStyle`) | Explicitly **must not** mark a property as set |

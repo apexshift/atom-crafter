@@ -89,10 +89,7 @@ interface VariablesViewProps {
   onRecordUndo?: (cmd: UndoCommand) => void;
 }
 
-// The variables sheet: one group of a stylesheet, as tables.
-//
-// Two kinds of table, because there are two ways a set of variables can be the
-// same thing more than once (see electron/cssVars.js):
+// see docs/adr/0019
 //
 //   modes    one rule per column — a light theme, a dark one, a brand one —
 //            with the variable names down the side. What you want to see is
@@ -415,8 +412,7 @@ function Cell({
           }}
         />
       </VariableConnect>
-      {/* Only drawn when the value is a fluid clamp with something wrong with
-          it — see fluidCheck in electron/cssVars.js. */}
+      {/* see docs/adr/0019 */}
       <FluidBadge fluid={asFluidBadge(fluidOf ? fluidOf(cell) : cell.fluid)} />
       {custom && (
         <CustomValue

@@ -380,7 +380,7 @@ The v1 constraint of **public-only REST API** (no auth) limits it to publicly ac
 | Formal shortcut registry with lint | Collision detection, scope terms, declaration lint, canvas key relay, `⌘/` panel + `⌘K` palette | No competitor has an equivalent formal system |
 | Multi-breakpoint simultaneous view | All breakpoints visible side by side ("All" mode) in a pannable/zoomable canvas | SiteReal ships this; Stacki/Instatic are one-at-a-time switchers |
 | Zero-runtime output | No AtomCrafter runtime in the deployed site; the output is vanilla Astro | Same as SiteReal; Stacki adds interactive runtime scripts |
-| Project-owned breakpoints | Breakpoints written to disk (`atomcrafter.breakpoints.json`); any breakpoint can be base; pauseable breakpoints | SiteReal/Stacki/Instatic have fixed or less configurable breakpoint sets |
+| Project-owned breakpoints | Breakpoints written to disk (`.atomcrafter/breakpoints.json`); any breakpoint can be base; pauseable breakpoints | SiteReal/Stacki/Instatic have fixed or less configurable breakpoint sets |
 | Patch-based DOM update | Diffs and patches the preview DOM in place for most edits — no iframe reload flicker | No competitor documents the same mechanism |
 | ADR-driven architecture | 17 Architecture Decision Records documenting every non-obvious decision; formal `CONTEXT.md` glossary; prevents terminology drift across contributor sessions | No competitor makes this public |
 

@@ -37,7 +37,7 @@ export function mediaKindFor(value: unknown): AssetMediaKindHint {
 const encodePath = (abs: string) =>
   abs.replace(/\\/g, '/').replace(/^\//, '').split('/').map(encodeURIComponent).join('/');
 
-// Served by the main process (see ASSET_SCHEME in electron/main.ts). A plain
+// see docs/adr/0019
 // file:// URL only loads when the window itself came from file:// — true of a
 // packaged build, but in dev the renderer is on http and Chromium blocks
 // file:// subresources from it. Try our scheme first, then fall back to

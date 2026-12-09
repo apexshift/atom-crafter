@@ -1,6 +1,4 @@
-// The breakpoint manager popover (#211) — add / rename / reorder / icon,
-// wired through onChange so the caller (PreviewPane → App) is the one that
-// persists to atomcrafter.breakpoints.json.
+// see docs/adr/0019
 
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';

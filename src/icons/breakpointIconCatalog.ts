@@ -60,14 +60,7 @@ export function breakpointIconComponent(id: string | undefined | null): IconComp
   return (resolved && BY_ID.get(resolved)) || DesktopIcon;
 }
 
-// The icon each *default* breakpoint id shipped with before this ticket
-// added the `icon` field — see DEFAULT_BREAKPOINTS in shared/breakpoints.ts.
-// A project's atomcrafter.breakpoints.json written before #211 has no `icon` key
-// on its entries at all (electron/breakpoints.js only seeds defaults into a
-// *missing* file, never backfills an existing one), so falling straight
-// through to breakpointIconComponent(undefined) would draw the desktop
-// glyph on every button. This keeps a pre-existing project's tablet/phone/
-// etc. buttons showing the icon they always showed.
+// see docs/adr/0019
 const DEFAULT_ICON_BY_BREAKPOINT_ID: Record<string, string> = {
   desktop: 'desktop',
   tablet: 'tablet',
