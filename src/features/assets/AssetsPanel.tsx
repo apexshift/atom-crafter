@@ -1,22 +1,22 @@
-import { DND } from '../../shared/canvasProtocol.ts';
+import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { usePanelViewHead } from '../ui/Panel.tsx';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
 import {
   FolderIcon,
   FolderPlusIcon,
   UploadCloudIcon,
   ChevronRightIcon,
   TrashIcon,
-} from '../icons/index.ts';
+} from '../../icons/index.ts';
 
-import AssetThumb, { TEXT_EXT } from '../ui/AssetThumb.jsx';
-import MoreMenu from '../ui/MoreMenu.jsx';
-import { confirmDialog } from '../ui/ConfirmDialog.jsx';
-import type { AssetEntry } from '../ipc/ipc';
-import { assetRepo } from '../repos/assetRepo';
-import type { AssetMediaKind, AssetPickRequest } from '../asset/assetPick.js';
-import type { UndoCommand } from '../page/history.ts';
-import type { Toast } from '../page/pageModel.js';
+import AssetThumb, { TEXT_EXT } from '../../ui/AssetThumb.jsx';
+import MoreMenu from '../../ui/MoreMenu.jsx';
+import { confirmDialog } from '../../ui/ConfirmDialog.jsx';
+import type { AssetEntry } from '../../ipc/ipc';
+import { assetRepo } from '../../repos/assetRepo';
+import type { AssetMediaKind, AssetPickRequest } from '../../asset/assetPick.js';
+import type { UndoCommand } from '../../page/history.ts';
+import type { Toast } from '../../page/pageModel.js';
 
 const parentOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 

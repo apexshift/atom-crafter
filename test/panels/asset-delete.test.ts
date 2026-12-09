@@ -8,7 +8,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import AssetsPanel from '../../src/panels/AssetsPanel.jsx';
+import AssetsPanel from '../../src/features/assets/AssetsPanel.jsx';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -145,7 +145,7 @@ describe('asset-delete — the ⋯ on a tile', () => {
   });
 
   test('the dialog says the file goes somewhere it can be got back from', () => {
-    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'panels', 'AssetsPanel.tsx'), 'utf8');
+    const panel = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'features', 'assets', 'AssetsPanel.tsx'), 'utf8');
     expect(/moves to your Bin/.test(panel), ['the dialog says where it went', 'the confirm does not say what happens'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

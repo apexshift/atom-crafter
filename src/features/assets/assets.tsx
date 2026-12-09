@@ -1,7 +1,7 @@
 // consumer: Manager body for the Assets view
-import AssetsPanel from '../AssetsPanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import AssetsPanel from './AssetsPanel.tsx';
+import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
 import { usePageStore, selectProject } from '../../page/usePageStore.ts';
 import { useWorkspaceStore, selectAssetPick } from '../../workspace/useWorkspaceStore.ts';
 
