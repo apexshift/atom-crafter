@@ -1,4 +1,4 @@
-// Framework IPC — read/write atomcrafter.framework.json and framework.css.
+// see docs/adr/0019
 // On the first write the renderer passes the already-generated CSS string;
 // this module handles only file-system concerns.
 

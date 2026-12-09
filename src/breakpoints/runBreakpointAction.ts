@@ -1,12 +1,4 @@
-// Async runner for engine-backed breakpoint actions (#214).
-//
-// Scans every file that holds a compiled style model, applies the pure
-// transforms from breakpointActions.ts, persists atomcrafter.breakpoints.json, and
-// returns one grouped { undo, redo } plus optional toast copy — the same shape
-// usePageModel.pushCommand already records for multi-file CSS edits.
-//
-// Fail closed (#792): list/read/write errors throw (no success toast upstream);
-// the breakpoint list is persisted only after model CSS writes succeed.
+// see docs/adr/0019
 
 import { ipc } from '../ipc/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';

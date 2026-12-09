@@ -1,10 +1,4 @@
-// The canvas breakpoint buttons (#162, rewritten for #210).
-//
-// Buttons are now generated from the project's own breakpoint list
-// (atomcrafter.breakpoints.json, read into the `breakpoints` prop) rather than a
-// hardcoded BREAKPOINT_BUTTONS array — breakpointButtonsFor() maps each breakpoint id to a
-// registry command id and icon, so a button and the style panel's
-// equivalently-named breakpoint always resolve to the same width. These
+// see docs/adr/0019
 // tests are intentionally static — they read the source rather than mounting
 // the component, because what they verify is authorship (the right data is
 // written in the right place) rather than browser behaviour.

@@ -6,10 +6,7 @@ import { ErrorIcon, WarningIcon } from '../icons/index.ts';
 import type { FluidCheck } from '../tokens/fluid.ts';
 
 // What a fluid clamp() costs a reader who zooms.
-//
-// The maths is in electron/cssVars.js; this is what it looks like. Two states,
-// never both — a value that fails the ratio test shows only that, because
-// fixing it is the same edit either way.
+// see docs/adr/0019
 //
 //   error    the value never reaches twice its size at 500% zoom (WCAG 1.4.4)
 //   warning  the value ignores the reader's font size, or shrinks as it grows

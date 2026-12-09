@@ -108,7 +108,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   list/read/write (`style:*`); [cssVars.ts](./style/cssVars.ts) does the postcss
   work underneath.
 - [framework.ts](./design-system/framework.ts) / [breakpoints.ts](./style/breakpoints.ts) —
-  read/write `atomcrafter.framework.json` / `atomcrafter.breakpoints.json`.
+  read/write `.atomcrafter/design-system.json` and `.atomcrafter/breakpoints.json`. Legacy `atomcrafter.framework.json` and `atomcrafter.breakpoints.json` are migration sources.
 - [terminal.ts](./preview/terminal.ts) — a real login shell via node-pty, rendered by
   xterm in the bottom dock.
 - [watch.ts](./project/watch.ts) — fs watchers for `src/`/`public/`. A publish

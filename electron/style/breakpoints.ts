@@ -1,6 +1,5 @@
-// Breakpoints IPC (#210) — read/write/remove .atomcrafter/breakpoints.json.
+// see docs/adr/0019
 //
-// Independent of atomcrafter.framework.json/Framework's enabled state: every
 // project has a breakpoint list, seeded with Bricks-matched defaults the
 // first time it's read, the same way a project has a page tree whether or
 // not Framework is on.

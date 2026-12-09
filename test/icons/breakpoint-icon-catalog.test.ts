@@ -42,10 +42,7 @@ describe('breakpoint icon catalog', () => {
 });
 
 describe('breakpointIconComponentFor', () => {
-  // A project's atomcrafter.breakpoints.json written before this ticket has no
-  // `icon` field at all — electron/breakpoints.js only seeds defaults into a
-  // *missing* file, it never backfills an existing one. Each default id must
-  // still resolve to the icon it always drew, not a blanket fallback.
+  // see docs/adr/0019
   test('a default breakpoint with no icon field resolves to its historical icon, not a shared fallback', () => {
     expect(breakpointIconComponentFor({ id: 'tablet' })).toBe(breakpointIconComponent('tablet'));
     expect(breakpointIconComponentFor({ id: 'mobile-landscape' })).toBe(breakpointIconComponent('mobile-landscape'));

@@ -124,7 +124,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     }
   };
 
-  test('opening a project with no atomcrafter.framework.json shows the two-option chooser', async () => {
+  test('opening a project with no .atomcrafter/design-system.json shows the two-option chooser', async () => {
     stored = null;
     await render();
     const text = host.textContent || '';
@@ -170,7 +170,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
     expect(host.textContent).not.toContain('Start from scratch');
   });
 
-  test('opening a project with an existing atomcrafter.framework.json loads that data', async () => {
+  test('opening a project with an existing .atomcrafter/design-system.json loads that data', async () => {
     stored = {
       colors: [{ slug: 'brand', value: '#ff00aa' }],
       typography: [],
