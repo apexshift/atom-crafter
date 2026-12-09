@@ -39,7 +39,8 @@ export function countFrameSources(dir) {
 }
 
 export function runFrameTypecheck(cwd = fileURLToPath(new URL('..', import.meta.url))) {
-  const result = spawnSync('pnpm', ['exec', 'tsc', '-p', 'tsconfig.frame.json', '--pretty', 'false'], {
+  const tscJs = path.join(cwd, 'node_modules', 'typescript', 'lib', 'tsc.js');
+  const result = spawnSync(process.execPath, [tscJs, '-p', 'tsconfig.frame.json', '--pretty', 'false'], {
     cwd,
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
