@@ -54,7 +54,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function namesIn(dir: string): string[] {
-  return fs.readdirSync(dir).sort();
+  return fs.readdirSync(dir).filter((name) => name !== 'README.md').sort();
 }
 
 function walkSources(dir: string): string[] {
