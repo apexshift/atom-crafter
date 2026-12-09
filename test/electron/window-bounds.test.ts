@@ -11,10 +11,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
 function requireWindowBounds() {
-  const _m = require('../../electron/windowBounds.ts');
+  const _m = require('../../electron/app/windowBounds.ts');
   if (typeof _m !== 'object') throw new Error('expected module');
   if (_m === null) throw new Error('expected module');
-  return _m as typeof import('../../electron/windowBounds.ts');
+  return _m as typeof import('../../electron/app/windowBounds.ts');
 }
 const { openingBounds, MIN_WIDTH, MIN_HEIGHT } = requireWindowBounds();
 describe('window-bounds', () => {

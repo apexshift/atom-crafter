@@ -23,14 +23,14 @@ import {
   UNSIGNED_MAC_UPDATE_MESSAGE,
   isMacCodeSignatureError,
   verifyMacAppCodeSignature,
-} from './autoUpdateSupport.ts';
+} from './app/autoUpdateSupport.ts';
 import { appRoot, preloadPath } from './appPaths.ts';
 import { locateSelection } from './parse/astroParser.ts';
 import * as thumbs from './preview/thumbs.ts';
 import type { CaptureResult } from './preview/thumbs.ts';
-import { menuTemplate } from './menuTemplate.ts';
-import { openingBounds } from './windowBounds.ts';
-import type { OpeningBounds } from './windowBounds.ts';
+import { menuTemplate } from './app/menuTemplate.ts';
+import { openingBounds } from './app/windowBounds.ts';
+import type { OpeningBounds } from './app/windowBounds.ts';
 import { registerTerminal, cleanupTerminal } from './preview/terminal.ts';
 import { registerWatch, cleanupWatch } from './project/watch.ts';
 import { registerGit, cleanupGit } from './git/git.ts';

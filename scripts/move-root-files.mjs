@@ -20,10 +20,7 @@ const ELECTRON_STAY = new Set([
   'main.ts',
   'preload.ts',
   'ipcHandle.ts',
-  'menuTemplate.ts',
-  'autoUpdateSupport.ts',
   'appPaths.ts',
-  'windowBounds.ts',
 ]);
 
 /** @type {Record<string, string>} old repo-relative path -> new */

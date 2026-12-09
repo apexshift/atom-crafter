@@ -1,4 +1,4 @@
-import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../shared/shortcuts/registry.ts';
+import { acceleratorFor, BY_ID, INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from '../../shared/shortcuts/registry.ts';
 import type { MenuItem, MenuItemConstructorOptions } from 'electron';
 
 /**

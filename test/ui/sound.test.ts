@@ -386,7 +386,7 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the setting is a menu item', () => {
-      const template = fs.readFileSync(path.join(ROOT, 'electron', 'menuTemplate.ts'), 'utf8');
+      const template = fs.readFileSync(path.join(ROOT, 'electron', 'app', 'menuTemplate.ts'), 'utf8');
       const main = fs.readFileSync(path.join(ROOT, 'electron', 'main.ts'), 'utf8');
       const settings = fs.readFileSync(path.join(ROOT, 'electron', 'settings.ts'), 'utf8');
       expect(/label: 'Interface Sounds'/.test(template), 'the setting is a menu item').toBe(true);
