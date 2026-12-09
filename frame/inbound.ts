@@ -1,5 +1,5 @@
 // Messages from the app, dispatched to the module that answers each one.
-import { MSG } from '../../shared/canvasProtocol.js';
+import { MSG } from '../shared/canvasProtocol.js';
 import { freezeVh } from './frameHeight.js';
 import { forgetThinTargets } from './hitTest.js';
 import { ensureDesignStyle } from './frameMode.js';

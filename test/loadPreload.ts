@@ -15,7 +15,7 @@ const tsLoader: { install(): void; restore(): void } = require('./loadElectronTs
 export const PRELOAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'electron', 'preload.ts');
 // The canvas engine is many modules (electron/canvas/*), each holding its own
 // state — every one has to be evicted for a load to start fresh.
-export const CANVAS_DIR = path.join(path.dirname(PRELOAD), 'canvas');
+export const CANVAS_DIR = path.join(path.dirname(PRELOAD), '..', 'frame');
 
 /** Every canvas engine module's source, concatenated — for "the engine says / never says X" checks. */
 export function canvasEngineSource(): string {

@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["electron/preload.ts", "electron/canvas/**/*.ts"]
+  "include": ["electron/preload.ts", "frame/**/*.ts"]
 }

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { start } from './canvas/canvasDomEngine.js';
+import { start } from '../frame/canvasDomEngine.js';
 import type { BridgeApi } from '../shared/bridgeApi.js';
 import type { Invoke, IpcChannel, IpcResponse, StyleWriteRequest, StyleWriteResult } from '../shared/ipcContracts.js';
 

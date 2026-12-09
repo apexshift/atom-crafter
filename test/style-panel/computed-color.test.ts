@@ -27,7 +27,7 @@ describe('computed-color — resolving a colour against the element it applies t
 
   test('the app still asks when nothing is selected', () => {
     const engine = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'electron', 'canvas', 'pageQuery.ts'),
+      path.join(__dirname, '..', '..', 'frame', 'pageQuery.ts'),
       'utf8',
     );
     expect(/const host = els\[0\] \|\| document\.documentElement;/.test(engine), ['with no element named, the page answers about itself', 'a value with nothing selected gets no answer at all'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

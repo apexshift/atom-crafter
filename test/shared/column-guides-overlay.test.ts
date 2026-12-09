@@ -3,7 +3,7 @@
 
 import { EVENT } from '../../shared/canvasProtocol.ts';
 import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
-import { paintColumnGuides } from '../../electron/canvas/columnGuidesOverlay.ts';
+import { paintColumnGuides } from '../../frame/columnGuidesOverlay.ts';
 
 function page(): Document {
   const doc = document.implementation.createHTMLDocument('page');

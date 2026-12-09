@@ -1,7 +1,7 @@
 // The canvas's listeners: collecting the markers, re-measuring when anything
 // moves, and turning hover, click and double-click into node messages.
-import { EVENT, MSG } from '../../shared/canvasProtocol.js';
-import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
+import { EVENT, MSG } from '../shared/canvasProtocol.js';
+import { INLINE_EDIT_TAGS } from '../shared/inlineEditTags.js';
 import { nodeAtEvent, targetAt } from './hitTest.js';
 import { awaitEditCheck, enterEditMode, inActiveEdit, showEditTooltip } from './inlineEdit.js';
 import { elementsForPath } from './nodeMeasures.js';
@@ -58,12 +58,12 @@ export const startOutlines = () => {
   // And a page that moves with nothing happening at all — an animation, a
   // transition, anything that only changes where things are. Nothing above
   // fires for that; see followMotion.
-  const look: number | { unref?: () => void } = setInterval(watchMotion, LOOK_EVERY);
+  const look: unknown = setInterval(watchMotion, LOOK_EVERY);
   // A repeating timer is the one thing here that would hold a Node process
   // open — the suites run this file in jsdom, and a page's heartbeat is not
   // a reason for `node test/…` never to come back. In the browser the handle
   // is a number and this does nothing.
-  if (typeof look === 'object' && look !== null) look.unref?.();
+  if (typeof look === 'object' && look !== null && 'unref' in look && typeof look.unref === 'function') look.unref();
   document.addEventListener('mousemove', (e) => {
     if (isInteractionOn()) return;
     const { path: p, occurrence } = nodeAtEvent(e);

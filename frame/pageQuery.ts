@@ -1,6 +1,6 @@
 // --- Asking the page itself ------------------------------------------------
 // The style panel's questions about a node, answered by the rendered page.
-import { MSG } from '../../shared/canvasProtocol.js';
+import { MSG } from '../shared/canvasProtocol.js';
 import { DESIGN_STYLE_ID } from './frameMode.js';
 import { elementsForPath, ownClasses } from './nodeMeasures.js';
 import { isMapped, PATH_ATTR } from './pageModel.js';

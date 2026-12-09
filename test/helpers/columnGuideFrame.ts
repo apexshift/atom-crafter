@@ -3,7 +3,7 @@
 // the settings message into the frame document.
 
 import { MSG } from '../../shared/canvasProtocol.ts';
-import { paintColumnGuides } from '../../electron/canvas/columnGuidesOverlay.ts';
+import { paintColumnGuides } from '../../frame/columnGuidesOverlay.ts';
 
 const armed = new WeakSet<Window>();
 

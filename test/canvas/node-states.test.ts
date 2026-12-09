@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
 import StructurePanel from '../../src/panels/StructurePanel.jsx';
-import { contentGeneratesBox } from '../../electron/canvas/pageReports.ts';
+import { contentGeneratesBox } from '../../frame/pageReports.ts';
 import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../src/canvas/activeBreakpoint.ts';
 import {
   acceptsGenerationReport,

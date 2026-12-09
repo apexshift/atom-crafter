@@ -23,9 +23,9 @@ describe('frame typecheck', () => {
     expect(acceptFrameTypecheck({ status: 2, output, sourceCount: 0 })).toBe(false);
   });
 
-  it('accepts this repo while frame/ has no TypeScript files', () => {
+  it('typechecks the 16 frame modules in this repo', () => {
     const result = runFrameTypecheck();
-    expect(result.sourceCount).toBe(0);
+    expect(result.sourceCount).toBe(16);
     expect(result.ok, result.output).toBe(true);
   }, 20_000);
 });

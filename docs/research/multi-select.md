@@ -4,7 +4,7 @@ Shipped on `main` in `d7eb7aa`. This note audits `937e763`, before that change. 
 
 **Wayfinder:** phase-1 / 1.6 (multi-select)
 **Audited commit:** `937e763` (`feature/p1-multi-select`)
-**Primary sources:** `src/selection/useSelectionStore.ts`, `src/shell/useSessionView.ts`, `src/canvas/useCanvasActionHandlers.ts`, `electron/canvas/outlines.ts`, `electron/canvas/frameMode.ts`, `src/panels/PreviewPane.tsx`, `src/panels/StructurePanel.tsx`, `src/panels/StylePanel.tsx`, `src/panels/inspector-bodies/style.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/useClassSync.ts`, `src/page/pageModel.ts`, `src/page/use-cases/structureEdits.ts`, `src/page/usePageModel.ts`, `src/page/useUndoShortcuts.ts`, `src/class/classAttr.ts`, `src/drag/treeSelection.ts`, `shared/shortcuts/registry.ts`, `src/shell/useEditorShortcuts.ts`.
+**Primary sources:** `src/selection/useSelectionStore.ts`, `src/shell/useSessionView.ts`, `src/canvas/useCanvasActionHandlers.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `src/panels/PreviewPane.tsx`, `src/panels/StructurePanel.tsx`, `src/panels/StylePanel.tsx`, `src/panels/inspector-bodies/style.tsx`, `src/style-panel/useStyleStore.ts`, `src/style-panel/useClassSync.ts`, `src/page/pageModel.ts`, `src/page/use-cases/structureEdits.ts`, `src/page/usePageModel.ts`, `src/page/useUndoShortcuts.ts`, `src/class/classAttr.ts`, `src/drag/treeSelection.ts`, `shared/shortcuts/registry.ts`, `src/shell/useEditorShortcuts.ts`.
 
 ## Question
 
@@ -37,8 +37,8 @@ The canvas outline is a path, not an id. `PreviewPane` takes one `selPath` and o
 
 A canvas click does not carry Shift.
 
-1. The design iframe listens for `click` in `electron/canvas/outlines.ts`. Interaction mode returns first. The handler posts `MSG.clickNode` with `path`, `occurrence`, and `outside`. The message has no modifier keys.
-2. Shift and Alt leave the frame on a different channel. `electron/canvas/frameMode.ts` posts `MSG.modifiers` whenever the held pair changes. `PreviewPane` stores that pair with `setModifiers`. The style panel uses it for spacing. Nothing in the click path reads it.
+1. The design iframe listens for `click` in `frame/outlines.ts`. Interaction mode returns first. The handler posts `MSG.clickNode` with `path`, `occurrence`, and `outside`. The message has no modifier keys.
+2. Shift and Alt leave the frame on a different channel. `frame/frameMode.ts` posts `MSG.modifiers` whenever the held pair changes. `PreviewPane` stores that pair with `setModifiers`. The style panel uses it for spacing. Nothing in the click path reads it.
 3. `PreviewPane` handles `MSG.clickNode` by storing the path and occurrence, then calling `onSelectPath(path, { outside })`.
 4. `onSelectPath` (`src/canvas/useCanvasActionHandlers.ts`) runs `canvasClickAction`. Kind `nothing` returns. Kind `close` leaves the open component. Kind `layout` reveals the layout node. Any other path resolves with `nodeAtPath` and `reveal`.
 5. `reveal` calls `setSelectedId(node.id)`, switches the manager to the Navigator, and bumps `revealTick`.
@@ -95,7 +95,7 @@ One call records one undo step. Calling the use-case once per selected id record
 
 ## Show/hide and delete
 
-There is no show/hide command. The Navigator context menu actions are `copy`, `paste`, `duplicate`, `convert`, `unlink`, and `delete`. The shortcut registry has `deleteElement` and `duplicateElement`. It has no hide command. The hide icon reports `display: none` from the canvas (`sendStates` in `electron/canvas/pageReports.ts`). The nearest write is the Style panel `DisplayControl`. Its segments are `block`, `flex`, `grid`, and `inline`. `LayoutSection` commits with `setProp('display', value, important)`, which writes the active selector of the current style session. That writer takes no node id. It does not belong on a multi-select class-only banner.
+There is no show/hide command. The Navigator context menu actions are `copy`, `paste`, `duplicate`, `convert`, `unlink`, and `delete`. The shortcut registry has `deleteElement` and `duplicateElement`. It has no hide command. The hide icon reports `display: none` from the canvas (`sendStates` in `frame/pageReports.ts`). The nearest write is the Style panel `DisplayControl`. Its segments are `block`, `flex`, `grid`, and `inline`. `LayoutSection` commits with `setProp('display', value, important)`, which writes the active selector of the current style session. That writer takes no node id. It does not belong on a multi-select class-only banner.
 
 Delete is parameterized by node id, and the selection update is not.
 
