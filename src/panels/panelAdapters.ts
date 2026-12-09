@@ -1,6 +1,6 @@
 // consumer: narrow page-model adapters used by inspector bodies (#700)
 import type { Node } from '../page/pageModel.ts';
-import type { BindCtx } from './propBindings.tsx';
+import type { BindCtx } from '../features/props/propBindings.tsx';
 import type { HostNode } from '../features/style-panel/lib/host.ts';
 import { isParent } from '../page/node';
 

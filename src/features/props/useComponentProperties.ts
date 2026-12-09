@@ -12,8 +12,8 @@
 // after every load and every successful save.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ComponentProperties, PropertyChange } from '../../shared/componentProperties.ts';
-import type { AppError, Result } from '../../shared/result.ts';
+import type { ComponentProperties, PropertyChange } from '../../../shared/componentProperties.ts';
+import type { AppError, Result } from '../../../shared/result.ts';
 
 export type ReadProperties = (projectPath: string, file: string) => Promise<ComponentProperties>;
 export type ReadSource = (projectPath: string, file: string) => Promise<string>;

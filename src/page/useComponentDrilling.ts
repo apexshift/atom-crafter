@@ -17,7 +17,7 @@ import {
   STRUCTURE_TAB,
   onPropSchemaGateEnter,
   onPropSchemaGateLeave,
-} from "../panels/propSchemaGate.ts";
+} from "../features/props/propSchemaGate.ts";
 import type { EditorPageState } from "./usePageModel";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

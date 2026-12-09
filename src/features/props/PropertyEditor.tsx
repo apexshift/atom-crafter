@@ -5,19 +5,19 @@
 // Option reorder on an existing prop commits immediately via onCommitOptions.
 
 import React, { useCallback, useRef, useState } from 'react';
-import type { ComponentProperty, PropertyChange } from '../../shared/componentProperties.ts';
+import type { ComponentProperty, PropertyChange } from '../../../shared/componentProperties.ts';
 import {
   MAX_PROP_DESCRIPTION_LENGTH,
   MAX_PROP_NAME_LENGTH,
   propEditingReason,
-} from '../../shared/componentProperties.ts';
-import { bareOptionValues, optionLabel } from '../component-model/propertyOptions.ts';
-import useDismiss from '../ui/useDismiss.js';
+} from '../../../shared/componentProperties.ts';
+import { bareOptionValues, optionLabel } from '../../component-model/propertyOptions.ts';
+import useDismiss from '../../ui/useDismiss.js';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
 import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
-import { TrashIcon } from '../icons/index.ts';
-import PropDocHint from '../ui/PropDocHint.tsx';
+import { TrashIcon } from '../../icons/index.ts';
+import PropDocHint from '../../ui/PropDocHint.tsx';
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 

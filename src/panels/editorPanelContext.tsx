@@ -13,7 +13,7 @@ import type PalettePanel from './PalettePanel.tsx';
 import type HistoryPanel from './HistoryPanel.tsx';
 import type AssetsPanel from '../features/assets/AssetsPanel.tsx';
 import type { PaletteComponent } from './PalettePanel.tsx';
-import type { TagOption } from './propNodeEditors.tsx';
+import type { TagOption } from '../features/props/propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.tsx';
 
 type PagesProps = ComponentProps<typeof PagesPanel>;

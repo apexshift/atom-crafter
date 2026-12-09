@@ -3,12 +3,12 @@
 // anywhere else selects the row.
 
 import React from 'react';
-import type { ComponentProperty } from '../../shared/componentProperties.ts';
-import useListReorder from '../ui/useListReorder.js';
-import { moveItem } from '../component-model/arrayValue.js';
+import type { ComponentProperty } from '../../../shared/componentProperties.ts';
+import useListReorder from '../../ui/useListReorder.js';
+import { moveItem } from '../../component-model/arrayValue.js';
 import PropertyGrip from './PropertyGrip.tsx';
 import PropertyTypeIcon from './PropertyTypeIcon.tsx';
-import { TrashIcon } from '../icons/index.ts';
+import { TrashIcon } from '../../icons/index.ts';
 
 export type PropertyListProps = {
   props: ComponentProperty[];

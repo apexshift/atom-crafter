@@ -28,7 +28,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/PropsPanel.tsx",
+    "file": "src/features/props/PropsPanel.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -63,7 +63,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/PropField.tsx",
+    "file": "src/features/props/PropField.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -84,7 +84,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/propBindings.tsx",
+    "file": "src/features/props/propBindings.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -154,7 +154,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/propAttributes.tsx",
+    "file": "src/features/props/propAttributes.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -168,7 +168,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "src/panels/propNodeEditors.tsx",
+    "file": "src/features/props/propNodeEditors.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

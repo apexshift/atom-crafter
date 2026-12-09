@@ -1,15 +1,15 @@
-import './PropsPanel.css';
+import '../../panels/PropsPanel.css';
 import React, { useEffect, useRef, useState } from 'react';
-import { VOID_TAGS } from '../schema/elementSchemas.js';
-import { elementIcon } from '../icons/index.ts';
-import AutoTextarea from '../ui/AutoTextarea.jsx';
-import { clickNote } from '../ui/sound.js';
-import { SoundHere } from '../ui/soundScope.jsx';
-import ExprInput from '../ui/ExprInput.jsx';
-import RichContent, { isInlineOnly } from '../ui/RichContent.jsx';
-import { scopeChips, scopeCompletions } from '../page/dataSuggest.js';
-import { ipc } from '../ipc/ipc';
-import { assetRepo } from '../repos/assetRepo';
+import { VOID_TAGS } from '../../schema/elementSchemas.js';
+import { elementIcon } from '../../icons/index.ts';
+import AutoTextarea from '../../ui/AutoTextarea.jsx';
+import { clickNote } from '../../ui/sound.js';
+import { SoundHere } from '../../ui/soundScope.jsx';
+import ExprInput from '../../ui/ExprInput.jsx';
+import RichContent, { isInlineOnly } from '../../ui/RichContent.jsx';
+import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
+import { ipc } from '../../ipc/ipc';
+import { assetRepo } from '../../repos/assetRepo';
 import {
   BindField,
   BindHandle,
@@ -20,13 +20,13 @@ import {
   type PropValue,
 } from './propBindings.tsx';
 import { AttributesSection, editableAttrs, type AttrValue } from './propAttributes.tsx';
-import type { Node, SelectedNode, TagNode, TextNode } from '../page/node.ts';
+import type { Node, SelectedNode, TagNode, TextNode } from '../../page/node.ts';
 import { assetImportOf, PropField, type FieldSpec } from './PropField.tsx';
 import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
-import type { LinkFieldContext } from '../ui/LinkField.jsx';
+import type { LinkFieldContext } from '../../ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
-import { usePanelViewHead } from '../ui/Panel.tsx';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -52,7 +52,7 @@ import {
   TextIcon,
   PencilIcon,
   CloseIcon,
-} from '../icons/index.ts';
+} from '../../icons/index.ts';
 
 // Edits the props of the selected node. Fields come from the component's
 // prop schema (interface Props / Astro.props destructure), plus any props

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import StyleEditor, { collapseDeclarations } from '../ui/StyleEditor.jsx';
-import AssetField from '../ui/AssetField.jsx';
-import { looksLikeAssetPath, mediaKindFor } from '../ui/AssetThumb.jsx';
-import { scopeChips, scopeCompletions } from '../page/dataSuggest.js';
+import StyleEditor, { collapseDeclarations } from '../../ui/StyleEditor.jsx';
+import AssetField from '../../ui/AssetField.jsx';
+import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb.jsx';
+import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
 import {
   BindField,
   BindHandle,
@@ -12,8 +12,8 @@ import {
   type DataCtx,
   type PropValue,
 } from './propBindings.tsx';
-import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../icons/index.ts';
-import type { Props } from '../page/node.ts';
+import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../../icons/index.ts';
+import type { Props } from '../../page/node.ts';
 
 // HTML attribute editing: the free-form Attributes section (elements and
 // ...rest components), the floating name/value editor it opens, and the
