@@ -1,0 +1,144 @@
+Chapter 1: Turning slop into gold
+0:011 second[music]
+0:1212 secondsAll right. Um, so again, I'm my name is Potato. Uh, I work on Graphbot at SpaceXsi.
+0:2121 secondsAnd can I ask you a quick show of hands?
+0:2323 secondsHow many of you have ever looked at code that somebody else wrote and you thought that's all slop?
+0:3131 secondsWell, I have too.
+0:3535 secondsBut today, I'm going to convince you that you can turn that slop into gold.
+0:4242 secondsUh, and so I did something crazy last month and I shipped 3,000 ploy requests to production. Now, before agents, we
+0:4949 secondsnever really cared about volume. uh except for the outliers.
+0:5454 secondsAnd at my previous company, we call these people coding machines. People like Brett Taylor, who famously rewrote all of Google Maps uh in a weekend, just
+1:031 minute, 3 secondsan insanely productive engineer. Uh and well, with agents, anyone can now be a coding machine. And my thesis is that
+1:111 minute, 11 secondsthe job of a software engineer, the meta of being a software engineer is figuring out how to maintain or even improve the
+1:181 minute, 18 secondsquality of your code while massively increasing your productivity.
+1:231 minute, 23 secondsTo get there, some people like to call this a software factory. Uh, but I like to keep it simple and I think of it as all about trust.
+1:321 minute, 32 secondsnot blind trust, but investing in your agents environment so you can trust that your agents are going to do the right thing. Now, it takes quite a lot of
+1:421 minute, 42 secondseffort to get there. Um, and it took me 6 months to get to a point where I could ship thousands of pull requests, a lot
+1:491 minute, 49 secondsof them in my sleep, but it's certainly possible and it will take you much less time than I did. So, let's start by
+1:571 minute, 57 secondstalking about how we move from a low trust environment to a high trust one.
+Chapter 2: The trust pyramid and codebase quality
+2:032 minutes, 3 secondsSo this inverse pyramid is how I think about where to spend time on your agents environment. The first two layers are deterministic.
+2:122 minutes, 12 secondsSo using your code itself. So things like good API design architecture refactoring or using lit rules, type
+2:202 minutes, 20 secondssystems, compilers or you know different kinds of testing. And you can use both of these layers together to constrain
+2:272 minutes, 27 secondswhat agents can do and force them to do the right thing by default.
+2:322 minutes, 32 secondsVerification, both runtime and formal, are great tools to layer on to find bugs and check properties and the invariance
+2:402 minutes, 40 secondsin your system that you want to hold true and also help you check whether or not the agent understood your goals and your intent.
+2:482 minutes, 48 secondsAnd then finally, you want to layer with a little bit of pros. So things like rules, skills, agents.mmd, things that require judgment.
+2:592 minutes, 59 secondsBut let's start with your codebase.
+3:013 minutes, 1 secondAgents generate their outputs based on their inputs. And so the the quality of the input really matters. And it just so
+3:083 minutes, 8 secondshappens that your codebase is one of the largest inputs. So whenever you're correcting your agent, think about how
+3:153 minutes, 15 secondsyou can make that a deterministic check instead of adding another line to your rules or your agents.mmd because it's
+3:223 minutes, 22 secondsfar more reproducible when it's in code and it lets you trust it more.
+3:273 minutes, 27 secondsAnd the analogy that I like to use is that your codebase is kind of like a garden. You know, code used to arrive a
+3:343 minutes, 34 secondsfew pull requests at a time. And uh I remember going into work in 2024 and reviewing the three pull requests that
+3:423 minutes, 42 secondsmy colleagues wrote colleagues wrote and today that number is more like 300. So uh you know every engineer is now a team
+3:503 minutes, 50 secondsof hundreds or even thousands of agents and code is arriving so rapidly that it almost feels like a continuous stream
+3:583 minutes, 58 secondsand it almost feels organic like a living thing.
+4:034 minutes, 3 secondsAnd in this analogy, your codebase, the constraints that you impose, the guardrails that you put up are the
+4:104 minutes, 10 secondsconcrete foundations that the new code that your agents write grow around just like uh the building in this picture.
+4:184 minutes, 18 secondsAnd so in many ways, the job of being a software engineer is kind of becoming like gardening because code is the biggest input for
+4:264 minutes, 26 secondsagents. It means that any workarounds, um, anti-atterns, deprecated code, tech,
+4:334 minutes, 33 secondsit's now likely to be just copied by the next agent since it looks like the established pattern in your codebase.
+4:404 minutes, 40 secondsAnd uh, it's like you have some weeds or pests growing in your garden and then they spread everywhere before you know it.
+4:514 minutes, 51 secondsSo you want to make your codebase as pristine as possible so that agents are always copying the good stuff. All right, let's look at some real examples.
+Chapter 3: Dune and enforceable architecture
+5:005 minutesUh so Dune is a client framework that we created for Grabbot to implement this idea for organic architecture.
+5:085 minutes, 8 secondsIt's not really that interesting technically. Uh you can kind of think of Dune as um kind of like Nex.js for Electron apps. But the interesting part
+5:165 minutes, 16 secondsof Dune is that it has a lot of constraints and lit rules that we've encoded uh a lot of the lessons that we've learned building desktop applications.
+5:265 minutes, 26 secondsAnd one such lesson is that anything that requires nuance to use well often leads to slop. Uh you know your classic
+5:345 minutes, 34 secondsexample is uh you know use effect in React, right? It has its use cases uh but it's often misused. You know some
+5:415 minutes, 41 secondspeople joke that you need a PhD to use use effect. Um and in in other words, it really requires a lot of nuance to use B
+5:505 minutes, 50 secondsand agents are not good at using it. Um so our solution has been to just ban it in product code and it's really only
+5:585 minutes, 58 secondsallowed in some places inside of Dune APIs and effectively this problem has now been categorically eliminated and we
+6:076 minutes, 7 secondsnever need to catch that during code review again.
+6:106 minutes, 10 secondsAnother interesting pattern that we use is context through directory structure.
+6:156 minutes, 15 secondsUh so one anti-attern that we saw with cursor which is an electron app is that agents would often import main thread
+6:226 minutes, 22 secondscode into the renderer thread which would cause long tasks and jank.
+6:286 minutes, 28 secondsSo in uh grapot and in dunes we've made this very very conventional. Uh we have these two top level directories
+6:356 minutes, 35 secondsliterally called electron renderer and electron main and imports between them are forbidden or banned by our
+6:426 minutes, 42 secondsdependency graph analyzer and some lint rules. And again you know these are simple lint rules to set up but it means
+6:496 minutes, 49 secondsone less thing that we need to review and think about uh you know during code review.
+Chapter 4: Replacing comments with lint rules
+6:566 minutes, 56 secondsAnd then one more surprising thing that I've seen is agents using markdown. So things like documentation, uh, code
+7:047 minutes, 4 secondscomments, rules or skills, and they use this as a place to write down their justifications for not doing the right thing, or I don't know if you've ever
+7:137 minutes, 13 secondsseen this, but they'll over rotate on some small correction that you made, and they treat it like a hard rule that can never be broken ever again.
+7:227 minutes, 22 secondsAnd here's another example from cursor.
+7:257 minutes, 25 secondsSo agents really loved using imperative timers. So things like set timeout, request animation frame, request idle call back. And they were using these as
+7:337 minutes, 33 secondsquick fixes because they were really patching over an architecture clash between uh VS Code's imperative style and React's declarative style.
+7:447 minutes, 44 secondsSo our choice of architecture actually made both the client and the agent performance much worse. And if you've
+7:527 minutes, 52 secondsever done any performance work in JavaScript, you'll know that when you have tons of timers being rapidly created and destroyed causes a lot of uh
+7:597 minutes, 59 secondsmajor garbage collection, which causes a lot of lag and jen. Uh but the worst part is that agents wrote a lot of code
+8:068 minutes, 6 secondscomments like you can see in red here explaining why this quick fix was justified and before you know it, we had
+8:148 minutes, 14 secondstimers spreading everywhere and the you know the performance of the app really suffered.
+8:208 minutes, 20 secondsNow in graphbot uh we learned our lesson there and we decided to just ban 99% of comments uh because they go stale easily
+8:298 minutes, 29 secondsuh you know humans just really don't bother reading the comment slop anyway and again it gives an agent the an
+8:368 minutes, 36 secondsescape hatch to justify not doing the right thing because it's hard. Um and the worst part about comments though is
+8:438 minutes, 43 secondsthat they're not enforcable. So what seems well-intentioned, you know, like I'm going to tell the the next agent not to do something, never ends up actually
+8:528 minutes, 52 secondsbeing anything that you can trust. So in Grogbot and Dune and in Dune, uh we now have lint rules that give uh good and
+9:019 minutes, 1 secondvery helpful error messages telling the agent to fix the root cause, the real problem, uh rather than just patch around it.
+9:109 minutes, 10 secondsAnd so our general principle is that every time we correct our agents, it turns into one of these deterministic checks or we think about how to categorically eliminate that problem in
+9:199 minutes, 19 secondsthe code through better API design, through better architecture. And if you do this enough times, you'll find that
+9:279 minutes, 27 secondsyou have just less things to look out for in code review. And at some point you realize there's there's nothing left to review and you can just let agents
+9:359 minutes, 35 secondsmerge their most of their own pull requests.
+Chapter 5: Runtime verification and feature maps
+9:409 minutes, 40 secondsAll right. Uh moving on. Verification is also a really big part of how we make our agents more autonomous and also
+9:489 minutes, 48 secondsincrease our confidence and trust in their work. And our code review process has now really shrunk into looking at verification artifacts instead. So
+9:569 minutes, 56 secondsthings like videos, screenshots, diagrams, formal verification.
+10:0210 minutes, 2 secondsUm, and the most basic example of this is runtime verification. Uh, which is just a fancy way of saying giving your agent a way to run the code for itself
+10:1010 minutes, 10 secondsand use debugging tools that you know, human developers use as well, like the Chrome DevTools protocol. Um, in our runtime verification skills, we have this thing that we call a feature map.
+10:2110 minutes, 21 secondsAnd that's basically kind of like a site map of all of the features that are available in your application from the user's point of view. And so with this,
+10:3010 minutes, 30 secondsagents don't need to guess when you say, you know, the thingy in the left sidebar. It gives you some shared vocabulary.
+10:3710 minutes, 37 secondsAnd we also make use of custom CLIs inside these skills so that uh agents can reuse the the CLI and the driver
+10:4510 minutes, 45 secondsevery time which cuts down on token usage and is also testable.
+Chapter 6: Formal verification and UI testing
+10:5010 minutes, 50 secondsUm and then recently we've also started looking at formal verification. Uh so we now use TA plus to do some model checking of major user flows such as uh
+10:5910 minutes, 59 secondsnotifications across multiple devices and platforms. Uh we use a lean as well for proving certain algorithms. Uh for example, we have our own we wrote our
+11:0811 minutes, 8 secondsown custom virtualization library and we use lean there to check that we don't have you know flickering or jittering problems. Um and we're still experimenting with this approach.
+11:1811 minutes, 18 secondsOverall it seems very promising. Uh we've already found quite a few bugs uh with formal verification.
+11:2511 minutes, 25 secondsUm but it's certainly not a silver bullet and we're treating it as another tool, another layer in our agents uh environment.
+11:3511 minutes, 35 secondsUh and then this is a very fast video but uh another thing that we just started looking at is property based testing as well for UIs. Uh so we use
+11:4411 minutes, 44 secondsthis library called Bombadil. Um and this has also caught a few UI bugs for us already.
+Chapter 7: Spending tokens on verification
+11:5111 minutes, 51 secondsOkay. Okay, so zooming out, I saw this tweet from Cindy and six months ago she she said that she was or she was talking
+11:5811 minutes, 58 secondsabout not being able to trust her agents because of subtle bugs that were getting merged.
+12:0512 minutes, 5 secondsAnd really what was missing for her in being able to trust her agents was the verification process. And now 6 months later, she says that 70% of her daily
+12:1312 minutes, 13 secondstokens go into verification. And I'd say that that tracks with what I see as well, that most of my token usage goes to verification.
+12:2212 minutes, 22 secondsAnd if you really look closely at our process, none of these things here are new or novel techniques that we've never had before.
+12:3012 minutes, 30 secondsThese are just good software engineering tools, but ones that might have been prohibitively expensive to use before as they were hard to understand or write or
+12:3912 minutes, 39 secondsmaintain. But agents drastically cut this cost down. And really, we're entering a golden age of software
+12:4612 minutes, 46 secondstesting and verification because agents let us test everything to a much greater degree than used to be economical.
+12:5412 minutes, 54 secondsAnd then formal verification can also help you better reason about how your product should work and whether your agents really understand your intent and
+13:0113 minutes, 1 secondgoals. Uh I made this new skill called state chart uh in my plug-in PSAC potato stack uh which helps you visualize state
+13:0913 minutes, 9 secondsmachines from uh from the user's point of view. Uh, and it's I find this much easier to review alongside the videos
+13:1613 minutes, 16 secondsand screenshots that we provide. Um, and so that's been great. Sorry for the flashbang. Uh, okay. Now, let's look at
+13:2413 minutes, 24 secondswhat the promised land looks like. What do you get in return for all of this, uh, you know, investment?
+Chapter 8: 11,000 PRs and a 0.5% revert rate
+13:3213 minutes, 32 secondsSo, on the Graphbot team, our velocity is uh, taking off and rapidly increasing. And last month, our team
+13:3913 minutes, 39 secondsshipped a ridiculous 11,000 pull requests to production, which is a wild number. And our pace of releasing the
+13:4813 minutes, 48 secondsclient has also increased. And we cut a new stable version about once a day.
+13:5413 minutes, 54 secondsAnd then the core team is also shipping much more. And we also have uh a lot more casual or drive by contributors who
+14:0114 minutes, 1 seconddon't always have a lot of context uh but they're also contributing. Um, and in October we had about 227 people who contributed at least one pull request.
+14:1414 minutes, 14 secondsSo despite this velocity accelerating, you might be thinking to yourself like, isn't this going to be chaos? You know, isn't this going to be a bunch of flop?
+14:2114 minutes, 21 secondsBut actually, the number of uh PRs that get reverted has actually gotten lower on a relative basis and it's steady at about half a percent.
+14:3014 minutes, 30 secondsBut I think the really interesting thing about this shipping pace and this volume of pull requests is that the performance
+14:3814 minutes, 38 secondsof Grabbot has stayed not just stable but has improved on multiple dimensions compared to when we launched. So startup
+14:4514 minutes, 45 secondstyping, opening new chats, switching chats, all of this has gotten faster and keep in mind Grothbot is still an
+14:5314 minutes, 53 secondsElectron app for now. Uh so there is a ceiling, right? But it's already much faster than many other agent UIs out
+15:0115 minutes, 1 secondthere. And for an Electron app with this high velocity and this many people contributing, I'd say that's pretty good.
+Chapter 9: Foundations before software factories
+15:1115 minutes, 11 secondsSo before you jump into building out a software factory and you know automating everything that you can, whenever you correct your agent, try and do it by
+15:1915 minutes, 19 secondsimproving your codebase first. you know, start with a lint rule to prevent new occurrences of anti-atterns and then clean up those uh old patterns as well
+15:2815 minutes, 28 secondsand then make sure that your verification story is really strong.
+15:3215 minutes, 32 secondsA lot of this work is a prerequisite to automation anyway. And if your inner coding loop uh produces slop, then
+15:4015 minutes, 40 secondsautomating that loop just produces more slop and you need to throw more and more and more tokens at the problem, which we all know is very expensive.
+15:4915 minutes, 49 secondsAnd once you've made these investments into you know code into your codebase static analysis runtime informal verification you'll start to find that
+15:5715 minutes, 57 secondsmany things become possible with these foundations and that you can really easily build your own factory on top of these foundations
+16:0716 minutes, 7 secondsand when you're ready is a great way to build that uh outer loop. We have tons of connectors, routines that can kick off cursor cloud agents and projects uh
+16:1616 minutes, 16 secondswhich let you orchestrate thousands of u hundreds or even thousands of agents.
+16:2116 minutes, 21 secondsAnd as a quick example, you know, whenever we cut a new release now, Grockbot will automatically spin up a new cursor project for us that will fuzz
+16:2816 minutes, 28 secondsthe entire application, the entire build, and it will find bugs uh by running the app and using it like a real user. And then it's going to open fixed
+16:3716 minutes, 37 secondsPRs for each of those bugs that it finds and it's going to automerge it as uh crazy as that sounds. And that's because
+16:4416 minutes, 44 secondsour code base is good enough that pull requests tend to just be good by default. And most product code that we land no longer really requires deep human review.
+16:5616 minutes, 56 secondsSo when you have solid foundations and good organic architecture, you can turn slop into gold and you can ship with
+17:0417 minutes, 4 secondshigh quality uh high velocity without compromising on quality. My name is Potato, also known as Lauren. Thanks you again for listening to my talk.
+17:1417 minutes, 14 seconds[applause]
