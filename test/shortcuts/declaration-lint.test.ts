@@ -229,7 +229,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `window.addEventListener('keydown', onKey); // widget-local: arrow keys inside the tree.`
     );
-    expect(scanDeclarations('src/panels/StructurePanel.tsx', source)).toEqual([]);
+    expect(scanDeclarations('src/features/structure/StructurePanel.tsx', source)).toEqual([]);
   });
 
   test('a marker separated from the registration by code does not carry', () => {

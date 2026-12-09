@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, expect, test } from 'vitest';
-import StructurePanel from '../../src/panels/StructurePanel.tsx';
+import StructurePanel from '../../src/features/structure/StructurePanel.tsx';
 import Panel from '../../src/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../src/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../src/page/pageModel.ts';

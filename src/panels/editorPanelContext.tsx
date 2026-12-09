@@ -8,7 +8,7 @@ import type { SelectedNode } from '../page/node.ts';
 import type { CreateFromSelection } from './PalettePanel.tsx';
 import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
 import type PagesPanel from '../features/pages/PagesPanel.tsx';
-import type StructurePanel from './StructurePanel.tsx';
+import type StructurePanel from '../features/structure/StructurePanel.tsx';
 import type PalettePanel from './PalettePanel.tsx';
 import type HistoryPanel from './HistoryPanel.tsx';
 import type AssetsPanel from './AssetsPanel.tsx';
