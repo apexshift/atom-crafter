@@ -1,11 +1,11 @@
 // consumer: manager Tours view — tour list in the body, reset in the panel footer
 import { useEffect } from 'react';
-import { TOURS } from '../../shared/tours/tours.ts';
-import Button from '../ui/Button.tsx';
-import { usePanelViewHead } from '../ui/Panel.tsx';
-import { TOURS_TAB } from '../ui/managerViewIds.ts';
-import { useTourStore } from '../tours/useTourStore.ts';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { TOURS } from '../../../shared/tours/tours.ts';
+import Button from '../../ui/Button.tsx';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { TOURS_TAB } from '../../ui/managerViewIds.ts';
+import { useTourStore } from '../../tours/useTourStore.ts';
+import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
 
 export function ToursPanel() {
   const completedIds = useTourStore((s) => s.completedTourIds);
