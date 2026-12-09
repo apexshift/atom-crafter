@@ -16,7 +16,6 @@
   "exclude": [
     "electron/content/content-config-stubs/**",
     "electron/preload.ts",
-    "electron/morphClient.ts",
     "node_modules",
     "dist",
     "release"

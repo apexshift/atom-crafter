@@ -21,7 +21,7 @@ const FOOTER = `
 
 describe('comment-region — a click that reported the comment above the thing clicked', () => {
   test('putting the markers back keeps the comment pair together', () => {
-    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'electron', 'morphClient.ts'), 'utf8');
+    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'frame', 'morphClient.ts'), 'utf8');
     const start = source.indexOf('const isAnchor =');
     const end = source.indexOf('// Never looked inside.');
     // The lifted snippet is real TypeScript, so it has to be stripped before

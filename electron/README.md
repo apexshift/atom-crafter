@@ -73,7 +73,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [dev.ts](./preview/dev.ts) — runs `astro dev` for the canvas and for history
   previews. Lazily calls `project.ts`'s `install()` when `node_modules` is
   missing, reads injected routes, and asks git.ts for preview worktrees.
-  Depends on [morphClient.ts](./morphClient.ts) (its own tsc program — see
+  Depends on [morphClient.ts](../frame/morphClient.ts) (its own tsc program — see
   below) for in-place DOM patching after a server re-render, instead of a
   full iframe reload.
 
@@ -151,7 +151,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
   `frame/canvasDomEngine.ts`, which run in the canvas iframe) is bundled by
   `vite.preload.config.mjs` into a single `dist/electron/preload.js` —
   Electron 44 sandboxes preload and cannot `require()` relative local files.
-  Morph (`electron/morphClient.ts` plus `shared/canvasProtocol`) is bundled by
+  Morph (`frame/morphClient.ts` plus `shared/canvasProtocol`) is bundled by
   `vite.morph.config.mjs` into `dist/electron/morphClient.js` so the project's
   Vite can serve it as a virtual module without resolving relative imports
   into AtomCrafter. `tsconfig.preload.json` and `tsconfig.morphClient.json`

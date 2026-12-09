@@ -22,12 +22,6 @@
 //      files — the preload must be a self-contained bundle.
 //
 //   3. vite build --config vite.morph.config.mjs --watch
-//      Bundles electron/morphClient.ts + shared/canvasProtocol into one ESM
-//      file so the preview iframe's virtual module has no relative imports
-//      into AtomCrafter (#767). A tsc emit of morphClient would leave
-//      `import … from '../shared/canvasProtocol.js'`, which Vite cannot
-//      resolve from the Astro project root.
-//
 // All watchers must finish their first pass before Electron is spawned.
 // After that, rebuilds happen incrementally; "Reload All Code" / window
 // reload are still the only ways to pick up new main/preload code. Morph

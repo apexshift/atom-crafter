@@ -1,6 +1,3 @@
-// Bundles electron/morphClient.ts (and shared/canvasProtocol) into one ESM
-// file so the preview iframe can load it as a virtual module without resolving
-// relative imports (#767).
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -12,7 +9,7 @@ export default defineConfig({
   },
   build: {
     lib: {
-      entry: 'electron/morphClient.ts',
+      entry: 'frame/morphClient.ts',
       formats: ['es'],
       fileName: () => 'morphClient.js',
     },

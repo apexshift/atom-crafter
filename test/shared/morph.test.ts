@@ -11,7 +11,7 @@ import { COMMENT, RELOAD_QUERY } from '../../shared/canvasProtocol.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');
 // Lift the patching functions from morphClient.ts without running the full script.
-const morphSource = fs.readFileSync(path.join(ROOT, 'electron', 'morphClient.ts'), 'utf8');
+const morphSource = fs.readFileSync(path.join(ROOT, 'frame', 'morphClient.ts'), 'utf8');
 
 // The lifted snippets are real TypeScript (typed params, a `DiffOp[]`
 // return, an `interface`), so they have to be stripped before `new

@@ -219,7 +219,7 @@ rebuild.
 | Declaration lint | Regex-based source scanner enforcing every `window.addEventListener('keydown')` carries a `// global-shortcut:`, `// widget-local:`, or `// key-relay:` marker comment | `src/shortcuts/declarationLint.ts`, ADR-0005 |
 | Keyboard matcher | Single seam resolving whether a keypress belongs to a command; `matchEvent(e, appMode)` + `commandIsActive(id, target, mode)`; `e.code` for letter/digit, `e.key` for Alt/Option-modified | `src/shortcuts/matcher.ts`, ADR-0004 |
 | Focus context predicates | `isInTextField`, `isInCodeEditor`, `isOnActivatable` — shared module used by both the matcher and widget-local handlers | `src/shortcuts/focus-context.ts`, ADR-0006 |
-| Canvas key relay | Canvas iframe forwards keypresses to the app's `document`; the relay carries no binding of its own | `electron/morphClient.ts`, ADR-0007 |
+| Canvas key relay | Canvas iframe forwards keypresses to the app's `document`; the relay carries no binding of its own | `frame/morphClient.ts`, ADR-0007 |
 | Escape precedence by scope | Three handlers share `Escape` legitimately, separated by app mode (modal > drilled-in > preview) | ADR-0003 |
 | Shortcuts panel (⌘/) | In-app dialog listing every registry command, grouped by category, filterable; read-only, launches nothing | `src/panels/ShortcutsPanel.tsx` |
 | Shortcut tooltips | Two-stage tooltip (label+keycap immediately; description after longer dwell) on hover/focus of shortcut-bound controls | `src/shortcuts/ShortcutTooltip.tsx` |

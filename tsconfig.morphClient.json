@@ -10,5 +10,5 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["electron/morphClient.ts", "shared/canvasProtocol.ts"]
+  "include": ["frame/morphClient.ts", "shared/canvasProtocol.ts"]
 }

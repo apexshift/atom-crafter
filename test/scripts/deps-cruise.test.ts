@@ -215,7 +215,7 @@ describe('dependency cruise', () => {
       [
         dependencyCruiseBin,
         'electron/preload.ts',
-        'electron/morphClient.ts',
+        'frame/morphClient.ts',
         '--config',
         options.configPath,
         '--output-type',
@@ -228,6 +228,6 @@ describe('dependency cruise', () => {
     const parsed: { modules: { source: string }[] } = JSON.parse(listed.stdout ?? '');
     const sources = parsed.modules.map((mod) => mod.source);
     expect(sources).toContain('electron/preload.ts');
-    expect(sources).toContain('electron/morphClient.ts');
+    expect(sources).toContain('frame/morphClient.ts');
   });
 });
