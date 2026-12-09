@@ -39,9 +39,10 @@ function writeTree() {
         jsx: 'react-jsx',
         noEmit: true,
       },
-      include: ['src/**/*', 'electron/**/*', 'shared/**/*'],
+      include: ['src/**/*', 'electron/**/*', 'shared/**/*', 'frame/**/*'],
     }),
   );
+  writeFile('frame/.gitkeep', '');
   writeFile(
     'src/probe.ts',
     "import type { BrowserWindow } from 'electron';\nexport type Probe = BrowserWindow;\n",
@@ -83,7 +84,7 @@ function cruise(knownPath: string) {
     cwd: dir,
     configPath,
     knownPath,
-    roots: ['src', 'electron', 'shared'],
+    roots: ['src', 'electron', 'shared', 'frame'],
   });
 }
 
@@ -110,6 +111,7 @@ describe('dependency cruise', () => {
         'src',
         'electron',
         'shared',
+        'frame',
         '--config',
         configPath,
         '--baseline',
@@ -171,6 +173,39 @@ describe('dependency cruise', () => {
     );
     expect(result.output).not.toMatch(/electron\/main\.ts → electron\/settings\.ts/);
     expect(result.output).not.toMatch(/designSystemProject\.ts → electron\/project\/projectMeta\.ts/);
+  });
+
+  it('keeps frame/ off electron, src, and Node, and keeps electron/ off frame/ except preload', () => {
+    writeTree();
+    writeFile(
+      'frame/bridge.ts',
+      "import { app } from 'electron';\nimport fs from 'node:fs';\nimport type { Probe } from '../src/probe.ts';\nexport type Bridge = Probe;\nexport const bridge = { app, fs };\n",
+    );
+    writeFile('frame/api.ts', 'export const frameApi = true;\n');
+    writeFile(
+      'electron/leak-frame.ts',
+      "import { frameApi } from '../frame/api.ts';\nexport const leak = frameApi;\n",
+    );
+    writeFile(
+      'electron/preload/nested.ts',
+      "import { frameApi } from '../../frame/api.ts';\nexport const nested = frameApi;\n",
+    );
+    writeFile(
+      'electron/preload.ts',
+      "import { frameApi } from '../frame/api.ts';\nexport const preload = frameApi;\n",
+    );
+
+    const result = cruise(path.join(dir, 'scripts', 'known.json'));
+
+    expect(result.status).not.toBe(0);
+    expect(result.output).toMatch(
+      /frame-not-to-electron-or-src: frame\/bridge\.ts → node_modules\/\.pnpm\/electron@1\.0\.0\/node_modules\/electron\//,
+    );
+    expect(result.output).toMatch(/frame-not-to-electron-or-src: frame\/bridge\.ts → src\/probe\.ts/);
+    expect(result.output).toMatch(/frame-not-to-node: frame\/bridge\.ts → fs/);
+    expect(result.output).toMatch(/electron-not-to-frame: electron\/leak-frame\.ts → frame\/api\.ts/);
+    expect(result.output).toMatch(/electron-not-to-frame: electron\/preload\/nested\.ts → frame\/api\.ts/);
+    expect(result.output).not.toMatch(/electron-not-to-frame: electron\/preload\.ts/);
   });
 
   it('cruises preload and morphClient', () => {

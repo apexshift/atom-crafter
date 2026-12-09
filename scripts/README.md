@@ -23,8 +23,12 @@ app's runtime.
 - [typecheck.mjs](./typecheck.mjs) (`pnpm typecheck`) runs `tsc -b` on
   `tsconfig.shared.json`, `tsconfig.engine.json`, `tsconfig.main.json`,
   `tsconfig.preload.json`, and `tsconfig.morphClient.json`, then
-  `tsc -p tsconfig.tests.json`. shared, engine, main, preload, and morph
-  extend `tsconfig.base.json` and are a hard gate.
+  `tsc -p tsconfig.frame.json`, then `tsc -p tsconfig.tests.json`. shared,
+  engine, main, preload, morph, and frame extend `tsconfig.base.json` and are
+  a hard gate. frame runs on its own because `tsc` rejects an empty program.
+  While `frame/` has no `.ts` or `.tsx` file, a run whose only error is
+  `TS18003` passes. Any other error fails, and `TS18003` fails once `frame/`
+  has a source file.
   `tsconfig.tests.json` extends the base too. Its `error TS` diagnostics
   are counted by code in
   [check-ratchet.baseline.json](./check-ratchet.baseline.json). The command
