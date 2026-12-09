@@ -4,7 +4,7 @@
 
 import { register } from './commandRegistry.ts';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
-import { useGitStore } from '../git/useGitStore.ts';
+import { useGitStore } from '../client/git/useGitStore.ts';
 import { anchorId, useSelectionStore } from '../selection/useSelectionStore.ts';
 import { TOURS_TAB, STRUCTURE_TAB } from '../ui/managerViewIds.ts';
 

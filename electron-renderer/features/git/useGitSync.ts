@@ -1,10 +1,10 @@
 // consumer: git IPC effects — refreshGit, previewCommit, exitCommitPreview effects mounted once by App.tsx.
 // Kept separate from useGitStore so the store itself imports no other store.
 import { useCallback, useEffect } from 'react';
-import { ipc } from '../ipc/ipc.ts';
-import { cleanError } from '../shell/cleanError.ts';
-import { useGitStore } from './useGitStore.ts';
-import type { ProjectRef } from '../page/usePageStore.ts';
+import { ipc } from '../../ipc/ipc.ts';
+import { cleanError } from '../../shell/cleanError.ts';
+import { useGitStore } from '../../client/git/useGitStore.ts';
+import type { ProjectRef } from '../../page/usePageStore.ts';
 
 type ShowToastFn = (msg: string, kind?: string) => void;
 type SetBusyFn = (msg: string | null) => void;
@@ -45,7 +45,7 @@ export function useGitSync({
         const git = useGitStore.getState();
         git.setPreviewRef(commit.hash);
         const previewVal = isRecord(r.value) ? r.value : {};
-        const info: import('./useGitStore.ts').PreviewInfo = {
+        const info: import('../../client/git/useGitStore.ts').PreviewInfo = {
           url: typeof previewVal['url'] === 'string' ? previewVal['url'] : '',
           ...(commit.subject !== undefined && { subject: commit.subject }),
           ...(commit.when !== undefined && { when: commit.when }),

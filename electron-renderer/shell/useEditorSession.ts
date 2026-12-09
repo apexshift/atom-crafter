@@ -8,7 +8,7 @@
 import { useMemo, useRef, type RefObject } from "react";
 import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
 import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from "../page/usePageStore";
-import { useGitStore } from "../git/useGitStore.ts";
+import { useGitStore } from "../client/git/useGitStore.ts";
 import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
 import { useInstanceProps } from "../selection/useInstanceProps.js";
 import { useAssetPick } from "../asset/useAssetPick.ts";
@@ -18,7 +18,7 @@ import { useComponentDrilling } from "../page/useComponentDrilling.ts";
 import { STRUCTURE_TAB } from "../ui/managerViewIds.ts";
 import { usePageEditActions } from "../page/usePageEditActions.ts";
 import { usePageFileActions } from "../page/usePageFileActions.ts";
-import { useHistoryActions } from "../git/useHistoryActions.ts";
+import { useHistoryActions } from "../features/git/useHistoryActions.ts";
 import { usePreviewMode } from "./usePreviewMode.ts";
 import { useEditorShortcuts } from "./useEditorShortcuts.ts";
 import { usePageData } from "./usePageData.ts";

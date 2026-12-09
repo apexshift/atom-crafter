@@ -9,7 +9,7 @@
 // the same worktree. Commit-first records the work on the current branch, then
 // switches cleanly. Neither path force-checks out.
 
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../../ipc/ipc';
 
 export async function leaveChangesAndSwitch(projectPath: string, branch: string) {
   const checkoutResult = await ipc.git.checkout({

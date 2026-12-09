@@ -7,7 +7,7 @@ import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../class/classNames.js';
 import { hidesChildRows, noteText } from '../../drag/treeSelection.js';
 import type { PseudoElementScope } from '../../selection/useSelectionStore.ts';
-import { thenBranch, rowChildren, rowHost } from '../../git/branches.js';
+import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { isInTextField } from '../../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
 import Tooltip from '../../ui/Tooltip.tsx';

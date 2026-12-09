@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { sanitizeBranchName as clean, branchNameError as why, isValidBranchName as ok } from '../../electron-renderer/git/branchName.js';
+import { sanitizeBranchName as clean, branchNameError as why, isValidBranchName as ok } from '../../electron-renderer/features/git/branchName.js';
 
 describe('branch-name — the name a new branch is given', () => {
   describe('what typing can produce', () => {

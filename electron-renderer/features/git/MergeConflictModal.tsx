@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Code from '../ui/Code.jsx';
+import Code from '../../ui/Code.jsx';
 import {
   type WireConflictResult,
   type AllPicks,
