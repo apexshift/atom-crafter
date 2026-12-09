@@ -36,7 +36,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
       src(`// global-shortcut: the rail's seven panel toggles are commands.\nwindow.addEventListener('keydown', onKey);`)
     );
     const widget = scanDeclarations(
-      'src/style-panel/components/ColorPicker.tsx',
+      'src/features/style-panel/components/ColorPicker.tsx',
       src(`// widget-local: Escape closes the open picker, an ambient convention.\ndocument.addEventListener('keydown', onKey, true);`)
     );
     const relay = scanDeclarations(
@@ -191,7 +191,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a keyup registration is ignored', () => {
     const problems = scanDeclarations(
-      'src/style-panel/components/useScrub.ts',
+      'src/features/style-panel/components/useScrub.ts',
       src(`window.addEventListener('keyup', sync);`)
     );
     expect(problems).toEqual([]);

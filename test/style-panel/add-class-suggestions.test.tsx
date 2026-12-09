@@ -12,9 +12,9 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readMarkupClasses } from '../../electron/project/markupClasses.ts';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
 import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../src/page/usePageStore.ts';
-import StylePanel from '../../src/panels/StylePanel.tsx';
-import { SelectorPicker } from '../../src/style-panel/SelectorPicker.tsx';
-import { useStyleStore } from '../../src/style-panel/useStyleStore.ts';
+import StylePanel from '../../src/features/style-panel/StylePanel.tsx';
+import { SelectorPicker } from '../../src/features/style-panel/SelectorPicker.tsx';
+import { useStyleStore } from '../../src/features/style-panel/useStyleStore.ts';
 import ClassInput from '../../src/ui/ClassInput.tsx';
 
 const MIXED = ['only-in-sheet', 'button-primary'];

@@ -17,8 +17,8 @@ import {
   getModelValue,
   readModelFromRoot,
   setModelValue,
-} from '../../src/style-panel/lib/style-model';
-import { breakpointDefsFrom, mediaAttributionChanged } from '../../src/style-panel/lib/native-styles';
+} from '../../src/features/style-panel/lib/style-model';
+import { breakpointDefsFrom, mediaAttributionChanged } from '../../src/features/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';
 import { bp } from '../helpers/breakpoints';

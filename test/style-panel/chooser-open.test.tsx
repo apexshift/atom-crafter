@@ -5,7 +5,7 @@
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { act } from 'react'
-import { LiveInput } from '../../src/style-panel/TypographySection'
+import { LiveInput } from '../../src/features/style-panel/TypographySection'
 
 function setNativeValue(input: HTMLInputElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set

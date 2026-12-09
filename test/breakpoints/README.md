@@ -11,4 +11,4 @@ These tests lock breakpoint list edits in `src/breakpoints/breakpointEditing.ts`
 
 ## How it relates to neighbors
 
-`runBreakpointAction` writes through `src/repos/styleRepo.ts` and reads breakpoint defs from `src/style-panel/lib/native-styles.ts`. The canvas store in `src/canvas/useCanvasStore.ts` is what records the undo command. `test/style-panel/` locks how the panel writes a value at the breakpoint those actions leave behind.
+`runBreakpointAction` writes through `src/repos/styleRepo.ts` and reads breakpoint defs from `src/features/style-panel/lib/native-styles.ts`. The canvas store in `src/canvas/useCanvasStore.ts` is what records the undo command. `test/style-panel/` locks how the panel writes a value at the breakpoint those actions leave behind.

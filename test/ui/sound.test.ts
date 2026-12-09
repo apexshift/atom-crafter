@@ -379,7 +379,7 @@ describe('sound — muted synth, silent by default', () => {
 
   describe('wiring', () => {
     test('the colour drag plays the note', () => {
-      const picker = fs.readFileSync(path.join(ROOT, 'src', 'style-panel', 'components', 'ColorPicker.tsx'), 'utf8');
+      const picker = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'components', 'ColorPicker.tsx'), 'utf8');
       expect(/if \(live\) dragNote\(fx, tall \? fy : undefined\)/.test(picker), 'the colour drag plays the note').toBe(true);
       expect(/endDragNotes\(\)/.test(picker), 'and releasing ends the run').toBe(true);
       expect(/const dragSB = useDrag\(.*, true\)/.test(picker) && !/const dragHue = useDrag\(.*, true\)/.test(picker) && !/const dragAlpha = useDrag\(.*, true\)/.test(picker), 'the square is the one that hears its vertical').toBe(true);
@@ -403,7 +403,7 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('style panel taps on button press', () => {
-      const panel = fs.readFileSync(path.join(ROOT, 'src', 'panels', 'StylePanel.tsx'), 'utf8');
+      const panel = fs.readFileSync(path.join(ROOT, 'src', 'features', 'style-panel', 'StylePanel.tsx'), 'utf8');
       expect(/closest\('button'\)/.test(panel) && /clickNote\(\)/.test(panel), 'the style panel taps on a button press').toBe(true);
       expect(/!button\.disabled/.test(panel), 'but not on a disabled one').toBe(true);
     });

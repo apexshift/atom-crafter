@@ -24,11 +24,11 @@ vi.mock('../../src/canvas/canvasQuery.js', () => ({
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import EffectsSection from '../../src/style-panel/EffectsSection.tsx';
-import { StylePanelContext } from '../../src/style-panel/StylePanelContext.tsx';
-import { HostReaderContext } from '../../src/style-panel/styleStoreReader.ts';
+import EffectsSection from '../../src/features/style-panel/EffectsSection.tsx';
+import { StylePanelContext } from '../../src/features/style-panel/StylePanelContext.tsx';
+import { HostReaderContext } from '../../src/features/style-panel/styleStoreReader.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader';
-import { forgetComputedStyles } from '../../src/style-panel/lib/computed-style.ts';
+import { forgetComputedStyles } from '../../src/features/style-panel/lib/computed-style.ts';
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel';
 describe('computed-hold — holds while asking, falls back with nothing to ask', () => {
   const reader = fakeHostReader({ selectedId: 'n1', pathOf: () => 'page:1', nodes: [{ id: 'n1', kind: 'element', name: 'div' }] });

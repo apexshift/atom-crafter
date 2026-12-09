@@ -18,8 +18,8 @@ import {
   emptyStyleModel,
   getModelValue,
   setModelValue,
-} from '../../src/style-panel/lib/style-model';
-import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles';
+} from '../../src/features/style-panel/lib/style-model';
+import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS);

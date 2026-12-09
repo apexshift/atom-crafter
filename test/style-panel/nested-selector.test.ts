@@ -3,21 +3,21 @@
 
 import postcss, { type Root } from 'postcss'
 import { describe, expect, test } from 'vitest'
-import { collectRules, chooseTypedSelector } from '../../src/style-panel/lib/css'
-import { formatNestSource, nestKey, nestPathsEqual } from '../../src/style-panel/lib/nest-identity'
-import { listMatchedSelectors, resolveStyle, selectorKey } from '../../src/style-panel/lib/resolved'
-import type { MatchedRule, RuleModel } from '../../src/style-panel/lib/cascade'
+import { collectRules, chooseTypedSelector } from '../../src/features/style-panel/lib/css'
+import { formatNestSource, nestKey, nestPathsEqual } from '../../src/features/style-panel/lib/nest-identity'
+import { listMatchedSelectors, resolveStyle, selectorKey } from '../../src/features/style-panel/lib/resolved'
+import type { MatchedRule, RuleModel } from '../../src/features/style-panel/lib/cascade'
 import {
   modelEditContext,
   writeModelEdit,
   writeModelValue,
   writeNestModelValue,
-} from '../../src/style-panel/lib/style-model'
-import { routeCreateWrite } from '../../src/style-panel/lib/style-write'
-import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles'
+} from '../../src/features/style-panel/lib/style-model'
+import { routeCreateWrite } from '../../src/features/style-panel/lib/style-write'
+import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
-import type { StyleRegion } from '../../src/style-panel/lib/types'
+import type { StyleRegion } from '../../src/features/style-panel/lib/types'
 
 const DEFAULT_DEFS = breakpointDefsFrom(DEFAULT_BREAKPOINTS)
 const BASE = bp('desktop')

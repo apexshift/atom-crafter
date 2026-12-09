@@ -10,11 +10,11 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
 import postcss from 'postcss'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
-import { StyleCard } from '../../src/style-panel/StyleCard.tsx'
-import { useStyleViewStore } from '../../src/style-panel/useStyleViewStore.ts'
-import { STATES } from '../../src/style-panel/lib/resolved'
-import type { ResolvedStyle } from '../../src/style-panel/lib/resolved'
-import type { ParsedRule } from '../../src/style-panel/lib/types'
+import { StyleCard } from '../../src/features/style-panel/StyleCard.tsx'
+import { useStyleViewStore } from '../../src/features/style-panel/useStyleViewStore.ts'
+import { STATES } from '../../src/features/style-panel/lib/resolved'
+import type { ResolvedStyle } from '../../src/features/style-panel/lib/resolved'
+import type { ParsedRule } from '../../src/features/style-panel/lib/types'
 
 const settle = (ms = 0) => new Promise<void>((r) => setTimeout(r, ms))
 

@@ -13,7 +13,7 @@ import {
   breakpointTier,
   mediaAttributionChanged,
   mediaParamsForBreakpoint,
-} from '../../src/style-panel/lib/native-styles'
+} from '../../src/features/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS, isValidBreakpointList } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
 

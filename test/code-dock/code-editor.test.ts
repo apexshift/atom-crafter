@@ -67,8 +67,8 @@ describe('CodeEditor — props seam', () => {
     for (const file of ['src/ui/Code.tsx', 'src/ui/ExprInput.tsx', 'src/ui/StyleEditor.tsx']) {
       expect(/from '\.\/CodeEditor/.test(read(file)), `${file} does not reach into CodeEditor for chrome`).toBe(false);
     }
-    const clip = read('src/style-panel/clip-path/ClipPath.tsx');
-    expect(/from '\.\.\/\.\.\/ui\/CodeEditor(\.tsx|\.jsx)?'/.test(clip), 'ClipPath uses the shared primitive').toBe(true);
+    const clip = read('src/features/style-panel/clip-path/ClipPath.tsx');
+    expect(/from '\.\.\/\.\.\/\.\.\/ui\/CodeEditor(\.tsx|\.jsx)?'/.test(clip), 'ClipPath uses the shared primitive').toBe(true);
     expect(/EditorView\.theme\(|HighlightStyle\.define\(|new EditorView\(/.test(clip), 'ClipPath adds no bootstrap of its own').toBe(false);
   });
 

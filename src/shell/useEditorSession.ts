@@ -29,7 +29,7 @@ import { noteText } from "../drag/treeSelection.js";
 import { asPageNode } from "../panels/panelAdapters.ts";
 import { insertNode, newId } from "../page/pageModel.ts";
 import { useSelectionStore } from "../selection/useSelectionStore.ts";
-import { styleBlockTarget } from "../style-panel/lib/style-surface.ts";
+import { styleBlockTarget } from "../features/style-panel/lib/style-surface.ts";
 import type { EditorPanelContextValue } from "../panels/editorPanelContext.tsx";
 import type { IdeModeController } from "../ide/ideModeController.ts";
 import type { ApplyMutation, EditorPageState } from "../page/usePageModel";

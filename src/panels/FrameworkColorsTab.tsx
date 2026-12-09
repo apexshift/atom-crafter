@@ -1,11 +1,11 @@
 import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
-import ColorSwatch from '../style-panel/components/ColorSwatch.tsx';
+import ColorSwatch from '../features/style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../tokens/framework-engine.ts';
 import type { FrameworkColorToken } from '../../shared/frameworkSettings';
 import Tooltip from '../ui/Tooltip.tsx';
 import SectionBlock from '../ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
-import '../style-panel/utilities.css';
+import '../features/style-panel/utilities.css';
 
 // Color groups laid out after Core Framework's Color System: a heading per
 // category, compact rows (swatch, --slug, value, chevron), extras behind the

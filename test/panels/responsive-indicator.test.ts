@@ -3,8 +3,8 @@
 // differ from the active canvas breakpoint — not when it merely inherits.
 
 import { describe, expect, test } from 'vitest'
-import { differingBreakpointIds, differingPropertyNames, displayedOf } from '../../src/style-panel/lib/responsive-indicator'
-import type { Contributor, ResolvedProp, ResolvedStyle } from '../../src/style-panel/lib/resolved'
+import { differingBreakpointIds, differingPropertyNames, displayedOf } from '../../src/features/style-panel/lib/responsive-indicator'
+import type { Contributor, ResolvedProp, ResolvedStyle } from '../../src/features/style-panel/lib/resolved'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'

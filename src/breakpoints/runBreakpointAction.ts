@@ -15,11 +15,11 @@ import {
   transformModelCss,
   type FileImpact,
 } from './breakpointActions';
-import { breakpointDefsFrom } from '../style-panel/lib/native-styles';
-import type { StyleModel } from '../style-panel/lib/style-model';
+import { breakpointDefsFrom } from '../features/style-panel/lib/native-styles';
+import type { StyleModel } from '../features/style-panel/lib/style-model';
 import type { UndoCommand } from '../page/history.ts';
 
-export { mediaAttributionChanged } from '../style-panel/lib/native-styles';
+export { mediaAttributionChanged } from '../features/style-panel/lib/native-styles';
 
 export type BreakpointActionResult = {
   breakpoints: Breakpoint[];

@@ -152,7 +152,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     });
 
     test('the style panel is a sound scope', () => {
-      const style = read('src', 'panels', 'StylePanel.tsx');
+      const style = read('src', 'features', 'style-panel', 'StylePanel.tsx');
       expect(/<SoundHere>/.test(style), 'so is the style panel').toBe(true);
     });
 

@@ -3,14 +3,14 @@ import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from '../canvas/canvasQuery.js';
-import { forgetComputedColors } from '../style-panel/lib/computed-color';
-import { forgetComputedStyles } from '../style-panel/lib/computed-style';
+import { forgetComputedColors } from '../features/style-panel/lib/computed-color';
+import { forgetComputedStyles } from '../features/style-panel/lib/computed-style';
 import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
 import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
-import { setModifiers } from '../style-panel/lib/modifiers.ts';
-import { useStyleStore } from '../style-panel/useStyleStore';
+import { setModifiers } from '../features/style-panel/lib/modifiers.ts';
+import { useStyleStore } from '../features/style-panel/useStyleStore';
 import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import {

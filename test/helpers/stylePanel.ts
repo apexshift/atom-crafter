@@ -1,5 +1,5 @@
-import type { StylePanelContextValue } from '../../src/style-panel/StylePanelContext'
-import type { ResolvedProp } from '../../src/style-panel/lib/resolved'
+import type { StylePanelContextValue } from '../../src/features/style-panel/StylePanelContext'
+import type { ResolvedProp } from '../../src/features/style-panel/lib/resolved'
 import { bp } from './breakpoints'
 
 export function makeTestCtx(overrides?: Partial<StylePanelContextValue>): StylePanelContextValue {

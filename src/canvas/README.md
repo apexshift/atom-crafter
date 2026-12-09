@@ -5,7 +5,7 @@ preview. Nothing here renders UI or issues IPC calls; it exists to handle the
 hard geometry and protocol problems that the iframe boundary creates.
 
 What lives here has **no dependency on `src/panels`** (it is consumed by
-`PreviewPane.tsx` there) and **no dependency on `src/style-panel`** (which
+`PreviewPane.tsx` there) and **no dependency on `src/features/style-panel`** (which
 consumes it via `lib/host.ts`'s `queryCanvas` call). The dependency runs one
 way: panels → canvas.
 
@@ -63,7 +63,7 @@ way: panels → canvas.
 
 - `src/panels/` — these are low-level primitives consumed by panels, not the
   other way round.
-- `src/style-panel/` — `canvasQuery.ts` is called from `style-panel/lib/host.ts`;
+- `src/features/style-panel/` — `canvasQuery.ts` is called from `style-panel/lib/host.ts`;
   a circular import here would be a build error.
 - `src/App.tsx`, `src/ipc/` — canvas logic is pure; IPC and top-level app state
   are the caller's responsibility.

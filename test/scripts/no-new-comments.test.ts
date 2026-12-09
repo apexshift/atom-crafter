@@ -135,8 +135,8 @@ describe('commentViolations', () => {
   });
 
   it('fails the effects raw CSS comment', () => {
-    expect(linesOf('src/style-panel/EffectsSection.tsx', `${effectsLine}\n`)).toEqual([
-      violation('src/style-panel/EffectsSection.tsx', 1, effectsLine),
+    expect(linesOf('src/features/style-panel/EffectsSection.tsx', `${effectsLine}\n`)).toEqual([
+      violation('src/features/style-panel/EffectsSection.tsx', 1, effectsLine),
     ]);
   });
 

@@ -1,12 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import './SegmentedControl.css'
 import Tooltip from './Tooltip'
-import { useHighlight } from '../style-panel/lib/computed-style'
 import { ChevronDownIcon } from '../icons/index.ts'
-import VariableConnect from '../style-panel/VariableConnect'
-import { panelBounds } from '../style-panel/lib/panel-box'
+import { panelBounds } from './panel-box'
 import { popupBox } from './Select'
-import type { ReactNode } from 'react'
 
 export type SegmentedOption<T extends string> = {
   value: T
@@ -130,6 +127,14 @@ type FieldVariantProps = {
   /** Offer the project's variables on the custom field (filtered by `prop`); a
    *  picked variable commits as the value. */
   variablePicker?: boolean
+  resolvedValue?: string
+  connectVariable?: ComponentType<{
+    ariaLabel: string
+    disabled?: boolean
+    prop?: string
+    onPick: (binding: string) => void
+    children: ReactNode
+  }>
   ariaLabel?: string
   className?: string
   widthMode?: 'fill' | 'hug'
@@ -155,22 +160,15 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
   // eslint-disable-next-line local/no-unvalidated-assertion
   const fValue   = isField ? (props as FieldVariantProps).value   : ''
   // eslint-disable-next-line local/no-unvalidated-assertion
-  const fProp    = isField ? ((props as FieldVariantProps).prop ?? '') : ''
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  const fFallback = isField ? (props as FieldVariantProps).fallback : ''
-  // eslint-disable-next-line local/no-unvalidated-assertion
   const fOptVals = isField ? (props as FieldVariantProps).options.map(o => o.value) : []
   // eslint-disable-next-line local/no-unvalidated-assertion
   const fImportant = isField ? (props as FieldVariantProps).important : false
+  // eslint-disable-next-line local/no-unvalidated-assertion
+  const fResolved = isField ? (props as FieldVariantProps).resolvedValue : undefined
 
   const current = fValue.trim().toLowerCase()
   const supported = new Set(fOptVals)
   const customMode = isField && !((supported.has(current) || !current) && !fImportant)
-
-
-
-  // useHighlight is always called; for non-field mode it returns '' (prop='', authored='')
-  const active = useHighlight(current, fProp, fOptVals, fFallback)
 
   // ── Indicator measurement ──
   const rootRef = useRef<HTMLDivElement>(null)
@@ -179,7 +177,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
   const [animated, setAnimated] = useState(false)
 
   // eslint-disable-next-line local/no-unvalidated-assertion
-  const selectedValue = isField ? active : (props as BaseProps<T>).value
+  const selectedValue = isField ? (fResolved ?? current) : (props as BaseProps<T>).value
   const selectedIndex = customMode ? -1 : options.findIndex(o => o.value === selectedValue)
 
   useLayoutEffect(() => {
@@ -307,15 +305,16 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
         onClear={fp.onClear}
       />
     )
-    customField = fp.variablePicker ? (
-      <VariableConnect
+    const Connect = fp.connectVariable
+    customField = fp.variablePicker && Connect ? (
+      <Connect
         ariaLabel={`Connect ${ariaLabel ?? 'value'} to a variable`}
         disabled={fBusy}
-        prop={fp.prop}
+        {...(fp.prop !== undefined ? { prop: fp.prop } : {})}
         onPick={(binding) => fp.onCommit(binding, false)}
       >
         {input}
-      </VariableConnect>
+      </Connect>
     ) : input
   }
 

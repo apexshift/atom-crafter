@@ -1,9 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import VariableConnect from '../style-panel/VariableConnect';
-import { registerPopupLayer } from '../style-panel/lib/popup-layer';
 import { popupBox } from './Select.jsx';
-import { styleTokenValueMarker } from '../style-panel/styleFieldUndo';
 
 // The whole value, in a box big enough to read it.
 //
@@ -49,6 +46,8 @@ export interface CustomValueProps {
   anchorEl?: HTMLElement | null;
   /** Opened from a Style panel token value field, so undo stays on the app stack. */
   styleTokenValue?: boolean;
+  wrapField?: (setDraft: (value: string) => void, field: React.ReactNode) => React.ReactNode;
+  registerLayer?: (el: HTMLElement | null, anchor: HTMLElement | null) => () => void;
   onCancel: () => void;
   onSave: (value: string) => void;
 }
@@ -73,7 +72,7 @@ type PopupPos = {
  * name in the sheet, a property's in the style panel), `anchor` the rectangle
  * of the field it came from.
  */
-function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue = false, onCancel, onSave }: CustomValueProps): React.JSX.Element {
+function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue = false, wrapField, registerLayer, onCancel, onSave }: CustomValueProps): React.JSX.Element {
   const [draft, setDraft] = useState(initial);
   const [pos, setPos] = useState<PopupPos | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -94,7 +93,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
   // This box belongs to the field it opened from, so a popover holding that field
   // doesn't read a press in here — or the focus moving here — as leaving it. See
   // style-panel/lib/popup-layer.
-  useLayoutEffect(() => registerPopupLayer(boxRef.current, anchorEl ?? null), [anchorEl]);
+  useLayoutEffect(() => registerLayer?.(boxRef.current, anchorEl ?? null), [anchorEl, registerLayer]);
 
   // Whatever is in the box right now, for the two ways it can be closed from
   // outside itself: another box opening, and a press elsewhere.
@@ -223,11 +222,25 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     return () => clearTimeout(t);
   });
 
+  const field = (
+    <textarea
+      ref={fieldRef}
+      className="var-custom-input"
+      value={draft}
+      spellCheck={false}
+      rows={4}
+      onChange={(e) => setDraft(e.target.value)}
+      /* Enter is handled for the whole box (see the key listener above) — a
+         CSS value has no need for a line break, and the field that actually
+         has focus is usually the rich one in front of this. */
+    />
+  )
+
   return createPortal(
     <div
       ref={boxRef}
       className="var-custom"
-      {...(styleTokenValue ? styleTokenValueMarker() : {})}
+      {...(styleTokenValue ? { 'data-style-token-value': '' } : {})}
       style={{ left: pos?.left ?? -9999, top: pos?.top, bottom: pos?.bottom, maxHeight: pos?.maxHeight }}
     >
       <div className="var-custom-head">
@@ -240,19 +253,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
           it again was a second opinion on a question already answered — and
           when the first answer was "replace", it turned a picked variable into
           a wiped value. */}
-      <VariableConnect className="is-multiline" code onDraft={setDraft} onPick={(next) => setDraft(next)}>
-        <textarea
-          ref={fieldRef}
-          className="var-custom-input"
-          value={draft}
-          spellCheck={false}
-          rows={4}
-          onChange={(e) => setDraft(e.target.value)}
-          /* Enter is handled for the whole box (see the key listener above) — a
-             CSS value has no need for a line break, and the field that actually
-             has focus is usually the rich one in front of this. */
-        />
-      </VariableConnect>
+      {wrapField ? wrapField(setDraft, field) : field}
       <div className="var-custom-foot">
         <span>Enter to save · Escape to cancel</span>
       </div>

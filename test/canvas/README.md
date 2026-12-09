@@ -15,4 +15,4 @@ These tests lock what the canvas does with a click, a hover, an inline edit, and
 
 ## How it relates to neighbors
 
-`src/style-panel/lib/embed-sources.ts` reads the editing breakpoint from the canvas view. The active-breakpoint test checks that read with `fakeHostReader`. It does not write CSS. Breakpoint list edits and the media rewrite are `test/breakpoints/`. Several hover and edit cases never import `src/canvas/`. They load the frame through `test/loadPreload.ts`.
+`src/features/style-panel/lib/embed-sources.ts` reads the editing breakpoint from the canvas view. The active-breakpoint test checks that read with `fakeHostReader`. It does not write CSS. Breakpoint list edits and the media rewrite are `test/breakpoints/`. Several hover and edit cases never import `src/canvas/`. They load the frame through `test/loadPreload.ts`.

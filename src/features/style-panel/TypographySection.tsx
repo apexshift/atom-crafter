@@ -1,0 +1,1369 @@
+import Button from '../../ui/Button.tsx'
+import { useEffect, useRef, useState } from 'react'
+import { useStylePanelContext } from './StylePanelContext'
+import { StyleSectionRegistry } from './StyleSectionRegistry'
+import type { ReactNode } from 'react'
+import FieldLabel from './components/FieldLabel'
+import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
+import Select, { type SelectOption } from '../../ui/Select'
+import SegmentedControl, { type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import ColorSwatch from './components/ColorSwatch'
+import { useLiveColor } from './lib/live-color'
+import useScrub from './components/useScrub'
+import { ShadowNum, ShadowColorRow } from './ShadowFields'
+import { handleArrowStep } from './lib/number-step'
+import { getProjectFontFamilies } from './lib/embed-sources'
+import { consumeChooserHold, useStyleFieldDraft } from './useStyleFieldDraft'
+import { parseShadows, serializeShadows, blankShadow, shadowLabel, type Shadow } from './lib/text-shadow'
+import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
+import LayerList from './LayerList'
+import LayerPopover from './LayerPopover'
+import ProvenanceList from './ProvenanceList'
+import VariableConnect from './VariableConnect'
+import type { Contributor, ResolvedProp } from './lib/resolved'
+import { splitTopLevelSpaces } from './lib/background'
+import { useComputedChoice, useHighlight } from './lib/computed-style'
+import { commitInPlace } from './lib/commit-in-place'
+import { useHostReader } from './styleStoreReader'
+import {
+  MoreIcon, CloseIcon, PlusIcon,
+  TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, TextAlignJustifyIcon,
+  DecorNoneIcon, DecorStrikethroughIcon, DecorUnderlineIcon, DecorOverlineIcon,
+  FontStyleRegularIcon, FontStyleItalicIcon,
+  TransformCapsIcon, TransformCapitalizeIcon, TransformLowercaseIcon,
+  DirectionLtrIcon, DirectionRtlIcon,
+  RuleSolidIcon, RuleDashedIcon, RuleDottedIcon, RuleDoubleIcon, RuleWavyIcon,
+} from '../../icons/index.ts'
+
+// The Typography section of the style panel. Like the Size section, every control
+// is always rendered and driven by the resolved model: a property is blue when the
+// picked selector sets it, orange when another selector does (click the label for
+// provenance), or empty when unset. Text fields update the CSS live as you type and
+// commit authoritatively on blur. All writes target the picked selector.
+
+type SetProp = (prop: string, value: string, important: boolean) => void
+type ClearProp = (prop: string | string[]) => void
+type LiveSetProp = (prop: string, value: string | null, important: boolean) => void
+type Read = (prop: string) => ResolvedProp | undefined
+
+export type Props = {
+  read: Read
+  busy: boolean
+  setProp: SetProp
+  clearProp: ClearProp
+  liveSetProp: LiveSetProp
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+}
+
+type Display = { present: boolean; isSelected: boolean; overridden: boolean; winnerSelector: string; value: string; important: boolean }
+
+export function displayOf(resolved: ResolvedProp | undefined): Display {
+  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  const isSelected = resolved.source === 'selected'
+  const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
+  return {
+    present: true,
+    isSelected,
+    overridden: resolved.overridden,
+    winnerSelector: resolved.winner.selectorText,
+    value: source.value,
+    important: source.important,
+  }
+}
+
+function parseImportant(input: string): { value: string; important: boolean } {
+  const match = input.match(/!\s*important\s*$/i)
+  if (match) return { value: input.slice(0, match.index).trim(), important: true }
+  return { value: input.trim(), important: false }
+}
+const joinImportant = (value: string, important: boolean) => (important ? `${value} !important` : value)
+
+const CUSTOM = '__custom__'
+
+
+// ─────────────────────────── Label ───────────────────────────
+
+// A typography control's label: blue (picked selector sets it) → FieldLabel with a
+// clear menu; orange (another selector) → a button opening provenance; unset → a
+// dim caption. Mirrors the Size section's SizeLabel.
+export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClear, onProvenance, onSelectSelector }: {
+  label: string
+  prop: string
+  /** Properties named in the hover tooltip — defaults to the one `prop` shown. */
+  tipProps?: readonly string[]
+  d: Display
+  contributors: Contributor[]
+  busy: boolean
+  onClear: () => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+}) {
+  const tip = tipProps ?? [prop]
+  if (d.present && !d.isSelected) {
+    return <ProvenanceLabel label={label} props={tip} anchorProp={prop} busy={busy} onProvenance={onProvenance} contributors={contributors} />
+  }
+  return (
+    <FieldLabel
+      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      active={d.isSelected}
+      disabled={busy}
+      onReset={onClear}
+      resetLabel="Clear"
+      tooltip={<PropertyLabelTip props={tip} />}
+      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={tip}
+      menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+    >
+      {label}
+    </FieldLabel>
+  )
+}
+
+// A PropLabel for a control backed by SEVERAL properties (Gap = row/column gaps,
+// Direction = flex-direction/-wrap, …). Picks the representative property — one the
+// picked selector sets first (blue), else any that's set at all (orange + provenance),
+// else the first (grey/unset) — so these grouped labels get the same blue/orange/clear
+// states as single-property ones. `onClear` clears the whole group.
+export function GroupLabel({ label, props, read, busy, onClear, onProvenance, onSelectSelector }: {
+  label: string
+  props: readonly string[]
+  read: (prop: string) => ResolvedProp | undefined
+  busy: boolean
+  onClear: () => void
+  onProvenance: (prop: string, anchor: DOMRect) => void
+  onSelectSelector: (selector: string, prop?: string) => void
+}) {
+  const prop = props.find((p) => read(p)?.source === 'selected')
+    ?? props.find((p) => read(p) != null)
+    ?? props[0]
+  return (
+    <PropLabel
+      label={label}
+      prop={prop}
+      tipProps={props}
+      d={displayOf(read(prop))}
+      contributors={read(prop)?.contributors ?? []}
+      busy={busy}
+      onClear={onClear}
+      onProvenance={onProvenance}
+      onSelectSelector={onSelectSelector}
+    />
+  )
+}
+
+// ─────────────────────────── Live text input ───────────────────────────
+
+// Shared draft/live/commit input. Live-updates the canvas ~100ms after a keystroke
+// (when onLiveCommit is given) and runs the authoritative commit on blur/Enter.
+export function LiveInput({ value, busy, placeholder, ariaLabel, className, dataProp, prop, inputRef, autoFocus, onCommit, onLiveCommit, onClear }: {
+  value: string
+  busy: boolean
+  placeholder?: string
+  ariaLabel: string
+  className: string
+  dataProp?: string
+  /** The CSS property being edited — filters the variable picker to types that fit
+   *  it (color props → Color only; font-family → FontFamily; else no color/font). */
+  prop?: string
+  inputRef?: React.RefObject<HTMLInputElement | null>
+  autoFocus?: boolean
+  onCommit: (value: string, important: boolean) => void
+  onLiveCommit?: (value: string, important: boolean) => void
+  onClear: () => void
+}) {
+  const [draft, setDraft] = useState(value)
+  const focused = useRef(false)
+  const liveTimer = useRef<number | null>(null)
+
+  useStyleFieldDraft(focused, value, setDraft)
+  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
+  useEffect(() => cancelLive, [])
+
+  // Undelayed live write for the scrub, which throttles its own — see useScrub.
+  const liveNow = (text: string) => {
+    if (!onLiveCommit) return
+    const trimmed = text.trim()
+    if (!trimmed) return
+    const parsed = parseImportant(trimmed)
+    onLiveCommit(parsed.value, parsed.important)
+  }
+  const scheduleLive = (text: string) => {
+    if (!onLiveCommit) return
+    cancelLive()
+    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+  }
+  const commit = (text = draft) => {
+    const trimmed = text.trim()
+    if (!trimmed) { onClear(); return }
+    const parsed = parseImportant(trimmed)
+    onCommit(parsed.value, parsed.important)
+  }
+  const scrub = useScrub({
+    value: draft,
+    disabled: busy,
+    onPreview: setDraft,
+    onInput: liveNow,
+    onCommit: (text) => { setDraft(text); commit(text) },
+  })
+
+  return (
+    <VariableConnect code ariaLabel={`Connect ${ariaLabel || 'value'} to a variable`} disabled={busy} prop={prop} onPick={(binding) => onCommit(binding, false)}>
+      <input
+        {...scrub.input}
+        ref={inputRef}
+        className={className}
+        data-prop={dataProp}
+        value={draft}
+        onChange={(event) => { setDraft(event.target.value); scheduleLive(event.target.value) }}
+        onFocus={() => { focused.current = true }}
+        onBlur={(event) => {
+          focused.current = false
+          cancelLive()
+          if (consumeChooserHold(event.currentTarget)) { setDraft(value); return }
+          commit()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') { commitInPlace(event.currentTarget); return }
+          const stepped = handleArrowStep(event)
+          if (!stepped) return
+          event.preventDefault()
+          const el = event.currentTarget
+          el.value = stepped.text
+          el.setSelectionRange(stepped.caret, stepped.caret)
+          setDraft(stepped.text)
+          scheduleLive(stepped.text)
+        }}
+        disabled={busy}
+        spellCheck={false}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        autoFocus={autoFocus}
+      />
+    </VariableConnect>
+  )
+}
+
+// A label + text field bound to one property. An optional swatch (color field)
+// renders inside the field to the left of the input.
+function TextField({ prop, label, placeholder, swatch, swatchLabel, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+  prop: string
+  label: string
+  placeholder?: string
+  swatch?: ReactNode
+  /** Render a colour swatch for this same property before the field. Owned here
+   *  rather than passed in as `swatch` so a drag on it shows in the field: the
+   *  drag writes to the canvas, not to the model this field reads. */
+  swatchLabel?: string
+} & Props) {
+  const d = displayOf(read(prop))
+  const external = d.present ? joinImportant(d.value, d.important) : ''
+  const [shown, noteLive] = useLiveColor(external)
+  const ownSwatch = swatchLabel ? (
+    <ColorSwatch
+      value={shown}
+      busy={busy}
+      ariaLabel={swatchLabel}
+      onChange={(color, live) => {
+        noteLive(live ? color : null)
+        if (live) liveSetProp(prop, color, false)
+        else setProp(prop, color, false)
+      }}
+    />
+  ) : null
+  const input = (
+    <LiveInput
+      value={shown}
+      busy={busy}
+      placeholder={placeholder}
+      ariaLabel={label}
+      className="u-input embed-editor_size-input"
+      dataProp={prop}
+      prop={prop}
+      onCommit={(value, important) => setProp(prop, value, important)}
+      onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
+      onClear={() => clearProp(prop)}
+    />
+  )
+  return (
+    <>
+      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      {ownSwatch ?? swatch ? <div className="embed-editor_type-field">{ownSwatch ?? swatch}{input}</div> : input}
+    </>
+  )
+}
+
+// A stacked cell for the three-up bottom row: the input on top with its clickable
+// label centered underneath (the editor's Letter spacing / Text indent / Columns
+// layout). DOM order (input, then label) doesn't affect the label's popup, which
+// positions relative to its own wrap and clamps into the panel.
+export function StackedField({ prop, label, placeholder, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+  prop: string
+  label: string
+  placeholder?: string
+} & Props) {
+  const d = displayOf(read(prop))
+  const external = d.present ? joinImportant(d.value, d.important) : ''
+  return (
+    <div className="embed-editor_type-cell">
+      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <LiveInput
+        value={external}
+        busy={busy}
+        placeholder={placeholder}
+        ariaLabel={label}
+        className="u-input embed-editor_size-input"
+        dataProp={prop}
+        prop={prop}
+        onCommit={(value, important) => setProp(prop, value, important)}
+        onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
+        onClear={() => clearProp(prop)}
+      />
+    </div>
+  )
+}
+
+// ─────────────────────────── Font family ───────────────────────────
+
+// the editor's built-in web fonts — real project fonts, so picking one applies natively
+// (an arbitrary web-safe name presets don't stock would be dropped on the native write).
+const WEB_FONTS = ['Arial', 'Georgia', 'Impact', 'Palatino Linotype', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'system-ui']
+
+// the editor's Google fonts.
+const GOOGLE_FONTS = ['Bitter', 'Changa One', 'Droid Sans', 'Droid Serif', 'Exo', 'Great Vibes', 'Inconsolata', 'Lato', 'Merriweather', 'Montserrat', 'Open Sans', 'Oswald', 'PT Sans', 'PT Serif', 'Ubuntu', 'Varela', 'Varela Round', 'Vollkorn']
+
+// The primary family of a font-family value (first list entry, unquoted, lowered) —
+// used to match a CSS value like `"General Sans", sans-serif` back to a menu option.
+function primaryFamily(value: string): string {
+  const first = value.split(',')[0] ?? value
+  return first.trim().replace(/^['"]|['"]$/g, '').toLowerCase()
+}
+// Quote a family name that needs it (spaces / non-identifier chars) when writing.
+function quoteFamily(name: string): string {
+  return /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(name) ? name : `"${name}"`
+}
+
+function FontFamilyField({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const d = displayOf(read('font-family'))
+  const [fonts, setFonts] = useState<string[]>([])
+  const [forceCustom, setForceCustom] = useState(false)
+  const reader = useHostReader()
+  useEffect(() => {
+    let live = true
+    void getProjectFontFamilies(reader).then((list) => { if (live) setFonts(list) })
+    return () => { live = false }
+  }, [])
+
+  // The project's discovered fonts (variables + fonts used on any style) minus the ones
+  // already listed under Google/Web — what's left are the project's own custom fonts.
+  const builtInLower = new Set([...GOOGLE_FONTS, ...WEB_FONTS].map((f) => f.toLowerCase()))
+  const customFonts = fonts.filter((f) => !builtInLower.has(f.toLowerCase()))
+  const named = [...customFonts, ...GOOGLE_FONTS, ...WEB_FONTS]
+  const byPrimary = new Map(named.map((f) => [primaryFamily(f), f]))
+
+  const current = d.present ? d.value : ''
+  const matched = current ? byPrimary.get(primaryFamily(current)) : undefined
+  const customMode = forceCustom || (d.present && !matched)
+
+  const options: SelectOption<string>[] = [{ value: '', label: 'Default' }]
+  const group = (heading: string, list: string[]) => {
+    if (!list.length) return
+    options.push({ value: `__head_${heading}`, label: heading, heading: true })
+    for (const f of list) options.push({ value: f, label: f, indent: true })
+  }
+  group('Custom fonts', customFonts)
+  group('Google fonts', GOOGLE_FONTS)
+  group('Web fonts', WEB_FONTS)
+  options.push({ value: CUSTOM, label: 'Custom…' })
+
+  const pick = (value: string) => {
+    if (value === CUSTOM) { setForceCustom(true); return }
+    setForceCustom(false)
+    if (!value) { clearProp('font-family'); return }
+    setProp('font-family', quoteFamily(value), false)
+  }
+
+  return (
+    <div className="embed-editor_size-row">
+      <PropLabel label="Font" prop="font-family" d={d} contributors={read('font-family')?.contributors ?? []} busy={busy} onClear={() => { setForceCustom(false); clearProp('font-family') }} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <Select
+        value={customMode ? CUSTOM : (matched ?? '')}
+        options={options}
+        onChange={pick}
+        onPreview={(value) => liveSetProp('font-family', value && value !== CUSTOM ? quoteFamily(value) : null, false)}
+        ariaLabel="Font family"
+        disabled={busy}
+        searchable
+        searchPlaceholder="Search fonts…"
+        customInput={customMode ? (
+          <LiveInput
+            // Start empty when switching to Custom from a NAMED font (so typing doesn't
+            // append onto e.g. "Montserrat" → "Montserratunset"); keep the current value
+            // when it's already a custom one being edited.
+            value={forceCustom && matched ? '' : (d.present ? joinImportant(d.value, d.important) : '')}
+            busy={busy}
+            placeholder="font-family"
+            ariaLabel="Font family"
+            className="u-select-custom-input"
+            prop="font-family"
+            autoFocus={forceCustom}
+            onCommit={(value, important) => setProp('font-family', value, important)}
+            onLiveCommit={(value, important) => liveSetProp('font-family', value, important)}
+            onClear={() => { setForceCustom(false); clearProp('font-family') }}
+          />
+        ) : undefined}
+      />
+    </div>
+  )
+}
+
+// ─────────────────────────── Font weight ───────────────────────────
+
+const WEIGHTS: ReadonlyArray<[string, string]> = [
+  ['100', '100 - Thin'], ['200', '200 - Extra Light'], ['300', '300 - Light'],
+  ['400', '400 - Normal'], ['500', '500 - Medium'], ['600', '600 - Semi Bold'],
+  ['700', '700 - Bold'], ['800', '800 - Extra Bold'], ['900', '900 - Black'],
+]
+const WEIGHT_VALUES = new Set(WEIGHTS.map(([v]) => v))
+// Map the CSS keywords onto the numeric scale so they select the right option.
+function normalizeWeight(value: string): string {
+  const v = value.trim().toLowerCase()
+  if (v === 'normal') return '400'
+  if (v === 'bold') return '700'
+  return v
+}
+
+function WeightField({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const d = displayOf(read('font-weight'))
+  const [forceCustom, setForceCustom] = useState(false)
+  const normalized = d.present ? normalizeWeight(d.value) : ''
+  const matched = WEIGHT_VALUES.has(normalized) ? normalized : undefined
+  const customMode = forceCustom || (d.present && !matched)
+
+  const options: SelectOption<string>[] = [{ value: '', label: 'Default' }, ...WEIGHTS.map(([value, label]) => ({ value, label }))]
+  options.push({ value: CUSTOM, label: 'Custom…' })
+
+  const pick = (value: string) => {
+    if (value === CUSTOM) { setForceCustom(true); return }
+    setForceCustom(false)
+    if (!value) { clearProp('font-weight'); return }
+    setProp('font-weight', value, false)
+  }
+
+  return (
+    <div className="embed-editor_size-row">
+      <PropLabel label="Weight" prop="font-weight" d={d} contributors={read('font-weight')?.contributors ?? []} busy={busy} onClear={() => { setForceCustom(false); clearProp('font-weight') }} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <Select
+        value={customMode ? CUSTOM : (matched ?? '')}
+        options={options}
+        onChange={pick}
+        onPreview={(value) => liveSetProp('font-weight', value === CUSTOM ? null : value, false)}
+        ariaLabel="Font weight"
+        disabled={busy}
+        customInput={customMode ? (
+          <LiveInput
+            value={d.present ? joinImportant(d.value, d.important) : ''}
+            busy={busy}
+            placeholder="font-weight"
+            ariaLabel="Font weight"
+            className="u-select-custom-input"
+            prop="font-weight"
+            autoFocus={forceCustom}
+            onCommit={(value, important) => setProp('font-weight', value, important)}
+            onLiveCommit={(value, important) => liveSetProp('font-weight', value, important)}
+            onClear={() => { setForceCustom(false); clearProp('font-weight') }}
+          />
+        ) : undefined}
+      />
+    </div>
+  )
+}
+
+const ALIGN_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'left',    label: <TextAlignLeftIcon />,    ariaLabel: 'Left',    menuLabel: 'Left'    },
+  { value: 'center',  label: <TextAlignCenterIcon />,  ariaLabel: 'Center',  menuLabel: 'Center'  },
+  { value: 'right',   label: <TextAlignRightIcon />,   ariaLabel: 'Right',   menuLabel: 'Right'   },
+  { value: 'justify', label: <TextAlignJustifyIcon />, ariaLabel: 'Justify', menuLabel: 'Justify' },
+]
+
+function AlignRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const d = displayOf(read('text-align'))
+  const authored = d.present ? d.value : ''
+  const resolvedValue = useHighlight(authored.trim().toLowerCase(), 'text-align', ALIGN_OPTIONS.map((option) => option.value), 'left')
+  return (
+    <div className="embed-editor_size-row">
+      <PropLabel label="Align" prop="text-align" d={d} contributors={read('text-align')?.contributors ?? []} busy={busy} onClear={() => clearProp('text-align')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <SegmentedControl
+        variant="field"
+        options={ALIGN_OPTIONS}
+        value={authored}
+        resolvedValue={resolvedValue}
+        important={d.important}
+        prop="text-align"
+        fallback="left"
+        busy={busy}
+        ariaLabel="Text align"
+        onCommit={(value, important) => setProp('text-align', value, important)}
+        onLiveCommit={(value, important) => liveSetProp('text-align', value, important)}
+        onClear={() => clearProp('text-align')}
+      />
+    </div>
+  )
+}
+
+const DECOR_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',         label: <DecorNoneIcon />,          ariaLabel: 'None',          menuLabel: 'None'          },
+  { value: 'line-through', label: <DecorStrikethroughIcon />, ariaLabel: 'Strikethrough', menuLabel: 'Strikethrough' },
+  { value: 'underline',    label: <DecorUnderlineIcon />,     ariaLabel: 'Underline',     menuLabel: 'Underline'     },
+  { value: 'overline',     label: <DecorOverlineIcon />,      ariaLabel: 'Overline',      menuLabel: 'Overline'      },
+]
+const DECOR_KEYWORDS = ['underline', 'overline', 'line-through', 'none']
+
+function DecorRow(props: Props) {
+  const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector } = props
+  // the editor's native Style model stores the `text-decoration` SHORTHAND — writing the
+  // `text-decoration-line` longhand is silently dropped by the Style API — so edits /
+  // clear target the shorthand. Display reads the shorthand, falling back to the
+  // longhand an embed might use.
+  const d = displayOf(read('text-decoration'))
+  const raw = d.present ? d.value : displayOf(read('text-decoration-line')).value
+  const parts = parseDecoration(raw)
+  // The bar reflects only the line facet — a single keyword, or None (X). Combos and
+  // the divider style/color live in the "…" popover, so picking a segment recomposes
+  // the shorthand while preserving any style/color already set.
+  const current = parts.lines.length ? (LINE_ORDER.find((l) => parts.lines.includes(l)) ?? 'none') : 'none'
+  // A value with no line, style or explicit `none` (unset, var(), …) is shown as
+  // itself in the custom field rather than as the None segment.
+  const custom = !!raw.trim() && !parts.lines.length && !parts.style && !/\bnone\b/i.test(raw)
+  // Set on another selector → show it but leave the value empty, so clicking the
+  // shown segment still writes it to the picked selector.
+  const setOnPicked = ['text-decoration', 'text-decoration-line'].some((p) => read(p)?.source === 'selected')
+  const writeLine = (value: string, important: boolean, live: boolean) => {
+    const put = live ? liveSetProp : setProp
+    const low = value.trim().toLowerCase()
+    if (DECOR_KEYWORDS.includes(low)) put('text-decoration', composeDecoration({ ...parts, lines: low === 'none' ? [] : [low] }), important)
+    else put('text-decoration', value, important) // a custom value typed in the bar
+  }
+  const anySet = DECOR_PROPS.some((prop) => read(prop)?.source === 'selected')
+  const authored = setOnPicked ? (custom ? raw : current) : ''
+  const resolvedValue = useHighlight(authored.trim().toLowerCase(), 'text-decoration', DECOR_OPTIONS.map((option) => option.value), current)
+  return (
+    <div className="embed-editor_size-row embed-editor_more-row">
+      <PropLabel label="Decor" prop="text-decoration" d={d} contributors={read('text-decoration')?.contributors ?? []} busy={busy} onClear={() => clearProp(['text-decoration', 'text-decoration-line'])} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <div className="embed-editor_more-control">
+        <SegmentedControl
+          variant="field"
+          options={DECOR_OPTIONS}
+          value={authored}
+          resolvedValue={resolvedValue}
+          // The bar shows the line facet only; !important is not part of it (as before).
+          important={false}
+          fallback={current}
+          prop="text-decoration"
+          variablePicker
+          connectVariable={VariableConnect}
+          busy={busy}
+          ariaLabel="Text decoration"
+          onCommit={(value, important) => writeLine(value, important, false)}
+          onLiveCommit={(value, important) => writeLine(value, important, true)}
+          onClear={() => clearProp(['text-decoration', 'text-decoration-line'])}
+        />
+        <MorePopover title="Decoration & underline" active={anySet} busy={busy}>
+          <DecorationPopover {...props} />
+        </MorePopover>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────── Stacked segmented cells (italicize / capitalize / direction) ───────────────
+
+const ITALIC_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'normal', label: <FontStyleRegularIcon />, ariaLabel: 'Regular', menuLabel: 'Regular' },
+  { value: 'italic', label: <FontStyleItalicIcon />,  ariaLabel: 'Italic',  menuLabel: 'Italic'  },
+]
+const TRANSFORM_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',       label: <DecorNoneIcon />,           ariaLabel: 'None',       menuLabel: 'None'                  },
+  { value: 'uppercase',  label: <TransformCapsIcon />,       ariaLabel: 'ALL CAPS',   menuLabel: 'ALL CAPS'              },
+  { value: 'capitalize', label: <TransformCapitalizeIcon />, ariaLabel: 'Capitalize', menuLabel: 'Capitalize Every Word' },
+  { value: 'lowercase',  label: <TransformLowercaseIcon />,  ariaLabel: 'lowercase',  menuLabel: 'lowercase'             },
+]
+const DIRECTION_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'ltr', label: <DirectionLtrIcon />, ariaLabel: 'Left to right', menuLabel: 'Left to right' },
+  { value: 'rtl', label: <DirectionRtlIcon />, ariaLabel: 'Right to left', menuLabel: 'Right to left' },
+]
+
+// A segmented icon bar stacked over its clickable label, for the three-up bottom
+// row (mirrors StackedField). `fallback` is the CSS default shown active when unset.
+function SegCell({ prop, label, ariaLabel, options, fallback, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+  prop: string
+  label: string
+  ariaLabel: string
+  options: ReadonlyArray<SegmentedFieldOption>
+  fallback: string
+} & Props) {
+  const d = displayOf(read(prop))
+  const authored = d.present ? d.value : ''
+  const resolvedValue = useHighlight(authored.trim().toLowerCase(), prop, options.map((option) => option.value), fallback)
+  return (
+    <div className="embed-editor_type-cell">
+      <SegmentedControl
+        variant="field"
+        options={options}
+        value={authored}
+        resolvedValue={resolvedValue}
+        important={d.important}
+        prop={prop}
+        fallback={fallback}
+        busy={busy}
+        ariaLabel={ariaLabel}
+        onCommit={(value, important) => setProp(prop, value, important)}
+        onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
+        onClear={() => clearProp(prop)}
+      />
+      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={() => clearProp(prop)} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+    </div>
+  )
+}
+
+// ─────────────────────────── Color ───────────────────────────
+
+function ColorField(props: Props) {
+  return (
+    <div className="embed-editor_size-row">
+      <TextField prop="color" label="Color" placeholder="currentColor" swatchLabel="Text color" {...props} />
+    </div>
+  )
+}
+
+// ─────────────────────────── Columns advanced options ───────────────────────────
+
+// The multi-column properties owned by the "…" popover — used to light the trigger
+// when any is set on the picked selector (they're also excluded from the generic
+// row list in EmbedEditor's TYPOGRAPHY_CONTROL_PROPS).
+const COLUMN_MORE_PROPS = ['column-gap', 'column-rule-style', 'column-rule-width', 'column-rule-color', 'column-span'] as const
+
+
+const RULE_STYLE_OPTIONS: ReadonlyArray<SegmentedFieldOption> = [
+  { value: 'none',   label: <DecorNoneIcon />,  ariaLabel: 'None',   menuLabel: 'None'   },
+  { value: 'solid',  label: <RuleSolidIcon />,  ariaLabel: 'Solid',  menuLabel: 'Solid'  },
+  { value: 'dashed', label: <RuleDashedIcon />, ariaLabel: 'Dashed', menuLabel: 'Dashed' },
+  { value: 'dotted', label: <RuleDottedIcon />, ariaLabel: 'Dotted', menuLabel: 'Dotted' },
+]
+
+// The clearable label for popover rows — same provenance behavior as the panel's
+// PropLabel: orange (set via another selector) opens the provenance popover; blue
+// (set on the picked selector) opens a reset menu that also lists every contributing
+// selector + whether it's a designer style or an embed; unset is a dim caption.
+// `active` / `onClear` can be overridden for a control that edits one facet of a
+// shorthand (e.g. the divider Style within `text-decoration`).
+function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSelector, active, onClear }: {
+  label: string
+  prop: string
+  active?: boolean
+  onClear?: () => void
+} & Pick<Props, 'read' | 'busy' | 'clearProp' | 'onProvenance' | 'onSelectSelector'>) {
+  const resolved = read(prop)
+  const d = displayOf(resolved)
+  const contributors = resolved?.contributors ?? []
+  if (d.present && !d.isSelected) {
+    return <ProvenanceLabel label={label} props={[prop]} busy={busy} onProvenance={onProvenance} contributors={contributors} />
+  }
+  return (
+    <FieldLabel
+      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      active={active ?? d.isSelected}
+      disabled={busy}
+      onReset={onClear ?? (() => clearProp(prop))}
+      resetLabel="Clear"
+      tooltip={<PropertyLabelTip props={[prop]} />}
+      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      responsiveProps={[prop]}
+      menuNote={(close) => <ProvenanceList contributors={resolved?.contributors ?? []} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+    >
+      {label}
+    </FieldLabel>
+  )
+}
+
+// A length-field row inside the popover (Gap / divider Width).
+function LenRow({ prop, label, placeholder, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: {
+  prop: string
+  label: string
+  placeholder: string
+} & Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'liveSetProp' | 'onProvenance' | 'onSelectSelector'>) {
+  const d = displayOf(read(prop))
+  const external = d.present ? joinImportant(d.value, d.important) : ''
+  return (
+    <div className="embed-editor_size-row">
+      <PopLabel label={label} prop={prop} read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <LiveInput
+        value={external}
+        busy={busy}
+        placeholder={placeholder}
+        ariaLabel={label}
+        className="u-input embed-editor_size-input"
+        dataProp={prop}
+        prop={prop}
+        onCommit={(value, important) => setProp(prop, value, important)}
+        onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
+        onClear={() => clearProp(prop)}
+      />
+    </div>
+  )
+}
+
+function RuleStyleRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'liveSetProp' | 'onProvenance' | 'onSelectSelector'>) {
+  const d = displayOf(read('column-rule-style'))
+  const authored = d.present ? d.value : ''
+  const resolvedValue = useHighlight(authored.trim().toLowerCase(), 'column-rule-style', RULE_STYLE_OPTIONS.map((option) => option.value), 'none')
+  return (
+    <div className="embed-editor_size-row">
+      <PopLabel label="Style" prop="column-rule-style" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <SegmentedControl
+        variant="field"
+        options={RULE_STYLE_OPTIONS}
+        value={authored}
+        resolvedValue={resolvedValue}
+        important={d.important}
+        prop="column-rule-style"
+        fallback="none"
+        busy={busy}
+        ariaLabel="Divider style"
+        onCommit={(value, important) => setProp('column-rule-style', value, important)}
+        onLiveCommit={(value, important) => liveSetProp('column-rule-style', value, important)}
+        onClear={() => clearProp('column-rule-style')}
+      />
+    </div>
+  )
+}
+
+function RuleColorRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'liveSetProp' | 'onProvenance' | 'onSelectSelector'>) {
+  const d = displayOf(read('column-rule-color'))
+  const external = d.present ? joinImportant(d.value, d.important) : ''
+  // A live drag writes to the canvas, not to the model this row reads — so the
+  // colour it emitted is what the swatch and the field show until the model
+  // catches up. Without this the page moved under the pointer while the number
+  // beside it sat still (see live-color.ts).
+  const [shown, noteLive] = useLiveColor(external)
+  const swatch = (
+    <ColorSwatch
+      value={shown.replace(/\s*!important\s*$/i, '').trim()}
+      busy={busy}
+      ariaLabel="Divider color"
+      onChange={(c, live) => {
+        noteLive(live ? c : null)
+        if (live) liveSetProp('column-rule-color', c, false)
+        else setProp('column-rule-color', c, false)
+      }}
+    />
+  )
+  return (
+    <div className="embed-editor_size-row">
+      <PopLabel label="Color" prop="column-rule-color" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <div className="embed-editor_type-field">
+        {swatch}
+        <LiveInput
+          value={shown}
+          busy={busy}
+          placeholder="Set a color"
+          ariaLabel="Divider color"
+          className="u-input embed-editor_size-input"
+          dataProp="column-rule-color"
+          prop="column-rule-color"
+          onCommit={(value, important) => setProp('column-rule-color', value, important)}
+          onLiveCommit={(value, important) => liveSetProp('column-rule-color', value, important)}
+          onClear={() => clearProp('column-rule-color')}
+        />
+      </div>
+    </div>
+  )
+}
+
+function SpanRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'onProvenance' | 'onSelectSelector'>) {
+  const d = displayOf(read('column-span'))
+  const value = useHighlight(d.present ? d.value.trim().toLowerCase() : '', 'column-span', ['none', 'all'], 'none') === 'all' ? 'all' : 'none'
+  return (
+    <div className="embed-editor_size-row">
+      <PopLabel label="Span" prop="column-span" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <SegmentedControl
+        options={[{ value: 'none', label: "Don't" }, { value: 'all', label: 'Do' }]}
+        value={value}
+        onChange={(next) => setProp('column-span', next, false)}
+        ariaLabel="Column span"
+        disabled={busy}
+      />
+    </div>
+  )
+}
+
+// A "…" trigger button that toggles an anchored options popover. The popover is
+// absolutely positioned (left/right:0) against the nearest positioned ancestor —
+// the caller's row wrapper — so it spans the full row and never overflows the
+// panel. Reused by the Columns and Decoration advanced controls.
+function MorePopover({ title, active, busy, children }: {
+  title: string
+  active: boolean
+  busy: boolean
+  children: ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (event: MouseEvent) => {
+      // eslint-disable-next-line local/no-unvalidated-assertion
+      const target = event.target as Element | null
+      // eslint-disable-next-line local/no-unvalidated-assertion
+      if (rootRef.current?.contains(target as Node)) return
+      // A label inside the popover can open the provenance popover, which is portaled
+      // to <body> (outside this wrapper) — clicks there must not close the popover.
+      if (target?.closest?.('.embed-editor_provenance')) return
+      setOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey) // widget-local: Escape closes the More popover.
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open])
+  return (
+    <div ref={rootRef} className="embed-editor_more">
+      <button
+        type="button"
+        className={`embed-editor_more-btn ${open ? 'is-open' : ''} ${active ? 'is-set' : ''}`}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={title}
+        disabled={busy}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <MoreIcon />
+      </button>
+      {open ? (
+        <div className="embed-editor_more-popover" role="dialog" aria-label={title}>
+          <div className="embed-editor_more-head">
+            <span className="embed-editor_more-title">{title}</span>
+            <button type="button" className="embed-editor_more-close" aria-label="Close" onClick={() => setOpen(false)}>
+              <CloseIcon />
+            </button>
+          </div>
+          {children}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+// The advanced-columns popover body: multi-column Gap, the column-rule divider
+// (style / width / color), and the child column-span. Every field reads/writes
+// through the same resolved model as the rest of the panel; unset props read empty.
+function ColumnsPopover(props: Props) {
+  return (
+    <>
+      <div className="embed-editor_more-group">
+        <LenRow prop="column-gap" label="Gap" placeholder="0px" {...props} />
+      </div>
+      <div className="embed-editor_more-group">
+        <p className="embed-editor_more-heading">Divider settings</p>
+        <RuleStyleRow {...props} />
+        <LenRow prop="column-rule-width" label="Width" placeholder="0px" {...props} />
+        <RuleColorRow {...props} />
+      </div>
+      <div className="embed-editor_more-group">
+        <p className="embed-editor_more-heading">Column child</p>
+        <SpanRow {...props} />
+      </div>
+    </>
+  )
+}
+
+// The Letter spacing / Text indent / Columns three-up row, with a trailing "…"
+// button opening the advanced-columns popover (mirrors the editor's Columns UI).
+function ColumnsRow(props: Props) {
+  const anySet = COLUMN_MORE_PROPS.some((prop) => props.read(prop)?.source === 'selected')
+  return (
+    <div className="embed-editor_columns">
+      <div className="embed-editor_type-triple">
+        <StackedField prop="letter-spacing" label="LS" placeholder="0em" {...props} />
+        <StackedField prop="text-indent" label="TI" placeholder="0px" {...props} />
+        <StackedField prop="column-count" label="Cols" placeholder="Auto" {...props} />
+      </div>
+      <MorePopover title="Columns" active={anySet} busy={props.busy}>
+        <ColumnsPopover {...props} />
+      </MorePopover>
+    </div>
+  )
+}
+
+// ─────────────────────────── Text-decoration advanced options ───────────────────────────
+
+// the host (and this control) stores line + style + color in the `text-decoration`
+// shorthand; thickness + skip-ink are separate longhands. Splitting the shorthand
+// lets the popover's Line / Style / Color each edit one facet without touching the
+// others — and it stays in sync with the Decor segmented bar (same property).
+const DECOR_LINE_KW = ['underline', 'overline', 'line-through', 'blink']
+const DECOR_STYLE_KW = ['solid', 'double', 'dotted', 'dashed', 'wavy']
+const LINE_ORDER = ['underline', 'overline', 'line-through']
+const DECOR_PROPS = ['text-decoration', 'text-decoration-thickness', 'text-decoration-skip-ink'] as const
+
+type DecorParts = { lines: string[]; style: string; color: string }
+
+function parseDecoration(value: string): DecorParts {
+  const lines: string[] = []
+  let style = ''
+  const color: string[] = []
+  for (const tok of splitTopLevelSpaces(value).filter(Boolean)) {
+    const low = tok.toLowerCase()
+    if (low === 'none') continue
+    if (DECOR_LINE_KW.includes(low)) { if (!lines.includes(low)) lines.push(low) }
+    else if (DECOR_STYLE_KW.includes(low)) style = low
+    else color.push(tok)
+  }
+  return { lines, style, color: color.join(' ') }
+}
+function composeDecoration({ lines, style, color }: DecorParts): string {
+  const ordered = LINE_ORDER.filter((l) => lines.includes(l))
+  return [...ordered, style, color].filter(Boolean).join(' ').trim() || 'none'
+}
+// The canonical Line-select key for a parsed value (ordered keywords, or 'none').
+function lineKey(lines: string[]): string {
+  const ordered = LINE_ORDER.filter((l) => lines.includes(l))
+  return ordered.length ? ordered.join(' ') : 'none'
+}
+
+const DECOR_LINE_OPTIONS: SelectOption<string>[] = [
+  { value: 'none', label: 'None', icon: <DecorNoneIcon /> },
+  { value: 'line-through', label: 'Strikethrough', icon: <DecorStrikethroughIcon /> },
+  { value: 'underline', label: 'Underline', icon: <DecorUnderlineIcon /> },
+  { value: 'overline', label: 'Overline', icon: <DecorOverlineIcon /> },
+  { value: 'underline overline', label: 'Underline + Overline' },
+  { value: 'underline line-through', label: 'Underline + Strikethrough' },
+  { value: 'overline line-through', label: 'Overline + Strikethrough' },
+  { value: 'underline overline line-through', label: 'All' },
+]
+const DECOR_STYLE_OPTIONS: SelectOption<string>[] = [
+  { value: 'solid', label: 'Solid', icon: <RuleSolidIcon /> },
+  { value: 'double', label: 'Double', icon: <RuleDoubleIcon /> },
+  { value: 'dotted', label: 'Dotted', icon: <RuleDottedIcon /> },
+  { value: 'dashed', label: 'Dashed', icon: <RuleDashedIcon /> },
+  { value: 'wavy', label: 'Wavy', icon: <RuleWavyIcon /> },
+]
+const SKIP_INK_OPTIONS: SelectOption<string>[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'none', label: 'None' },
+]
+
+// The Decoration & underline popover body: Line / Style / Color compose the
+// `text-decoration` shorthand; Thick and Skip ink are their own longhands.
+function DecorationPopover(props: Props) {
+  const { read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector } = props
+  const d = displayOf(read('text-decoration'))
+  const raw = d.present ? d.value : displayOf(read('text-decoration-line')).value
+  const parts = parseDecoration(raw)
+  const shorthandSet = d.isSelected
+  const write = (next: DecorParts, live = false) => (live ? liveSetProp : setProp)('text-decoration', composeDecoration(next), d.important)
+
+  const skip = displayOf(read('text-decoration-skip-ink'))
+
+  return (
+    <div className="embed-editor_more-group">
+      <div className="embed-editor_size-row">
+        <PopLabel label="Line" prop="text-decoration" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} active={shorthandSet} onClear={() => clearProp(['text-decoration', 'text-decoration-line'])} />
+        <Select
+          value={lineKey(parts.lines)}
+          options={DECOR_LINE_OPTIONS}
+          onChange={(value) => write({ ...parts, lines: value === 'none' ? [] : value.split(' ') })}
+          onPreview={(value) => (value == null
+            ? liveSetProp('text-decoration', null, d.important)
+            : write({ ...parts, lines: value === 'none' ? [] : value.split(' ') }, true))}
+          ariaLabel="Decoration line"
+          disabled={busy}
+        />
+      </div>
+      <div className="embed-editor_size-row">
+        <PopLabel label="Style" prop="text-decoration" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} active={shorthandSet && parts.style !== ''} onClear={() => write({ ...parts, style: '' })} />
+        <Select
+          value={parts.style || 'solid'}
+          options={DECOR_STYLE_OPTIONS}
+          onChange={(value) => write({ ...parts, style: value === 'solid' ? '' : value })}
+          onPreview={(value) => (value == null
+            ? liveSetProp('text-decoration', null, d.important)
+            : write({ ...parts, style: value === 'solid' ? '' : value }, true))}
+          ariaLabel="Decoration style"
+          disabled={busy}
+        />
+      </div>
+      <LenRow prop="text-decoration-thickness" label="Thick" placeholder="Auto" {...props} />
+      <div className="embed-editor_size-row">
+        <PopLabel label="Color" prop="text-decoration" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} active={shorthandSet && parts.color !== ''} onClear={() => write({ ...parts, color: '' })} />
+        <div className="embed-editor_type-field">
+          <ColorSwatch value={parts.color} busy={busy} ariaLabel="Decoration color" onChange={(c, live) => write({ ...parts, color: c }, live)} />
+          <LiveInput
+            value={parts.color}
+            busy={busy}
+            placeholder="Set a color"
+            ariaLabel="Decoration color"
+            className="u-input embed-editor_size-input"
+            prop="color"
+            onCommit={(value) => write({ ...parts, color: value })}
+            onLiveCommit={(value) => write({ ...parts, color: value }, true)}
+            onClear={() => write({ ...parts, color: '' })}
+          />
+        </div>
+      </div>
+      <div className="embed-editor_size-row">
+        <PopLabel label="Skip ink" prop="text-decoration-skip-ink" read={read} busy={busy} clearProp={clearProp} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+        <Select
+          value={skip.present ? skip.value.trim().toLowerCase() : 'auto'}
+          options={SKIP_INK_OPTIONS}
+          onChange={(value) => setProp('text-decoration-skip-ink', value, false)}
+          onPreview={(value) => liveSetProp('text-decoration-skip-ink', value, false)}
+          ariaLabel="Skip ink"
+          disabled={busy}
+        />
+      </div>
+      <p className="embed-editor_more-note">The browser will try to interrupt overlines and underlines to prevent drawing over glyphs.</p>
+    </div>
+  )
+}
+
+// ─────────────── Breaking (word-break / white-space) ───────────────
+
+// One "Breaking" row holds two dropdowns — Word (word-break) and Line
+// (white-space) — each stacked over its own clickable label (mirrors classic panels).
+type BreakDef = {
+  prop: string
+  label: string
+  ariaLabel: string
+  /** CSS default shown selected when unset (the label stays dim until set). */
+  fallback: string
+  /** [css value, menu label] pairs, in the editor's order. */
+  options: ReadonlyArray<readonly [string, string]>
+}
+
+const WORD_BREAK: BreakDef = {
+  prop: 'word-break',
+  label: 'Word',
+  ariaLabel: 'Word breaking',
+  fallback: 'normal',
+  options: [['normal', 'Normal'], ['break-all', 'Break all'], ['keep-all', 'Keep all']],
+}
+const WHITE_SPACE: BreakDef = {
+  prop: 'white-space',
+  label: 'Line',
+  ariaLabel: 'Line breaking',
+  fallback: 'normal',
+  options: [
+    ['normal', 'Normal'], ['nowrap', 'No wrap'], ['pre', 'Pre'],
+    ['pre-wrap', 'Pre wrap'], ['pre-line', 'Pre line'], ['break-spaces', 'Break spaces'],
+  ],
+}
+
+// A single-property value dropdown with the shared blue/orange resolved model: it
+// shows the matched option (or the CSS default when unset), and drops into Custom
+// mode with a free-text field for an unknown value (mirrors WeightField). Writes
+// target the picked selector; the caller owns `forceCustom` so its label's Clear
+// can also drop out of custom mode.
+function EnumSelect({ prop, ariaLabel, fallback, options: opts, forceCustom, setForceCustom, read, busy, setProp, clearProp, liveSetProp }: {
+  prop: string
+  ariaLabel: string
+  fallback: string
+  options: ReadonlyArray<readonly [string, string]>
+  forceCustom: boolean
+  setForceCustom: (value: boolean) => void
+} & Pick<Props, 'read' | 'busy' | 'setProp' | 'clearProp' | 'liveSetProp'>) {
+  const d = displayOf(read(prop))
+  const values = new Set(opts.map(([value]) => value))
+  const current = d.present ? d.value.trim().toLowerCase() : ''
+  const matched = values.has(current) ? current : undefined
+  // Unset → show what the page computes for this element (an inherited value, a rule
+  // the panel's matcher can't see), and only then the CSS default.
+  const shownComputed = useHighlight('', matched ? '' : prop, opts.map(([value]) => value), fallback)
+  const customMode = forceCustom || (d.present && !matched)
+
+  const options: SelectOption<string>[] = opts.map(([value, optLabel]) => ({ value, label: optLabel }))
+  options.push({ value: CUSTOM, label: 'Custom…' })
+
+  // Focus + select the custom field once its `unset` write settles (busy clears), so
+  // its draft has synced to `unset` — autoFocus would grab it before the write lands.
+  const wantFocus = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (customMode && wantFocus.current && !busy) {
+      wantFocus.current = false
+      inputRef.current?.focus()
+      inputRef.current?.select()
+    }
+  }, [customMode, busy])
+
+  const pick = (value: string) => {
+    if (value === CUSTOM) {
+      // Always seed Custom with `unset` — a valid default that applies immediately and
+      // that the user can type over (selected on focus), rather than a blank/stale field.
+      wantFocus.current = true
+      setForceCustom(true)
+      setProp(prop, 'unset', false)
+      return
+    }
+    setForceCustom(false)
+    setProp(prop, value, false)
+  }
+
+  return (
+    <Select
+      value={customMode ? CUSTOM : (matched ?? shownComputed)}
+      options={options}
+      onChange={pick}
+      onPreview={(value) => liveSetProp(prop, value === CUSTOM ? null : value, false)}
+      ariaLabel={ariaLabel}
+      disabled={busy}
+      customInput={customMode ? (
+        <LiveInput
+          inputRef={inputRef}
+          value={d.present ? joinImportant(d.value, d.important) : 'unset'}
+          busy={busy}
+          placeholder={prop}
+          ariaLabel={ariaLabel}
+          className="u-select-custom-input"
+          prop={prop}
+          onCommit={(value, important) => setProp(prop, value, important)}
+          onLiveCommit={(value, important) => liveSetProp(prop, value, important)}
+          onClear={() => { setForceCustom(false); clearProp(prop) }}
+        />
+      ) : undefined}
+    />
+  )
+}
+
+// A dropdown cell: the value Select stacked over its clickable label.
+function BreakSelect({ def, read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: { def: BreakDef } & Props) {
+  const { prop, label, ariaLabel, fallback, options } = def
+  const [forceCustom, setForceCustom] = useState(false)
+  const d = displayOf(read(prop))
+  const onClear = () => { setForceCustom(false); clearProp(prop) }
+  return (
+    <div className="embed-editor_type-cell">
+      <EnumSelect prop={prop} ariaLabel={ariaLabel} fallback={fallback} options={options} forceCustom={forceCustom} setForceCustom={setForceCustom} read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} />
+      <PropLabel label={label} prop={prop} d={d} contributors={read(prop)?.contributors ?? []} busy={busy} onClear={onClear} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+    </div>
+  )
+}
+
+// The Breaking row: a static "Breaking" label in the shared label column, then the
+// Word + Line dropdowns sharing the control area.
+function BreakingRow(props: Props) {
+  return (
+    <div className="embed-editor_break-row">
+      <span className="embed-editor_size-label embed-editor_break-title">Breaking</span>
+      <div className="embed-editor_break-pair">
+        <BreakSelect def={WORD_BREAK} {...props} />
+        <BreakSelect def={WHITE_SPACE} {...props} />
+      </div>
+    </div>
+  )
+}
+
+// ─────────────── Wrap (overflow-wrap) ───────────────
+
+const WRAP_OPTIONS: ReadonlyArray<readonly [string, string]> = [
+  ['normal', 'Normal'], ['anywhere', 'Anywhere'], ['break-word', 'Break word'],
+]
+
+// A single full-width row: the "Wrap" label + the overflow-wrap dropdown.
+function WrapRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const [forceCustom, setForceCustom] = useState(false)
+  const d = displayOf(read('overflow-wrap'))
+  const onClear = () => { setForceCustom(false); clearProp('overflow-wrap') }
+  return (
+    <div className="embed-editor_size-row">
+      <PropLabel label="Wrap" prop="overflow-wrap" d={d} contributors={read('overflow-wrap')?.contributors ?? []} busy={busy} onClear={onClear} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <EnumSelect prop="overflow-wrap" ariaLabel="Text wrap" fallback="normal" options={WRAP_OPTIONS} forceCustom={forceCustom} setForceCustom={setForceCustom} read={read} busy={busy} setProp={setProp} clearProp={clearProp} liveSetProp={liveSetProp} />
+    </div>
+  )
+}
+
+// ─────────────────────────── Section ───────────────────────────
+
+// ─────────────── Truncate (text-overflow) ───────────────
+
+function TruncateRow({ read, busy, setProp, clearProp, onProvenance, onSelectSelector }: Props) {
+  const d = displayOf(read('text-overflow'))
+  const shownOverflow = useHighlight('', d.present ? '' : 'text-overflow', ['clip', 'ellipsis'], 'clip')
+  const current = d.present
+    ? (d.value.trim().toLowerCase() === 'ellipsis' ? 'ellipsis' : 'clip')
+    : shownOverflow
+  return (
+    <div className="embed-editor_size-row">
+      <PropLabel label="Truncate" prop="text-overflow" d={d} contributors={read('text-overflow')?.contributors ?? []} busy={busy} onClear={() => clearProp('text-overflow')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <SegmentedControl
+        options={[{ value: 'clip', label: 'Clip' }, { value: 'ellipsis', label: 'Ellipsis' }]}
+        value={current}
+        onChange={(v) => setProp('text-overflow', v, false)}
+        ariaLabel="Truncate"
+        disabled={busy}
+      />
+    </div>
+  )
+}
+
+// ─────────────── Stroke (-webkit-text-stroke) ───────────────
+
+function StrokeRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const wd = displayOf(read('-webkit-text-stroke-width'))
+  const cd = displayOf(read('-webkit-text-stroke-color'))
+  // The "Stroke" title reflects either longhand being set and clears both; each cell's
+  // caption (Width/Color) owns its own provenance/clear.
+  const combined: Display = { present: wd.present || cd.present, isSelected: wd.isSelected || cd.isSelected, overridden: false, winnerSelector: '', value: '', important: false }
+  return (
+    <div className="embed-editor_break-row">
+      <PropLabel label="Stroke" prop="-webkit-text-stroke-width" d={combined} contributors={read('-webkit-text-stroke-width')?.contributors ?? []} busy={busy} onClear={() => clearProp(['-webkit-text-stroke-width', '-webkit-text-stroke-color'])} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+      <div className="embed-editor_break-pair embed-editor_stroke-pair">
+        <div className="embed-editor_type-cell">
+          <LiveInput value={wd.present ? joinImportant(wd.value, wd.important) : ''} busy={busy} placeholder="0px" ariaLabel="Stroke width" className="u-input embed-editor_size-input" dataProp="-webkit-text-stroke-width" prop="-webkit-text-stroke-width"
+            onCommit={(v, imp) => setProp('-webkit-text-stroke-width', v, imp)} onLiveCommit={(v, imp) => liveSetProp('-webkit-text-stroke-width', v, imp)} onClear={() => clearProp('-webkit-text-stroke-width')} />
+          <PropLabel label="Width" prop="-webkit-text-stroke-width" d={wd} contributors={read('-webkit-text-stroke-width')?.contributors ?? []} busy={busy} onClear={() => clearProp('-webkit-text-stroke-width')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+        </div>
+        <div className="embed-editor_type-cell">
+          <div className="embed-editor_type-field">
+            <ColorSwatch value={cd.present ? cd.value : ''} busy={busy} ariaLabel="Stroke color" onChange={(c, live) => { if (live) liveSetProp('-webkit-text-stroke-color', c, false); else setProp('-webkit-text-stroke-color', c, false) }} />
+            <LiveInput value={cd.present ? joinImportant(cd.value, cd.important) : ''} busy={busy} placeholder="black" ariaLabel="Stroke color" className="u-input embed-editor_size-input" dataProp="-webkit-text-stroke-color" prop="-webkit-text-stroke-color"
+              onCommit={(v, imp) => setProp('-webkit-text-stroke-color', v, imp)} onLiveCommit={(v, imp) => liveSetProp('-webkit-text-stroke-color', v, imp)} onClear={() => clearProp('-webkit-text-stroke-color')} />
+          </div>
+          <PropLabel label="Color" prop="-webkit-text-stroke-color" d={cd} contributors={read('-webkit-text-stroke-color')?.contributors ?? []} busy={busy} onClear={() => clearProp('-webkit-text-stroke-color')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────── Text shadows (layered text-shadow) ───────────────
+
+
+function ShadowEditor({ shadow, busy, onChange }: { shadow: Shadow; busy: boolean; onChange: (patch: Partial<Shadow>, live: boolean) => void }) {
+  return (
+    <div className="embed-editor_type-shadow-editor">
+      <ShadowNum label="X" value={shadow.x} busy={busy} onCommit={(v) => onChange({ x: v }, false)} onLive={(v) => onChange({ x: v }, true)} />
+      <ShadowNum label="Y" value={shadow.y} busy={busy} onCommit={(v) => onChange({ y: v }, false)} onLive={(v) => onChange({ y: v }, true)} />
+      <ShadowNum label="Blur" value={shadow.blur} busy={busy} onCommit={(v) => onChange({ blur: v }, false)} onLive={(v) => onChange({ blur: v }, true)} />
+      <ShadowColorRow color={shadow.color} busy={busy} onChange={(c, live) => onChange({ color: c }, live)} />
+    </div>
+  )
+}
+
+function TextShadowsRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
+  const d = displayOf(read('text-shadow'))
+  const rows = parseHideable(d.present ? d.value : '', ',', parseShadows)
+  const shadows = rows.map((r) => r.item)
+  const [openIdx, setOpenIdx] = useState<number | null>(null)
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
+  const write = (next: Array<Hideable<Shadow>>, live: boolean) => {
+    const value = serializeHideable(next, ',', serializeShadows)
+    if (live) { if (value) liveSetProp('text-shadow', value, false); return }
+    if (value) setProp('text-shadow', value, false); else clearProp('text-shadow')
+  }
+  const add = () => { const next = [...rows, { item: blankShadow(), hidden: false }]; write(next, false); setOpenIdx(next.length - 1) }
+  const remove = (i: number) => { write(rows.filter((_, j) => j !== i), false); setOpenIdx((cur) => (cur === i ? null : cur != null && cur > i ? cur - 1 : cur)) }
+  const reorder = (from: number, to: number) => {
+    if (from === to) return
+    const next = [...rows]; const [moved] = next.splice(from, 1); next.splice(to, 0, moved); write(next, false)
+    setOpenIdx((cur) => (cur === from ? to : cur))
+  }
+  const patch = (i: number, p: Partial<Shadow>, live: boolean) => write(rows.map((r, j) => (j === i ? { ...r, item: { ...r.item, ...p } } : r)), live)
+  const toggle = (i: number) => write(rows.map((r, j) => (j === i ? { ...r, hidden: !r.hidden } : r)), false)
+
+  return (
+    <div className="embed-editor_type-shadows">
+      <div className="embed-editor_bg-layers-head">
+        <PropLabel label="Text shadows" prop="text-shadow" d={d} contributors={read('text-shadow')?.contributors ?? []} busy={busy} onClear={() => clearProp('text-shadow')} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />
+        <Button onClick={add} disabled={busy} title="Add a shadow" aria-label="Add a text shadow" icon={<PlusIcon />} />
+      </div>
+      <LayerList
+        count={shadows.length}
+        busy={busy}
+        ariaLabel="Text shadows"
+        onOpen={(i, el) => { setOpenIdx((cur) => (cur === i ? null : i)); setAnchorEl(el) }}
+        onReorder={reorder}
+        onRemove={remove}
+        isHidden={(i) => rows[i]?.hidden ?? false}
+        onToggleHidden={toggle}
+        renderRow={(i) => ({
+          preview: <span className="embed-editor_bg-layer-preview" style={{ background: `linear-gradient(${shadows[i].color}, ${shadows[i].color}), conic-gradient(#8883 25%, transparent 0 50%, #8883 0 75%, transparent 0) 0 0 / 10px 10px` }} aria-hidden="true" />,
+          label: shadowLabel(shadows[i]),
+        })}
+      />
+      {openIdx != null && anchorEl && shadows[openIdx] ? (
+        <LayerPopover anchorEl={anchorEl} ariaLabel="Text shadow" onClose={() => setOpenIdx(null)}>
+          <ShadowEditor shadow={shadows[openIdx]} busy={busy} onChange={(p, live) => patch(openIdx!, p, live)} />
+        </LayerPopover>
+      ) : null}
+    </div>
+  )
+}
+
+// ─────────────────────────── Section ───────────────────────────
+
+export default function TypographySection() {
+  const props: Props = useStylePanelContext()
+  return (
+    <div className="embed-editor_size embed-editor_type">
+      {/* Font identity */}
+      <FontFamilyField {...props} />
+      <WeightField {...props} />
+      <div className="embed-editor_size-grid">
+        <TextField prop="font-size" label="Size" placeholder="1rem" {...props} />
+        <TextField prop="line-height" label="Height" placeholder="1.5" {...props} />
+      </div>
+      <ColorField {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Text layout */}
+      <AlignRow {...props} />
+      <ColumnsRow {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Decoration & style transforms */}
+      <DecorRow {...props} />
+      <div className="embed-editor_type-triple embed-editor_type-segs">
+        <SegCell prop="font-style" label="Style" ariaLabel="Font style" options={ITALIC_OPTIONS} fallback="normal" {...props} />
+        <SegCell prop="text-transform" label="Case" ariaLabel="Text transform" options={TRANSFORM_OPTIONS} fallback="none" {...props} />
+        <SegCell prop="direction" label="Direction" ariaLabel="Text direction" options={DIRECTION_OPTIONS} fallback="ltr" {...props} />
+      </div>
+
+      <hr className="u-divider" />
+
+      {/* Overflow behaviour */}
+      <BreakingRow {...props} />
+      <WrapRow {...props} />
+      <TruncateRow {...props} />
+
+      <hr className="u-divider" />
+
+      {/* Stroke & shadows */}
+      <StrokeRow {...props} />
+      <TextShadowsRow {...props} />
+    </div>
+  )
+}
+
+// Props owned by dedicated TypographySection controls — kept out of generic fallthrough rows.
+const TYPOGRAPHY_CONTROL_PROPS = new Set([
+  'font-family', 'font-weight', 'font-size', 'line-height', 'color',
+  'text-align', 'letter-spacing', 'text-indent', 'column-count',
+  'font-style', 'text-transform', 'direction',
+  'text-decoration', 'text-decoration-line', 'text-decoration-style', 'text-decoration-color',
+  'text-decoration-thickness', 'text-decoration-skip-ink',
+  'word-break', 'white-space', 'overflow-wrap',
+  'column-gap', 'column-rule-style', 'column-rule-width', 'column-rule-color', 'column-span',
+  'text-overflow', '-webkit-text-stroke', '-webkit-text-stroke-width', '-webkit-text-stroke-color', 'text-shadow',
+])
+
+StyleSectionRegistry.register({
+  id: 'typography',
+  priority: 60,
+  component: TypographySection,
+  visibleFor: () => true,
+  keyBySelector: true,
+  controlledProps: TYPOGRAPHY_CONTROL_PROPS,
+})

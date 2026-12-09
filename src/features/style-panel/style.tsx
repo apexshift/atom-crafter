@@ -1,0 +1,148 @@
+// consumer: Inspector body for the Style view
+import React, { useCallback, useRef, useState } from 'react';
+import StylePanel from './StylePanel.tsx';
+import { InspectorBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
+import { asHostModel } from '../../panels/panelAdapters.ts';
+import { styleRepo } from '../../repos/styleRepo.ts';
+import {
+  appendCssImport,
+  cssImportStatement,
+  pageHasStyleSurface,
+  stylesheetRel,
+} from './lib/style-surface.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
+import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
+import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../selection/useSelectionStore.ts';
+import { findNodeById } from '../../page/pageModelQueries.ts';
+import { hasProps } from '../../page/node.js';
+import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
+import SegmentedControl from '../../ui/SegmentedControl.tsx';
+import { ListIcon, CodeIcon } from '../../icons/index.ts';
+import { useStyleViewStore, type StyleView } from './useStyleViewStore.ts';
+
+const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [
+  { value: 'tokens', label: <ListIcon size={12} />, ariaLabel: 'Tokens', tooltip: 'Tokens' },
+  { value: 'css', label: <CodeIcon size={12} />, ariaLabel: 'CSS', tooltip: 'CSS' },
+];
+
+function StyleBody() {
+  const project = usePageStore(selectProject);
+  const projectClasses = usePageStore(selectProjectClasses);
+  const markupClasses = usePageStore(selectMarkupClasses);
+  const currentPage = usePageStore(selectCurrentPage);
+  const editStack = usePageStore(selectEditStack);
+  const activeBreakpoint = useCanvasStore(selectActiveBreakpoint);
+  const breakpoints = useCanvasStore(selectBreakpoints);
+  const selectedId = useSelectionStore(selectAnchorId);
+  const selectedIds = useSelectionStore(selectSelectedIds);
+  const setSelectedId = useSelectionStore((s) => s.setSelectedId);
+  const {
+    model,
+    selectedNode,
+    pathFor,
+    writeStyleNode,
+    pushCommand,
+    addClassToNode,
+    addClassToNodes,
+    setNodesHidden,
+    historyTick,
+    setExtraFrontmatter,
+    insertStyleBlock,
+    showToast,
+  } = useEditorPanel();
+  const setSpacingHover = useCanvasStore((s) => s.setSpacingHover);
+  const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
+  const creatingSheet = useRef(false);
+  const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+
+  const createStylesheet = useCallback(async () => {
+    const root = project?.path;
+    if (!root || !openPath || !model || creatingSheet.current) return;
+    creatingSheet.current = true;
+    try {
+      const listed = await styleRepo.listFiles(root);
+      if (!listed.ok) {
+        showToast('Could not create the stylesheet.', 'error');
+        return;
+      }
+      const rels = (listed.value?.files ?? []).map((file) => file.rel ?? '');
+      const cssRel = stylesheetRel(rels);
+      const wrote = await styleRepo.writeFile({ filePath: `${root}/${cssRel}`, css: '', baseDigest: null });
+      if (!wrote.ok || !wrote.value.ok) {
+        showToast('Could not create the stylesheet.', 'error');
+        return;
+      }
+      const fromRel = openPath.startsWith(root)
+        ? openPath.slice(root.length).replace(/^[/\\]/, '')
+        : '';
+      setExtraFrontmatter(appendCssImport(
+        model.extraFrontmatter ?? '',
+        cssImportStatement(fromRel, cssRel),
+      ));
+    } finally {
+      creatingSheet.current = false;
+    }
+  }, [model, openPath, project?.path, setExtraFrontmatter, showToast]);
+
+  const [signalsOpen, setSignalsOpen] = useState(false);
+  const toggleSignals = useCallback(() => setSignalsOpen((v) => !v), []);
+  const { view, requestView } = useStyleViewStore();
+  usePanelViewHead(
+    <h2>Style</h2>,
+    <StyleHonestyLegend open={signalsOpen} onToggle={toggleSignals} />,
+    <div className="style-view-foot">
+      <SegmentedControl
+        ariaLabel="Style view"
+        value={view}
+        options={STYLE_VIEW_OPTIONS}
+        onChange={(next) => requestView?.(next)}
+        disabled={!requestView}
+      />
+    </div>,
+  );
+
+  return (
+    <StylePanel
+      data-tour="style-panel"
+      project={project}
+      model={asHostModel(model) ?? null}
+      node={selectedIds.length === 1 ? selectedNode : null}
+      selectedCount={selectedIds.length}
+      selectionHidden={selectedIds.length > 1 && (() => {
+        const capable = selectedIds.flatMap((id) => {
+          const node = model ? findNodeById(model.nodes, id) : null;
+          return node && hasProps(node) ? [node] : [];
+        });
+        return capable.length > 0 && capable.every((node) => node.props?.hidden?.type === 'bare');
+      })()}
+      onSetHidden={(hidden) => setNodesHidden(selectedIds, hidden)}
+      activeBreakpoint={activeBreakpoint}
+      breakpoints={breakpoints}
+      onWriteStyleNode={writeStyleNode}
+      onSelectNode={(id) => setSelectedId(id)}
+      onRecordUndo={pushCommand}
+      onAddClass={(name) => {
+        if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
+        else if (selectedId) addClassToNode(selectedId, name);
+      }}
+      onSpacingHover={setSpacingHover}
+      pathOf={(id) => pathFor(id)}
+      projectClasses={projectClasses}
+      markupClasses={markupClasses}
+      historyTick={historyTick}
+      openFilePath={openPath}
+      hasStyleSurface={hasStyleSurface}
+      onCreateStylesheet={() => { void createStylesheet(); }}
+      onCreateStyleBlock={insertStyleBlock}
+    />
+  );
+}
+
+InspectorBodyRegistry.register({
+  id: 'style',
+  title: <h2>Style</h2>,
+  dataTour: 'inspector-pane',
+  render: () => <StyleBody />,
+});

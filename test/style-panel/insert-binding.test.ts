@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { insertBinding, replacesWholeValue } from '../../src/style-panel/lib/insert-binding.js';
+import { insertBinding, replacesWholeValue } from '../../src/features/style-panel/lib/insert-binding.js';
 // Loose wrapper used only for the "missing value does not throw" tests.
 function insertBindingLoose(v: string | undefined, binding: string, caret: number | null): string {
   return insertBinding(v ?? '', binding, caret);

@@ -10,13 +10,13 @@ import {
   routeLiveWrite,
   shouldCancelStaleWrite,
   snapshotRegionCss,
-} from '../../src/style-panel/lib/style-write'
+} from '../../src/features/style-panel/lib/style-write'
 import {
   getModelValue,
   readModelFromRoot,
   writeModelValue,
-} from '../../src/style-panel/lib/style-model'
-import { breakpointDefsFrom } from '../../src/style-panel/lib/native-styles'
+} from '../../src/features/style-panel/lib/style-model'
+import { breakpointDefsFrom } from '../../src/features/style-panel/lib/native-styles'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
 

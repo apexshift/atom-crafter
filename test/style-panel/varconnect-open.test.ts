@@ -10,7 +10,7 @@ const { catalog } = vi.hoisted(() => {
 
 const BRAND = { name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', kind: 'Color' };
 
-vi.mock('../../src/style-panel/lib/embed-sources', () => ({
+vi.mock('../../src/features/style-panel/lib/embed-sources', () => ({
   streamProjectVariables: async (_reader: unknown, onAdd: (v: Record<string, unknown>) => void) => {
     for (const v of catalog) onAdd(v);
     return [];
@@ -18,10 +18,10 @@ vi.mock('../../src/style-panel/lib/embed-sources', () => ({
 }));
 
 import React from 'react';
-import { resetSharedVarsCache } from '../../src/style-panel/lib/shared-project-vars';
+import { resetSharedVarsCache } from '../../src/features/style-panel/lib/shared-project-vars';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import VariableConnect from '../../src/style-panel/VariableConnect.tsx';
+import VariableConnect from '../../src/features/style-panel/VariableConnect.tsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
 describe('varconnect-open — which press opens what, on a style-panel field', () => {
@@ -324,8 +324,8 @@ describe('varconnect-open — which press opens what, on a style-panel field', (
   let typed: Array<{ name: string; type: string }> = [];
 
   async function loadTypedCatalog() {
-    const sources = await vi.importActual<typeof import('../../src/style-panel/lib/embed-sources')>(
-      '../../src/style-panel/lib/embed-sources',
+    const sources = await vi.importActual<typeof import('../../src/features/style-panel/lib/embed-sources')>(
+      '../../src/features/style-panel/lib/embed-sources',
     );
     const row = (name: string, value: string) => ({
       name,

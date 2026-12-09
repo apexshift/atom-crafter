@@ -53,11 +53,11 @@ function authoredSvgs(): string[] {
  * never a failure of the single-source scan.
  */
 const INLINE_SVG_ALLOWLIST: readonly string[] = [
-  'src/style-panel/clip-path/presets.tsx',
-  'src/style-panel/clip-path/css/svg-elements.ts', // matches pasted user SVG markup, no authored icons
-  'src/style-panel/EasingEditor.tsx',
-  'src/style-panel/EffectsSection.tsx',
-  'src/style-panel/SpacingBox.tsx',
+  'src/features/style-panel/clip-path/presets.tsx',
+  'src/features/style-panel/clip-path/css/svg-elements.ts', // matches pasted user SVG markup, no authored icons
+  'src/features/style-panel/EasingEditor.tsx',
+  'src/features/style-panel/EffectsSection.tsx',
+  'src/features/style-panel/SpacingBox.tsx',
 ];
 
 const ALLOWLIST = new Set(INLINE_SVG_ALLOWLIST);
@@ -109,7 +109,7 @@ describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
     expect(files).toContain('src/panels/WelcomeScreen.tsx');
-    expect(files).toContain('src/style-panel/components/ColorPicker.tsx');
+    expect(files).toContain('src/features/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });
 
