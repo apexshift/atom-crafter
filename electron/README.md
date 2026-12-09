@@ -133,10 +133,10 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [previewWorktree.ts](./preview/previewWorktree.ts) — git worktree checkouts used to
   run an old commit's dev server for history preview, without touching the
   user's actual working tree.
-- [menuTemplate.ts](./menuTemplate.ts) — the native menu, built from
+- [menuTemplate.ts](./app/menuTemplate.ts) — the native menu, built from
   [../shared/shortcuts/registry.ts](../shared/shortcuts/registry.ts) so
   accelerators aren't duplicated.
-- [windowBounds.ts](./windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
+- [windowBounds.ts](./app/windowBounds.ts) / [appPaths.ts](./appPaths.ts) —
   opening window geometry; resolving app paths correctly whether running from
   source (`.ts`) or the packaged `dist/` emit (`.js`) — see `MODULE_EXT`.
 - [inProject.ts](./fs/inProject.ts) — the one containment check

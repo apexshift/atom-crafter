@@ -26,7 +26,7 @@ const { install: installTsLoader, restore: restoreTsLoader }: {
   restore: () => void;
 } = require('../loadElectronTs.cjs');
 installTsLoader();
-const { menuTemplate } = require(path.join(__dirname, '..', '..', 'electron', 'menuTemplate.ts'));
+const { menuTemplate } = require(path.join(__dirname, '..', '..', 'electron', 'app', 'menuTemplate.ts'));
 restoreTsLoader();
 
 // ---------------------------------------------------------------------------
