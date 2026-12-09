@@ -29,11 +29,10 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `BridgeApi`'s `Invoke<C>` methods all key off it.
   Channel families too big to sit inline live in
-  [ipcContracts/](./ipcContracts) — [css.ts](./ipcContracts/css.ts)
-  (`css:*` variables and edit envelopes) and
-  [wordpress.ts](./ipcContracts/wordpress.ts) (`wp:*` connector) — and are
-  re-exported from `ipcContracts.ts`. Always import from `ipcContracts.ts`;
-  the domain files are where a type is *declared*, not where it's consumed.
+  [ipcContracts/](./ipcContracts/README.md). That folder has 14 channel maps.
+  `ipcContracts.ts` re-exports those types and intersects the 14 maps into
+  `IpcChannels`. Always import from `ipcContracts.ts`. The domain files are
+  where a type is declared, not where it is consumed.
 - [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`BridgeApi`) the preload
   script implements (`electron/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
@@ -87,6 +86,13 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   aren't interchangeable. See CONTEXT.md's Keyboard Shortcuts section for the
   full vocabulary (Command, Accelerator, Scope, Collision, etc.) before
   touching this file.
+
+## Subdirectories
+
+- [domain/](./domain/README.md) owns the page tree, `decodePageModel`, and the branded path strings.
+- [ipcContracts/](./ipcContracts/README.md) owns the 14 channel maps intersected into `IpcChannels`.
+- [shortcuts/](./shortcuts/README.md) owns the command list and `acceleratorFor`.
+- [tours/](./tours/README.md) owns the tour catalog.
 
 ## Gotcha
 
