@@ -17,7 +17,7 @@
     "electron-renderer/drag": 4,
     "electron-renderer/ide": 25,
     "electron-renderer/page": 28,
-    "electron-renderer/panels": 37,
+    "electron-renderer/panels": 34,
     "electron-renderer/property-editor": 1,
     "electron-renderer/README.md": 1,
     "electron-renderer/repos": 4,

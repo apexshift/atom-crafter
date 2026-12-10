@@ -1,7 +1,7 @@
 // Dropping a variable into a group.
 // Ported from test/vars-drop.js — pure logic, no DOM or jsdom required.
 
-import { movesForDrop, dropPlan, friendlyError, type DropSlot, type VarBlock, type VarRow } from '../../electron-renderer/panels/VariablesView.tsx';
+import { movesForDrop, dropPlan, friendlyError, type DropSlot, type VarBlock, type VarRow } from '../../electron-renderer/features/variables/VariablesView.tsx';
 import { createRequire } from 'module';
 import fs from 'fs';
 import os from 'os';

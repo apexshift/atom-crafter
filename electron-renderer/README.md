@@ -113,6 +113,7 @@ Each has its own README with the file-level detail:
 - [features/cms/](./features/cms/README.md) — the CMS panel, the collection editors, and their schemas.
 - [features/wordpress/](./features/wordpress/README.md) — the WordPress collection view and the welcome-screen wizard.
 - [features/data-sources/](./features/data-sources/README.md) — the data-sources panel.
+- [features/variables/](./features/variables/README.md) — the variables panel and the variables sheet.
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
   serialize).
 - [git/](./git/README.md) — branch chip, commit/push, GitHub publish.

@@ -12,8 +12,7 @@ What's deliberately *not* here:
   wrappers) with no editor-domain knowledge. Panels are built out of those.
 - `electron-renderer/features/style-panel` is the dedicated CSS/design-token editing UI.
   `StylePanel.tsx` and the style inspector body `style.tsx` live there.
-  `VariablesView.tsx` stays in this folder and wires app state into that feature
-  through `electron-renderer/features/style-panel/lib/host.ts`.
+- `electron-renderer/features/variables` holds `VariablesPanel.tsx`, `VariablesView.tsx`, and the Variables manager body `variables.tsx`. App passes the style-panel swatch, curve editor, and variable field into `VariablesView`.
 - `electron-renderer/features/pages` holds `PagesPanel.tsx`, the page tree from a `project:scan`, plus folders, injected routes, and page CRUD. The Pages manager body is `pages.tsx` in that folder.
 - `electron-renderer/features/structure` holds `StructurePanel.tsx` and the Structure manager body `structure.tsx`. The panel draws the open page's node tree, including expand, collapse, drag-reparent, visibility, lock, and the context menu. It reads `EditorPageState` and `Node` from `electron-renderer/page`.
 - `electron-renderer/features/assets` holds `AssetsPanel.tsx` and the Assets manager body `assets.tsx`. The panel browses the project's asset roots, with upload, thumbnailing, and asset-pick mode.
@@ -40,7 +39,7 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
 - [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Components body stays in this folder.
+  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Components body stays in this folder.
 - [inspector-bodies/](./inspector-bodies) — settings. The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -53,8 +52,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
 - CMS, WordPress, and data sources live in `electron-renderer/features/cms`, `electron-renderer/features/wordpress`, and `electron-renderer/features/data-sources`.
-- [VariablesPanel.tsx](./VariablesPanel.tsx) — left-rail list of stylesheets and the CSS custom-property groups each declares.
-- [VariablesView.tsx](./VariablesView.tsx) — the detail view for a selected group: the modes/matrix table of variable values. Largest file in the directory; pulls in style-panel color/easing components directly.
+- Variables lives in `electron-renderer/features/variables`.
 - [FrameworkPanel.tsx](./FrameworkPanel.tsx) — shell (tabs + load/save) for the project's design-token settings, one file per tab: [FrameworkColorsTab.tsx](./FrameworkColorsTab.tsx), [FrameworkTypographyTab.tsx](./FrameworkTypographyTab.tsx), [FrameworkSpacingTab.tsx](./FrameworkSpacingTab.tsx) (typography/spacing share [FrameworkScaleEditor.tsx](./FrameworkScaleEditor.tsx)), [FrameworkPreferencesTab.tsx](./FrameworkPreferencesTab.tsx).
 - [ShortcutsPanel.tsx](./ShortcutsPanel.tsx) — searchable keyboard-shortcut reference, sourced from `shared/shortcuts/registry.ts`.
 - [WelcomeScreen.tsx](./WelcomeScreen.tsx) — pre-project-open screen: recent projects, plus the two new-project flows below.

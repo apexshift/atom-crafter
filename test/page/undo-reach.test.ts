@@ -46,7 +46,7 @@ describe('undo-reach', () => {
   });
 
   test('the variables panel records its edits', () => {
-    const vars = read('electron-renderer', 'panels', 'VariablesView.tsx');
+    const vars = read('electron-renderer', 'features', 'variables', 'VariablesView.tsx');
     for (const [what, near] of [
       ['a value', 'const save = useCallback'],
       ['a new variable', 'const add = useCallback'],

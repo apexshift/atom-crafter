@@ -10,7 +10,8 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
-import VariablesView from '../../electron-renderer/panels/VariablesView.jsx';
+import VariablesView from '../../electron-renderer/features/variables/VariablesView.jsx';
+import { variablesStyleParts } from '../../electron-renderer/app/variablesStyle.tsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }
@@ -99,6 +100,7 @@ describe('vars-view — the variables sheet, mounted over a real stylesheet', { 
           onClose: () => {},
           showToast: (m: string) => toasts.push(m),
           onRecordUndo: (cmd: UndoCmd) => commands.push(cmd),
+          styleParts: variablesStyleParts,
         })
       );
       await settle(40);

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ipc } from '../platform/ipc';
-import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../primitives/icons/index.ts';
-import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
+import { ipc } from '../../platform/ipc';
+import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../../primitives/icons/index.ts';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 
 // see docs/adr/0019
 

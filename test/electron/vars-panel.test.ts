@@ -10,7 +10,7 @@ import path from 'path';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
-import VariablesPanel, { type VarsGroupSelection } from '../../electron-renderer/panels/VariablesPanel.tsx';
+import VariablesPanel, { type VarsGroupSelection } from '../../electron-renderer/features/variables/VariablesPanel.tsx';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
