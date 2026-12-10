@@ -1,12 +1,30 @@
-// consumer: Manager body for the Components view
-import PalettePanel from '../PalettePanel.tsx';
-import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
-import { useEditorPanel } from '../../app/editorPanelContext.tsx';
+import type { ReactNode } from 'react';
+import PalettePanel, { type CreateFromSelection, type PalettePanelProps } from './PalettePanel.tsx';
 import { usePageStore, selectScan } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore, selectDevUrl, selectCreateRequest } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 
+export function registerComponentsBody(
+  ManagerBodyRegistry: { register: (entry: { id: string; render: () => ReactNode }) => void },
+  useEditorPanel: () => {
+    insertNamedComponent: (name: string) => void;
+    beginStructureDrag: () => void;
+    createFrom: CreateFromSelection | null;
+    createComponentFromSelection: PalettePanelProps['onCreateComponent'];
+    createBlankComponent: PalettePanelProps['onCreateBlankComponent'];
+    createComponentFolder: NonNullable<PalettePanelProps['onCreateFolder']>;
+    deleteComponent: NonNullable<PalettePanelProps['onDeleteComponent']>;
+    moveComponent: NonNullable<PalettePanelProps['onMoveComponent']>;
+    deleteComponentFolder: NonNullable<PalettePanelProps['onDeleteFolder']>;
+    componentUsage: NonNullable<PalettePanelProps['onUsage']>;
+    pageInstancesOf: NonNullable<PalettePanelProps['pageInstances']>;
+    setManagerView: (panel: 'manager' | 'inspector', view: string) => void;
+    selectPage: (page: { path: string; name: string; route: string }) => void | Promise<void>;
+    openComponentFile: (name: string, filePath: string) => void;
+  },
+  names: Pick<PalettePanelProps, 'toComponentName' | 'componentNameError'>,
+) {
 function ComponentsBody() {
   const scan = usePageStore(selectScan);
   const devUrl = useWorkspaceStore(selectDevUrl);
@@ -36,6 +54,8 @@ function ComponentsBody() {
       onDragBegin={beginStructureDrag}
       createFrom={createFrom}
       createRequest={createRequest}
+      toComponentName={names.toComponentName}
+      componentNameError={names.componentNameError}
       onCreateComponent={(name, options) => {
         void createComponentFromSelection(name, options);
       }}
@@ -73,3 +93,4 @@ ManagerBodyRegistry.register({
   id: 'components',
   render: () => <ComponentsBody />,
 });
+}

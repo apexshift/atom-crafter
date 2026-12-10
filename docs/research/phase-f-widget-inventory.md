@@ -63,7 +63,7 @@ No hover-tip component bypasses `Tooltip` except the ClipPath CSS tip. `HoverToo
 | T3 | `src/style-panel/GradientEditor.tsx:51` `delay={500}` | literal (same value as the default) | **Merge:** drop it or use the constant. |
 | T4 | `electron-renderer/ui/FluidBadge.tsx:62`, `src/style-panel/SaveIndicator.tsx:32` `delay={0}` | literal instant open | **Merge:** a named "instant / status" constant, or justify inline. No comment states why it is 0. |
 | T5 | `src/style-panel/clip-path/ClipPath.tsx:4200–4209` `clip-path_label-help-tip` (+ `clip-path.css:428–451`) | **Pure-CSS** `:hover`/`:focus-visible` tip: no delay, no warm-up, no portal, own skin | **Merge:** replace with `PropDocHint` (same "?" + text job). Coordinate with F4, which edits the same file. |
-| T6 | `electron-renderer/panels/PalettePanel.tsx:207–218` component preview | own 450 ms hover timer and own side-flip placement | **Load-bearing split:** a hover *card* that renders a live component preview, not a text tip. Out of F2. |
+| T6 | `electron-renderer/features/components/PalettePanel.tsx` component preview | own 450 ms hover timer and own side-flip placement | **Load-bearing split:** a hover *card* that renders a live component preview, not a text tip. Out of F2. |
 | T7 | `electron-renderer/ui/CoachMark.tsx` | header says it copies Tooltip's placement algorithm | **Load-bearing split:** tour callout, not hover; no delay. |
 | T9 | Native `title=` (284 in `.tsx`, e.g. `ClassPicker.tsx:74`) | browser tooltip | **New spec** if wanted. Not a Tooltip reimplementation, so not F2. |
 

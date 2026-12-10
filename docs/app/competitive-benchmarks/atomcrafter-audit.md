@@ -59,7 +59,7 @@ rebuild.
 | Element hide/show without delete | Layer visibility toggle that keeps the element in source | CHANGELOG 0.1.13 |
 | Astro Islands visualisation | Islands with `client:load`, `client:idle`, etc. are identified and annotated on the canvas | CHANGELOG 0.2.0 |
 | Named slot visualisation | Slot boundaries shown on the canvas for component-heavy pages | CHANGELOG 0.2.0 |
-| Insert palette | Searchable list of every component under `src/components`, insertable by drag or double-click | `electron-renderer/panels/PalettePanel.tsx` |
+| Insert palette | Searchable list of every component under `src/components`, insertable by drag or double-click | `electron-renderer/features/components/PalettePanel.tsx` |
 | `astro:assets` Image/Picture insert | `<Image>` and `<Picture>` from `astro:assets` available in the insert palette | CHANGELOG 0.1.6 |
 | Lumos starter template | Welcome screen can scaffold a new Astro project from the project's own Lumos starter | CHANGELOG 0.1.11 |
 | `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `electron-renderer/app/welcome/NewProjectWizard.tsx` |
@@ -104,11 +104,11 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Components panel with insert | Every `.astro` file under `src/components` is available; drag or double-click to insert; hover preview at 1440×810 viewport | `electron-renderer/panels/PalettePanel.tsx` |
+| Components panel with insert | Every `.astro` file under `src/components` is available; drag or double-click to insert; hover preview at 1440×810 viewport | `electron-renderer/features/components/PalettePanel.tsx` |
 | Layouts panel with insert | Same drag-to-insert idea scoped to `src/layouts` | `electron-renderer/features/layouts/LayoutsPanel.tsx` |
 | New component from panel | Create a new component file directly from the Components panel | CHANGELOG 0.1.14 |
 | Convert to component | Right-click canvas selection → "Convert to component" (with rename); also works for layouts | CHANGELOG 0.1.24 |
-| Unlink component | Revert a component or layout back to inline markup | `electron-renderer/panels/PalettePanel.tsx` |
+| Unlink component | Revert a component or layout back to inline markup | `electron-renderer/features/components/PalettePanel.tsx` |
 | Delete component | Delete a component file from its panel row | CHANGELOG 0.1.24 |
 | Props panel (instance props) | Reads `interface Props` / `Astro.props` destructure; generates typed fields for text, number, boolean, array, enum, discriminated union, image, link | `electron-renderer/panels/PropsPanel.tsx`, `PropField.tsx` |
 | Prop type catalogue | Searchable catalogue of types (Text, Number, Switch, Choice/literal union, List, Image, Link, Group…); braces toggle for free type expressions | CHANGELOG 0.1.24, `electron-renderer/panels/PropertyType.tsx` |

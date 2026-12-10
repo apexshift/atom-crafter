@@ -14,7 +14,7 @@ import { toComponentName, componentNameError } from '../../electron-renderer/fea
 import { propsForExtraction, propsDestructure } from '../../electron-renderer/features/props/component-model/extractProps.js';
 import type { Node, PropValue } from '../../engine/page/pageModel.ts';
 import { nameOf } from '../../shared/domain/pageNode.ts';
-import PalettePanel from '../../electron-renderer/panels/PalettePanel.jsx';
+import PalettePanel from '../../electron-renderer/features/components/PalettePanel.jsx';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/primitives/ui/tooltipTimings.ts';
@@ -469,6 +469,8 @@ describe('component-create — making a component out of what is selected', () =
               folders: ['marketing', 'Form', 'Form/Fields'],
               devUrl: null,
               onInsert: () => {},
+              toComponentName,
+              componentNameError,
               onDragBegin: () => {},
               createFrom: { reason: 'Select an element on the canvas first.' },
               onCreateComponent: () => {},
@@ -551,6 +553,8 @@ describe('component-create — making a component out of what is selected', () =
               ],
               devUrl: null,
               onInsert: () => {},
+              toComponentName,
+              componentNameError,
               onDragBegin: () => {},
               createFrom: { reason: 'x' },
               onCreateComponent: () => {},
@@ -603,6 +607,8 @@ describe('component-create — making a component out of what is selected', () =
               ],
               devUrl: null,
               onInsert: () => {},
+              toComponentName,
+              componentNameError,
               onDragBegin: () => {},
               createFrom,
               onCreateComponent: (name: string, options: { withProps?: boolean }) => created.push({ name, ...options }),

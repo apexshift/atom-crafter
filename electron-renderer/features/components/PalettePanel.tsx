@@ -1,19 +1,21 @@
-import { DND, ROUTE } from '../../shared/canvasProtocol.ts';
+import { DND, ROUTE } from '../../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
-import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../primitives/icons/index.ts';
-import { rankInsertItems } from '../drag/insertRank.js';
-import FolderTree, { type FolderTreeNode } from '../primitives/ui/FolderTree.tsx';
-import { setDrag, clearDrag } from '../drag/dragState.js';
-import { componentNameError, toComponentName } from '../features/props/component-model/componentName.js';
-import useDismiss from '../primitives/ui/useDismiss.js';
-import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
-import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
+import type { PaletteComponent } from '../../client/page/usePageStore.ts';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
+import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../../primitives/icons/index.ts';
+import { rankInsertItems } from '../../drag/insertRank.js';
+import FolderTree, { type FolderTreeNode } from '../../primitives/ui/FolderTree.tsx';
+import { setDrag, clearDrag } from '../../drag/dragState.js';
+import useDismiss from '../../primitives/ui/useDismiss.js';
+import Tooltip, { FloatingDelayGroup } from '../../primitives/ui/Tooltip.tsx';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../primitives/ui/tooltipTimings.ts';
+} from '../../primitives/ui/tooltipTimings.ts';
+
+export type { PaletteComponent };
 
 // The hover preview's width (see .comp-preview) and its distance from the row.
 const PREVIEW_WIDTH = 360;
@@ -71,16 +73,6 @@ function componentRoot(folders: string[], components: PaletteComponent[]): Folde
     children: componentTree(folders, components),
   }];
 }
-
-/** Component (or layout-as-insertable) from `project:scan`. */
-// A type alias, not an interface: aliases are assignable to RankableItem's
-// index signature without carrying one themselves.
-export type PaletteComponent = {
-  path: string;
-  name: string;
-  folder?: string;
-  instances?: number;
-};
 
 /** Where a component is used outside the open file. */
 export interface ComponentUsageFile {
@@ -140,6 +132,8 @@ export interface PalettePanelProps {
   createFrom?: CreateFromSelection | null;
   // Bumped by ⌘⇧A — the same press that brings this panel up asks for the name.
   createRequest?: number;
+  toComponentName: (input: unknown) => string;
+  componentNameError: (input: unknown, taken?: string[]) => string | null;
 }
 
 interface UsagePopupState {
@@ -181,6 +175,8 @@ export default function PalettePanel({
   createFrom,
   // Bumped by ⌘⇧A — the same press that brings this panel up asks for the name.
   createRequest = 0,
+  toComponentName,
+  componentNameError,
 }: PalettePanelProps) {
   const [query, setQuery] = useState('');
   const [dropFolder, setDropFolder] = useState<string | null>(null);
@@ -495,6 +491,8 @@ export default function PalettePanel({
           from={createFrom?.label || 'the selection'}
           onClose={() => setCreating(false)}
           props={createFrom?.props || []}
+          toComponentName={toComponentName}
+          componentNameError={componentNameError}
           onCreate={(name, options) => {
             setCreating(false);
             onCreateComponent(name, options);
@@ -509,6 +507,8 @@ export default function PalettePanel({
           taken={components.map((c) => c.name)}
           folders={folders}
           onClose={() => setCreatingBlank(false)}
+          toComponentName={toComponentName}
+          componentNameError={componentNameError}
           onCreate={(name, options) => {
             setCreatingBlank(false);
             onCreateBlankComponent(name, options.folder ? { folder: options.folder } : undefined);
@@ -559,13 +559,15 @@ interface CreateComponentModalProps {
   blank?: boolean;
   onClose: () => void;
   onCreate: (name: string, options: CreateComponentOptions) => void;
+  toComponentName: (input: unknown) => string;
+  componentNameError: (input: unknown, taken?: string[]) => string | null;
 }
 
 // Naming the component being made. What's typed is not what's saved — a name
 // is a filename, an import and a tag all at once — so the field shows the name
 // it will actually be given as you type, and won't create one that collides
 // with a component already in the project.
-function CreateComponentModal({ suggested, taken, folders = [], from, props = [], blank = false, onClose, onCreate }: CreateComponentModalProps) {
+function CreateComponentModal({ suggested, taken, folders = [], from, props = [], blank = false, onClose, onCreate, toComponentName, componentNameError }: CreateComponentModalProps) {
   const [text, setText] = useState(suggested);
   const [folder, setFolder] = useState('');
   const [withProps, setWithProps] = useState(true);

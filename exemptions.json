@@ -147,7 +147,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/panels/PalettePanel.tsx",
+    "file": "electron-renderer/features/components/PalettePanel.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

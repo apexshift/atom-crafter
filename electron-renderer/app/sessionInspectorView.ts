@@ -159,8 +159,8 @@ export function tagOptionsOf(
   return out;
 }
 
-export type { CreateFromSelection as CreateFrom } from "../panels/PalettePanel.tsx";
-import type { CreateFromSelection } from "../panels/PalettePanel.tsx";
+export type { CreateFromSelection as CreateFrom } from "../features/components/PalettePanel.tsx";
+import type { CreateFromSelection } from "../features/components/PalettePanel.tsx";
 
 /** Whether "make a component from this" is on offer for the selection, and what it would be called. */
 export function createFromOf(
