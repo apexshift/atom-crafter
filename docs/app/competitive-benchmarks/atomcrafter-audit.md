@@ -105,7 +105,7 @@ rebuild.
 | Feature | Detail | Source |
 |---|---|---|
 | Components panel with insert | Every `.astro` file under `src/components` is available; drag or double-click to insert; hover preview at 1440×810 viewport | `electron-renderer/panels/PalettePanel.tsx` |
-| Layouts panel with insert | Same drag-to-insert idea scoped to `src/layouts` | `electron-renderer/panels/LayoutsPanel.tsx` |
+| Layouts panel with insert | Same drag-to-insert idea scoped to `src/layouts` | `electron-renderer/features/layouts/LayoutsPanel.tsx` |
 | New component from panel | Create a new component file directly from the Components panel | CHANGELOG 0.1.14 |
 | Convert to component | Right-click canvas selection → "Convert to component" (with rename); also works for layouts | CHANGELOG 0.1.24 |
 | Unlink component | Revert a component or layout back to inline markup | `electron-renderer/panels/PalettePanel.tsx` |

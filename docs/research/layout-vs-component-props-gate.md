@@ -193,6 +193,6 @@ Layout vs component columns match within each product. Cross-product cells diffe
 | AC `electron-renderer/app/App.tsx` | Parallel `openComponent`, `authoringComponent` / `propsFile`, canvas layout drill |
 | AC `electron-renderer/panels/SettingsPane.tsx` | Props\|Content shell (applies once `propsFile` set) |
 | AC `electron-renderer/ui/PanelRail.tsx` | No Properties tab; separate Layouts tab |
-| AC `electron-renderer/panels/LayoutsPanel.tsx` | Insert-only layouts rail |
+| AC `electron-renderer/features/layouts/LayoutsPanel.tsx` | Insert-only layouts rail |
 | AC `src/prototypes/props-gate/*` | Gate keyed by `openKind === 'component'` |
 | [#384](https://github.com/apexshift/atom-crafter/issues/384) resolution | Nested Settings + layouts same as components |
