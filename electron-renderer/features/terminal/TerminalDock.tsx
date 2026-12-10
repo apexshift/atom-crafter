@@ -2,11 +2,10 @@ import './TerminalDock.css';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import TerminalPane from './TerminalPane.jsx';
 import type { TerminalPaneHandle } from './TerminalPane.jsx';
-import Select from '../primitives/ui/Select.jsx';
-import { PlusIcon, CloseIcon, ChevronDownIcon } from '../primitives/icons/index.ts';
-import { ipc } from '../platform/ipc.ts';
-import { clampDockHeight } from '../app/bottomDockHeight.ts';
-import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
+import Select from '../../primitives/ui/Select.jsx';
+import { PlusIcon, CloseIcon, ChevronDownIcon } from '../../primitives/icons/index.ts';
+import { ipc } from '../../platform/ipc.ts';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //
@@ -119,6 +118,7 @@ export interface TerminalDockProps {
   onClose: () => void;
   height: number;
   onHeightChange: (height: number) => void;
+  clampDockHeight: (height: number, windowHeight: number) => number;
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +129,7 @@ export default function TerminalDock({
   onClose,
   height,
   onHeightChange,
+  clampDockHeight,
 }: TerminalDockProps) {
   const [tabs, setTabs] = useState<TerminalTab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);

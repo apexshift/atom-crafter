@@ -2,10 +2,10 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
-import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from '../app/terminalPaste.js';
-import { ArrowDownIcon } from '../primitives/icons/index.ts';
-import { ipc } from '../platform/ipc';
-import { assetRepo } from '../platform/assetRepo';
+import { decideTerminalPaste, escapePosixPath, quoteWindowsPath } from './terminalPaste.js';
+import { ArrowDownIcon } from '../../primitives/icons/index.ts';
+import { ipc } from '../../platform/ipc';
+import { assetRepo } from '../../platform/assetRepo';
 
 // One xterm instance bound to one pty. The dock owns the tabs; this owns a
 // single pane's whole lifecycle.

@@ -87,7 +87,7 @@ Most of `electron-renderer/`'s top-level `.ts` files are single-purpose logic mo
   `.astro` source manipulation supporting the page model.
 - [previewRecovery.ts](./previewRecovery.ts) — detects and recovers a stuck/crashed
   preview iframe.
-- [terminalPaste.ts](./terminalPaste.ts), [cleanError.ts](./cleanError.ts),
+- [terminalPaste.ts](./features/terminal/terminalPaste.ts), [cleanError.ts](./cleanError.ts),
   [jsCheck.ts](./jsCheck.ts) — terminal/dock support (stripping ANSI, sniffing JS
   errors).
 - [framework-engine.ts](./framework-engine.ts) — drives the Framework panel (global

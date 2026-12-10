@@ -101,7 +101,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an element-bound registration is ignored', () => {
     const problems = scanDeclarations(
-      'electron-renderer/panels/TerminalPane.tsx',
+      'electron-renderer/features/terminal/TerminalPane.tsx',
       src(`host.addEventListener('keydown', onKeyDown, true);`)
     );
     expect(problems).toEqual([]);

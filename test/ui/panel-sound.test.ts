@@ -157,7 +157,7 @@ describe('panel-sound — which panels answer with a sound', () => {
     });
 
     test('nothing else is a sound scope', () => {
-      const scopes = ['app/App.tsx', 'features/pages/PagesPanel.tsx', 'panels/TerminalDock.tsx', 'app/welcome/WelcomeScreen.tsx']
+      const scopes = ['app/App.tsx', 'features/pages/PagesPanel.tsx', 'features/terminal/TerminalDock.tsx', 'app/welcome/WelcomeScreen.tsx']
         .filter((f) => /<SoundHere>/.test(read('electron-renderer', ...f.split('/'))));
       expect(scopes.length === 0, ['and nothing else is', scopes.join(', ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
