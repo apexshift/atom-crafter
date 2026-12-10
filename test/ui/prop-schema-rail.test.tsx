@@ -7,7 +7,7 @@ import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
+import { matchEvent } from '../../electron-renderer/app/shortcuts/matcher.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 
@@ -39,21 +39,19 @@ describe('Prop Schema rail (#393)', () => {
     await act(async () => {
       root.render(
         React.createElement(
-          AppModeContext.Provider,
-          {
-            value: {
-              preview: false,
-              cms: false,
-              codeDock: false,
-              codeFullscreen: false,
-              drilledIn: definitionOpen,
-            },
-          },
-          React.createElement(
-            Panel,
-            { name: 'manager', available: true },
-            React.createElement(Panel.Rail, { groups: railGroups(definitionOpen) }),
-          ),
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(Panel.Rail, {
+            groups: railGroups(definitionOpen),
+            matchCommand: (event: KeyboardEvent) =>
+              matchEvent(event, {
+                preview: false,
+                cms: false,
+                codeDock: false,
+                codeFullscreen: false,
+                drilledIn: definitionOpen,
+              }),
+          }),
         ),
       );
       await settle(0);

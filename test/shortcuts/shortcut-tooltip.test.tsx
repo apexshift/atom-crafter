@@ -12,14 +12,14 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import ShortcutTooltip from '../../electron-renderer/shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../../electron-renderer/primitives/shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_OPEN_DELAY as OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY as CLOSE_DELAY,
   TOOLTIP_STAGE2_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../../electron-renderer/shortcuts/tooltipTimings.ts';
+} from '../../electron-renderer/primitives/ui/tooltipTimings.ts';
 import { FloatingDelayGroup } from '../../electron-renderer/primitives/ui/Tooltip.tsx';
 
 // ---------------------------------------------------------------------------

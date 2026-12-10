@@ -4,12 +4,12 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { listCommands, invoke } from './commandRegistry.ts';
 import { commandIsOffered } from './matcher.ts';
 import { AppModeContext } from './appModeContext.ts';
-import { rankInsertItems, type RankableItem } from '../drag/insertRank.ts';
-import { acceleratorParts } from './acceleratorParts.ts';
-import KeycapChip from './KeycapChip.tsx';
-import { SearchIcon } from '../primitives/icons/index.ts';
-import { ipc } from '../platform/ipc.ts';
-import type { Shortcut } from '../../shared/shortcuts/registry.ts';
+import { rankInsertItems, type RankableItem } from '../../drag/insertRank.ts';
+import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
+import KeycapChip from '../../primitives/shortcuts/KeycapChip.tsx';
+import { SearchIcon } from '../../primitives/icons/index.ts';
+import { ipc } from '../../platform/ipc.ts';
+import type { Shortcut } from '../../../shared/shortcuts/registry.ts';
 
 // RankableItem-compatible wrapper — all extra fields are unknown-typed to
 // satisfy the index signature, so we carry the original shortcut alongside.

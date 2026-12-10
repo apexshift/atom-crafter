@@ -80,7 +80,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 - [shortcuts/registry.ts](./shortcuts/registry.ts) — the single place every
   keyboard accelerator string is declared. Data only — no `KeyboardEvent`
   handling, no platform detection, no validation logic; those live
-  renderer-side in `electron-renderer/shortcuts/` (not packaged, since `validateRegistry`
+  renderer-side in `electron-renderer/app/shortcuts/` (not packaged, since `validateRegistry`
   is a dev-time check with no business shipping to users). Entries are
   **commands, not key combinations**: Redo is one command with two bindings;
   the four breakpoint keys are four separate commands because their bindings
@@ -92,7 +92,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 
 - [domain/](./domain/README.md) owns the page tree, `decodePageModel`, and the branded path strings.
 - [ipcContracts/](./ipcContracts/README.md) owns the 14 channel maps intersected into `IpcChannels`.
-- [shortcuts/](./shortcuts/README.md) owns the command list and `acceleratorFor`.
+- [shortcuts/](./shortcuts/README.md) owns the command list, `acceleratorFor`, and `acceleratorParts`.
 - [tours/](./tours/README.md) owns the tour catalog.
 
 ## Gotcha

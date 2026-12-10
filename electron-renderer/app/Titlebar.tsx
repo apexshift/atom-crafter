@@ -2,7 +2,7 @@
 import React from 'react';
 import { ExternalIcon, PreviewIcon, RefreshIcon } from '../primitives/icons/index.ts';
 import { ipc } from '../platform/ipc';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
 import {
   selectDevStatus,
   selectUrlDraft,

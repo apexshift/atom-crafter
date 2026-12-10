@@ -8,8 +8,8 @@ import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { isInTextField } from '../../shortcuts/focus-context.ts';
-import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import { isInTextField } from '../../app/shortcutHost.ts';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
   LayoutIcon,

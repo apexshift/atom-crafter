@@ -17,8 +17,6 @@ import React, {
 } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
 import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../../client/workspace/useWorkspaceStore.ts';
-import { matchEvent } from '../../shortcuts/matcher.ts';
-import { AppModeContext } from '../../shortcuts/appModeContext.ts';
 import PanelErrorBoundary from './PanelErrorBoundary.tsx';
 
 export type ViewRegistration = {
@@ -90,15 +88,15 @@ export interface PanelRailProps {
   /** A group of its own above the footer cluster. */
   aboveFooter?: ReactNode;
   footer?: ReactNode;
+  matchCommand: (event: KeyboardEvent) => string | null;
 }
 
-function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer }: PanelRailProps): React.JSX.Element {
+function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer, matchCommand }: PanelRailProps): React.JSX.Element {
   const { name, panelId } = usePanelContext();
   const toggleView = useWorkspaceStore((s) => s.toggleView);
   const activeView = useWorkspaceStore(selectPanelView(name));
-  const appMode = useContext(AppModeContext);
-  const appModeRef = useRef(appMode);
-  appModeRef.current = appMode;
+  const matchCommandRef = useRef(matchCommand);
+  matchCommandRef.current = matchCommand;
   const groupsRef = useRef(groups);
   groupsRef.current = groups;
   const footerTabsRef = useRef(footerTabs);
@@ -106,7 +104,7 @@ function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer }: PanelRai
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const cmd = matchEvent(e, appModeRef.current);
+      const cmd = matchCommandRef.current(e);
       if (!cmd) return;
       const tabs = [...groupsRef.current.flat(), ...footerTabsRef.current];
       for (const tab of tabs) {

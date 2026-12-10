@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { scanDeclarations, type DeclarationProblem } from '../../electron-renderer/shortcuts/declarationLint';
+import { scanDeclarations, type DeclarationProblem } from '../../electron-renderer/app/shortcuts/declarationLint';
 import { walkFiles } from '../walkFiles';
 
 const REPO = path.join(__dirname, '..', '..');

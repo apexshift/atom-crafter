@@ -1,7 +1,7 @@
 import './FluidBadge.css';
 import React from 'react';
 import Tooltip from './Tooltip.tsx';
-import { TOOLTIP_INSTANT_DELAY } from '../../shortcuts/tooltipTimings.ts';
+import { TOOLTIP_INSTANT_DELAY } from './tooltipTimings.ts';
 import { ErrorIcon, WarningIcon } from '../icons/index.ts';
 import type { FluidCheck } from '../tokens/fluid.ts';
 

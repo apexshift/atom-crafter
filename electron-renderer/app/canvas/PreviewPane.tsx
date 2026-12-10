@@ -20,15 +20,15 @@ import {
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
 } from '../../../shared/columnGuides.ts';
-import { matchEvent } from '../../shortcuts/matcher';
-import { AppModeContext } from '../../shortcuts/appModeContext';
-import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import { matchEvent } from '../shortcuts/matcher';
+import { AppModeContext } from '../shortcuts/appModeContext';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import Tooltip, { FloatingDelayGroup } from '../../primitives/ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../../shortcuts/tooltipTimings.ts';
+} from '../../primitives/ui/tooltipTimings.ts';
 import { BY_ID } from '../../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../../primitives/icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from '../../features/style-panel/BreakpointManagerPopover.tsx';

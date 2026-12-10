@@ -11,9 +11,8 @@
     "electron-main/settings.ts": 1,
     "electron-renderer/drag": 2,
     "electron-renderer/ide": 25,
-    "electron-renderer/panels": 18,
+    "electron-renderer/panels": 17,
     "electron-renderer/README.md": 1,
-    "electron-renderer/shortcuts": 14,
     "electron-renderer/workspace": 2
   }
 }

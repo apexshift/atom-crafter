@@ -5,7 +5,7 @@ import GitChip from "../features/git/GitChip.jsx";
 import PageSwitcher from "../primitives/ui/PageSwitcher.jsx";
 import DynamicPicker from "../primitives/ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
-import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
+import ShortcutTooltip from "../primitives/shortcuts/ShortcutTooltip.tsx";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
   ChevronLeftIcon,
@@ -17,7 +17,7 @@ import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { usePageStore, filePathOf, type ProjectRef, type PageStore } from "../client/page/usePageStore";
 import { getDockDraft, subscribeDockDraft } from "../features/code/dockDraft.ts";
-import { acceleratorParts } from "../shortcuts/acceleratorParts.ts";
+import { acceleratorParts } from "../../shared/shortcuts/acceleratorParts.ts";
 import { ipc } from "../platform/ipc";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import type { EditorMode } from "../ide/ideModeController.ts";

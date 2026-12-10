@@ -67,14 +67,15 @@ const F_KEY = /^F([1-9]|1[0-9]|2[0-4])$/;
 
 function resolveKey(token: string, platform: Platform): string {
   const map = platform === 'darwin' ? MAC_KEY : WIN_KEY;
-  if (token in map) return map[token];
+  const named = map[token];
+  if (named !== undefined) return named;
   if (/^[A-Za-z]$/.test(token)) return token.toUpperCase();
   if (/^[0-9]$/.test(token)) return token;
   if (token === '/' || token === '`' || token === '\\') return token;
   if (F_KEY.test(token)) return token;
   throw new Error(
     `acceleratorParts: unrecognised token "${token}" — ` +
-      `add it to the key map in electron-renderer/shortcuts/acceleratorParts.ts`
+      `add it to the key map in shared/shortcuts/acceleratorParts.ts`
   );
 }
 

@@ -20,7 +20,7 @@
 // selected are no less in conflict for it, which is why scope is a closed
 // vocabulary and applicability is deliberately outside it.
 
-import { CATEGORIES, type Shortcut } from '../../shared/shortcuts/registry.ts';
+import { CATEGORIES, type Shortcut } from '../../../shared/shortcuts/registry.ts';
 
 /**
  * A registry entry as this check reads it — the registry's own typedef rather

@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorTitlebar } from '../../electron-renderer/app/EditorTitlebar.tsx';
-import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/shortcuts/tooltipTimings.ts';
+import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/primitives/ui/tooltipTimings.ts';
 
 const closed: unknown[] = [];
 const steps: string[] = [];

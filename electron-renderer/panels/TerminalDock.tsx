@@ -6,7 +6,7 @@ import Select from '../primitives/ui/Select.jsx';
 import { PlusIcon, CloseIcon, ChevronDownIcon } from '../primitives/icons/index.ts';
 import { ipc } from '../platform/ipc.ts';
 import { clampDockHeight } from '../app/bottomDockHeight.ts';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
 
 // The bottom terminal dock: tab bar, drag-to-resize top edge, one pty per tab.
 //

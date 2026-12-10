@@ -1,6 +1,6 @@
 // consumer: IDE shell status bar — line:col + language (#591).
 
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
 
 export type IdeStatusBarProps = {
   line: number;

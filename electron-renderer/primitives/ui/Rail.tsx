@@ -1,13 +1,13 @@
 // consumer: generic visual rail primitive used by PanelRail and InspectorRail.
 import React, { type ReactNode, type ComponentType, type KeyboardEvent } from 'react';
 import Button from './Button.tsx';
-import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from './Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../../shortcuts/tooltipTimings.ts';
+} from './tooltipTimings.ts';
 import { BY_ID } from '../../../shared/shortcuts/registry.ts';
 
 export type RailTab = {

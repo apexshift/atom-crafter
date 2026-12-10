@@ -9,7 +9,7 @@ import FileBrowser from '../../primitives/ui/FileBrowser.jsx';
 import BranchActions from '../../primitives/ui/BranchActions.jsx';
 import useDismiss from '../../primitives/ui/useDismiss.js';
 import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../../platform/ipc';
-import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
 import PublishModal, { type PublishRequest } from './PublishModal.tsx';
 import SwitchBranchModal from './SwitchBranchModal.tsx';

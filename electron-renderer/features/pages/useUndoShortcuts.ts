@@ -2,10 +2,8 @@
 
 import { useEffect } from 'react';
 import { ipc } from '../../platform/ipc';
-import { matchEvent, type AppMode } from '../../shortcuts/matcher';
-import { isInTextField } from '../../shortcuts/focus-context';
+import { matchEvent, type AppMode, isInTextField, register } from '../../app/shortcutHost.ts';
 import { styleFieldOwnsAppUndo } from '../../app/pageStyleUndo.ts';
-import { register } from '../../shortcuts/commandRegistry.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import type { EditorPageState } from './usePageModel';

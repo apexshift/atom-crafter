@@ -3,7 +3,7 @@
 // relayed out of the canvas arrives with `document` as its target.
 
 import { beforeEach, describe, expect, test } from 'vitest';
-import { isInCodeEditor, isInTextField, isOnActivatable } from '../../electron-renderer/shortcuts/focus-context';
+import { isInCodeEditor, isInTextField, isOnActivatable } from '../../electron-renderer/app/shortcuts/focus-context';
 
 /**
  * Parse a fragment and hand back the element carrying `data-t`.

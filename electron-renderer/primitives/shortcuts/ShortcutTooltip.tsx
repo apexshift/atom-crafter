@@ -3,16 +3,16 @@
 // unknown id is an error at the component, not a blank tooltip.
 
 import React, { useEffect, useRef, useState } from 'react';
-import { BY_ID, acceleratorFor } from '../../shared/shortcuts/registry.ts';
-import { acceleratorParts } from './acceleratorParts.ts';
-import { ipc } from '../platform/ipc.ts';
+import { BY_ID, acceleratorFor } from '../../../shared/shortcuts/registry.ts';
+import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
+import { ipc } from '../../platform/ipc.ts';
 import KeycapChip from './KeycapChip.tsx';
-import Tooltip, { type TooltipSource, type TooltipSide, type TooltipAlign } from '../primitives/ui/Tooltip.tsx';
+import Tooltip, { type TooltipSource, type TooltipSide, type TooltipAlign } from '../ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_STAGE2_DELAY,
-} from './tooltipTimings.ts';
+} from '../ui/tooltipTimings.ts';
 
 interface ShortcutTooltipProps {
   /** Registry command id. Throws at render if unknown. */
