@@ -4,7 +4,7 @@ import StylePanel from './StylePanel.tsx';
 import { InspectorBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { asHostModel } from '../../app/panelAdapters.ts';
-import { styleRepo } from '../../repos/styleRepo.ts';
+import { styleRepo } from '../../platform/styleRepo.ts';
 import {
   appendCssImport,
   cssImportStatement,

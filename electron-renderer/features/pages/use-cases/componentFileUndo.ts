@@ -9,7 +9,7 @@
 
 import type { Result } from '../../../../shared/result.ts';
 import type { ComponentUsageResult } from '../../../../shared/ipcContracts.ts';
-import type { PageRepo } from '../../../repos/pageRepo.ts';
+import type { PageRepo } from '../../../platform/pageRepo.ts';
 import type { UndoCommand } from '../../../../engine/page/history.ts';
 import type { Toast } from '../../../../engine/page/pageModel.ts';
 

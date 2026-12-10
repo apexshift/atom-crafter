@@ -1,5 +1,5 @@
 // consumer: IPC boundary for asset operations — used by AssetsPanel, AssetField, PropsPanel, TerminalPane, embed-sources.
-import { ipc } from '../platform/ipc';
+import { ipc } from './ipc';
 
 type AssetsSlice = typeof ipc.assets;
 

@@ -13,8 +13,8 @@
 
 import { isEditableInDock } from '../../../app/pageDockEditable.ts';
 import { ok, err, type Result } from '../../../../shared/result.ts';
-import { digestForWrite } from '../../../repos/writeDigest.ts';
-import type { PageRepo } from '../../../repos/pageRepo.ts';
+import { digestForWrite } from '../../../platform/writeDigest.ts';
+import type { PageRepo } from '../../../platform/pageRepo.ts';
 import type { EditorPageState } from '../usePageModel.ts';
 import type { UndoCommand } from '../../../../engine/page/history.ts';
 import type { PageModel, Toast } from '../../../../engine/page/pageModel.ts';

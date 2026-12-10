@@ -1,7 +1,7 @@
 // Unit tests for AssetRepository factory.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makeAssetRepo } from '../../electron-renderer/repos/assetRepo';
+import { makeAssetRepo } from '../../electron-renderer/platform/assetRepo';
 import type { AssetsListResult, AssetsMutationResult, AssetsUploadResult, AssetsMoveRequest, AssetsRenameRequest, AssetsRelRequest, AssetsMkdirRequest, AssetsReadTextRequest, AssetsWriteTextRequest, AssetsDimensionsRequest, AssetsDimensionsResult, AssetsDestRequest, AssetsUploadRequest } from '../../electron-renderer/platform/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });

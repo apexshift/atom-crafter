@@ -13,7 +13,7 @@ import AssetThumb, { TEXT_EXT } from '../../primitives/ui/AssetThumb.jsx';
 import MoreMenu from '../../primitives/ui/MoreMenu.jsx';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import type { AssetEntry } from '../../platform/ipc';
-import { assetRepo } from '../../repos/assetRepo';
+import { assetRepo } from '../../platform/assetRepo';
 import type { AssetMediaKind, AssetPickRequest } from './assetPick.js';
 import type { UndoCommand } from '../../../engine/page/history.ts';
 import type { Toast } from '../../../engine/page/pageModel.js';

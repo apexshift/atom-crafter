@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import PagesPanel, { type ScanPage } from './PagesPanel.tsx';
-import { pageRepo } from '../../repos/pageRepo.ts';
+import { pageRepo } from '../../platform/pageRepo.ts';
 import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import {

@@ -9,7 +9,7 @@ import { unlinkComponentInstance } from '../../electron-renderer/features/pages/
 import type { Node, PageModel } from '../../engine/page/pageModel.ts';
 import type { UnlinkCollaborators, UnlinkContext } from '../../electron-renderer/features/pages/use-cases/unlinkComponent.ts';
 import type { ApplyMutation } from '../../electron-renderer/features/pages/usePageModel.ts';
-import { decodePageRead } from '../../electron-renderer/repos/pageRepo.ts';
+import { decodePageRead } from '../../electron-renderer/platform/pageRepo.ts';
 import type { ComponentNode, ElementNode } from '../../engine/page/node';
 
 type UnlinkHarness = {

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { assetRepo } from '../../repos/assetRepo';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
-import type { AssetEntry } from '../../../shared/ipcContracts.js';
+import type { AssetEntry, AssetsListResult } from '../../../shared/ipcContracts.js';
+import type { Result } from '../../../shared/result.ts';
 import {
   assetRelCandidates,
   assetValueFor,
@@ -60,8 +60,14 @@ function RemoteThumb({ url, onLoad }: { url: string; onLoad?: (size: Dims) => vo
   );
 }
 
+export type AssetCatalog = {
+  list: (projectPath?: string) => Promise<Result<AssetsListResult>>;
+  onChanged: (cb: () => void) => () => void;
+};
+
 export interface AssetFieldProps {
   value: string;
+  assets: AssetCatalog;
   onChange?: (value: string, immediate?: boolean) => void;
   mediaKind?: string;
   projectPath?: string;
@@ -84,6 +90,7 @@ export interface AssetFieldProps {
 // beside a field label, which those hosts don't have directly above.
 export default function AssetField({
   value,
+  assets,
   onChange,
   mediaKind = 'asset',
   projectPath,
@@ -125,19 +132,19 @@ export default function AssetField({
   const justPicked = React.useRef(false);
 
   const refresh = React.useCallback(async () => {
-    const result = await assetRepo.list(projectPath);
+    const result = await assets.list(projectPath);
     if (!result.ok) {
       setEntries([]);
       return;
     }
     setEntries(result.value.entries || []);
-  }, [projectPath]);
+  }, [assets, projectPath]);
 
   useEffect(() => {
     refresh();
-    const off = assetRepo.onChanged(refresh);
+    const off = assets.onChanged(refresh);
     return off;
-  }, [refresh]);
+  }, [assets, refresh]);
 
   // A value that turns out to be external — the host moved to another item,
   // say — opens in the mode that can edit it. Only in that direction: a local

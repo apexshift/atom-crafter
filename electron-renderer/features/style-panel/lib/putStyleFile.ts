@@ -1,5 +1,5 @@
-import { styleRepo } from '../../../repos/styleRepo.ts';
-import { digestForWrite } from '../../../repos/writeDigest.ts';
+import { styleRepo } from '../../../platform/styleRepo.ts';
+import { digestForWrite } from '../../../platform/writeDigest.ts';
 import { settleConflict } from '../../../primitives/ui/chooseWriteConflict.tsx';
 
 export type StylePut =

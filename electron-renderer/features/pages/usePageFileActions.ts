@@ -4,7 +4,7 @@
 // the project afterwards and keeps the selection on a page that still exists.
 
 import { useCallback, type RefObject } from "react";
-import { pageRepo } from "../../repos/pageRepo";
+import { pageRepo } from "../../platform/pageRepo";
 import { confirmDialog } from "../../primitives/ui/ConfirmDialog.jsx";
 import { usePageStore, filePathOf, type CurrentPage } from "../../client/page/usePageStore";
 import {

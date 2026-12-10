@@ -23,9 +23,9 @@ import type { MatchTarget, TreeView } from './selectors'
 import { editingBreakpointFor, hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { hostBreakpointDefs } from './host-breakpoint-defs'
-import { styleRepo } from '../../../repos/styleRepo'
+import { styleRepo } from '../../../platform/styleRepo'
 import { putStyleFile } from './putStyleFile.ts'
-import { assetRepo } from '../../../repos/assetRepo'
+import { assetRepo } from '../../../platform/assetRepo'
 import { UNTYPED_VARIABLE_TYPE } from './variable-type'
 
 type AnyEl = unknown

@@ -1,5 +1,5 @@
 // consumer: create, rename, and delete folder use-cases (#704)
-import type { PageRepo } from '../../../repos/pageRepo.ts';
+import type { PageRepo } from '../../../platform/pageRepo.ts';
 import type { ScanPage, ConfirmDialog } from './pageCrud.ts';
 
 type ToastKind = 'info' | 'error' | 'success';

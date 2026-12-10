@@ -10,7 +10,7 @@ import './StylePanel.css';
 import { clickNote } from '../../primitives/ui/sound.js';
 import { SoundHere } from '../../primitives/ui/soundScope.jsx';
 import usePopupOpen from '../../primitives/ui/usePopupOpen.js';
-import { styleRepo } from '../../repos/styleRepo';
+import { styleRepo } from '../../platform/styleRepo';
 import { ipc } from '../../platform/ipc';
 import { useSelectionStore, selectSelectedClasses } from '../../client/selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts';

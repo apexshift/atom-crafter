@@ -2,7 +2,7 @@
 // #724 file-safe convert undo (page/use-cases/componentFileUndo) to the real
 // page repo, usage scan and rescan. Singleton wiring lives here, not in use-cases.
 import { ipc } from '../../platform/ipc';
-import { pageRepo } from '../../repos/pageRepo';
+import { pageRepo } from '../../platform/pageRepo';
 import { usePageStore } from '../../client/page/usePageStore';
 import { withComponentFile } from '../../features/pages/use-cases/componentFileUndo.ts';
 import type { UndoExtender } from '../../../engine/page/history.ts';

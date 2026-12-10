@@ -2,7 +2,7 @@
 // Tests that each repo method calls the underlying API with the correct arguments.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makePageRepo } from '../../electron-renderer/repos/pageRepo';
+import { makePageRepo } from '../../electron-renderer/platform/pageRepo';
 import type { IpcError, Result } from '../../electron-renderer/platform/ipc';
 import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../electron-renderer/platform/ipc';
 import { parseDigest } from '../../shared/domain/paths.ts';

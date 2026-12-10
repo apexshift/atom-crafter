@@ -1,8 +1,8 @@
 // see docs/adr/0019
 
 import { ipc } from '../../../platform/ipc';
-import { styleRepo, type StyleRepo } from '../../../repos/styleRepo';
-import { digestForWrite } from '../../../repos/writeDigest.ts';
+import { styleRepo, type StyleRepo } from '../../../platform/styleRepo';
+import { digestForWrite } from '../../../platform/writeDigest.ts';
 import { describeBreakpointChange, type Breakpoint } from './breakpointEditing';
 import { DEFAULT_BREAKPOINTS, type ProjectBreakpointId } from '../../../../shared/breakpoints';
 import {

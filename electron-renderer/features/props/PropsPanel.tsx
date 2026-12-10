@@ -10,7 +10,7 @@ import RichContent from '../../primitives/ui/RichContent.jsx';
 import { isInlineOnly } from '../../../engine/page/inlineContent.ts';
 import { scopeChips, scopeCompletions } from '../../../engine/page/dataSuggest.js';
 import { ipc } from '../../platform/ipc';
-import { assetRepo } from '../../repos/assetRepo';
+import { assetRepo } from '../../platform/assetRepo';
 import {
   BindField,
   BindHandle,

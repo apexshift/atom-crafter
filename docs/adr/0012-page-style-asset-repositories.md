@@ -8,7 +8,7 @@ Before this ADR, call sites across `App.tsx`, `usePageStore`, `AssetsPanel`, `St
 
 ## Decision
 
-Introduce three thin repository modules at `electron-renderer/repos/`:
+Introduce three thin repository modules at `electron-renderer/platform/`:
 
 - `pageRepo` — wraps `ipc.page` for all page read/write/lifecycle operations
 - `styleRepo` — wraps `ipc.style` for stylesheet list/read/write operations
@@ -21,5 +21,5 @@ Call sites that previously used `ipc.page`, `ipc.style`, or `ipc.assets` directl
 ## Consequences
 
 - Unit tests for breakpoint actions, style editing, and page operations can inject a minimal fake via `makeStyleRepo({ readFile: ... })` instead of mocking the full IPC module.
-- If cross-cutting concerns (logging, caching, telemetry) need to be added to these domains, `electron-renderer/repos/` is the one place to do it.
+- If cross-cutting concerns (logging, caching, telemetry) need to be added to these domains, `electron-renderer/platform/` is the one place to do it.
 - Code that still reads `ipc.project`, `ipc.git`, `ipc.cms`, etc. directly has not been changed — those domains were out of scope for this ticket.

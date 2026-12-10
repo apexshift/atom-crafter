@@ -7,7 +7,7 @@
 
 import { useEffect } from "react";
 import { ipc } from "../platform/ipc";
-import { pageRepo } from "../repos/pageRepo";
+import { pageRepo } from "../platform/pageRepo";
 import { usePageStore, filePathOf, routeOf, type DynamicEntry } from "../client/page/usePageStore";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import {

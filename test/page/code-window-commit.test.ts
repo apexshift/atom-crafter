@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, test, vi } from 'vitest';
 
 const writeFile = vi.fn(async (_p: { filePath: string; css: string }) => ({ ok: true as const, value: { ok: true as const } }));
-vi.mock('../../electron-renderer/repos/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
+vi.mock('../../electron-renderer/platform/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
 
 import { useCodeWindow } from '../../electron-renderer/workspace/useCodeWindow.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';

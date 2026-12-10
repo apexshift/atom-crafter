@@ -11,7 +11,7 @@ import type { UndoCommand } from '../../engine/page/history.ts';
 import type { PageModel } from '../../engine/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
 import type { IpcError } from '../../electron-renderer/platform/ipc.ts';
-import { decodePageRead, type PageRead } from '../../electron-renderer/repos/pageRepo.ts';
+import { decodePageRead, type PageRead } from '../../electron-renderer/platform/pageRepo.ts';
 import type { PageWriteRawRequest, PageWriteRawResult } from '../../shared/ipcContracts.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';
 
