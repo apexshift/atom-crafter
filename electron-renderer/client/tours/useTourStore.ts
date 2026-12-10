@@ -1,8 +1,8 @@
 // consumer: tour state — open/close, step lifecycle, DOM-tick, resolved step target.
 import { create } from 'zustand';
-import { TOURS, BY_ID as TOUR_BY_ID, type TourStep } from '../../shared/tours/tours.ts';
-import { resolveStep, type QueryFn } from './tourEngine.ts';
-import { localTourCompletionStore } from './tourCompletion.ts';
+import { TOURS, BY_ID as TOUR_BY_ID, type TourStep } from '../../../shared/tours/tours.ts';
+import { resolveStep, type QueryFn } from '../../features/tours/tourEngine.ts';
+import { localTourCompletionStore } from '../../features/tours/tourCompletion.ts';
 
 // Module-level persistence store — no React deps, safe to create once.
 export const _tourCompletionStore = localTourCompletionStore();

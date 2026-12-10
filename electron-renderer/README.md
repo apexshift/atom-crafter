@@ -110,6 +110,7 @@ Each has its own README with the file-level detail:
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [code-dock/](./code-dock/README.md) — the code-editor fallback for complex pages.
 - [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.
+- [features/tours/](./features/tours/README.md) — the tours panel and the tour commands. `useTourStore` lives in [client/tours](./client/tours).
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
   serialize).
 - [git/](./git/README.md) — branch chip, commit/push, GitHub publish.

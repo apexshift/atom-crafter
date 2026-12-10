@@ -2,14 +2,14 @@
 // useLayoutEffect lives here — not in useTourStore — because DOM queries must run
 // after React commits, and Zustand store actions cannot call React hooks.
 import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
-import { ipc } from '../platform/ipc.ts';
-import { BY_ID as TOUR_BY_ID } from '../../shared/tours/tours.ts';
-import { BY_ID as SHORTCUTS_BY_ID } from '../../shared/shortcuts/registry.ts';
+import { ipc } from '../../platform/ipc.ts';
+import { BY_ID as TOUR_BY_ID } from '../../../shared/tours/tours.ts';
+import { BY_ID as SHORTCUTS_BY_ID } from '../../../shared/shortcuts/registry.ts';
 import { resolveStep, isFirstLaunch } from './tourEngine.ts';
-import { useTourStore, _tourCompletionStore } from './useTourStore.ts';
-import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
-import { usePageStore } from '../client/page/usePageStore.ts';
-import { TOURS_TAB } from '../primitives/ui/managerViewIds.ts';
+import { useTourStore, _tourCompletionStore } from '../../client/tours/useTourStore.ts';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../../client/page/usePageStore.ts';
+import { TOURS_TAB } from '../../primitives/ui/managerViewIds.ts';
 
 export type TourSyncDeps = {
   insertOpen: boolean;

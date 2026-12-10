@@ -13,8 +13,8 @@ import { CompassIcon, PagePanelIcon } from '../../electron-renderer/primitives/i
 import { railFooter, railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 import { ManagerRail } from '../../electron-renderer/app/ManagerRail.tsx';
 import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.tsx';
-import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
-import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
+import { useTourStore, _tourCompletionStore } from '../../electron-renderer/client/tours/useTourStore.ts';
+import { useTourSync } from '../../electron-renderer/features/tours/useTourSync.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { invoke } from '../../electron-renderer/shortcuts/commandRegistry.ts';
 import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';

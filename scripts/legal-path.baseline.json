@@ -25,7 +25,6 @@
     "electron-renderer/schema": 4,
     "electron-renderer/selection": 1,
     "electron-renderer/shortcuts": 14,
-    "electron-renderer/tours": 5,
     "electron-renderer/workspace": 2
   }
 }

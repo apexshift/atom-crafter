@@ -5,11 +5,11 @@
 // whatever the steps opened.
 
 import { useEffect } from "react";
-import { BY_ID as TOUR_BY_ID } from "../../shared/tours/tours.ts";
+import { BY_ID as TOUR_BY_ID } from "../../../shared/tours/tours.ts";
 import { resolveStep } from "./tourEngine.ts";
-import { useTourStore, _tourCompletionStore } from "./useTourStore.ts";
+import { useTourStore, _tourCompletionStore } from "../../client/tours/useTourStore.ts";
 import { useTourSync } from "./useTourSync.ts";
-import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";
 
 export function useTourSession() {
   const tours = useTourStore();

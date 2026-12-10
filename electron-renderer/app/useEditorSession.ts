@@ -13,7 +13,7 @@ import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
 import { useInstanceProps } from "../selection/useInstanceProps.js";
 import { useAssetPick } from "../features/assets/useAssetPick.ts";
 import { useIdeModeSwitch } from "../ide/useIdeModeSwitch.ts";
-import { useTourSession } from "../tours/useTourSession.ts";
+import { useTourSession } from "../features/tours/useTourSession.ts";
 import { useComponentDrilling } from "../page/useComponentDrilling.ts";
 import { STRUCTURE_TAB } from "../primitives/ui/managerViewIds.ts";
 import { usePageEditActions } from "../page/usePageEditActions.ts";

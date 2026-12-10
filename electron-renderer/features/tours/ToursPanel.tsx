@@ -4,7 +4,7 @@ import { TOURS } from '../../../shared/tours/tours.ts';
 import Button from '../../primitives/ui/Button.tsx';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { TOURS_TAB } from '../../primitives/ui/managerViewIds.ts';
-import { useTourStore } from '../../tours/useTourStore.ts';
+import { useTourStore } from '../../client/tours/useTourStore.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 
 export function ToursPanel() {
