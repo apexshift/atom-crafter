@@ -67,7 +67,7 @@ import {
 } from '../primitives/icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
 import { UndoRedoGroup } from '../app/UndoRedoGroup.tsx';
-import type { HistoryControls } from '../page/history.ts';
+import type { HistoryControls } from '../../engine/page/history.ts';
 
 type OverlayInfo = {
   label?: string;

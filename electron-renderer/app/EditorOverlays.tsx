@@ -8,7 +8,7 @@ import CommandPalette from "../shortcuts/CommandPalette.tsx";
 import CoachMark from "../primitives/ui/CoachMark.tsx";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { usePageStore } from "../client/page/usePageStore";
-import type { Insertable } from "../page/pageModel";
+import type { Insertable } from "../../engine/page/pageModel";
 import type { TourSession } from "../features/tours/useTourSession.ts";
 
 const workspace = () => useWorkspaceStore.getState();

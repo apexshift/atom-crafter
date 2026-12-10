@@ -1,6 +1,6 @@
 // consumer: Style inspector empty state, when the open page has no stylesheet and no style block
 import { relativeAssetPath } from '../../../client/workspace/useWorkspaceStore.ts'
-import { childrenOf, nameOf, type Node } from '../../../page/node.ts'
+import { childrenOf, nameOf, type Node } from '../../../../engine/page/node.ts'
 
 const CSS_IMPORT_RE = /^\s*import\s+(?:[\s\S]*?\sfrom\s+)?['"][^'"]+\.css['"]/m
 

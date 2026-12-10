@@ -25,7 +25,7 @@ import {
   queriesInScope,
   removeMarkedQuery,
   QUERY_MARK,
-} from '../../electron-renderer/page/dataSuggest.js';
+} from '../../engine/page/dataSuggest.js';
 import BindInput from '../../electron-renderer/primitives/ui/BindInput.jsx';
 import ExprInput from '../../electron-renderer/primitives/ui/ExprInput.jsx';
 import { serializePage } from '../../engine/astro/print.ts';

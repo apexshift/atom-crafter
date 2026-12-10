@@ -9,10 +9,10 @@ import { EditorView } from '@codemirror/view'
 import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx'
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts'
 import { useStyleViewStore } from '../../electron-renderer/features/style-panel/useStyleViewStore.ts'
-import { useUndoStack } from '../../electron-renderer/page/useUndoStack.ts'
-import { useUndoShortcuts, type UndoShortcutsDeps } from '../../electron-renderer/page/useUndoShortcuts.ts'
+import { useUndoStack } from '../../electron-renderer/features/pages/useUndoStack.ts'
+import { useUndoShortcuts, type UndoShortcutsDeps } from '../../electron-renderer/features/pages/useUndoShortcuts.ts'
 import { UndoRedoGroup, undoHistoryRows } from '../../electron-renderer/app/UndoRedoGroup.tsx'
-import { COALESCE_MS, type UndoCommand } from '../../electron-renderer/page/history.ts'
+import { COALESCE_MS, type UndoCommand } from '../../engine/page/history.ts'
 import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts'
 
 const nativeUndo = vi.fn()

@@ -13,9 +13,9 @@
 // it's a value the page has. And names bound INSIDE the piece are its own: a
 // `.map()` that moves across takes its item with it.
 
-import { parseDeclarations, scopeChips } from '../../../page/dataSuggest.js';
-import type { Node } from '../../../page/pageModel.js';
-import { childrenOf, propsOf } from '../../../page/node.js';
+import { parseDeclarations, scopeChips } from '../../../../engine/page/dataSuggest.js';
+import type { Node } from '../../../../engine/page/pageModel.js';
+import { childrenOf, propsOf } from '../../../../engine/page/node.js';
 
 interface LoopHead {
   data: string;

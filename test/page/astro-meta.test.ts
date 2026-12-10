@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../electron-renderer/panels/astroMeta.ts';
-import type { Node } from '../../electron-renderer/page/pageModel.ts';
-import type { ComponentNode } from '../../electron-renderer/page/node.ts';
+import type { Node } from '../../engine/page/pageModel.ts';
+import type { ComponentNode } from '../../engine/page/node.ts';
 
 type TagOverrides = Partial<Omit<ComponentNode, 'kind'>> & { kind?: 'element' | 'component' };
 

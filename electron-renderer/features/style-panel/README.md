@@ -1,6 +1,6 @@
 # style-panel
 
-This directory owns the style inspector, the class labels in [`class/`](./class/README.md), the breakpoint list in [`breakpoints/`](./breakpoints/README.md), `BreakpointManagerPopover.tsx`, and `ColumnGuidesModal.tsx`. `electron-renderer/class/classAttr.ts` stays outside this directory because the page model imports it.
+This directory owns the style inspector, the class labels in [`class/`](./class/README.md), the breakpoint list in [`breakpoints/`](./breakpoints/README.md), `BreakpointManagerPopover.tsx`, and `ColumnGuidesModal.tsx`. `engine/class/classAttr.ts` writes a class onto a node. The page model imports it.
 
 A file here does not import another feature, `electron`, or `electron-main`.
 
@@ -173,7 +173,7 @@ model for its own slice of CSS properties. Non-trivial ones:
 
 Besides the model/cascade/resolved/native-styles/embed-sources files above:
 
-- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`; re-exports `UndoCommand` from `electron-renderer/page/history.ts`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
+- [`host.ts`](./lib/host.ts) — host types (`HostNode`, `SpacingHover`; re-exports `UndoCommand` from `engine/page/history.ts`) and page-model walks (`walkNodes`, `findNode`, `propText`). No state.
 - [`host-reader.ts`](./lib/host-reader.ts), [`modifiers.ts`](./lib/modifiers.ts) — see "Host state" above.
 - [`css.ts`](./lib/css.ts) — the postcss read/write layer for embed `<style>` regions: mutates the live AST in place and re-stringifies only the touched region, so postcss's `raws` preserve untouched formatting.
 - [`selectors.ts`](./lib/selectors.ts) — selector parsing/specificity/matching against the element tree (there's no real DOM to call `.matches()` on, so this reimplements matching, tree-aware, over a `TreeView`).
@@ -198,7 +198,7 @@ Small helpers not specific to any one section: [`color.ts`](./shared/color.ts) (
 ## Relation to sibling directories
 
 `style-panel` owns its class labels and breakpoint edits, and it consumes several siblings: `../tokens` supplies the design tokens surfaced through
-`VariableConnect`'s variable picker; [`class/`](./class/README.md) owns the class labels, and `electron-renderer/class/classAttr.ts` writes a class onto a node because the page model imports that file; `../icons` supplies every icon used
+`VariableConnect`'s variable picker; [`class/`](./class/README.md) owns the class labels, and `engine/class/classAttr.ts` writes a class onto a node because the page model imports that file; `../icons` supplies every icon used
 throughout (imported everywhere as `../icons/index.ts`); `../shortcuts`
 supplies the widget-local/global-shortcut distinction enforced
 by the declaration lint (see CONTEXT.md) that this directory's popovers

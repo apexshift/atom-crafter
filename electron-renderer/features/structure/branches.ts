@@ -14,8 +14,8 @@
 // The model is untouched either way — the branch is still where a drop lands,
 // still what the file writes out. This is only which rows the tree draws.
 
-import type { Node } from '../../page/pageModel.js';
-import { childrenOf, type BranchNode } from '../../page/node.js';
+import type { Node } from '../../../engine/page/pageModel.js';
+import { childrenOf, type BranchNode } from '../../../engine/page/node.js';
 
 const branchNamed = (node: Node | null | undefined, isElse: boolean): BranchNode | null => {
   if (!node || node.kind !== 'cond') return null;

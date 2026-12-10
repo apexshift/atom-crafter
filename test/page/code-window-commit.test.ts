@@ -12,7 +12,7 @@ vi.mock('../../electron-renderer/repos/styleRepo.ts', () => ({ styleRepo: { writ
 import { useCodeWindow } from '../../electron-renderer/workspace/useCodeWindow.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
-import type { UndoCommand } from '../../electron-renderer/page/history.ts';
+import type { UndoCommand } from '../../engine/page/history.ts';
 
 function mount() {
   const deps = { showToast: vi.fn(), pushCommand: vi.fn<(cmd: UndoCommand) => void>(), bumpHistoryTick: vi.fn() };

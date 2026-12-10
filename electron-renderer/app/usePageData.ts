@@ -14,15 +14,15 @@ import {
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,
   type PageModel,
-} from "../page/pageModel";
-import type { ApplyMutation } from "../page/usePageModel";
+} from "../../engine/page/pageModel";
+import type { ApplyMutation } from "../features/pages/usePageModel";
 import {
   autoQueryName,
   collectionsInScope,
   namesInScope,
   referencesInScope,
   QUERY_MARK,
-} from "../page/dataSuggest.js";
+} from "../../engine/page/dataSuggest.js";
 import type { LoopContext } from "./sessionInspectorView.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {

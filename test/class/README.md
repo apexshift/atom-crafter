@@ -1,6 +1,6 @@
 # test/class/
 
-These tests lock how a class is written onto a node and how the structure tree labels that node. The modules are `electron-renderer/class/classAttr.ts`, `electron-renderer/features/style-panel/class/liveClasses.ts`, and `electron-renderer/features/style-panel/class/classNames.ts`. This folder does not parse Astro source.
+These tests lock how a class is written onto a node and how the structure tree labels that node. The modules are `engine/class/classAttr.ts`, `electron-renderer/features/style-panel/class/liveClasses.ts`, and `electron-renderer/features/style-panel/class/classNames.ts`. This folder does not parse Astro source.
 
 ## What these tests lock
 

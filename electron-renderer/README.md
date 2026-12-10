@@ -104,20 +104,16 @@ Each has its own README with the file-level detail:
 - [ui/](./primitives/ui/README.md) — generic, panel-agnostic UI building blocks.
 - [features/style-panel/](./features/style-panel/README.md) — the CSS editor, class labels, breakpoint edits, the breakpoint manager, and the column guides modal.
 - [features/props/](./features/props/README.md) — instance props, the prop schema editor, and the settings body.
-- [schema/](./schema/README.md) — HTML element attribute schemas. CMS and content schemas live in [features/cms](./features/cms).
-- [class/](./class/README.md) — `classAttr.ts` stays here because the page model imports it. Class labels live in [features/style-panel/class](./features/style-panel/class/README.md).
-- [component-model/](./component-model/README.md) — `slotAttr.ts` stays here because the page model imports it. The prop model lives in [features/props/component-model](./features/props/component-model/README.md).
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [features/code/](./features/code/README.md) — the code dock.
-- [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.
+- [features/assets/](./features/assets/README.md) — the assets panel and the pick command.
 - [features/tours/](./features/tours/README.md) — the tours panel and the tour commands. `useTourStore` lives in [client/tours](./client/tours).
 - [features/cms/](./features/cms/README.md) — the CMS panel, the collection editors, and their schemas.
 - [features/wordpress/](./features/wordpress/README.md) — the WordPress collection view and the welcome-screen wizard.
 - [features/data-sources/](./features/data-sources/README.md) — the data-sources panel.
 - [features/variables/](./features/variables/README.md) — the variables panel and the variables sheet.
 - [features/design-system/](./features/design-system/README.md) — the design-system panel and its tabs.
-- [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
-  serialize).
+- [features/pages/](./features/pages/README.md) — the Pages panel and the hooks that edit the open page. The page tree lives in `engine/page`.
 - [git/](./git/README.md) — branch chip, commit/push, GitHub publish.
 - [tokens/](./primitives/tokens/README.md) — design tokens backing the app's own UI.
 - [icons/](./primitives/icons/README.md) — the icon set used across panels/ui/style-panel.

@@ -4,14 +4,14 @@
 // prop schema, slot choices, the loop scope a binding can see, and whether
 // "make a component from this" is on offer. No stores, no React.
 
-import { namesIn } from "../class/classAttr.js";
+import { namesIn } from "../../engine/class/classAttr.js";
 import { toComponentName } from "../features/props/component-model/componentName.js";
-import { ASTRO_ASSETS, astroAsset as astroAssetDef } from "../asset/astroAssets.js";
-import { getElementSchema, HTML_TAGS } from "../schema/elementSchemas.js";
-import { findParentList, findParentNode } from "../page/pageModelQueries.js";
+import { ASTRO_ASSETS, astroAsset as astroAssetDef } from "../../engine/asset/astroAssets.js";
+import { getElementSchema, HTML_TAGS } from "../../engine/schema/elementSchemas.js";
+import { findParentList, findParentNode } from "../../engine/page/pageModelQueries.js";
 import { ancestorChain } from "./sessionTreeView.ts";
-import type { Insertable, Node, PageModel } from "../page/pageModel";
-import { isParent, nameOf, propsOf, type CommentNode, type SelectedNode } from "../page/node";
+import type { Insertable, Node, PageModel } from "../../engine/page/pageModel";
+import { isParent, nameOf, propsOf, type CommentNode, type SelectedNode } from "../../engine/page/node";
 
 export type SchemaField = { name: string; [key: string]: unknown };
 type LayoutEntry = Insertable & { slots?: string[]; [key: string]: unknown };

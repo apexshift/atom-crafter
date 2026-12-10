@@ -6,7 +6,7 @@ import {
   writeDockHeight,
 } from '../../app/bottomDockHeight.ts';
 import { stripAnsi } from '../../app/cleanError.ts';
-import type { Toast as PageToast } from '../../page/pageModel.js';
+import type { Toast as PageToast } from '../../../engine/page/pageModel.js';
 import {
   requestAsset,
   type AssetMediaKind,

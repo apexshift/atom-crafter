@@ -3,14 +3,14 @@
 // collaborators. Tests must not import the compositor.
 
 import { describe, expect, test, vi } from 'vitest';
-import { canConvertNode, canUnlinkNode } from '../../electron-renderer/page/use-cases/eligibility.ts';
-import { convertToComponent } from '../../electron-renderer/page/use-cases/convertToComponent.ts';
-import { unlinkComponentInstance } from '../../electron-renderer/page/use-cases/unlinkComponent.ts';
-import type { Node, PageModel } from '../../electron-renderer/page/pageModel.ts';
-import type { UnlinkCollaborators, UnlinkContext } from '../../electron-renderer/page/use-cases/unlinkComponent.ts';
-import type { ApplyMutation } from '../../electron-renderer/page/usePageModel.ts';
+import { canConvertNode, canUnlinkNode } from '../../electron-renderer/features/pages/use-cases/eligibility.ts';
+import { convertToComponent } from '../../electron-renderer/features/pages/use-cases/convertToComponent.ts';
+import { unlinkComponentInstance } from '../../electron-renderer/features/pages/use-cases/unlinkComponent.ts';
+import type { Node, PageModel } from '../../engine/page/pageModel.ts';
+import type { UnlinkCollaborators, UnlinkContext } from '../../electron-renderer/features/pages/use-cases/unlinkComponent.ts';
+import type { ApplyMutation } from '../../electron-renderer/features/pages/usePageModel.ts';
 import { decodePageRead } from '../../electron-renderer/repos/pageRepo.ts';
-import type { ComponentNode, ElementNode } from '../../electron-renderer/page/node';
+import type { ComponentNode, ElementNode } from '../../engine/page/node';
 
 type UnlinkHarness = {
   applyMutation: ReturnType<typeof vi.fn<(run: Parameters<ApplyMutation>[0], opts?: Parameters<ApplyMutation>[1]) => void>>;

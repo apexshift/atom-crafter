@@ -5,9 +5,9 @@
 // against the page model so it is authoritative over the rendered DOM, which
 // carries no signal for expression vs plain-text nodes.
 
-import type { Node, PageModel } from '../page/pageModel.js';
+import type { Node, PageModel } from '../../engine/page/pageModel.js';
 import { INLINE_EDIT_TAGS } from '../../shared/inlineEditTags.js';
-import { childrenOf, nameOf } from '../page/node.js';
+import { childrenOf, nameOf } from '../../engine/page/node.js';
 
 export { INLINE_EDIT_TAGS };
 

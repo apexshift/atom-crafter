@@ -28,7 +28,7 @@ import {
   type JsonSchemaNode,
 } from './contentSchema.js';
 import type { ContentRenamePlanResult } from '../../../shared/ipcContracts.js';
-import type { UndoCommand } from '../../page/history.ts';
+import type { UndoCommand } from '../../../engine/page/history.ts';
 
 // The editor for an Astro content collection.
 //

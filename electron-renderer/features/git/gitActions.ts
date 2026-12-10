@@ -13,7 +13,7 @@
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import { ipc } from '../../platform/ipc';
 import type { GitMergeResult } from '../../../shared/ipcContracts.js';
-import type { Toast } from '../../page/pageModel.js';
+import type { Toast } from '../../../engine/page/pageModel.js';
 
 type ShowToast = (msg: string, kind: Toast['kind']) => void;
 type RunWork = (work: () => Promise<void>, label: string) => void;

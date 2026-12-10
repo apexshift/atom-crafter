@@ -5,14 +5,14 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../../platform/ipc';
 import { pageRepo } from '../../repos/pageRepo';
-import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../page/pageSave.ts';
-import { nextSelectedIdAfterReload } from '../../page/pageModelQueries';
-import type { CollectionInfo } from '../../page/dataSuggest.js';
-import type { EditorPageState } from '../../page/usePageModel';
+import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../features/pages/pageSave.ts';
+import { nextSelectedIdAfterReload } from '../../../engine/page/pageModelQueries';
+import type { CollectionInfo } from '../../../engine/page/dataSuggest.js';
+import type { EditorPageState } from '../../features/pages/usePageModel';
 import type { ScanPage, InjectedRoute } from '../../features/pages/PagesPanel.tsx';
-import type { PageModel, Node, Insertable } from '../../page/pageModel';
+import type { PageModel, Node, Insertable } from '../../../engine/page/pageModel';
 import type { PaletteComponent } from '../../panels/PalettePanel.tsx';
-import { isParent } from '../../page/node';
+import { isParent } from '../../../engine/page/node';
 
 // ---------------------------------------------------------------------------
 // Types

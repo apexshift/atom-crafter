@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { applyPageOrder, comparePageNames, leadsFolders, pageRank, splicePageOrder } from '../../electron-renderer/page/pageOrder.js';
+import { applyPageOrder, comparePageNames, leadsFolders, pageRank, splicePageOrder } from '../../engine/page/pageOrder.js';
 import PagesPanel from '../../electron-renderer/features/pages/PagesPanel.jsx';
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }

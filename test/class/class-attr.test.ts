@@ -1,6 +1,6 @@
 // @vitest-environment node
-import type { PropValue } from '../../electron-renderer/page/pageModel';
-import { withClass, hasClass, type ClassPropWrite } from '../../electron-renderer/class/classAttr';
+import type { PropValue } from '../../engine/page/pageModel';
+import { withClass, hasClass, type ClassPropWrite } from '../../engine/class/classAttr';
 
 const expr = (value: string): PropValue => ({ type: 'expr', value });
 const str = (value: string): PropValue => ({ type: 'string', value });

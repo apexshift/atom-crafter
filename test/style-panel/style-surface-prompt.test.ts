@@ -11,8 +11,8 @@ import {
   styleBlockTarget,
   stylesheetRel,
 } from '../../electron-renderer/features/style-panel/lib/style-surface.ts';
-import type { Node } from '../../electron-renderer/page/node.ts';
-import { insertNode, newId } from '../../electron-renderer/page/pageModel.ts';
+import type { Node } from '../../engine/page/node.ts';
+import { insertNode, newId } from '../../engine/page/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 

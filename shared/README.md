@@ -59,7 +59,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 - [domain/pageNode.ts](./domain/pageNode.ts) — the page tree's `Node` union,
   its member types including `PropValue`, and the cross-kind readers
   (`childrenOf`, `propsOf`, `nameOf`). The parsers in `engine/` build it and
-  `electron-renderer/page/node.ts` re-exports it.
+  `engine/page/node.ts` re-exports it.
 - [domain/pageModel.ts](./domain/pageModel.ts) — `PageModel`, `PageImport`,
   and `decodePageModel`, which checks every node against its variant. The
   renderer decodes `page:read` through it. Main's `page:write` handler

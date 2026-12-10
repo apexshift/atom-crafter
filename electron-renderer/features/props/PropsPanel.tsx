@@ -1,13 +1,14 @@
 import './PropsPanel.css';
 import React, { useEffect, useRef, useState } from 'react';
-import { VOID_TAGS } from '../../schema/elementSchemas.js';
+import { VOID_TAGS } from '../../../engine/schema/elementSchemas.js';
 import { elementIcon } from '../../primitives/icons/index.ts';
 import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
 import { clickNote } from '../../primitives/ui/sound.js';
 import { SoundHere } from '../../primitives/ui/soundScope.jsx';
 import ExprInput from '../../primitives/ui/ExprInput.jsx';
-import RichContent, { isInlineOnly } from '../../primitives/ui/RichContent.jsx';
-import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
+import RichContent from '../../primitives/ui/RichContent.jsx';
+import { isInlineOnly } from '../../../engine/page/inlineContent.ts';
+import { scopeChips, scopeCompletions } from '../../../engine/page/dataSuggest.js';
 import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
 import {
@@ -20,7 +21,7 @@ import {
   type PropValue,
 } from './propBindings.tsx';
 import { AttributesSection, editableAttrs, type AttrValue } from './propAttributes.tsx';
-import type { Node, SelectedNode, TagNode, TextNode } from '../../page/node.ts';
+import type { Node, SelectedNode, TagNode, TextNode } from '../../../engine/page/node.ts';
 import { assetImportOf, PropField, type FieldSpec } from './PropField.tsx';
 import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
 import type { LinkFieldContext } from '../../primitives/ui/LinkField.jsx';

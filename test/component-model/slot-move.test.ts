@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { keepsSlot } from '../../electron-renderer/component-model/slotAttr.js';
+import { keepsSlot } from '../../engine/component-model/slotAttr.js';
 
 const wrapper = { kind: 'component', name: 'ContentWrapper' };
 const definition = { name: 'ContentWrapper', slots: ['default', 'column2'] };

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useReducer, useState } from 'react';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { ipc, type WpSourceEntry } from '../../platform/ipc';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
-import type { ShowToast } from '../../page/usePageModel.ts';
+import type { ShowToast } from '../../../engine/page/pageModel.ts';
 import {
   PlusIcon,
   RefreshIcon,

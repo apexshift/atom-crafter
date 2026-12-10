@@ -10,8 +10,8 @@ import {
   acceptsPastedNode,
   tagOfComponent,
   renderedTagsOf,
-} from '../../electron-renderer/drag/insertTarget.js';
-import type { Node } from '../../electron-renderer/page/node';
+} from '../../engine/drag/insertTarget.js';
+import type { Node } from '../../engine/page/node';
 import { parseSlots, rootTag } from '../../engine/astro/slots.ts';
 describe('insert-target — inside, or beside', () => {
   const model: { nodes: Node[] } = {

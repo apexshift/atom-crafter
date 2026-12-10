@@ -15,8 +15,8 @@ import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import type { AssetEntry } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
 import type { AssetMediaKind, AssetPickRequest } from './assetPick.js';
-import type { UndoCommand } from '../../page/history.ts';
-import type { Toast } from '../../page/pageModel.js';
+import type { UndoCommand } from '../../../engine/page/history.ts';
+import type { Toast } from '../../../engine/page/pageModel.js';
 
 const parentOf = (rel: string) => (rel.includes('/') ? rel.slice(0, rel.lastIndexOf('/')) : '');
 

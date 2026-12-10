@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { resolveInstanceProps, type InstanceNode } from '../../electron-renderer/features/props/component-model/instanceProps.js';
-import { dataTree } from '../../electron-renderer/page/dataSuggest.js';
+import { dataTree } from '../../engine/page/dataSuggest.js';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

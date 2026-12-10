@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS, type Breakpoint } from '../../shared/breakpoints.ts';
 import { addBreakpoint, updateBreakpoint } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
-import type { UndoCommand } from '../../electron-renderer/page/history.ts';
+import type { UndoCommand } from '../../engine/page/history.ts';
 import { bp } from '../helpers/breakpoints'
 
 const writes: Breakpoint[][] = [];

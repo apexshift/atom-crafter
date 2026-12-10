@@ -9,7 +9,7 @@ import { relativeTime } from "../features/git/HistoryPanel.jsx";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import type { ProjectRef } from "../client/page/usePageStore";
-import type { UndoCommand } from "../page/history";
+import type { UndoCommand } from "../../engine/page/history";
 
 const workspace = () => useWorkspaceStore.getState();
 

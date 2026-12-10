@@ -8,7 +8,7 @@ import {
   findImportOf,
   scopeChips,
   scopeCompletions,
-} from '../../page/dataSuggest.js';
+} from '../../../engine/page/dataSuggest.js';
 import {
   partsFromValue,
   templateHoles,
@@ -16,7 +16,7 @@ import {
   valueModeOf,
 } from './component-model/bindings.js';
 import { resolvePick } from '../../../shared/bindPick.ts';
-import { checkStatement } from '../../page/jsCheck.js';
+import { checkStatement } from '../../../engine/page/jsCheck.js';
 import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../../primitives/icons/index.ts';
 import PopupSurface from '../../primitives/ui/PopupSurface.tsx';
 

@@ -1,20 +1,16 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import DataPicker, { type DataPickerEntries, type DataQuery } from './DataPicker.jsx';
-import { dataTree, type DataTreeContext } from '../../page/dataSuggest.js';
+import { dataTree, type DataTreeContext } from '../../../engine/page/dataSuggest.js';
 import { BIND_PATH_RE, resolvePick, type BindContext } from '../../../shared/bindPick.ts';
 import { deleteChipAtCaret } from './chipKeys.js';
 import { ElementLinkIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
+import { INLINE_TAGS } from '../../../engine/page/inlineContent.ts';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
 // floating bubble toolbar on text selection, classic. Emits plain node
 // lists ({kind:'text'|'element'} without ids — the app assigns ids on write).
-
-export const INLINE_TAGS = new Set([
-  'strong', 'em', 'b', 'i', 'sup', 'sub', 'code', 'a', 'span', 'br',
-  'small', 'mark', 'u', 's',
-]);
 
 export type RichPropValue = {
   type: string;
@@ -88,44 +84,6 @@ type FormatStates = {
 type BubbleAnchor = { x: number; top: number; bottom: number };
 type BubblePos = { left: number; top: number; below: boolean; arrowX: number };
 type ChipMenu = { chip: Element; left: number; top: number; current: string };
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return !!v && typeof v === 'object';
-}
-
-// A simple interpolation like {index + 1}: single braces, no JSX inside —
-// editable as literal text (Astro re-parses braces as an expression anyway).
-export const isSimpleExpr = (n: { kind?: string; value?: string }): boolean =>
-  n.kind === 'expr' && typeof n.value === 'string' && /^\{[^{}]*\}$/.test(n.value) && !n.value.includes('<');
-
-// A node list is "inline only" when every node is text, a simple expression,
-// or a known inline element (with string-only props) — the shapes this
-// editor can round-trip.
-export function isInlineOnly(children: unknown): boolean {
-  if (!Array.isArray(children) || children.length === 0) return false;
-  return children.every((c) => {
-    if (!isRecord(c)) return false;
-    if (c.kind === 'text' || isSimpleExpr(c)) return true;
-    if (c.kind !== 'element' || typeof c.name !== 'string' || !INLINE_TAGS.has(String(c.name).toLowerCase())) {
-      return false;
-    }
-    const props = c.props;
-    const propsOk =
-      !isRecord(props) ||
-      Object.values(props).every((v) => {
-        if (v == null) return true;
-        if (!isRecord(v)) return false;
-        return v.type === 'string' || v.type === 'bare';
-      });
-    if (!propsOk) return false;
-    const kids = c.children;
-    return (
-      kids === null ||
-      kids === undefined ||
-      (Array.isArray(kids) && (kids.length === 0 || isInlineOnly(kids)))
-    );
-  });
-}
 
 const esc = (s: string) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

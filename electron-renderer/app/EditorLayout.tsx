@@ -21,10 +21,10 @@ import { EditorOverlays } from "./EditorOverlays.tsx";
 import { GitModalsHost } from "./GitModalsHost.tsx";
 import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../ide/ideModeController.ts";
-import type { EditorPageState } from "../page/usePageModel";
-import type { HistoryControls, UndoCommand } from "../page/history";
+import type { EditorPageState } from "../features/pages/usePageModel";
+import type { HistoryControls, UndoCommand } from "../../engine/page/history";
 import type { ProjectRef, PageStore } from "../client/page/usePageStore";
-import type { Insertable, Node } from "../page/pageModel";
+import type { Insertable, Node } from "../../engine/page/pageModel";
 
 export type EditorLayoutProps = {
   session: EditorSession;

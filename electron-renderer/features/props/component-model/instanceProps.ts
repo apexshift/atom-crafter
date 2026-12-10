@@ -13,8 +13,8 @@
 // showing, and anything this can't work out is left out rather than guessed —
 // a wrong value is worse than none, because it reads as fact.
 
-import { dataTree } from '../../../page/dataSuggest.js';
-import type { DataNode, DataTreeContext } from '../../../page/dataSuggest.js';
+import { dataTree } from '../../../../engine/page/dataSuggest.js';
+import type { DataNode, DataTreeContext } from '../../../../engine/page/dataSuggest.js';
 import { partsFromValue } from './bindings.js';
 
 export interface InstanceValue {

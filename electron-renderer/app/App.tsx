@@ -12,7 +12,7 @@ import WpWizard from "../features/wordpress/WpWizard.tsx";
 import { registeredFeatureIds } from "./loadFeatures.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore, useCanvasStoreEffects } from '../client/canvas/useCanvasStore';
-import { useUndoShortcuts } from '../page/useUndoShortcuts';
+import { useUndoShortcuts } from '../features/pages/useUndoShortcuts';
 import { anchorId, selectAnchorId, useSelectionStore } from '../client/selection/useSelectionStore';
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useGitSync } from "../features/git/useGitSync.ts";
@@ -21,7 +21,7 @@ import { useCodeWindow } from "../workspace/useCodeWindow.ts";
 import { useDevServer } from "./useDevServer.ts";
 import { usePreviewRecovery } from "./usePreviewRecovery.ts";
 import { routeToPath } from "./usePreviewMode.ts";
-import { usePageModel, type EditorPageState } from "../page/usePageModel";
+import { usePageModel, type EditorPageState } from "../features/pages/usePageModel";
 import {
   usePageStore,
   usePageStoreEffects,
@@ -40,8 +40,8 @@ import {
 import {
   loadProject as loadProjectUseCase,
   leaveProject as leaveProjectUseCase,
-} from '../page/use-cases/projectLifecycle.ts';
-import { applyDockSource } from '../page/use-cases/applyDockSource.ts';
+} from '../features/pages/use-cases/projectLifecycle.ts';
+import { applyDockSource } from '../features/pages/use-cases/applyDockSource.ts';
 import { parseLocalImports } from '../features/code/codeDockBinding.ts';
 import { registerDockDraftGate, releaseDockDraft } from '../features/code/dockDraft.ts';
 import { registerLocalImportParser } from '../primitives/ui/localImports.ts';

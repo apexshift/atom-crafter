@@ -14,7 +14,7 @@ import { useSoundHere } from './soundScope.jsx'
 import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
 import { panelBounds } from './panel-box.ts'
-import { asPreview } from '../../page/previewEdit.ts'
+import { asPreview } from '../../../engine/page/previewEdit.ts'
 import './Select.css'
 
 export const POPUP_GAP = 4

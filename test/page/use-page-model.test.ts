@@ -4,13 +4,13 @@
 
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { usePageModel, type PersistPage, type PersistSource } from '../../electron-renderer/page/usePageModel';
+import { usePageModel, type PersistPage, type PersistSource } from '../../electron-renderer/features/pages/usePageModel';
 import { anchorId, useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore';
-import type { PageModel, Node, PropValue, Insertable } from '../../electron-renderer/page/pageModel';
-import { propsOf, type Props } from '../../electron-renderer/page/node';
+import type { PageModel, Node, PropValue, Insertable } from '../../engine/page/pageModel';
+import { propsOf, type Props } from '../../engine/page/node';
 import { page } from '../helpers/pageModel.ts';
-import { pasteNode } from '../../electron-renderer/page/use-cases/structureEdits.ts';
-import { asPreview } from '../../electron-renderer/page/previewEdit.ts';
+import { pasteNode } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
+import { asPreview } from '../../engine/page/previewEdit.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import type { ConfirmDialogResult } from '../../electron-renderer/primitives/ui/ConfirmDialog.tsx';
 import { isDigest } from '../../shared/domain/paths.ts';

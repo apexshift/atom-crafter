@@ -1,6 +1,6 @@
 # test/drag/
 
-Tests for where an insert lands and how the insert palette ranks a query. Production code lives in [electron-renderer/drag](../../electron-renderer/drag). This folder does not insert the node into the page model.
+Tests for where an insert lands and how the insert palette ranks a query. `insertTarget.ts` and `treeSelection.ts` live in [engine/drag](../../engine/drag). `dragState.ts` and `insertRank.ts` live in [electron-renderer/drag](../../electron-renderer/drag). This folder does not insert the node into the page model.
 
 ## What these tests lock
 
@@ -10,4 +10,4 @@ Tests for where an insert lands and how the insert palette ranks a query. Produc
 
 ## How it relates to neighbors
 
-[electron-renderer/page/pageModel.ts](../../electron-renderer/page/pageModel.ts) imports `acceptsPastedNode`. The palette that shows the ranked list is [electron-renderer/panels/PalettePanel.tsx](../../electron-renderer/panels/PalettePanel.tsx).
+[engine/page/pageModel.ts](../../engine/page/pageModel.ts) imports `acceptsPastedNode`. The palette that shows the ranked list is [electron-renderer/panels/PalettePanel.tsx](../../electron-renderer/panels/PalettePanel.tsx).

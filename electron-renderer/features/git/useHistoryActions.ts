@@ -12,7 +12,6 @@ import { mergeBranchAction, deleteBranchAction, type MergeConflictPayload } from
 import { useGitStore, selectGitInfo } from "../../client/git/useGitStore.ts";
 import { usePageStore } from "../../client/page/usePageStore";
 import type { WireConflictResult, WireMergeClash } from "./gitConflictModel.ts";
-import type { ScanPage } from "../../page/use-cases/pageCrud.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
@@ -52,7 +51,7 @@ export type HistoryActionsDeps = {
   flushSave: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
   refreshGit: () => Promise<unknown>;
-  selectPage: (page: ScanPage) => unknown;
+  selectPage: (page: { path: string; name: string; route: string }) => unknown;
 };
 
 type Commit = { hash: string; subject: string };

@@ -17,7 +17,7 @@ import {
 } from './breakpointActions';
 import { breakpointDefsFrom } from '../lib/native-styles';
 import type { StyleModel } from '../lib/style-model';
-import type { UndoCommand } from '../../../page/history.ts';
+import type { UndoCommand } from '../../../../engine/page/history.ts';
 
 export { mediaAttributionChanged } from '../lib/native-styles';
 

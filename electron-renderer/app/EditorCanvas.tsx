@@ -2,17 +2,17 @@
 import React from "react";
 import PreviewPane from "../panels/PreviewPane.jsx";
 import { checkEditable } from "../canvas/checkEditable.js";
-import { holdsInlineText, nodeAtPath } from "../page/pageModelQueries.js";
+import { holdsInlineText, nodeAtPath } from "../../engine/page/pageModelQueries.js";
 import { domToNodes } from "../primitives/ui/RichContent.jsx";
 import { asPageNode } from "./panelAdapters.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { selectAnchorId, selectSelectedIds, useSelectionStore } from "../client/selection/useSelectionStore";
 import { trailOf } from "./sessionTreeView.ts";
-import type { Node } from "../page/pageModel";
-import { nameOf } from "../page/node";
+import type { Node } from "../../engine/page/pageModel";
+import { nameOf } from "../../engine/page/node";
 import type { SessionView } from "./useSessionView.ts";
-import type { HistoryControls } from "../page/history.ts";
+import type { HistoryControls } from "../../engine/page/history.ts";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";

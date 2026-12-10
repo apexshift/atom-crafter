@@ -16,7 +16,7 @@ import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../../primitives/icons/index.ts';
-import type { ShowToast } from '../../page/usePageModel.ts';
+import type { ShowToast } from '../../../engine/page/pageModel.ts';
 import type { IconProps } from '../../primitives/icons/wrapIcon.tsx';
 
 interface IconTipProps {
