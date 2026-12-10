@@ -10,3 +10,4 @@ import '../features/tours/tours.tsx';
 import '../features/props/prop-schema.tsx';
 import '../features/git/history.tsx';
 import '../features/variables/variables.tsx';
+import '../features/design-system/framework.tsx';

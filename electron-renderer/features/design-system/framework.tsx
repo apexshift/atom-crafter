@@ -1,5 +1,5 @@
 // consumer: Manager body for the Design System view
-import FrameworkPanel from '../FrameworkPanel.tsx';
+import FrameworkPanel from './FrameworkPanel.tsx';
 import { ColorSwatch } from '../../app/designSystemStyle.tsx';
 import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';

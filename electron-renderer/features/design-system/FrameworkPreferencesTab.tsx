@@ -1,6 +1,6 @@
 import React from 'react';
-import { resolveFrameworkPreferences } from '../primitives/tokens/framework-engine.ts';
-import type { FrameworkPreferencesSettings } from '../../shared/frameworkSettings.ts';
+import { resolveFrameworkPreferences } from '../../primitives/tokens/framework-engine.ts';
+import type { FrameworkPreferencesSettings } from '../../../shared/frameworkSettings.ts';
 
 function parsePx(raw: string, fallback: number): number {
   const n = parseFloat(raw);

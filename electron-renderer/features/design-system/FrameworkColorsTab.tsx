@@ -1,9 +1,9 @@
 import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
-import { colorRamp } from '../primitives/tokens/framework-engine.ts';
-import type { FrameworkColorToken } from '../../shared/frameworkSettings';
-import Tooltip from '../primitives/ui/Tooltip.tsx';
-import SectionBlock from '../primitives/ui/SectionBlock.tsx';
-import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../primitives/icons/index.ts';
+import { colorRamp } from '../../primitives/tokens/framework-engine.ts';
+import type { FrameworkColorToken } from '../../../shared/frameworkSettings';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
+import SectionBlock from '../../primitives/ui/SectionBlock.tsx';
+import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../../primitives/icons/index.ts';
 
 export type FrameworkColorSwatch = React.ComponentType<{
   value: string;

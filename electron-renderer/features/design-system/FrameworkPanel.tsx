@@ -1,23 +1,23 @@
 import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
-import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
-import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../platform/ipc';
-import { tellFrameworkPreview } from '../canvas/canvasQuery.js';
-import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../primitives/tokens/framework-engine.ts';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
+import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../../platform/ipc';
+import { tellFrameworkPreview } from '../../canvas/canvasQuery.js';
+import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../../primitives/tokens/framework-engine.ts';
 import type {
   FrameworkColorSettings,
   FrameworkPreferencesSettings,
   FrameworkSettings,
   FrameworkSpacingSettings,
   FrameworkTypographySettings,
-} from '../../shared/frameworkSettings';
+} from '../../../shared/frameworkSettings';
 import FrameworkColorsTab, { type FrameworkColorSwatch } from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
-import Tooltip from '../primitives/ui/Tooltip.tsx';
-import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../primitives/icons/index.ts';
-import type { ShowToast } from '../page/usePageModel.ts';
-import type { IconProps } from '../primitives/icons/wrapIcon.tsx';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
+import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../../primitives/icons/index.ts';
+import type { ShowToast } from '../../page/usePageModel.ts';
+import type { IconProps } from '../../primitives/icons/wrapIcon.tsx';
 
 interface IconTipProps {
   label: string;
