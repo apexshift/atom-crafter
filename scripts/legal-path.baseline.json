@@ -9,7 +9,7 @@
     "electron-main/README.md": 1,
     "electron-main/recents.ts": 1,
     "electron-main/settings.ts": 1,
-    "electron-renderer/asset": 5,
+    "electron-renderer/asset": 1,
     "electron-renderer/breakpoints": 3,
     "electron-renderer/canvas": 11,
     "electron-renderer/class": 4,

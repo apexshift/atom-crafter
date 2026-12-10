@@ -7,8 +7,21 @@ import {
 } from '../../app/bottomDockHeight.ts';
 import { stripAnsi } from '../../app/cleanError.ts';
 import type { Toast as PageToast } from '../../page/pageModel.js';
-import type { AssetPickRequest } from '../../asset/assetPick.ts';
+import {
+  requestAsset,
+  type AssetMediaKind,
+  type AssetPickRequest,
+} from '../../features/assets/assetPick.ts';
+import {
+  assetRelCandidates,
+  assetValueFor,
+  isExternalAsset,
+  relativeAssetPath,
+} from '../../features/assets/assetPath.ts';
 import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
+
+export type { AssetMediaKind };
+export { requestAsset, assetRelCandidates, assetValueFor, isExternalAsset, relativeAssetPath };
 
 // ---------------------------------------------------------------------------
 // Panel types (previously in src/store/panels.ts)

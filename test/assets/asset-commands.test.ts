@@ -5,13 +5,13 @@ import {
   assetValueFor,
   isExternalAsset,
   relativeAssetPath,
-} from '../../electron-renderer/asset/assetPath.ts';
+} from '../../electron-renderer/features/assets/assetPath.ts';
 import {
   clearAssetRequest,
   getPendingAsset,
   onAssetRequest,
   requestAsset,
-} from '../../electron-renderer/asset/assetPick.ts';
+} from '../../electron-renderer/features/assets/assetPick.ts';
 
 afterEach(() => {
   clearAssetRequest();

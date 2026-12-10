@@ -11,7 +11,7 @@ import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from ".
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
 import { useInstanceProps } from "../selection/useInstanceProps.js";
-import { useAssetPick } from "../asset/useAssetPick.ts";
+import { useAssetPick } from "../features/assets/useAssetPick.ts";
 import { useIdeModeSwitch } from "../ide/useIdeModeSwitch.ts";
 import { useTourSession } from "../tours/useTourSession.ts";
 import { useComponentDrilling } from "../page/useComponentDrilling.ts";
