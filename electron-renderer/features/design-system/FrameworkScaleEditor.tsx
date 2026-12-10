@@ -12,9 +12,6 @@ import {
   sortStepsByRing,
 } from '../../primitives/tokens/framework-engine.ts';
 
-// Scale editor laid out after Core Framework's Automatic Fluid Typography:
-// a Base Settings card, then a visual scale whose base step is highlighted.
-
 type ManualSize = { min: number; max: number };
 
 function withSteps(group: FrameworkScaleGroup, nextLabels: string[]): FrameworkScaleGroup {

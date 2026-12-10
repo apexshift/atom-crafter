@@ -41,9 +41,6 @@ function IconTip({ label, children }: IconTipProps) {
   );
 }
 
-// The left-rail Framework panel: design-token settings for the open project.
-// Owns load/save, the first-use chooser, and the four-tab shell.
-
 type FrameworkTabId = 'preferences' | 'colors' | 'typography' | 'spacing';
 
 const TABS: ReadonlyArray<{ id: FrameworkTabId; label: string; Icon: ComponentType<IconProps> }> = [
@@ -71,7 +68,6 @@ interface FrameworkPanelProps {
   ColorSwatch: FrameworkColorSwatch;
 }
 
-/** Parse error object returned by framework:read when JSON is corrupt. */
 function frameworkReadError(value: unknown): string | null {
   if (!value || typeof value !== 'object') return null;
   if (!('error' in value) || 'colors' in value) return null;

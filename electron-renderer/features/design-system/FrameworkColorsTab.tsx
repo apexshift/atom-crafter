@@ -11,10 +11,6 @@ export type FrameworkColorSwatch = React.ComponentType<{
   ariaLabel?: string;
 }>;
 
-// Color groups laid out after Core Framework's Color System: a heading per
-// category, compact rows (swatch, --slug, value, chevron), extras behind the
-// chevron, and + under the last colour in the group.
-
 const UNGROUPED = 'Ungrouped';
 
 function patchToken(
