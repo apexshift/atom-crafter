@@ -5,7 +5,7 @@
 import { ipc } from '../../../platform/ipc.ts';
 import { usePageStore } from '../../../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../../../client/workspace/useWorkspaceStore.ts';
-import { viewWithoutDesignSystem } from '../../../panels/designSystemGate.ts';
+import { viewWithoutDesignSystem } from '../designSystemGate.ts';
 import { STRUCTURE_TAB } from '../../../primitives/ui/managerViewIds.ts';
 import type { ScanPage } from '../PagesPanel.tsx';
 

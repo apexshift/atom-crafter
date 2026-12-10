@@ -9,7 +9,7 @@ import { rendersOwnElement } from "../features/style-panel/class/liveClasses.js"
 import { renderedClassLabel } from "../features/style-panel/class/classNames.js";
 import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../features/props/component-model/bindings.js";
-import { clientDirectiveOf } from "../panels/astroMeta.ts";
+import { clientDirectiveOf } from "../../engine/page/astroMeta.ts";
 import { nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
 import type { Node, PageModel } from "../../engine/page/pageModel";
 import { isParent, isTag, nameOf } from '../../engine/page/node';

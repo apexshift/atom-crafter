@@ -2,8 +2,8 @@
 // The files an Atom Design System project is seeded with, apart from the
 // shared Astro scaffold. Entitlement meta is written by the host, not here.
 
-import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../primitives/tokens/framework-engine.ts';
-import type { FrameworkSettings } from '../../shared/frameworkSettings.ts';
+import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../../primitives/tokens/framework-engine.ts';
+import type { FrameworkSettings } from '../../../shared/frameworkSettings.ts';
 
 export type AtomDesignSystemBundle = {
   settings: FrameworkSettings;

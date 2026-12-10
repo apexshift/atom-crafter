@@ -13,7 +13,7 @@ The suite checks the following behavior:
 - Structure edits cover class, public and imported assets, insert, copy, paste, kind, and layout. Convert and unlink decide which nodes can become a component or come apart. Unlink replaces an instance with its contents.
 - Dock apply writes an editable page and refuses a non-editable one. Component-file undo and redo wrap a component file. A code-window commit stages a stylesheet. Canvas insert picks a parent, then closes the insert palette.
 - Queries cover loop variables, the slot host, inline text, and the next selection after reload. Scope completions offer names while an expression is typed. Frontmatter helpers collect names the markup reads.
-- `decodePageModel` keeps a valid tree and rejects an unknown kind or a bad prop. A markdown page decodes. Inline edit checks the allowlist, and Shift+Enter becomes a break. Client directives and named slots are read from [electron-renderer/panels/astroMeta.ts](../../electron-renderer/panels/astroMeta.ts).
+- `decodePageModel` keeps a valid tree and rejects an unknown kind or a bad prop. A markdown page decodes. Inline edit checks the allowlist, and Shift+Enter becomes a break. Client directives and named slots are read from [engine/page/astroMeta.ts](../../engine/page/astroMeta.ts).
 - Menu undo runs without requiring an open page or a closed CMS. A focused text field uses native undo. The title-bar undo group and the command palette call the same undo stack.
 - One props-panel source check keeps the loop data chip. The chip rules in that file are local copies, and the file also checks that the panel source still defines them. One preload case checks where a component instance is named on the canvas.
 

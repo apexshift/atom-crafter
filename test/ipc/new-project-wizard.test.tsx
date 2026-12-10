@@ -16,7 +16,7 @@ vi.mock('../../electron-renderer/platform/welcomeBridge.ts', () => ({
   subscribeCreateLog: (...args: unknown[]) => subscribeCreateLog(...args),
 }));
 
-import NewProjectWizard from '../../electron-renderer/panels/NewProjectWizard.tsx';
+import NewProjectWizard from '../../electron-renderer/app/welcome/NewProjectWizard.tsx';
 
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../electron-renderer/panels/astroMeta.ts';
+import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../engine/page/astroMeta.ts';
 import type { Node } from '../../engine/page/pageModel.ts';
 import type { ComponentNode } from '../../engine/page/node.ts';
 
