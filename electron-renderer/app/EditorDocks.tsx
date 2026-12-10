@@ -1,6 +1,7 @@
 // consumer: editor shell — dock slot: terminal, code dock, and the floating file window (#706)
 import React from "react";
-import TerminalDock from "../panels/TerminalDock.jsx";
+import { clampDockHeight } from "./bottomDockHeight.ts";
+import TerminalDock from "../features/terminal/TerminalDock.tsx";
 import CodeDock from "../features/code/CodeDock.tsx";
 import CodeWindow from "../primitives/ui/CodeWindow.jsx";
 import { editTargetChrome } from "../features/code/codeDockEditTarget.ts";
@@ -62,6 +63,7 @@ export function EditorDocks({
             onClose={() => workspace().closeTerminal()}
             height={dockHeight}
             onHeightChange={setDockHeight}
+            clampDockHeight={clampDockHeight}
           />
           <CodeDock
             open={codeOpen}

@@ -83,7 +83,7 @@ checked-in baseline of pre-existing sites is a second source of truth that rots.
   [ADR-0007](./0007-canvas-keys-relayed-not-matched.md).
 - **Element-bound handlers stay out**, which is the whole point of the **app-wide
   listener** term being separate from **global shortcut**. One registration in `src/` is
-  element-bound (`electron-renderer/panels/TerminalPane.jsx:190`), alongside 109 `onKeyDown=` props.
+  element-bound (`electron-renderer/features/terminal/TerminalPane.tsx:190`), alongside 109 `onKeyDown=` props.
 - **Neither check runs today.** The only workflow is `release.yml`, which fires on `v*`
   tags and never runs the tests, so this decision carries a CI workflow with it: `pnpm
   test` on push and pull request. Without it both checks are advisory, and a new global

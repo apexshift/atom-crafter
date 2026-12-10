@@ -107,11 +107,10 @@ save without going through the hook.
 ## Bottom dock
 
 - The code dock lives in `electron-renderer/features/code`.
-- [TerminalDock.tsx](./TerminalDock.tsx) — tab bar and resize handle for one or more terminal tabs; ported from another app ("Meno") with its zustand store swapped for local state.
-- [TerminalPane.tsx](./TerminalPane.tsx) — one xterm.js instance bound to one pty (also ported from Meno). Dark-only fixed theme.
+- The terminal dock lives in `electron-renderer/features/terminal`.
 
-Terminal and code dock share the same bottom screen slot and height, owned by
-App (`clampDockHeight`).
+Terminal and code dock share the same bottom screen slot and height. App passes
+`clampDockHeight` into the terminal dock.
 
 ## Git
 
@@ -149,7 +148,7 @@ App (`clampDockHeight`).
   React state.
 - **IPC is called directly from panels**, not only via App-provided callbacks
   — `VariablesPanel`, `AssetsPanel`, `GitChip`, `HistoryPanel`,
-  `CmsView`/`CmsPanel`, `PropsPanel`/`PropField`, `TerminalPane`, `PublishModal`
+  `CmsView`/`CmsPanel`, `PropsPanel`/`PropField`, `PublishModal`
   all import `ipc` from `../platform` themselves for reads/writes scoped to that
   panel.
 - **Optimistic locking on component-definition writes** (see above) — the

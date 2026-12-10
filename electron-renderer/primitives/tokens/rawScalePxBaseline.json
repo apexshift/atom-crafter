@@ -9,7 +9,7 @@
   "electron-renderer/features/props/PropsPanel.css": 110,
   "electron-renderer/panels/SettingsPane.css": 7,
   "electron-renderer/features/style-panel/StylePanel.css": 1,
-  "electron-renderer/panels/TerminalDock.css": 12,
+  "electron-renderer/features/terminal/TerminalDock.css": 12,
   "electron-renderer/primitives/ui/ClassInput.css": 5,
   "electron-renderer/primitives/ui/CodeWindow.css": 3,
   "electron-renderer/primitives/ui/FluidBadge.css": 1,

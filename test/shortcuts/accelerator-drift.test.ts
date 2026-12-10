@@ -22,7 +22,7 @@ const MIGRATED_FILES = [
   SRC('app', 'canvas', 'PreviewPane.tsx'),
   SRC('app', 'App.tsx'),
   SRC('features', 'code', 'CodeDock.tsx'),
-  SRC('panels', 'TerminalDock.tsx'),
+  SRC('features', 'terminal', 'TerminalDock.tsx'),
 ];
 
 // Accelerator text patterns that must not appear in migrated markup:
