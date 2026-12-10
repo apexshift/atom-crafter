@@ -8,8 +8,8 @@ import {
   type RefObject,
 } from 'react';
 import { HTML_TAGS } from '../../schema/elementSchemas.js';
-import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../../icons/index.ts';
-import ExprInput, { type ExprInputApi } from '../../ui/ExprInput.jsx';
+import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../../primitives/icons/index.ts';
+import ExprInput, { type ExprInputApi } from '../../primitives/ui/ExprInput.jsx';
 import { dataTree, listsOnly } from '../../page/dataSuggest.js';
 import {
   BindHandle,
@@ -19,8 +19,8 @@ import {
   type BindCtx,
   type DataCtx,
 } from './propBindings.tsx';
-import type { DataTreeNode } from '../../ui/DataPicker.jsx';
-import PopupSurface from '../../ui/PopupSurface.tsx';
+import type { DataTreeNode } from '../../primitives/ui/DataPicker.jsx';
+import PopupSurface from '../../primitives/ui/PopupSurface.tsx';
 
 // Node-type-specific editors: the loop head (MapEditor) and the tag switcher
 // (TagField), each reached from PropsPanel's per-node-kind dispatch.

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { assetRepo } from '../repos/assetRepo';
+import { assetRepo } from '../../repos/assetRepo';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
-import { requestAsset, type AssetMediaKind } from '../asset/assetPick.js';
-import type { AssetEntry } from '../../shared/ipcContracts.js';
-import { assetRelCandidates, assetValueFor, isExternalAsset } from '../asset/assetPath.js';
+import { requestAsset, type AssetMediaKind } from '../../asset/assetPick.js';
+import type { AssetEntry } from '../../../shared/ipcContracts.js';
+import { assetRelCandidates, assetValueFor, isExternalAsset } from '../../asset/assetPath.js';
 
 const kindLabel: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', asset: 'Asset' };
 

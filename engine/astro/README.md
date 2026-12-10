@@ -1,6 +1,6 @@
 # engine/astro/
 
-Parses Astro page and component source into a page model and prints that model back to text. It also reads slot names, the root tag, and the `Props` schema. It does not write files. Markdown pages belong to [../markdown/](../markdown/).
+Parses Astro page and component source into a page model and prints that model back to text. It also reads slot names, the root tag, and the `Props` schema. It does not write files. Markdown pages belong to [../markdown/](../markdown).
 
 `parseTemplate` sets `clean` to false for an unclosed tag, an unclosed brace expression, an unclosed comment, a stray `<`, or attribute braces nested too deep. `parsePage` then sets `editable` to false and does not return a model.
 

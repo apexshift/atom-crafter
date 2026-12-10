@@ -3110,7 +3110,7 @@
 }
 
 /* The menu itself — portaled, so it is styled from here rather than inherited. */
-/* The `⋯` menu (electron-renderer/ui/MoreMenu.jsx), wherever it is opened from. The old
+/* The `⋯` menu (electron-renderer/primitives/ui/MoreMenu.jsx), wherever it is opened from. The old
    .vars-* names are kept beside the new ones: the variables sheet had this
    first, and its own rows are still styled by them. */
 .more-menu-item:disabled {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import StyleEditor, { collapseDeclarations } from '../../ui/StyleEditor.jsx';
-import AssetField from '../../ui/AssetField.jsx';
-import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb.jsx';
+import StyleEditor, { collapseDeclarations } from '../../primitives/ui/StyleEditor.jsx';
+import AssetField from '../../primitives/ui/AssetField.jsx';
+import { looksLikeAssetPath, mediaKindFor } from '../../primitives/ui/AssetThumb.jsx';
 import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
 import {
   BindField,
@@ -12,7 +12,7 @@ import {
   type DataCtx,
   type PropValue,
 } from './propBindings.tsx';
-import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../../icons/index.ts';
+import { BracesIcon, PlusIcon, TrashIcon, ImgIcon } from '../../primitives/icons/index.ts';
 import type { Props } from '../../page/node.ts';
 
 // HTML attribute editing: the free-form Attributes section (elements and

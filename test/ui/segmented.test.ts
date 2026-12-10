@@ -48,8 +48,8 @@ describe('segmented — display bar, sliding pill', () => {
     });
 
     // #750: one SegmentedControl, in generic UI (style panel and IDE both use it).
-    test('SegmentedControl lives only in electron-renderer/ui and nothing imports the old style-panel path', () => {
-      expect(fs.existsSync(path.join(ROOT, 'electron-renderer', 'ui', 'SegmentedControl.tsx'))).toBe(true);
+    test('SegmentedControl lives only in electron-renderer/primitives/ui and nothing imports the old style-panel path', () => {
+      expect(fs.existsSync(path.join(ROOT, 'electron-renderer', 'primitives', 'ui', 'SegmentedControl.tsx'))).toBe(true);
       expect(fs.existsSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'components', 'SegmentedControl.tsx'))).toBe(false);
       const walk = (dir: string): string[] =>
         fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

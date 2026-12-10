@@ -93,7 +93,7 @@ describe('tsconfig path aliases', () => {
       "baseUrl": ".",
       "paths": {
         "@/*": ["src/*"],
-        "@components/*": ["src/components/*", "electron-renderer/ui/*"],
+        "@components/*": ["src/components/*", "electron-renderer/primitives/ui/*"],
         "@config": ["src/config.ts"],
       },
     },
@@ -104,7 +104,7 @@ describe('tsconfig path aliases', () => {
       baseDir: '',
       paths: {
         '@/*': ['src/*'],
-        '@components/*': ['src/components/*', 'electron-renderer/ui/*'],
+        '@components/*': ['src/components/*', 'electron-renderer/primitives/ui/*'],
         '@config': ['src/config.ts'],
       },
     });
@@ -145,8 +145,8 @@ describe('tsconfig path aliases', () => {
     const card = importCandidates(FROM, '@components/Card', '/proj', ALIASES);
     expect(card[0]).toBe('/proj/src/components/Card.ts');
     expect(card).toContain('/proj/src/components/Card.astro');
-    expect(card).toContain('/proj/electron-renderer/ui/Card.astro');
-    expect(card.indexOf('/proj/src/components/Card.astro')).toBeLessThan(card.indexOf('/proj/electron-renderer/ui/Card.astro'));
+    expect(card).toContain('/proj/electron-renderer/primitives/ui/Card.astro');
+    expect(card.indexOf('/proj/src/components/Card.astro')).toBeLessThan(card.indexOf('/proj/electron-renderer/primitives/ui/Card.astro'));
     expect(importCandidates(FROM, '@config', '/proj', ALIASES)).toEqual(['/proj/src/config.ts']);
   });
 

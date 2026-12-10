@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
-import { DragIcon, EyeIcon, EyeOffIcon, TrashIcon } from '../../icons/index.ts'
+import { DragIcon, EyeIcon, EyeOffIcon, TrashIcon } from '../../primitives/icons/index.ts'
 
 // A reusable layer stack (background image/gradient layers, text-shadow layers):
 // drag-to-reorder, click a row to open its editor, and a hover-revealed Remove (trash)

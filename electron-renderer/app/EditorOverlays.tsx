@@ -1,11 +1,11 @@
 // consumer: editor shell — overlay hosts: insert search, shortcuts, command palette, tours, busy, toast, confirm (#706)
 import React from "react";
 import { BusyOverlay, Toast, StaleClassesGuard } from "../workspace/WorkspaceOverlays.jsx";
-import { ConfirmHost } from "../ui/ConfirmDialog.jsx";
-import InsertSearch from "../ui/InsertSearch.jsx";
+import { ConfirmHost } from "../primitives/ui/ConfirmDialog.jsx";
+import InsertSearch from "../primitives/ui/InsertSearch.jsx";
 import ShortcutsPanel from "../panels/ShortcutsPanel.tsx";
 import CommandPalette from "../shortcuts/CommandPalette.tsx";
-import CoachMark from "../ui/CoachMark.tsx";
+import CoachMark from "../primitives/ui/CoachMark.tsx";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { usePageStore } from "../client/page/usePageStore";
 import type { Insertable } from "../page/pageModel";

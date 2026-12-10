@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
-import { ATOM_FRAMEWORK_PRESET } from '../tokens/framework-engine.ts';
+import { ATOM_FRAMEWORK_PRESET } from '../primitives/tokens/framework-engine.ts';
 import type { FrameworkScaleGroup, FrameworkSpacingSettings } from '../../shared/frameworkSettings.ts';
 import FrameworkScaleEditor from './FrameworkScaleEditor.jsx';
-import MoreMenu from '../ui/MoreMenu.jsx';
-import SectionBlock from '../ui/SectionBlock.tsx';
+import MoreMenu from '../primitives/ui/MoreMenu.jsx';
+import SectionBlock from '../primitives/ui/SectionBlock.tsx';
 
 function defaultSpacingGroup(): FrameworkScaleGroup {
   const group = ATOM_FRAMEWORK_PRESET.spacing?.[0];

@@ -1,9 +1,4 @@
 // @vitest-environment node
-// The declaration lint, on the real trees (#149). The scanner's own rules are
-// tested against fixture source in declaration-lint.test.ts; this is the test
-// with teeth — it fails the build when an app-wide keydown listener anywhere in
-// src/ or electron/ has nothing saying what its binding is.
-//
 // There is deliberately no baseline of pre-existing sites (ADR-0005): a
 // checked-in allowlist is a second source of truth that rots, and a listener
 // nobody classified is exactly how this problem accumulated.

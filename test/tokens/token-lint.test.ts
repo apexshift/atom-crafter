@@ -3,10 +3,10 @@
 // never against the repo. Pointing it at the real trees is the next ticket.
 
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../../electron-renderer/tokens/tokenLint';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors } from '../../electron-renderer/primitives/tokens/tokenLint';
 
-const SEMANTIC = 'electron-renderer/tokens/semantic.css';
-const COMPONENT = 'electron-renderer/ui/Button.css';
+const SEMANTIC = 'electron-renderer/primitives/tokens/semantic.css';
+const COMPONENT = 'electron-renderer/primitives/ui/Button.css';
 
 describe('token lint — no-old-tokens', () => {
   test('var(--bg...) in a component file is reported', () => {
@@ -211,12 +211,12 @@ describe('token lint — no-raw-colors', () => {
   });
 
   test('primitive.css may define raw colours', () => {
-    expect(raw('electron-renderer/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
+    expect(raw('electron-renderer/primitives/tokens/primitive.css', `--primitive-gray-1: #111;`)).toEqual([]);
   });
 });
 
 describe('token lint — no-raw-colors in TSX', () => {
-  const tsx = (source: string) => lintTsxColors('electron-renderer/ui/Thing.tsx', source);
+  const tsx = (source: string) => lintTsxColors('electron-renderer/primitives/ui/Thing.tsx', source);
 
   test('hex, rgb() and rgba() in style objects and themes are reported', () => {
     expect(tsx(`<Icon style={{ color: '#79e09c' }} />`)).toHaveLength(1);
@@ -289,7 +289,7 @@ describe('token lint — no-raw-scale-px', () => {
 });
 
 describe('token lint — widget-own-tokens', () => {
-  const WIDGET = 'electron-renderer/ui/Dropdown.css';
+  const WIDGET = 'electron-renderer/primitives/ui/Dropdown.css';
 
   test('a widget referencing its own component tokens passes', () => {
     const css = `.dd { background: var(--dropdown-trigger-bg); color: var(--dropdown-option-color, var(--dropdown-fallback)); }`;
@@ -317,8 +317,8 @@ describe('token lint — widget-own-tokens', () => {
   });
 
   test('multi-word widget names map to kebab-case prefixes', () => {
-    expect(lintWidgetTokens('electron-renderer/ui/ConfirmDialog.css', `.c { color: var(--confirm-dialog-bg); }`)).toEqual([]);
-    expect(lintWidgetTokens('electron-renderer/ui/ConfirmDialog.css', `.c { color: var(--modal-bg); }`)).toHaveLength(1);
+    expect(lintWidgetTokens('electron-renderer/primitives/ui/ConfirmDialog.css', `.c { color: var(--confirm-dialog-bg); }`)).toEqual([]);
+    expect(lintWidgetTokens('electron-renderer/primitives/ui/ConfirmDialog.css', `.c { color: var(--modal-bg); }`)).toHaveLength(1);
   });
 
   test('comments are ignored', () => {

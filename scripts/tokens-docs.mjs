@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 //
-// Generates docs/theme-api/ from src/tokens/components/*.css.
-//
 //   pnpm tokens:docs
 //
 // Output is deterministic — re-running on unchanged sources produces
@@ -18,7 +16,7 @@ import valueParser from 'postcss-value-parser';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const TOKENS_DIR = join(ROOT, 'electron-renderer/tokens/components');
+const TOKENS_DIR = join(ROOT, 'electron-renderer/primitives/tokens/components');
 const OUT_DIR = join(ROOT, 'docs/theme-api');
 
 // Ordered so the README lists groups in a sensible reading order.

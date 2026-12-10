@@ -7,7 +7,7 @@ import { AppModeContext } from './appModeContext.ts';
 import { rankInsertItems, type RankableItem } from '../drag/insertRank.ts';
 import { acceleratorParts } from './acceleratorParts.ts';
 import KeycapChip from './KeycapChip.tsx';
-import { SearchIcon } from '../icons/index.ts';
+import { SearchIcon } from '../primitives/icons/index.ts';
 import { ipc } from '../platform/ipc.ts';
 import type { Shortcut } from '../../shared/shortcuts/registry.ts';
 

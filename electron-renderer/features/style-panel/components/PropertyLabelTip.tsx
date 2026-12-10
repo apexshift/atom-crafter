@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Tooltip from '../../../ui/Tooltip'
+import Tooltip from '../../../primitives/ui/Tooltip'
 import type { Contributor } from '../lib/resolved'
 import { ResponsivePropDot } from './ResponsivePropDot'
 

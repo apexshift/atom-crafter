@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import ListField from '../../electron-renderer/panels/ListField.jsx';
+import ListField from '../../electron-renderer/primitives/ListField.jsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

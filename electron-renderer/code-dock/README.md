@@ -4,7 +4,7 @@ Pure logic (no IPC, and no React apart from `useDockBuffer`) behind the code edi
 "code dock" (Frontmatter / HTML / CSS / JS) that lets a user hand-edit markup
 the visual model can't represent, with live sync back into the page model. The
 actual UI component that consumes this is [`electron-renderer/panels/CodeDock.tsx`](../panels/CodeDock.tsx),
-which renders four live CodeMirror instances (via `electron-renderer/ui/CodeEditor.jsx`) and
+which renders four live CodeMirror instances (via `electron-renderer/primitives/ui/CodeEditor.jsx`) and
 wires them to the functions here. This directory only holds the state
 machine / model-editing rules; if you're looking for the dock's markup or
 styling, look in `electron-renderer/panels`.

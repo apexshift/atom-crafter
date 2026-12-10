@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { formatNestSource } from './lib/nest-identity'
 import { canonicalCompound } from './lib/selectors'
-import { SpinnerIcon } from '../../icons/index.ts'
+import { SpinnerIcon } from '../../primitives/icons/index.ts'
 import { useHostReader } from './styleStoreReader'
 import { suggestMarkupClasses } from './lib/class-suggest'
 import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'

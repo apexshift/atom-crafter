@@ -51,7 +51,7 @@ fill), and the stroke or fill that drawing uses. The SVG's own `width`/
 2. Import it in `index.ts` and export a named component from the barrel.
    `ui/plus.svg` becomes `PlusIcon`.
 
-That is the whole process. `test/icons/icon-catalog.test.ts` walks `electron-renderer/icons` on
+That is the whole process. `test/icons/icon-catalog.test.ts` walks `electron-renderer/primitives/icons` on
 disk and fails if a `.svg` file has no matching barrel export — so a seed
 file added without step 2 is caught by the test suite, not by CI convention
 alone. Engineers import named components from the barrel (`PlusIcon`), not a
@@ -60,7 +60,7 @@ path and not a name string.
 ## Compile-time SVGO
 
 `vite.config.mjs` runs `@svgr/plugin-svgo` + `@svgr/plugin-jsx` scoped to
-`electron-renderer/icons/**/*.svg(?react)`, optimising what the app ships in both the dev
+`electron-renderer/primitives/icons/**/*.svg(?react)`, optimising what the app ships in both the dev
 server and the production build. It never writes that output back to these
 files. Do not run SVGO (or any optimiser) on the files on disk — the source
 should stay editable.

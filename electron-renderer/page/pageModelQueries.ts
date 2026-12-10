@@ -3,7 +3,7 @@
 // These are read-only walks — they never mutate the tree.
 
 import { VOID_TAGS } from '../schema/elementSchemas.js';
-import { isInlineOnly } from '../ui/RichContent.jsx';
+import { isInlineOnly } from '../primitives/ui/RichContent.jsx';
 import type { Node, PageModel } from './pageModel.js';
 import { childrenOf, isParent, isTag, nodeNoun, propsOf } from './node.js';
 import { noteText } from '../drag/treeSelection.js';

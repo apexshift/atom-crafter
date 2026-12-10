@@ -3,7 +3,7 @@
 // opens / creates / renames / deletes entries by project-relative path.
 
 import { useCallback } from 'react';
-import { confirmDialog } from '../ui/ConfirmDialog.tsx';
+import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { ipc } from '../platform/ipc.ts';
 import { fileName } from './fileName.ts';
 import { filterProjectRels } from './fileTreeModel.ts';

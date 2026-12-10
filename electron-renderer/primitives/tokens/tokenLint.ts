@@ -5,7 +5,7 @@ export type Problem = {
   message: string;
 };
 
-const SEMANTIC_FILE = 'electron-renderer/tokens/semantic.css';
+const SEMANTIC_FILE = 'electron-renderer/primitives/tokens/semantic.css';
 
 /** Matches `var(--bg...`, `var(--text-...`, `var(--border...` (but not --border-width-*), `var(--accent...` */
 const OLD_TOKEN = /var\((--(?:bg|text-|border(?!-width)|accent)[^)]*)\)/g;
@@ -17,7 +17,7 @@ const RAW_PRIMITIVE = /var\((--primitive-[^)]*)\)/g;
 const RAW_COLOR = /(?<!url\()#[0-9a-fA-F]{3,8}\b|\brgba?\(/g;
 
 /** Files allowed to define raw colour primitives. */
-const PRIMITIVE_FILE = 'electron-renderer/tokens/primitive.css';
+const PRIMITIVE_FILE = 'electron-renderer/primitives/tokens/primitive.css';
 
 /** A `--color-*` custom property definition (outside of a media block). */
 const COLOR_TOKEN_DEF = /^\s*(--color-[a-zA-Z0-9_-]+)\s*:/;
@@ -38,7 +38,7 @@ export function lintTokens(filename: string, source: string): Problem[] {
           rule: 'no-old-tokens',
           filename,
           line: i + 1,
-          message: `old-layer token ${match[1]} used outside electron-renderer/tokens/semantic.css — replace with a semantic --color-* token`,
+          message: `old-layer token ${match[1]} used outside electron-renderer/primitives/tokens/semantic.css — replace with a semantic --color-* token`,
         });
       }
       for (const match of line.matchAll(RAW_PRIMITIVE)) {
@@ -46,7 +46,7 @@ export function lintTokens(filename: string, source: string): Problem[] {
           rule: 'no-raw-primitives',
           filename,
           line: i + 1,
-          message: `primitive token ${match[1]} used directly — reference it only from electron-renderer/tokens/semantic.css`,
+          message: `primitive token ${match[1]} used directly — reference it only from electron-renderer/primitives/tokens/semantic.css`,
         });
       }
     }
@@ -128,7 +128,7 @@ export function lintScalePx(filename: string, source: string): Problem[] {
 }
 
 /** The shared widget directory: every widget's stylesheet lives beside it here. */
-const WIDGET_DIR = 'electron-renderer/ui/';
+const WIDGET_DIR = 'electron-renderer/primitives/ui/';
 
 /** Any custom-property reference, including one nested in a `var()` fallback. */
 const VAR_REF = /var\(\s*(--[a-zA-Z0-9_-]+)/g;
@@ -146,17 +146,6 @@ function widgetTokenPrefix(filename: string): string {
   return `--${stem.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
 }
 
-/**
- * The widget-stylesheet dials-only rule (#331): a CSS file in the shared widget
- * directory (`src/ui/`) may `var()`-reference only its own widget's component
- * tokens — custom properties named `--<widget>` or `--<widget>-*`, where the
- * widget is the file name in kebab-case (`Dropdown.css` -> `--dropdown-*`) — or
- * a custom property the file declares itself. Semantic tokens, primitives and
- * other widgets' tokens are flagged. Other files (consumer CSS, the global
- * stylesheets) are exempt; they answer to the colour and px ratchets. Widget
- * tokens are defined in `src/tokens/components/ui.css`, the single shared-widget
- * component-token group.
- */
 export function lintWidgetTokens(filename: string, source: string): Problem[] {
   if (!isWidgetStylesheet(filename)) return [];
   const prefix = widgetTokenPrefix(filename);
@@ -172,7 +161,7 @@ export function lintWidgetTokens(filename: string, source: string): Problem[] {
         rule: 'widget-own-tokens',
         filename,
         line: i + 1,
-        message: `${name} is not a ${prefix}-* component token — a widget stylesheet reads only its own tokens (define one in electron-renderer/tokens/components/ui.css)`,
+        message: `${name} is not a ${prefix}-* component token — a widget stylesheet reads only its own tokens (define one in electron-renderer/primitives/tokens/components/ui.css)`,
       });
     }
   }
@@ -191,7 +180,7 @@ function checkRawColors(filename: string, lines: string[]): Problem[] {
         rule: 'no-raw-colors',
         filename,
         line: i + 1,
-        message: `raw colour ${match[0]} — use a semantic --color-* token (raw values belong in electron-renderer/tokens/primitive.css)`,
+        message: `raw colour ${match[0]} — use a semantic --color-* token (raw values belong in electron-renderer/primitives/tokens/primitive.css)`,
       });
     }
   }

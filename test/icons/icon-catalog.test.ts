@@ -1,10 +1,4 @@
 // @vitest-environment node
-// Catalog contract (#187 / #186). Two real-tree scans, not fixtures:
-// completeness walks src/icons like the declaration sweep walks src/ and
-// electron/; single-source walks the renderer with a documented allowlist
-// in the same shape as the accelerator-drift markup scan. They do not
-// snapshot filenames, path data, or SVGO output.
-//
 // Completeness is the one with teeth for this ticket — a seed file with
 // no barrel export is red. Importing that file from outside the barrel
 // does not satisfy it. Single-source is green with a still-broad
@@ -15,7 +9,7 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const REPO = path.join(__dirname, '..', '..');
-const ICONS = path.join(REPO, 'electron-renderer', 'icons');
+const ICONS = path.join(REPO, 'electron-renderer', 'primitives', 'icons');
 const BARREL = path.join(ICONS, 'index.ts');
 const SRC = path.join(REPO, 'electron-renderer');
 

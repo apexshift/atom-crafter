@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import RichContent from '../../electron-renderer/ui/RichContent.jsx';
+import RichContent from '../../electron-renderer/primitives/ui/RichContent.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }

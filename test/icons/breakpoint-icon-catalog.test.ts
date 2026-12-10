@@ -5,13 +5,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor } from '../../electron-renderer/icons/breakpointIconCatalog.ts';
-import { DesktopIcon } from '../../electron-renderer/icons/index.ts';
+import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor } from '../../electron-renderer/primitives/icons/breakpointIconCatalog.ts';
+import { DesktopIcon } from '../../electron-renderer/primitives/icons/index.ts';
 
-const UI_DIR = path.join(__dirname, '..', '..', 'electron-renderer', 'icons', 'ui');
+const UI_DIR = path.join(__dirname, '..', '..', 'electron-renderer', 'primitives', 'icons', 'ui');
 
 describe('breakpoint icon catalog', () => {
-  test('every catalog id names a real file in electron-renderer/icons/ui', () => {
+  test('every catalog id names a real file in electron-renderer/primitives/icons/ui', () => {
     const missing = BREAKPOINT_ICON_IDS.filter((id) => !fs.existsSync(path.join(UI_DIR, `${id}.svg`)));
     expect(missing).toEqual([]);
   });

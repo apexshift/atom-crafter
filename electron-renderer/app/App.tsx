@@ -42,7 +42,7 @@ import {
 } from '../page/use-cases/projectLifecycle.ts';
 import { applyDockSource } from '../page/use-cases/applyDockSource.ts';
 import { registerDockDraftGate } from '../code-dock/dockDraft.ts';
-import { confirmDialog } from '../ui/ConfirmDialog.tsx';
+import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { tellCanvas } from '../canvas/canvasQuery.js';
 import { pageRepo } from '../repos/pageRepo';
 import { ipc } from "../platform/ipc";

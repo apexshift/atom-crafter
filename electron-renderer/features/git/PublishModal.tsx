@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { cleanError } from '../../app/cleanError.js';
 import { slugifyRepoName } from './gitPublishWorkflow.ts';
-import { CheckIcon, ExternalIcon } from '../../icons/index.ts';
+import { CheckIcon, ExternalIcon } from '../../primitives/icons/index.ts';
 import { ipc, type GitGhStatus } from '../../platform/ipc';
 
 export type PublishRequest = {

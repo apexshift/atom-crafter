@@ -2,9 +2,9 @@ import { cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, 
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { ProjectVariable } from './lib/embed-sources'
-import { panelBox, panelSpan } from '../../ui/panel-box'
+import { panelBox, panelSpan } from '../../primitives/ui/panel-box'
 import { caretOffset, highlightCss, setCaretOffset, stepNumberAt, stepSize } from './lib/css-code'
-import CustomValue, { doesNotFit } from '../../ui/CustomValueEditor.jsx'
+import CustomValue, { doesNotFit } from '../../primitives/ui/CustomValueEditor.jsx'
 import { STYLE_TOKEN_VALUE_SELECTOR } from './styleFieldUndo'
 import { consumeChooserHold, markChooserHold } from './useStyleFieldDraft'
 import { insertBinding } from './lib/insert-binding'
@@ -23,7 +23,7 @@ import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,
   variableTypeGlyph as tokenGlyph,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 
 // Read the current value out of the wrapped <input> child, so callers don't have to
 // thread it through — children IS the input element, and its `value` is the field draft.

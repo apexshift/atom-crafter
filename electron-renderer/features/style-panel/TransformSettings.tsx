@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react'
-import SegmentedControl, { type SegmentedOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedOption } from '../../primitives/ui/SegmentedControl'
 import DragSlider from './components/DragSlider'
 import { PositionGrid, NumField } from './components/PositionGrid'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip } from './components/PropertyLabelTip'
-import Tooltip from '../../ui/Tooltip'
+import Tooltip from '../../primitives/ui/Tooltip'
 import { useHighlight } from './lib/computed-style'
 import { handleArrowStep } from './lib/number-step'
 import { commitInPlace } from './lib/commit-in-place'
 import { parseOrigin, serializeOrigin, type Origin } from './lib/transform-settings'
 import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { ResolvedProp } from './lib/resolved'
-import { HelpCircleIcon } from '../../icons/index.ts'
+import { HelpCircleIcon } from '../../primitives/icons/index.ts'
 
 // The settings behind the transform list, opened from the ⋯ beside its +: where a
 // transform pivots, whether a turned element shows its back, and the two

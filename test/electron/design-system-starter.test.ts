@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/tokens/framework-engine.ts';
+import { ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/primitives/tokens/framework-engine.ts';
 import { atomDesignSystemBundle } from '../../electron-renderer/panels/atomDesignSystemBundle.ts';
 import {
   readDesignSystemEntitled,

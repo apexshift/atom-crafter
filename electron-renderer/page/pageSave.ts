@@ -1,7 +1,7 @@
 import type { PageModel } from './pageModel.ts';
 import { pageRepo } from '../repos/pageRepo.ts';
 import { digestForWrite, type SaveFailure } from '../repos/writeDigest.ts';
-import { settleConflict } from '../ui/chooseWriteConflict.tsx';
+import { settleConflict } from '../primitives/ui/chooseWriteConflict.tsx';
 import type { WriteConflict } from '../../shared/ipcContracts.ts';
 import { editPage } from '../../engine/edit/editPage.ts';
 import type { Intent } from '../../engine/edit/intent.ts';

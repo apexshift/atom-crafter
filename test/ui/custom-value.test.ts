@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { CustomValue, isLong, doesNotFit, withBinding } from '../../electron-renderer/ui/CustomValueEditor.jsx';
+import { CustomValue, isLong, doesNotFit, withBinding } from '../../electron-renderer/primitives/ui/CustomValueEditor.jsx';
 import VariableConnect from '../../electron-renderer/features/style-panel/VariableConnect';
 import { registerPopupLayer } from '../../electron-renderer/features/style-panel/lib/popup-layer';
 describe('custom-value — deciding when a value has outgrown its field', () => {

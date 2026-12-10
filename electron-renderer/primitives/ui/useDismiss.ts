@@ -1,4 +1,4 @@
-import { MSG } from '../../shared/canvasProtocol.ts';
+import { MSG } from '../../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
 
 // Closing a popup when the user goes somewhere else.

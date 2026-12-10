@@ -9,9 +9,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../../electron-renderer/tokens/tokenLint';
-import baseline from '../../electron-renderer/tokens/rawColorBaseline.json';
-import scalePxBaseline from '../../electron-renderer/tokens/rawScalePxBaseline.json';
+import { lintScalePx, lintWidgetTokens, lintTokens, lintTsxColors, type Problem } from '../../electron-renderer/primitives/tokens/tokenLint';
+import baseline from '../../electron-renderer/primitives/tokens/rawColorBaseline.json';
+import scalePxBaseline from '../../electron-renderer/primitives/tokens/rawScalePxBaseline.json';
 import { walkFiles } from '../walkFiles';
 
 const REPO = path.join(__dirname, '..', '..');
@@ -53,21 +53,14 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
     expect(problems.map(line)).toEqual([]);
   });
 
-  // Ratchet (#328): legacy raw colours are recorded per file in
-  // src/tokens/rawColorBaseline.json. A file may only stay at or fall below its
-  // baseline; when a count falls, lower the baseline to lock it in.
   test('raw colours per file never exceed the baseline', () => {
     expect(baselineRegressions(allProblems().filter((p) => p.rule === 'no-raw-colors'))).toEqual([]);
   });
 
-  // Ratchet (#329): the same ban and baseline file, applied to TSX outside
-  // src/prototypes/. User-data colours carry a `// token-lint: user-data` marker.
   test('raw colours in TSX per file never exceed the baseline', () => {
     expect(baselineRegressions(tsxColorProblems())).toEqual([]);
   });
 
-  // Ratchet (#330): raw px in padding, margin, gap and font-size, with its own
-  // per-file baseline in src/tokens/rawScalePxBaseline.json.
   test('raw scale px per file never exceed the baseline', () => {
     const problems = cssFiles().flatMap((file) =>
       lintScalePx(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
@@ -75,8 +68,6 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
     expect(baselineRegressions(problems, scalePxBaseline, 'raw scale px', ' — use a spacing or font-size scale token')).toEqual([]);
   });
 
-  // #331: CSS in the shared widget directory (src/ui/) reads only its own
-  // widget's component tokens. Not baselined: there is no legacy to excuse.
   test('widget stylesheets read only their own tokens', () => {
     const problems = cssFiles().flatMap((file) =>
       lintWidgetTokens(path.relative(REPO, file).replace(/\\/g, '/'), fs.readFileSync(file, 'utf8')),
@@ -87,7 +78,7 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
   test('the widget rule exempts the global stylesheet and consumer CSS', () => {
     for (const file of cssFiles()) {
       const relative = path.relative(REPO, file).replace(/\\/g, '/');
-      if (relative.startsWith('electron-renderer/ui/')) continue;
+      if (relative.startsWith('electron-renderer/primitives/ui/')) continue;
       expect(lintWidgetTokens(relative, 'a { color: var(--color-x); }')).toEqual([]);
     }
   });
@@ -103,7 +94,7 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
   // checking nothing — the failure mode the lint exists to prevent.
   test('the sweep reaches all CSS files, including nested ones', () => {
     const files = cssFiles().map((f) => f.split(path.sep).join('/'));
-    expect(files.some((f) => f.endsWith('electron-renderer/tokens/semantic.css'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/primitives/tokens/semantic.css'))).toBe(true);
     expect(files.some((f) => f.endsWith('electron-renderer/app/styles.css'))).toBe(true);
     // Nested component CSS is included.
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);

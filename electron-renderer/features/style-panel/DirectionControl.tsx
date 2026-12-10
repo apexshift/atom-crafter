@@ -1,6 +1,6 @@
-import SegmentedControl, { type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
 import { useHighlight } from './lib/computed-style'
-import { FlexRowIcon, FlexColumnIcon, FlexRowReverseIcon, FlexColumnReverseIcon } from '../../icons/index.ts'
+import { FlexRowIcon, FlexColumnIcon, FlexRowReverseIcon, FlexColumnReverseIcon } from '../../primitives/icons/index.ts'
 
 // The value editor for `flex-direction`. Shows Row / Column / Row reverse / Column
 // reverse as segments; anything else (var(--x), inherit, …) falls through to the

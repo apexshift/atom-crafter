@@ -119,14 +119,14 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/ui/RichContent.tsx",
+    "file": "electron-renderer/primitives/ui/RichContent.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/ui/Select.tsx",
+    "file": "electron-renderer/primitives/ui/Select.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -203,7 +203,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/ui/WelcomeBackground.tsx",
+    "file": "electron-renderer/primitives/ui/WelcomeBackground.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
@@ -266,7 +266,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/icons/index.ts",
+    "file": "electron-renderer/primitives/icons/index.ts",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

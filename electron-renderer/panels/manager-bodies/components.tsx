@@ -5,7 +5,7 @@ import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectScan } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore, selectDevUrl, selectCreateRequest } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
-import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
+import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 
 function ComponentsBody() {
   const scan = usePageStore(selectScan);

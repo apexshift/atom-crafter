@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ipc } from '../platform/ipc';
 import type { WpCollectionSchema, WpFieldMapping } from '../platform/ipc';
 import { labelize } from '../schema/cmsSchema.js';
-import { confirmDialog } from '../ui/ConfirmDialog.tsx';
+import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { unmappedFieldKeys, type WpEntry, type WpMappableType } from './wpEntryFields.ts';
 
 export function useWpFieldMappings(sourceId: string, restBase: string, allEntries: WpEntry[]) {

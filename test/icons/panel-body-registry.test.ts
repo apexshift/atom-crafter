@@ -3,8 +3,8 @@
 // ids, honour rail visibility. Tests must not mount the compositor.
 
 import { describe, test, expect, beforeEach } from 'vitest';
-import { PanelViewRegistryClass } from '../../electron-renderer/ui/PanelViewRegistry.ts';
-import { PagePanelIcon, StructureIcon } from '../../electron-renderer/icons/index.ts';
+import { PanelViewRegistryClass } from '../../electron-renderer/primitives/ui/PanelViewRegistry.ts';
+import { PagePanelIcon, StructureIcon } from '../../electron-renderer/primitives/icons/index.ts';
 import {
   PanelBodyRegistryClass,
   listPanelBodies,

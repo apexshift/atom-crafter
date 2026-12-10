@@ -1,12 +1,12 @@
 import '../../panels/PropsPanel.css';
 import React, { useEffect, useRef, useState } from 'react';
 import { VOID_TAGS } from '../../schema/elementSchemas.js';
-import { elementIcon } from '../../icons/index.ts';
-import AutoTextarea from '../../ui/AutoTextarea.jsx';
-import { clickNote } from '../../ui/sound.js';
-import { SoundHere } from '../../ui/soundScope.jsx';
-import ExprInput from '../../ui/ExprInput.jsx';
-import RichContent, { isInlineOnly } from '../../ui/RichContent.jsx';
+import { elementIcon } from '../../primitives/icons/index.ts';
+import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
+import { clickNote } from '../../primitives/ui/sound.js';
+import { SoundHere } from '../../primitives/ui/soundScope.jsx';
+import ExprInput from '../../primitives/ui/ExprInput.jsx';
+import RichContent, { isInlineOnly } from '../../primitives/ui/RichContent.jsx';
 import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
 import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
@@ -23,10 +23,10 @@ import { AttributesSection, editableAttrs, type AttrValue } from './propAttribut
 import type { Node, SelectedNode, TagNode, TextNode } from '../../page/node.ts';
 import { assetImportOf, PropField, type FieldSpec } from './PropField.tsx';
 import { MapEditor, TagField, type TagOption } from './propNodeEditors.tsx';
-import type { LinkFieldContext } from '../../ui/LinkField.jsx';
+import type { LinkFieldContext } from '../../primitives/ui/LinkField.jsx';
 // Re-exported: tests import BindField directly from this module.
 export { BindField };
-import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import {
   ResetIcon,
   FieldNumberIcon,
@@ -52,7 +52,7 @@ import {
   TextIcon,
   PencilIcon,
   CloseIcon,
-} from '../../icons/index.ts';
+} from '../../primitives/icons/index.ts';
 
 // Edits the props of the selected node. Fields come from the component's
 // prop schema (interface Props / Astro.props destructure), plus any props

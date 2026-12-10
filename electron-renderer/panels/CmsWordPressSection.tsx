@@ -2,7 +2,7 @@
 // The CMS panel's WordPress group: read-only collections pulled from the
 // project's WordPress sources, as a top-level entry and as the opened list.
 
-import { ChevronRightIcon, CollectionIcon, GearIcon, HideIcon } from "../icons/index.ts";
+import { ChevronRightIcon, CollectionIcon, GearIcon, HideIcon } from "../primitives/icons/index.ts";
 import type { WpCollectionMeta, WpRow } from "./cmsPanelModel.ts";
 
 export function WpGroupEntry({

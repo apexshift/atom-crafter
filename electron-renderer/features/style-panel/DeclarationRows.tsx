@@ -1,6 +1,6 @@
 // consumer: style-panel declaration rows — the value field, property autocomplete,
 // add-property row and resolved property row StyleCard lists for the active selector.
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CSSProperties } from 'react'
@@ -10,7 +10,7 @@ import useScrub from './components/useScrub'
 import DisplayControl from './DisplayControl'
 import { handleArrowStep } from './lib/number-step'
 import { filterCssProperties } from './lib/css-properties'
-import { panelSpan } from '../../ui/panel-box'
+import { panelSpan } from '../../primitives/ui/panel-box'
 import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
 import { useStyleFieldDraft } from './useStyleFieldDraft'

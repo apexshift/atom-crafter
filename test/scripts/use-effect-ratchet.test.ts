@@ -52,9 +52,9 @@ describe('findUseEffectFiles', () => {
 
   it('counts a file once when it calls useEffect twice, including React.useEffect', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
-    makeFile('electron-renderer/ui/AssetThumb.tsx', 'useEffect(() => {}, []);\nReact.useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/primitives/ui/AssetThumb.tsx', 'useEffect(() => {}, []);\nReact.useEffect(() => {}, []);\n');
 
-    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/ui/AssetThumb.tsx']);
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/primitives/ui/AssetThumb.tsx']);
   });
 
   it('skips electron-renderer/framework and still counts electron-renderer/core/framework', () => {

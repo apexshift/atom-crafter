@@ -10,7 +10,7 @@ import { findImportOf } from '../page/dataSuggest.js';
 import type { UndoCommand } from '../page/history.ts';
 import { fileName } from '../ide/fileName.ts';
 import { digestForWrite } from '../repos/writeDigest.ts';
-import { settleConflict } from '../ui/chooseWriteConflict.tsx';
+import { settleConflict } from '../primitives/ui/chooseWriteConflict.tsx';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';

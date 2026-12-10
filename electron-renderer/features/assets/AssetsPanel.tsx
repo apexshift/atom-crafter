@@ -1,17 +1,17 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
-import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import {
   FolderIcon,
   FolderPlusIcon,
   UploadCloudIcon,
   ChevronRightIcon,
   TrashIcon,
-} from '../../icons/index.ts';
+} from '../../primitives/icons/index.ts';
 
-import AssetThumb, { TEXT_EXT } from '../../ui/AssetThumb.jsx';
-import MoreMenu from '../../ui/MoreMenu.jsx';
-import { confirmDialog } from '../../ui/ConfirmDialog.jsx';
+import AssetThumb, { TEXT_EXT } from '../../primitives/ui/AssetThumb.jsx';
+import MoreMenu from '../../primitives/ui/MoreMenu.jsx';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import type { AssetEntry } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
 import type { AssetMediaKind, AssetPickRequest } from '../../asset/assetPick.js';

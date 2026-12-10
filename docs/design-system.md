@@ -10,23 +10,23 @@ The design system uses a three-tier cascade:
 Primitive → Semantic → Component
 ```
 
-**Primitive layer** (`electron-renderer/tokens/primitive.css`) — raw colour values. Named constants, never consumed by components directly. The entire primitive layer is colours; spacing, typography, and other non-colour tokens live at the semantic layer where they are defined once and never need theme variants.
+**Primitive layer** (`electron-renderer/primitives/tokens/primitive.css`) — raw colour values. Named constants, never consumed by components directly. The entire primitive layer is colours; spacing, typography, and other non-colour tokens live at the semantic layer where they are defined once and never need theme variants.
 
-**Semantic layer** (`electron-renderer/tokens/semantic.css`) — role-based design tokens. Colours are mapped from primitives to purpose (`--color-bg-surface`). Light/dark switching lives here and nowhere else: the `@media (prefers-color-scheme: light)` block overrides colour tokens only. All non-colour tokens (spacing, typography, radius, shadows, z-index) are defined here too — they are theme-invariant so they have no primitive counterparts.
+**Semantic layer** (`electron-renderer/primitives/tokens/semantic.css`) — role-based design tokens. Colours are mapped from primitives to purpose (`--color-bg-surface`). Light/dark switching lives here and nowhere else: the `@media (prefers-color-scheme: light)` block overrides colour tokens only. All non-colour tokens (spacing, typography, radius, shadows, z-index) are defined here too — they are theme-invariant so they have no primitive counterparts.
 
-**Component layer** (`electron-renderer/tokens/components/<group>.css`) — the public theme API. Each `--<component>-<property>` token points at a semantic token. Theme authors override component tokens only; they never touch primitives or semantic tokens directly.
+**Component layer** (`electron-renderer/primitives/tokens/components/<group>.css`) — the public theme API. Each `--<component>-<property>` token points at a semantic token. Theme authors override component tokens only; they never touch primitives or semantic tokens directly.
 
-**Widget rule** (`electron-renderer/ui/*.css`): a widget stylesheet references only its own component tokens — `--<widget>-*` tokens from the component layer. No semantic token, no primitive, no other widget's tokens. Enforced by the `widget-own-tokens` lint rule.
+**Widget rule** (`electron-renderer/primitives/ui/*.css`): a widget stylesheet references only its own component tokens — `--<widget>-*` tokens from the component layer. No semantic token, no primitive, no other widget's tokens. Enforced by the `widget-own-tokens` lint rule.
 
 **Consumer rule** (all other component stylesheets — panels, shell, style panel): may reference semantic tokens (`--color-*`, `--space-*`, etc.) in addition to their own component tokens. Primitives are still off-limits outside `semantic.css`. Consumers can be tightened later by aliasing each semantic reference with a component token, with no visual change.
 
-**Universal ban**: raw colour literals (hex, `rgb()`, `rgba()`) and raw spacing/font-size `px` values are banned everywhere except `primitive.css`. Enforced by the `no-raw-colors` and `no-raw-scale-px` lint rules (ratcheted — see `electron-renderer/tokens/README.md`).
+**Universal ban**: raw colour literals (hex, `rgb()`, `rgba()`) and raw spacing/font-size `px` values are banned everywhere except `primitive.css`. Enforced by the `no-raw-colors` and `no-raw-scale-px` lint rules (ratcheted — see `electron-renderer/primitives/tokens/README.md`).
 
 ---
 
 ## Primitive layer
 
-**File:** `electron-renderer/tokens/primitive.css`
+**File:** `electron-renderer/primitives/tokens/primitive.css`
 
 The primitive layer is colours only. It uses a sparse model: define values in use and add steps as components need them. There is no commitment to a fixed scale (no Tailwind-style 50–950 grid for every hue).
 
@@ -116,11 +116,11 @@ Alpha accent variants follow the same numeric suffix convention as alpha whites/
 
 ## Semantic layer
 
-**File:** `electron-renderer/tokens/semantic.css`
+**File:** `electron-renderer/primitives/tokens/semantic.css`
 
 The semantic layer maps primitives to purpose and is the sole source for all design tokens consumed by component stylesheets and by `electron-renderer/app/base.css`.
 
-The canonical token file is `electron-renderer/tokens/semantic.css` (migration phase 2 is complete; `src/style-panel/tokens.css` is now empty).
+The canonical token file is `electron-renderer/primitives/tokens/semantic.css` (migration phase 2 is complete; `src/style-panel/tokens.css` is now empty).
 
 ### Colour tokens
 
@@ -237,7 +237,7 @@ Non-colour tokens are theme-invariant — they appear only in the dark-mode `:ro
 The semantic layer's `:root` block establishes dark-mode values (the default). Light mode is a second `:root` block inside `@media (prefers-color-scheme: light)` that re-declares **colour tokens only**.
 
 ```css
-/* electron-renderer/tokens/semantic.css */
+/* electron-renderer/primitives/tokens/semantic.css */
 
 :root {
   /* dark-mode defaults */
@@ -261,16 +261,16 @@ The semantic layer's `:root` block establishes dark-mode values (the default). L
 
 ## Component layer
 
-**File structure:** `electron-renderer/tokens/components/<group>.css`
+**File structure:** `electron-renderer/primitives/tokens/components/<group>.css`
 
 Four files, one per product area:
 
 | File | Components |
 |---|---|
-| `electron-renderer/tokens/components/shell.css` | PanelRail, GitChip, PageSwitcher |
-| `electron-renderer/tokens/components/panels.css` | StructurePanel, PagesPanel, AssetsPanel, HistoryPanel, CmsPanel, ShortcutsPanel, WelcomeScreen, BreakpointManagerPopover |
-| `electron-renderer/tokens/components/ui.css` | Dropdown, PopupSurface, ConfirmDialog, Code, MoreMenu, FluidBadge |
-| `electron-renderer/tokens/components/style-panel.css` | ClassPicker, CodeEditor, EmbedEditor |
+| `electron-renderer/primitives/tokens/components/shell.css` | PanelRail, GitChip, PageSwitcher |
+| `electron-renderer/primitives/tokens/components/panels.css` | StructurePanel, PagesPanel, AssetsPanel, HistoryPanel, CmsPanel, ShortcutsPanel, WelcomeScreen, BreakpointManagerPopover |
+| `electron-renderer/primitives/tokens/components/ui.css` | Dropdown, PopupSurface, ConfirmDialog, Code, MoreMenu, FluidBadge |
+| `electron-renderer/primitives/tokens/components/style-panel.css` | ClassPicker, CodeEditor, EmbedEditor |
 
 ### Naming convention
 
@@ -280,7 +280,7 @@ Four files, one per product area:
 - `<property>` describes the CSS property and state/variant (e.g. `bg-hover`, `border-focus`, `color-danger`).
 - Values must reference a semantic token — `var(--color-*)`, `var(--space-*)`, etc. Never `var(--primitive-*)` or a raw literal.
 
-**Consumer note:** The restriction above applies to component token _declarations_ — i.e. what a token's value points at. Consumers (panels, shell, style-panel stylesheets) may also reference semantic tokens directly in their own rules in addition to their component tokens; only widget stylesheets (`electron-renderer/ui/*.css`) are limited exclusively to their own `--<widget>-*` component tokens. This is a deliberate, narrow relaxation recorded in issues #327 and #377.
+**Consumer note:** The restriction above applies to component token _declarations_ — i.e. what a token's value points at. Consumers (panels, shell, style-panel stylesheets) may also reference semantic tokens directly in their own rules in addition to their component tokens; only widget stylesheets (`electron-renderer/primitives/ui/*.css`) are limited exclusively to their own `--<widget>-*` component tokens. This is a deliberate, narrow relaxation recorded in issues #327 and #377.
 
 ### Comment convention (for docs generation)
 
@@ -292,7 +292,7 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 
 ### Full inventory
 
-#### Shell / Navigation — `electron-renderer/tokens/components/shell.css`
+#### Shell / Navigation — `electron-renderer/primitives/tokens/components/shell.css`
 
 | Token | Semantic reference | Role |
 |---|---|---|
@@ -314,7 +314,7 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 | `--page-menu-bg` | `var(--color-bg-surface-overlay)` | Page switcher dropdown background |
 | `--page-menu-border` | `var(--color-border-strong)` | Page switcher dropdown border |
 
-#### Content Panels — `electron-renderer/tokens/components/panels.css`
+#### Content Panels — `electron-renderer/primitives/tokens/components/panels.css`
 
 | Token | Semantic reference | Role |
 |---|---|---|
@@ -347,7 +347,7 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 | `--bp-icon-btn-bg` | `var(--surface-control)` | Breakpoint icon button background |
 | `--bp-action-danger-color` | `var(--color-danger)` | Breakpoint delete action colour |
 
-#### UI Primitives — `electron-renderer/tokens/components/ui.css`
+#### UI Primitives — `electron-renderer/primitives/tokens/components/ui.css`
 
 | Token | Semantic reference | Role |
 |---|---|---|
@@ -374,7 +374,7 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 | `--fluid-badge-error-color` | `var(--color-danger)` | FluidBadge error state |
 | `--fluid-badge-warning-color` | `var(--color-warning)` | FluidBadge warning state |
 
-#### Style Panel — `electron-renderer/tokens/components/style-panel.css`
+#### Style Panel — `electron-renderer/primitives/tokens/components/style-panel.css`
 
 | Token | Semantic reference | Role |
 |---|---|---|
@@ -457,8 +457,8 @@ Leave the `:root` token block in `styles.css` untouched in this phase.
 
 ### Phase 2 — Lay the primitive and semantic layers
 
-1. Create `electron-renderer/tokens/primitive.css` with the initial colour palette (grays, alpha whites/blacks, blue, red). ✓ Complete.
-2. Move `src/style-panel/tokens.css` to `electron-renderer/tokens/semantic.css`. ✓ Complete (`src/style-panel/tokens.css` is now empty; `electron-renderer/tokens/semantic.css` is the canonical file).
+1. Create `electron-renderer/primitives/tokens/primitive.css` with the initial colour palette (grays, alpha whites/blacks, blue, red). ✓ Complete.
+2. Move `src/style-panel/tokens.css` to `electron-renderer/primitives/tokens/semantic.css`. ✓ Complete (`src/style-panel/tokens.css` is now empty; `electron-renderer/primitives/tokens/semantic.css` is the canonical file).
 3. Wire each `--color-*` token in `semantic.css` to its primitive. ✓ Complete.
 4. Add the three missing semantic tokens: `--color-collection`, `--color-loop-tag`, `--color-loop-tag-bg`. ✓ Complete.
 5. Add the `@media (prefers-color-scheme: light)` override block to `semantic.css`. ✓ Complete.
@@ -468,7 +468,7 @@ Leave the `:root` token block in `styles.css` untouched in this phase.
 
 For each group in this order (style-panel first — already largely on semantic tokens, fewest changes):
 
-1. Create `electron-renderer/tokens/components/<group>.css` using the inventory in this spec.
+1. Create `electron-renderer/primitives/tokens/components/<group>.css` using the inventory in this spec.
 2. Add the `/* … */` block comment above each token declaration.
 3. Update each component's stylesheet to reference only `--<component>-*` tokens — no semantic or primitive token references below the component token block.
 
@@ -486,7 +486,7 @@ Once all components reference only component tokens and no stylesheet references
 
 ## Light/dark
 
-**Where the media query lives:** `electron-renderer/tokens/semantic.css` — and nowhere else.
+**Where the media query lives:** `electron-renderer/primitives/tokens/semantic.css` — and nowhere else.
 
 **Which tokens it overrides:** colour tokens only. The `@media (prefers-color-scheme: light)` block inside a second `:root` rule re-declares every `--color-*` token with its light-mode value. Non-colour tokens are not repeated — they are identical between themes.
 

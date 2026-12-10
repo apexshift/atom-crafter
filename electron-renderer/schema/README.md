@@ -88,7 +88,7 @@ three data shapes. `elementSchemas.ts` deliberately mirrors the same
 Consumers are all under `electron-renderer/panels` and a couple of page-model files —
 `CmsPanel`/`CmsView` and `ContentView` render forms driven by `cmsSchema.ts`
 and `contentSchema.ts` respectively; `PropsPanel`, `StructurePanel`, and
-`electron-renderer/ui/InsertSearch.tsx` use `elementSchemas.ts` for built-in tag attributes,
+`electron-renderer/primitives/ui/InsertSearch.tsx` use `elementSchemas.ts` for built-in tag attributes,
 insertable-tag lists, and content-model validation; `electron-renderer/page/pageModel.ts`
 and `src/insertTarget.ts` use it to decide legal drop targets while editing
 the page's flat component/element list.

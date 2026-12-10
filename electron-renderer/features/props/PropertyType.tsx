@@ -3,8 +3,8 @@
 // Literal unions stay on the catalogue “Options (union)” choice while editing.
 
 import React, { useState } from 'react';
-import Select, { type SelectOption } from '../../ui/Select.tsx';
-import { BracesIcon, CodeIcon, HelpCircleIcon } from '../../icons/index.ts';
+import Select, { type SelectOption } from '../../primitives/ui/Select.tsx';
+import { BracesIcon, CodeIcon, HelpCircleIcon } from '../../primitives/icons/index.ts';
 import { literalOptions, UNION_TYPE_SEED } from '../../component-model/propertyOptions.ts';
 import { PROPERTY_TYPE_CHOICES } from '../../property-editor/propertyTypeCatalogue.ts';
 import { MAX_PROP_TYPE_LENGTH } from '../../../shared/componentProperties.ts';

@@ -60,8 +60,8 @@ function writeTree() {
     "import type { Probe } from '../electron-renderer/probe.ts';\nexport type Leak = Probe;\n",
   );
   writeFile(
-    'electron-renderer/ui/widget.ts',
-    "import type { Panel } from '../panels/panel.ts';\nexport type Widget = Panel;\n",
+    'electron-renderer/primitives/ui/widget.ts',
+    "import type { Panel } from '../../panels/panel.ts';\nexport type Widget = Panel;\n",
   );
   writeFile('electron-renderer/panels/panel.ts', 'export type Panel = { id: string };\n');
   writeFile('scripts/known.json', '[]\n');
@@ -126,7 +126,7 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(/src-not-to-electron: electron-renderer\/folder\.ts → electron-main\/main\.ts/);
     expect(result.output).not.toMatch(/electron-main\/main\.ts → /);
     expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → electron-renderer\/probe\.ts/);
-    expect(result.output).toMatch(/ui-not-to-panels-ipc-app: electron-renderer\/ui\/widget\.ts → electron-renderer\/panels\/panel\.ts/);
+    expect(result.output).toMatch(/ui-not-to-panels-ipc-app: electron-renderer\/primitives\/ui\/widget\.ts → electron-renderer\/panels\/panel\.ts/);
   }, 20_000);
 
   it('ignores a known type-only edge and still fails a new one', () => {
@@ -263,8 +263,8 @@ describe('dependency cruise', () => {
       "import { extra } from '../a-extra/extra.ts';\nexport const fromExtra = extra;\n",
     );
     writeFile(
-      'electron-renderer/ui/from-feature.ts',
-      "import { a } from '../features/a/a.ts';\nexport const widget = a;\n",
+      'electron-renderer/primitives/ui/from-feature.ts',
+      "import { a } from '../../features/a/a.ts';\nexport const widget = a;\n",
     );
     writeFile(
       'electron-renderer/panels/host.ts',
@@ -288,7 +288,7 @@ describe('dependency cruise', () => {
       /features-not-to-other-features: electron-renderer\/features\/a\/from-extra\.ts → electron-renderer\/features\/a-extra\/extra\.ts/,
     );
     expect(result.output).toMatch(
-      /ui-not-to-features: electron-renderer\/ui\/from-feature\.ts → electron-renderer\/features\/a\/a\.ts/,
+      /ui-not-to-features: electron-renderer\/primitives\/ui\/from-feature\.ts → electron-renderer\/features\/a\/a\.ts/,
     );
     expect(result.output).not.toMatch(/features-not-to-other-features: electron-renderer\/features\/a\/same\.ts/);
     expect(result.output).not.toMatch(/features-not-to-other-features: electron-renderer\/features\/a\/nested\/deep\.ts/);
@@ -318,11 +318,53 @@ describe('dependency cruise', () => {
     expect(result.output).not.toMatch(/electron-renderer\/app\/host\.ts → /);
   }, 20_000);
 
+  it('rejects a primitives import of a feature, of app, and of electron-main', () => {
+    writeFeatureFixture();
+    writeFile('electron-renderer/features/a/a.ts', 'export const a = 1;\n');
+    writeFile('electron-renderer/app/shell.ts', 'export const shell = 1;\n');
+    writeFile('electron-main/host.ts', 'export const host = 1;\n');
+    writeFile(
+      'electron-renderer/primitives/ui/from-feature.ts',
+      "import { a } from '../../features/a/a.ts';\nexport const button = a;\n",
+    );
+    writeFile(
+      'electron-renderer/primitives/icons/from-app.ts',
+      "import { shell } from '../../app/shell.ts';\nexport const mark = shell;\n",
+    );
+    writeFile(
+      'electron-renderer/primitives/ListField.ts',
+      "import { host } from '../../electron-main/host.ts';\nexport const field = host;\n",
+    );
+    writeFile(
+      'electron-renderer/app/composer.ts',
+      "import { a } from '../features/a/a.ts';\nexport const composer = a;\n",
+    );
+
+    const result = runDependencyCruise({
+      cwd: dir,
+      configPath,
+      knownPath: path.join(dir, 'scripts', 'known.json'),
+      roots: ['electron-renderer', 'electron-main', 'frame'],
+    });
+
+    expect(result.status).not.toBe(0);
+    expect(result.output).toMatch(
+      /primitives-not-to-features-app-main: electron-renderer\/primitives\/ui\/from-feature\.ts → electron-renderer\/features\/a\/a\.ts/,
+    );
+    expect(result.output).toMatch(
+      /primitives-not-to-features-app-main: electron-renderer\/primitives\/icons\/from-app\.ts → electron-renderer\/app\/shell\.ts/,
+    );
+    expect(result.output).toMatch(
+      /primitives-not-to-features-app-main: electron-renderer\/primitives\/ListField\.ts → electron-main\/host\.ts/,
+    );
+    expect(result.output).not.toMatch(/primitives-not-to-features-app-main: electron-renderer\/app\/composer\.ts/);
+  }, 20_000);
+
   it('accepts an empty features directory and a feature that only imports itself', () => {
     writeFeatureFixture();
     writeFile('electron-renderer/features/.gitkeep', '');
     writeFile('electron-renderer/ok.ts', 'export const ok = true;\n');
-    writeFile('electron-renderer/ui/plain.ts', "import { ok } from '../ok.ts';\nexport const plain = ok;\n");
+    writeFile('electron-renderer/primitives/ui/plain.ts', "import { ok } from '../../ok.ts';\nexport const plain = ok;\n");
     writeFile('electron-renderer/panels/panel.ts', 'export const panel = true;\n');
     writeFile('electron-renderer/style-panel/view.ts', 'export const view = true;\n');
 

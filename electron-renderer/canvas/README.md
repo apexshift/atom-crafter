@@ -72,7 +72,7 @@ way: panels → canvas.
 
 - **The canvas is a real iframe boundary.** Clicks inside it do not bubble to
   the parent document; message passing via `postMessage`/`atom:*` is the only
-  channel. `iframeDismissBridge.ts` in `electron-renderer/ui` handles the side effect of that
+  channel. `iframeDismissBridge.ts` in `electron-renderer/primitives/ui` handles the side effect of that
   for popup dismissal — nothing in this directory does.
 - **`queryCanvas` is best-effort, not a guarantee.** It resolves `null` on
   timeout (1500 ms), on a missing frame, or when the page reports it hasn't

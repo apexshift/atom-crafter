@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import CodeEditor from '../../../ui/CodeEditor'
+import CodeEditor from '../../../primitives/ui/CodeEditor'
 import './clip-path.css'
 import { CORNERS } from './css'
 import {

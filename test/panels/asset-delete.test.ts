@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import AssetsPanel from '../../electron-renderer/features/assets/AssetsPanel.jsx';
-import { ConfirmHost } from '../../electron-renderer/ui/ConfirmDialog.jsx';
+import { ConfirmHost } from '../../electron-renderer/primitives/ui/ConfirmDialog.jsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));

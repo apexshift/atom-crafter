@@ -2,7 +2,7 @@
 
 Small, focused module for reasoning about CSS *class names* on page-model nodes — not
 about generating utility classes or the style model itself (that lives in
-[electron-renderer/features/style-panel](../features/style-panel) and [electron-renderer/tokens](../tokens)). This directory answers
+[electron-renderer/features/style-panel](../features/style-panel) and [electron-renderer/primitives/tokens](../primitives/tokens)). This directory answers
 three narrower questions: what does the live preview say an element rendered with, what
 classes does a node's source literally name, and how do you add one more class name to a
 node's `class`/`class:list` prop without breaking whatever syntax it's already written in.
@@ -67,5 +67,5 @@ Key behavior/gotchas:
 `electron-renderer/class` only handles the "what classes does/should this node have" bookkeeping on the
 page-model side. Actually compiling a style model into class names, or deciding which
 utility classes to generate, is [electron-renderer/features/style-panel](../features/style-panel) and
-[electron-renderer/tokens](../tokens)'s job. The types these files operate on (`Node`, `PropValue`) are
+[electron-renderer/primitives/tokens](../primitives/tokens)'s job. The types these files operate on (`Node`, `PropValue`) are
 defined in [electron-renderer/page/pageModel.ts](../page/pageModel.ts).

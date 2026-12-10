@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { colorMode, formatColor, formatHex, hsvaToRgba, parseColor, rgbaToHsl, rgbaToHsva, type ColorMode, type HSVA, type RGBA } from '../shared/color'
-import { dragNote, endDragNotes } from '../../../ui/sound.js'
+import { dragNote, endDragNotes } from '../../../primitives/ui/sound.js'
 import { registerPopupLayer } from '../lib/popup-layer'
-import { EyedropperIcon } from '../../../icons/index.ts'
+import { EyedropperIcon } from '../../../primitives/icons/index.ts'
 import { useStyleFieldDraft } from '../useStyleFieldDraft'
 
 // A classic color chooser popover: a saturation/brightness square, hue and

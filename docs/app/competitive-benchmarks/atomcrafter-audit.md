@@ -174,15 +174,15 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Three-tier token architecture | Primitive → Semantic → Component CSS custom-property cascade | `docs/design-system.md`, `electron-renderer/tokens/` |
-| Primitive layer | Gray ramp, alpha whites/blacks, accent hues (blue, red, green, amber, purple, fuchsia, orange) | `electron-renderer/tokens/primitive.css` |
-| Semantic layer | 60+ role-based tokens for surfaces, text, borders, status, selection; light/dark switching via `@media (prefers-color-scheme: light)` | `electron-renderer/tokens/semantic.css` |
-| Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `electron-renderer/tokens/components/`, `docs/theme-api/` |
+| Three-tier token architecture | Primitive → Semantic → Component CSS custom-property cascade | `docs/design-system.md`, `electron-renderer/primitives/tokens/` |
+| Primitive layer | Gray ramp, alpha whites/blacks, accent hues (blue, red, green, amber, purple, fuchsia, orange) | `electron-renderer/primitives/tokens/primitive.css` |
+| Semantic layer | 60+ role-based tokens for surfaces, text, borders, status, selection; light/dark switching via `@media (prefers-color-scheme: light)` | `electron-renderer/primitives/tokens/semantic.css` |
+| Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `electron-renderer/primitives/tokens/components/`, `docs/theme-api/` |
 | Token documentation generation | `pnpm tokens:docs` generates `docs/theme-api/tokens.json` and per-group Markdown from inline CSS comments | `scripts/tokens-docs.mjs` |
-| Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `electron-renderer/tokens/tokenLint.ts` |
-| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `electron-renderer/panels/FrameworkPanel.tsx`, `electron-renderer/tokens/framework-engine.ts` |
+| Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `electron-renderer/primitives/tokens/tokenLint.ts` |
+| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `electron-renderer/panels/FrameworkPanel.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
 | Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `electron-renderer/panels/FrameworkColorsTab.tsx` |
-| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `electron-renderer/panels/FrameworkTypographyTab.tsx`, `electron-renderer/tokens/framework-engine.ts` |
+| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `electron-renderer/panels/FrameworkTypographyTab.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
 | Spacing scale editor | Spacing scale editor backed by the same framework engine | `electron-renderer/panels/FrameworkSpacingTab.tsx` |
 | Preferences-first tab layout | Design System panel opens to the Preferences tab; action toasts on save | CHANGELOG 0.1.24 |
 | VSCode 2026 default palette | App UI aligned to VSCode 2026 light/dark palettes | CHANGELOG 0.1.24 |
@@ -257,13 +257,13 @@ rebuild.
 | Close Project (⇧⌘W) | File > Close Project returns to the welcome screen without quitting | CHANGELOG 0.1.18 |
 | UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `electron-renderer/tours/`, CHANGELOG 0.1.26 |
 | Six named tours | "Getting Started" tour is fully populated; "Styling & Design Tokens", "Code & Customisation", "Content & CMS", "Assets & Media", "Git & Version Control" tours are defined but have no steps yet | `shared/tours/tours.ts` |
-| Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `electron-renderer/ui/ToursMenu.tsx` |
+| Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `electron-renderer/primitives/ui/ToursMenu.tsx` |
 | Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron-main/app/main.ts`, docs/release-housekeeping.md |
-| Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `electron-renderer/tokens/semantic.css`, docs/follow-ups.md |
+| Light/dark theme | CSS `@media (prefers-color-scheme: light)` automatic switching; no JS infrastructure; no manual override toggle yet | `electron-renderer/primitives/tokens/semantic.css`, docs/follow-ups.md |
 | Integrations panel | Lists Astro integrations configured in `astro.config.mjs`; dev-server-required flag | `electron-renderer/panels/IntegrationsPanel.tsx`, CHANGELOG 0.2.0 |
 | Site Map panel | Top-level tree view of every page and route in the project | `electron-renderer/panels/SiteMapPanel.tsx`, CHANGELOG 0.2.0 |
 | WCAG AA accessibility | Full WCAG AA audit and fixes across style panel, manager panels, app chrome | CHANGELOG 0.2.0 |
-| Sound scope | Sound affordance infrastructure | `electron-renderer/ui/sound.ts`, `soundScope.tsx` |
+| Sound scope | Sound affordance infrastructure | `electron-renderer/primitives/ui/sound.ts`, `soundScope.tsx` |
 
 ### 2.10 AI and Integrations
 

@@ -673,7 +673,7 @@ system module gap vs SiteReal.
 
 Extend the Design System panel to match SiteReal's 18-module approach. The three-tier architecture
 is already designed for this (see `docs/design-system.md`). Each module is a
-`.css` file in `electron-renderer/tokens/`; individually enable/disable in the Design System panel.
+`.css` file in `electron-renderer/primitives/tokens/`; individually enable/disable in the Design System panel.
 
 New modules to add alongside the existing colour/typography/spacing/radius foundation:
 

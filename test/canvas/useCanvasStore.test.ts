@@ -24,7 +24,7 @@ vi.mock('../../electron-renderer/platform/ipc', () => ({
 }));
 
 // confirmDialog is only triggered by deleteBreakpointAction; stub it to confirm.
-vi.mock('../../electron-renderer/ui/ConfirmDialog.tsx', () => ({
+vi.mock('../../electron-renderer/primitives/ui/ConfirmDialog.tsx', () => ({
   confirmDialog: vi.fn().mockResolvedValue(true),
 }));
 

@@ -2,9 +2,9 @@
 // Lives in the Style panel title header as a drop-down (not in the context switchers).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { HelpCircleIcon } from '../../icons/index.ts'
-import PopupSurface from '../../ui/PopupSurface.tsx'
-import { panelSpan } from '../../ui/panel-box'
+import { HelpCircleIcon } from '../../primitives/icons/index.ts'
+import PopupSurface from '../../primitives/ui/PopupSurface.tsx'
+import { panelSpan } from '../../primitives/ui/panel-box'
 
 /** Plain-language teaching copy for designers + no/low-code authors; colors stay the
  *  product cue. Keep jargon out of the visible strings. */

@@ -6,7 +6,7 @@ import {
   RotateXIcon, RotateYIcon, RotateZIcon,
   TransformMoveIcon, TransformScaleIcon, TransformRotateIcon, TransformSkewIcon,
   TransformLockIcon, TransformUnlockIcon,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 
 const TRANSLATE: Record<'x' | 'y' | 'z', ReactNode> = {
   x: createElement(TranslateXIcon),

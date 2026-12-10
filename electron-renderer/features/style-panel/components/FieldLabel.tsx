@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import { panelBounds } from '../../../ui/panel-box'
-import Tooltip from '../../../ui/Tooltip'
+import { panelBounds } from '../../../primitives/ui/panel-box'
+import Tooltip from '../../../primitives/ui/Tooltip'
 import type { ScrubHandlers } from './useScrub'
-import { ResetLabelIcon } from '../../../icons/index.ts'
+import { ResetLabelIcon } from '../../../primitives/icons/index.ts'
 import { ResponsivePropDot } from './ResponsivePropDot'
 
 type Props = {

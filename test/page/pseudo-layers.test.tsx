@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { describe, expect, test } from 'vitest';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
-import Panel from '../../electron-renderer/ui/Panel.tsx';
+import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../electron-renderer/page/pageModel.ts';
 

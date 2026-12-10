@@ -1,10 +1,10 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { easingToBezier, bezierToEasing, isEasing } from './lib/transition'
 import VariableConnect from './VariableConnect'
-import { EasingGearIcon, PlayIcon, PauseIcon, CloseIcon } from '../../icons/index.ts'
+import { EasingGearIcon, PlayIcon, PauseIcon, CloseIcon } from '../../primitives/icons/index.ts'
 
 // A cubic-bezier easing editor (classic): preset curves on the left, a large
 // draggable curve on the right. Dragging either control point (or picking a preset)

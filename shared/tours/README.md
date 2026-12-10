@@ -8,4 +8,4 @@ This directory owns the tour catalog. `tours.ts` exports `TOUR_SCHEMA_VERSION`, 
 
 ## How it relates to neighbors
 
-`electron-renderer/tours/useTourStore.ts`, `electron-renderer/tours/tourEngine.ts`, and `electron-renderer/features/tours/ToursPanel.tsx` import the catalog, and `electron-renderer/ui/CoachMark.tsx` imports `TourStep`. `electron-renderer/tours/useTourSync.ts` looks a step's `shortcutId` up in `shared/shortcuts/registry.ts` before it synthesizes a key event, and it skips `insert` and any id the registry does not have.
+`electron-renderer/tours/useTourStore.ts`, `electron-renderer/tours/tourEngine.ts`, and `electron-renderer/features/tours/ToursPanel.tsx` import the catalog, and `electron-renderer/primitives/ui/CoachMark.tsx` imports `TourStep`. `electron-renderer/tours/useTourSync.ts` looks a step's `shortcutId` up in `shared/shortcuts/registry.ts` before it synthesizes a key event, and it skips `insert` and any id the registry does not have.

@@ -1,4 +1,4 @@
-import { installIframeDismissBridge } from '../../electron-renderer/ui/iframeDismissBridge.js';
+import { installIframeDismissBridge } from '../../electron-renderer/primitives/ui/iframeDismissBridge.js';
 
 describe('iframe dismiss bridge', () => {
   let off: () => void;

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import { panelSpan } from '../../ui/panel-box'
+import { panelSpan } from '../../primitives/ui/panel-box'
 import { inOwnedPopup } from './lib/popup-layer'
 
 // A layer editor anchored directly below the row it edits (flips above when there's no

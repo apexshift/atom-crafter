@@ -1,6 +1,6 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../schema/elementSchemas.js';
 import { isDataBound } from '../../component-model/bindings.js';
 import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
@@ -10,7 +10,7 @@ import type { PseudoElementScope } from '../../client/selection/useSelectionStor
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { isInTextField } from '../../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
-import Tooltip from '../../ui/Tooltip.tsx';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
   LayoutIcon,
   ElementComponentIcon,
@@ -32,7 +32,7 @@ import {
   elementIcon,
   CustomIcon,
   UnlinkIcon,
-} from '../../icons/index.ts';
+} from '../../primitives/icons/index.ts';
 import type { EditorPageState } from '../../page/usePageModel.js';
 import type { MoveTarget, Node } from '../../page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../panels/astroMeta.ts';

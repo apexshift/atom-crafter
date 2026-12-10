@@ -2,7 +2,7 @@
 import React from "react";
 import TerminalDock from "../panels/TerminalDock.jsx";
 import CodeDock from "../panels/CodeDock.jsx";
-import CodeWindow from "../ui/CodeWindow.jsx";
+import CodeWindow from "../primitives/ui/CodeWindow.jsx";
 import { editTargetChrome } from "../code-dock/codeDockEditTarget.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";

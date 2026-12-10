@@ -5,8 +5,8 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Tooltip from '../../electron-renderer/ui/Tooltip.tsx';
-import PropDocHint from '../../electron-renderer/ui/PropDocHint.tsx';
+import Tooltip from '../../electron-renderer/primitives/ui/Tooltip.tsx';
+import PropDocHint from '../../electron-renderer/primitives/ui/PropDocHint.tsx';
 import {
   TOOLTIP_CONTENT_DELAY,
   TOOLTIP_CLOSE_DELAY,

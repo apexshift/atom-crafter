@@ -4,8 +4,8 @@ import {
   JustifyStartIcon, JustifyCenterIcon, JustifyEndIcon, JustifySpaceBetweenIcon, JustifySpaceAroundIcon,
   AlignItemsStartIcon, AlignItemsCenterIcon, AlignItemsEndIcon, AlignItemsStretchIcon, AlignItemsBaselineIcon,
   BaselineLetterIcon, BaselineArrowIcon,
-} from '../../icons/index.ts'
-import Select, { type SelectOption } from '../../ui/Select'
+} from '../../primitives/icons/index.ts'
+import Select, { type SelectOption } from '../../primitives/ui/Select'
 import { GroupLabel } from './TypographySection'
 import type { ResolvedProp } from './lib/resolved'
 import { useHighlight } from './lib/computed-style'

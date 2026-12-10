@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type * as monaco from 'monaco-editor';
-import { confirmDialog } from '../ui/ConfirmDialog.tsx';
+import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { fileName } from './fileName.ts';
 import type { IdeModeController } from './ideModeController.ts';
 import IdeFileTree from './IdeFileTree.tsx';

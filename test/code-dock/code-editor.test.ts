@@ -13,8 +13,8 @@ import { describe, test, expect } from 'vitest';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const src = read('electron-renderer/ui/CodeEditor.tsx');
-const themeSrc = read('electron-renderer/ui/codeTheme.ts');
+const src = read('electron-renderer/primitives/ui/CodeEditor.tsx');
+const themeSrc = read('electron-renderer/primitives/ui/codeTheme.ts');
 
 describe('CodeEditor — props seam', () => {
   test('exports CodeEditorTokenHighlight type', () => {
@@ -58,17 +58,17 @@ describe('CodeEditor — props seam', () => {
   test('the theme and highlight have one home every editor imports from (#752)', () => {
     expect(/export const appTheme = EditorView\.theme\(/.test(themeSrc), 'codeTheme.ts defines appTheme').toBe(true);
     expect(/export const appHighlight = syntaxHighlighting\(/.test(themeSrc), 'codeTheme.ts defines appHighlight').toBe(true);
-    for (const file of ['electron-renderer/ui/CodeEditor.tsx', 'electron-renderer/ui/Code.tsx', 'electron-renderer/ui/ExprInput.tsx', 'electron-renderer/ui/StyleEditor.tsx']) {
+    for (const file of ['electron-renderer/primitives/ui/CodeEditor.tsx', 'electron-renderer/primitives/ui/Code.tsx', 'electron-renderer/primitives/ui/ExprInput.tsx', 'electron-renderer/primitives/ui/StyleEditor.tsx']) {
       const s = read(file);
       expect(/import \{[^}]*appTheme[^}]*appHighlight[^}]*\} from '\.\/codeTheme(\.ts|\.js)?'/.test(s), `${file} imports the theme from codeTheme`).toBe(true);
       expect(/EditorView\.theme\(|HighlightStyle\.define\(/.test(s), `${file} defines no theme or highlight of its own`).toBe(false);
       expect(/var\(--color-code-/.test(s), `${file} copies no token colours`).toBe(false);
     }
-    for (const file of ['electron-renderer/ui/Code.tsx', 'electron-renderer/ui/ExprInput.tsx', 'electron-renderer/ui/StyleEditor.tsx']) {
+    for (const file of ['electron-renderer/primitives/ui/Code.tsx', 'electron-renderer/primitives/ui/ExprInput.tsx', 'electron-renderer/primitives/ui/StyleEditor.tsx']) {
       expect(/from '\.\/CodeEditor/.test(read(file)), `${file} does not reach into CodeEditor for chrome`).toBe(false);
     }
     const clip = read('electron-renderer/features/style-panel/clip-path/ClipPath.tsx');
-    expect(/from '\.\.\/\.\.\/\.\.\/ui\/CodeEditor(\.tsx|\.jsx)?'/.test(clip), 'ClipPath uses the shared primitive').toBe(true);
+    expect(/from '\.\.\/\.\.\/\.\.\/primitives\/ui\/CodeEditor(\.tsx|\.jsx)?'/.test(clip), 'ClipPath uses the shared primitive').toBe(true);
     expect(/EditorView\.theme\(|HighlightStyle\.define\(|new EditorView\(/.test(clip), 'ClipPath adds no bootstrap of its own').toBe(false);
   });
 

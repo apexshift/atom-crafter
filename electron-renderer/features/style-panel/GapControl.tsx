@@ -1,6 +1,6 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { LockedIcon, UnlockedIcon } from '../../icons/index.ts'
+import { LockedIcon, UnlockedIcon } from '../../primitives/icons/index.ts'
 import { displayOf, GroupLabel, PropLabel } from './TypographySection'
 import useScrub from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'

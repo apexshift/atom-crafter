@@ -4,7 +4,7 @@
 // element; the commit hands its innerHTML to domToNodes.
 
 import { describe, test, expect } from 'vitest';
-import { domToNodes } from '../../electron-renderer/ui/RichContent.js';
+import { domToNodes } from '../../electron-renderer/primitives/ui/RichContent.js';
 
 describe('domToNodes — Shift+Enter line breaks', () => {
   test('text + <br> + text maps to text, br element, text', () => {
@@ -22,8 +22,8 @@ describe('domToNodes — Shift+Enter line breaks', () => {
 // A <br> renders as one atomic unit: a muted ↵ marker carrying the real <br>,
 // so the field still breaks the line but says a tag is there.
 
-import { nodesToHtml } from '../../electron-renderer/ui/RichContent.js';
-import { deleteChipAtCaret } from '../../electron-renderer/ui/chipKeys.js';
+import { nodesToHtml } from '../../electron-renderer/primitives/ui/RichContent.js';
+import { deleteChipAtCaret } from '../../electron-renderer/primitives/ui/chipKeys.js';
 
 describe('content field — visible <br> marker', () => {
   const lines = [

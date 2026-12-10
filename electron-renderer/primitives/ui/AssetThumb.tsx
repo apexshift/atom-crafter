@@ -1,4 +1,4 @@
-import { CSS } from '../../shared/canvasProtocol.ts';
+import { CSS } from '../../../shared/canvasProtocol.ts';
 import React, { useRef, useState } from 'react';
 import { FileIcon, CodeIcon } from '../icons/index.ts';
 

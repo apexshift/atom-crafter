@@ -6,7 +6,7 @@
 
 import { useCallback, type RefObject } from "react";
 import { ipc } from "../../platform/ipc";
-import { confirmDialog } from "../../ui/ConfirmDialog.jsx";
+import { confirmDialog } from "../../primitives/ui/ConfirmDialog.jsx";
 import { cleanError } from "../../app/cleanError.js";
 import { mergeBranchAction, deleteBranchAction, type MergeConflictPayload } from "./gitActions.js";
 import { useGitStore, selectGitInfo } from "../../client/git/useGitStore.ts";

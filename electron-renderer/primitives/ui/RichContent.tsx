@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import DataPicker, { type DataPickerEntries, type DataQuery } from './DataPicker.jsx';
-import { dataTree, type DataTreeContext } from '../page/dataSuggest.js';
-import { BIND_PATH_RE, resolvePick, type BindContext } from '../component-model/bindings.js';
+import { dataTree, type DataTreeContext } from '../../page/dataSuggest.js';
+import { BIND_PATH_RE, resolvePick, type BindContext } from '../../component-model/bindings.js';
 import { deleteChipAtCaret } from './chipKeys.js';
 import { ElementLinkIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';

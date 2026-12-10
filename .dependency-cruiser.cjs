@@ -23,8 +23,8 @@ module.exports = {
       name: 'ui-not-to-panels-ipc-app',
       severity: 'error',
       comment:
-        'electron-renderer/ui must not import electron-renderer/panels, electron-renderer/platform, or electron-renderer/app/App.tsx. Pass the value in as a prop or callback.',
-      from: { path: '^electron-renderer/ui/' },
+        'electron-renderer/primitives/ui must not import electron-renderer/panels, electron-renderer/platform, or electron-renderer/app/App.tsx. Pass the value in as a prop or callback.',
+      from: { path: '^electron-renderer/primitives/ui/' },
       to: { path: ['^electron-renderer/panels/', '^electron-renderer/platform/', '^electron-renderer/app/App\\.tsx$'] },
     },
     {
@@ -34,6 +34,14 @@ module.exports = {
         'electron-renderer/platform must not import electron-renderer/features. The IPC client has no feature knowledge. electron-renderer/app is the composer that imports features.',
       from: { path: '^electron-renderer/platform/' },
       to: { path: '^electron-renderer/features/' },
+    },
+    {
+      name: 'primitives-not-to-features-app-main',
+      severity: 'error',
+      comment:
+        'electron-renderer/primitives must not import electron-renderer/features, electron-renderer/app, or electron-main. Visual pieces have no product knowledge.',
+      from: { path: '^electron-renderer/primitives/' },
+      to: { path: ['^electron-renderer/features/', '^electron-renderer/app/', '^electron-main/'] },
     },
     {
       name: 'features-not-to-other-features',
@@ -47,8 +55,8 @@ module.exports = {
       name: 'ui-not-to-features',
       severity: 'error',
       comment:
-        'electron-renderer/ui must not import electron-renderer/features/. Pass the value in as a prop or callback.',
-      from: { path: '^electron-renderer/ui/' },
+        'electron-renderer/primitives/ui must not import electron-renderer/features/. Pass the value in as a prop or callback.',
+      from: { path: '^electron-renderer/primitives/ui/' },
       to: { path: '^electron-renderer/features/' },
     },
     {

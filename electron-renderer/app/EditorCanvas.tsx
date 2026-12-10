@@ -3,7 +3,7 @@ import React from "react";
 import PreviewPane from "../panels/PreviewPane.jsx";
 import { checkEditable } from "../canvas/checkEditable.js";
 import { holdsInlineText, nodeAtPath } from "../page/pageModelQueries.js";
-import { domToNodes } from "../ui/RichContent.jsx";
+import { domToNodes } from "../primitives/ui/RichContent.jsx";
 import { asPageNode } from "./panelAdapters.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";

@@ -8,7 +8,7 @@ top-level piece of chrome App.tsx arranges on screen lives here as one
 component per file.
 
 What's deliberately *not* here:
-- `electron-renderer/ui` holds generic, reusable controls (dropdowns, popovers, code editor
+- `electron-renderer/primitives/ui` holds generic, reusable controls (dropdowns, popovers, code editor
   wrappers) with no editor-domain knowledge. Panels are built out of those.
 - `electron-renderer/features/style-panel` is the dedicated CSS/design-token editing UI.
   `StylePanel.tsx` and the style inspector body `style.tsx` live there.
@@ -32,7 +32,7 @@ through App — so not all data flow goes through the top-level state tree.
 
 ## Body registry (#700)
 
-Manager rail registration stays in `electron-renderer/ui/manager-views/` (id, group, priority,
+Manager rail registration stays in `electron-renderer/primitives/ui/manager-views/` (id, group, priority,
 command, icon, visibility). Body registration lives in `electron-renderer/app`, keyed by the same id:
 
 - [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
@@ -43,7 +43,7 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
-Adding a Manager tab: create `electron-renderer/ui/manager-views/foo.ts` plus
+Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.ts` plus
 `electron-renderer/panels/manager-bodies/foo.tsx`. Do not edit the compositor.
 
 ## Left rail / Structure
@@ -79,7 +79,7 @@ Two different things both live under "props," and it's easy to conflate them
   [propBindings.tsx](../features/props/propBindings.tsx) is the shared machinery for binding a
   field to page data (`BindField`, the data picker, expression editing);
   [propNodeEditors.tsx](../features/props/propNodeEditors.tsx) covers node-kind-specific
-  editors (loop head, tag switcher); [ListField.tsx](./ListField.tsx) edits
+  editors (loop head, tag switcher); [ListField.tsx](../primitives/ListField.tsx) edits
   array-valued props as a reorderable list and stays in this folder. [SettingsPane.tsx](./SettingsPane.tsx)
   hosts that instance/Content surface only (#393). While drilled into a
   definition with a nested instance selected, it shows a `definition › instance`

@@ -20,7 +20,7 @@ import {
   TOOLTIP_STAGE2_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../../electron-renderer/shortcuts/tooltipTimings.ts';
-import { FloatingDelayGroup } from '../../electron-renderer/ui/Tooltip.tsx';
+import { FloatingDelayGroup } from '../../electron-renderer/primitives/ui/Tooltip.tsx';
 
 // ---------------------------------------------------------------------------
 // Bridge stub — ShortcutTooltip reads ipc.platform

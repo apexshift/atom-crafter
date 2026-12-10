@@ -1,4 +1,4 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
@@ -9,10 +9,10 @@ import { takeSelfPerspective, withSelfPerspective } from './lib/transform-settin
 import { createPortal } from 'react-dom'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from '../../ui/Select'
+import Select, { type SelectOption } from '../../primitives/ui/Select'
 import DragSlider from './components/DragSlider'
 import LiveInput from './components/LiveInput'
-import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
 import useScrub from './components/useScrub'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
@@ -33,7 +33,7 @@ import { parseTransitions, serializeTransitions, blankTransition, transitionLabe
 import { parseFilters, serializeFilters, blankFilter, filterLabel, type Filter } from './lib/filter'
 import FilterEditor from './FilterFields'
 import { commitInPlace } from './lib/commit-in-place'
-import { PlusIcon, MoreIcon, FilterIcon, ClockIcon, CloseIcon, PencilIcon, ClipNoneIcon, ClipPolygonIcon, ClipInsetIcon, ClipCircleIcon, ClipEllipseIcon, ClipShapeIcon, ClipCustomIcon } from '../../icons/index.ts'
+import { PlusIcon, MoreIcon, FilterIcon, ClockIcon, CloseIcon, PencilIcon, ClipNoneIcon, ClipPolygonIcon, ClipInsetIcon, ClipCircleIcon, ClipEllipseIcon, ClipShapeIcon, ClipCustomIcon } from '../../primitives/icons/index.ts'
 
 // The Effects section (classic panel): blending, opacity, outline, box shadows,
 // transforms, transitions, filters, backdrop filters, cursor, and pointer-events.

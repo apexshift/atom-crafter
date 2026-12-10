@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import SegmentedControl, { type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
 import { useHighlight } from './lib/computed-style'
 
 // The value editor for `display`. Shows Block / Flex / Grid / Inline as segments;

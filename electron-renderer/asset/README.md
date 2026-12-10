@@ -3,7 +3,7 @@
 Pure logic for how assets (images, video, audio, and Astro's built-in `<Image>`/
 `<Picture>`) are named, requested, and represented — no UI, no IPC calls. The
 actual browsing UI lives in [`electron-renderer/features/assets/AssetsPanel.tsx`](../features/assets/AssetsPanel.tsx)
-and [`electron-renderer/ui/AssetField.tsx`](../ui/AssetField.tsx); those talk to the main
+and [`electron-renderer/primitives/ui/AssetField.tsx`](../primitives/ui/AssetField.tsx); those talk to the main
 process via `ipc.ts` for the real file listing (`assets:list` etc.) and import
 from here for path math and the pick-request protocol.
 
@@ -54,7 +54,7 @@ the value should become a URL string or an ESM import depends on which root
 Static definitions for `astro:assets`' `<Image>` and `<Picture>` components.
 These aren't scanned from project files like normal components (they have no
 `.astro` file), so their prop schemas are hand-declared here and the insert
-palette ([`InsertSearch.tsx`](../ui/InsertSearch.tsx)) treats them as a third
+palette ([`InsertSearch.tsx`](../primitives/ui/InsertSearch.tsx)) treats them as a third
 category — not a project component, not a plain HTML tag.
 
 Notable: `PLACEHOLDER_SRC`/`PLACEHOLDER_PROPS` — what a freshly-dropped

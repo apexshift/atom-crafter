@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ipc, type GitDescribedFile, type GitInfo } from '../../platform/ipc';
-import FileBrowser from '../../ui/FileBrowser.jsx';
-import type { FileBrowserFile } from '../../ui/FileBrowser.jsx';
-import FileStatus from '../../ui/FileStatus.jsx';
-import BranchActions from '../../ui/BranchActions.jsx';
+import FileBrowser from '../../primitives/ui/FileBrowser.jsx';
+import type { FileBrowserFile } from '../../primitives/ui/FileBrowser.jsx';
+import FileStatus from '../../primitives/ui/FileStatus.jsx';
+import BranchActions from '../../primitives/ui/BranchActions.jsx';
 import {
   BranchIcon,
   CheckIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   PreviewIcon,
-} from '../../icons/index.ts';
+} from '../../primitives/icons/index.ts';
 import type { ShowToast } from '../../page/usePageModel.ts';
 
 // The project's history: what happened, on which branch, and in which

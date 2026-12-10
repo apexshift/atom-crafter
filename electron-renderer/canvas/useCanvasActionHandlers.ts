@@ -24,7 +24,7 @@ import {
   insertTargetFor as placeInsert,
   type InsertItem,
 } from '../drag/insertTarget.js';
-import type { InsertSearchItem } from '../ui/InsertSearch.tsx';
+import type { InsertSearchItem } from '../primitives/ui/InsertSearch.tsx';
 import type { ApplyMutation, EditorPageState } from '../page/usePageModel';
 import { describeNode, usesPageScope } from '../page/pageModelQueries.js';
 import { ipc } from '../platform/ipc';

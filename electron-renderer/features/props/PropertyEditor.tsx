@@ -12,12 +12,12 @@ import {
   propEditingReason,
 } from '../../../shared/componentProperties.ts';
 import { bareOptionValues, optionLabel } from '../../component-model/propertyOptions.ts';
-import useDismiss from '../../ui/useDismiss.js';
+import useDismiss from '../../primitives/ui/useDismiss.js';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';
 import PropertyOptions, { type PropertyOptionChange } from './PropertyOptions.tsx';
-import { TrashIcon } from '../../icons/index.ts';
-import PropDocHint from '../../ui/PropDocHint.tsx';
+import { TrashIcon } from '../../primitives/icons/index.ts';
+import PropDocHint from '../../primitives/ui/PropDocHint.tsx';
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 

@@ -2,8 +2,8 @@
 // Unit tests for PanelViewRegistry — register → list → order preserved (#502).
 
 import { describe, test, expect, beforeEach } from 'vitest'
-import { PanelViewRegistryClass, type PanelViewEntry } from '../../electron-renderer/ui/PanelViewRegistry'
-import { PagePanelIcon, StructureIcon } from '../../electron-renderer/icons/index.ts'
+import { PanelViewRegistryClass, type PanelViewEntry } from '../../electron-renderer/primitives/ui/PanelViewRegistry'
+import { PagePanelIcon, StructureIcon } from '../../electron-renderer/primitives/icons/index.ts'
 
 function mockEntry(partial: Partial<PanelViewEntry> & Pick<PanelViewEntry, 'id'>): PanelViewEntry {
   return {
