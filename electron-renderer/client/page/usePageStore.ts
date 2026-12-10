@@ -3,17 +3,17 @@
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
-import { ipc } from '../ipc/ipc';
-import { pageRepo } from '../repos/pageRepo';
-import { persistPage as persistPageFile, persistSource as persistSourceFile } from './pageSave.ts';
-import { nextSelectedIdAfterReload } from './pageModelQueries';
-import type { CollectionInfo } from './dataSuggest.js';
-import type { EditorPageState } from './usePageModel';
-import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
-import type { PageModel, Node, Insertable } from './pageModel';
-import type { PaletteComponent } from '../panels/PalettePanel.tsx';
-import { isParent } from './node';
-import { releaseDockDraft } from '../code-dock/dockDraft.ts';
+import { ipc } from '../../ipc/ipc';
+import { pageRepo } from '../../repos/pageRepo';
+import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../page/pageSave.ts';
+import { nextSelectedIdAfterReload } from '../../page/pageModelQueries';
+import type { CollectionInfo } from '../../page/dataSuggest.js';
+import type { EditorPageState } from '../../page/usePageModel';
+import type { ScanPage, InjectedRoute } from '../../features/pages/PagesPanel.tsx';
+import type { PageModel, Node, Insertable } from '../../page/pageModel';
+import type { PaletteComponent } from '../../panels/PalettePanel.tsx';
+import { isParent } from '../../page/node';
+import { releaseDockDraft } from '../../code-dock/dockDraft.ts';
 
 // ---------------------------------------------------------------------------
 // Types

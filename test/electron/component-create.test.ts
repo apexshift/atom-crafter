@@ -16,7 +16,7 @@ import type { Node, PropValue } from '../../electron-renderer/page/pageModel.ts'
 import { nameOf } from '../../shared/domain/pageNode.ts';
 import PalettePanel from '../../electron-renderer/panels/PalettePanel.jsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/shortcuts/tooltipTimings.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 

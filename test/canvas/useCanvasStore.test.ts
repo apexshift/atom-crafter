@@ -32,7 +32,7 @@ vi.mock('../../electron-renderer/ui/ConfirmDialog.tsx', () => ({
 // Store import (after mocks so ipc is already stubbed)
 // ---------------------------------------------------------------------------
 
-import { useCanvasStore } from '../../electron-renderer/canvas/useCanvasStore.ts';
+import { useCanvasStore } from '../../electron-renderer/client/canvas/useCanvasStore.ts';
 import { bp } from '../helpers/breakpoints'
 
 function freshStore() {

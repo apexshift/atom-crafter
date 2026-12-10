@@ -1,6 +1,6 @@
 // consumer: preview start, diagnose, and dev-server log subscriptions (#699)
 import { cleanError } from './cleanError.ts';
-import type { DevDiag, DevStatus } from '../workspace/useWorkspaceStore.ts';
+import type { DevDiag, DevStatus } from '../client/workspace/useWorkspaceStore.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === 'object';

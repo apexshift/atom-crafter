@@ -11,7 +11,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { readMarkupClasses } from '../../electron-main/project/markupClasses.ts';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint } from '../../shared/breakpoints.ts';
-import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../electron-renderer/page/usePageStore.ts';
+import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../electron-renderer/client/page/usePageStore.ts';
 import StylePanel from '../../electron-renderer/features/style-panel/StylePanel.tsx';
 import { SelectorPicker } from '../../electron-renderer/features/style-panel/SelectorPicker.tsx';
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';

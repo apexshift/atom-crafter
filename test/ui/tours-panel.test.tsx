@@ -15,7 +15,7 @@ import { ManagerRail } from '../../electron-renderer/shell/ManagerRail.tsx';
 import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.tsx';
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
 import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { invoke } from '../../electron-renderer/shortcuts/commandRegistry.ts';
 import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';
 import type { RailTab } from '../../electron-renderer/ui/Rail.tsx';

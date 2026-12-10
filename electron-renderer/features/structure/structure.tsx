@@ -3,8 +3,8 @@ import StructurePanel from './StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
 import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { usePageStore, selectScan, selectCurrentPage } from '../../page/usePageStore.ts';
-import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../selection/useSelectionStore.ts';
+import { usePageStore, selectScan, selectCurrentPage } from '../../client/page/usePageStore.ts';
+import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../client/selection/useSelectionStore.ts';
 
 function StructureBody() {
   const scan = usePageStore(selectScan);

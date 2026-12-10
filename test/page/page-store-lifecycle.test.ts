@@ -8,7 +8,7 @@ import { vi, describe, test, expect, beforeEach } from 'vitest';
 vi.mock('../../electron-renderer/ipc/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../../electron-renderer/page/usePageStore';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import {
   loadProject,
   leaveProject,

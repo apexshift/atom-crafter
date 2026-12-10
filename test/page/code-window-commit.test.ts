@@ -10,8 +10,8 @@ const writeFile = vi.fn(async (_p: { filePath: string; css: string }) => ({ ok: 
 vi.mock('../../electron-renderer/repos/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
 
 import { useCodeWindow } from '../../electron-renderer/workspace/useCodeWindow.ts';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
-import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
 import type { UndoCommand } from '../../electron-renderer/page/history.ts';
 
 function mount() {

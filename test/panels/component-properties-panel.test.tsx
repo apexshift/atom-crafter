@@ -15,7 +15,7 @@ import type { EditProperties, RenameProperty } from '../../electron-renderer/fea
 import type { ComponentProperties } from '../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../shared/result.ts';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 const PROJECT = '/proj';
 const FILE = '/proj/src/components/Button.astro';

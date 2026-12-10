@@ -13,7 +13,7 @@ These files build fixtures for other tests. They do not assert, and they do not 
 - `ipcResult.ts` builds the `Result` values `electron-renderer/ipc/ipc.ts` returns, `ipcOk` and `ipcErr`.
 - `nodes.ts` exports `kindOf`. It returns the node when `isKind` matches, and throws with the kind that was there when it does not.
 - `pageModel.ts` exports `page`. It fills a `PageModel` so a new required field fails to compile here.
-- `pageStore.ts` holds the mocked `ipc` refs, `makeLoadDeps`, `makeOpenFileDeps`, and `resetPageStore` for `electron-renderer/page/usePageStore.ts`.
+- `pageStore.ts` holds the mocked `ipc` refs, `makeLoadDeps`, `makeOpenFileDeps`, and `resetPageStore` for `electron-renderer/client/page/usePageStore.ts`.
 - `pageStoreIpcMock.ts` is the `vi.mock` factory for `electron-renderer/ipc/ipc`. It does not import that module.
 - `stylePanel.ts` builds a `StylePanelContextValue` and a `ResolvedProp` for style-panel section tests.
 

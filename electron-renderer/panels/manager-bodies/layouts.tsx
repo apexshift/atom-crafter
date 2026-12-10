@@ -2,7 +2,7 @@
 import LayoutsPanel from '../LayoutsPanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
-import { usePageStore, selectScan } from '../../page/usePageStore.ts';
+import { usePageStore, selectScan } from '../../client/page/usePageStore.ts';
 
 function LayoutsBody() {
   const scan = usePageStore(selectScan);

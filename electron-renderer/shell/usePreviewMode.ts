@@ -6,8 +6,8 @@
 
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useCallback, useEffect, useRef, type RefObject } from "react";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { usePageStore, filePathOf, routeOf, type CurrentPage } from "../page/usePageStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { usePageStore, filePathOf, routeOf, type CurrentPage } from "../client/page/usePageStore";
 
 type ScanPage = { path: string; name: string; route: string };
 

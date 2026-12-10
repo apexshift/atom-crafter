@@ -2,7 +2,7 @@
 import DataSourcesPanel from '../DataSourcesPanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
-import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 
 function DataSourcesBody() {
   const project = usePageStore(selectProject);

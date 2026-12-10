@@ -8,8 +8,8 @@
 import { useEffect } from "react";
 import { ipc } from "../ipc/ipc";
 import { pageRepo } from "../repos/pageRepo";
-import { usePageStore, filePathOf, routeOf, type DynamicEntry } from "../page/usePageStore";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { usePageStore, filePathOf, routeOf, type DynamicEntry } from "../client/page/usePageStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import {
   removeDeadQueries,
   ensureCollectionQuery as ensureCollectionQueryModel,

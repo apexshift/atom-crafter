@@ -9,10 +9,10 @@ import './panels/manager-views.css';
 import './features/style-panel/utilities.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
 import { registeredFeatureIds } from "./app/loadFeatures.ts";
-import { useWorkspaceStore } from "./workspace/useWorkspaceStore.ts";
-import { useCanvasStore, useCanvasStoreEffects } from './canvas/useCanvasStore';
+import { useWorkspaceStore } from "./client/workspace/useWorkspaceStore.ts";
+import { useCanvasStore, useCanvasStoreEffects } from './client/canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
-import { anchorId, selectAnchorId, useSelectionStore } from './selection/useSelectionStore';
+import { anchorId, selectAnchorId, useSelectionStore } from './client/selection/useSelectionStore';
 import { useGitStore } from "./client/git/useGitStore.ts";
 import { useGitSync } from "./features/git/useGitSync.ts";
 import { useIdeGlue } from "./ide/useIdeGlue.ts";
@@ -35,7 +35,7 @@ import {
   type CurrentPage,
   type PageStore,
   type OpenFileDeps,
-} from './page/usePageStore';
+} from './client/page/usePageStore';
 import {
   loadProject as loadProjectUseCase,
   leaveProject as leaveProjectUseCase,

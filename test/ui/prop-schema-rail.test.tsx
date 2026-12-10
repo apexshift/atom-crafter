@@ -6,7 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { railGroups } from '../../electron-renderer/ui/managerGroups.ts';

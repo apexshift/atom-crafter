@@ -8,7 +8,7 @@ import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../../icons/index.ts'
 import { useHostReader } from './styleStoreReader'
 import { suggestMarkupClasses } from './lib/class-suggest'
-import { useSelectionStore, selectSelectorFocus } from '../../selection/useSelectionStore'
+import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo

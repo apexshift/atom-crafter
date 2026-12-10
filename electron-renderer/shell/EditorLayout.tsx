@@ -10,7 +10,7 @@ import Panel from "../ui/Panel.tsx";
 import IdeShell from "../ide/IdeShell.tsx";
 import { AppModeContext } from "../shortcuts/appModeContext";
 import { inspectorRailGroups } from "../ui/inspectorGroups.ts";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { EditorTitlebar } from "./EditorTitlebar.tsx";
 import { ManagerRail } from "./ManagerRail.tsx";
@@ -23,7 +23,7 @@ import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../ide/ideModeController.ts";
 import type { EditorPageState } from "../page/usePageModel";
 import type { HistoryControls, UndoCommand } from "../page/history";
-import type { ProjectRef, PageStore } from "../page/usePageStore";
+import type { ProjectRef, PageStore } from "../client/page/usePageStore";
 import type { Insertable, Node } from "../page/pageModel";
 
 export type EditorLayoutProps = {

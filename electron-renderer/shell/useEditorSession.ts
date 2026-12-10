@@ -6,8 +6,8 @@
 // sessionInspectorView; nothing here should grow beyond wiring.
 
 import { useMemo, useRef, type RefObject } from "react";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from "../page/usePageStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from "../client/page/usePageStore";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
 import { useInstanceProps } from "../selection/useInstanceProps.js";
@@ -28,7 +28,7 @@ import { schemaFor, commentAbove } from "./sessionInspectorView.ts";
 import { noteText } from "../drag/treeSelection.js";
 import { asPageNode } from "../panels/panelAdapters.ts";
 import { insertNode, newId } from "../page/pageModel.ts";
-import { useSelectionStore } from "../selection/useSelectionStore.ts";
+import { useSelectionStore } from "../client/selection/useSelectionStore.ts";
 import { styleBlockTarget } from "../features/style-panel/lib/style-surface.ts";
 import type { EditorPanelContextValue } from "../panels/editorPanelContext.tsx";
 import type { IdeModeController } from "../ide/ideModeController.ts";

@@ -6,7 +6,7 @@ import { isDataBound } from '../../component-model/bindings.js';
 import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../class/classNames.js';
 import { hidesChildRows, noteText } from '../../drag/treeSelection.js';
-import type { PseudoElementScope } from '../../selection/useSelectionStore.ts';
+import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { isInTextField } from '../../shortcuts/focus-context.ts';
 import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';

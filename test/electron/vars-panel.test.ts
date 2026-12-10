@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { vi, afterEach } from 'vitest';
 import VariablesPanel, { type VarsGroupSelection } from '../../electron-renderer/panels/VariablesPanel.tsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { install: installTsLoader, restore: restoreTsLoader }: {

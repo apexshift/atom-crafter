@@ -6,8 +6,8 @@ import InsertSearch from "../ui/InsertSearch.jsx";
 import ShortcutsPanel from "../panels/ShortcutsPanel.tsx";
 import CommandPalette from "../shortcuts/CommandPalette.tsx";
 import CoachMark from "../ui/CoachMark.tsx";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { usePageStore } from "../page/usePageStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { usePageStore } from "../client/page/usePageStore";
 import type { Insertable } from "../page/pageModel";
 import type { TourSession } from "../tours/useTourSession.ts";
 

@@ -2,7 +2,7 @@
 import HistoryPanel from './HistoryPanel.tsx';
 import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 import { useGitStore, selectGitInfo, selectPreviewRef } from '../../client/git/useGitStore.ts';
 
 function HistoryBody() {

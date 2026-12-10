@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { usePageModel, type PersistPage, type PersistSource } from '../../electron-renderer/page/usePageModel';
-import { anchorId, useSelectionStore } from '../../electron-renderer/selection/useSelectionStore';
+import { anchorId, useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore';
 import type { PageModel, Node, PropValue, Insertable } from '../../electron-renderer/page/pageModel';
 import { propsOf, type Props } from '../../electron-renderer/page/node';
 import { page } from '../helpers/pageModel.ts';
