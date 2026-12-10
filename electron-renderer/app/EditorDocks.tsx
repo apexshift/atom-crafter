@@ -7,7 +7,7 @@ import { editTargetChrome } from "../features/code/codeDockEditTarget.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { usePageStore, filePathOf } from "../client/page/usePageStore";
-import type { EditorPageState } from "../page/usePageModel";
+import type { EditorPageState } from "../features/pages/usePageModel";
 
 const workspace = () => useWorkspaceStore.getState();
 const setDockHeight = (h: number) => workspace().setDockHeight(h);

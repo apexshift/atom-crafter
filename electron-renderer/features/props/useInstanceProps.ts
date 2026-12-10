@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { usePageStore } from "../../client/page/usePageStore.js";
 import { pageRepo } from "../../repos/pageRepo.js";
 import { resolveInstanceProps } from "./component-model/instanceProps.js";
-import type { Node, PageModel } from "../../page/pageModel.js";
-import { childrenOf, isParent } from '../../page/node.js';
+import type { Node, PageModel } from "../../../engine/page/pageModel.js";
+import { childrenOf, isParent } from '../../../engine/page/node.js';
 
 function ancestorChain(
   nodes: Node[],

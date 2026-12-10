@@ -11,7 +11,7 @@ import {
   ChevronRightIcon,
   PreviewIcon,
 } from '../../primitives/icons/index.ts';
-import type { ShowToast } from '../../page/usePageModel.ts';
+import type { ShowToast } from '../../../engine/page/pageModel.ts';
 
 // The project's history: what happened, on which branch, and in which
 // checkout.

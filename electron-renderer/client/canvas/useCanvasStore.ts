@@ -23,7 +23,7 @@ import {
   type Breakpoint,
 } from '../../app/canvasBreakpoints.ts';
 import { installIframeDismissBridge } from '../../primitives/ui/iframeDismissBridge.js';
-import { COALESCE_MS, type UndoCommand } from '../../page/history.ts';
+import { COALESCE_MS, type UndoCommand } from '../../../engine/page/history.ts';
 
 // ---------------------------------------------------------------------------
 // Types

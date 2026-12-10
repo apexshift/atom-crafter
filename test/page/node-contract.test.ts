@@ -4,9 +4,9 @@
 // variant grows a field it doesn't really carry, or the bag comes back.
 
 import { describe, expect, expectTypeOf, test } from 'vitest';
-import type { Node as PageNode, PageModel } from '../../electron-renderer/page/pageModel';
-import type { CommentNode, Node } from '../../electron-renderer/page/node';
-import { childrenOf, isParent, nameOf, propsOf } from '../../electron-renderer/page/node';
+import type { Node as PageNode, PageModel } from '../../engine/page/pageModel';
+import type { CommentNode, Node } from '../../engine/page/node';
+import { childrenOf, isParent, nameOf, propsOf } from '../../engine/page/node';
 
 describe('the page model tree is the Node union', () => {
   test('pageModel re-exports the union, not a bag', () => {

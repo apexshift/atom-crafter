@@ -3,7 +3,7 @@
 
 import { describe, test, expect } from 'vitest';
 import { checkEditable } from '../../electron-renderer/canvas/checkEditable.js';
-import type { PageModel, Node } from '../../electron-renderer/page/pageModel.js';
+import type { PageModel, Node } from '../../engine/page/pageModel.js';
 
 // Minimal helpers — no parsePage needed for the gate tests.
 const model = (nodes: Node[]): PageModel => ({ nodes, imports: [] });
@@ -57,7 +57,7 @@ describe('checkEditable — allowlist gate', () => {
 
 // ── Seam 2: commit round-trip ────────────────────────────────────────────────
 
-import { setNodeInline } from '../../electron-renderer/page/pageModel.js';
+import { setNodeInline } from '../../engine/page/pageModel.js';
 import { decodePageModel } from '../../shared/domain/pageModel.ts';
 
 const page = (body: string) => `---\n---\n${body}\n`;

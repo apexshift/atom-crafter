@@ -4,15 +4,15 @@
 // reported (rendered paths, node states). No stores, no React — the session
 // hook memoises these and hands the results to the canvas and the panels.
 
-import { isInlineRun } from "../drag/treeSelection.js";
+import { isInlineRun } from "../../engine/drag/treeSelection.js";
 import { rendersOwnElement } from "../features/style-panel/class/liveClasses.js";
 import { renderedClassLabel } from "../features/style-panel/class/classNames.js";
 import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../features/props/component-model/bindings.js";
 import { clientDirectiveOf } from "../panels/astroMeta.ts";
-import { nodeAtPath, pathOfNode } from "../page/pageModelQueries.js";
-import type { Node, PageModel } from "../page/pageModel";
-import { isParent, isTag, nameOf } from '../page/node';
+import { nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
+import type { Node, PageModel } from "../../engine/page/pageModel";
+import { isParent, isTag, nameOf } from '../../engine/page/node';
 
 export function findNodeById(nodes: Node[] | null | undefined, id: string): Node | null {
   for (const node of nodes || []) {

@@ -324,12 +324,12 @@ or the editor shell (`EditorLayout` + `useEditorSession`). It carries no panel b
 view registrations; those belong to the host components (`ManagerViewHost`,
 `InspectorViewHost`) it mounts inside `EditorLayout`. Load-project and select-page are
 use-cases the compositor invokes with toast, preview, and busy as explicit arguments; they
-live in `electron-renderer/page/use-cases/`. Calling a store method that expects injected deps without
+live in `electron-renderer/features/pages/use-cases/`. Calling a store method that expects injected deps without
 passing them throws in development — the silent no-op that `wire()` once provided is gone.
 
 `useEditorSession` only composes: each concern is its own hook (`usePreviewMode`,
 `useEditorShortcuts`, `usePageData`, `useSessionView` in `electron-renderer/app/`; `useComponentDrilling`,
-`usePageEditActions`, `usePageFileActions` in `electron-renderer/page/`; `useHistoryActions`,
+`usePageEditActions`, `usePageFileActions` in `electron-renderer/features/pages/`; `useHistoryActions`,
 `useTourSession`, `useAssetPick`, `useIdeModeSwitch` beside their domains), and what the
 canvas and inspectors show is computed by pure functions in `sessionTreeView` and
 `sessionInspectorView`. `EditorLayout` arranges slots (`EditorTitlebar`, `EditorCanvas`,
@@ -347,7 +347,7 @@ One reversible edit on the editor's single undo stack: an `undo` and a `redo`, a
 `label` (its row in the **Undo history**, e.g. "Paste h2") and an optional `coalesceKey`
 (edits sharing a key within one burst collapse into one step). Style-file writes, breakpoint changes and code-window saves record UndoCommands on
 the page model's stack beside tree edits, so undo order matches what the user did. There
-is exactly one declaration, in `electron-renderer/page/history.ts`. The style panel's host re-exports
+is exactly one declaration, in `engine/page/history.ts`. The style panel's host re-exports
 it, and Electron never sees it.
 _Avoid_: Command (that is a shortcut-registry entry, see *Keyboard shortcuts*)
 

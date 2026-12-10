@@ -28,7 +28,7 @@ import {
   type CmsCollection,
   type CmsFileInput,
 } from "./cmsSchema.js";
-import type { ShowToast } from "../../page/usePageModel.ts";
+import type { ShowToast } from "../../../engine/page/pageModel.ts";
 
 import {
   CONTENT_KEY,

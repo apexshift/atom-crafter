@@ -12,7 +12,7 @@
 // the tree, most of which were never rendered as the selection, so it has no
 // DOM to ask and stays with what the source guarantees.)
 
-import type { PropValue } from '../../../page/pageModel.js';
+import type { PropValue } from '../../../../engine/page/pageModel.js';
 
 const QUOTED = /^(['"])(.*)\1$/s;
 

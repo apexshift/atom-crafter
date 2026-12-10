@@ -12,7 +12,7 @@ import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import { toComponentName, componentNameError } from '../../electron-renderer/features/props/component-model/componentName.js';
 import { propsForExtraction, propsDestructure } from '../../electron-renderer/features/props/component-model/extractProps.js';
-import type { Node, PropValue } from '../../electron-renderer/page/pageModel.ts';
+import type { Node, PropValue } from '../../engine/page/pageModel.ts';
 import { nameOf } from '../../shared/domain/pageNode.ts';
 import PalettePanel from '../../electron-renderer/panels/PalettePanel.jsx';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
@@ -733,9 +733,9 @@ describe('component-create — making a component out of what is selected', () =
 
       const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'app', 'App.tsx'), 'utf8').replace(/"/g, "'");
       // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
-      const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
+      const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'pages', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
       // requestConvert lives with the page edit actions (#706).
-      const sessionSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'page', 'usePageEditActions.ts'), 'utf8').replace(/"/g, "'");
+      const sessionSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'pages', 'usePageEditActions.ts'), 'utf8').replace(/"/g, "'");
       const makeCompSrc = shortcutsSource.indexOf("case 'makeComponent':") >= 0 ? shortcutsSource : appSource;
       const binding = makeCompSrc.slice(
         makeCompSrc.indexOf("case 'makeComponent':") - 50,

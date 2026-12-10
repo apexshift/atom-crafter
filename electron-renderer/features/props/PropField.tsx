@@ -15,7 +15,7 @@ import StyleEditor, { collapseDeclarations } from '../../primitives/ui/StyleEdit
 import ExprInput from '../../primitives/ui/ExprInput.jsx';
 import AssetField from '../../primitives/ui/AssetField.jsx';
 import { looksLikeAssetPath, mediaKindFor } from '../../primitives/ui/AssetThumb.jsx';
-import { findImportOf } from '../../page/dataSuggest.js';
+import { findImportOf } from '../../../engine/page/dataSuggest.js';
 import LinkField, { type LinkFieldContext } from '../../primitives/ui/LinkField.jsx';
 import { partsFromValue, valueFromParts } from './component-model/bindings.js';
 import { ipc } from '../../platform/ipc';

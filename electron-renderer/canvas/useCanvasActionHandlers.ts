@@ -19,18 +19,18 @@ import {
   type ImportPaths,
   type MoveTarget,
   type Toast,
-} from '../page/pageModel';
+} from '../../engine/page/pageModel';
 import {
   insertTargetFor as placeInsert,
   type InsertItem,
-} from '../drag/insertTarget.js';
+} from '../../engine/drag/insertTarget.js';
 import type { InsertSearchItem } from '../primitives/ui/InsertSearch.tsx';
-import type { ApplyMutation, EditorPageState } from '../page/usePageModel';
-import { describeNode, usesPageScope } from '../page/pageModelQueries.js';
+import type { ApplyMutation, EditorPageState } from '../features/pages/usePageModel';
+import { describeNode, usesPageScope } from '../../engine/page/pageModelQueries.js';
 import { ipc } from '../platform/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
-import { childrenOf, isParent, nodeNoun } from '../page/node';
+import { childrenOf, isParent, nodeNoun } from '../../engine/page/node';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers

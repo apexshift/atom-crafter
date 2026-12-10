@@ -11,9 +11,9 @@ import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import { leaveProject } from '../../electron-renderer/page/use-cases/projectLifecycle.ts';
+import { leaveProject } from '../../electron-renderer/features/pages/use-cases/projectLifecycle.ts';
 import { useEditorShortcuts } from '../../electron-renderer/app/useEditorShortcuts.ts';
-import { useUndoShortcuts } from '../../electron-renderer/page/useUndoShortcuts.ts';
+import { useUndoShortcuts } from '../../electron-renderer/features/pages/useUndoShortcuts.ts';
 import { useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
 import { bp } from '../helpers/breakpoints';

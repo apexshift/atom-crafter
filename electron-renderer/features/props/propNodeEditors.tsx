@@ -7,10 +7,10 @@ import {
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from 'react';
-import { HTML_TAGS } from '../../schema/elementSchemas.js';
+import { HTML_TAGS } from '../../../engine/schema/elementSchemas.js';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../../primitives/icons/index.ts';
 import ExprInput, { type ExprInputApi } from '../../primitives/ui/ExprInput.jsx';
-import { dataTree, listsOnly } from '../../page/dataSuggest.js';
+import { dataTree, listsOnly } from '../../../engine/page/dataSuggest.js';
 import {
   BindHandle,
   FieldDataPicker,

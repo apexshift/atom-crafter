@@ -30,8 +30,8 @@ import {
   commentAbove,
 } from '../../electron-renderer/app/sessionInspectorView.ts';
 import { routeToPath } from '../../electron-renderer/app/usePreviewMode.ts';
-import type { Node, PageModel } from '../../electron-renderer/page/pageModel.ts';
-import type { ComponentNode, ElementNode } from '../../electron-renderer/page/node.ts';
+import type { Node, PageModel } from '../../engine/page/pageModel.ts';
+import type { ComponentNode, ElementNode } from '../../engine/page/node.ts';
 
 const el = (id: string, extra: Partial<ElementNode> = {}): Node => ({ id, kind: 'element', name: 'div', children: [], ...extra });
 const comp = (id: string, name: string, extra: Partial<ComponentNode> = {}): Node => ({ id, kind: 'component', name, children: [], ...extra });

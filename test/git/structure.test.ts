@@ -12,7 +12,7 @@ import { thenBranch, elseBranch, rowChildren, rowHost } from '../../electron-ren
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import type { Node } from '../../electron-renderer/page/pageModel.ts';
+import type { Node } from '../../engine/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }

@@ -23,7 +23,7 @@ export type SpacingHover = {
 }
 
 // The one history type lives with the page-model stack (#688 D1).
-export type { UndoCommand } from '../../../page/history.ts'
+export type { UndoCommand } from '../../../../engine/page/history.ts'
 
 // Depth-first walk of the page model.
 export function walkNodes(

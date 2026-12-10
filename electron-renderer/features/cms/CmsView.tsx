@@ -55,7 +55,7 @@ import {
   type CmsPath,
   type CmsValue,
 } from './cmsSchema.js';
-import type { UndoCommand } from '../../page/history.ts';
+import type { UndoCommand } from '../../../engine/page/history.ts';
 
 const SAVE_DELAY = 400;
 

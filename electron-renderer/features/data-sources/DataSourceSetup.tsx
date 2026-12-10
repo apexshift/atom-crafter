@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { ipc } from '../../platform/ipc';
-import type { ShowToast } from '../../page/usePageModel.ts';
+import type { ShowToast } from '../../../engine/page/pageModel.ts';
 import { CloseIcon, WarnIcon } from '../../primitives/icons/index.ts';
 import {
   errorMessage,

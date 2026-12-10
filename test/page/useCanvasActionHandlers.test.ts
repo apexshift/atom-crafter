@@ -13,7 +13,7 @@ import {
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import { useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore';
-import type { PageModel, Node } from '../../electron-renderer/page/pageModel';
+import type { PageModel, Node } from '../../engine/page/pageModel';
 import { page } from '../helpers/pageModel.ts';
 import { kindOf } from '../helpers/nodes';
 

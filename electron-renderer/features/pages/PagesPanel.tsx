@@ -2,7 +2,7 @@ import { DND } from '../../../shared/canvasProtocol.ts';
 import type { PageRenameResult } from '../../../shared/ipcContracts.ts';
 import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
-import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../../page/pageOrder.js';
+import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../../../engine/page/pageOrder.js';
 import Select from '../../primitives/ui/Select.jsx';
 import {
   FileIcon,

@@ -4,7 +4,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { useUndoShortcuts, type UndoShortcutsDeps } from '../../electron-renderer/page/useUndoShortcuts.ts';
+import { useUndoShortcuts, type UndoShortcutsDeps } from '../../electron-renderer/features/pages/useUndoShortcuts.ts';
 import { UndoRedoGroup } from '../../electron-renderer/app/UndoRedoGroup.tsx';
 import { invoke, isRegistered, _reset } from '../../electron-renderer/shortcuts/commandRegistry.ts';
 

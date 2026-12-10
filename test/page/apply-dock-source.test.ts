@@ -5,10 +5,10 @@
 // read/writeRaw — the compositor is not mounted.
 
 import { describe, expect, test, vi } from 'vitest';
-import { applyDockSource, type ApplyDockSourceDeps } from '../../electron-renderer/page/use-cases/applyDockSource.ts';
-import type { EditorPageState } from '../../electron-renderer/page/usePageModel.ts';
-import type { UndoCommand } from '../../electron-renderer/page/history.ts';
-import type { PageModel } from '../../electron-renderer/page/pageModel.ts';
+import { applyDockSource, type ApplyDockSourceDeps } from '../../electron-renderer/features/pages/use-cases/applyDockSource.ts';
+import type { EditorPageState } from '../../electron-renderer/features/pages/usePageModel.ts';
+import type { UndoCommand } from '../../engine/page/history.ts';
+import type { PageModel } from '../../engine/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
 import type { IpcError } from '../../electron-renderer/platform/ipc.ts';
 import { decodePageRead, type PageRead } from '../../electron-renderer/repos/pageRepo.ts';

@@ -13,4 +13,4 @@ For a path that is not markdown, `plan` reprints the model and splices the chang
 
 ## How it relates to neighbors
 
-[../../electron-renderer/page/pageSave.ts](../../electron-renderer/page/pageSave.ts) calls `editPage` with a `set-page` intent. [../../electron-main/parse/pages.ts](../../electron-main/parse/pages.ts) calls `editPage` and reads `isMarkdownPage` and `isMdx`. [../../shared/ipcContracts.ts](../../shared/ipcContracts.ts) imports the `Intent` type. Astro parse and print live in [../astro/](../astro). Markdown parse and print live in [../markdown/parse.ts](../markdown/parse.ts).
+[../../electron-renderer/features/pages/pageSave.ts](../../electron-renderer/features/pages/pageSave.ts) calls `editPage` with a `set-page` intent. [../../electron-main/parse/pages.ts](../../electron-main/parse/pages.ts) calls `editPage` and reads `isMarkdownPage` and `isMdx`. [../../shared/ipcContracts.ts](../../shared/ipcContracts.ts) imports the `Intent` type. Astro parse and print live in [../astro/](../astro). Markdown parse and print live in [../markdown/parse.ts](../markdown/parse.ts).

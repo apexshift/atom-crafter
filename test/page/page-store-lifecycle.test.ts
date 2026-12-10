@@ -12,7 +12,7 @@ import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import {
   loadProject,
   leaveProject,
-} from '../../electron-renderer/page/use-cases/projectLifecycle';
+} from '../../electron-renderer/features/pages/use-cases/projectLifecycle';
 import {
   mockScan,
   mockPageRead,

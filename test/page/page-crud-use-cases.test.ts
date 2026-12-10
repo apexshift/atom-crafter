@@ -13,7 +13,7 @@ import {
   type MovePageCollaborators,
   type RenamePageCollaborators,
   type ScanPage,
-} from '../../electron-renderer/page/use-cases/pageCrud.ts';
+} from '../../electron-renderer/features/pages/use-cases/pageCrud.ts';
 import {
   createFolder,
   renameFolder,
@@ -21,7 +21,7 @@ import {
   type CreateFolderCollaborators,
   type RenameFolderCollaborators,
   type DeleteFolderCollaborators,
-} from '../../electron-renderer/page/use-cases/folderCrud.ts';
+} from '../../electron-renderer/features/pages/use-cases/folderCrud.ts';
 import type { IpcError } from '../../electron-renderer/platform/ipc.ts';
 
 // ----------------------------------------------------------------

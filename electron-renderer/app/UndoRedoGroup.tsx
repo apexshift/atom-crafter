@@ -14,7 +14,7 @@ import useDismiss from "../primitives/ui/useDismiss.ts";
 import PopupSurface from "../primitives/ui/PopupSurface.tsx";
 import { POPUP_GAP } from "../primitives/ui/Select.tsx";
 import { UndoIcon, RedoIcon, ChevronDownIcon, CheckIcon } from "../primitives/icons/index.ts";
-import type { HistorySteps } from "../page/history.ts";
+import type { HistorySteps } from "../../engine/page/history.ts";
 
 export type UndoRedoGroupProps = {
   steps: HistorySteps;

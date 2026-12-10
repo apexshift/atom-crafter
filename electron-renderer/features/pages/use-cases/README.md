@@ -1,0 +1,7 @@
+# Page commands
+
+This directory owns the page commands the editor session calls with explicit collaborators.
+
+`pageCrud.ts` and `folderCrud.ts` change pages and folders. `structureEdits.ts` changes the tree. `convertToComponent.ts`, `unlinkComponent.ts`, and `componentFileUndo.ts` turn a selection into a component file and back. `eligibility.ts` reports whether a node can convert or unlink. `applyDockSource.ts` writes the code dock source. `projectLifecycle.ts` opens and leaves a project.
+
+A file here does not import another feature, `electron`, or `electron-main`. `applyDockSource.ts` reads `isEditableInDock` from `electron-renderer/app/pageDockEditable.ts`.

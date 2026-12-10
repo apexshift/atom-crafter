@@ -14,8 +14,8 @@ import {
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../client/page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../client/canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
-import { findNodeById } from '../../page/pageModelQueries.ts';
-import { hasProps } from '../../page/node.js';
+import { findNodeById } from '../../../engine/page/pageModelQueries.ts';
+import { hasProps } from '../../../engine/page/node.js';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
 import SegmentedControl from '../../primitives/ui/SegmentedControl.tsx';

@@ -1,5 +1,5 @@
-import type { Node, PropValue } from '../../../page/pageModel.js';
-import { childrenOf, propsOf } from '../../../page/node.js';
+import type { Node, PropValue } from '../../../../engine/page/pageModel.js';
+import { childrenOf, propsOf } from '../../../../engine/page/node.js';
 import { BIND_PATH_RE } from '../../../../shared/bindPick.ts';
 
 // Whether a node renders data rather than fixed markup — an expression prop

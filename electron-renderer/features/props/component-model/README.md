@@ -6,4 +6,4 @@ The files are `bindings.ts`, `componentName.ts`, `componentPropertiesBridge.ts`,
 
 A file here does not import another feature, `electron`, or `electron-main`.
 
-Primitives, stores, and other features do not import this directory. `shared/arrayValue.ts` and `shared/bindPick.ts` stay outside it because a primitive reads them. `electron-renderer/component-model/slotAttr.ts` stays there because the page model imports it.
+Primitives, stores, and other features do not import this directory. `shared/arrayValue.ts` and `shared/bindPick.ts` stay outside it because a primitive reads them. `engine/component-model/slotAttr.ts` decides whether a moved node keeps its `slot` attribute.

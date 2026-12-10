@@ -13,7 +13,7 @@ import FluidBadge from '../../primitives/ui/FluidBadge.jsx';
 import { fluidCheck, resolveValue, type FluidCheck } from '../../primitives/tokens/fluid.js';
 import { popupBox, POPUP_GAP } from '../../primitives/ui/Select.jsx';
 import CustomValue, { doesNotFit, isLong, withBinding } from '../../primitives/ui/CustomValueEditor.jsx';
-import type { UndoCommand } from '../../page/history.ts';
+import type { UndoCommand } from '../../../engine/page/history.ts';
 
 export type VariablesStyleParts = {
   ColorSwatch: React.ComponentType<{

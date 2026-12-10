@@ -4,9 +4,9 @@
 import { ipc } from '../platform/ipc';
 import { pageRepo } from '../repos/pageRepo';
 import { usePageStore } from '../client/page/usePageStore';
-import { withComponentFile } from '../page/use-cases/componentFileUndo.ts';
-import type { UndoExtender } from '../page/history.ts';
-import type { Toast } from '../page/pageModel.ts';
+import { withComponentFile } from '../features/pages/use-cases/componentFileUndo.ts';
+import type { UndoExtender } from '../../engine/page/history.ts';
+import type { Toast } from '../../engine/page/pageModel.ts';
 
 export type { UndoExtender };
 

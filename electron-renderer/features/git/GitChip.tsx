@@ -14,7 +14,7 @@ import MergeConflictModal from './MergeConflictModal.tsx';
 import PublishModal, { type PublishRequest } from './PublishModal.tsx';
 import SwitchBranchModal from './SwitchBranchModal.tsx';
 import { type ConflictChoices, type WireConflictResult, type WireMergeClash } from './gitConflictModel';
-import type { Toast } from '../../page/pageModel.js';
+import type { Toast } from '../../../engine/page/pageModel.js';
 
 // owner/repo out of any GitHub remote form (https or ssh), for display.
 const repoSlug = (url: unknown) => {

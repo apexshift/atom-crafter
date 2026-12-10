@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import PropsPanel from '../../electron-renderer/features/props/PropsPanel.tsx';
-import type { TagNode, RawNode } from '../../electron-renderer/page/node.ts';
+import type { TagNode, RawNode } from '../../engine/page/node.ts';
 
 const noop = () => {};
 

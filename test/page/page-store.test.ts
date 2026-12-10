@@ -7,7 +7,7 @@ import { vi, describe, test, expect, beforeEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import type { Node } from '../../electron-renderer/page/pageModel';
+import type { Node } from '../../engine/page/pageModel';
 
 vi.mock('../../electron-renderer/platform/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());

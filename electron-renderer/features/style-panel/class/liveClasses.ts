@@ -16,8 +16,8 @@
 // Fragment's row `feature-image_wrap` and drew the component beneath it — a
 // component's own root shown as a page element wrapping the component.
 
-import type { Node } from '../../../page/pageModel.js';
-import { isParent, nameOf } from '../../../page/node.js';
+import type { Node } from '../../../../engine/page/pageModel.js';
+import { isParent, nameOf } from '../../../../engine/page/node.js';
 
 export function rendersOwnElement(node: Node | null | undefined): boolean {
   if (!node) return false;

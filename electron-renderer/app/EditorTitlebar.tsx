@@ -12,7 +12,7 @@ import {
   ElementComponentIcon,
   HomeIcon,
 } from "../primitives/icons/index.ts";
-import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
+import { leaveProject } from "../features/pages/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { usePageStore, filePathOf, type ProjectRef, type PageStore } from "../client/page/usePageStore";

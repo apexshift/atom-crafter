@@ -11,7 +11,7 @@ const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', '..'
 
 describe('undo-reach', () => {
   const app = read('electron-renderer', 'app', 'App.tsx');
-  const undoShortcuts = read('electron-renderer', 'page', 'useUndoShortcuts.ts');
+  const undoShortcuts = read('electron-renderer', 'features', 'pages', 'useUndoShortcuts.ts');
   const preload = read('electron-main', 'preload.ts');
 
   // The handler lives in useUndoShortcuts.ts (extracted from App.tsx).

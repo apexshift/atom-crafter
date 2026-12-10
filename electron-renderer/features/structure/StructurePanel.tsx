@@ -1,11 +1,11 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
-import { canContainTag } from '../../schema/elementSchemas.js';
+import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { isDataBound } from '../../app/structureDataBound.ts';
 import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
-import { hidesChildRows, noteText } from '../../drag/treeSelection.js';
+import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { isInTextField } from '../../shortcuts/focus-context.ts';
@@ -33,10 +33,10 @@ import {
   CustomIcon,
   UnlinkIcon,
 } from '../../primitives/icons/index.ts';
-import type { EditorPageState } from '../../page/usePageModel.js';
-import type { MoveTarget, Node } from '../../page/pageModel.js';
+import type { EditorPageState } from '../../../engine/page/pageModel.ts';
+import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../panels/astroMeta.ts';
-import { hasProps, isParent, nameOf, type CommentNode } from '../../page/node.js';
+import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =

@@ -25,7 +25,7 @@ import { useStyleStore } from '../../electron-renderer/features/style-panel/useS
 import { setCanvasFrame } from '../../electron-renderer/canvas/canvasQuery';
 import { MSG } from '../../shared/canvasProtocol';
 import { listenForApp } from '../../frame/inbound';
-import type { UndoCommand } from '../../electron-renderer/page/history';
+import type { UndoCommand } from '../../engine/page/history';
 import VariableConnect from '../../electron-renderer/features/style-panel/VariableConnect.tsx';
 
 const BRAND = { name: 'brand', collection: 'Colors', group: '', value: '#f00', binding: 'var(--brand)', type: 'Color' };

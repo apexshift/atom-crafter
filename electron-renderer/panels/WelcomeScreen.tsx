@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { LayersIcon, CloseIcon, AppLogoIcon } from '../primitives/icons/index.ts';
 import WelcomeBackground from '../primitives/ui/WelcomeBackground.jsx';
 import { ipc } from '../platform/ipc';
-import type { Toast } from '../page/pageModel.ts';
+import type { Toast } from '../../engine/page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';
 import AtomDesignSystemWizard from './AtomDesignSystemWizard.tsx';
