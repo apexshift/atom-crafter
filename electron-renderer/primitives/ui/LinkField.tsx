@@ -1,7 +1,7 @@
 // consumer: composes Select and AssetField into an href editor; needs project context.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Select, { selectPreviewHandlers } from './Select.jsx';
-import AssetField from './AssetField.jsx';
+import AssetField, { type AssetCatalog } from './AssetField.jsx';
 import { ElementLinkIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
 type PropValue = { type: 'string' | 'expr'; value: string };
 
@@ -32,6 +32,7 @@ export interface LinkFieldContext {
 export interface LinkFieldProps {
   value?: PropValue;
   context: LinkFieldContext;
+  assets: AssetCatalog;
   onChange: (value: { type: 'string'; value: string }, immediate?: boolean) => void;
 }
 
@@ -57,7 +58,7 @@ function parseMailto(str: string): { email: string; subject: string } {
   return { email: m[1] || '', subject };
 }
 
-export default function LinkField({ value, context, onChange }: LinkFieldProps): React.JSX.Element {
+export default function LinkField({ value, context, assets, onChange }: LinkFieldProps): React.JSX.Element {
   const str = value && value.type === 'string' ? value.value : '';
   const [type, setType] = useState<LinkTypeId>(() => detectType(str, context.pages));
   const lastRef = useRef(str);
@@ -201,6 +202,7 @@ export default function LinkField({ value, context, onChange }: LinkFieldProps):
       {type === 'asset' && (
         <AssetField
           value={detectType(str, context.pages) === 'asset' ? str : ''}
+          assets={assets}
           mediaKind="asset"
           projectPath={context.projectPath}
           showModeToggle={false}

@@ -1,4 +1,4 @@
-import type { PageRepo } from '../../../repos/pageRepo.ts';
+import type { PageRepo } from '../../../platform/pageRepo.ts';
 import type { PageRenameResult } from '../../../../shared/ipcContracts.ts';
 import { err } from '../../../../shared/result.ts';
 

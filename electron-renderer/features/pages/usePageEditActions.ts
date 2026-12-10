@@ -6,7 +6,7 @@
 
 import React, { useCallback, useRef, type RefObject } from "react";
 import { ipc } from "../../platform/ipc";
-import { pageRepo } from "../../repos/pageRepo";
+import { pageRepo } from "../../platform/pageRepo";
 import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "../../client/page/usePageStore";
 import { useSelectionStore } from "../../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";

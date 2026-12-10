@@ -13,7 +13,6 @@
     "electron-renderer/ide": 25,
     "electron-renderer/panels": 18,
     "electron-renderer/README.md": 1,
-    "electron-renderer/repos": 4,
     "electron-renderer/shortcuts": 14,
     "electron-renderer/workspace": 2
   }

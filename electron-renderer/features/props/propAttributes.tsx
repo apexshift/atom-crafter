@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import StyleEditor, { collapseDeclarations } from '../../primitives/ui/StyleEditor.jsx';
 import AssetField from '../../primitives/ui/AssetField.jsx';
+import { assetRepo } from '../../platform/assetRepo';
 import { looksLikeAssetPath, mediaKindFor } from '../../primitives/ui/AssetThumb.jsx';
 import { scopeChips, scopeCompletions } from '../../../engine/page/dataSuggest.js';
 import {
@@ -364,6 +365,7 @@ export function AttrEditor({
           <div className="attr-asset">
             <AssetField
               value={draftValue}
+              assets={assetRepo}
               initialMode="asset"
               showModeToggle={false}
               mediaKind={mediaKindFor(draftValue)}

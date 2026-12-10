@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ipc } from '../../platform/ipc';
+import { assetRepo } from '../../platform/assetRepo';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
@@ -711,6 +712,7 @@ function FieldControl({ field, value, ctx, path, onChange, id }: FieldWidgetProp
       return (
         <AssetField
           value={asDisplayString(value)}
+          assets={assetRepo}
           mediaKind="image"
           projectPath={ctx.projectPath}
           // The path is written relative to the entry's own file, which is how

@@ -3,13 +3,13 @@ import { useCallback, useRef } from 'react';
 import { ipc } from '../platform/ipc.ts';
 import { usePageStore, filePathOf } from '../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
-import { assetRepo } from '../repos/assetRepo.ts';
-import { styleRepo } from '../repos/styleRepo.ts';
-import { pageRepo } from '../repos/pageRepo.ts';
+import { assetRepo } from '../platform/assetRepo.ts';
+import { styleRepo } from '../platform/styleRepo.ts';
+import { pageRepo } from '../platform/pageRepo.ts';
 import { findImportOf } from '../../engine/page/dataSuggest.js';
 import type { UndoCommand } from '../../engine/page/history.ts';
 import { fileName } from '../ide/fileName.ts';
-import { digestForWrite } from '../repos/writeDigest.ts';
+import { digestForWrite } from '../platform/writeDigest.ts';
 import { settleConflict } from '../primitives/ui/chooseWriteConflict.tsx';
 
 function isRecord(value: unknown): value is Record<string, unknown> {

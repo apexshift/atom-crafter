@@ -1,5 +1,5 @@
 // consumer: IPC boundary for style file operations — used by StylePanel, VariablesView, embed-sources, runBreakpointAction.
-import { ipc } from '../platform/ipc';
+import { ipc } from './ipc';
 
 type StyleSlice = typeof ipc.style;
 

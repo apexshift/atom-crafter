@@ -10,7 +10,7 @@ import {
   setBaseBreakpoint,
   updateBreakpoint,
 } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
-import { makeStyleRepo } from '../../electron-renderer/repos/styleRepo.ts';
+import { makeStyleRepo } from '../../electron-renderer/platform/styleRepo.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,

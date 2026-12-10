@@ -4,7 +4,7 @@
 import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../../platform/ipc';
-import { pageRepo } from '../../repos/pageRepo';
+import { pageRepo } from '../../platform/pageRepo';
 import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../features/pages/pageSave.ts';
 import { nextSelectedIdAfterReload } from '../../../engine/page/pageModelQueries';
 import type { CollectionInfo } from '../../../engine/page/dataSuggest.js';

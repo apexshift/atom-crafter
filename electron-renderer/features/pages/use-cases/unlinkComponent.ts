@@ -1,7 +1,7 @@
 // consumer: unlink-component page use-case — read, rebase, apply rewrite, toast (#701)
 import type { PageModel, Toast } from '../../../../engine/page/pageModel.ts';
 import { unlinkComponent, type UnlinkResult } from '../../../../engine/page/unlinkComponent.ts';
-import type { PageRepo } from '../../../repos/pageRepo.ts';
+import type { PageRepo } from '../../../platform/pageRepo.ts';
 import {
   canUnlinkNode,
   countInstancesOf,

@@ -28,7 +28,7 @@ import type { InsertSearchItem } from '../../primitives/ui/InsertSearch.tsx';
 import type { ApplyMutation, EditorPageState } from '../../features/pages/usePageModel';
 import { describeNode, usesPageScope } from '../../../engine/page/pageModelQueries.js';
 import { ipc } from '../../platform/ipc';
-import { pageRepo } from '../../repos/pageRepo';
+import { pageRepo } from '../../platform/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
 import { childrenOf, isParent, nodeNoun } from '../../../engine/page/node';
 

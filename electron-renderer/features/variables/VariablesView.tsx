@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../../platform/ipc';
-import { styleRepo } from '../../repos/styleRepo';
-import { digestForWrite } from '../../repos/writeDigest.ts';
+import { styleRepo } from '../../platform/styleRepo';
+import { digestForWrite } from '../../platform/writeDigest.ts';
 import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../../shared/ipcContracts';
 import type { IpcError, Result } from '../../platform/ipc';
 import { createPortal } from 'react-dom';

@@ -19,6 +19,7 @@ import { findImportOf } from '../../../engine/page/dataSuggest.js';
 import LinkField, { type LinkFieldContext } from '../../primitives/ui/LinkField.jsx';
 import { partsFromValue, valueFromParts } from './component-model/bindings.js';
 import { ipc } from '../../platform/ipc';
+import { assetRepo } from '../../platform/assetRepo';
 import {
   BindField,
   BindHandle,
@@ -153,6 +154,7 @@ function AssetImportField({
   return (
     <AssetField
       value=""
+      assets={assetRepo}
       srcRel={rel ?? undefined}
       mediaKind={/\.(mp4|webm|mov|m4v)$/i.test(binding.spec) ? 'video' : 'image'}
       initialMode="asset"
@@ -940,6 +942,7 @@ export function PropField({
         {label}
         <LinkField
           value={value}
+          assets={assetRepo}
           context={{ ...linkContext, projectPath: assetCtx?.projectPath }}
           onChange={onChange}
         />
@@ -972,6 +975,7 @@ export function PropField({
         {label}
         <AssetField
           value={str}
+          assets={assetRepo}
           mediaKind={mediaKind}
           // A non-media prop only lands here because its value is an asset
           // path, so open in asset mode; "Text" is the way back out.

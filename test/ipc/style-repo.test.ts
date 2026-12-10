@@ -1,7 +1,7 @@
 // Unit tests for StyleRepository factory.
 
 import { describe, expect, test, vi } from 'vitest';
-import { makeStyleRepo } from '../../electron-renderer/repos/styleRepo';
+import { makeStyleRepo } from '../../electron-renderer/platform/styleRepo';
 import type { StyleFilesResult, StyleReadResult, StyleWriteResult } from '../../electron-renderer/platform/ipc';
 import { parseDigest } from '../../shared/domain/paths.ts';
 

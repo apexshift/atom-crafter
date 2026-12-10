@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ipc } from '../../platform/ipc';
+import { assetRepo } from '../../platform/assetRepo';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
@@ -945,6 +946,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
     return (
       <AssetField
         value={asDisplayString(value)}
+        assets={assetRepo}
         onChange={onChange}
         mediaKind="image"
         projectPath={projectPath}
