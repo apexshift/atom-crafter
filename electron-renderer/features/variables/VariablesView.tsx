@@ -1,26 +1,45 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ipc } from '../platform/ipc';
-import { styleRepo } from '../repos/styleRepo';
-import { digestForWrite } from '../repos/writeDigest.ts';
-import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
-import type { IpcError, Result } from '../platform/ipc';
+import { ipc } from '../../platform/ipc';
+import { styleRepo } from '../../repos/styleRepo';
+import { digestForWrite } from '../../repos/writeDigest.ts';
+import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../../shared/ipcContracts';
+import type { IpcError, Result } from '../../platform/ipc';
 import { createPortal } from 'react-dom';
-import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../primitives/icons/index.ts';
-import useListReorder from '../primitives/ui/useListReorder.js';
-import useDismiss from '../primitives/ui/useDismiss.js';
-import MoreMenu from '../primitives/ui/MoreMenu.jsx';
-import FluidBadge from '../primitives/ui/FluidBadge.jsx';
-import { fluidCheck, resolveValue, type FluidCheck } from '../primitives/tokens/fluid.js';
-import ColorSwatch from '../features/style-panel/components/ColorSwatch';
-import VariableConnect from '../features/style-panel/VariableConnect';
-import EasingEditor, { MiniCurve } from '../features/style-panel/EasingEditor';
-import { easingToBezier, isEasing } from '../features/style-panel/lib/transition';
-import { useStyleStore } from '../features/style-panel/useStyleStore';
-import { registerPopupLayer } from '../features/style-panel/lib/popup-layer';
-import { popupBox, POPUP_GAP } from '../primitives/ui/Select.jsx';
-import CustomValue, { doesNotFit, isLong, withBinding } from '../primitives/ui/CustomValueEditor.jsx';
-import '../features/style-panel/utilities.css';
-import type { UndoCommand } from '../page/history.ts';
+import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../../primitives/icons/index.ts';
+import useListReorder from '../../primitives/ui/useListReorder.js';
+import useDismiss from '../../primitives/ui/useDismiss.js';
+import MoreMenu from '../../primitives/ui/MoreMenu.jsx';
+import FluidBadge from '../../primitives/ui/FluidBadge.jsx';
+import { fluidCheck, resolveValue, type FluidCheck } from '../../primitives/tokens/fluid.js';
+import { popupBox, POPUP_GAP } from '../../primitives/ui/Select.jsx';
+import CustomValue, { doesNotFit, isLong, withBinding } from '../../primitives/ui/CustomValueEditor.jsx';
+import type { UndoCommand } from '../../page/history.ts';
+
+export type VariablesStyleParts = {
+  ColorSwatch: React.ComponentType<{
+    value: string;
+    onChange: (color: string, live: boolean) => void;
+    ariaLabel?: string;
+  }>;
+  VariableConnect: React.ComponentType<{
+    className?: string;
+    code?: boolean;
+    onPick: (binding: string) => void;
+    onDraft?: (next: string) => void;
+    children: React.ReactNode;
+  }>;
+  EasingEditor: React.ComponentType<{
+    value: string;
+    frame?: { left: number; width: number } | null;
+    onChange: (timing: string) => void;
+    onClose: () => void;
+  }>;
+  MiniCurve: React.ComponentType<{ b: [number, number, number, number] }>;
+  isEasing: (value: string) => boolean;
+  easingToBezier: (timing: string) => [number, number, number, number];
+  registerPopupLayer: (el: HTMLElement | null, anchor: HTMLElement | null) => () => void;
+  setHostProject: (projectPath: string) => void;
+};
 
 function asFluidBadge(value: unknown): Pick<FluidCheck, 'status' | 'link'> | null {
   if (value == null) return null;
@@ -88,6 +107,7 @@ interface VariablesViewProps {
   onClose?: () => void;
   showToast?: (msg: string, kind?: string) => void;
   onRecordUndo?: (cmd: UndoCommand) => void;
+  styleParts: VariablesStyleParts;
 }
 
 // see docs/adr/0019
@@ -189,12 +209,23 @@ function Cell({
   onSave,
   fluidOf,
   onDraft,
+  styleParts,
 }: {
   cell: VarCell | null | undefined;
   onSave: (cell: VarCell, next: string) => void | Promise<void>;
   fluidOf?: (cell: VarCell) => unknown;
   onDraft?: (name: string, draft: string | null) => void;
+  styleParts: VariablesStyleParts;
 }) {
+  const {
+    isEasing,
+    easingToBezier,
+    MiniCurve,
+    EasingEditor,
+    ColorSwatch,
+    VariableConnect,
+    registerPopupLayer,
+  } = styleParts;
   const [draft, setDraft] = useState<string | null>(null);
   const [custom, setCustom] = useState<DOMRect | null>(null); // the anchor rect while open
   const [curve, setCurve] = useState<{ left: number; width: number } | null>(null); // {left,width} of the sheet, while the editor is open
@@ -447,6 +478,7 @@ export default function VariablesView({
   onClose,
   showToast,
   onRecordUndo,
+  styleParts,
 }: VariablesViewProps) {
   const [files, setFiles] = useState<StyleFile[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -507,8 +539,8 @@ export default function VariablesView({
   // unless an element is selected. Set it here too, so a chip can be swapped
   // from this sheet on its own.
   useEffect(() => {
-    useStyleStore.getState().setHostData({ projectPath: project.path });
-  }, [project.path]);
+    styleParts.setHostProject(project.path);
+  }, [project.path, styleParts]);
 
   const file = files.find((f) => f.rel === selected?.file);
   const group = file?.groups?.[selected?.index ?? -1];
@@ -931,6 +963,7 @@ export default function VariablesView({
             onDeleteSection={deleteSection}
             fluidOf={fluidOf}
             onDraft={noteDraft}
+            styleParts={styleParts}
           />
         </div>
       </div>
@@ -1198,7 +1231,7 @@ type StyleGroup = {
   [key: string]: unknown;
 };
 
-function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft }: {
+function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft, styleParts }: {
   blocks: VarBlock[];
   group: StyleGroup;
   onSave: (cell: VarCell, next: string) => void | Promise<void>;
@@ -1211,6 +1244,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   onDeleteSection: (block: VarBlock) => void | Promise<void>;
   fluidOf?: (cell: VarCell) => unknown;
   onDraft?: (name: string, draft: string | null) => void;
+  styleParts: VariablesStyleParts;
 }) {
   // Dragging a variable is one gesture across the whole sheet rather than one
   // per group. A group is a run of lines between two comments in the same rule,
@@ -1323,6 +1357,7 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
           slotOffset={slotOffsets[index].rows}
           fluidOf={fluidOf}
           onDraft={onDraft}
+          styleParts={styleParts}
           scrollSync={scrollSync}
           // The group's headings are the sheet's now; only a matrix, whose
           // columns are its own, still writes its own.
@@ -1428,7 +1463,7 @@ function rowRenames(block: VarBlock, row: VarRow, typed: string): CssRenameVaria
   return to === row.name ? [] : [{ from: row.name, to }];
 }
 
-function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft, sectionDrag, scrollSync, rowsDrag, slotOffset = 0, showHead = true }: {
+function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSection, onDeleteSection, fluidOf, onDraft, styleParts, sectionDrag, scrollSync, rowsDrag, slotOffset = 0, showHead = true }: {
   block: VarBlock;
   group: StyleGroup;
   onSave: (cell: VarCell, next: string) => void | Promise<void>;
@@ -1439,6 +1474,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
   onDeleteSection: (block: VarBlock) => void | Promise<void>;
   fluidOf?: (cell: VarCell) => unknown;
   onDraft?: (name: string, draft: string | null) => void;
+  styleParts: VariablesStyleParts;
   sectionDrag?: {
     className?: string;
     props?: Record<string, unknown>;
@@ -1658,6 +1694,7 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
                 onSave={onSave}
                 fluidOf={fluidOf}
                 onDraft={onDraft}
+                styleParts={styleParts}
               />
             ))}
           </div>

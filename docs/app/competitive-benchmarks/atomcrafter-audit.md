@@ -76,7 +76,7 @@ rebuild.
 | Selector chip UI | The panel shows the computed selector for the selected element; a chooser navigates to other selectors that apply | `src/style-panel/EmbedEditor.tsx` |
 | Provenance indicators | Property labels show origin: blue = this selector, orange = from an embed/external file; provenance popover shows the full source chain | `src/style-panel/ProvenanceList.tsx` |
 | Responsive breakpoint indicator on breakpoint buttons | Magenta dot on the breakpoint button when that breakpoint differs from the active one | `src/style-panel/useStyleStore.ts` |
-| CSS custom properties surfaced as variables | `var(--name)` references resolve to their variable value and are shown with the variable name | `electron-renderer/panels/VariablesPanel.tsx` |
+| CSS custom properties surfaced as variables | `var(--name)` references resolve to their variable value and are shown with the variable name | `electron-renderer/features/variables/VariablesPanel.tsx` |
 | Spacing box | Interactive padding/margin visual with drag-to-scrub on each side; Shift = all four sides, Option = opposite pair | CHANGELOG 0.1.11, `src/style-panel/SpacingBox.tsx` |
 | Grid controls | Grid editor UI for `grid-template-columns` / rows / areas | `src/style-panel/GridControls.tsx`, `GridSettings.tsx` |
 | Easing editor | Visual cubic-bezier editor for `animation-timing-function` and `transition-timing-function` | `src/style-panel/EasingEditor.tsx` |
@@ -88,7 +88,7 @@ rebuild.
 | `color-mix()` and computed colour swatches | Colour swatches resolve `color-mix()` and computed values to real colours | CHANGELOG 0.1.20 |
 | Shorthand parsing | Gap, flex, border shorthand values split correctly around `clamp()`/`min()`/`var()` | CHANGELOG 0.1.4 |
 | "Add custom styles in" default | Defaults to the file that already defines the selected rule | CHANGELOG 0.1.4 |
-| Variables panel | Left-rail panel listing all CSS custom-property groups from project stylesheets, with a matrix table per group; undo/redo support | `electron-renderer/panels/VariablesPanel.tsx`, `VariablesView.tsx` |
+| Variables panel | Left-rail panel listing all CSS custom-property groups from project stylesheets, with a matrix table per group; undo/redo support | `electron-renderer/features/variables/VariablesPanel.tsx`, `electron-renderer/features/variables/VariablesView.tsx` |
 | Timing-function curve preview | Easing variables render as a visual curve in the variables panel | CHANGELOG 0.1.10 |
 
 **Not yet shipped in the style panel:**

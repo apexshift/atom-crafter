@@ -3,7 +3,8 @@ import React from "react";
 import CmsView from "../features/cms/CmsView.jsx";
 import ContentView from "../features/cms/ContentView.jsx";
 import WpCollectionView from "../features/wordpress/WpCollectionView.jsx";
-import VariablesView from "../panels/VariablesView.jsx";
+import VariablesView from "../features/variables/VariablesView.jsx";
+import { variablesStyleParts } from "./variablesStyle.tsx";
 import { relativeTime } from "../features/git/HistoryPanel.jsx";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
@@ -42,6 +43,7 @@ export function CanvasCovers({ project, showToast, pushCommand }: CanvasCoversPr
           showToast={showToast}
           onRecordUndo={pushCommand}
           onClose={() => workspace().setVarsGroup(null)}
+          styleParts={variablesStyleParts}
         />
       )}
 

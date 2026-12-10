@@ -14,7 +14,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/panels/VariablesView.tsx",
+    "file": "electron-renderer/features/variables/VariablesView.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
