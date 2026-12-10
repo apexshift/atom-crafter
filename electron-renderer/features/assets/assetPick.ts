@@ -6,7 +6,7 @@
 // module rather than being threaded as props through every field in between.
 // Only one request can be open at a time, which is what makes that safe.
 
-import type { AssetEntry } from '../../shared/ipcContracts.js';
+import type { AssetEntry } from '../../../shared/ipcContracts.js';
 
 export type AssetMediaKind = 'image' | 'video' | 'audio' | 'asset';
 

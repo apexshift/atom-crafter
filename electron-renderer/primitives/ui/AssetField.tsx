@@ -2,9 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { assetRepo } from '../../repos/assetRepo';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
-import { requestAsset, type AssetMediaKind } from '../../asset/assetPick.js';
 import type { AssetEntry } from '../../../shared/ipcContracts.js';
-import { assetRelCandidates, assetValueFor, isExternalAsset } from '../../asset/assetPath.js';
+import {
+  assetRelCandidates,
+  assetValueFor,
+  isExternalAsset,
+  requestAsset,
+  type AssetMediaKind,
+} from '../../client/workspace/useWorkspaceStore.ts';
 
 const kindLabel: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', asset: 'Asset' };
 

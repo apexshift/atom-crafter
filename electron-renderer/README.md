@@ -109,7 +109,7 @@ Each has its own README with the file-level detail:
 - [class/](./class/README.md) — CSS class handling on elements.
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [code-dock/](./code-dock/README.md) — the code-editor fallback for complex pages.
-- [asset/](./asset/README.md) — the project's image/asset library.
+- [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
   serialize).
 - [git/](./git/README.md) — branch chip, commit/push, GitHub publish.
