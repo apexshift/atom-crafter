@@ -9,7 +9,7 @@ These files build fixtures for other tests. They do not assert, and they do not 
 - `columnGuideFrame.ts` arms the frame overlay from `frame/columnGuidesOverlay.ts` and reads one column band.
 - `dom.ts` exports `queryAs`. It returns the element when the selector matches the type you pass, and throws with the constructor name when it does not.
 - `fakeHostReader.ts` is a `HostReader` from `electron-renderer/features/style-panel/lib/host-reader.ts`. `set` merges state and notifies subscribers.
-- `ideModeController.ts` builds `createIdeModeController` from `electron-renderer/ide/ideModeController.ts` with fake I/O on every dependency.
+- `ideModeController.ts` builds `createIdeModeController` from `electron-renderer/features/ide/ideModeController.ts` with fake I/O on every dependency.
 - `ipcResult.ts` builds the `Result` values `electron-renderer/platform/ipc.ts` returns, `ipcOk` and `ipcErr`.
 - `nodes.ts` exports `kindOf`. It returns the node when `isKind` matches, and throws with the kind that was there when it does not.
 - `pageModel.ts` exports `page`. It fills a `PageModel` so a new required field fails to compile here.

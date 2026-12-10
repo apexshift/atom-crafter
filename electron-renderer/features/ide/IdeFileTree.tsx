@@ -1,8 +1,8 @@
 // consumer: IDE shell File tree — navigate + CRUD (#593/#594).
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import FolderTree from '../primitives/ui/FolderTree.tsx';
-import type { FolderHeadProps } from '../primitives/ui/FolderTree.tsx';
+import FolderTree from '../../primitives/ui/FolderTree.tsx';
+import type { FolderHeadProps } from '../../primitives/ui/FolderTree.tsx';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -11,7 +11,7 @@ import {
   FolderIcon,
   FolderOpenIcon,
   PlusIcon,
-} from '../primitives/icons/index.ts';
+} from '../../primitives/icons/index.ts';
 import {
   buildIdeFolderNodes,
   isInProjectContent,
@@ -23,7 +23,7 @@ import {
 } from './fileTreeModel.ts';
 import { joinRel, sanitizeEntryName } from './fileTreeOps.ts';
 import IdeNameDialog from './IdeNameDialog.tsx';
-import Tooltip from '../primitives/ui/Tooltip.tsx';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { fileName } from './fileName.ts';
 
 export type IdeFileTreeTarget =

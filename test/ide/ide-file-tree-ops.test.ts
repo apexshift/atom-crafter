@@ -8,7 +8,7 @@ import {
   renameRel,
   isPathOrUnder,
   retargetUnder,
-} from '../../electron-renderer/ide/fileTreeOps.ts';
+} from '../../electron-renderer/features/ide/fileTreeOps.ts';
 
 describe('fileTreeOps', () => {
   test('sanitizeEntryName strips separators and rejects empty / dot segments', () => {

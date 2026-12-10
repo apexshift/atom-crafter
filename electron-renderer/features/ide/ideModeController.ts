@@ -3,7 +3,7 @@
 // Flush, reload, file I/O, and session storage are injected so tests use fakes;
 // mode and buffers live here so leave can await reload before flipping (ADR 0009 / 0013).
 
-import { cleanError } from '../app/cleanError.ts';
+import { cleanError } from '../../app/cleanError.ts';
 import { isPathOrUnder, retargetUnder } from './fileTreeOps.ts';
 import { languageForPath } from './languageForPath.ts';
 

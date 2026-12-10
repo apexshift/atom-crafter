@@ -7,7 +7,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import ModeToggle from '../../electron-renderer/ide/ModeToggle.tsx';
+import ModeToggle from '../../electron-renderer/features/ide/ModeToggle.tsx';
 import { EditorTitlebar } from '../../electron-renderer/app/EditorTitlebar.tsx';
 
 beforeEach(() => {

@@ -197,14 +197,14 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| IDE mode (Monaco) | Full code editor surface toggled with ⌘\ (UI label: "Code"); Visual ↔ IDE toggle in the title bar | `electron-renderer/ide/IdeShell.tsx`, CHANGELOG 0.2.0 |
-| File tree | Project explorer: entire project on disk (minus gitignore, `node_modules`, `.git`); single-click open; create/rename/delete from toolbar; resizable; indent guides; expand/collapse-all | `electron-renderer/ide/IdeFileTree.tsx`, CHANGELOG 0.2.0 |
-| Monaco editor tabs | Open buffers; tab strip with dirty indicator; `⌘S` saves active buffer; session persists across app restarts | `electron-renderer/ide/IdeTabStrip.tsx`, CHANGELOG 0.2.0 |
+| IDE mode (Monaco) | Full code editor surface toggled with ⌘\ (UI label: "Code"); Visual ↔ IDE toggle in the title bar | `electron-renderer/features/ide/IdeShell.tsx`, CHANGELOG 0.2.0 |
+| File tree | Project explorer: entire project on disk (minus gitignore, `node_modules`, `.git`); single-click open; create/rename/delete from toolbar; resizable; indent guides; expand/collapse-all | `electron-renderer/features/ide/IdeFileTree.tsx`, CHANGELOG 0.2.0 |
+| Monaco editor tabs | Open buffers; tab strip with dirty indicator; `⌘S` saves active buffer; session persists across app restarts | `electron-renderer/features/ide/IdeTabStrip.tsx`, CHANGELOG 0.2.0 |
 | Apply-on-exit sync | Leaving IDE mode prompts Apply (write dirty buffers, reload page model) or Discard; `⌘S` writes to disk without leaving IDE | ADR-0013 |
 | Astro frontmatter syntax highlighting | Dedicated mixed-language highlighting distinguishing TypeScript frontmatter from HTML template | CHANGELOG 0.2.0 |
-| Cmd+click import navigation | Jump to any imported file (ES imports, CSS `@import`, Sass `@use`, CommonJS `require`, tsconfig aliases) | CHANGELOG 0.2.0, `electron-renderer/ide/importLinkProvider.ts` |
-| Problems panel (⌘⇧M) | Lists all Monaco diagnostics for the active file; HTML and `.astro` unclosed/mismatched tags checked additionally | CHANGELOG 0.2.0, `electron-renderer/ide/IdeProblemsPanel.tsx` |
-| IDE session state | Ordered open tab paths, active path, and File tree width persisted in `localStorage` per project | `electron-renderer/ide/ideSessionStorage.ts`, ADR-0013 |
+| Cmd+click import navigation | Jump to any imported file (ES imports, CSS `@import`, Sass `@use`, CommonJS `require`, tsconfig aliases) | CHANGELOG 0.2.0, `electron-renderer/features/ide/importLinkProvider.ts` |
+| Problems panel (⌘⇧M) | Lists all Monaco diagnostics for the active file; HTML and `.astro` unclosed/mismatched tags checked additionally | CHANGELOG 0.2.0, `electron-renderer/features/ide/IdeProblemsPanel.tsx` |
+| IDE session state | Ordered open tab paths, active path, and File tree width persisted in `localStorage` per project | `electron-renderer/features/ide/ideSessionStorage.ts`, ADR-0013 |
 | Code dock | Bottom-panel accordion for Frontmatter, HTML, CSS, JS panes — live CodeMirror editors bound to the selected component; single-editor with staged apply; Cmd+click import navigation; edit-target chip | `electron-renderer/features/code/`, CHANGELOG 0.1.27 |
 | Embedded terminal (⌘J) | Full node-pty xterm.js terminal docked at the bottom of the window; multiple tabs; resize handle | `electron-renderer/panels/TerminalDock.tsx`, `TerminalPane.tsx`, CHANGELOG 0.1.15 |
 | Drag-to-scrub on numeric fields | LiveInput drag-scrub on all numeric fields app-wide | CHANGELOG 0.1.15 |

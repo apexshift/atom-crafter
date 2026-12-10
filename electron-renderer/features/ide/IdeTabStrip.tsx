@@ -1,6 +1,6 @@
 // consumer: IDE shell custom tab strip — filename, dirty, close (#592).
 
-import { CloseIcon } from '../primitives/icons/index.ts';
+import { CloseIcon } from '../../primitives/icons/index.ts';
 import { fileName } from './fileName.ts';
 import type { IdeBufferView } from './ideModeController.ts';
 

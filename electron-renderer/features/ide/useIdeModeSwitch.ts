@@ -5,7 +5,7 @@
 // confirm host; the controller itself stays UI-free.
 
 import { useCallback } from "react";
-import { confirmDialog } from "../primitives/ui/ConfirmDialog.jsx";
+import { confirmDialog } from "../../primitives/ui/ConfirmDialog.jsx";
 import type { IdeModeController } from "./ideModeController.ts";
 
 export type IdeModeSwitchDeps = {

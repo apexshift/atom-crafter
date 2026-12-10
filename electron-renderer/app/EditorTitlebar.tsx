@@ -4,7 +4,7 @@ import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../features/git/GitChip.jsx";
 import PageSwitcher from "../primitives/ui/PageSwitcher.jsx";
 import DynamicPicker from "../primitives/ui/DynamicPicker.jsx";
-import ModeToggle from "../ide/ModeToggle.tsx";
+import ModeToggle from "../features/ide/ModeToggle.tsx";
 import ShortcutTooltip from "../primitives/shortcuts/ShortcutTooltip.tsx";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
@@ -20,7 +20,7 @@ import { getDockDraft, subscribeDockDraft } from "../features/code/dockDraft.ts"
 import { acceleratorParts } from "../../shared/shortcuts/acceleratorParts.ts";
 import { ipc } from "../platform/ipc";
 import { useGitStore } from "../client/git/useGitStore.ts";
-import type { EditorMode } from "../ide/ideModeController.ts";
+import type { EditorMode } from "../features/ide/ideModeController.ts";
 
 export type EditorTitlebarProps = {
   project: ProjectRef;

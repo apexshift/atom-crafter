@@ -7,7 +7,7 @@ import { loadMonaco } from './loadMonaco.ts';
 
 type Monaco = typeof import('monaco-editor');
 let monaco: Monaco;
-let links: import('../../electron-renderer/ide/importLinkProvider.ts').ImportLinks;
+let links: import('../../electron-renderer/features/ide/importLinkProvider.ts').ImportLinks;
 type Model = import('monaco-editor').editor.ITextModel;
 type Link = import('monaco-editor').languages.ILink;
 let services: {
@@ -37,9 +37,9 @@ beforeAll(async () => {
     });
   }
   monaco = await loadMonaco();
-  const { registerAstroLanguage } = await import('../../electron-renderer/ide/astroLanguage.ts');
+  const { registerAstroLanguage } = await import('../../electron-renderer/features/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
-  const { registerImportLinks } = await import('../../electron-renderer/ide/importLinkProvider.ts');
+  const { registerImportLinks } = await import('../../electron-renderer/features/ide/importLinkProvider.ts');
   links = registerImportLinks(monaco);
 
   const vs = 'monaco-editor/esm/vs';
