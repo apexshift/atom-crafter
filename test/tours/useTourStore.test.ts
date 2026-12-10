@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, test, expect, vi } from 'vitest';
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 function reset() {
   _tourCompletionStore.resetAll();

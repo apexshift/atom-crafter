@@ -4,7 +4,7 @@ import { useCallback, useEffect } from 'react';
 import { ipc } from '../../ipc/ipc.ts';
 import { cleanError } from '../../shell/cleanError.ts';
 import { useGitStore } from '../../client/git/useGitStore.ts';
-import type { ProjectRef } from '../../page/usePageStore.ts';
+import type { ProjectRef } from '../../client/page/usePageStore.ts';
 
 type ShowToastFn = (msg: string, kind?: string) => void;
 type SetBusyFn = (msg: string | null) => void;

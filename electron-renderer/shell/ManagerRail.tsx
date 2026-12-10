@@ -5,7 +5,7 @@ import Button from "../ui/Button.tsx";
 import Panel from "../ui/Panel.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import { CodeIcon, KeyboardIcon, TerminalIcon } from "../icons/index.ts";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import type { RailTab } from "../ui/Rail.tsx";
 
 function toggleCodeDock() {

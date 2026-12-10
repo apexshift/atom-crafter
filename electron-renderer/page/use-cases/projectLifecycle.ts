@@ -3,8 +3,8 @@
 // Called by the compositor with toast, preview, and busy as explicit args.
 
 import { ipc } from '../../ipc/ipc.ts';
-import { usePageStore } from '../usePageStore.ts';
-import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../../client/page/usePageStore.ts';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { viewWithoutDesignSystem } from '../../panels/designSystemGate.ts';
 import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
 import type { ScanPage } from '../../features/pages/PagesPanel.tsx';

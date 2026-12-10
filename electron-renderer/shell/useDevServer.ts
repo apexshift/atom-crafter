@@ -1,8 +1,8 @@
 // consumer: compositor hook — preview start, diagnose, log, URL navigation (#699)
 import { useCallback, useEffect, useRef } from 'react';
 import { ipc } from '../ipc/ipc.ts';
-import { usePageStore } from '../page/usePageStore.ts';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../client/page/usePageStore.ts';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import { diagnoseDev, startPreview, subscribeDevEvents } from './devServer.ts';
 import { goToUrl as goToUrlAction } from './goToUrl.ts';
 

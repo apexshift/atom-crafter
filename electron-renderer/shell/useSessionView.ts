@@ -6,10 +6,10 @@
 // the inspector to Props for a component, and resetting canvas reports.
 
 import { useEffect, useMemo, useRef } from "react";
-import { usePageStore, filePathOf, routeOf } from "../page/usePageStore";
-import { useCanvasStore } from "../canvas/useCanvasStore";
-import { selectAnchorId, useSelectionStore } from "../selection/useSelectionStore";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { usePageStore, filePathOf, routeOf } from "../client/page/usePageStore";
+import { useCanvasStore } from "../client/canvas/useCanvasStore";
+import { selectAnchorId, useSelectionStore } from "../client/selection/useSelectionStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { liveClassesById as classesByNodeId } from "../class/liveClasses.js";
 import { serializeImportLines, type Insertable, type Node, type PageModel } from "../page/pageModel";
 import { nameOf, type SelectedNode } from "../page/node";

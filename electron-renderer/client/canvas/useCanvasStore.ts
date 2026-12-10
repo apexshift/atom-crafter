@@ -2,19 +2,19 @@
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
-import { ipc } from '../ipc/ipc';
-import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../shared/breakpoints.ts';
-import type { ActiveBreakpoint, ProjectBreakpointId } from './activeBreakpoint.ts';
-import { isEnteringAll } from './generationReport.ts';
-import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
+import { ipc } from '../../ipc/ipc';
+import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../../shared/breakpoints.ts';
+import type { ActiveBreakpoint, ProjectBreakpointId } from '../../canvas/activeBreakpoint.ts';
+import { isEnteringAll } from '../../canvas/generationReport.ts';
+import type { Breakpoint } from '../../breakpoints/breakpointEditing.ts';
 import {
   deleteBreakpoint,
   describeBreakpointChange,
   pauseBreakpoint,
   setBaseBreakpoint,
-} from '../breakpoints/breakpointEditing.ts';
-import { confirmDialog } from '../ui/ConfirmDialog.tsx';
-import { cleanError } from '../shell/cleanError.js';
+} from '../../breakpoints/breakpointEditing.ts';
+import { confirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { cleanError } from '../../shell/cleanError.js';
 import {
   measureDeleteImpact,
   measureRecompileImpact,
@@ -23,9 +23,9 @@ import {
   runMediaAffectingUpdate,
   runPauseToggle,
   runSetBase,
-} from '../breakpoints/runBreakpointAction.ts';
-import { installIframeDismissBridge } from '../ui/iframeDismissBridge.js';
-import { COALESCE_MS, type UndoCommand } from '../page/history.ts';
+} from '../../breakpoints/runBreakpointAction.ts';
+import { installIframeDismissBridge } from '../../ui/iframeDismissBridge.js';
+import { COALESCE_MS, type UndoCommand } from '../../page/history.ts';
 
 // ---------------------------------------------------------------------------
 // Types

@@ -10,7 +10,7 @@ vi.mock('../../electron-renderer/ipc/ipc', () => ({
 
 import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
-import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
 
 function mountTourSync() {
   function Harness() {

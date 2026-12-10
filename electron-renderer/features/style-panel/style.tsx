@@ -11,9 +11,9 @@ import {
   pageHasStyleSurface,
   stylesheetRel,
 } from './lib/style-surface.ts';
-import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../page/usePageStore.ts';
-import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../canvas/useCanvasStore.ts';
-import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../selection/useSelectionStore.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../client/page/usePageStore.ts';
+import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../client/canvas/useCanvasStore.ts';
+import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
 import { findNodeById } from '../../page/pageModelQueries.ts';
 import { hasProps } from '../../page/node.js';
 import { usePanelViewHead } from '../../ui/Panel.tsx';

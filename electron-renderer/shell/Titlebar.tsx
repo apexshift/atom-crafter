@@ -7,7 +7,7 @@ import {
   selectDevStatus,
   selectUrlDraft,
   useWorkspaceStore,
-} from '../workspace/useWorkspaceStore.ts';
+} from '../client/workspace/useWorkspaceStore.ts';
 
 export type TitlebarProps = {
   liveUrl: string | null;

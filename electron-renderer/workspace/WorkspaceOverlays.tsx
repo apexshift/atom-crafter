@@ -1,12 +1,12 @@
 // consumer: compositor overlays — busy spinner and toast, mounted by App.tsx.
 import { useEffect } from "react";
-import { useWorkspaceStore, selectToast } from "./useWorkspaceStore.ts";
+import { useWorkspaceStore, selectToast } from "../client/workspace/useWorkspaceStore.ts";
 import {
   useSelectionStore,
   selectAnchorId,
   selectClassesForId,
   selectClassesTick,
-} from "../selection/useSelectionStore.ts";
+} from "../client/selection/useSelectionStore.ts";
 
 export function BusyOverlay({ message }: { message: string }) {
   return (

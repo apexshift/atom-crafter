@@ -7,7 +7,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../../electron-renderer/panels/FrameworkPanel.jsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { railGroups } from '../../electron-renderer/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/tokens/framework-engine.ts';
 import { setCanvasFrame, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';

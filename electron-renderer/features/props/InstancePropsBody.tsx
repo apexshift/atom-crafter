@@ -10,13 +10,13 @@ import {
   selectProjectClasses,
   selectCurrentPage,
   selectEditStack,
-} from '../../page/usePageStore.ts';
+} from '../../client/page/usePageStore.ts';
 import {
   useSelectionStore,
   selectAnchorId,
   selectClassFocus,
   selectContentFocus,
-} from '../../selection/useSelectionStore.ts';
+} from '../../client/selection/useSelectionStore.ts';
 export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props' }) {
   const scan = usePageStore(selectScan);
   const project = usePageStore(selectProject);

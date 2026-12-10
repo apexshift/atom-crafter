@@ -9,7 +9,7 @@ import { BY_ID as TOUR_BY_ID } from "../../shared/tours/tours.ts";
 import { resolveStep } from "./tourEngine.ts";
 import { useTourStore, _tourCompletionStore } from "./useTourStore.ts";
 import { useTourSync } from "./useTourSync.ts";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 
 export function useTourSession() {
   const tours = useTourStore();

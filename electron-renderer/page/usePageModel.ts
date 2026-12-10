@@ -34,7 +34,7 @@ import { useUndoStack } from './useUndoStack.ts';
 import { childrenOf, isParent } from './node';
 import { describeNode, findNodeById } from './pageModelQueries.ts';
 import { isPreviewing } from './previewEdit.ts';
-import { anchorId, useSelectionStore } from '../selection/useSelectionStore';
+import { anchorId, useSelectionStore } from '../client/selection/useSelectionStore';
 import { selectionAfterDelete } from '../drag/treeSelection.js';
 import { saveOpenPage, type PageSaveResult, type SourceSaveResult } from './pageSave.ts';
 

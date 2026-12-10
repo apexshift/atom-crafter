@@ -3,7 +3,7 @@
 // page repo, usage scan and rescan. Singleton wiring lives here, not in use-cases.
 import { ipc } from '../ipc/ipc';
 import { pageRepo } from '../repos/pageRepo';
-import { usePageStore } from '../page/usePageStore';
+import { usePageStore } from '../client/page/usePageStore';
 import { withComponentFile } from '../page/use-cases/componentFileUndo.ts';
 import type { UndoExtender } from '../page/history.ts';
 import type { Toast } from '../page/pageModel.ts';

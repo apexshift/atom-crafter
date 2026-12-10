@@ -1,8 +1,8 @@
 // consumer: compositor hook — code window open, edit, and commit (#705)
 import { useCallback, useRef } from 'react';
 import { ipc } from '../ipc/ipc.ts';
-import { usePageStore, filePathOf } from '../page/usePageStore.ts';
-import { useWorkspaceStore } from './useWorkspaceStore.ts';
+import { usePageStore, filePathOf } from '../client/page/usePageStore.ts';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import { assetRepo } from '../repos/assetRepo.ts';
 import { styleRepo } from '../repos/styleRepo.ts';
 import { pageRepo } from '../repos/pageRepo.ts';

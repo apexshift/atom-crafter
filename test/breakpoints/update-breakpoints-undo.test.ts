@@ -24,7 +24,7 @@ vi.mock('../../electron-renderer/ipc/ipc', () => ({
 }));
 
 // Must import after the mock is registered.
-const { useCanvasStore } = await import('../../electron-renderer/canvas/useCanvasStore.ts');
+const { useCanvasStore } = await import('../../electron-renderer/client/canvas/useCanvasStore.ts');
 
 afterEach(() => {
   writes.length = 0;

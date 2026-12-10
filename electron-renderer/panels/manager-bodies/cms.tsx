@@ -2,15 +2,15 @@
 import CmsPanel from '../CmsPanel.tsx';
 import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
 import { useEditorPanel } from '../editorPanelContext.tsx';
-import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 import {
   useWorkspaceStore,
   selectCmsRel,
   selectContentName,
   selectCmsTick,
   selectWpCollectionMeta,
-} from '../../workspace/useWorkspaceStore.ts';
-import { useSelectionStore } from '../../selection/useSelectionStore.ts';
+} from '../../client/workspace/useWorkspaceStore.ts';
+import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 
 function CmsBody() {
   const project = usePageStore(selectProject);

@@ -12,7 +12,7 @@ import { SoundHere } from '../../ui/soundScope.jsx';
 import usePopupOpen from '../../ui/usePopupOpen.js';
 import { styleRepo } from '../../repos/styleRepo';
 import { ipc } from '../../ipc/ipc';
-import { useSelectionStore, selectSelectedClasses } from '../../selection/useSelectionStore';
+import { useSelectionStore, selectSelectedClasses } from '../../client/selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../../canvas/activeBreakpoint';
 import { AddClassField } from './AddClassField.tsx';
 

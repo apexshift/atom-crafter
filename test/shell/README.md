@@ -15,7 +15,7 @@ Tests for the title bar, preview start, session derivations, and app mount. Most
 - `product-identity-residue.test.ts` walks `src/`, `electron-main/`, [CONTEXT.md](../../CONTEXT.md), and [GLOSSARY.md](../../GLOSSARY.md). It fails on Webflow, Stacki, or Moden wording. A legacy `moden.` preference key is allowed, as is a comment about that key that does not also name Webflow or Stacki.
 - `session-view.test.ts` checks [electron-renderer/shell/sessionTreeView.ts](../../electron-renderer/shell/sessionTreeView.ts) and [electron-renderer/shell/sessionInspectorView.ts](../../electron-renderer/shell/sessionInspectorView.ts). It covers tree lookup, breadcrumbs, canvas reports, selection keys, inspector schema, slots, binding scope, the tag picker, and `routeToPath`.
 - `stacki-mit-notice.test.ts` checks [scripts/check-stacki-notice.mjs](../../scripts/check-stacki-notice.mjs). The working tree has no notice problems. The proprietary licence in [fixtures](fixtures) fails that check.
-- `useWorkspaceStore.test.ts` checks dev server status and the log, CMS open and close, code dock versus terminal, preview, and dock height, plus `setView` and `toggleView` on [electron-renderer/workspace/useWorkspaceStore.ts](../../electron-renderer/workspace/useWorkspaceStore.ts).
+- `useWorkspaceStore.test.ts` checks dev server status and the log, CMS open and close, code dock versus terminal, preview, and dock height, plus `setView` and `toggleView` on [electron-renderer/client/workspace/useWorkspaceStore.ts](../../electron-renderer/client/workspace/useWorkspaceStore.ts).
 
 ## How it relates to neighbors
 

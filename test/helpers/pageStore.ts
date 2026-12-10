@@ -5,7 +5,7 @@
 
 import { vi } from 'vitest';
 import { ipc } from '../../electron-renderer/ipc/ipc';
-import { usePageStore } from '../../electron-renderer/page/usePageStore';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import { ipcOk } from './ipcResult.ts';
 
 export const mockScan = vi.mocked(ipc.project.scan);

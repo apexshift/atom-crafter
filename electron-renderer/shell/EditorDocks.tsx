@@ -4,9 +4,9 @@ import TerminalDock from "../panels/TerminalDock.jsx";
 import CodeDock from "../panels/CodeDock.jsx";
 import CodeWindow from "../ui/CodeWindow.jsx";
 import { editTargetChrome } from "../code-dock/codeDockEditTarget.ts";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { useCanvasStore } from "../canvas/useCanvasStore";
-import { usePageStore, filePathOf } from "../page/usePageStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { useCanvasStore } from "../client/canvas/useCanvasStore";
+import { usePageStore, filePathOf } from "../client/page/usePageStore";
 import type { EditorPageState } from "../page/usePageModel";
 
 const workspace = () => useWorkspaceStore.getState();

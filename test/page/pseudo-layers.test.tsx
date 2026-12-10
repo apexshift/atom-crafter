@@ -7,7 +7,7 @@ import { act } from 'react';
 import { describe, expect, test } from 'vitest';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../electron-renderer/page/pageModel.ts';
 
 function WithPanelView({ children }: { children: React.ReactNode }) {

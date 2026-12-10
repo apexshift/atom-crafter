@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 import { thenBranch, elseBranch, rowChildren, rowHost } from '../../electron-renderer/features/structure/branches.ts';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel.tsx';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../electron-renderer/page/pageModel.ts';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;

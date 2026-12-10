@@ -2,7 +2,7 @@
 import ComponentPropertiesPanel from './ComponentPropertiesPanel.tsx';
 import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { usePageStore, selectProject } from '../../page/usePageStore.ts';
+import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 import { PROP_SCHEMA_TAB } from '../../ui/managerViewIds.ts';
 
 function PropSchemaBody() {

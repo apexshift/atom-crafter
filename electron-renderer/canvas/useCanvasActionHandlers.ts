@@ -5,9 +5,9 @@
 // value at call time, not at render time.
 
 import { useCallback, useRef } from 'react';
-import { anchorId, useSelectionStore } from '../selection/useSelectionStore';
-import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../page/usePageStore';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
+import { anchorId, useSelectionStore } from '../client/selection/useSelectionStore';
+import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../client/page/usePageStore';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
 import {
   insertNode,

@@ -12,7 +12,7 @@ import type { Node } from '../../electron-renderer/page/pageModel';
 vi.mock('../../electron-renderer/ipc/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
-import { usePageStore } from '../../electron-renderer/page/usePageStore';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import {
   mockScan,
   mockListClasses,
@@ -242,7 +242,7 @@ describe('usePageStore — plain setters', () => {
 // Page store consumes nextSelectedIdAfterReload and must not import selection.
 // ---------------------------------------------------------------------------
 
-const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/page/usePageStore.ts');
+const PAGE_STORE_SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/client/page/usePageStore.ts');
 
 function el(id: string, name: string, children: Node[] = []): Node {
   return { id, kind: 'element', name, children };

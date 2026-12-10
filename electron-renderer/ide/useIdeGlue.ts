@@ -3,8 +3,8 @@
 // dirty-leave confirm stays in the compositor (it needs the confirm host)
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ipc } from '../ipc/ipc.ts';
-import { usePageStore, filePathOf } from '../page/usePageStore.ts';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { usePageStore, filePathOf } from '../client/page/usePageStore.ts';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import {
   createIdeModeController,
   type EditorMode,

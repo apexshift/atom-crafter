@@ -8,10 +8,10 @@
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
-import { useWorkspaceStore } from "../workspace/useWorkspaceStore.ts";
-import { useSelectionStore } from "../selection/useSelectionStore.ts";
-import { usePageStore } from "../page/usePageStore";
-import { useCanvasStore } from "../canvas/useCanvasStore";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { useSelectionStore } from "../client/selection/useSelectionStore.ts";
+import { usePageStore } from "../client/page/usePageStore";
+import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { MODAL_SELECTOR, matchEvent, commandIsActive, type AppMode } from "../shortcuts/matcher";
 import { getDockDraft, saveDockDraft } from "../code-dock/dockDraft.ts";

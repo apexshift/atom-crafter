@@ -7,11 +7,11 @@ import { forgetComputedColors } from '../features/style-panel/lib/computed-color
 import { forgetComputedStyles } from '../features/style-panel/lib/computed-style';
 import { inlineEditLabel } from '../canvas/checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
-import { useSelectionStore, selectHoverNodeId } from '../selection/useSelectionStore';
+import { useSelectionStore, selectHoverNodeId } from '../client/selection/useSelectionStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
 import { setModifiers } from '../features/style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../features/style-panel/useStyleStore';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore';
 import { ipc } from '../ipc/ipc';
 import {
   DEFAULT_COLUMN_GUIDES,

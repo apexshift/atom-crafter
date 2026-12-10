@@ -9,7 +9,7 @@ import {
   selectCurrentPage,
   selectInjectedRoutes,
   selectProject,
-} from '../../page/usePageStore.ts';
+} from '../../client/page/usePageStore.ts';
 
 function asScanPage(page: { path?: string; name?: string; route?: unknown } | null): ScanPage | null {
   if (!page?.path || typeof page.route !== 'string') return null;

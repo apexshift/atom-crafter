@@ -7,9 +7,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
 import { ipc } from "../ipc/ipc";
-import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "./usePageStore";
+import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "../client/page/usePageStore";
 import { nodeAtPath } from "./pageModelQueries.js";
-import { useWorkspaceStore, selectPanelView } from "../workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore, selectPanelView } from "../client/workspace/useWorkspaceStore.ts";
 import { railFooter, railGroups } from "../ui/managerGroups.ts";
 import { viewWithoutDesignSystem } from "../panels/designSystemGate.ts";
 import {

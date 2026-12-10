@@ -34,7 +34,7 @@ vi.mock('../../electron-renderer/ipc/ipc', () => ({
   },
 }));
 
-import { usePageStore, type EditStackEntry } from '../../electron-renderer/page/usePageStore';
+import { usePageStore, type EditStackEntry } from '../../electron-renderer/client/page/usePageStore';
 
 // ---------------------------------------------------------------------------
 // Minimal open-file deps — passed at call time (wire() removed in #705).

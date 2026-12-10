@@ -11,4 +11,4 @@ These tests lock breakpoint list edits in `electron-renderer/breakpoints/breakpo
 
 ## How it relates to neighbors
 
-`runBreakpointAction` writes through `electron-renderer/repos/styleRepo.ts` and reads breakpoint defs from `electron-renderer/features/style-panel/lib/native-styles.ts`. The canvas store in `electron-renderer/canvas/useCanvasStore.ts` is what records the undo command. `test/style-panel/` locks how the panel writes a value at the breakpoint those actions leave behind.
+`runBreakpointAction` writes through `electron-renderer/repos/styleRepo.ts` and reads breakpoint defs from `electron-renderer/features/style-panel/lib/native-styles.ts`. The canvas store in `electron-renderer/client/canvas/useCanvasStore.ts` is what records the undo command. `test/style-panel/` locks how the panel writes a value at the breakpoint those actions leave behind.

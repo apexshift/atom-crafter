@@ -2,8 +2,8 @@
 import AssetsPanel from './AssetsPanel.tsx';
 import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { usePageStore, selectProject } from '../../page/usePageStore.ts';
-import { useWorkspaceStore, selectAssetPick } from '../../workspace/useWorkspaceStore.ts';
+import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
+import { useWorkspaceStore, selectAssetPick } from '../../client/workspace/useWorkspaceStore.ts';
 
 function AssetsBody() {
   const project = usePageStore(selectProject);

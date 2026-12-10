@@ -2,10 +2,10 @@
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
 import { tellCanvas } from '../canvas/canvasQuery.js';
-import { useCanvasStore } from '../canvas/useCanvasStore.ts';
+import { useCanvasStore } from '../client/canvas/useCanvasStore.ts';
 import { ipc } from '../ipc/ipc.ts';
 import { pageRepo } from '../repos/pageRepo.ts';
-import { selectDevUrl, useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
+import { selectDevUrl, useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import { attachPreviewRecovery } from './previewRecovery.ts';
 
 export function usePreviewRecovery(livePathRef: RefObject<string | null>): void {

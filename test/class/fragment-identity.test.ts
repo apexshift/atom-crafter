@@ -7,7 +7,7 @@ import { act } from 'react';
 import { rendersOwnElement, liveClassesById } from '../../electron-renderer/class/liveClasses';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import type { Node } from '../../electron-renderer/page/pageModel';
 import fs from 'fs';
 import path from 'path';

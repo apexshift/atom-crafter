@@ -6,10 +6,10 @@ import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
 import { styleFieldOwnsAppUndo } from '../features/style-panel/styleFieldUndo';
 import { register } from '../shortcuts/commandRegistry.ts';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
-import { useSelectionStore } from '../selection/useSelectionStore.ts';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
+import { useSelectionStore } from '../client/selection/useSelectionStore.ts';
 import type { EditorPageState } from './usePageModel';
-import type { CurrentPage } from './usePageStore';
+import type { CurrentPage } from '../client/page/usePageStore';
 
 export type UndoShortcutsDeps = {
   undo: () => void;

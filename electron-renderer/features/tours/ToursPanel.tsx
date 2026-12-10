@@ -5,7 +5,7 @@ import Button from '../../ui/Button.tsx';
 import { usePanelViewHead } from '../../ui/Panel.tsx';
 import { TOURS_TAB } from '../../ui/managerViewIds.ts';
 import { useTourStore } from '../../tours/useTourStore.ts';
-import { useWorkspaceStore } from '../../workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 
 export function ToursPanel() {
   const completedIds = useTourStore((s) => s.completedTourIds);

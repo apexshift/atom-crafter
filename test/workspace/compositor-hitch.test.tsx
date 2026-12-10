@@ -9,10 +9,10 @@ import { act } from 'react';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, beforeEach, afterEach } from 'vitest';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
-import { selectAnchorId, useSelectionStore } from '../../electron-renderer/selection/useSelectionStore.ts';
-import { useCanvasStore } from '../../electron-renderer/canvas/useCanvasStore.ts';
-import { usePageStore, selectProject, selectCurrentPage } from '../../electron-renderer/page/usePageStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
+import { selectAnchorId, useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore.ts';
+import { useCanvasStore } from '../../electron-renderer/client/canvas/useCanvasStore.ts';
+import { usePageStore, selectProject, selectCurrentPage } from '../../electron-renderer/client/page/usePageStore.ts';
 import { useGitStore } from '../../electron-renderer/client/git/useGitStore.ts';
 import { Toast, StaleClassesGuard } from '../../electron-renderer/workspace/WorkspaceOverlays.tsx';
 

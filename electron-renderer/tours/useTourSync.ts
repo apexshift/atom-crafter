@@ -7,8 +7,8 @@ import { BY_ID as TOUR_BY_ID } from '../../shared/tours/tours.ts';
 import { BY_ID as SHORTCUTS_BY_ID } from '../../shared/shortcuts/registry.ts';
 import { resolveStep, isFirstLaunch } from './tourEngine.ts';
 import { useTourStore, _tourCompletionStore } from './useTourStore.ts';
-import { useWorkspaceStore } from '../workspace/useWorkspaceStore.ts';
-import { usePageStore } from '../page/usePageStore.ts';
+import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
+import { usePageStore } from '../client/page/usePageStore.ts';
 import { TOURS_TAB } from '../ui/managerViewIds.ts';
 
 export type TourSyncDeps = {

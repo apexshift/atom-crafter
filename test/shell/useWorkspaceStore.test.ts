@@ -1,7 +1,7 @@
 // Unit tests for useWorkspaceStore — panel toggle/set, dev-server transitions, CMS open/close.
 
 import { beforeEach, describe, test, expect } from 'vitest';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { DEFAULT_DOCK_HEIGHT } from '../../electron-renderer/shell/bottomDockHeight.ts';
 
 function reset() {

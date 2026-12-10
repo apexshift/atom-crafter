@@ -10,9 +10,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Titlebar } from '../../electron-renderer/shell/Titlebar.tsx';
 import { EditorTitlebar } from '../../electron-renderer/shell/EditorTitlebar.tsx';
-import { usePageStore } from '../../electron-renderer/page/usePageStore.ts';
+import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
 import { useGitStore } from '../../electron-renderer/client/git/useGitStore.ts';
-import { useWorkspaceStore } from '../../electron-renderer/workspace/useWorkspaceStore.ts';
+import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 const openExternal = vi.fn(async () => undefined);
 
