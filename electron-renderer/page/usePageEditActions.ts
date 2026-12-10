@@ -11,7 +11,7 @@ import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from ".
 import { useSelectionStore } from "../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { confirmDialog } from "../primitives/ui/ConfirmDialog.jsx";
-import { propsForExtraction } from "../component-model/extractProps.js";
+import { propsForExtraction } from "../features/props/component-model/extractProps.js";
 import { namesInScope } from "./dataSuggest.js";
 import { loopVarsAt } from "./pageModelQueries.js";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";

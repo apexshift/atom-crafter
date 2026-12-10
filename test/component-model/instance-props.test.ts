@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import { resolveInstanceProps, type InstanceNode } from '../../electron-renderer/component-model/instanceProps.js';
+import { resolveInstanceProps, type InstanceNode } from '../../electron-renderer/features/props/component-model/instanceProps.js';
 import { dataTree } from '../../electron-renderer/page/dataSuggest.js';
 import { childrenOf, type Node } from '../../shared/domain/pageNode.ts';
 

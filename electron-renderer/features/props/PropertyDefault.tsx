@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import Select, { type SelectOption } from '../../primitives/ui/Select.tsx';
 import { BracesIcon } from '../../primitives/icons/index.ts';
-import { literalOptions } from '../../component-model/propertyOptions.ts';
+import { literalOptions } from './component-model/propertyOptions.ts';
 import { ExpressionBindingField } from './propBindings.tsx';
 import { MAX_PROP_DEFAULT_LENGTH } from '../../../shared/componentProperties.ts';
 import PropDocHint from '../../primitives/ui/PropDocHint.tsx';

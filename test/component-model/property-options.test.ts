@@ -4,7 +4,7 @@ import {
   literalOptions,
   optionLabel,
   UNION_TYPE_SEED,
-} from '../../electron-renderer/component-model/propertyOptions.ts';
+} from '../../electron-renderer/features/props/component-model/propertyOptions.ts';
 
 describe('literalOptions', () => {
   test('parses string literal unions and preserves quotes', () => {

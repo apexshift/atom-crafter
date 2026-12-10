@@ -12,16 +12,14 @@
     "electron-renderer/asset": 1,
     "electron-renderer/canvas": 11,
     "electron-renderer/class": 2,
-    "electron-renderer/component-model": 9,
+    "electron-renderer/component-model": 2,
     "electron-renderer/drag": 4,
     "electron-renderer/ide": 25,
     "electron-renderer/page": 28,
-    "electron-renderer/panels": 24,
-    "electron-renderer/property-editor": 1,
+    "electron-renderer/panels": 21,
     "electron-renderer/README.md": 1,
     "electron-renderer/repos": 4,
     "electron-renderer/schema": 2,
-    "electron-renderer/selection": 1,
     "electron-renderer/shortcuts": 14,
     "electron-renderer/workspace": 2
   }

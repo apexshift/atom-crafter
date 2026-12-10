@@ -3,7 +3,7 @@
 // list so authors can read the list-row glyphs against the picker vocabulary.
 
 import React from 'react';
-import { PROPERTY_TYPE_CATALOGUE } from '../../property-editor/propertyTypeCatalogue.ts';
+import { PROPERTY_TYPE_CATALOGUE } from './property-editor/propertyTypeCatalogue.ts';
 
 export default function PropertyTypeLegend() {
   return (

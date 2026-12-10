@@ -2,7 +2,7 @@ import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../schema/elementSchemas.js';
-import { isDataBound } from '../../component-model/bindings.js';
+import { isDataBound } from '../../app/structureDataBound.ts';
 import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
 import { hidesChildRows, noteText } from '../../drag/treeSelection.js';

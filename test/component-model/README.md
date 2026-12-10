@@ -1,6 +1,6 @@
 # test/component-model/
 
-Tests for component prop values the editor can show and edit as data. The modules live in [electron-renderer/component-model](../../electron-renderer/component-model). This folder does not parse an Astro page or write a component file.
+Tests for component prop values the editor can show and edit as data. The modules live in [electron-renderer/features/props/component-model](../../electron-renderer/features/props/component-model). `arrayValue` lives in [shared/arrayValue.ts](../../shared/arrayValue.ts). `keepsSlot` stays in [electron-renderer/component-model/slotAttr.ts](../../electron-renderer/component-model/slotAttr.ts). This folder does not parse an Astro page or write a component file.
 
 ## What these tests lock
 

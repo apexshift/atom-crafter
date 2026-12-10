@@ -11,7 +11,7 @@ import {
   MAX_PROP_NAME_LENGTH,
   propEditingReason,
 } from '../../../shared/componentProperties.ts';
-import { bareOptionValues, optionLabel } from '../../component-model/propertyOptions.ts';
+import { bareOptionValues, optionLabel } from './component-model/propertyOptions.ts';
 import useDismiss from '../../primitives/ui/useDismiss.js';
 import PropertyType from './PropertyType.tsx';
 import PropertyDefault from './PropertyDefault.tsx';

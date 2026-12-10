@@ -1,10 +1,10 @@
 // consumer: instance-prop derivation hook extracted from App.tsx (#681).
 import { useState, useEffect } from "react";
-import { usePageStore } from "../client/page/usePageStore.js";
-import { pageRepo } from "../repos/pageRepo.js";
-import { resolveInstanceProps } from "../component-model/instanceProps.js";
-import type { Node, PageModel } from "../page/pageModel.js";
-import { childrenOf, isParent } from '../page/node.js';
+import { usePageStore } from "../../client/page/usePageStore.js";
+import { pageRepo } from "../../repos/pageRepo.js";
+import { resolveInstanceProps } from "./component-model/instanceProps.js";
+import type { Node, PageModel } from "../../page/pageModel.js";
+import { childrenOf, isParent } from '../../page/node.js';
 
 function ancestorChain(
   nodes: Node[],

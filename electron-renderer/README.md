@@ -76,14 +76,14 @@ Most of `electron-renderer/`'s top-level `.ts` files are single-purpose logic mo
 - [canvasQuery.ts](./canvasQuery.ts) / [canvasClick.ts](./canvasClick.ts) — talking to
   and interpreting clicks inside the preview iframe.
 - [treeSelection.ts](./treeSelection.ts) — selection math over the page's node tree.
-- [bindings.ts](./bindings.ts) — data-bound prop detection (`isDataBound`).
+- [bindings.ts](./features/props/component-model/bindings.ts) — data-bound prop detection (`isDataBound`).
 - [breakpointEditing.ts](./breakpointEditing.ts), [breakpointActions.ts](./breakpointActions.ts),
   [runBreakpointAction.ts](./runBreakpointAction.ts), [spacingBands.ts](./spacingBands.ts),
   [fluid.ts](./fluid.ts) — the breakpoint/responsive editing model (see the
   "Breakpoint" and "Active breakpoint" entries in [CONTEXT.md](../CONTEXT.md) for the
   vocabulary).
-- [frontmatterMove.ts](./frontmatterMove.ts), [extractProps.ts](./extractProps.ts),
-  [instanceProps.ts](./instanceProps.ts), [componentName.ts](./componentName.ts) —
+- [frontmatterMove.ts](./frontmatterMove.ts), [extractProps.ts](./features/props/component-model/extractProps.ts),
+  [instanceProps.ts](./features/props/component-model/instanceProps.ts), [componentName.ts](./features/props/component-model/componentName.ts) —
   `.astro` source manipulation supporting the page model.
 - [previewRecovery.ts](./previewRecovery.ts) — detects and recovers a stuck/crashed
   preview iframe.
@@ -92,7 +92,7 @@ Most of `electron-renderer/`'s top-level `.ts` files are single-purpose logic mo
   errors).
 - [framework-engine.ts](./framework-engine.ts) — drives the Framework panel (global
   design settings: colors, spacing, typography scales).
-- [componentPropertiesBridge.ts](./componentPropertiesBridge.ts), [welcomeBridge.ts](./welcomeBridge.ts)
+- [componentPropertiesBridge.ts](./features/props/component-model/componentPropertiesBridge.ts), [welcomeBridge.ts](./welcomeBridge.ts)
   — thin adapters between `App.tsx` and specific panels' internal state.
 
 ## Subdirectories
@@ -103,8 +103,10 @@ Each has its own README with the file-level detail:
   inspector, and the dock (Pages, Palette, Structure, Style, Assets, Git, CMS, …).
 - [ui/](./primitives/ui/README.md) — generic, panel-agnostic UI building blocks.
 - [features/style-panel/](./features/style-panel/README.md) — the CSS editor, class labels, breakpoint edits, the breakpoint manager, and the column guides modal.
+- [features/props/](./features/props/README.md) — instance props, the prop schema editor, and the settings body.
 - [schema/](./schema/README.md) — HTML element attribute schemas. CMS and content schemas live in [features/cms](./features/cms).
 - [class/](./class/README.md) — `classAttr.ts` stays here because the page model imports it. Class labels live in [features/style-panel/class](./features/style-panel/class/README.md).
+- [component-model/](./component-model/README.md) — `slotAttr.ts` stays here because the page model imports it. The prop model lives in [features/props/component-model](./features/props/component-model/README.md).
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [features/code/](./features/code/README.md) — the code dock.
 - [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.

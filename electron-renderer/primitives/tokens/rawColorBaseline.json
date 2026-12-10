@@ -2,7 +2,7 @@
   "electron-renderer/app/base.css": 1,
   "electron-renderer/app/manager-views.css": 22,
   "electron-renderer/panels/PreviewPane.css": 8,
-  "electron-renderer/panels/PropsPanel.css": 5,
+  "electron-renderer/features/props/PropsPanel.css": 5,
   "electron-renderer/features/props/propNodeEditors.tsx": 2,
   "electron-renderer/panels/SettingsPane.css": 1,
   "electron-renderer/panels/TerminalPane.tsx": 21,

@@ -11,11 +11,11 @@ import {
 } from '../../page/dataSuggest.js';
 import {
   partsFromValue,
-  resolvePick,
   templateHoles,
   valueFromParts,
   valueModeOf,
-} from '../../component-model/bindings.js';
+} from './component-model/bindings.js';
+import { resolvePick } from '../../../shared/bindPick.ts';
 import { checkStatement } from '../../page/jsCheck.js';
 import { PencilIcon, PlusIcon, CodeIcon, CloseIcon } from '../../primitives/icons/index.ts';
 import PopupSurface from '../../primitives/ui/PopupSurface.tsx';

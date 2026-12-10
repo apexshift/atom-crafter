@@ -41,7 +41,7 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
   `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Design System body is `electron-renderer/features/design-system/framework.tsx`. The Components body stays in this folder.
-- [inspector-bodies/](./inspector-bodies) — settings. The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
+- The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. The settings body is `electron-renderer/features/props/settings.tsx`.
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
@@ -128,7 +128,7 @@ App (`clampDockHeight`).
 - `StylePanel.tsx` lives in `electron-renderer/features/style-panel` and feeds app state (selected node, breakpoints, project stylesheets) into the style feature through `lib/host.ts`.
 - [SettingsPane.tsx](./SettingsPane.tsx) — see "Instance props (Settings) vs. prop schema" above.
 - [propSchemaGate.ts](../features/props/propSchemaGate.ts) — pure enter/leave helpers for the Prop Schema rail tab (#393).
-- [ComponentPropertiesPanel.css](./ComponentPropertiesPanel.css) — styles for the `Property*` cluster.
+- `ComponentPropertiesPanel.css` and `PropsPanel.css` live in `electron-renderer/features/props`.
 
 ## Conventions / gotchas
 

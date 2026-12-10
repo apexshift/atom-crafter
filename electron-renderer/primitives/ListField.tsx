@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DragIcon, PlusIcon, TrashIcon, CloseIcon } from './icons/index.ts';
-import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../component-model/arrayValue.js';
-import type { ArrayItem } from '../component-model/arrayValue.js';
+import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../../shared/arrayValue.js';
+import type { ArrayItem } from '../../shared/arrayValue.js';
 
 // A prop that takes a list, edited as a list.
 //
