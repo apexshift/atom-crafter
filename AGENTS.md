@@ -28,8 +28,10 @@ The skills you may use are listed in `CLAUDE.md`.
 | A new plain comment in a diff fails. Allowed: a leading license header (SPDX, Copyright, License, or Licence), `eslint-disable-next-line` with a `--` reason, a described `@ts-expect-error` under `test/`, an ADR pointer `see docs/adr/NNNN`, and `@vitest-environment` `node` or `jsdom`. | `pnpm lint` runs `scripts/no-new-comments.mjs`. |
 | Files in `electron-renderer/` do not import the `electron` package or `electron-main/`, including a type-only import. | `pnpm deps`, dependency-cruiser rule `src-not-to-electron` |
 | Files in `electron-main/` and `shared/` do not import `electron-renderer/`. | `pnpm deps`, dependency-cruiser rule `electron-shared-not-to-src` |
-| Files in `electron-renderer/ui` do not import `electron-renderer/panels`, `electron-renderer/App.tsx`, or `electron-renderer/ipc`. | `pnpm deps`, dependency-cruiser rule `ui-not-to-panels-ipc-app` |
+| Files in `electron-renderer/ui` do not import `electron-renderer/panels`, `electron-renderer/app/App.tsx`, or `electron-renderer/platform`. | `pnpm deps`, dependency-cruiser rule `ui-not-to-panels-ipc-app` |
 | A file under `electron-renderer/features/<a>/` does not import `electron-renderer/features/<b>/` when `<b>` is a different feature. | `pnpm deps`, dependency-cruiser rule `features-not-to-other-features` |
+| Only `electron-renderer/app` imports more than one feature. | `pnpm lint` runs `scripts/feature-import-boundary.mjs` |
+| Files in `electron-renderer/platform` do not import `electron-renderer/features`. | `pnpm deps`, dependency-cruiser rule `platform-not-to-features` |
 | Files in `electron-renderer/ui` do not import `electron-renderer/features/`. | `pnpm deps`, dependency-cruiser rule `ui-not-to-features` |
 | Files in `frame/` do not import the `electron` package, `electron-main/`, or `electron-renderer/`, including a type-only import. | `pnpm deps`, dependency-cruiser rule `frame-not-to-electron-or-src` |
 | Files in `frame/` do not import a Node core module, with or without the `node:` prefix. | `pnpm deps`, dependency-cruiser rule `frame-not-to-node` |

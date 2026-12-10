@@ -3,7 +3,7 @@
 
 import { vi, describe, test, expect, beforeEach } from 'vitest';
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: {
     project: {
       scan: vi.fn().mockResolvedValue({ ok: true, value: { pages: [], layouts: [], components: [] } }),

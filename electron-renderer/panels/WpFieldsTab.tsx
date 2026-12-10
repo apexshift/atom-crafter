@@ -3,7 +3,7 @@
 // or exclude (plus "Add field"), and a detail table to retype them.
 // State comes from useWpFieldMappings, owned by WpCollectionView.
 
-import type { WpFieldMapping } from '../ipc/ipc';
+import type { WpFieldMapping } from '../platform/ipc';
 import { WP_FIELD_TYPES, wpFieldTypeOf } from './wpEntryFields.ts';
 import type { WpFieldMappings } from './useWpFieldMappings.ts';
 

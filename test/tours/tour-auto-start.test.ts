@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: { platform: 'darwin', menu: { on: () => () => {} } },
 }));
 

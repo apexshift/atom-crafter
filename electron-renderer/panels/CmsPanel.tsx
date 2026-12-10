@@ -11,7 +11,7 @@ import {
   type ContentCollectionSummary,
   type ContentCollectionsResult,
   type WpSourceEntry,
-} from "../ipc/ipc";
+} from "../platform/ipc";
 import {
   CmsIcon,
   PlusIcon,

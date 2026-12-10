@@ -3,7 +3,7 @@ import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
 import { tellCanvas } from '../canvas/canvasQuery.js';
 import { useCanvasStore } from '../client/canvas/useCanvasStore.ts';
-import { ipc } from '../ipc/ipc.ts';
+import { ipc } from '../platform/ipc.ts';
 import { pageRepo } from '../repos/pageRepo.ts';
 import { selectDevUrl, useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import { attachPreviewRecovery } from './previewRecovery.ts';

@@ -13,7 +13,7 @@ it goes through the IPC bridge described below.
 
 The app has two modes, toggled with **⌘\\**:
 
-**Visual mode** is the main editor screen, assembled in [App.tsx](./App.tsx), the root
+**Visual mode** is the main editor screen, assembled in [App.tsx](./app/App.tsx), the root
 component. Roughly:
 
 - A **canvas** (center) — [panels/PreviewPane.tsx](./panels/PreviewPane.tsx) renders
@@ -40,14 +40,14 @@ lives in a set of Zustand stores extracted from it: `usePageStore`, `useCanvasSt
 don't belong in a store ([shortcuts/appModeContext.ts](./shortcuts/appModeContext.ts)
 for the current keyboard scope, [ui/soundScope.tsx](./ui/soundScope.tsx)).
 
-[main.tsx](./main.tsx) is the actual entry point: it mounts `<App/>` and imports the
+[main.tsx](./app/main.tsx) is the actual entry point: it mounts `<App/>` and imports the
 global stylesheets (design tokens from [tokens/](./tokens), then
-[base.css](./base.css) and [styles.css](./styles.css) — the latter is a large,
+[base.css](./app/base.css) and [styles.css](./app/styles.css) — the latter is a large,
 generated-feeling stylesheet, not hand-authored component CSS).
 
 ## The IPC bridge
 
-[ipc/ipc.ts](./ipc/ipc.ts) is how the renderer talks to the main process. It re-exports the
+[platform/ipc.ts](./platform/ipc.ts) is how the renderer talks to the main process. It re-exports the
 shared request/response types from `../shared/ipcContracts` and wraps every call to
 `window.bridge` (the `contextBridge`-exposed API, typed by `BridgeApi` in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts)) in an
@@ -57,13 +57,13 @@ than a try/catch. Channels are grouped by domain; the shared bridge contract
 (`../shared/bridgeApi.ts`) and the channel inventory (`../shared/ipcContracts.ts`)
 are the list — read them rather than a copy here.
 
-[ipc/ipcFake.ts](./ipc/ipcFake.ts) provides no-op/stub implementations of the same
+[platform/ipcFake.ts](./platform/ipcFake.ts) provides no-op/stub implementations of the same
 `BridgeApi` surface (`makeProjectFakes`, `makePageFakes`, `makeAssetsFakes`, …), each
 overridable per-field. It's for running the renderer outside a real Electron
 `window.bridge` — tests and any dev/preview mode that doesn't have the main process
 wired up. If you're adding a new IPC channel, it needs an entry in
-`../shared/bridgeApi.ts` and `../shared/ipcContracts.ts`, a real call site in `ipc/ipc.ts`, and
-a fake in `ipc/ipcFake.ts` (or the relevant test will hang waiting on a promise that never
+`../shared/bridgeApi.ts` and `../shared/ipcContracts.ts`, a real call site in `platform/ipc.ts`, and
+a fake in `platform/ipcFake.ts` (or the relevant test will hang waiting on a promise that never
 resolves).
 
 ## Top-level files worth knowing

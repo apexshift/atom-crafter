@@ -124,7 +124,7 @@ describe('useGitStore — branch switching', () => {
     useGitStore.getState().setBranchSwitch({
       from: 'main',
       branch: 'feature/y',
-      files: ['electron-renderer/App.tsx'],
+      files: ['electron-renderer/app/App.tsx'],
     });
     const sw = useGitStore.getState().branchSwitch;
     expect(sw?.branch).toBe('feature/y');

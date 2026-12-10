@@ -28,7 +28,7 @@ import {
   type MoveTarget,
   type LayoutChoice,
 } from './pageModel';
-import { cleanError } from '../shell/cleanError.js';
+import { cleanError } from '../app/cleanError.js';
 import type { UndoCommand, UndoExtender } from './history.ts';
 import { useUndoStack } from './useUndoStack.ts';
 import { childrenOf, isParent } from './node';

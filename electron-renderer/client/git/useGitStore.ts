@@ -1,6 +1,6 @@
 // consumer: git state — branch/status, commit preview, merge conflict, branch switching.
 import { create } from 'zustand';
-import type { GitInfo } from '../../ipc/ipc.ts';
+import type { GitInfo } from '../../platform/ipc.ts';
 import type { WireConflictResult } from '../../features/git/gitConflictModel.ts';
 
 export type { GitInfo };

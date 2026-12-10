@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 import { DEFAULT_COLUMN_GUIDES } from '../../shared/columnGuides.ts';
 import { HASH, MSG } from '../../shared/canvasProtocol.ts';
 import { installIframeDismissBridge } from '../../electron-renderer/ui/iframeDismissBridge.ts';
-import { PreviewOverlays } from '../../electron-renderer/shell/CanvasOverlays.tsx';
+import { PreviewOverlays } from '../../electron-renderer/app/CanvasOverlays.tsx';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from '../helpers/columnGuideFrame.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';

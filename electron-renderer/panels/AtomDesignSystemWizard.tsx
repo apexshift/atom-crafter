@@ -1,7 +1,7 @@
 // consumer: Welcome wizard that creates an Atom Design System project
 import { useEffect, useRef, useState } from 'react';
-import { cleanError } from '../shell/cleanError.js';
-import { createAtomDesignSystemProject, subscribeCreateLog } from '../ipc/welcomeBridge.ts';
+import { cleanError } from '../app/cleanError.js';
+import { createAtomDesignSystemProject, subscribeCreateLog } from '../platform/welcomeBridge.ts';
 import { atomDesignSystemBundle } from './atomDesignSystemBundle.ts';
 import CreateLog, { appendCreateLog } from './CreateLog.tsx';
 

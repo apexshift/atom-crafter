@@ -10,7 +10,7 @@ import type { EditorPageState } from '../../electron-renderer/page/usePageModel.
 import type { UndoCommand } from '../../electron-renderer/page/history.ts';
 import type { PageModel } from '../../electron-renderer/page/pageModel.ts';
 import type { Result } from '../../shared/result.ts';
-import type { IpcError } from '../../electron-renderer/ipc/ipc.ts';
+import type { IpcError } from '../../electron-renderer/platform/ipc.ts';
 import { decodePageRead, type PageRead } from '../../electron-renderer/repos/pageRepo.ts';
 import type { PageWriteRawRequest, PageWriteRawResult } from '../../shared/ipcContracts.ts';
 import { parseDigest } from '../../shared/domain/paths.ts';

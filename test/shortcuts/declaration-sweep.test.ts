@@ -50,7 +50,7 @@ describe('declaration lint — the real electron-renderer/ and electron-main/ tr
   test('the sweep reaches both trees, and the whole of each', () => {
     const files = sourceFiles();
     expect(files).toContain('electron-main/preload.ts');
-    expect(files).toContain('electron-renderer/App.tsx');
+    expect(files).toContain('electron-renderer/app/App.tsx');
     // Nested, so a walk that stops at a tree's top level is caught.
     expect(files).toContain('electron-renderer/features/style-panel/components/ColorPicker.tsx');
     expect(files.filter((f) => f.startsWith('electron-renderer/')).length).toBeGreaterThan(100);

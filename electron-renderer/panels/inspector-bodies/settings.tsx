@@ -1,5 +1,5 @@
 // consumer: Inspector body for the Settings view
-import { InspectorBodyRegistry } from '../PanelBodyRegistry.ts';
+import { InspectorBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { InstancePropsBody } from '../../features/props/InstancePropsBody.tsx';
 
 function SettingsBody() {

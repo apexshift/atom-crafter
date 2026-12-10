@@ -122,7 +122,7 @@ describe('popup-scroll — panel locked while a popup is open', () => {
 
   describe('CSS and source checks', () => {
     test('the locked panel stops scrolling', () => {
-      const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'styles.css'), 'utf8');
+      const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'styles.css'), 'utf8');
       // The lock rule moved with the panel's co-located CSS (#511).
       const panelCss = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'StylePanel.css'), 'utf8');
       expect(/\.style-panel-host\.is-locked > \* \{\s*overflow-y: hidden;\s*\}/.test(panelCss), 'the locked panel stops scrolling').toBe(true);

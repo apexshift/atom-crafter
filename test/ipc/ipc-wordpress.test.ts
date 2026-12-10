@@ -2,8 +2,8 @@
 // Unit tests for the ipc.wordpress.* typed seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../../electron-renderer/ipc/ipc';
-import { ipcFake, makeWordpressFakes } from '../../electron-renderer/ipc/ipcFake';
+import { ipc } from '../../electron-renderer/platform/ipc';
+import { ipcFake, makeWordpressFakes } from '../../electron-renderer/platform/ipcFake';
 import type { BridgeApi } from '../../shared/bridgeApi';
 
 function bridge(): BridgeApi {

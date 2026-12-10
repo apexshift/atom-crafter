@@ -3,7 +3,7 @@
 // resolve the way Astro / Vite resolve them.
 
 import { useEffect, useState } from 'react';
-import { ipc } from '../ipc/ipc.ts';
+import { ipc } from '../platform/ipc.ts';
 import { parseTsconfigAliases, type ImportAliases } from './importLinks.ts';
 
 const CONFIG_FILES = ['tsconfig.json', 'jsconfig.json'];

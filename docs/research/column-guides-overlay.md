@@ -2,7 +2,7 @@
 
 **Ticket:** [#846](https://github.com/apexshift/atom-crafter/issues/846) (map [#845](https://github.com/apexshift/atom-crafter/issues/845))  
 **Audited commit:** `31d122b` (`feature/column-guides`)  
-**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/shell/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/panels/FrameworkPanel.tsx`.
+**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/app/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/panels/FrameworkPanel.tsx`.
 
 ## Question
 
@@ -36,7 +36,7 @@ Entering All turns Interaction off (`isAllView` effect in `PreviewPane.tsx`). A 
 
 **All** does not use this overlay layer. `CanvasView` (`electron-renderer/panels/CanvasView.tsx`) renders one design-hash iframe per breakpoint inside `.canvas-frame`, plus a `.canvas-frame-cover` (`position: absolute; inset: 0` in `PreviewPane.css`) so the surface can pan. There are no `.node-outline` or `.spacing-band` nodes on those frames. The world transform scales each frame.
 
-The full-site `preview` app mode is a different iframe. `PreviewOverlays` in `electron-renderer/shell/CanvasOverlays.tsx` mounts `.preview-mode` (`position: absolute; inset: 0; z-index: 90` in `electron-renderer/styles.css`) over `.main`, which is `position: relative`. That cover is not the editing canvas, and it has no outline layer. The editing overlays stay mounted underneath it.
+The full-site `preview` app mode is a different iframe. `PreviewOverlays` in `electron-renderer/app/CanvasOverlays.tsx` mounts `.preview-mode` (`position: absolute; inset: 0; z-index: 90` in `electron-renderer/app/styles.css`) over `.main`, which is `position: relative`. That cover is not the editing canvas, and it has no outline layer. The editing overlays stay mounted underneath it.
 
 ## Canvas toolbar
 
@@ -77,7 +77,7 @@ Column guides cannot subscribe to a store for `--site-columns`. They read the pr
 
 ## `.atomcrafter/breakpoints.json`
 
-This is the sibling project-file pattern. Path constant: `BREAKPOINTS_JSON_REL` in `electron-main/design-system/designSystemMigrate.ts` (`path.join('.atomcrafter', 'breakpoints.json')`). Handlers live in `electron-main/style/breakpoints.ts`. The renderer wrappers are `ipc.breakpoints.read` / `write` / `remove` (`electron-renderer/ipc/ipc.ts`), bridged as `breakpointsRead` / `breakpointsWrite` / `breakpointsRemove` (`shared/bridgeApi.ts`). `invoke` returns `{ ok: true, value }` unless the handler **throws**. A returned `{ error }` is still `ok: true`.
+This is the sibling project-file pattern. Path constant: `BREAKPOINTS_JSON_REL` in `electron-main/design-system/designSystemMigrate.ts` (`path.join('.atomcrafter', 'breakpoints.json')`). Handlers live in `electron-main/style/breakpoints.ts`. The renderer wrappers are `ipc.breakpoints.read` / `write` / `remove` (`electron-renderer/platform/ipc.ts`), bridged as `breakpointsRead` / `breakpointsWrite` / `breakpointsRemove` (`shared/bridgeApi.ts`). `invoke` returns `{ ok: true, value }` unless the handler **throws**. A returned `{ error }` is still `ok: true`.
 
 **Read** (`breakpoints:read`):
 

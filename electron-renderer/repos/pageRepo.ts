@@ -1,5 +1,5 @@
 // consumer: IPC boundary for all page read/write operations — used by App.tsx and usePageStore.
-import { ipc, type IpcError, type Result } from '../ipc/ipc';
+import { ipc, type IpcError, type Result } from '../platform/ipc';
 import { err } from '../../shared/result.ts';
 import type { PageReadResult } from '../../shared/ipcContracts';
 import { decodePageModel, type PageModel } from '../../shared/domain/pageModel.ts';

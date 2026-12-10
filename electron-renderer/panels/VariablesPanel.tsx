@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../icons/index.ts';
 import { usePanelViewHead } from '../ui/Panel.tsx';
 

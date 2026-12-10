@@ -9,7 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import type { Node } from '../../electron-renderer/page/pageModel';
 
-vi.mock('../../electron-renderer/ipc/ipc', async () =>
+vi.mock('../../electron-renderer/platform/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore';

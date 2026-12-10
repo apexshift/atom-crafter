@@ -11,7 +11,7 @@ import { clickNote } from '../../ui/sound.js';
 import { SoundHere } from '../../ui/soundScope.jsx';
 import usePopupOpen from '../../ui/usePopupOpen.js';
 import { styleRepo } from '../../repos/styleRepo';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 import { useSelectionStore, selectSelectedClasses } from '../../client/selection/useSelectionStore';
 import type { ActiveBreakpoint } from '../../canvas/activeBreakpoint';
 import { AddClassField } from './AddClassField.tsx';

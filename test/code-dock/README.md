@@ -9,7 +9,7 @@ Tests for the bottom code dock buffer, its draft, and which files it can edit. T
 - `use-dock-buffer.test.ts` checks `useDockBuffer`. Loading the page source is not dirty. Typing back to the file clears the draft. Dock edits survive a source refresh and conflict with a canvas save. Switching page drops the previous draft. After apply, the dock follows the source again.
 - `dock-draft.test.ts` checks `releaseDockDraft` and `saveDockDraft`. A clean page change does not ask. Cancel keeps the typed text. Discard clears it. Apply writes it and then clears it. With no gate registered, a pending draft blocks the leave. Save applies without asking when the page has not moved.
 - `code-editor.test.ts` reads [electron-renderer/ui/CodeEditor.tsx](../../electron-renderer/ui/CodeEditor.tsx) and [electron-renderer/ui/codeTheme.ts](../../electron-renderer/ui/codeTheme.ts). It checks the read-only compartment, token highlight ranges, selection change, and that the theme has no raw color literals.
-- `code-search.test.ts` reads `@codemirror/search` and [electron-renderer/styles.css](../../electron-renderer/styles.css). Search-panel rules must match the controls CodeMirror builds, including find, replace, and the match toggles.
+- `code-search.test.ts` reads `@codemirror/search` and [electron-renderer/app/styles.css](../../electron-renderer/app/styles.css). Search-panel rules must match the controls CodeMirror builds, including find, replace, and the match toggles.
 - `codemirror-state.test.ts` creates one `EditorState` with `@codemirror/lang-javascript` and `@codemirror/commands` history. A second copy of `@codemirror/state` would make that throw.
 
 ## How it relates to neighbors

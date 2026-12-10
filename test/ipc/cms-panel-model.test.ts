@@ -2,7 +2,7 @@
 // CMS panel grouping and WordPress rows (#740 split out of CmsPanel).
 
 import { describe, test, expect } from 'vitest';
-import type { WpSourceEntry } from '../../electron-renderer/ipc/ipc';
+import type { WpSourceEntry } from '../../electron-renderer/platform/ipc';
 import type { CmsCollection } from '../../electron-renderer/schema/cmsSchema.js';
 import { buildGroups, buildWpRows, groupOf } from '../../electron-renderer/panels/cmsPanelModel.ts';
 

@@ -1,7 +1,7 @@
 // Publish-to-GitHub orchestration (#271). The modal owns UI phase/auth; this
 // module owns validate → optional auto-commit → `gh repo create` via IPC.
 
-import { ipc, type IpcError, type Result } from '../../ipc/ipc';
+import { ipc, type IpcError, type Result } from '../../platform/ipc';
 
 export type PublishWorkflowInput = {
   projectPath: string;

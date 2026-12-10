@@ -10,7 +10,7 @@ import {
   readDockHeight,
   writeDockHeight,
   type DockHeightStore,
-} from '../../electron-renderer/shell/bottomDockHeight';
+} from '../../electron-renderer/app/bottomDockHeight';
 
 function memoryStore(initial: string | null = null): DockHeightStore & { value: string | null } {
   const store = {

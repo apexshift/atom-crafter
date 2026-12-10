@@ -1,7 +1,7 @@
 // consumer: Manager body for the CMS view
 import CmsPanel from '../CmsPanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 import {
   useWorkspaceStore,

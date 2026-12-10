@@ -4,8 +4,8 @@ import {
   localDockHeightStore,
   readDockHeight,
   writeDockHeight,
-} from '../../shell/bottomDockHeight.ts';
-import { stripAnsi } from '../../shell/cleanError.ts';
+} from '../../app/bottomDockHeight.ts';
+import { stripAnsi } from '../../app/cleanError.ts';
 import type { Toast as PageToast } from '../../page/pageModel.js';
 import type { AssetPickRequest } from '../../asset/assetPick.ts';
 import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';

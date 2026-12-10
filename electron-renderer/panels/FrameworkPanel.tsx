@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../ipc/ipc';
+import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../platform/ipc';
 import { tellFrameworkPreview } from '../canvas/canvasQuery.js';
 import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../tokens/framework-engine.ts';
 import type {

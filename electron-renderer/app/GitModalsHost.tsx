@@ -5,7 +5,7 @@ import SwitchBranchModal from "../features/git/SwitchBranchModal.tsx";
 import { leaveChangesAndSwitch, commitThenSwitch } from "../features/git/branchSwitch.ts";
 import { tidyUp } from "../features/git/gitActions.js";
 import { useGitStore } from "../client/git/useGitStore.ts";
-import { ipc, type GitResolveMergeRequest } from "../ipc/ipc";
+import { ipc, type GitResolveMergeRequest } from "../platform/ipc";
 import { cleanError } from "./cleanError.js";
 import type { ConflictChoices } from "../features/git/gitConflictModel.ts";
 

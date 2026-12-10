@@ -1,7 +1,7 @@
 // consumer: Manager rail panel — WordPress headless data sources management
 import React, { useCallback, useEffect, useReducer, useState } from 'react';
 import { usePanelViewHead } from '../ui/Panel.tsx';
-import { ipc, type WpSourceEntry } from '../ipc/ipc';
+import { ipc, type WpSourceEntry } from '../platform/ipc';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import type { ShowToast } from '../page/usePageModel.ts';
 import {

@@ -118,7 +118,7 @@ Alpha accent variants follow the same numeric suffix convention as alpha whites/
 
 **File:** `electron-renderer/tokens/semantic.css`
 
-The semantic layer maps primitives to purpose and is the sole source for all design tokens consumed by component stylesheets and by `electron-renderer/base.css`.
+The semantic layer maps primitives to purpose and is the sole source for all design tokens consumed by component stylesheets and by `electron-renderer/app/base.css`.
 
 The canonical token file is `electron-renderer/tokens/semantic.css` (migration phase 2 is complete; `src/style-panel/tokens.css` is now empty).
 
@@ -390,9 +390,9 @@ Section-heading comments (`/* ── Background ── */`) that appear without 
 
 ---
 
-## `electron-renderer/base.css`
+## `electron-renderer/app/base.css`
 
-`electron-renderer/base.css` holds browser-reset rules and global element defaults currently in `styles.css`. These are not design tokens — they are unstyled baseline rules applied before any component styles.
+`electron-renderer/app/base.css` holds browser-reset rules and global element defaults currently in `styles.css`. These are not design tokens — they are unstyled baseline rules applied before any component styles.
 
 **Lives in `base.css`:**
 - `* { box-sizing: border-box; margin: 0; padding: 0; }`
@@ -445,9 +445,9 @@ Pre-`1.0.0`: all changes are pre-release; no stability guarantee.
 
 Four phases, each a discrete implementation unit and separate ticket.
 
-### Phase 1 — Extract `electron-renderer/base.css`
+### Phase 1 — Extract `electron-renderer/app/base.css`
 
-Move the non-token rules from `styles.css` to `electron-renderer/base.css`:
+Move the non-token rules from `styles.css` to `electron-renderer/app/base.css`:
 - `*` reset
 - `html, body, #root` height
 - `body` typography defaults

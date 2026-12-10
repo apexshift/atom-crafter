@@ -7,7 +7,7 @@ import path from 'path';
 import http from 'http';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import { createPreviewWatch } from '../../electron-renderer/shell/previewRecovery.js';
+import { createPreviewWatch } from '../../electron-renderer/app/previewRecovery.js';
 
 const require = createRequire(import.meta.url);
 type DevProbeModule = { probeUrl: (url: string) => Promise<{ ok: boolean; status: number }> };

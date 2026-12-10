@@ -2,7 +2,7 @@
 // Reaches Electron only through ipc.template.* (bridge test gate).
 
 import type { Node } from '../page/pageModel';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 
 type TemplateCodec = {
   serializeNodes: (nodes: Node[]) => string;

@@ -40,7 +40,7 @@ for (const m of bridgeText.matchAll(/^\s{4}([A-Za-z_$][\w$]*)\s*:/gm)) exposed.a
 // Typed channels are wired through `relay(...)` in a const spread into the bridge.
 for (const m of preload.matchAll(/^\s+([A-Za-z_$][\w$]*)\s*:\s*relay\(/gm)) exposed.add(m[1]);
 
-const ipcText = fs.readFileSync(path.join(root, 'electron-renderer', 'ipc', 'ipc.ts'), 'utf8');
+const ipcText = fs.readFileSync(path.join(root, 'electron-renderer', 'platform', 'ipc.ts'), 'utf8');
 const ipcObj = ipcText.slice(ipcText.indexOf('export const ipc ='));
 
 // Preload method names that a wrapper actually forwards to (not `typeof` checks).
@@ -181,10 +181,10 @@ describe('bridge — everything the app asks for, against everything that answer
   // Test fixtures may still mention window.bridge when asserting the seam.
   test('no raw window.bridge outside the ipc seam files', () => {
     const allow = new Set([
-      path.join(root, 'electron-renderer', 'ipc', 'ipc.ts'),
-      path.join(root, 'electron-renderer', 'ipc', 'ipcFake.ts'),
-      path.join(root, 'electron-renderer', 'global.d.ts'),
-      path.join(root, 'electron-renderer', 'ipc', 'welcomeBridge.ts'),
+      path.join(root, 'electron-renderer', 'platform', 'ipc.ts'),
+      path.join(root, 'electron-renderer', 'platform', 'ipcFake.ts'),
+      path.join(root, 'electron-renderer', 'app', 'global.d.ts'),
+      path.join(root, 'electron-renderer', 'platform', 'welcomeBridge.ts'),
     ]);
     const leaks: string[] = [];
     for (const file of sources) {

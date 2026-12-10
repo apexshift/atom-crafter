@@ -4,7 +4,7 @@
 
 ## Context
 
-Before this ADR, call sites across `App.tsx`, `usePageStore`, `AssetsPanel`, `StylePanel`, `embed-sources`, and others imported `ipc.page`, `ipc.style`, and `ipc.assets` directly. Every test that exercised these paths had to mock the entire `ipc` module with `vi.mock('../electron-renderer/ipc/ipc', ...)`.
+Before this ADR, call sites across `App.tsx`, `usePageStore`, `AssetsPanel`, `StylePanel`, `embed-sources`, and others imported `ipc.page`, `ipc.style`, and `ipc.assets` directly. Every test that exercised these paths had to mock the entire `ipc` module with `vi.mock('../electron-renderer/platform/ipc', ...)`.
 
 ## Decision
 

@@ -7,7 +7,7 @@
 
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from "react";
-import { ipc } from "../ipc/ipc";
+import { ipc } from "../platform/ipc";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useSelectionStore } from "../client/selection/useSelectionStore.ts";
 import { usePageStore } from "../client/page/usePageStore";

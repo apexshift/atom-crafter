@@ -6,7 +6,7 @@
 // and the user is moved onto it (and back off it when they leave).
 
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
-import { ipc } from "../ipc/ipc";
+import { ipc } from "../platform/ipc";
 import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "../client/page/usePageStore";
 import { nodeAtPath } from "./pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../client/workspace/useWorkspaceStore.ts";

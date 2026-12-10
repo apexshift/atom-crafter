@@ -6,7 +6,7 @@ import type {
   CmsFile,
   ContentCollectionSummary,
   WpSourceEntry,
-} from "../ipc/ipc";
+} from "../platform/ipc";
 import {
   labelize,
   type CmsCollection,

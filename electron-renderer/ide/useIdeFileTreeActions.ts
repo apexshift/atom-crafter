@@ -4,7 +4,7 @@
 
 import { useCallback } from 'react';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
-import { ipc } from '../ipc/ipc.ts';
+import { ipc } from '../platform/ipc.ts';
 import { fileName } from './fileName.ts';
 import { filterProjectRels } from './fileTreeModel.ts';
 import {

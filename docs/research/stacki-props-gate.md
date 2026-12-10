@@ -22,23 +22,23 @@ There is no Stacki equivalent of Atom Crafter’s Props \| Content mode switch (
 ### What it is
 
 - Docs: “Properties (K) is available while editing an Astro component or layout. The panel edits the component's authored `Props` declaration and `Astro.props` defaults.” (`docs/component-properties.md` L1–L5)
-- UI: left panel when `leftTab === 'properties'`, rendering `ComponentPropertiesPanel` with `file={currentPage.path}` (`electron-renderer/App.tsx` L4593–L4602)
+- UI: left panel when `leftTab === 'properties'`, rendering `ComponentPropertiesPanel` with `file={currentPage.path}` (`electron-renderer/app/App.tsx` L4593–L4602)
 - Panel itself is a dedicated “Properties” section headed by the component name (`electron-renderer/panels/ComponentPropertiesPanel.tsx` L30–L58)
 
 ### When the surface exists
 
-1. `componentPropertiesOpen = currentPage?.kind === 'component'` (`electron-renderer/App.tsx` L581).
-2. That flag is passed to `LeftRail` as `componentOpen` (`electron-renderer/App.tsx` L4585–L4588).
+1. `componentPropertiesOpen = currentPage?.kind === 'component'` (`electron-renderer/app/App.tsx` L581).
+2. That flag is passed to `LeftRail` as `componentOpen` (`electron-renderer/app/App.tsx` L4585–L4588).
 3. `LeftRail` **filters the Properties tab out of the rail** unless `componentOpen` is true (`electron-renderer/ui/LeftRail.tsx` L65). Shortcut `K` is likewise gated (`electron-renderer/ui/LeftRail.tsx` L133–L134).
-4. Leaving a component file forces the left tab off Properties: if `!componentPropertiesOpen` and `leftTab === 'properties'`, App resets to `'navigator'` (`electron-renderer/App.tsx` L582–L586).
+4. Leaving a component file forces the left tab off Properties: if `!componentPropertiesOpen` and `leftTab === 'properties'`, App resets to `'navigator'` (`electron-renderer/app/App.tsx` L582–L586).
 
 ### When it opens
 
-Drill-in alone does **not** auto-select Properties. The tab becomes available; the user opens it via the rail button or `K`. Default left tab remains `'navigator'` (`electron-renderer/App.tsx` L575).
+Drill-in alone does **not** auto-select Properties. The tab becomes available; the user opens it via the rail button or `K`. Default left tab remains `'navigator'` (`electron-renderer/app/App.tsx` L575).
 
 ### Layouts share the same gate
 
-`openComponent` resolves both `scan.components` and `scan.layouts`, then always builds an `OpenFile` with `kind: 'component'` (`electron-renderer/App.tsx` L1196–L1261). So a drilled layout satisfies `currentPage.kind === 'component'` and unlocks Properties the same way a component does — matching the docs’ “component or layout” wording.
+`openComponent` resolves both `scan.components` and `scan.layouts`, then always builds an `OpenFile` with `kind: 'component'` (`electron-renderer/app/App.tsx` L1196–L1261). So a drilled layout satisfies `currentPage.kind === 'component'` and unlocks Properties the same way a component does — matching the docs’ “component or layout” wording.
 
 `OpenKind` is only `'page' | 'component'` (`src/appTypes.ts` L23–L33); there is no separate `'layout'` open kind.
 
@@ -48,25 +48,25 @@ Drill-in alone does **not** auto-select Properties. The tab becomes available; t
 
 ### What it is
 
-- Right chrome tabs are only **Style** and **Settings** (`src/appTypes.ts` L105; `electron-renderer/App.tsx` L5072–L5086).
-- Settings hosts lazy `PropsPanel` (`electron-renderer/App.tsx` L196, L5122–L5131).
+- Right chrome tabs are only **Style** and **Settings** (`src/appTypes.ts` L105; `electron-renderer/app/App.tsx` L5072–L5086).
+- Settings hosts lazy `PropsPanel` (`electron-renderer/app/App.tsx` L196, L5122–L5131).
 - Comment on the panel: “Edits the props of the selected node. Fields come from the component's prop schema … plus any props already set on the node that aren't in the schema.” (`electron-renderer/panels/PropsPanel.tsx` L97–L99)
 
 ### When it exists
 
-The whole right panel mounts when `pageState?.editable && !previewRef` (`electron-renderer/App.tsx` L5068–L5069). That covers editable pages **and** drilled component/layout files (both load an editable model via `openFile` / `readPage`).
+The whole right panel mounts when `pageState?.editable && !previewRef` (`electron-renderer/app/App.tsx` L5068–L5069). That covers editable pages **and** drilled component/layout files (both load an editable model via `openFile` / `readPage`).
 
-Visibility of the Settings **body** is `display: rightTab === 'settings' ? 'contents' : 'none'` (`electron-renderer/App.tsx` L5122); Style and Settings share the panel shell.
+Visibility of the Settings **body** is `display: rightTab === 'settings' ? 'contents' : 'none'` (`electron-renderer/app/App.tsx` L5122); Style and Settings share the panel shell.
 
 ### What “schema” means here
 
 `PropsPanel` receives a **read-only field schema** for controls (`schema={selectedSchema}`), not an authoring UI:
 
-- Layout node (`selectedId === 'layout'`): schema from the scanned layout (`electron-renderer/App.tsx` L3756–L3757)
-- HTML element: built-in element schema + `class` (`electron-renderer/App.tsx` L3759–L3760)
-- Component instance: schema from `insertables` (components ∪ layouts) or Astro asset def (`electron-renderer/App.tsx` L3762–L3772, insertables at L646–L648)
+- Layout node (`selectedId === 'layout'`): schema from the scanned layout (`electron-renderer/app/App.tsx` L3756–L3757)
+- HTML element: built-in element schema + `class` (`electron-renderer/app/App.tsx` L3759–L3760)
+- Component instance: schema from `insertables` (components ∪ layouts) or Astro asset def (`electron-renderer/app/App.tsx` L3762–L3772, insertables at L646–L648)
 
-Writes go through `onSetProp` / `onSetProps` into the **open file’s page model** (`electron-renderer/App.tsx` L5161–L5166) — instance attributes on the selected node, not `interface Props` text.
+Writes go through `onSetProp` / `onSetProps` into the **open file’s page model** (`electron-renderer/app/App.tsx` L5161–L5166) — instance attributes on the selected node, not `interface Props` text.
 
 Empty selection shows “Select a component to edit its props.” (`electron-renderer/panels/PropsPanel.tsx` L353–L363). A component with no declared props shows a help empty state (`electron-renderer/panels/PropsPanel.tsx` L280–L290).
 
@@ -78,13 +78,13 @@ Empty selection shows “Select a component to edit its props.” (`electron-ren
 
 ## 3. How drill-into a component/layout file changes the surfaces
 
-`openFile` makes `currentPage` whatever is being edited so “saving, undo, the navigator, and the props panel all follow without special cases” (`electron-renderer/App.tsx` L1018–L1020).
+`openFile` makes `currentPage` whatever is being edited so “saving, undo, the navigator, and the props panel all follow without special cases” (`electron-renderer/app/App.tsx` L1018–L1020).
 
 `openComponent` (canvas double-click, navigator, palette usage, etc.):
 
 1. Resolves the `.astro` file (import path, then name match in components/layouts).
-2. Pushes an entry onto `editStack` with `kind: 'component'`, `focusPath` / `focusOcc` for canvas dimming, and `hostKey` for return selection (`electron-renderer/App.tsx` L1178–L1268).
-3. Nested drill keeps the **outermost** page focus path so deeper internals are not re-addressed on the page canvas (`electron-renderer/App.tsx` L1225–L1252).
+2. Pushes an entry onto `editStack` with `kind: 'component'`, `focusPath` / `focusOcc` for canvas dimming, and `hostKey` for return selection (`electron-renderer/app/App.tsx` L1178–L1268).
+3. Nested drill keeps the **outermost** page focus path so deeper internals are not re-addressed on the page canvas (`electron-renderer/app/App.tsx` L1225–L1252).
 
 Effects on surfaces:
 
@@ -93,9 +93,9 @@ Effects on surfaces:
 | Left Properties tab | Hidden | Available (`componentOpen`); still user-opened |
 | `ComponentPropertiesPanel` file | N/A | `currentPage.path` (the definition being authored) |
 | Right Settings / `PropsPanel` | Instance values on page model | Instance values on **definition file** model (selected child nodes) |
-| Escape / close | — | `closeComponent` pops stack (`electron-renderer/App.tsx` L1273–L1286) |
+| Escape / close | — | `closeComponent` pops stack (`electron-renderer/app/App.tsx` L1273–L1286) |
 
-Canvas double-click drills components; empty path over layout chrome opens the layout file (`electron-renderer/App.tsx` L4965–L4982).
+Canvas double-click drills components; empty path over layout chrome opens the layout file (`electron-renderer/app/App.tsx` L4965–L4982).
 
 ---
 
@@ -105,10 +105,10 @@ On a page (`kind: 'page'`):
 
 - Left Properties tab is absent (`componentPropertiesOpen` false).
 - Selecting a component instance → `PropsPanel` + `selectedSchema` from that component’s scanned schema; values are attributes on the page node.
-- Selecting the page layout node (`selectedId === 'layout'`) → same panel with layout schema and a “layout” badge (`electron-renderer/App.tsx` L3756–L3757; `electron-renderer/panels/PropsPanel.tsx` L263–L264).
+- Selecting the page layout node (`selectedId === 'layout'`) → same panel with layout schema and a “layout” badge (`electron-renderer/app/App.tsx` L3756–L3757; `electron-renderer/panels/PropsPanel.tsx` L263–L264).
 - To author the layout’s `interface Props`, the user must drill into the layout file (`openComponent`), not flip a Settings mode.
 
-Palette “open usage” opens pages via `selectPage`, or drills components/layouts via `openComponent` — “the same as opening one from the canvas” (`electron-renderer/App.tsx` L4667–L4681).
+Palette “open usage” opens pages via `selectPage`, or drills components/layouts via `openComponent` — “the same as opening one from the canvas” (`electron-renderer/app/App.tsx` L4667–L4681).
 
 ---
 
@@ -118,9 +118,9 @@ While `currentPage` is parent definition file `A.astro`:
 
 1. **Select** nested instance `<B>` inside `A`’s tree → right `PropsPanel` edits **B’s instance attributes as written in A** (A’s model). Left Properties (if open) still edits **A’s** `interface Props` (`file={currentPage.path}`).
 2. **Double-click / open** `B` → `openComponent` pushes B onto `editStack` with `kind: 'component'`. Left Properties now targets **B’s** file. Right `PropsPanel` edits B’s internal tree.
-3. Focus path for canvas highlighting stays the outermost host instance (`electron-renderer/App.tsx` L1249–L1252).
+3. Focus path for canvas highlighting stays the outermost host instance (`electron-renderer/app/App.tsx` L1249–L1252).
 
-`instanceProps` / `propsSample` only enrich data-picker samples for the file opened from a host instance (`electron-renderer/App.tsx` L3804–L3850, L4395–L4399; `src/instanceProps.ts` L1–L16). They do not open schema editing.
+`instanceProps` / `propsSample` only enrich data-picker samples for the file opened from a host instance (`electron-renderer/app/App.tsx` L3804–L3850, L4395–L4399; `src/instanceProps.ts` L1–L16). They do not open schema editing.
 
 ---
 
@@ -136,7 +136,7 @@ While `currentPage` is parent definition file `A.astro`:
 | PropsPanel collapsible Settings subgroup | class / attrs / comment / slot | No |
 | CMS `cmsSettings` | Collection field schema vs entries | Unrelated CMS surface |
 
-Atom Crafter today co-locates definition and instance under right Settings via `SettingsPane` Props \| Content (`electron-renderer/panels/SettingsPane.tsx` L1–L4, L18–L24; `electron-renderer/panels/README.md` L63–L68; `electron-renderer/App.tsx` L4276–L4290). Stacki keeps definition authoring on the **left** and only while drilled in; instance editing stays on the **right** regardless of page vs drill-in.
+Atom Crafter today co-locates definition and instance under right Settings via `SettingsPane` Props \| Content (`electron-renderer/panels/SettingsPane.tsx` L1–L4, L18–L24; `electron-renderer/panels/README.md` L63–L68; `electron-renderer/app/App.tsx` L4276–L4290). Stacki keeps definition authoring on the **left** and only while drilled in; instance editing stays on the **right** regardless of page vs drill-in.
 
 ---
 
@@ -159,7 +159,7 @@ Facts useful to later tickets (not recommendations):
 | `docs/component-properties.md` | Product description of Properties (K) |
 | `src/appTypes.ts` | `OpenKind`, `LeftTab`, `RightTab` |
 | `electron-renderer/ui/LeftRail.tsx` | Properties tab filter + `K` |
-| `electron-renderer/App.tsx` | `componentPropertiesOpen`, `openComponent`, `selectedSchema`, panel mount |
+| `electron-renderer/app/App.tsx` | `componentPropertiesOpen`, `openComponent`, `selectedSchema`, panel mount |
 | `electron-renderer/panels/ComponentPropertiesPanel.tsx` | Schema authoring UI |
 | `electron-renderer/panels/PropsPanel.tsx` | Instance Settings UI |
 | `src/instanceProps.ts` | Host-instance sample values while drilled |

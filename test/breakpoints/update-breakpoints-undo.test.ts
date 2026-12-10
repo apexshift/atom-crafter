@@ -11,7 +11,7 @@ import { bp } from '../helpers/breakpoints'
 
 const writes: Breakpoint[][] = [];
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: {
     breakpoints: {
       read: async () => ({ ok: true, value: DEFAULT_BREAKPOINTS }),

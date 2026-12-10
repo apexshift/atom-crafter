@@ -4,7 +4,7 @@
 // still be mapped).
 
 import type { CmsFieldType } from '../schema/cmsSchema.js';
-import type { WpFieldMapping } from '../ipc/ipc';
+import type { WpFieldMapping } from '../platform/ipc';
 
 export type WpEntry = Record<string, unknown>;
 

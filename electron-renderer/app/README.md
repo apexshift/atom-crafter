@@ -1,5 +1,5 @@
 # App
 
-This directory owns the list of features the editor loads. `scripts/new-feature.mjs` is the only writer of `loadFeatures.ts`.
+This directory owns the editor composer and the panel host. That is `App.tsx`, `main.tsx`, the shell that mounts the rails and docks, the panel body registry, and `loadFeatures.ts`. `scripts/new-feature.mjs` is the only writer of `loadFeatures.ts`.
 
-A file here may import `electron-renderer/features`. It does not import `electron` or `electron-main`.
+A file here may import many directories under `electron-renderer/features`. It does not import `electron` or `electron-main`.

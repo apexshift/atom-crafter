@@ -15,7 +15,7 @@ import {
   stateIdsOf,
   selectionKeysOf,
   overlayInfoOf,
-} from '../../electron-renderer/shell/sessionTreeView.ts';
+} from '../../electron-renderer/app/sessionTreeView.ts';
 import {
   schemaFor,
   withClassField,
@@ -28,8 +28,8 @@ import {
   createFromOf,
   definitionOf,
   commentAbove,
-} from '../../electron-renderer/shell/sessionInspectorView.ts';
-import { routeToPath } from '../../electron-renderer/shell/usePreviewMode.ts';
+} from '../../electron-renderer/app/sessionInspectorView.ts';
+import { routeToPath } from '../../electron-renderer/app/usePreviewMode.ts';
 import type { Node, PageModel } from '../../electron-renderer/page/pageModel.ts';
 import type { ComponentNode, ElementNode } from '../../electron-renderer/page/node.ts';
 

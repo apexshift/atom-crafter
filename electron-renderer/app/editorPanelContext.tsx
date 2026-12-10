@@ -5,14 +5,14 @@ import type { EditorPageState } from '../page/usePageModel.ts';
 import type { UndoCommand } from '../page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../page/pageModel.ts';
 import type { SelectedNode } from '../page/node.ts';
-import type { CreateFromSelection } from './PalettePanel.tsx';
+import type { CreateFromSelection } from '../panels/PalettePanel.tsx';
 import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
 import type PagesPanel from '../features/pages/PagesPanel.tsx';
 import type StructurePanel from '../features/structure/StructurePanel.tsx';
-import type PalettePanel from './PalettePanel.tsx';
+import type PalettePanel from '../panels/PalettePanel.tsx';
 import type HistoryPanel from '../features/git/HistoryPanel.tsx';
 import type AssetsPanel from '../features/assets/AssetsPanel.tsx';
-import type { PaletteComponent } from './PalettePanel.tsx';
+import type { PaletteComponent } from '../panels/PalettePanel.tsx';
 import type { TagOption } from '../features/props/propNodeEditors.tsx';
 import type { LinkFieldContext } from '../ui/LinkField.tsx';
 

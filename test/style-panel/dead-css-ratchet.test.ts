@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const STYLES = path.join(ROOT, 'electron-renderer', 'styles.css');
+const STYLES = path.join(ROOT, 'electron-renderer', 'app', 'styles.css');
 
 /** Selectors confirmed unused in #474 and deleted in #509. */
 const DEAD_SELECTORS = [

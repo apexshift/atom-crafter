@@ -22,10 +22,10 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 ## Files
 
 - [ipcContracts.ts](./ipcContracts.ts) — the inventory of every IPC channel's
-  payload/result types. `bridgeApi.ts` and `electron-renderer/ipc/ipc.ts` both type against
+  payload/result types. `bridgeApi.ts` and `electron-renderer/platform/ipc.ts` both type against
   this rather than one declaring the shapes and the other reaching into it.
   Error-code unions and the `Result`/`IpcError` wrapper are *not* here — they
-  describe how the renderer wraps a call, and live in `electron-renderer/ipc/ipc.ts`.
+  describe how the renderer wraps a call, and live in `electron-renderer/platform/ipc.ts`.
   `IpcChannels` maps a channel name to its `{ req, res }`; main's `handle`,
   preload's `relay` and `BridgeApi`'s `Invoke<C>` methods all key off it.
   Channel families too big to sit inline live in
@@ -36,7 +36,7 @@ Two different sharing mechanisms live here, and which one a file uses matters:
 - [bridgeApi.ts](./bridgeApi.ts) — the `window.bridge` contract (`BridgeApi`) the preload
   script implements (`electron-main/preload.ts`) and the renderer calls through.
   The `Window` augmentation and the `ipc` client that wraps each call in a
-  `Result` stay in `electron-renderer/ipc/ipc.ts` — that's the consumption point, not the
+  `Result` stay in `electron-renderer/platform/ipc.ts` — that's the consumption point, not the
   contract.
 - [frameworkSettings.ts](./frameworkSettings.ts) — the on-disk/IPC shape of a
   project's Core Framework config (colors, scales). The engine that

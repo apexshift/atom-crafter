@@ -18,7 +18,7 @@ import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb.jsx';
 import { findImportOf } from '../../page/dataSuggest.js';
 import LinkField, { type LinkFieldContext } from '../../ui/LinkField.jsx';
 import { partsFromValue, valueFromParts } from '../../component-model/bindings.js';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 import {
   BindField,
   BindHandle,

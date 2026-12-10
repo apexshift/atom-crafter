@@ -9,7 +9,7 @@ import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../..
 // IPC stub (breakpoints.write is called by updateBreakpoints)
 // ---------------------------------------------------------------------------
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: {
     breakpoints: {
       write: vi.fn().mockResolvedValue({ ok: true, value: {} }),
@@ -82,7 +82,7 @@ describe('active breakpoint / breakpoints', () => {
   });
 
   test('updateBreakpoints sets list and calls ipc.breakpoints.write', async () => {
-    const { ipc } = await import('../../electron-renderer/ipc/ipc');
+    const { ipc } = await import('../../electron-renderer/platform/ipc');
     const next: Breakpoint[] = [{ id: bp('mob'), label: 'Mobile', base: true, maxWidth: null }];
     useCanvasStore.getState().updateBreakpoints(next);
     expect(useCanvasStore.getState().breakpoints).toBe(next);

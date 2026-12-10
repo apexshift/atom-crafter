@@ -5,7 +5,7 @@
 // collaborators (applyMutation, page repository, toast, selection).
 
 import React, { useCallback, useRef, type RefObject } from "react";
-import { ipc } from "../ipc/ipc";
+import { ipc } from "../platform/ipc";
 import { pageRepo } from "../repos/pageRepo";
 import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "../client/page/usePageStore";
 import { useSelectionStore } from "../client/selection/useSelectionStore";

@@ -1,6 +1,6 @@
 // consumer: Welcome dialog that lists GitHub repos and clones the one you pick
 import { useEffect, useState } from 'react';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 
 export type GithubOpenDialogProps = {
   onClose: () => void;

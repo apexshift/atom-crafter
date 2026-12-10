@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, test, expect } from 'vitest';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import { DEFAULT_DOCK_HEIGHT } from '../../electron-renderer/shell/bottomDockHeight.ts';
+import { DEFAULT_DOCK_HEIGHT } from '../../electron-renderer/app/bottomDockHeight.ts';
 
 function reset() {
   useWorkspaceStore.setState({

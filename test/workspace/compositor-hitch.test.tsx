@@ -105,7 +105,7 @@ describe('compositor hitch isolation (Phase A)', () => {
   });
 
   test('App.tsx does not subscribe to toast, classesTick, or hoverNodeId', () => {
-    const app = readFileSync(path.join(__dirname, '../../electron-renderer/App.tsx'), 'utf8');
+    const app = readFileSync(path.join(__dirname, '../../electron-renderer/app/App.tsx'), 'utf8');
     expect(app).not.toMatch(/useWorkspaceStore\(\s*selectToast/);
     expect(app).not.toMatch(/useWorkspaceStore\(\s*\(s\)\s*=>\s*s\.toast/);
     expect(app).not.toMatch(/useSelectionStore\(\s*selectClassesTick/);

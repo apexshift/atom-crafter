@@ -8,7 +8,7 @@ import { SoundHere } from '../../ui/soundScope.jsx';
 import ExprInput from '../../ui/ExprInput.jsx';
 import RichContent, { isInlineOnly } from '../../ui/RichContent.jsx';
 import { scopeChips, scopeCompletions } from '../../page/dataSuggest.js';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
 import {
   BindField,

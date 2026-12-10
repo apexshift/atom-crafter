@@ -2,7 +2,7 @@
 // loadProject and leaveProject with explicit collaborators replacing wire().
 // Called by the compositor with toast, preview, and busy as explicit args.
 
-import { ipc } from '../../ipc/ipc.ts';
+import { ipc } from '../../platform/ipc.ts';
 import { usePageStore } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { viewWithoutDesignSystem } from '../../panels/designSystemGate.ts';

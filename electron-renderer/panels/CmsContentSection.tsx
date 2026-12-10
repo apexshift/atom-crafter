@@ -3,7 +3,7 @@
 // content config declares, as a top-level entry and as the opened list.
 
 import { CmsIcon, ChevronRightIcon, CollectionIcon, HideIcon } from "../icons/index.ts";
-import type { ContentCollectionSummary } from "../ipc/ipc";
+import type { ContentCollectionSummary } from "../platform/ipc";
 import { labelize } from "../schema/cmsSchema.js";
 import { contentLoader } from "./cmsPanelModel.ts";
 

@@ -11,7 +11,7 @@ import { useStyleStore } from '../../electron-renderer/features/style-panel/useS
 import { useStyleViewStore } from '../../electron-renderer/features/style-panel/useStyleViewStore.ts'
 import { useUndoStack } from '../../electron-renderer/page/useUndoStack.ts'
 import { useUndoShortcuts, type UndoShortcutsDeps } from '../../electron-renderer/page/useUndoShortcuts.ts'
-import { UndoRedoGroup, undoHistoryRows } from '../../electron-renderer/shell/UndoRedoGroup.tsx'
+import { UndoRedoGroup, undoHistoryRows } from '../../electron-renderer/app/UndoRedoGroup.tsx'
 import { COALESCE_MS, type UndoCommand } from '../../electron-renderer/page/history.ts'
 import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts'
 

@@ -4,7 +4,7 @@
 // before importing this, so the refs below are the mocked vi.fn instances.
 
 import { vi } from 'vitest';
-import { ipc } from '../../electron-renderer/ipc/ipc';
+import { ipc } from '../../electron-renderer/platform/ipc';
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import { ipcOk } from './ipcResult.ts';
 

@@ -2,7 +2,7 @@
 
 **Ticket:** [#506](https://github.com/apexshift/atom-crafter/issues/506) (map [#504](https://github.com/apexshift/atom-crafter/issues/504))  
 **Audited commit:** `7409752` (`origin/main` at branch creation)  
-**Primary sources:** `shared/ipcContracts.ts`, `shared/bridgeApi.ts`, `electron-renderer/ipc/ipc.ts`, Electron capability handlers (`electron-main/parse/pages.ts`, `electron-main/style/styles.ts`, `electron-main/assets/assets.ts`, plus host/`register*` modules), Phase 1 research/landing [#483](https://github.com/apexshift/atom-crafter/issues/483) / commit `22e1c6f`.
+**Primary sources:** `shared/ipcContracts.ts`, `shared/bridgeApi.ts`, `electron-renderer/platform/ipc.ts`, Electron capability handlers (`electron-main/parse/pages.ts`, `electron-main/style/styles.ts`, `electron-main/assets/assets.ts`, plus host/`register*` modules), Phase 1 research/landing [#483](https://github.com/apexshift/atom-crafter/issues/483) / commit `22e1c6f`.
 
 ## Question
 
@@ -10,7 +10,7 @@ Which IPC channels on the renderer `ipc` object / `AvbBridge` still lack concret
 
 ## Method
 
-1. Enumerate every callable on `export const ipc` in `electron-renderer/ipc/ipc.ts` (146 entries including `platform` getter and local `dev.canProbe`).
+1. Enumerate every callable on `export const ipc` in `electron-renderer/platform/ipc.ts` (146 entries including `platform` getter and local `dev.canProbe`).
 2. Classify each against the matching `AvbBridge` signature in `shared/bridgeApi.ts` (wire contract; `ipc` mostly wraps these in `invoke()` → `Result<T, IpcError>`).
 3. Buckets (mutually exclusive):
    - **Concretely typed** — non-callback; request and result use named / non-`unknown` types on the bridge (index-signature escape hatches like `PageReadResult`'s `[key: string]: unknown` still count as concrete, matching Phase 1 style).
@@ -96,7 +96,7 @@ Already concrete in-domain (9): `assets.list`, `pickUpload`, `upload`, `move`, `
 | `assets.writeText` | loose | `{ rel: string; text: string }` → `{ ok: true }` | `assets:writeText` |
 | `assets.getFilePath` | `(file: unknown) => string \| null` | Electron `File` / webUtils path helper — type as `File` (or host-specific) → `string \| null` | preload / bridge |
 
-Comment in `electron-renderer/ipc/ipc.ts` already notes read/write text “stay loosely typed — not used by panel migrate waves yet.”
+Comment in `electron-renderer/platform/ipc.ts` already notes read/write text “stay loosely typed — not used by panel migrate waves yet.”
 
 ---
 

@@ -25,7 +25,7 @@ before touching any renderer-supplied path.
   reload means exiting with `RELAUNCH_CODE` and letting
   [../scripts/dev-electron.mjs](../scripts/dev-electron.mjs) relaunch it.
 - [preload.ts](./preload.ts) — the sandboxed bridge. Exposes `window.bridge` via
-  `contextBridge` (the surface the renderer calls through `electron-renderer/ipc/ipc.ts`'s `ipc`
+  `contextBridge` (the surface the renderer calls through `electron-renderer/platform/ipc.ts`'s `ipc`
   wrapper), and separately runs inside the **preview iframes** (marking them
   `atomcrafter-designer`/`atomcrafter-preview`, blocking navigation in design
   mode, relaying keys back to the app — see CONTEXT.md's "Key relay" entry).
@@ -34,7 +34,7 @@ before touching any renderer-supplied path.
 
 The renderer never talks to Node directly. The path is:
 
-`electron-renderer/panels/*` → `electron-renderer/ipc/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
+`electron-renderer/panels/*` → `electron-renderer/platform/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
 `Result`) → `window.bridge.*` (the `BridgeApi` contract in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts), implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
 `handle(channel, parse, fn)` from [ipcHandle.ts](./ipcHandle.ts), registered by

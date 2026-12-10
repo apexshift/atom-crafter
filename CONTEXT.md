@@ -6,7 +6,7 @@ codebase and its issues use, so the same concept isn't called three things.
 
 ## IPC boundary layer
 
-Renderer code talks to the Electron main process through `electron-renderer/ipc/ipc.ts`, which wraps
+Renderer code talks to the Electron main process through `electron-renderer/platform/ipc.ts`, which wraps
 `window.bridge` calls in a typed `Result<T, IpcError>` shape. Callers should not import
 `ipc.*` directly for the three primary domains — instead use the repository modules:
 
@@ -318,7 +318,7 @@ _Avoid_: widget (reserve it for the independent, reusable unit)
 ### Compositor
 
 **Compositor**:
-`electron-renderer/App.tsx` — the thin React root that owns named cross-store reactions (see ADR-0009),
+`electron-renderer/app/App.tsx` — the thin React root that owns named cross-store reactions (see ADR-0009),
 subscribes to exactly the selectors chrome needs, and slots either the **Welcome screen**
 or the editor shell (`EditorLayout` + `useEditorSession`). It carries no panel bodies or
 view registrations; those belong to the host components (`ManagerViewHost`,
@@ -328,7 +328,7 @@ live in `electron-renderer/page/use-cases/`. Calling a store method that expects
 passing them throws in development — the silent no-op that `wire()` once provided is gone.
 
 `useEditorSession` only composes: each concern is its own hook (`usePreviewMode`,
-`useEditorShortcuts`, `usePageData`, `useSessionView` in `electron-renderer/shell/`; `useComponentDrilling`,
+`useEditorShortcuts`, `usePageData`, `useSessionView` in `electron-renderer/app/`; `useComponentDrilling`,
 `usePageEditActions`, `usePageFileActions` in `electron-renderer/page/`; `useHistoryActions`,
 `useTourSession`, `useAssetPick`, `useIdeModeSwitch` beside their domains), and what the
 canvas and inspectors show is computed by pure functions in `sessionTreeView` and

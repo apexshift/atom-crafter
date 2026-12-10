@@ -65,7 +65,7 @@ describe('code-search — find, inside a code block', () => {
   });
 
   test('our stylesheet lands on the real panel DOM', () => {
-    const sheet = postcss.parse(read('electron-renderer/styles.css'));
+    const sheet = postcss.parse(read('electron-renderer/app/styles.css'));
     const panelRules: Rule[] = [];
     const narrowRules: Rule[] = [];
     sheet.walkRules((rule) => {
@@ -127,7 +127,7 @@ describe('code-search — find, inside a code block', () => {
   });
 
   test('find opens at the top and match colours live in the editor theme', () => {
-    const sheet = postcss.parse(read('electron-renderer/styles.css'));
+    const sheet = postcss.parse(read('electron-renderer/app/styles.css'));
     const panelRules: Rule[] = [];
     sheet.walkRules((rule) => {
       if (!/\.cm-panel|\.cm-panels|\.cm-search/.test(rule.selector)) return;
@@ -149,6 +149,6 @@ describe('code-search — find, inside a code block', () => {
     expect(/'\.cm-searchMatch'/.test(themeSrc), 'the app theme themes its search matches').toBe(true);
     expect(/cm-searchMatch-selected/.test(themeSrc), 'the app theme marks the current match apart').toBe(true);
     expect(/cm-searchMatch-selected[\s\S]{0,220}outline:/.test(themeSrc), ['and the current match is a ring, not another wash over the selection', 'two translucent fills over each other came out a muddy third colour'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!/\.cm-searchMatch/.test(read('electron-renderer/styles.css')), ['the search-match colours are not left to a stylesheet, where they would tie', 'styles.css sets .cm-searchMatch — a base theme ties with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/\.cm-searchMatch/.test(read('electron-renderer/app/styles.css')), ['the search-match colours are not left to a stylesheet, where they would tie', 'styles.css sets .cm-searchMatch — a base theme ties with it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });
