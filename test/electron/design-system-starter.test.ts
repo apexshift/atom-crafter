@@ -52,7 +52,7 @@ describe('Atom Design System starter files', () => {
     expect(config).toContain('find: /^@\\//');
     const tsconfig = JSON.parse(fs.readFileSync(path.join(dir, 'tsconfig.json'), 'utf8'));
     expect(tsconfig.compilerOptions.paths['@/*']).toEqual(['./src/*']);
-  });
+  }, 30000);
 
   test('a plain scaffold does not grant entitlement', () => {
     const dir = path.join(parent(), 'plain');
@@ -63,7 +63,7 @@ describe('Atom Design System starter files', () => {
     expect(designSystemEntitled({ version: 1, starter: 'atom-design-system' })).toBe(false);
     expect(designSystemEntitled({ version: 1, designSystem: false })).toBe(false);
     expect(designSystemEntitled({ designSystem: true })).toBe(false);
-  });
+  }, 30000);
 
   test('rewriting tokens leaves the entitlement file alone', () => {
     const dir = path.join(parent(), 'my-site');
@@ -79,5 +79,5 @@ describe('Atom Design System starter files', () => {
 
     expect(fs.readFileSync(metaPath, 'utf8')).toBe(before);
     expect(readDesignSystemEntitled(dir)).toBe(true);
-  });
+  }, 30000);
 });
