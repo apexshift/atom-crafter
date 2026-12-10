@@ -22,7 +22,7 @@ import { act } from 'react';
 import * as styleWrite from '../../electron-renderer/features/style-panel/lib/style-write';
 import { resetSharedVarsCache } from '../../electron-renderer/features/style-panel/lib/shared-project-vars';
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore';
-import { setCanvasFrame } from '../../electron-renderer/canvas/canvasQuery';
+import { setCanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery';
 import { MSG } from '../../shared/canvasProtocol';
 import { listenForApp } from '../../frame/inbound';
 import type { UndoCommand } from '../../engine/page/history';

@@ -13,7 +13,7 @@ import {
   type Breakpoint,
 } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
-import { isViewMode } from '../../electron-renderer/canvas/activeBreakpoint.ts';
+import { isViewMode } from '../../electron-renderer/app/canvas/activeBreakpoint.ts';
 import { bp } from '../helpers/breakpoints'
 
 const list: Breakpoint[] = DEFAULT_BREAKPOINTS;

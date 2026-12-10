@@ -8,4 +8,4 @@ These tests lock the selection store in `electron-renderer/client/selection/useS
 
 ## How it relates to neighbors
 
-Canvas click handling lives in `electron-renderer/canvas/` and is covered from `test/canvas/`. This store records the ids and the class list those callers pass in.
+Canvas click handling lives in `electron-renderer/app/canvas/` and is covered from `test/canvas/`. This store records the ids and the class list those callers pass in.

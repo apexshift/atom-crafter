@@ -13,7 +13,7 @@
 // colour, which is what the swatch paints.
 
 import { useEffect, useState } from 'react'
-import { hasCanvas, queryCanvas } from '../../../canvas/canvasQuery.js'
+import { hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import type { HostSnapshot } from './host-reader'
 import { useHostReader } from '../styleStoreReader'
 

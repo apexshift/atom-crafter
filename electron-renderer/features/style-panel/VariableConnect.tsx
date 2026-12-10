@@ -18,7 +18,7 @@ import {
 import './embed-editor.css'
 import { useHostReader } from './styleStoreReader'
 import { useStyleStore } from './useStyleStore'
-import { tellStylePreview } from '../../canvas/canvasQuery'
+import { tellStylePreview } from '../../app/styleCanvasHost.ts'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
   ColorTypeIcon, NumberTypeIcon, PercentageTypeIcon, FontFamilyTypeIcon, SizeTypeIcon,

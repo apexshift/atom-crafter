@@ -16,7 +16,7 @@ const FORBIDDEN = [
 ] as const;
 
 describe('PreviewPane breakpoint chrome vocabulary (#812)', () => {
-  test('live src/ has no leftover device-* chrome class hooks', () => {
+  test('electron-renderer has no leftover device-* chrome class hooks', () => {
     const hits: string[] = [];
     for (const file of walkFiles(SRC, (name) => /\.(tsx?|css)$/.test(name))) {
       const text = fs.readFileSync(file, 'utf8');
@@ -28,8 +28,8 @@ describe('PreviewPane breakpoint chrome vocabulary (#812)', () => {
   });
 
   test('PreviewPane uses breakpoint-* chrome hooks instead', () => {
-    const pane = fs.readFileSync(path.join(SRC, 'panels', 'PreviewPane.tsx'), 'utf8');
-    const css = fs.readFileSync(path.join(SRC, 'panels', 'PreviewPane.css'), 'utf8');
+    const pane = fs.readFileSync(path.join(SRC, 'app', 'canvas', 'PreviewPane.tsx'), 'utf8');
+    const css = fs.readFileSync(path.join(SRC, 'app', 'canvas', 'PreviewPane.css'), 'utf8');
     for (const name of [
       'breakpoint-btns',
       'breakpoint-indicator',

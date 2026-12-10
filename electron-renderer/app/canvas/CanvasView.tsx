@@ -1,8 +1,8 @@
-import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
+import { HASH, MSG } from '../../../shared/canvasProtocol.ts';;
 import React from 'react';
-import type { Breakpoint } from '../features/style-panel/breakpoints/breakpointEditing.ts';
-import type { ProjectBreakpointId } from '../canvas/activeBreakpoint.ts';
-import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
+import type { Breakpoint } from '../../features/style-panel/breakpoints/breakpointEditing.ts';
+import type { ProjectBreakpointId } from './activeBreakpoint.ts';
+import type { ColumnGuidesSettings } from '../../../shared/columnGuides.ts';
 
 // Freeform canvas: the page rendered at every breakpoint side by side on a
 // pannable, zoomable surface. Drag anywhere to pan; pinch (or ⌘/Ctrl+wheel)

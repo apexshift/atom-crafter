@@ -1,13 +1,14 @@
 # electron-renderer/panels
 
 The editor's dockable panels: the left rail (Pages, Palette, Layouts, Structure,
-Assets, CMS, Variables, Framework), the canvas/preview area, the bottom dock
+Assets, CMS, Variables, Framework), the bottom dock
 (Terminal, code editor), the right-hand instance-props panel, and the
 top-of-window git chip — plus the modals a few of those open. Almost every
 top-level piece of chrome App.tsx arranges on screen lives here as one
 component per file.
 
 What's deliberately *not* here:
+- `electron-renderer/app/canvas` holds `PreviewPane.tsx` and `CanvasView.tsx`.
 - `electron-renderer/primitives/ui` holds generic, reusable controls (dropdowns, popovers, code editor
   wrappers) with no editor-domain knowledge. Panels are built out of those.
 - `electron-renderer/features/style-panel` is the dedicated CSS/design-token editing UI.

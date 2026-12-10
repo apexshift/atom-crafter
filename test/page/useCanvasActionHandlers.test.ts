@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import {
   useCanvasActionHandlers,
   type CanvasActionHandlersDeps,
-} from '../../electron-renderer/canvas/useCanvasActionHandlers';
+} from '../../electron-renderer/app/canvas/useCanvasActionHandlers';
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
 import { useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore';

@@ -11,7 +11,7 @@ import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 import { ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/primitives/tokens/framework-engine.ts';
-import { setCanvasFrame, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';
+import { setCanvasFrame, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.js';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
 

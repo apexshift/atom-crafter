@@ -7,7 +7,7 @@
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
-import type { ActiveBreakpoint } from '../../canvas/activeBreakpoint'
+import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts'
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../../shared/breakpoints.ts'
 
 // ---------------------------------------------------------------------------

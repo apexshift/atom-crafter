@@ -2,7 +2,7 @@
 // Clicking the component you have open.
 // Ported from test/opened-click.js
 
-import { canvasClickAction, type CanvasClickResult } from '../../electron-renderer/canvas/canvasClick.ts';
+import { canvasClickAction, type CanvasClickResult } from '../../electron-renderer/app/canvas/canvasClick.ts';
 import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from '../loadPreload.ts';
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;

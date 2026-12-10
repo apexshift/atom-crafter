@@ -1,7 +1,7 @@
 // consumer: compositor hook — recover the canvas after a compile error (#699)
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useEffect, type RefObject } from 'react';
-import { tellCanvas } from '../canvas/canvasQuery.js';
+import { tellCanvas } from './canvas/canvasQuery.js';
 import { useCanvasStore } from '../client/canvas/useCanvasStore.ts';
 import { ipc } from '../platform/ipc.ts';
 import { pageRepo } from '../repos/pageRepo.ts';

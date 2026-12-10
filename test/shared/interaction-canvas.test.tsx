@@ -6,7 +6,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import PreviewPane from '../../electron-renderer/panels/PreviewPane.jsx';
+import PreviewPane from '../../electron-renderer/app/canvas/PreviewPane.jsx';
 import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { MSG } from '../../shared/canvasProtocol.ts';
@@ -17,7 +17,7 @@ import { useUndoShortcuts } from '../../electron-renderer/features/pages/useUndo
 import { useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
 import { bp } from '../helpers/breakpoints';
-import type { ActiveBreakpoint } from '../../electron-renderer/canvas/activeBreakpoint.ts';
+import type { ActiveBreakpoint } from '../../electron-renderer/app/canvas/activeBreakpoint.ts';
 import { designHash, loadPreload, stubRects } from '../loadPreload.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));

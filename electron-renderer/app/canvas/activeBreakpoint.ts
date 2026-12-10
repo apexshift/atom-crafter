@@ -9,7 +9,7 @@ import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
   type ProjectBreakpointId,
-} from '../../shared/breakpoints.ts';
+} from '../../../shared/breakpoints.ts';
 
 export { ALL_VIEW_MODE, CUSTOM_VIEW_MODE, type ProjectBreakpointId };
 

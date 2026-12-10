@@ -8,7 +8,7 @@ import {
   isViewMode,
   type ActiveBreakpoint,
   type ProjectBreakpointId,
-} from '../../electron-renderer/canvas/activeBreakpoint'
+} from '../../electron-renderer/app/canvas/activeBreakpoint'
 import { getEditingBreakpoint } from '../../electron-renderer/features/style-panel/lib/embed-sources'
 import { fakeHostReader } from '../helpers/fakeHostReader'
 import { bp } from '../helpers/breakpoints'
