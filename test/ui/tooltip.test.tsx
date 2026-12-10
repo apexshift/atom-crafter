@@ -11,7 +11,7 @@ import {
   TOOLTIP_CONTENT_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_HINT_DELAY,
-} from '../../electron-renderer/shortcuts/tooltipTimings.ts';
+} from '../../electron-renderer/primitives/ui/tooltipTimings.ts';
 
 const tip = () => document.querySelector('[role="tooltip"]');
 

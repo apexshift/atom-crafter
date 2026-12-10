@@ -3,10 +3,10 @@
 // Waves 2/3 will add docks/preview/editing commands once their state is lifted.
 
 import { register } from './commandRegistry.ts';
-import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
-import { useGitStore } from '../client/git/useGitStore.ts';
-import { anchorId, useSelectionStore } from '../client/selection/useSelectionStore.ts';
-import { TOURS_TAB, STRUCTURE_TAB } from '../primitives/ui/managerViewIds.ts';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
+import { useGitStore } from '../../client/git/useGitStore.ts';
+import { anchorId, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
+import { TOURS_TAB, STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 
 const tv = (panel: 'manager' | 'inspector', view: string) => () =>
   useWorkspaceStore.getState().toggleView(panel, view);

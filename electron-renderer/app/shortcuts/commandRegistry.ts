@@ -3,7 +3,7 @@
 // Not to be confused with UndoCommand (src/page/history.ts): that is a reversible
 // edit on the undo stack; this is the palette's invoke surface.
 
-import { BY_ID, SHORTCUTS, type Shortcut } from '../../shared/shortcuts/registry.ts';
+import { BY_ID, SHORTCUTS, type Shortcut } from '../../../shared/shortcuts/registry.ts';
 
 type Handler = () => void;
 

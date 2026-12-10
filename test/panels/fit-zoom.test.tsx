@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { act } from 'react'
 import PreviewPane, { computeFitZoom, WIDTH_TYPING_DEBOUNCE_MS } from '../../electron-renderer/app/canvas/PreviewPane.jsx'
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts'
-import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts'
+import { AppModeContext } from '../../electron-renderer/app/shortcuts/appModeContext.ts'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
 

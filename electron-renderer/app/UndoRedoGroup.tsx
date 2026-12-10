@@ -8,7 +8,7 @@
 // first, with the undone ones (the redo side) dimmed above where you stand.
 // Not "History" — that is the git timeline panel (⌥H).
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
+import ShortcutTooltip from "../primitives/shortcuts/ShortcutTooltip.tsx";
 import Tooltip from "../primitives/ui/Tooltip.tsx";
 import useDismiss from "../primitives/ui/useDismiss.ts";
 import PopupSurface from "../primitives/ui/PopupSurface.tsx";

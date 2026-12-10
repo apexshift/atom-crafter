@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Tooltip from '../../primitives/ui/Tooltip'
-import { TOOLTIP_INSTANT_DELAY } from '../../shortcuts/tooltipTimings'
+import { TOOLTIP_INSTANT_DELAY } from '../../primitives/ui/tooltipTimings'
 import { SpinnerIcon, CheckIcon, UnsavedIcon } from '../../primitives/icons/index.ts'
 
 // Header save state: spinner while writing, check when everything is saved, an

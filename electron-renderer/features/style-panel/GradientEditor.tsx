@@ -9,7 +9,7 @@ import VariableConnect from './VariableConnect'
 import { handleArrowStep } from './lib/number-step'
 import { angleToDegrees, degreesToAngle, gradientCenter, serializeGradient, stopPercent, stopsBarCss, type Gradient, type GradientStop } from './lib/gradient'
 import { commitInPlace } from './lib/commit-in-place'
-import { isInTextField } from '../../shortcuts/focus-context'
+import { isInTextField } from '../../app/shortcutHost.ts'
 import { PositionGrid, NumField } from './components/PositionGrid'
 
 // classic visual gradient editor: a position grid + size presets (radial),

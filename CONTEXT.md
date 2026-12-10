@@ -267,7 +267,7 @@ paused tiers omitted — same rule as the canvas buttons.
 _Avoid_: style-panel control dot, responsive badge
 
 **CommandRegistry**:
-The thin `id → handler` map at `electron-renderer/shortcuts/commandRegistry.ts` that lets the
+The thin `id → handler` map at `electron-renderer/app/shortcuts/commandRegistry.ts` that lets the
 command palette (and future callers) invoke a shortcut by id without duplicating the
 labels and keys that `SHORTCUTS` already owns. `register(id, handler)` adds a handler;
 `invoke(id)` calls it (no-op if none is registered yet, throws for an id not in

@@ -23,7 +23,7 @@
 // separates modal dialogs from popovers that carry role="dialog" without
 // aria-modal, and from menus that carry role="menu".
 
-import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
+import { SHORTCUTS } from '../../../shared/shortcuts/registry.ts';
 import { isInTextField, isInCodeEditor, isOnActivatable } from './focus-context';
 
 // ---------------------------------------------------------------------------

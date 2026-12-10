@@ -13,7 +13,7 @@ import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.
 import { ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/primitives/tokens/framework-engine.ts';
 import { setCanvasFrame, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.js';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
-import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
+import { matchEvent } from '../../electron-renderer/app/shortcuts/matcher.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -987,22 +987,20 @@ describe('framework-panel — left rail command', () => {
     await act(async () => {
       reactRoot.render(
         React.createElement(
-          AppModeContext.Provider,
-          {
-            value: {
-              preview: false,
-              cms: false,
-              codeDock: false,
-              codeFullscreen: false,
-              drilledIn: false,
-              designSystem: true,
-            },
-          },
-          React.createElement(
-            Panel,
-            { name: 'manager', available: true },
-            React.createElement(Panel.Rail, { groups: railGroups(false, true) }),
-          ),
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(Panel.Rail, {
+            groups: railGroups(false, true),
+            matchCommand: (event: KeyboardEvent) =>
+              matchEvent(event, {
+                preview: false,
+                cms: false,
+                codeDock: false,
+                codeFullscreen: false,
+                drilledIn: false,
+                designSystem: true,
+              }),
+          }),
         )
       );
       await settle(0);

@@ -1,12 +1,12 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import KeycapChip from '../shortcuts/KeycapChip.tsx';
-import { acceleratorParts } from '../shortcuts/acceleratorParts.ts';
-import { filterShortcuts } from '../shortcuts/shortcutRows.ts';
-import { SHORTCUTS, CATEGORIES } from '../../shared/shortcuts/registry.ts';
-import { commandIsOffered } from '../shortcuts/matcher.ts';
-import { AppModeContext } from '../shortcuts/appModeContext.ts';
-import { ipc } from '../platform/ipc.ts';
-import type { Shortcut } from '../shortcuts/shortcutRows.ts';
+import KeycapChip from '../../primitives/shortcuts/KeycapChip.tsx';
+import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
+import { filterShortcuts } from './shortcutRows.ts';
+import { SHORTCUTS, CATEGORIES } from '../../../shared/shortcuts/registry.ts';
+import { commandIsOffered } from './matcher.ts';
+import { AppModeContext } from './appModeContext.ts';
+import { ipc } from '../../platform/ipc.ts';
+import type { Shortcut } from './shortcutRows.ts';
 
 interface ShortcutsPanelProps {
   onClose: () => void;

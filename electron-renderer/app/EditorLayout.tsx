@@ -8,7 +8,8 @@ import { EditorPanelProvider } from "./editorPanelContext.tsx";
 import { ManagerViewHost, InspectorViewHost } from "./PanelBodyHost.tsx";
 import Panel from "../primitives/ui/Panel.tsx";
 import IdeShell from "../ide/IdeShell.tsx";
-import { AppModeContext } from "../shortcuts/appModeContext";
+import { AppModeContext } from "./shortcuts/appModeContext";
+import { matchEvent } from "./shortcuts/matcher";
 import { inspectorRailGroups } from "../primitives/ui/inspectorGroups.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
@@ -126,7 +127,10 @@ export function EditorLayout(props: EditorLayoutProps) {
 
               <div className="inspector-slot">
                 <Panel name="inspector" available={!!(pageState?.editable && !previewRef)}>
-                  <Panel.Rail groups={inspectorRailGroups(view.selectsComponentOrLayout)} />
+                  <Panel.Rail
+                    groups={inspectorRailGroups(view.selectsComponentOrLayout)}
+                    matchCommand={(event) => matchEvent(event, session.appMode)}
+                  />
                   <InspectorViewHost />
                 </Panel>
               </div>

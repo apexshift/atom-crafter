@@ -7,13 +7,13 @@ import {
   RestoreDockIcon,
 } from '../../primitives/icons/index.ts';
 import { clampDockHeight } from '../../app/bottomDockHeight.ts';
-import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import { FloatingDelayGroup } from '../../primitives/ui/Tooltip.tsx';
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../../shortcuts/tooltipTimings.ts';
+} from '../../primitives/ui/tooltipTimings.ts';
 import { isEditableInDock } from './codeDockBinding.ts';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import { useDockBuffer } from './useDockBuffer.ts';

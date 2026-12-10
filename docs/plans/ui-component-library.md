@@ -65,8 +65,8 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `tooltip-in-kit`
 
 - [ ] Depends on `kit-boundary`.
-- [ ] Edits `electron-renderer/primitives/ui/Tooltip.tsx`, `electron-renderer/primitives/ui/Tooltip.css`, `electron-renderer/primitives/ui/Tooltip.examples.tsx`, `electron-renderer/shortcuts/tooltipTimings.ts`, and every importer of `Tooltip`.
-- [ ] One change. Move the tooltip delay constants next to `Tooltip`, then move `Tooltip` into `src/kit`. Delete `electron-renderer/primitives/ui/Tooltip.tsx`. Callers import the delays from `src/kit` if they imported them from `electron-renderer/shortcuts/tooltipTimings.ts`.
+- [ ] Edits `electron-renderer/primitives/ui/Tooltip.tsx`, `electron-renderer/primitives/ui/Tooltip.css`, `electron-renderer/primitives/ui/Tooltip.examples.tsx`, `electron-renderer/primitives/ui/tooltipTimings.ts`, and every importer of `Tooltip`.
+- [ ] One change. Move the tooltip delay constants next to `Tooltip`, then move `Tooltip` into `src/kit`. Delete `electron-renderer/primitives/ui/Tooltip.tsx`. Callers import the delays from `src/kit` if they imported them from `electron-renderer/primitives/ui/tooltipTimings.ts`.
 - [ ] Result you see. Hovering a control that had a tooltip still shows the same tooltip, after the same delay.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes.
 - [ ] Live. Hover a style-panel control that shows a tooltip, then focus it with the keyboard. Pass means one tooltip appears for each, and it uses the existing tooltip skin.
@@ -130,7 +130,7 @@ Do not start this PR until `pnpm-workspace.yaml` no longer says the repo is a si
 - [ ] Edits `pnpm-workspace.yaml`, a new workspace package, and the app's imports of `src/kit`.
 - [ ] One change. Move `src/kit` and the token CSS those widgets require into a workspace package that depends only on React. The app depends on that package. Icons that the widgets import today move with them, or the widgets take those icons as props. Editor widgets stay in the app.
 - [ ] Result you see. The editor still renders the moved controls. A second package can import `Button` without importing `electron-renderer/page`.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `electron-renderer/page`, `electron-renderer/canvas`, `electron-renderer/workspace`, `electron-renderer/platform`, `electron-renderer/panels`, `src/style-panel`, `electron-renderer/shortcuts`, `electron-renderer/asset`, or `electron-renderer/features/code`.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `electron-renderer/page`, `electron-renderer/canvas`, `electron-renderer/workspace`, `electron-renderer/platform`, `electron-renderer/panels`, `src/style-panel`, `electron-renderer/app/shortcuts`, `electron-renderer/asset`, or `electron-renderer/features/code`.
 - [ ] Live. Same click as `kit-boundary`, plus one `Select` and one segmented control, after the package switch.
 - [ ] Perf. Same probe and fail rule as `kit-boundary`. Also record whether the editor's dev startup command got slower. Three trunk runs, then three PR runs. Fail only when the PR sits above the trunk spread.
 

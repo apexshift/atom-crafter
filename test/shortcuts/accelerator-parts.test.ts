@@ -3,7 +3,7 @@
 // written down, per platform.
 
 import { describe, expect, test } from 'vitest';
-import { acceleratorParts } from '../../electron-renderer/shortcuts/acceleratorParts';
+import { acceleratorParts } from '../../shared/shortcuts/acceleratorParts';
 
 describe('acceleratorParts — macOS', () => {
   test('CmdOrCtrl renders as ⌘', () => {

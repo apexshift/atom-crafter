@@ -7,7 +7,7 @@ import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
+import { matchEvent } from '../../electron-renderer/app/shortcuts/matcher.ts';
 import type { RailTab } from '../../electron-renderer/primitives/ui/Rail.tsx';
 
 const MockIcon = () => React.createElement('span', null, 'i');
@@ -53,13 +53,12 @@ describe('Panel.Rail (#426, #433)', () => {
     await act(async () => {
       root.render(
         React.createElement(
-          AppModeContext.Provider,
-          { value: DEFAULT_APP_MODE },
-          React.createElement(
-            Panel,
-            { name: 'manager', available: true },
-            React.createElement(Panel.Rail, { groups: GROUPS }),
-          ),
+          Panel,
+          { name: 'manager', available: true },
+          React.createElement(Panel.Rail, {
+            groups: GROUPS,
+            matchCommand: (event: KeyboardEvent) => matchEvent(event, DEFAULT_APP_MODE),
+          }),
         ),
       );
       await settle(0);

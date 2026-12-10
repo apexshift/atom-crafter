@@ -15,7 +15,7 @@ import React, {
   type ReactElement,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { TOOLTIP_CONTENT_DELAY, TOOLTIP_CLOSE_DELAY } from '../../shortcuts/tooltipTimings.ts';
+import { TOOLTIP_CONTENT_DELAY, TOOLTIP_CLOSE_DELAY } from './tooltipTimings.ts';
 import './Tooltip.css';
 // ---------------------------------------------------------------------------
 // Delay-group — warm-up window shared across sibling tooltips

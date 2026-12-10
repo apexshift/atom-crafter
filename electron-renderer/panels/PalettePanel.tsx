@@ -8,12 +8,12 @@ import { setDrag, clearDrag } from '../drag/dragState.js';
 import { componentNameError, toComponentName } from '../features/props/component-model/componentName.js';
 import useDismiss from '../primitives/ui/useDismiss.js';
 import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
+import ShortcutTooltip from '../primitives/shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../shortcuts/tooltipTimings.ts';
+} from '../primitives/ui/tooltipTimings.ts';
 
 // The hover preview's width (see .comp-preview) and its distance from the row.
 const PREVIEW_WIDTH = 360;

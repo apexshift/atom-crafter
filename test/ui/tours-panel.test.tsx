@@ -16,8 +16,8 @@ import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.ts
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/client/tours/useTourStore.ts';
 import { useTourSync } from '../../electron-renderer/features/tours/useTourSync.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
-import { invoke } from '../../electron-renderer/shortcuts/commandRegistry.ts';
-import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';
+import { invoke } from '../../electron-renderer/app/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../../electron-renderer/app/shortcuts/waveOneHandlers.ts';
 import type { RailTab } from '../../electron-renderer/primitives/ui/Rail.tsx';
 
 const PAGES: RailTab = { id: 'pages', commandId: 'togglePagesPanel', Icon: PagePanelIcon };

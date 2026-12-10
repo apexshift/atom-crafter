@@ -1,9 +1,11 @@
 // consumer: editor shell — manager panel rail. Code and Terminal sit above Tours and Keyboard Shortcuts.
 // Panel.Rail must be a direct child of Panel; this component owns that Panel.
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import Button from "../primitives/ui/Button.tsx";
 import Panel from "../primitives/ui/Panel.tsx";
-import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
+import ShortcutTooltip from "../primitives/shortcuts/ShortcutTooltip.tsx";
+import { AppModeContext } from "./shortcuts/appModeContext";
+import { matchEvent } from "./shortcuts/matcher";
 import { CodeIcon, KeyboardIcon, TerminalIcon } from "../primitives/icons/index.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import type { RailTab } from "../primitives/ui/Rail.tsx";
@@ -30,11 +32,13 @@ export function ManagerRail({
   const shortcutsOpen = useWorkspaceStore((s) => s.shortcutsOpen);
   const codeOpen = useWorkspaceStore((s) => s.codeOpen);
   const termOpen = useWorkspaceStore((s) => s.termOpen);
+  const appMode = useContext(AppModeContext);
   return (
     <Panel name="manager">
       <Panel.Rail
         groups={groups}
         footerTabs={footerTabs}
+        matchCommand={(event) => matchEvent(event, appMode)}
         aboveFooter={
           <>
             <ShortcutTooltip commandId="toggleCodeDock" label={codeOpen ? "Hide Code" : "Show Code"} side="left" align="center">

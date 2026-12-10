@@ -7,10 +7,10 @@
 // test asserts how many commands or categories it contains.
 
 import { describe, expect, test } from 'vitest';
-import { filterShortcuts } from '../../electron-renderer/shortcuts/shortcutRows.ts';
+import { filterShortcuts } from '../../electron-renderer/app/shortcuts/shortcutRows.ts';
 import { SHORTCUTS, CATEGORIES } from '../../shared/shortcuts/registry.ts';
-import { isRegistered, _reset } from '../../electron-renderer/shortcuts/commandRegistry.ts';
-import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';
+import { isRegistered, _reset } from '../../electron-renderer/app/shortcuts/commandRegistry.ts';
+import { registerWaveOneHandlers } from '../../electron-renderer/app/shortcuts/waveOneHandlers.ts';
 
 // ---------------------------------------------------------------------------
 // Fixture registry — a small, stable set designed to exercise every rule.

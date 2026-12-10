@@ -56,7 +56,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 - CMS, WordPress, and data sources live in `electron-renderer/features/cms`, `electron-renderer/features/wordpress`, and `electron-renderer/features/data-sources`.
 - Variables lives in `electron-renderer/features/variables`.
 - Design System lives in `electron-renderer/features/design-system`.
-- [ShortcutsPanel.tsx](./ShortcutsPanel.tsx) — searchable keyboard-shortcut reference, sourced from `shared/shortcuts/registry.ts`.
+- The shortcuts dialog lives in `electron-renderer/app/shortcuts/ShortcutsPanel.tsx`.
 - [WelcomeScreen.tsx](./WelcomeScreen.tsx) — pre-project-open screen: recent projects, plus the two new-project flows below.
 
 ## Canvas / preview

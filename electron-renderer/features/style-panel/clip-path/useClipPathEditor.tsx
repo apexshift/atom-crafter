@@ -5,7 +5,7 @@ import CodeEditor, { type CodeEditorTokenHighlight } from '../../../primitives/u
 import SegmentedControl from '../../../primitives/ui/SegmentedControl'
 import Select from '../../../primitives/ui/Select'
 import PropDocHint from '../../../primitives/ui/PropDocHint'
-import { isInTextField } from '../../../shortcuts/focus-context'
+import { isInTextField } from '../../../app/shortcutHost.ts'
 import { RefreshIcon, HelpCircleIcon, QuestionIcon } from '../../../primitives/icons/index.ts'
 import { type ClipPathWriter, createClipPathWriter } from './write'
 import {

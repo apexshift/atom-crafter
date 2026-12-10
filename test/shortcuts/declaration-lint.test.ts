@@ -3,7 +3,7 @@
 // text, never against the repo. Pointing it at the real trees is #149.
 
 import { describe, expect, test } from 'vitest';
-import { scanDeclarations } from '../../electron-renderer/shortcuts/declarationLint';
+import { scanDeclarations } from '../../electron-renderer/app/shortcuts/declarationLint';
 
 /** Fixture source — a file's worth of context around the registration under test. */
 const src = (body: string) => `import { useEffect } from 'react';\n\n${body}\n`;
@@ -81,7 +81,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
   });
 
-  test('a key-relay marker on a src/ path is reported', () => {
+  test('a key-relay marker outside electron-main is reported', () => {
     const problems = scanDeclarations(
       'electron-renderer/app/canvas/PreviewPane.tsx',
       src(`// key-relay: replays the canvas keys on our own document.\nwindow.addEventListener('keydown', onKey);`)

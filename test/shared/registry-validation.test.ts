@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from 'vitest';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
-import { validateRegistry, type RegistryCommand } from '../../electron-renderer/shortcuts/validateRegistry';
+import { validateRegistry, type RegistryCommand } from '../../electron-renderer/app/shortcuts/validateRegistry';
 
 /** A fixture command — only the fields a test is making a point about. */
 function command(
