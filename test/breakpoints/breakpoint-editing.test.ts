@@ -11,7 +11,7 @@ import {
   uniqueBreakpointId,
   updateBreakpoint,
   type Breakpoint,
-} from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+} from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { isViewMode } from '../../electron-renderer/canvas/activeBreakpoint.ts';
 import { bp } from '../helpers/breakpoints'

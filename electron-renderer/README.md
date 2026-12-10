@@ -102,10 +102,9 @@ Each has its own README with the file-level detail:
 - [panels/](./panels/README.md) — the feature panels that fill the rail, the
   inspector, and the dock (Pages, Palette, Structure, Style, Assets, Git, CMS, …).
 - [ui/](./primitives/ui/README.md) — generic, panel-agnostic UI building blocks.
-- [style-panel/](./style-panel/README.md) — the CSS/style editor for the selected
-  element.
+- [features/style-panel/](./features/style-panel/README.md) — the CSS editor, class labels, breakpoint edits, the breakpoint manager, and the column guides modal.
 - [schema/](./schema/README.md) — HTML element attribute schemas. CMS and content schemas live in [features/cms](./features/cms).
-- [class/](./class/README.md) — CSS class handling on elements.
+- [class/](./class/README.md) — `classAttr.ts` stays here because the page model imports it. Class labels live in [features/style-panel/class](./features/style-panel/class/README.md).
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
 - [features/code/](./features/code/README.md) — the code dock.
 - [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.

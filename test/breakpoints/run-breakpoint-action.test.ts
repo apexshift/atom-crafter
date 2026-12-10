@@ -3,13 +3,13 @@
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import postcss from 'postcss';
-import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../../electron-renderer/breakpoints/runBreakpointAction.ts';
+import { runDeleteBreakpoint, runMediaAffectingUpdate, runSetBase } from '../../electron-renderer/features/style-panel/breakpoints/runBreakpointAction.ts';
 import {
   deleteBreakpoint,
   reorderBreakpoints,
   setBaseBreakpoint,
   updateBreakpoint,
-} from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+} from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
 import { makeStyleRepo } from '../../electron-renderer/repos/styleRepo.ts';
 import {
   applyModelToRoot,

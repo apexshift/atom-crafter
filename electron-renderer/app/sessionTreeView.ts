@@ -5,8 +5,8 @@
 // hook memoises these and hands the results to the canvas and the panels.
 
 import { isInlineRun } from "../drag/treeSelection.js";
-import { rendersOwnElement } from "../class/liveClasses.js";
-import { renderedClassLabel } from "../class/classNames.js";
+import { rendersOwnElement } from "../features/style-panel/class/liveClasses.js";
+import { renderedClassLabel } from "../features/style-panel/class/classNames.js";
 import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../component-model/bindings.js";
 import { clientDirectiveOf } from "../panels/astroMeta.ts";

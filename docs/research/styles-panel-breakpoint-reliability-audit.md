@@ -13,8 +13,8 @@
 | Style panel host / store | `electron-renderer/panels/StylePanel.tsx`, `src/style-panel/README.md`, `useStyleStore.ts`, ADR-0010 / 0011 / 0012 |
 | Style engine | `src/style-panel/lib/style-model.ts`, `lib/css.ts`, `lib/cascade.ts`, `lib/resolved.ts`, `lib/computed-style.ts`, `lib/native-styles.ts`, `lib/embed-sources.ts`, `lib/responsive-indicator.ts` |
 | Write path | `useStyleWrites.ts`, `useRuleEdits.ts`, `useStyleContexts.ts`, `useBreakpointDots.ts` |
-| Breakpoints | `shared/breakpoints.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/breakpoints/*`, `electron-renderer/canvas/activeBreakpoint.ts`, `electron-renderer/canvas/useCanvasStore.ts` |
-| Manager UI | `electron-renderer/panels/BreakpointManagerPopover.tsx`, `PreviewPane.tsx` (canvas chrome) |
+| Breakpoints | `shared/breakpoints.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/features/style-panel/breakpoints/*`, `electron-renderer/canvas/activeBreakpoint.ts`, `electron-renderer/canvas/useCanvasStore.ts` |
+| Manager UI | `electron-renderer/features/style-panel/BreakpointManagerPopover.tsx`, `PreviewPane.tsx` (canvas chrome) |
 | Prior research | issue [#779](https://github.com/apexshift/atom-crafter/issues/779). `docs/research/claim-model-block-paths.md` is not in this repo. Wayfinder prompt `docs/app/wayfinder/phase-2/2.2-responsive-indicator-dots-style-properties.md` |
 | Vocabulary | `CONTEXT.md` — Breakpoint / Active / Editing / Responsive control indicator |
 | Tests | `test/style-panel/style-model.test.ts`, `native-styles-breakpoints.test.ts`, `run-breakpoint-action.test.ts`, `breakpoint-*.test.*`, `responsive-indicator*.test.*`, `breakpoint-write-sync.test.ts` |
@@ -168,7 +168,7 @@ Honesty = the UI’s claim about *what is authored, where, and what an edit will
 
 ## 4. Breakpoint Manager UI audit
 
-**File:** `electron-renderer/panels/BreakpointManagerPopover.tsx` (+ CSS).  
+**File:** `electron-renderer/features/style-panel/BreakpointManagerPopover.tsx` (+ CSS).  
 **Entry:** canvas breakpoint-manager button in `PreviewPane` (not Framework-gated — correct per header comment).
 
 | Capability | Present? | Reliability / honesty notes |
@@ -454,9 +454,9 @@ W3.2 / W3.4 / W5 / W7 polish after integrity lands
 | `useEditingBreakpoint` | `src/style-panel/useStyleContexts.ts` | Canvas → panel context |
 | `editingBreakpointFor` | `electron-renderer/canvas/activeBreakpoint.ts` | View-mode → base |
 | `updateBreakpoints` / `*BreakpointAction` | `electron-renderer/canvas/useCanvasStore.ts` | List vs engine mutations |
-| `runSetBase` / `runPauseToggle` / `runDeleteBreakpoint` | `electron-renderer/breakpoints/runBreakpointAction.ts` | Multi-file engine actions |
+| `runSetBase` / `runPauseToggle` / `runDeleteBreakpoint` | `electron-renderer/features/style-panel/breakpoints/runBreakpointAction.ts` | Multi-file engine actions |
 | `listModelFiles` | `electron-main/style/breakpoints.ts` | Marker-only file scan |
-| `BreakpointManagerPopover` | `electron-renderer/panels/BreakpointManagerPopover.tsx` | Manager UI |
+| `BreakpointManagerPopover` | `electron-renderer/features/style-panel/BreakpointManagerPopover.tsx` | Manager UI |
 | `nativeStylingAvailable` | `src/style-panel/lib/embed-sources.ts` | Always `false` |
 
 ---

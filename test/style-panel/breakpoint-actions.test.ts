@@ -12,7 +12,7 @@ import {
   transformAstroWithModels,
   transformFileText,
   transformModelCss,
-} from '../../electron-renderer/breakpoints/breakpointActions.ts';
+} from '../../electron-renderer/features/style-panel/breakpoints/breakpointActions.ts';
 import {
   applyModelToRoot,
   emptyStyleModel,

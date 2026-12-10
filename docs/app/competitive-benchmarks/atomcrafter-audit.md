@@ -49,7 +49,7 @@ rebuild.
 | Live canvas with Astro dev preview | Embeds the running `astro dev` server in an iframe; the canvas is the site's real output | `electron-renderer/panels/PreviewPane.tsx` |
 | Patch-based DOM updates | Diffs rendered HTML against itself and patches the DOM in place for most edits — no iframe reload, no scroll-position loss | CHANGELOG 0.1.8 |
 | Multi-breakpoint canvas | Project-owned breakpoints (Desktop, Tablet, Mobile landscape, Mobile portrait by default); "All" mode shows every breakpoint side by side simultaneously | CONTEXT.md, `electron-renderer/panels/CanvasView.tsx` |
-| Breakpoint manager | Add, rename, reorder, pause, and delete breakpoints from a popover; any breakpoint can be flagged as the base | `electron-renderer/panels/BreakpointManagerPopover.tsx` |
+| Breakpoint manager | Add, rename, reorder, pause, and delete breakpoints from a popover; any breakpoint can be flagged as the base | `electron-renderer/features/style-panel/BreakpointManagerPopover.tsx` |
 | Responsive control indicator | Magenta overlay on a breakpoint button when that breakpoint has authored values differing from the active breakpoint | CONTEXT.md, `src/style-panel/useStyleStore.ts` |
 | Click-to-select | Click any element on the canvas to select it; zero-height elements and pointer-capturing carousels/sliders are handled by cursor hit-test | CHANGELOG 0.1.5 |
 | Element outlines and hover rings | Outlines track animated elements (CSS marquees), `display: contents` islands, and `<Fragment set:html>` chunks | CHANGELOG 0.1.4 |

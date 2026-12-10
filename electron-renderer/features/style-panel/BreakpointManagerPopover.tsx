@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './BreakpointManagerPopover.css';
-import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../primitives/icons/index.ts';
-import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../primitives/icons/breakpointIconCatalog.ts';
+import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../../primitives/icons/index.ts';
+import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../../primitives/icons/breakpointIconCatalog.ts';
 import {
   addBreakpoint,
   pauseBreakpoint,
@@ -10,9 +10,9 @@ import {
   setBaseBreakpoint,
   updateBreakpoint,
   type Breakpoint,
-} from '../breakpoints/breakpointEditing.ts';
-import type { ProjectBreakpointId } from '../../shared/breakpoints.ts';
-import { inOwnedPopup } from '../features/style-panel/lib/popup-layer.ts';
+} from './breakpoints/breakpointEditing.ts';
+import type { ProjectBreakpointId } from '../../../shared/breakpoints.ts';
+import { inOwnedPopup } from './lib/popup-layer.ts';
 
 const WIDTH = 320;
 

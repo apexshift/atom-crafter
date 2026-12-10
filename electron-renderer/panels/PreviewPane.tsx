@@ -31,8 +31,8 @@ import {
 } from '../shortcuts/tooltipTimings.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { breakpointIconComponentFor } from '../primitives/icons/breakpointIconCatalog.ts';
-import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
-import ColumnGuidesModal from './ColumnGuidesModal.tsx';
+import BreakpointManagerPopover from '../features/style-panel/BreakpointManagerPopover.tsx';
+import ColumnGuidesModal from '../features/style-panel/ColumnGuidesModal.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,

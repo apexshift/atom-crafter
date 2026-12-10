@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { renderedClassLabel } from '../../electron-renderer/class/classNames';
+import { renderedClassLabel } from '../../electron-renderer/features/style-panel/class/classNames';
 
 const expr = {
   id: 'hero',

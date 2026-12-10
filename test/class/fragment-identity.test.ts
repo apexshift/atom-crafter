@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import { rendersOwnElement, liveClassesById } from '../../electron-renderer/class/liveClasses';
+import { rendersOwnElement, liveClassesById } from '../../electron-renderer/features/style-panel/class/liveClasses';
 import StructurePanel from '../../electron-renderer/features/structure/StructurePanel';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';

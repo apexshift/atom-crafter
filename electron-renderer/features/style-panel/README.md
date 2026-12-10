@@ -1,5 +1,11 @@
 # style-panel
 
+This directory owns the style inspector, the class labels in [`class/`](./class/README.md), the breakpoint list in [`breakpoints/`](./breakpoints/README.md), `BreakpointManagerPopover.tsx`, and `ColumnGuidesModal.tsx`. `electron-renderer/class/classAttr.ts` stays outside this directory because the page model imports it.
+
+A file here does not import another feature, `electron`, or `electron-main`.
+
+Primitives, stores, and other features do not import this directory. `electron-renderer/app` passes class labels into the structure panel and passes breakpoint actions into the canvas store. `PreviewPane` opens the breakpoint manager and the column guides modal.
+
 The dedicated UI for editing CSS on the currently-selected canvas element:
 properties, values, colors, gradients, shadows, transforms, filters,
 grid/flex layout, and per-breakpoint / per-state (`:hover`/`:focus`/`:active`)
@@ -191,11 +197,8 @@ Small helpers not specific to any one section: [`color.ts`](./shared/color.ts) (
 
 ## Relation to sibling directories
 
-`style-panel` is the consumer, not the owner, of several cross-cutting
-concerns: `../tokens` supplies the design tokens surfaced through
-`VariableConnect`'s variable picker; `../class` owns CSS class
-assignment/management on elements (this panel edits the *rules* a class
-picks up, not the class list itself); `../icons` supplies every icon used
+`style-panel` owns its class labels and breakpoint edits, and it consumes several siblings: `../tokens` supplies the design tokens surfaced through
+`VariableConnect`'s variable picker; [`class/`](./class/README.md) owns the class labels, and `electron-renderer/class/classAttr.ts` writes a class onto a node because the page model imports that file; `../icons` supplies every icon used
 throughout (imported everywhere as `../icons/index.ts`); `../shortcuts`
 supplies the widget-local/global-shortcut distinction enforced
 by the declaration lint (see CONTEXT.md) that this directory's popovers

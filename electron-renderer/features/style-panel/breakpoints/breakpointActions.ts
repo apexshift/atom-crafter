@@ -11,10 +11,10 @@ import {
   readModelFromRoot,
   recompileModelInRoot,
   type StyleModel,
-} from '../features/style-panel/lib/style-model';
-import type { BreakpointDef } from '../features/style-panel/lib/native-styles';
-import { extractStyleRegions, parseRegion, renderEmbed, splitEmbed } from '../features/style-panel/lib/css';
-import type { BreakpointId } from '../features/style-panel/lib/types';
+} from '../lib/style-model';
+import type { BreakpointDef } from '../lib/native-styles';
+import { extractStyleRegions, parseRegion, renderEmbed, splitEmbed } from '../lib/css';
+import type { BreakpointId } from '../lib/types';
 
 const MODEL_MARKER = 'atomcrafter:model';
 
