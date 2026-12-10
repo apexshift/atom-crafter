@@ -2,8 +2,8 @@
 // Reuses the shared SegmentedControl chrome; placed immediately before the
 // project name.
 
-import SegmentedControl from "../primitives/ui/SegmentedControl.tsx";
-import { CanvasIcon, CodeIcon } from "../primitives/icons/index.ts";
+import SegmentedControl from "../../primitives/ui/SegmentedControl.tsx";
+import { CanvasIcon, CodeIcon } from "../../primitives/icons/index.ts";
 import type { EditorMode } from "./ideModeController.ts";
 
 const OPTIONS = [

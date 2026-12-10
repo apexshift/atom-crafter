@@ -26,7 +26,7 @@ beforeAll(async () => {
     });
   }
   monaco = await loadMonaco();
-  const { registerAstroLanguage } = await import('../../electron-renderer/ide/astroLanguage.ts');
+  const { registerAstroLanguage } = await import('../../electron-renderer/features/ide/astroLanguage.ts');
   registerAstroLanguage(monaco);
   // The embedded TypeScript tokenizer loads lazily (the editor re-tokenizes
   // when it lands); colorize awaits it so tokenize below sees real tokens.

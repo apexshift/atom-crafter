@@ -1,7 +1,7 @@
 // consumer: IDE File tree listing filter + folder nodes (#593).
 // Pure helpers — fake listings in tests; IPC listing stays in the shell.
 
-import type { FolderTreeNode } from '../primitives/ui/FolderTree.tsx';
+import type { FolderTreeNode } from '../../primitives/ui/FolderTree.tsx';
 
 export type IdeTreeEntry = {
   /** Project-relative posix path. */

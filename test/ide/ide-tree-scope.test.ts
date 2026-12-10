@@ -7,8 +7,8 @@ import {
   scopeRels,
   isScopeRoot,
   SCOPED_ROOTS,
-} from '../../electron-renderer/ide/fileTreeModel.ts';
-import { createIdeModeController } from '../../electron-renderer/ide/ideModeController.ts';
+} from '../../electron-renderer/features/ide/fileTreeModel.ts';
+import { createIdeModeController } from '../../electron-renderer/features/ide/ideModeController.ts';
 
 const LISTING = [
   'astro.config.mjs',

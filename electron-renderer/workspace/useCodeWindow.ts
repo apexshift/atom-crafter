@@ -8,7 +8,7 @@ import { styleRepo } from '../platform/styleRepo.ts';
 import { pageRepo } from '../platform/pageRepo.ts';
 import { findImportOf } from '../../engine/page/dataSuggest.js';
 import type { UndoCommand } from '../../engine/page/history.ts';
-import { fileName } from '../ide/fileName.ts';
+import { fileName } from '../features/ide/fileName.ts';
 import { digestForWrite } from '../platform/writeDigest.ts';
 import { settleConflict } from '../primitives/ui/chooseWriteConflict.tsx';
 

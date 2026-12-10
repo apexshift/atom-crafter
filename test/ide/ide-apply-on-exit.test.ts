@@ -3,7 +3,7 @@
 // Apply / Discard / Cancel. Fake I/O only — no Monaco, no App mount.
 
 import { describe, test, expect, vi } from 'vitest';
-import { createIdeModeController } from '../../electron-renderer/ide/ideModeController.ts';
+import { createIdeModeController } from '../../electron-renderer/features/ide/ideModeController.ts';
 
 function makeController(
   overrides: Partial<Parameters<typeof createIdeModeController>[0]> = {},

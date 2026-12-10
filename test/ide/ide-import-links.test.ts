@@ -3,7 +3,7 @@
 // then the candidate files a specifier could mean. Pure — no Monaco, no I/O.
 
 import { describe, test, expect } from 'vitest';
-import { findImportSpecifiers, importCandidates, parseTsconfigAliases } from '../../electron-renderer/ide/importLinks.ts';
+import { findImportSpecifiers, importCandidates, parseTsconfigAliases } from '../../electron-renderer/features/ide/importLinks.ts';
 
 const specs = (src: string) =>
   findImportSpecifiers(src).map((s) => ({ ...s, text: src.slice(s.start, s.end) }));

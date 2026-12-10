@@ -5,7 +5,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   localIdeSessionStore,
   sessionKeyForProject,
-} from '../../electron-renderer/ide/ideSessionStorage.ts';
+} from '../../electron-renderer/features/ide/ideSessionStorage.ts';
 
 const memory = new Map<string, string>();
 

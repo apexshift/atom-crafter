@@ -2,9 +2,9 @@
 // compositor hook — IDE enter, save, and project-close (#702)
 // dirty-leave confirm stays in the compositor (it needs the confirm host)
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { ipc } from '../platform/ipc.ts';
-import { usePageStore, filePathOf } from '../client/page/usePageStore.ts';
-import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
+import { ipc } from '../../platform/ipc.ts';
+import { usePageStore, filePathOf } from '../../client/page/usePageStore.ts';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import {
   createIdeModeController,
   type EditorMode,
@@ -12,7 +12,6 @@ import {
   type IdeSessionState,
 } from './ideModeController.ts';
 import { localIdeSessionStore } from './ideSessionStorage.ts';
-import { releaseDockDraft, setDockDraft } from '../features/code/dockDraft.ts';
 
 export type UseIdeGlueResult = {
   ideController: IdeModeController;
@@ -31,10 +30,14 @@ export function useIdeGlue({
   flushSave,
   showToast,
   reloadFromDisk,
+  releaseDockDraft,
+  setDockDraft,
 }: {
   flushSave: () => Promise<void>;
   showToast: (msg: string, kind?: string) => void;
   reloadFromDisk: () => Promise<void>;
+  releaseDockDraft: (reason: 'ide', nextDocKey: null) => Promise<boolean>;
+  setDockDraft: (next: null) => void;
 }): UseIdeGlueResult {
   // Keep refs so the controller's injected deps always call the latest version
   // without needing to recreate the controller on every render.
@@ -131,7 +134,7 @@ export function useIdeGlue({
     }
     useWorkspaceStore.getState().closeCode();
     useWorkspaceStore.getState().closeTerminal();
-  }, [ideController, showToast]);
+  }, [ideController, releaseDockDraft, showToast]);
 
   const saveIdeBuffer = useCallback(async () => {
     if (ideController.getMode() !== 'ide') return;
@@ -148,7 +151,7 @@ export function useIdeGlue({
       ideController.resetToVisual();
       setDockDraft(null);
     }
-  }, [project, ideController]);
+  }, [ideController, project, setDockDraft]);
 
   return { ideController, editorMode, ideMode, enterIdeMode, saveIdeBuffer, absToRel };
 }

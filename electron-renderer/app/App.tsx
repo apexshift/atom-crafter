@@ -16,7 +16,7 @@ import { useUndoShortcuts } from '../features/pages/useUndoShortcuts';
 import { anchorId, selectAnchorId, useSelectionStore } from '../client/selection/useSelectionStore';
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useGitSync } from "../features/git/useGitSync.ts";
-import { useIdeGlue } from "../ide/useIdeGlue.ts";
+import { useIdeGlue } from "../features/ide/useIdeGlue.ts";
 import { useCodeWindow } from "../workspace/useCodeWindow.ts";
 import { useDevServer } from "./useDevServer.ts";
 import { usePreviewRecovery } from "./usePreviewRecovery.ts";
@@ -43,7 +43,7 @@ import {
 } from '../features/pages/use-cases/projectLifecycle.ts';
 import { applyDockSource } from '../features/pages/use-cases/applyDockSource.ts';
 import { parseLocalImports } from '../features/code/codeDockBinding.ts';
-import { registerDockDraftGate, releaseDockDraft } from '../features/code/dockDraft.ts';
+import { registerDockDraftGate, releaseDockDraft, setDockDraft } from '../features/code/dockDraft.ts';
 import { registerLocalImportParser } from '../primitives/ui/localImports.ts';
 import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { tellCanvas } from './canvas/canvasQuery.js';
@@ -259,7 +259,7 @@ export default function App() {
     enterIdeMode,
     saveIdeBuffer,
     absToRel,
-  } = useIdeGlue({ flushSave, showToast, reloadFromDisk });
+  } = useIdeGlue({ flushSave, showToast, reloadFromDisk, releaseDockDraft, setDockDraft });
 
   // Load-project deps ref
   const setManagerView = (panel: string, view: string) => {

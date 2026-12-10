@@ -105,10 +105,10 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `button-panels`
 
 - [ ] Depends on `kit-boundary`.
-- [ ] Edits files under `electron-renderer/panels` and `electron-renderer/ide` that contain a raw `<button>`.
+- [ ] Edits files under `electron-renderer/panels` and `electron-renderer/features/ide` that contain a raw `<button>`.
 - [ ] One change. Same replacement rule as `button-shell`.
 - [ ] Result you see. Panel actions that match `Button` use it. Wizard steps and list rows that are not that control stay as they are.
-- [ ] Unit. The panel tests you touched, named by `rg -l "<button" electron-renderer/panels electron-renderer/ide`, have a matching test file that still passes. Run those files, not the full suite.
+- [ ] Unit. The panel tests you touched, named by `rg -l "<button" electron-renderer/panels electron-renderer/features/ide`, have a matching test file that still passes. Run those files, not the full suite.
 - [ ] Live. Open Pages, Assets, and the IDE file tree. Click one primary action and one destructive action in each. Pass means the action runs and the destructive control still looks dangerous.
 - [ ] Perf. Same probe and fail rule as `kit-boundary`. Review-gated.
 
