@@ -15,7 +15,7 @@ import {
   codeParts,
   templateHoles,
   type CodePart,
-} from '../../electron-renderer/component-model/bindings.js';
+} from '../../electron-renderer/features/props/component-model/bindings.js';
 import { deleteChipAtCaret } from '../../electron-renderer/primitives/ui/chipKeys.js';
 import {
   autoQueryName,

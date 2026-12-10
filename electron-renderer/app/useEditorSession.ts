@@ -10,7 +10,7 @@ import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { usePageStore, filePathOf, type OpenFileDeps, type CurrentPage } from "../client/page/usePageStore";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useCanvasActionHandlers } from "../canvas/useCanvasActionHandlers.js";
-import { useInstanceProps } from "../selection/useInstanceProps.js";
+import { useInstanceProps } from "../features/props/useInstanceProps.js";
 import { useAssetPick } from "../features/assets/useAssetPick.ts";
 import { useIdeModeSwitch } from "../ide/useIdeModeSwitch.ts";
 import { useTourSession } from "../features/tours/useTourSession.ts";

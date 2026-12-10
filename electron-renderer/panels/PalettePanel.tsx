@@ -5,7 +5,7 @@ import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, Elemen
 import { rankInsertItems } from '../drag/insertRank.js';
 import FolderTree, { type FolderTreeNode } from '../primitives/ui/FolderTree.tsx';
 import { setDrag, clearDrag } from '../drag/dragState.js';
-import { componentNameError, toComponentName } from '../component-model/componentName.js';
+import { componentNameError, toComponentName } from '../features/props/component-model/componentName.js';
 import useDismiss from '../primitives/ui/useDismiss.js';
 import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';

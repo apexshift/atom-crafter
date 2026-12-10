@@ -1,8 +1,8 @@
 // Sync template codec bridge for the code dock HTML pane (#103).
 // Reaches Electron only through ipc.template.* (bridge test gate).
 
-import type { Node } from '../page/pageModel';
-import { ipc } from '../platform/ipc';
+import type { Node } from '../../../page/pageModel';
+import { ipc } from '../../../platform/ipc';
 
 type TemplateCodec = {
   serializeNodes: (nodes: Node[]) => string;

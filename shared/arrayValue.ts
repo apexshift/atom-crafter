@@ -237,7 +237,7 @@ export function moveItem<T>(items: T[] | null | undefined, from: number, to: num
   if (!Number.isInteger(from) || from < 0 || from >= list.length) return list;
   const gap = Math.max(0, Math.min(list.length, Math.trunc(to)));
   if (gap === from || gap === from + 1) return list;
-  const [moved] = list.splice(from, 1);
-  list.splice(gap > from ? gap - 1 : gap, 0, moved);
+  const taken = list.splice(from, 1);
+  list.splice(gap > from ? gap - 1 : gap, 0, ...taken);
   return list;
 }

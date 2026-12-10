@@ -5,7 +5,7 @@
 // "make a component from this" is on offer. No stores, no React.
 
 import { namesIn } from "../class/classAttr.js";
-import { toComponentName } from "../component-model/componentName.js";
+import { toComponentName } from "../features/props/component-model/componentName.js";
 import { ASTRO_ASSETS, astroAsset as astroAssetDef } from "../asset/astroAssets.js";
 import { getElementSchema, HTML_TAGS } from "../schema/elementSchemas.js";
 import { findParentList, findParentNode } from "../page/pageModelQueries.js";
