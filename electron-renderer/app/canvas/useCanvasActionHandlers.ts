@@ -5,9 +5,9 @@
 // value at call time, not at render time.
 
 import { useCallback, useRef } from 'react';
-import { anchorId, useSelectionStore } from '../client/selection/useSelectionStore';
-import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../client/page/usePageStore';
-import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore';
+import { anchorId, useSelectionStore } from '../../client/selection/useSelectionStore';
+import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../../client/page/usePageStore';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
 import {
   insertNode,
@@ -19,18 +19,18 @@ import {
   type ImportPaths,
   type MoveTarget,
   type Toast,
-} from '../../engine/page/pageModel';
+} from '../../../engine/page/pageModel';
 import {
   insertTargetFor as placeInsert,
   type InsertItem,
-} from '../../engine/drag/insertTarget.js';
-import type { InsertSearchItem } from '../primitives/ui/InsertSearch.tsx';
-import type { ApplyMutation, EditorPageState } from '../features/pages/usePageModel';
-import { describeNode, usesPageScope } from '../../engine/page/pageModelQueries.js';
-import { ipc } from '../platform/ipc';
-import { pageRepo } from '../repos/pageRepo';
+} from '../../../engine/drag/insertTarget.js';
+import type { InsertSearchItem } from '../../primitives/ui/InsertSearch.tsx';
+import type { ApplyMutation, EditorPageState } from '../../features/pages/usePageModel';
+import { describeNode, usesPageScope } from '../../../engine/page/pageModelQueries.js';
+import { ipc } from '../../platform/ipc';
+import { pageRepo } from '../../repos/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
-import { childrenOf, isParent, nodeNoun } from '../../engine/page/node';
+import { childrenOf, isParent, nodeNoun } from '../../../engine/page/node';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers

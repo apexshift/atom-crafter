@@ -16,7 +16,7 @@ The app has two modes, toggled with **⌘\\**:
 **Visual mode** is the main editor screen, assembled in [App.tsx](./app/App.tsx), the root
 component. Roughly:
 
-- A **canvas** (center) — [panels/PreviewPane.tsx](./panels/PreviewPane.tsx) renders
+- A **canvas** (center) — [app/canvas/PreviewPane.tsx](./app/canvas/PreviewPane.tsx) renders
   the live preview iframe and the selection/hover overlay on top of it.
 - A **left rail** of panel toggles ([ui/Rail.tsx](./primitives/ui/Rail.tsx), wired in [ui/Panel.tsx](./primitives/ui/Panel.tsx)) opening
   panels like Pages, Palette (component library), Layouts, Structure (the page's

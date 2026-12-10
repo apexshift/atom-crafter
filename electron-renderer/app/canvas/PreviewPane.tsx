@@ -1,38 +1,38 @@
-import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
+import { HASH, MSG } from '../../../shared/canvasProtocol.ts';;
 import './PreviewPane.css';
 import React from 'react';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from '../canvas/canvasQuery.js';
-import { forgetComputedColors } from '../features/style-panel/lib/computed-color';
-import { forgetComputedStyles } from '../features/style-panel/lib/computed-style';
-import { inlineEditLabel } from '../canvas/checkEditable.js';
-import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from '../canvas/outlineBoxes.js';
-import { useSelectionStore, selectHoverNodeId } from '../client/selection/useSelectionStore';
-import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/spacingBands.js';
-import { setModifiers } from '../features/style-panel/lib/modifiers.ts';
-import { useStyleStore } from '../features/style-panel/useStyleStore';
-import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore';
-import { ipc } from '../platform/ipc';
+import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from './canvasQuery.js';
+import { forgetComputedColors } from '../../features/style-panel/lib/computed-color';
+import { forgetComputedStyles } from '../../features/style-panel/lib/computed-style';
+import { inlineEditLabel } from './checkEditable.js';
+import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from './outlineBoxes.js';
+import { useSelectionStore, selectHoverNodeId } from '../../client/selection/useSelectionStore';
+import { spacingBands, type ElementSpacing, type SpacingKind } from './spacingBands.js';
+import { setModifiers } from '../../features/style-panel/lib/modifiers.ts';
+import { useStyleStore } from '../../features/style-panel/useStyleStore';
+import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore';
+import { ipc } from '../../platform/ipc';
 import {
   DEFAULT_COLUMN_GUIDES,
   columnGuideCount,
   columnGuidesFromUnknown,
   isColumnGuidesSettings,
   type ColumnGuidesSettings,
-} from '../../shared/columnGuides.ts';
-import { matchEvent } from '../shortcuts/matcher';
-import { AppModeContext } from '../shortcuts/appModeContext';
-import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
+} from '../../../shared/columnGuides.ts';
+import { matchEvent } from '../../shortcuts/matcher';
+import { AppModeContext } from '../../shortcuts/appModeContext';
+import ShortcutTooltip from '../../shortcuts/ShortcutTooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from '../../primitives/ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
-} from '../shortcuts/tooltipTimings.ts';
-import { BY_ID } from '../../shared/shortcuts/registry.ts';
-import { breakpointIconComponentFor } from '../primitives/icons/breakpointIconCatalog.ts';
-import BreakpointManagerPopover from '../features/style-panel/BreakpointManagerPopover.tsx';
-import ColumnGuidesModal from '../features/style-panel/ColumnGuidesModal.tsx';
+} from '../../shortcuts/tooltipTimings.ts';
+import { BY_ID } from '../../../shared/shortcuts/registry.ts';
+import { breakpointIconComponentFor } from '../../primitives/icons/breakpointIconCatalog.ts';
+import BreakpointManagerPopover from '../../features/style-panel/BreakpointManagerPopover.tsx';
+import ColumnGuidesModal from '../../features/style-panel/ColumnGuidesModal.tsx';
 import {
   ALL_VIEW_MODE,
   CUSTOM_VIEW_MODE,
@@ -40,12 +40,12 @@ import {
   isAllView,
   isCustomView,
   type ActiveBreakpoint,
-} from '../canvas/activeBreakpoint.ts';
-import { askGeneration, acceptsGenerationReport, generationQuestionKey } from '../canvas/generationReport.ts';
+} from './activeBreakpoint.ts';
+import { askGeneration, acceptsGenerationReport, generationQuestionKey } from './generationReport.ts';
 import {
   pausedBreakpointTooltip,
   viewingEditingChrome,
-} from '../canvas/viewingEditing.ts';
+} from './viewingEditing.ts';
 import {
   CanvasIcon,
   GearIcon,
@@ -64,10 +64,10 @@ import {
   LockedIcon,
   CursorPointerIcon,
   elementIcon,
-} from '../primitives/icons/index.ts';
-import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
-import { UndoRedoGroup } from '../app/UndoRedoGroup.tsx';
-import type { HistoryControls } from '../../engine/page/history.ts';
+} from '../../primitives/icons/index.ts';
+import type { Breakpoint, ProjectBreakpointId } from '../../../shared/breakpoints.js';
+import { UndoRedoGroup } from '../UndoRedoGroup.tsx';
+import type { HistoryControls } from '../../../engine/page/history.ts';
 
 type OverlayInfo = {
   label?: string;

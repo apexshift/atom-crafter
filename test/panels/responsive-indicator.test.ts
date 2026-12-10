@@ -174,14 +174,14 @@ describe('displayedOf', () => {
 
 describe('the magenta overlay lives on the canvas breakpoint buttons', () => {
   test('PreviewPane paints the reused section-block-dot over a breakpoint button', () => {
-    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/panels/PreviewPane.tsx'), 'utf8')
+    const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/app/canvas/PreviewPane.tsx'), 'utf8')
     expect(src).toContain('section-block-dot')
     expect(src).toContain('is-responsive')
     expect(src).toContain('differingBreakpoints')
   })
 
   test('the overlay uses --color-tag-bg, not blue or orange', () => {
-    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/panels/PreviewPane.css'), 'utf8')
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../electron-renderer/app/canvas/PreviewPane.css'), 'utf8')
     const rule = css.match(/\.breakpoint-btns[\s\S]*?\.section-block-dot\.is-responsive\s*\{[^}]+\}/)?.[0] ?? ''
     expect(rule).toContain('--color-tag-bg')
     expect(rule).not.toContain('--color-info')

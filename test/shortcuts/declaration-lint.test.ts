@@ -83,7 +83,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a key-relay marker on a src/ path is reported', () => {
     const problems = scanDeclarations(
-      'electron-renderer/panels/PreviewPane.tsx',
+      'electron-renderer/app/canvas/PreviewPane.tsx',
       src(`// key-relay: replays the canvas keys on our own document.\nwindow.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
@@ -109,7 +109,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a registration on another frame’s window or document is ignored', () => {
     const problems = scanDeclarations(
-      'electron-renderer/panels/PreviewPane.tsx',
+      'electron-renderer/app/canvas/PreviewPane.tsx',
       src(
         `frame.contentWindow.addEventListener('keydown', onKey);\n` +
           `frame.contentDocument.addEventListener('keydown', onKey);\n` +

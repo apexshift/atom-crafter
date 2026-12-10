@@ -4,8 +4,8 @@ import { create } from 'zustand';
 import { useEffect } from 'react';
 import { ipc } from '../../platform/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../../shared/breakpoints.ts';
-import type { ActiveBreakpoint, ProjectBreakpointId } from '../../canvas/activeBreakpoint.ts';
-import { isEnteringAll } from '../../canvas/generationReport.ts';
+import type { ActiveBreakpoint, ProjectBreakpointId } from '../../app/canvas/activeBreakpoint.ts';
+import { isEnteringAll } from '../../app/canvas/generationReport.ts';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
 import { cleanError } from '../../app/cleanError.js';
 import {

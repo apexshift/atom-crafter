@@ -12,7 +12,7 @@
 // preview isn't up (no dev server, an errored page, a frame still loading).
 
 /** What the page said about one element: what it renders as. */
-import { ATTR, MSG } from '../../shared/canvasProtocol.ts';;
+import { ATTR, MSG } from '../../../shared/canvasProtocol.ts';;
 export interface CanvasIdentity {
   tag: string;
   id?: string | null;

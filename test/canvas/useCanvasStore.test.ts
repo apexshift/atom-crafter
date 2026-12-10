@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import type { Breakpoint } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
-import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.ts';
+import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.ts';
 
 // ---------------------------------------------------------------------------
 // IPC stub (breakpoints.write is called by updateBreakpoints)

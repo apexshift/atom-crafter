@@ -49,7 +49,7 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/panels/PreviewPane.tsx",
+    "file": "electron-renderer/app/canvas/PreviewPane.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,

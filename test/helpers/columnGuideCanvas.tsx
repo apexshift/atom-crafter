@@ -4,7 +4,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import PreviewPane from '../../electron-renderer/panels/PreviewPane.tsx';
+import PreviewPane from '../../electron-renderer/app/canvas/PreviewPane.tsx';
 import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import {

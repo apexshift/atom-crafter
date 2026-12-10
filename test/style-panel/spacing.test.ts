@@ -11,8 +11,8 @@ import { SpacingFill, SpacingLabel } from '../../electron-renderer/features/styl
 import { clampNonNegative, isNonNegative } from '../../electron-renderer/features/style-panel/lib/css-properties.ts';
 import { stepNumberAtCaret } from '../../electron-renderer/features/style-panel/lib/number-step.ts';
 import { sectionOf } from '../../electron-renderer/features/style-panel/lib/sections.ts';
-import { spacingBands } from '../../electron-renderer/canvas/spacingBands.ts';
-import type { ElementSpacing, SpacingKind, SpacingBand } from '../../electron-renderer/canvas/spacingBands.ts';
+import { spacingBands } from '../../electron-renderer/app/canvas/spacingBands.ts';
+import type { ElementSpacing, SpacingKind, SpacingBand } from '../../electron-renderer/app/canvas/spacingBands.ts';
 import type { SpacingHover } from '../../electron-renderer/features/style-panel/lib/host.ts';
 import { setModifiers } from '../../electron-renderer/features/style-panel/lib/modifiers.ts';
 import { HostReaderContext } from '../../electron-renderer/features/style-panel/styleStoreReader';
@@ -382,13 +382,13 @@ describe('spacing — dragging a side of the spacing box', () => {
     const frame = fs.readFileSync(path.join(ROOT, 'frame', 'frameMode.ts'), 'utf8');
     expect(/type:\s*MSG\.modifiers/.test(frame), ['the page forwards the modifiers it hears', 'keys pressed with the canvas focused stay in the canvas'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/MSG\.modifiers[\s\S]{0,400}setModifiers\(/.test(
-        fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'PreviewPane.tsx'), 'utf8')
+        fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'canvas', 'PreviewPane.tsx'), 'utf8')
       ), ['and the app passes them to the panel', 'the message arrives and goes nowhere'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const pane = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'PreviewPane.tsx'), 'utf8');
+    const pane = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'canvas', 'PreviewPane.tsx'), 'utf8');
     expect(/spacingBands\(/.test(pane), 'the preview draws the bands').toBe(true);
     expect(/rects\[selPath\]/.test(pane), 'over the selected element').toBe(true);
     expect(/spacing\[selPath\]/.test(pane), 'from what the page measured').toBe(true);
-    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'PreviewPane.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'canvas', 'PreviewPane.css'), 'utf8');
     expect(/\.spacing-band\.is-padding \{\s*--band: #ec4899;\s*\}/.test(css), 'padding is pink').toBe(true);
     expect(/\.spacing-band\.is-margin \{\s*--band: #3b82f6;\s*\}/.test(css), 'and margin is blue').toBe(true);
     const styleBody = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'style.tsx'), 'utf8');

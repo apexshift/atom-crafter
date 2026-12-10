@@ -5,7 +5,7 @@ These files build fixtures for other tests. They do not assert, and they do not 
 ## What these tests lock
 
 - `breakpoints.ts` casts a plain string to `ProjectBreakpointId` from `shared/breakpoints.ts`.
-- `columnGuideCanvas.tsx` renders `electron-renderer/panels/PreviewPane.tsx` with a fake bridge and column-guide settings, and reads the guides, the button, and the dialog.
+- `columnGuideCanvas.tsx` renders `electron-renderer/app/canvas/PreviewPane.tsx` with a fake bridge and column-guide settings, and reads the guides, the button, and the dialog.
 - `columnGuideFrame.ts` arms the frame overlay from `frame/columnGuidesOverlay.ts` and reads one column band.
 - `dom.ts` exports `queryAs`. It returns the element when the selector matches the type you pass, and throws with the constructor name when it does not.
 - `fakeHostReader.ts` is a `HostReader` from `electron-renderer/features/style-panel/lib/host-reader.ts`. `set` merges state and notifies subscribers.

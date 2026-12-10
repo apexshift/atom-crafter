@@ -20,8 +20,7 @@ import type {
   StyleRegion,
 } from './types'
 import type { MatchTarget, TreeView } from './selectors'
-import { hasCanvas, queryCanvas } from '../../../canvas/canvasQuery.js'
-import { editingBreakpointFor } from '../../../canvas/activeBreakpoint'
+import { editingBreakpointFor, hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../../repos/styleRepo'

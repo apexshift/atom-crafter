@@ -1,7 +1,7 @@
 // consumer: editor shell — canvas slot: the editing preview pane and what it reports back (#706)
 import React from "react";
-import PreviewPane from "../panels/PreviewPane.jsx";
-import { checkEditable } from "../canvas/checkEditable.js";
+import PreviewPane from "./canvas/PreviewPane.jsx";
+import { checkEditable } from "./canvas/checkEditable.js";
 import { holdsInlineText, nodeAtPath } from "../../engine/page/pageModelQueries.js";
 import { domToNodes } from "../primitives/ui/RichContent.jsx";
 import { asPageNode } from "./panelAdapters.ts";

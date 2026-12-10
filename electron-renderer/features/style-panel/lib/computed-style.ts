@@ -13,7 +13,7 @@
 // resolved model's call (the label is dim either way).
 
 import { useEffect, useRef, useState } from 'react'
-import { hasCanvas, queryCanvas } from '../../../canvas/canvasQuery.js'
+import { hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import { findNode } from './host'
 import type { HostReader, HostSnapshot } from './host-reader'
 import { useHostReader } from '../styleStoreReader'

@@ -12,7 +12,7 @@ import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEdito
 import { SelectorPicker } from '../../electron-renderer/features/style-panel/SelectorPicker.tsx';
 import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts';
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
-import { setCanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';
+import { setCanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.js';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (C == null) throw new Error('expected component'); if (typeof C !== 'function' && typeof C !== 'object') throw new Error('expected component'); return C as LooseComponent; }

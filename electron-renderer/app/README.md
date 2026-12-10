@@ -1,5 +1,5 @@
 # App
 
-This directory owns the editor composer and the panel host. That is `App.tsx`, `main.tsx`, the shell that mounts the rails and docks, the panel body registry, and `loadFeatures.ts`. `scripts/new-feature.mjs` is the only writer of `loadFeatures.ts`.
+This directory owns the editor composer and the panel host. That is `App.tsx`, `main.tsx`, the shell that mounts the rails and docks, the panel body registry, and `loadFeatures.ts`. `scripts/new-feature.mjs` is the only writer of `loadFeatures.ts`. [`canvas/`](./canvas/README.md) owns the preview pane and the canvas decisions.
 
-A file here may import many directories under `electron-renderer/features`. It does not import `electron` or `electron-main`.
+A file here may import many directories under `electron-renderer/features`. It does not import `electron` or `electron-main`. A feature must not import `canvas/`. The style panel uses `styleCanvasHost.ts`. The framework panel uses `frameworkCanvasPreview.ts`.

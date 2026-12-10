@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { setCanvasFrame, tellCanvas, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.js';
+import { setCanvasFrame, tellCanvas, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const settle = (ms = 20) => new Promise<void>((r) => setTimeout(r, ms));

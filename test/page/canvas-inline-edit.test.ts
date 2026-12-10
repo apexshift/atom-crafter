@@ -2,7 +2,7 @@
 // Canvas inline text editing — checkEditable gate and commit round-trip.
 
 import { describe, test, expect } from 'vitest';
-import { checkEditable } from '../../electron-renderer/canvas/checkEditable.js';
+import { checkEditable } from '../../electron-renderer/app/canvas/checkEditable.js';
 import type { PageModel, Node } from '../../engine/page/pageModel.js';
 
 // Minimal helpers — no parsePage needed for the gate tests.
@@ -116,7 +116,7 @@ describe('commit round-trip — Shift+Enter <br> line breaks', () => {
 
 // ── Seam 4: the overlay label while editing ──────────────────────────────────
 
-import { inlineEditLabel } from '../../electron-renderer/canvas/checkEditable.js';
+import { inlineEditLabel } from '../../electron-renderer/app/canvas/checkEditable.js';
 import { ATOMCRAFTER_CLASSES } from '../../shared/inlineEditTags.js';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';

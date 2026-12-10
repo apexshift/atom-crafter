@@ -13,7 +13,7 @@ import usePopupOpen from '../../primitives/ui/usePopupOpen.js';
 import { styleRepo } from '../../repos/styleRepo';
 import { ipc } from '../../platform/ipc';
 import { useSelectionStore, selectSelectedClasses } from '../../client/selection/useSelectionStore';
-import type { ActiveBreakpoint } from '../../canvas/activeBreakpoint';
+import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts';
 import { AddClassField } from './AddClassField.tsx';
 
 // Host for the Styles Panel: pushes app state into useStyleStore / host.ts, and

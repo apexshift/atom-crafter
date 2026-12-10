@@ -12,7 +12,7 @@ import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PREVIEW_PANE = fs.readFileSync(
-  path.join(__dirname, '..', '..', 'electron-renderer', 'panels', 'PreviewPane.tsx'),
+  path.join(__dirname, '..', '..', 'electron-renderer', 'app', 'canvas', 'PreviewPane.tsx'),
   'utf8'
 );
 

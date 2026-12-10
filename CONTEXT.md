@@ -219,7 +219,7 @@ shows, never what is written to disk. Distinct from **breakpoint**, the project-
 definition it's displaying one of. In code (`activeBreakpoint`) it holds a project
 breakpoint id or one of two **breakpoint view-modes**: `canvas` (All) and `custom` (a
 dragged or typed width that matches no button). It is typed `ActiveBreakpoint`
-(`electron-renderer/canvas/activeBreakpoint.ts`), a closed union of the branded `ProjectBreakpointId`
+(`electron-renderer/app/canvas/activeBreakpoint.ts`), a closed union of the branded `ProjectBreakpointId`
 and the two view-modes — an arbitrary string is neither. The view-modes' spellings are
 defined beside the breakpoint list (`shared/breakpoints.ts`, where they are **reserved
 ids**); everything else reads them through `isViewMode` / `isAllView` /

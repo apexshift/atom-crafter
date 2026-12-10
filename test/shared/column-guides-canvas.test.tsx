@@ -12,7 +12,7 @@ import { PreviewOverlays } from '../../electron-renderer/app/CanvasOverlays.tsx'
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { armColumnGuideFrame, columnBand, setPreviewSiteColumns } from '../helpers/columnGuideFrame.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';
-import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../electron-renderer/canvas/activeBreakpoint.ts';
+import { ALL_VIEW_MODE, CUSTOM_VIEW_MODE } from '../../electron-renderer/app/canvas/activeBreakpoint.ts';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import {
   bandColour,

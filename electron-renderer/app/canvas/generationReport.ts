@@ -4,7 +4,7 @@
 // breakpoint), not the breakpoint that was open before All and not the
 // unmounted design iframe.
 
-import { MSG } from '../../shared/canvasProtocol.ts';
+import { MSG } from '../../../shared/canvasProtocol.ts';
 import { isAllView, type ActiveBreakpoint } from './activeBreakpoint.ts';
 
 /** A preview document the app can ask. The design iframe and each All frame are one. */

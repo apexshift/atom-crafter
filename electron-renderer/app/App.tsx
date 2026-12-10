@@ -46,7 +46,7 @@ import { parseLocalImports } from '../features/code/codeDockBinding.ts';
 import { registerDockDraftGate, releaseDockDraft } from '../features/code/dockDraft.ts';
 import { registerLocalImportParser } from '../primitives/ui/localImports.ts';
 import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
-import { tellCanvas } from '../canvas/canvasQuery.js';
+import { tellCanvas } from './canvas/canvasQuery.js';
 import { pageRepo } from '../repos/pageRepo';
 import { ipc } from "../platform/ipc";
 import { registerWaveOneHandlers } from "../shortcuts/waveOneHandlers.ts";
