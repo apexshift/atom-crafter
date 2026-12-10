@@ -24,6 +24,7 @@ What's deliberately *not* here:
 - `electron-renderer/features/cms` holds the CMS panel, `ContentView`, the collection schemas, and the CMS manager body.
 - `electron-renderer/features/wordpress` holds the WordPress collection view and the welcome-screen wizard. There is no WordPress manager body.
 - `electron-renderer/features/data-sources` holds the data-sources panel and its manager body.
+- `electron-renderer/features/layouts` holds `LayoutsPanel.tsx` and the Layouts manager body `layouts.tsx`. App calls `registerLayoutsBody` with the body registry and `useEditorPanel`.
 - `electron-renderer/app/welcome` holds the welcome screen and the project wizards.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
@@ -42,7 +43,7 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
 - [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Design System body is `electron-renderer/features/design-system/framework.tsx`. The Components body stays in this folder.
+  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Design System body is `electron-renderer/features/design-system/framework.tsx`. The Layouts body is `electron-renderer/features/layouts/layouts.tsx`. The Components body stays in this folder.
 - The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. The settings body is `electron-renderer/features/props/settings.tsx`.
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -53,7 +54,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 ## Left rail / Structure
 
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
-- [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
+- Layouts lives in `electron-renderer/features/layouts`.
 - CMS, WordPress, and data sources live in `electron-renderer/features/cms`, `electron-renderer/features/wordpress`, and `electron-renderer/features/data-sources`.
 - Variables lives in `electron-renderer/features/variables`.
 - Design System lives in `electron-renderer/features/design-system`.
