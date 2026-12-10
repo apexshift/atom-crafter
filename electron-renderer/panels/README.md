@@ -62,7 +62,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 
 - [PreviewPane.tsx](./PreviewPane.tsx) — hosts the live `astro dev` iframe(s), breakpoint switcher, spacing/hover overlays, zoom. Talks to the embedded preview via `canvasQuery.js` postMessage, not IPC. One of the two largest files.
 - [CanvasView.tsx](./CanvasView.tsx) — the "all breakpoints side by side" freeform pan/zoom mode; frames are view-only, sized from the project's own breakpoint list.
-- [BreakpointManagerPopover.tsx](./BreakpointManagerPopover.tsx) — add/rename/reorder/pause/delete breakpoints; opened from PreviewPane's breakpoint-manager button, independent of whether the Framework panel is in use.
+- The breakpoint manager popover and the column guides modal live in `electron-renderer/features/style-panel`. PreviewPane opens both.
 
 ## Instance props (Settings) vs. prop schema (left Prop Schema rail)
 

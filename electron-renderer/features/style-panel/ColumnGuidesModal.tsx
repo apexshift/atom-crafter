@@ -1,13 +1,13 @@
 // consumer: PreviewPane — column guide settings opened from the Guides button
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { columnGuideCount, positiveColumnCount, type ColumnGuidesSettings } from '../../shared/columnGuides.ts';
-import ColorSwatch from '../features/style-panel/components/ColorSwatch.tsx';
-import DragSlider from '../features/style-panel/components/DragSlider.tsx';
-import VariableConnect from '../features/style-panel/VariableConnect.tsx';
-import { inOwnedPopup } from '../features/style-panel/lib/popup-layer.ts';
-import '../features/style-panel/utilities.css';
-import '../features/style-panel/embed-editor.css';
+import { columnGuideCount, positiveColumnCount, type ColumnGuidesSettings } from '../../../shared/columnGuides.ts';
+import ColorSwatch from './components/ColorSwatch.tsx';
+import DragSlider from './components/DragSlider.tsx';
+import VariableConnect from './VariableConnect.tsx';
+import { inOwnedPopup } from './lib/popup-layer.ts';
+import './utilities.css';
+import './embed-editor.css';
 
 // The Guides button opens this modal. It uses the app's own modal shell, the
 // panel's on/off switch, the colour swatch, the drag slider, and the variable

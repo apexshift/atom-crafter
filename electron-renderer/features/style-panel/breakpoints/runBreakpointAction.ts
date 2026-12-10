@@ -1,10 +1,10 @@
 // see docs/adr/0019
 
-import { ipc } from '../platform/ipc';
-import { styleRepo, type StyleRepo } from '../repos/styleRepo';
-import { digestForWrite } from '../repos/writeDigest.ts';
+import { ipc } from '../../../platform/ipc';
+import { styleRepo, type StyleRepo } from '../../../repos/styleRepo';
+import { digestForWrite } from '../../../repos/writeDigest.ts';
 import { describeBreakpointChange, type Breakpoint } from './breakpointEditing';
-import { DEFAULT_BREAKPOINTS, type ProjectBreakpointId } from '../../shared/breakpoints';
+import { DEFAULT_BREAKPOINTS, type ProjectBreakpointId } from '../../../../shared/breakpoints';
 import {
   countRulesInFile,
   readAstroModels,
@@ -15,11 +15,11 @@ import {
   transformModelCss,
   type FileImpact,
 } from './breakpointActions';
-import { breakpointDefsFrom } from '../features/style-panel/lib/native-styles';
-import type { StyleModel } from '../features/style-panel/lib/style-model';
-import type { UndoCommand } from '../page/history.ts';
+import { breakpointDefsFrom } from '../lib/native-styles';
+import type { StyleModel } from '../lib/style-model';
+import type { UndoCommand } from '../../../page/history.ts';
 
-export { mediaAttributionChanged } from '../features/style-panel/lib/native-styles';
+export { mediaAttributionChanged } from '../lib/native-styles';
 
 export type BreakpointActionResult = {
   breakpoints: Breakpoint[];

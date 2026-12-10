@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import EmbedEditor from './EmbedEditor.tsx';
 import { useStyleStore, type HostData } from './useStyleStore';
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host.ts';
-import type { Breakpoint } from '../../breakpoints/breakpointEditing.ts';
+import type { Breakpoint } from './breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.ts';
 import './utilities.css';
 import './embed-editor.css';

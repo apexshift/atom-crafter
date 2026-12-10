@@ -209,7 +209,7 @@ Counts are from `grep` on `.tsx` and are indicative.
 - `role="dialog"`/`alertdialog` occurs in 26 places. Two visual families:
   - App-level `.modal` (`styles.css` `.modal-overlay`, `.modal`, `.modal-header/-body/-footer`, around lines 4853-4890): `ConfirmDialog` (`alertdialog`), `StarterWizard`, `PalettePanel`, `CmsView`, `SwitchBranchModal`, `NewProjectWizard`, `PublishModal`, `PagesPanel`, `MergeConflictModal` (9 sites use `className="modal ..."` with `aria-modal="true"`).
   - Style-panel modals with their own classes and `u-surface-*` skins: `embed-editor_clip-modal`, `embed-editor_bg-modal`, `embed-editor_pos-modal`, `embed-editor_grid-modal` (`EffectsSection`, `SizeSection`, `BackgroundSection`, `GridSettings`), plus `GridSettings`/`EasingEditor`/`LayerPopover`/`EmbedEditor` dialogs (18 `embed-editor_*modal*` selector lines in `embed-editor.css`).
-- Also `ui/CodeWindow` (floating, `role="dialog"`), `ui/InsertSearch` (`insert-palette`), `panels/ShortcutsPanel`, `panels/BreakpointManagerPopover` and non-modal popovers marked `role="dialog"` (`HelpPopover`, `TypographySection` more-popover, `VariableConnect` varpicker, `ClipPath` menus).
+- Also `ui/CodeWindow` (floating, `role="dialog"`), `ui/InsertSearch` (`insert-palette`), `panels/ShortcutsPanel`, `features/style-panel/BreakpointManagerPopover` and non-modal popovers marked `role="dialog"` (`HelpPopover`, `TypographySection` more-popover, `VariableConnect` varpicker, `ClipPath` menus).
 - `ADR-0008` ("modal query = role plus aria-modal") and `ADR-0001` (Escape precedence by role) document how these are recognised by the keyboard layer; nothing in `docs/` compares their visuals. `ADR-0008` lists Dropdown popup `menu` as "stays outside modal set".
 
 ### 4.2 Text inputs and textareas

@@ -1,6 +1,6 @@
 import { HASH, MSG } from '../../shared/canvasProtocol.ts';;
 import React from 'react';
-import type { Breakpoint } from '../breakpoints/breakpointEditing.ts';
+import type { Breakpoint } from '../features/style-panel/breakpoints/breakpointEditing.ts';
 import type { ProjectBreakpointId } from '../canvas/activeBreakpoint.ts';
 import type { ColumnGuidesSettings } from '../../shared/columnGuides.ts';
 

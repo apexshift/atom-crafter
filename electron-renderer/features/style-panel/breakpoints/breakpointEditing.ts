@@ -6,7 +6,7 @@ import {
   isReservedBreakpointId,
   type Breakpoint,
   type ProjectBreakpointId,
-} from '../../shared/breakpoints.ts';
+} from '../../../../shared/breakpoints.ts';
 
 export type { Breakpoint };
 

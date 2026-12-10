@@ -1,6 +1,6 @@
 # test/breakpoints/
 
-These tests lock breakpoint list edits in `electron-renderer/breakpoints/breakpointEditing.ts` and the media rewrite in `electron-renderer/breakpoints/runBreakpointAction.ts`. They also lock the undo row `useCanvasStore.updateBreakpoints` pushes, and the preview chrome class names. This folder does not decide which breakpoint the canvas is viewing. That rule is `electron-renderer/canvas/activeBreakpoint.ts`, covered from `test/canvas/`.
+These tests lock breakpoint list edits in `electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts` and the media rewrite in `electron-renderer/features/style-panel/breakpoints/runBreakpointAction.ts`. They also lock the undo row `useCanvasStore.updateBreakpoints` pushes, and the preview chrome class names. This folder does not decide which breakpoint the canvas is viewing. That rule is `electron-renderer/canvas/activeBreakpoint.ts`, covered from `test/canvas/`.
 
 ## What these tests lock
 

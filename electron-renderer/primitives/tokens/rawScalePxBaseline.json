@@ -2,7 +2,7 @@
   "electron-renderer/app/base.css": 8,
   "electron-renderer/app/manager-views.css": 393,
   "electron-renderer/app/Panel.css": 21,
-  "electron-renderer/panels/BreakpointManagerPopover.css": 23,
+  "electron-renderer/features/style-panel/BreakpointManagerPopover.css": 23,
   "electron-renderer/features/code/CodeDock.css": 10,
   "electron-renderer/panels/ComponentPropertiesPanel.css": 10,
   "electron-renderer/panels/PreviewPane.css": 41,

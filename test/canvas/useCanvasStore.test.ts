@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
-import type { Breakpoint } from '../../electron-renderer/breakpoints/breakpointEditing.ts';
+import type { Breakpoint } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
 import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../electron-renderer/canvas/canvasQuery.ts';
 
 // ---------------------------------------------------------------------------

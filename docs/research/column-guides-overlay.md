@@ -2,7 +2,7 @@
 
 **Ticket:** [#846](https://github.com/apexshift/atom-crafter/issues/846) (map [#845](https://github.com/apexshift/atom-crafter/issues/845))  
 **Audited commit:** `31d122b` (`feature/column-guides`)  
-**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/app/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/features/design-system/FrameworkPanel.tsx`.
+**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/app/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/features/style-panel/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/features/design-system/FrameworkPanel.tsx`.
 
 ## Question
 
@@ -98,7 +98,7 @@ Column guides should copy the channel shape (main-process read/write, `requireRo
 
 ## Breakpoint gear popover
 
-`BreakpointManagerPopover` (`electron-renderer/panels/BreakpointManagerPopover.tsx`) is the template.
+`BreakpointManagerPopover` (`electron-renderer/features/style-panel/BreakpointManagerPopover.tsx`) is the template.
 
 **Anchor.** The gear is `manageBtnRef` in `PreviewPane`. The popover opens when `managerOpen` is set and receives `anchorEl={manageBtnRef.current}`. It portals to `document.body` (`createPortal`). `useLayoutEffect` measures the anchor, uses a 6px gap, prefers below the button, flips above when `a.bottom + gap + height` exceeds the window, and right-aligns with `left = anchor.right - 320` clamped to the viewport. `position: fixed` (`.bp-manager` in `BreakpointManagerPopover.css`). Hidden until `pos` is set.
 

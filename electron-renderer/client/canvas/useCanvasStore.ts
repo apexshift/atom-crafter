@@ -6,24 +6,22 @@ import { ipc } from '../../platform/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from '../../canvas/activeBreakpoint.ts';
 import { isEnteringAll } from '../../canvas/generationReport.ts';
-import type { Breakpoint } from '../../breakpoints/breakpointEditing.ts';
-import {
-  deleteBreakpoint,
-  describeBreakpointChange,
-  pauseBreakpoint,
-  setBaseBreakpoint,
-} from '../../breakpoints/breakpointEditing.ts';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
 import { cleanError } from '../../app/cleanError.js';
 import {
+  deleteBreakpoint,
+  describeBreakpointChange,
   measureDeleteImpact,
   measureRecompileImpact,
   mediaAttributionChanged,
+  pauseBreakpoint,
   runDeleteBreakpoint,
   runMediaAffectingUpdate,
   runPauseToggle,
   runSetBase,
-} from '../../breakpoints/runBreakpointAction.ts';
+  setBaseBreakpoint,
+  type Breakpoint,
+} from '../../app/canvasBreakpoints.ts';
 import { installIframeDismissBridge } from '../../primitives/ui/iframeDismissBridge.js';
 import { COALESCE_MS, type UndoCommand } from '../../page/history.ts';
 

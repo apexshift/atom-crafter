@@ -4,7 +4,7 @@ import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../schema/elementSchemas.js';
 import { isDataBound } from '../../component-model/bindings.js';
 import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
-import { elementLabel, renderedClassLabel } from '../../class/classNames.js';
+import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
 import { hidesChildRows, noteText } from '../../drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
