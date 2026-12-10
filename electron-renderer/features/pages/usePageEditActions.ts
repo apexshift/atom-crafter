@@ -7,7 +7,7 @@
 import React, { useCallback, useRef, type RefObject } from "react";
 import { ipc } from "../../platform/ipc";
 import { pageRepo } from "../../platform/pageRepo";
-import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "../../client/page/usePageStore";
+import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps, type PaletteComponent } from "../../client/page/usePageStore";
 import { useSelectionStore } from "../../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";
 import { confirmDialog } from "../../primitives/ui/ConfirmDialog.jsx";
@@ -31,8 +31,13 @@ import {
 } from "./use-cases/structureEdits.ts";
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
-import type { ComponentUsageResult, PaletteComponent } from "../../panels/PalettePanel.tsx";
 import { isParent } from '../../../engine/page/node';
+
+type ComponentUsageResult = {
+  files?: { rel: string; path: string; kind: string; count: number }[];
+  total?: number;
+  error?: string | null;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";

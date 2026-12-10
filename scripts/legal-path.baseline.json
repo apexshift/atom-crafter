@@ -10,7 +10,7 @@
     "electron-main/recents.ts": 1,
     "electron-main/settings.ts": 1,
     "electron-renderer/drag": 2,
-    "electron-renderer/panels": 3,
+    "electron-renderer/panels": 1,
     "electron-renderer/README.md": 1,
     "electron-renderer/workspace": 2
   }

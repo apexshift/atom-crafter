@@ -8,7 +8,8 @@ import os from 'os';
 import path from 'path';
 import { fireEvent, screen } from '@testing-library/react';
 import { moveComponentFile } from '../../electron-main/properties/componentMove.ts';
-import PalettePanel from '../../electron-renderer/panels/PalettePanel.tsx';
+import PalettePanel from '../../electron-renderer/features/components/PalettePanel.tsx';
+import { componentNameError, toComponentName } from '../../electron-renderer/features/props/component-model/componentName.js';
 
 function projectWithCard() {
   const project = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-move-'));
@@ -186,6 +187,8 @@ describe('PalettePanel folders', () => {
             folders: ['marketing', 'promo'],
             devUrl: null,
             onInsert: () => {},
+            toComponentName,
+            componentNameError,
             onCreateComponent: () => {},
             onCreateBlankComponent: () => {},
             onMoveComponent: () => true,

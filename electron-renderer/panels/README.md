@@ -19,12 +19,13 @@ What's deliberately *not* here:
 - `electron-renderer/features/structure` holds `StructurePanel.tsx` and the Structure manager body `structure.tsx`. The panel draws the open page's node tree, including expand, collapse, drag-reparent, visibility, lock, and the context menu. It reads `EditorPageState` and `Node` from `electron-renderer/page`.
 - `electron-renderer/features/assets` holds `AssetsPanel.tsx` and the Assets manager body `assets.tsx`. The panel browses the project's asset roots, with upload, thumbnailing, and asset-pick mode.
 - `electron-renderer/features/tours` holds `ToursPanel.tsx` and the Tours manager body `tours.tsx`. The panel lists the tour catalog, starts a tour, and resets completion from the panel footer.
-- `electron-renderer/features/props` holds the instance-props panel and the prop-schema editor. The props inspector body is `props.tsx` and the Prop Schema manager body is `prop-schema.tsx`. The Components manager body stays in `manager-bodies/components.tsx`.
+- `electron-renderer/features/props` holds the instance-props panel and the prop-schema editor. The props inspector body is `props.tsx` and the Prop Schema manager body is `prop-schema.tsx`.
 - `electron-renderer/features/code` holds the code dock.
 - `electron-renderer/features/cms` holds the CMS panel, `ContentView`, the collection schemas, and the CMS manager body.
 - `electron-renderer/features/wordpress` holds the WordPress collection view and the welcome-screen wizard. There is no WordPress manager body.
 - `electron-renderer/features/data-sources` holds the data-sources panel and its manager body.
 - `electron-renderer/features/layouts` holds `LayoutsPanel.tsx` and the Layouts manager body `layouts.tsx`. App calls `registerLayoutsBody` with the body registry and `useEditorPanel`.
+- `electron-renderer/features/components` holds `PalettePanel.tsx` and the Components manager body `components.tsx`. App calls `registerComponentsBody` with the body registry, `useEditorPanel`, and the component name helpers.
 - `electron-renderer/app/welcome` holds the welcome screen and the project wizards.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
@@ -42,18 +43,16 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
 
 - [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
-- [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Design System body is `electron-renderer/features/design-system/framework.tsx`. The Layouts body is `electron-renderer/features/layouts/layouts.tsx`. The Components body stays in this folder.
+- Each manager body registers `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Variables body is `electron-renderer/features/variables/variables.tsx`. The Design System body is `electron-renderer/features/design-system/framework.tsx`. The Layouts body is `electron-renderer/features/layouts/layouts.tsx`. The Components body is `electron-renderer/features/components/components.tsx`.
 - The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. The settings body is `electron-renderer/features/props/settings.tsx`.
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
-Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.ts` plus
-`electron-renderer/panels/manager-bodies/foo.tsx`. Do not edit the compositor.
+Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.ts` and register the body from its feature. App loads that body. Do not edit the compositor.
 
 ## Left rail / Structure
 
-- [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
+- Components lives in `electron-renderer/features/components`.
 - Layouts lives in `electron-renderer/features/layouts`.
 - CMS, WordPress, and data sources live in `electron-renderer/features/cms`, `electron-renderer/features/wordpress`, and `electron-renderer/features/data-sources`.
 - Variables lives in `electron-renderer/features/variables`.
@@ -135,9 +134,8 @@ Terminal and code dock share the same bottom screen slot and height. App passes
   before assuming one is missing.
 - **Panels double as the source of truth for their own prop types.** App.tsx
   imports types like `ScanPage`/`ScanLayout`/`InjectedRoute` from
-  `PagesPanel.tsx` and `PaletteComponent` from `PalettePanel.tsx` rather than
-  defining them centrally — the panel component's file is also that data
-  shape's home.
+  `PagesPanel.tsx`. `PaletteComponent` is defined on the page store and re-exported
+  from `electron-renderer/features/components/PalettePanel.tsx`.
 - **`noLabelActivation`** (`(e) => e.preventDefault()`) recurs verbatim across
   `PropsPanel.tsx`, `PropField.tsx`, `StructurePanel.tsx`: a `<label>` wrapping
   a bind-dot/`{}` toggle but not an actual control must not forward its click

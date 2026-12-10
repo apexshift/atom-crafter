@@ -11,7 +11,6 @@ import type { CollectionInfo } from '../../../engine/page/dataSuggest.js';
 import type { EditorPageState } from '../../features/pages/usePageModel';
 import type { ScanPage, InjectedRoute } from '../../features/pages/PagesPanel.tsx';
 import type { PageModel, Node, Insertable } from '../../../engine/page/pageModel';
-import type { PaletteComponent } from '../../panels/PalettePanel.tsx';
 import { isParent } from '../../../engine/page/node';
 
 // ---------------------------------------------------------------------------
@@ -103,6 +102,16 @@ export function routeOf(page: CurrentPage | null | undefined): string | null {
       return null;
   }
 }
+
+/** Component (or layout-as-insertable) from `project:scan`. */
+// A type alias, not an interface: aliases are assignable to RankableItem's
+// index signature without carrying one themselves.
+export type PaletteComponent = {
+  path: string;
+  name: string;
+  folder?: string;
+  instances?: number;
+};
 
 /** A component or layout off `project:scan` (see electron/project/project.ts ScannedComponent). */
 export type ScanComponent = PaletteComponent & {
