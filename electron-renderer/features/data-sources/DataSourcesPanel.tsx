@@ -1,9 +1,9 @@
 // consumer: Manager rail panel — WordPress headless data sources management
 import React, { useCallback, useEffect, useReducer, useState } from 'react';
-import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
-import { ipc, type WpSourceEntry } from '../platform/ipc';
-import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
-import type { ShowToast } from '../page/usePageModel.ts';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
+import { ipc, type WpSourceEntry } from '../../platform/ipc';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
+import type { ShowToast } from '../../page/usePageModel.ts';
 import {
   PlusIcon,
   RefreshIcon,
@@ -15,7 +15,7 @@ import {
   ExternalIcon,
   ChevronRightIcon,
   WarnIcon,
-} from '../primitives/icons/index.ts';
+} from '../../primitives/icons/index.ts';
 import { errorMessage, isValidUrl, type WpErrorKind } from './dataSourcesModel.ts';
 import DataSourceSetup, { useDataSourceSetup } from './DataSourceSetup.tsx';
 import DataSourceTypeManager, { useTypeManager } from './DataSourceTypeManager.tsx';

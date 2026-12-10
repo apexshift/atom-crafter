@@ -15,7 +15,7 @@ import path from 'path';
 import os from 'os';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import ContentView from '../../electron-renderer/panels/ContentView.jsx';
+import ContentView from '../../electron-renderer/features/cms/ContentView.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 type ContentCollection = { name: string; editable: boolean; [key: string]: unknown };

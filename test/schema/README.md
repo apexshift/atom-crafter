@@ -1,6 +1,6 @@
 # test/schema/
 
-These tests lock the content form `electron-renderer/schema/contentSchema.ts` builds from a collection schema. They check that form against entries `electron-main/content/` reads from a real project. This folder does not own the content config loader or the entry list.
+These tests lock the content form `electron-renderer/features/cms/contentSchema.ts` builds from a collection schema. They check that form against entries `electron-main/content/` reads from a real project. This folder does not own the content config loader or the entry list.
 
 ## What these tests lock
 

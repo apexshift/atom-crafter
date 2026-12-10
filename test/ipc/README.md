@@ -9,7 +9,7 @@ These tests lock the renderer ipc client, the repos that call it, and two main-p
 - `electron-main/design-system/framework.ts` reads, writes, and removes the design-system files and injects the framework import on the first write. `electron-main/style/breakpoints.ts` reads, writes, and removes the breakpoints file, and lists model files. Both tests stub `ipcMain` and use a temporary directory.
 - `electron-renderer/platform/welcomeBridge.ts` maps wizard options onto `window.bridge`. `directory` goes out as `dir`. Create-log chunks are forwarded. `electron-renderer/panels/StarterWizard.tsx` and `electron-renderer/panels/NewProjectWizard.tsx` call that bridge from the welcome screen.
 - `drillInEntry` on `electron-renderer/client/page/usePageStore.ts` builds the component entry pushed on drill-in. From a page, focus comes from the host instance. From inside a component, the outer focus carries over. A layout host frames the whole page. `filePathOf` and `routeOf` switch on the entry kind. The edit stack starts empty. `selectPage` replaces it with one page entry. `closeComponent` pops the top when two or more entries are open, opens the new top file, and does nothing when the stack has one entry or none.
-- `electron-renderer/panels/cmsPanelModel.ts` locks `groupOf`, `buildGroups`, and `buildWpRows` for the CMS panel.
+- `electron-renderer/features/cms/cmsPanelModel.ts` locks `groupOf`, `buildGroups`, and `buildWpRows` for the CMS panel.
 
 ## How it relates to neighbors
 

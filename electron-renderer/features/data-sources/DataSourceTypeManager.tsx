@@ -7,9 +7,9 @@
 // the manager's list must survive that.
 
 import { useState } from 'react';
-import { ipc, type WpSourceEntry } from '../platform/ipc';
-import type { ShowToast } from '../page/usePageModel.ts';
-import { ChevronLeftIcon, RefreshIcon } from '../primitives/icons/index.ts';
+import { ipc, type WpSourceEntry } from '../../platform/ipc';
+import type { ShowToast } from '../../page/usePageModel.ts';
+import { ChevronLeftIcon, RefreshIcon } from '../../primitives/icons/index.ts';
 import type { ContentTypeRef } from './dataSourcesModel.ts';
 
 type TypeManagerMode = 'closed' | 'open' | 'refreshing';

@@ -6,12 +6,12 @@ import type {
   CmsFile,
   ContentCollectionSummary,
   WpSourceEntry,
-} from "../platform/ipc";
+} from "../../platform/ipc";
 import {
   labelize,
   type CmsCollection,
   type CmsFileInput,
-} from "../schema/cmsSchema.js";
+} from "./cmsSchema.js";
 
 // The one group that is not a folder of files.
 export const CONTENT_KEY = "\u0000content";

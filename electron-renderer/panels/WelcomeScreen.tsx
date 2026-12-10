@@ -8,7 +8,6 @@ import StarterWizard from './StarterWizard.tsx';
 import AtomDesignSystemWizard from './AtomDesignSystemWizard.tsx';
 import WelcomeSplit from './WelcomeSplit.tsx';
 import GithubOpenDialog from '../features/git/GithubOpenDialog.tsx';
-import WpWizard from './WpWizard.tsx';
 
 export interface RecentProject {
   path: string;
@@ -18,11 +17,18 @@ export interface RecentProject {
   canRefresh?: boolean;
 }
 
+export type WelcomeWpWizardProps = {
+  parentPath: string;
+  onClose: () => void;
+  onDone: (projectPath: string) => void;
+};
+
 export interface WelcomeScreenProps {
   onOpen: (projectPath: string) => void;
   setBusy: (message: string | null) => void;
   showToast: (msg: string, kind?: Toast['kind']) => void;
   registeredFeatureIds?: readonly string[];
+  WpWizard: React.ComponentType<WelcomeWpWizardProps>;
 }
 
 function isRecentProject(value: unknown): value is RecentProject {
@@ -36,7 +42,7 @@ function readRecents(value: unknown): RecentProject[] {
   return value.filter(isRecentProject);
 }
 
-export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds }: WelcomeScreenProps) {
+export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds, WpWizard }: WelcomeScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [recents, setRecents] = useState<RecentProject[]>([]);
   const [newProjectDir, setNewProjectDir] = useState<string | null>(null);

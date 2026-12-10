@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ipc } from '../platform/ipc';
-import { confirmDialog } from '../primitives/ui/ConfirmDialog.jsx';
+import { ipc } from '../../platform/ipc';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
   CloseIcon,
@@ -10,12 +10,12 @@ import {
   CheckIcon,
   HideIcon,
   HelpCircleIcon,
-} from '../primitives/icons/index.ts';
-import AutoTextarea from '../primitives/ui/AutoTextarea.jsx';
-import CodeEditor from '../primitives/ui/CodeEditor.jsx';
-import AssetField from '../primitives/ui/AssetField.jsx';
-import ExprInput from '../primitives/ui/ExprInput.jsx';
-import useListReorder from '../primitives/ui/useListReorder.js';
+} from '../../primitives/icons/index.ts';
+import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
+import CodeEditor from '../../primitives/ui/CodeEditor.jsx';
+import AssetField from '../../primitives/ui/AssetField.jsx';
+import ExprInput from '../../primitives/ui/ExprInput.jsx';
+import useListReorder from '../../primitives/ui/useListReorder.js';
 import {
   collectionFields,
   describeField,
@@ -26,9 +26,9 @@ import {
   memberFor,
   type ContentField,
   type JsonSchemaNode,
-} from '../schema/contentSchema.js';
-import type { ContentRenamePlanResult } from '../../shared/ipcContracts.js';
-import type { UndoCommand } from '../page/history.ts';
+} from './contentSchema.js';
+import type { ContentRenamePlanResult } from '../../../shared/ipcContracts.js';
+import type { UndoCommand } from '../../page/history.ts';
 
 // The editor for an Astro content collection.
 //

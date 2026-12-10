@@ -4,14 +4,14 @@ import React, {
   useState,
   type KeyboardEvent,
 } from "react";
-import { usePanelViewHead } from "../primitives/ui/Panel.tsx";
+import { usePanelViewHead } from "../../primitives/ui/Panel.tsx";
 import {
   ipc,
   type CmsFile,
   type ContentCollectionSummary,
   type ContentCollectionsResult,
   type WpSourceEntry,
-} from "../platform/ipc";
+} from "../../platform/ipc";
 import {
   CmsIcon,
   PlusIcon,
@@ -21,14 +21,14 @@ import {
   FolderDefaultIcon,
   CollectionIcon,
   HideIcon,
-} from "../primitives/icons/index.ts";
+} from "../../primitives/icons/index.ts";
 import {
   collectionOf,
   labelize,
   type CmsCollection,
   type CmsFileInput,
-} from "../schema/cmsSchema.js";
-import type { ShowToast } from "../page/usePageModel.ts";
+} from "./cmsSchema.js";
+import type { ShowToast } from "../../page/usePageModel.ts";
 
 import {
   CONTENT_KEY,

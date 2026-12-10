@@ -3,8 +3,8 @@
 // Shared by the Browse detail (what to render) and the Fields tab (what can
 // still be mapped).
 
-import type { CmsFieldType } from '../schema/cmsSchema.js';
-import type { WpFieldMapping } from '../platform/ipc';
+import type { CmsFieldType } from '../../../shared/cmsFieldType.ts';
+import type { WpFieldMapping } from '../../platform/ipc';
 
 export type WpEntry = Record<string, unknown>;
 

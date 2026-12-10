@@ -3,8 +3,8 @@
 
 import { describe, test, expect } from 'vitest';
 import type { WpSourceEntry } from '../../electron-renderer/platform/ipc';
-import type { CmsCollection } from '../../electron-renderer/schema/cmsSchema.js';
-import { buildGroups, buildWpRows, groupOf } from '../../electron-renderer/panels/cmsPanelModel.ts';
+import type { CmsCollection } from '../../electron-renderer/features/cms/cmsSchema.js';
+import { buildGroups, buildWpRows, groupOf } from '../../electron-renderer/features/cms/cmsPanelModel.ts';
 
 const coll = (rel: string, dir: string): CmsCollection => ({
   rel,

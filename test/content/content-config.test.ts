@@ -6,7 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { readContentConfig, stopAllServices, type ContentCollection } from '../../electron-main/content/contentConfig.ts';
-import type { JsonSchemaNode as JsonSchema } from '../../electron-renderer/schema/contentSchema.ts';
+import type { JsonSchemaNode as JsonSchema } from '../../electron-renderer/features/cms/contentSchema.ts';
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
 const source = path.resolve(process.env.ATOMCRAFTER_CONTENT_FIXTURE || DEFAULT_FIXTURE);

@@ -6,6 +6,8 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
 import WelcomeScreen from '../../electron-renderer/panels/WelcomeScreen.jsx';
+
+const WpWizard = () => null;
 import { atomDesignSystemBundle } from '../../electron-renderer/panels/atomDesignSystemBundle.ts';
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -76,6 +78,7 @@ describe('welcome — project cards and refresh queue', () => {
           onOpen: () => {},
           setBusy: () => {},
           showToast: (message: string) => toasts.push(message),
+          WpWizard,
         })
       );
       await settle(30);
@@ -176,6 +179,7 @@ describe('welcome — project cards and refresh queue', () => {
         onOpen: (dir: string) => opened.push(dir),
         setBusy: () => {},
         showToast: () => {},
+        WpWizard,
       }));
       await settle(30);
     });
@@ -202,7 +206,7 @@ describe('welcome — project cards and refresh queue', () => {
     await act(async () => { reactRoot.unmount(); await settle(10); });
     reactRoot = createRoot(container);
     await act(async () => {
-      reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {} }));
+      reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {}, WpWizard }));
       await settle(40);
     });
     const face = container.querySelector('[data-split="start"] > button');
@@ -225,6 +229,7 @@ describe('welcome — project cards and refresh queue', () => {
         onOpen: (dir: string) => opened.push(dir),
         setBusy: () => {},
         showToast: () => {},
+        WpWizard,
       }));
       await settle(30);
     });
@@ -252,6 +257,7 @@ describe('welcome — project cards and refresh queue', () => {
         onOpen: (dir: string) => opened.push(dir),
         setBusy: () => {},
         showToast: () => {},
+        WpWizard,
       }));
       await settle(30);
     });
@@ -286,6 +292,7 @@ describe('welcome — project cards and refresh queue', () => {
         onOpen: (dir: string) => opened.push(dir),
         setBusy: () => {},
         showToast: () => {},
+        WpWizard,
       }));
       await settle(30);
     });
@@ -319,7 +326,7 @@ describe('welcome — project cards and refresh queue', () => {
     await act(async () => { reactRoot.unmount(); await settle(10); });
     reactRoot = createRoot(container);
     await act(async () => {
-      reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {} }));
+      reactRoot.render(React.createElement(WelcomeScreen, { onOpen: () => {}, setBusy: () => {}, showToast: () => {}, WpWizard }));
       await settle(30);
     });
     await act(async () => {

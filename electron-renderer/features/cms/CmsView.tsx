@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ipc } from '../platform/ipc';
-import { confirmDialog } from '../primitives/ui/ConfirmDialog.jsx';
+import { ipc } from '../../platform/ipc';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
   CloseIcon,
@@ -24,11 +24,11 @@ import {
   BracesIcon,
   RepeatIcon,
   CodeIcon,
-} from '../primitives/icons/index.ts';
-import AutoTextarea from '../primitives/ui/AutoTextarea.jsx';
-import AssetField from '../primitives/ui/AssetField.jsx';
-import ExprInput from '../primitives/ui/ExprInput.jsx';
-import useListReorder from '../primitives/ui/useListReorder.js';
+} from '../../primitives/icons/index.ts';
+import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
+import AssetField from '../../primitives/ui/AssetField.jsx';
+import ExprInput from '../../primitives/ui/ExprInput.jsx';
+import useListReorder from '../../primitives/ui/useListReorder.js';
 import {
   applyToItems,
   collectionOf,
@@ -54,8 +54,8 @@ import {
   type CmsFieldType,
   type CmsPath,
   type CmsValue,
-} from '../schema/cmsSchema.js';
-import type { UndoCommand } from '../page/history.ts';
+} from './cmsSchema.js';
+import type { UndoCommand } from '../../page/history.ts';
 
 const SAVE_DELAY = 400;
 

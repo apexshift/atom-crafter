@@ -9,7 +9,7 @@ import path from 'path';
 import os from 'os';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
-import CmsPanel from '../../electron-renderer/panels/CmsPanel.jsx';
+import CmsPanel from '../../electron-renderer/features/cms/CmsPanel.jsx';
 
 const require = createRequire(fileURLToPath(import.meta.url));
 const { readContentConfig, stopAllServices } = require('../../electron-main/content/contentConfig.ts');

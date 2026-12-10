@@ -21,7 +21,7 @@ import {
   hintFor,
   type ContentField,
   type JsonSchemaNode,
-} from '../../electron-renderer/schema/contentSchema.ts';
+} from '../../electron-renderer/features/cms/contentSchema.ts';
 import { record, list } from '../content/unknownAccess.ts';
 
 const DEFAULT_FIXTURE = path.join(os.homedir(), 'Downloads', 'awesome-client-main');
