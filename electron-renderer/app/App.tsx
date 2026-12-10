@@ -7,7 +7,7 @@ import React, {
 import './Panel.css';
 import './manager-views.css';
 import '../features/style-panel/utilities.css';
-import WelcomeScreen from "../panels/WelcomeScreen.jsx";
+import WelcomeScreen from "./welcome/WelcomeScreen.jsx";
 import WpWizard from "../features/wordpress/WpWizard.tsx";
 import { registeredFeatureIds } from "./loadFeatures.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";

@@ -24,6 +24,7 @@ What's deliberately *not* here:
 - `electron-renderer/features/cms` holds the CMS panel, `ContentView`, the collection schemas, and the CMS manager body.
 - `electron-renderer/features/wordpress` holds the WordPress collection view and the welcome-screen wizard. There is no WordPress manager body.
 - `electron-renderer/features/data-sources` holds the data-sources panel and its manager body.
+- `electron-renderer/app/welcome` holds the welcome screen and the project wizards.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
 owns compositor-local session and a handful of actions, provided through
@@ -57,7 +58,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 - Variables lives in `electron-renderer/features/variables`.
 - Design System lives in `electron-renderer/features/design-system`.
 - The shortcuts dialog lives in `electron-renderer/app/shortcuts/ShortcutsPanel.tsx`.
-- [WelcomeScreen.tsx](./WelcomeScreen.tsx) — pre-project-open screen: recent projects, plus the two new-project flows below.
+- The welcome screen lives in `electron-renderer/app/welcome`.
 
 ## Canvas / preview
 
@@ -117,12 +118,6 @@ App (`clampDockHeight`).
 - [GitChip.tsx](./GitChip.tsx) — top-of-window branch/status chip; owns the modal flow for switching branches, merge conflicts, and publishing to GitHub (gh CLI only, no separate auth UI). Opens [SwitchBranchModal.tsx](./SwitchBranchModal.tsx), [MergeConflictModal.tsx](./MergeConflictModal.tsx), and [PublishModal.tsx](./PublishModal.tsx).
 - [gitConflictModel.ts](./gitConflictModel.ts) — pure types/helpers for merge-conflict picks (ours/theirs/merged/both per hunk), shared by GitChip and MergeConflictModal.
 - [HistoryPanel.tsx](./HistoryPanel.tsx) — commit timeline / branches / worktrees, written for someone with no git vocabulary ("You changed Home and 2 other pages") with the hash present but small.
-
-## Project creation
-
-- [NewProjectWizard.tsx](./NewProjectWizard.tsx) — runs `npm create astro@latest` with the answers collected in the form, streaming output.
-- [StarterWizard.tsx](./StarterWizard.tsx) — same idea, scaffolding from the project's own "Lumos" starter instead.
-- [CreateLog.tsx](./CreateLog.tsx) — shared scrolling log pane both wizards render their streamed output into (capped at 20k chars).
 
 ## Other
 

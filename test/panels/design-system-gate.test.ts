@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 import { commandIsOffered, matchEvent, type AppMode } from '../../electron-renderer/app/shortcuts/matcher.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
-import { viewWithoutDesignSystem } from '../../electron-renderer/panels/designSystemGate.ts';
+import { viewWithoutDesignSystem } from '../../electron-renderer/features/pages/designSystemGate.ts';
 
 const mode = (designSystem: boolean): AppMode => ({
   preview: false,

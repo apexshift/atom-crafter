@@ -3,8 +3,8 @@
 //
 // Pure functions — no React, no store imports. Read from the Node model only.
 
-import type { Node, PropValue } from '../../engine/page/pageModel.ts';
-import { propsOf } from '../../engine/page/node.ts';
+import type { Node, PropValue } from './pageModel.ts';
+import { propsOf } from './node.ts';
 
 // The five Astro client directives that mark a component as an island.
 const CLIENT_DIRECTIVES = ['load', 'idle', 'visible', 'media', 'only'] as const;

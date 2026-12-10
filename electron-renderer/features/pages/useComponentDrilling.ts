@@ -11,7 +11,7 @@ import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFile
 import { nodeAtPath } from "../../../engine/page/pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../../client/workspace/useWorkspaceStore.ts";
 import { railFooter, railGroups } from "../../primitives/ui/managerGroups.ts";
-import { viewWithoutDesignSystem } from "../../panels/designSystemGate.ts";
+import { viewWithoutDesignSystem } from "./designSystemGate.ts";
 import {
   PROP_SCHEMA_TAB,
   STRUCTURE_TAB,

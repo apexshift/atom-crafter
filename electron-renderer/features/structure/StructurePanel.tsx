@@ -35,7 +35,7 @@ import {
 } from '../../primitives/icons/index.ts';
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
-import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../panels/astroMeta.ts';
+import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
 import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */

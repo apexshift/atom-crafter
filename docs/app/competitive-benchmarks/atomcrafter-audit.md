@@ -62,7 +62,7 @@ rebuild.
 | Insert palette | Searchable list of every component under `src/components`, insertable by drag or double-click | `electron-renderer/panels/PalettePanel.tsx` |
 | `astro:assets` Image/Picture insert | `<Image>` and `<Picture>` from `astro:assets` available in the insert palette | CHANGELOG 0.1.6 |
 | Lumos starter template | Welcome screen can scaffold a new Astro project from the project's own Lumos starter | CHANGELOG 0.1.11 |
-| `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `electron-renderer/panels/NewProjectWizard.tsx` |
+| `npm create astro` wizard | Full new-project wizard streaming `npm create astro@latest` output | `electron-renderer/app/welcome/NewProjectWizard.tsx` |
 | Multi-select | Shift+click adds or removes a page node. The Navigator highlights every selected row. More than one id shows Multi-select mode: one class add, or one hide or show, for the list. Delete of the list is one undo step. Escape clears the list when it is not already leaving preview, a component, or code fullscreen | On main after 0.3.4. See [the selection audit](../../research/multi-select.md) |
 
 **Not yet shipped on canvas:**
@@ -253,7 +253,7 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Welcome screen | Recent project list; two new-project flows (Lumos starter, `npm create astro`) | `electron-renderer/panels/WelcomeScreen.tsx` |
+| Welcome screen | Recent project list; two new-project flows (Lumos starter, `npm create astro`) | `electron-renderer/app/welcome/WelcomeScreen.tsx` |
 | Close Project (⇧⌘W) | File > Close Project returns to the welcome screen without quitting | CHANGELOG 0.1.18 |
 | UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `electron-renderer/features/tours/`, `electron-renderer/client/tours/`, CHANGELOG 0.1.26 |
 | Six named tours | "Getting Started" tour is fully populated; "Styling & Design Tokens", "Code & Customisation", "Content & CMS", "Assets & Media", "Git & Version Control" tours are defined but have no steps yet | `shared/tours/tours.ts` |

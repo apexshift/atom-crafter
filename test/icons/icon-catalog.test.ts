@@ -102,7 +102,7 @@ describe('catalog completeness', () => {
 describe('single source', () => {
   test('the sweep reaches the renderer tree', () => {
     const files = rendererSource();
-    expect(files).toContain('electron-renderer/panels/WelcomeScreen.tsx');
+    expect(files).toContain('electron-renderer/app/welcome/WelcomeScreen.tsx');
     expect(files).toContain('electron-renderer/features/style-panel/components/ColorPicker.tsx');
     expect(files.length).toBeGreaterThan(100);
   });

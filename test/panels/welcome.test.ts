@@ -5,10 +5,10 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import WelcomeScreen from '../../electron-renderer/panels/WelcomeScreen.jsx';
+import WelcomeScreen from '../../electron-renderer/app/welcome/WelcomeScreen.jsx';
 
 const WpWizard = () => null;
-import { atomDesignSystemBundle } from '../../electron-renderer/panels/atomDesignSystemBundle.ts';
+import { atomDesignSystemBundle } from '../../electron-renderer/app/welcome/atomDesignSystemBundle.ts';
 const settle = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function bridge(): Record<string, unknown> {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { cleanError } from '../app/cleanError.js';
-import { createAstroProject, subscribeCreateLog } from '../platform/welcomeBridge.ts';
+import { cleanError } from '../cleanError.js';
+import { createAstroProject, subscribeCreateLog } from '../../platform/welcomeBridge.ts';
 import CreateLog, { appendCreateLog } from './CreateLog.tsx';
 
 // The choices `npm create astro@latest` asks for interactively.
