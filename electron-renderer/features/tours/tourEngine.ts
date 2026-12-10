@@ -1,4 +1,4 @@
-import { BY_ID, type Tour, type TourStep } from '../../shared/tours/tours.ts';
+import { BY_ID, type Tour, type TourStep } from '../../../shared/tours/tours.ts';
 import { type TourCompletionStore } from './tourCompletion.ts';
 
 export type QueryFn = (selector: string) => Element | null;

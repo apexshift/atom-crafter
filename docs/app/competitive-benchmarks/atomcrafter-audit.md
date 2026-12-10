@@ -255,7 +255,7 @@ rebuild.
 |---|---|---|
 | Welcome screen | Recent project list; two new-project flows (Lumos starter, `npm create astro`) | `electron-renderer/panels/WelcomeScreen.tsx` |
 | Close Project (⇧⌘W) | File > Close Project returns to the welcome screen without quitting | CHANGELOG 0.1.18 |
-| UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `electron-renderer/tours/`, CHANGELOG 0.1.26 |
+| UI tours — coach marks | In-app tour system with coach mark cards, gradient highlight ring, auto-opening panels | `electron-renderer/features/tours/`, `electron-renderer/client/tours/`, CHANGELOG 0.1.26 |
 | Six named tours | "Getting Started" tour is fully populated; "Styling & Design Tokens", "Code & Customisation", "Content & CMS", "Assets & Media", "Git & Version Control" tours are defined but have no steps yet | `shared/tours/tours.ts` |
 | Tours menu | Compass-icon menu in the app chrome launches or continues a tour | `electron-renderer/primitives/ui/ToursMenu.tsx` |
 | Auto-updater | `electron-updater` checks for updates from `apexshift/atom-crafter-releases`; signed/notarized builds use Squirrel; unsigned builds show a dialog linking to GitHub releases | `electron-main/app/main.ts`, docs/release-housekeeping.md |

@@ -1,7 +1,7 @@
 // Unit tests for useTourStore — open/close, start/finish/dismiss, step navigation, reset.
 
 import { beforeEach, describe, test, expect, vi } from 'vitest';
-import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
+import { useTourStore, _tourCompletionStore } from '../../electron-renderer/client/tours/useTourStore.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 function reset() {

@@ -8,8 +8,8 @@ vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: { platform: 'darwin', menu: { on: () => () => {} } },
 }));
 
-import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
-import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
+import { useTourSync } from '../../electron-renderer/features/tours/useTourSync.ts';
+import { useTourStore, _tourCompletionStore } from '../../electron-renderer/client/tours/useTourStore.ts';
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
 
 function mountTourSync() {
