@@ -4,7 +4,7 @@ Generic, reusable UI building blocks — not tied to any one panel or feature.
 Consumers are `electron-renderer/panels` and `electron-renderer/features/style-panel` (which build the actual
 feature surfaces: Assets panel, Style panel, History panel, etc.) and
 occasionally each other. Nothing in here should import from `electron-renderer/panels` or
-`electron-renderer/App.tsx`; the dependency runs one way.
+`electron-renderer/app/App.tsx`; the dependency runs one way.
 
 A few files are the exception to "generic": [Panel.tsx](./Panel.tsx), which renders [Rail.tsx](./Rail.tsx),
 [PageSwitcher.tsx](./PageSwitcher.tsx), [WelcomeBackground.tsx](./WelcomeBackground.tsx),

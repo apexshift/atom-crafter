@@ -4,7 +4,7 @@ import PreviewPane from "../panels/PreviewPane.jsx";
 import { checkEditable } from "../canvas/checkEditable.js";
 import { holdsInlineText, nodeAtPath } from "../page/pageModelQueries.js";
 import { domToNodes } from "../ui/RichContent.jsx";
-import { asPageNode } from "../panels/panelAdapters.ts";
+import { asPageNode } from "./panelAdapters.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { selectAnchorId, selectSelectedIds, useSelectionStore } from "../client/selection/useSelectionStore";

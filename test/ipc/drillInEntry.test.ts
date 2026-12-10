@@ -3,7 +3,7 @@
 
 import { describe, test, expect, vi } from 'vitest';
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({ ipc: {} }));
+vi.mock('../../electron-renderer/platform/ipc', () => ({ ipc: {} }));
 
 import { drillInEntry, filePathOf, routeOf, type EditStackEntry } from '../../electron-renderer/client/page/usePageStore';
 

@@ -4,8 +4,8 @@
 // the overlay hosts. Each slot reads its own store state; this file only
 // arranges them and passes down what comes from the session.
 import React from "react";
-import { EditorPanelProvider } from "../panels/editorPanelContext.tsx";
-import { ManagerViewHost, InspectorViewHost } from "../panels/PanelBodyHost.tsx";
+import { EditorPanelProvider } from "./editorPanelContext.tsx";
+import { ManagerViewHost, InspectorViewHost } from "./PanelBodyHost.tsx";
 import Panel from "../ui/Panel.tsx";
 import IdeShell from "../ide/IdeShell.tsx";
 import { AppModeContext } from "../shortcuts/appModeContext";

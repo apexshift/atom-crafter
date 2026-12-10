@@ -2,7 +2,7 @@
 // Unit tests for the ipc.recents/shell/native/settings/selection/menu/fs utility seam wrappers.
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { ipc } from '../../electron-renderer/ipc/ipc';
+import { ipc } from '../../electron-renderer/platform/ipc';
 import {
   ipcFake,
   makeRecentsFakes,
@@ -12,7 +12,7 @@ import {
   makeSelectionFakes,
   makeMenuFakes,
   makeFsFakes,
-} from '../../electron-renderer/ipc/ipcFake';
+} from '../../electron-renderer/platform/ipcFake';
 import type { BridgeApi } from '../../shared/bridgeApi';
 
 function bridge(): BridgeApi {

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { cleanError } from '../shell/cleanError.js';
-import { createStarterProject, subscribeCreateLog } from '../ipc/welcomeBridge.ts';
+import { cleanError } from '../app/cleanError.js';
+import { createStarterProject, subscribeCreateLog } from '../platform/welcomeBridge.ts';
 import CreateLog, { appendCreateLog } from './CreateLog.tsx';
 
 const NAME_PATTERN = /^[A-Za-z0-9._-]+$/;

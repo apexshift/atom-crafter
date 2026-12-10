@@ -42,7 +42,7 @@ Product-level Stacki ↔ Atom Crafter deltas (left Properties vs Settings Props\
 kind: 'component'
 ```
 
-(`electron-renderer/App.tsx` L1195–L1261). `OpenKind` is only `'page' | 'component'` (`src/appTypes.ts` L23–L33) — no `'layout'` kind.
+(`electron-renderer/app/App.tsx` L1195–L1261). `OpenKind` is only `'page' | 'component'` (`src/appTypes.ts` L23–L33) — no `'layout'` kind.
 
 Docs state the schema surface is for “an Astro component **or layout**” (`docs/component-properties.md` L1–L5).
 
@@ -52,7 +52,7 @@ Docs state the schema surface is for “an Astro component **or layout**” (`do
 componentPropertiesOpen = currentPage?.kind === 'component'
 ```
 
-(`electron-renderer/App.tsx` L581). Passed to `LeftRail` as `componentOpen` (L4585–L4588). `LeftRail` filters the Properties tab / `K` unless `componentOpen` (`electron-renderer/ui/LeftRail.tsx` L65, L133–L134). Leaving a non-component file forces left tab off Properties (App L582–L586).
+(`electron-renderer/app/App.tsx` L581). Passed to `LeftRail` as `componentOpen` (L4585–L4588). `LeftRail` filters the Properties tab / `K` unless `componentOpen` (`electron-renderer/ui/LeftRail.tsx` L65, L133–L134). Leaving a non-component file forces left tab off Properties (App L582–L586).
 
 A drilled layout satisfies `kind === 'component'`, so Properties unlocks the same way as for a component file. `ComponentPropertiesPanel` mounts with `file={currentPage.path}` (App L4593–L4602) — path-based; no layout vs component branch in the panel.
 
@@ -92,7 +92,7 @@ Atom Crafter’s `openComponent` mirrors Stacki: resolve components **or** layou
 kind: "component"
 ```
 
-(`electron-renderer/App.tsx` L1545–L1627). Comment at L948–L951: “A layout is just a component that lives in `src/layouts`”. `insertables` unions both lists (L953–L956). Canvas empty-path drill opens the layout the same way (L4950–L4958).
+(`electron-renderer/app/App.tsx` L1545–L1627). Comment at L948–L951: “A layout is just a component that lives in `src/layouts`”. `insertables` unions both lists (L953–L956). Canvas empty-path drill opens the layout the same way (L4950–L4958).
 
 ### Prop-schema unlock today (not left-rail)
 
@@ -188,9 +188,9 @@ Layout vs component columns match within each product. Cross-product cells diffe
 |---|---|
 | Stacki `docs/component-properties.md` | Properties available for component **or** layout |
 | Stacki `src/appTypes.ts` | `OpenKind = 'page' \| 'component'` |
-| Stacki `electron-renderer/App.tsx` | `openComponent`, `componentPropertiesOpen`, Settings/`PropsPanel`, nest focus |
+| Stacki `electron-renderer/app/App.tsx` | `openComponent`, `componentPropertiesOpen`, Settings/`PropsPanel`, nest focus |
 | Stacki `electron-renderer/ui/LeftRail.tsx` | Properties tab / `K` gated by `componentOpen` |
-| AC `electron-renderer/App.tsx` | Parallel `openComponent`, `authoringComponent` / `propsFile`, canvas layout drill |
+| AC `electron-renderer/app/App.tsx` | Parallel `openComponent`, `authoringComponent` / `propsFile`, canvas layout drill |
 | AC `electron-renderer/panels/SettingsPane.tsx` | Props\|Content shell (applies once `propsFile` set) |
 | AC `electron-renderer/ui/PanelRail.tsx` | No Properties tab; separate Layouts tab |
 | AC `electron-renderer/panels/LayoutsPanel.tsx` | Insert-only layouts rail |

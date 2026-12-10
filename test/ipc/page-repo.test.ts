@@ -3,10 +3,10 @@
 
 import { describe, expect, test, vi } from 'vitest';
 import { makePageRepo } from '../../electron-renderer/repos/pageRepo';
-import type { IpcError, Result } from '../../electron-renderer/ipc/ipc';
-import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../electron-renderer/ipc/ipc';
+import type { IpcError, Result } from '../../electron-renderer/platform/ipc';
+import type { PageOkResult, PageWriteResult, PageWriteRawResult, PageReadResult, PageCreateResult, PageMoveResult, PageRenameResult, PageOrderResult } from '../../electron-renderer/platform/ipc';
 import { parseDigest } from '../../shared/domain/paths.ts';
-import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../electron-renderer/ipc/ipc';
+import type { PageWriteRequest, PageWriteRawRequest, PageCreateRequest, PageMoveRequest, PageRenameRequest, PageReorderRequest, PageGetOrderRequest, PageImportPathForRequest, PageImportPathForResult, PageRebaseImportRequest, PageRebaseImportResult, PageDynamicPathsRequest, PageDynamicPathsResult, PageFolderDirRequest, PageFolderRenameRequest } from '../../electron-renderer/platform/ipc';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
 

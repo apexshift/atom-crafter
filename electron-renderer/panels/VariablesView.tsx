@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import { styleRepo } from '../repos/styleRepo';
 import { digestForWrite } from '../repos/writeDigest.ts';
 import type { CssAddVariableEdit, CssMoveVariableEdit, CssMoveSectionEdit, CssRenameVariablesPair } from '../../shared/ipcContracts';
-import type { IpcError, Result } from '../ipc/ipc';
+import type { IpcError, Result } from '../platform/ipc';
 import { createPortal } from 'react-dom';
 import { CloseIcon, CheckIcon, CopyIcon, DragIcon, EaseIcon, MoreIcon, PencilIcon, PlusIcon, TrashIcon, variableTypeIcon } from '../icons/index.ts';
 import useListReorder from '../ui/useListReorder.js';

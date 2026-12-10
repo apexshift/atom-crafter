@@ -36,7 +36,7 @@ Atom Crafter co-locates **schema authoring** and **instance values** under the r
 
 The mode bar is omitted when `propsFile` is null (plain elements / non-definition selections). Documented in `electron-renderer/panels/README.md` as “Variant E, #261”. Covered by `test/settings-pane.test.tsx`.
 
-### When `propsFile` / authoring are set (`electron-renderer/App.tsx`)
+### When `propsFile` / authoring are set (`electron-renderer/app/App.tsx`)
 
 ```text
 authoringComponent = currentPage?.kind === "component" && !!currentPage.path
@@ -245,7 +245,7 @@ Highest-impact structural deltas for later map tickets (#383+): (1) right-rail P
 | Path | Relevance |
 |---|---|
 | `electron-renderer/panels/SettingsPane.tsx` | Props \| Content shell (#261) |
-| `electron-renderer/App.tsx` | `propsFile` / `authoringComponent`, Settings mount, edit stack, `drilledIn`, `selectedSchema` |
+| `electron-renderer/app/App.tsx` | `propsFile` / `authoringComponent`, Settings mount, edit stack, `drilledIn`, `selectedSchema` |
 | `electron-renderer/ui/PanelRail.tsx` | Left tabs (no Properties) |
 | `electron-renderer/panels/ComponentPropertiesPanel.tsx` | Schema panel chrome |
 | `electron-renderer/panels/PropertyPanelContent.tsx`, `PropertyList.tsx`, `PropertyEditor.tsx`, `PropertyType.tsx`, `PropertyDefault.tsx`, `PropertyGrip.tsx` | List/editor behaviour |

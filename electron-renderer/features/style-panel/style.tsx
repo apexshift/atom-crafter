@@ -1,9 +1,9 @@
 // consumer: Inspector body for the Style view
 import React, { useCallback, useRef, useState } from 'react';
 import StylePanel from './StylePanel.tsx';
-import { InspectorBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
-import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { asHostModel } from '../../panels/panelAdapters.ts';
+import { InspectorBodyRegistry } from '../../app/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../app/editorPanelContext.tsx';
+import { asHostModel } from '../../app/panelAdapters.ts';
 import { styleRepo } from '../../repos/styleRepo.ts';
 import {
   appendCssImport,

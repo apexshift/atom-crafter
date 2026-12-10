@@ -531,8 +531,8 @@
   {
     "type": "dependency",
     "from": "electron-renderer/ui/CoachMark.tsx",
-    "to": "electron-renderer/ipc/ipc.ts",
-    "unresolvedTo": "../ipc/ipc.ts",
+    "to": "electron-renderer/platform/ipc.ts",
+    "unresolvedTo": "../platform/ipc.ts",
     "dependencyTypes": [
       "local",
       "import"

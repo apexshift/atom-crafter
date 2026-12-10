@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { LayersIcon, CloseIcon, AppLogoIcon } from '../icons/index.ts';
 import WelcomeBackground from '../ui/WelcomeBackground.jsx';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import type { Toast } from '../page/pageModel.ts';
 import NewProjectWizard from './NewProjectWizard.tsx';
 import StarterWizard from './StarterWizard.tsx';

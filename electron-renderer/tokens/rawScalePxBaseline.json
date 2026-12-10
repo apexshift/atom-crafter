@@ -1,7 +1,7 @@
 {
-  "electron-renderer/base.css": 8,
-  "electron-renderer/panels/manager-views.css": 393,
-  "electron-renderer/panels/Panel.css": 21,
+  "electron-renderer/app/base.css": 8,
+  "electron-renderer/app/manager-views.css": 393,
+  "electron-renderer/app/Panel.css": 21,
   "electron-renderer/panels/BreakpointManagerPopover.css": 23,
   "electron-renderer/panels/CodeDock.css": 10,
   "electron-renderer/panels/ComponentPropertiesPanel.css": 10,
@@ -15,6 +15,6 @@
   "electron-renderer/ui/FluidBadge.css": 1,
   "electron-renderer/features/style-panel/embed-editor.css": 19,
   "electron-renderer/features/style-panel/utilities.css": 4,
-  "electron-renderer/styles.css": 820,
+  "electron-renderer/app/styles.css": 820,
   "electron-renderer/ui/CoachMark.css": 1
 }

@@ -11,7 +11,7 @@ These tests lock the style panel in `electron-renderer/features/style-panel/`. T
 - Variable tests lock which press opens the chooser, where a picked variable is inserted, token chips, the preview of a variable, and the project-scoped variable cache.
 - Selector tests lock the opened class and the frame you are in, a typed class selector, live selector snapshots, the spinner while a scan runs, nested selectors, add-class suggestions, and editing a query from the query list.
 - Field chrome locks who takes the caret, Enter staying in the field, which press closes a popover, popup ownership, and hiding a layer without deleting it. Undo while typing covers a token value field and the raw CSS view. The CSS code test locks colouring, stepping, and the caret.
-- `useStyleStore` locks host data, host callbacks, and differing breakpoints and properties. `styleStoreReader` reads that store. Tool prefs and session storage migrate their stored keys to the atomcrafter names. The dead-CSS ratchet fails if a deleted selector returns to `electron-renderer/styles.css`.
+- `useStyleStore` locks host data, host callbacks, and differing breakpoints and properties. `styleStoreReader` reads that store. Tool prefs and session storage migrate their stored keys to the atomcrafter names. The dead-CSS ratchet fails if a deleted selector returns to `electron-renderer/app/styles.css`.
 
 ## How it relates to neighbors
 

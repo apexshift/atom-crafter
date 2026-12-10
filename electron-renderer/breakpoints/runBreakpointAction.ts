@@ -1,6 +1,6 @@
 // see docs/adr/0019
 
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import { styleRepo, type StyleRepo } from '../repos/styleRepo';
 import { digestForWrite } from '../repos/writeDigest.ts';
 import { describeBreakpointChange, type Breakpoint } from './breakpointEditing';

@@ -232,7 +232,7 @@ describe('structure — the rows for a condition', () => {
   });
 
   test('a folded comment, on whatever row it belongs to', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'manager-views.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'manager-views.css'), 'utf8');
     const rule = css.slice(css.indexOf('.node-note {'));
     const note = /color:\s*rgba\(([^)]+)\)/.exec(rule.slice(0, rule.indexOf('}')));
     expect(!!note, ['the note is written as a colour with alpha', rule.slice(0, rule.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

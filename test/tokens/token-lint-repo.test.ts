@@ -94,7 +94,7 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
 
   test('the TSX sweep reaches nested files and skips prototypes', () => {
     const files = tsxFiles().map((f) => f.split(path.sep).join('/'));
-    expect(files.some((f) => f.endsWith('electron-renderer/App.tsx'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/app/App.tsx'))).toBe(true);
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);
     expect(files.some((f) => f.includes('/prototypes/'))).toBe(false);
   });
@@ -104,7 +104,7 @@ describe('token lint — the real electron-renderer/**/*.css tree', () => {
   test('the sweep reaches all CSS files, including nested ones', () => {
     const files = cssFiles().map((f) => f.split(path.sep).join('/'));
     expect(files.some((f) => f.endsWith('electron-renderer/tokens/semantic.css'))).toBe(true);
-    expect(files.some((f) => f.endsWith('electron-renderer/styles.css'))).toBe(true);
+    expect(files.some((f) => f.endsWith('electron-renderer/app/styles.css'))).toBe(true);
     // Nested component CSS is included.
     expect(files.some((f) => f.includes('style-panel/components/'))).toBe(true);
     expect(files.length).toBeGreaterThan(10);

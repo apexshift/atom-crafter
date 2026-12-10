@@ -20,7 +20,7 @@ const SRC = (...parts: string[]) => path.join(__dirname, '..', '..', 'electron-r
 const MIGRATED_FILES = [
   SRC('ui', 'Panel.tsx'),
   SRC('panels', 'PreviewPane.tsx'),
-  SRC('App.tsx'),
+  SRC('app', 'App.tsx'),
   SRC('panels', 'CodeDock.tsx'),
   SRC('panels', 'TerminalDock.tsx'),
 ];

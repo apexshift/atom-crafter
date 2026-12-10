@@ -26,21 +26,21 @@ State ownership: panels are almost entirely presentational/controlled. App.tsx
 owns compositor-local session and a handful of actions, provided through
 `editorPanelContext`. Bodies read stores or that context. Panels hold only their
 own UI-local state (open/closed sections, drafts, popup position). `ipc` (from
-`../ipc`) is called directly from many panels for read-mostly or panel-scoped
+`../platform`) is called directly from many panels for read-mostly or panel-scoped
 data (git status, CSS variable scans, asset listings) rather than being proxied
 through App — so not all data flow goes through the top-level state tree.
 
 ## Body registry (#700)
 
 Manager rail registration stays in `electron-renderer/ui/manager-views/` (id, group, priority,
-command, icon, visibility). Body registration lives here, keyed by the same id:
+command, icon, visibility). Body registration lives in `electron-renderer/app`, keyed by the same id:
 
-- [PanelBodyRegistry.ts](./PanelBodyRegistry.ts) — register by view id; listing
+- [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
   `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The Components body stays in this folder.
 - [inspector-bodies/](./inspector-bodies) — settings. The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
-- [PanelBodyHost.tsx](./PanelBodyHost.tsx) — maps rail order to `Panel.View`
+- [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
 
 Adding a Manager tab: create `electron-renderer/ui/manager-views/foo.ts` plus
@@ -156,7 +156,7 @@ App (`clampDockHeight`).
 - **IPC is called directly from panels**, not only via App-provided callbacks
   — `VariablesPanel`, `AssetsPanel`, `GitChip`, `HistoryPanel`, `FrameworkPanel`,
   `CmsView`/`CmsPanel`, `PropsPanel`/`PropField`, `TerminalPane`, `PublishModal`
-  all import `ipc` from `../ipc` themselves for reads/writes scoped to that
+  all import `ipc` from `../platform` themselves for reads/writes scoped to that
   panel.
 - **Optimistic locking on component-definition writes** (see above) — the
   pattern is `editProperties(projectPath, file, source, change)` where
@@ -164,9 +164,10 @@ App (`clampDockHeight`).
   conflict. Any new caller of `useComponentProperties`'s save must go through
   the hook rather than reimplementing the read-then-write.
 - **CSS co-location**: Panel-specific CSS lives alongside its panel here in
-  `electron-renderer/panels/`, not in `electron-renderer/styles.css`. `Panel.css` covers shared panel
-  chrome (rail, shell, section-block); `manager-views.css` covers all
-  Manager-panel views. Both are imported once from `App.tsx`. New Manager CSS
-  goes into `manager-views.css`; Inspector CSS stays in `electron-renderer/styles.css` (or a
-  future `inspector-views.css` when that beachhead is claimed). Do not add
-  panel-scoped rules back to `electron-renderer/styles.css`.
+  `electron-renderer/panels/`, not in `electron-renderer/app/styles.css`. `Panel.css` and
+  `manager-views.css` live in `electron-renderer/app` and are imported from
+  `electron-renderer/app/App.tsx`. `Panel.css` covers shared panel chrome (rail, shell,
+  section-block). `manager-views.css` covers all Manager-panel views. New Manager CSS
+  goes into `electron-renderer/app/manager-views.css`. Inspector CSS stays in
+  `electron-renderer/app/styles.css` (or a future `inspector-views.css` when that beachhead
+  is claimed). Do not add panel-scoped rules back to `electron-renderer/app/styles.css`.

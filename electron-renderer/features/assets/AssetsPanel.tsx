@@ -12,7 +12,7 @@ import {
 import AssetThumb, { TEXT_EXT } from '../../ui/AssetThumb.jsx';
 import MoreMenu from '../../ui/MoreMenu.jsx';
 import { confirmDialog } from '../../ui/ConfirmDialog.jsx';
-import type { AssetEntry } from '../../ipc/ipc';
+import type { AssetEntry } from '../../platform/ipc';
 import { assetRepo } from '../../repos/assetRepo';
 import type { AssetMediaKind, AssetPickRequest } from '../../asset/assetPick.js';
 import type { UndoCommand } from '../../page/history.ts';

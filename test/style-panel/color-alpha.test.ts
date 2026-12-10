@@ -233,7 +233,7 @@ describe('color-alpha — the first drag on a colour nobody has set yet', () => 
     const css = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'features', 'style-panel', 'utilities.css'), 'utf8');
     const wide = css.slice(css.indexOf('.u-color-field.is-wide .u-color-field-input'));
     expect(/padding-inline: var\(--space-4\)/.test(wide.slice(0, wide.indexOf('}'))), ['the hex field has room at the edge its text starts from', wide.slice(0, wide.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const app = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'styles.css'), 'utf8');
+    const app = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'app', 'styles.css'), 'utf8');
     const unscoped = app
       .split('\n')
       .filter((line) => /^\s*(input|select|textarea):hover[^{]*\{/.test(line))

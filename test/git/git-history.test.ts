@@ -321,7 +321,7 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     expect(d('src/components/Card.astro').kind === 'component', 'and is marked a component').toBe(true);
     expect(d('src/layouts/Base.astro').kind === 'layout', 'a layout is marked a layout').toBe(true);
     expect(d('public/logo.svg').kind === 'asset', 'something in public is an asset').toBe(true);
-    expect(d('electron-renderer/styles.css').kind === 'style', 'a stylesheet is a style').toBe(true);
+    expect(d('electron-renderer/app/styles.css').kind === 'style', 'a stylesheet is a style').toBe(true);
     expect(d('package.json').kind === 'config', 'package.json is config').toBe(true);
     // A path this knows nothing about keeps its own name. Guessing a label for
     // it would be worse than saying the path.

@@ -95,7 +95,7 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `button-shell`
 
 - [ ] Depends on `kit-boundary`.
-- [ ] Edits files under `electron-renderer/shell` that contain a raw `<button`, and only those buttons.
+- [ ] Edits files under `electron-renderer/app` that contain a raw `<button`, and only those buttons.
 - [ ] One change. Replace a raw button with `Button` only when it is the same control. That means an icon, a text label, or both, with optional active and danger states. Leave a button that is a window control, a drag handle, or a custom drawing.
 - [ ] Result you see. Title-bar actions that were already the shared pill still look like that pill. A control you left alone looks as it did on trunk.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes. The shell tests named by `rg -l "EditorTitlebar|Titlebar|UndoRedo" test` pass.
@@ -130,7 +130,7 @@ Do not start this PR until `pnpm-workspace.yaml` no longer says the repo is a si
 - [ ] Edits `pnpm-workspace.yaml`, a new workspace package, and the app's imports of `src/kit`.
 - [ ] One change. Move `src/kit` and the token CSS those widgets require into a workspace package that depends only on React. The app depends on that package. Icons that the widgets import today move with them, or the widgets take those icons as props. Editor widgets stay in the app.
 - [ ] Result you see. The editor still renders the moved controls. A second package can import `Button` without importing `electron-renderer/page`.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `electron-renderer/page`, `electron-renderer/canvas`, `electron-renderer/workspace`, `electron-renderer/ipc`, `electron-renderer/panels`, `src/style-panel`, `electron-renderer/shortcuts`, `electron-renderer/repos`, `electron-renderer/asset`, or `electron-renderer/code-dock`.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx` passes from the app. The package's own typecheck fails if it imports `electron-renderer/page`, `electron-renderer/canvas`, `electron-renderer/workspace`, `electron-renderer/platform`, `electron-renderer/panels`, `src/style-panel`, `electron-renderer/shortcuts`, `electron-renderer/repos`, `electron-renderer/asset`, or `electron-renderer/code-dock`.
 - [ ] Live. Same click as `kit-boundary`, plus one `Select` and one segmented control, after the package switch.
 - [ ] Perf. Same probe and fail rule as `kit-boundary`. Also record whether the editor's dev startup command got slower. Three trunk runs, then three PR runs. Fail only when the PR sits above the trunk spread.
 

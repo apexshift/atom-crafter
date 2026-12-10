@@ -296,6 +296,28 @@ describe('dependency cruise', () => {
     expect(result.output).not.toMatch(/electron-renderer\/style-panel\/view\.ts → /);
   }, 20_000);
 
+  it('rejects a platform import of a feature and allows app to import many', () => {
+    writeFeatureFixture();
+    writeFile('electron-renderer/features/a/a.ts', 'export const a = 1;\n');
+    writeFile('electron-renderer/features/b/b.ts', 'export const b = 1;\n');
+    writeFile(
+      'electron-renderer/platform/ipc.ts',
+      "import { a } from '../features/a/a.ts';\nexport const ipc = a;\n",
+    );
+    writeFile(
+      'electron-renderer/app/host.ts',
+      "import { a } from '../features/a/a.ts';\nimport { b } from '../features/b/b.ts';\nexport const host = { a, b };\n",
+    );
+
+    const result = cruiseFeatures();
+
+    expect(result.status).not.toBe(0);
+    expect(result.output).toMatch(
+      /platform-not-to-features: electron-renderer\/platform\/ipc\.ts → electron-renderer\/features\/a\/a\.ts/,
+    );
+    expect(result.output).not.toMatch(/electron-renderer\/app\/host\.ts → /);
+  }, 20_000);
+
   it('accepts an empty features directory and a feature that only imports itself', () => {
     writeFeatureFixture();
     writeFile('electron-renderer/features/.gitkeep', '');

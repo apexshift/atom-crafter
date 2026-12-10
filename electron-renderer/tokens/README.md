@@ -4,7 +4,7 @@ Design-token source of truth for the renderer's CSS. Everything here is plain CS
 
 ## Layers
 
-Three layers, imported in order from [`electron-renderer/main.tsx`](../main.tsx):
+Three layers, imported in order from [`electron-renderer/app/main.tsx`](../main.tsx):
 
 1. [`primitive.css`](./primitive.css) — raw colour values (`--primitive-<hue>-<step>`). Never referenced outside `semantic.css`. Sparse by design: only hues/steps actually in use are defined, so don't add speculative ramp entries. Naming steps are arbitrary numbers (`--primitive-gray-155`), not a fixed 100-scale — they were added incrementally, not designed as a scale up front.
 2. [`semantic.css`](./semantic.css) — the only place that maps `--color-*` (and other role-based) tokens to primitives. Also owns all non-colour scales (typography, spacing, radius, sizing, transitions, z-index) — these use raw values directly since they don't vary by theme. Ends with an `@media (prefers-color-scheme: light)` block that re-overrides every single `--color-*` token for light mode; dark values in the `:root` block are the defaults.

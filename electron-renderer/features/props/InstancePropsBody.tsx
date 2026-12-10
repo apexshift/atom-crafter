@@ -1,7 +1,7 @@
 // consumer: shared instance-props body used by inspector settings and props tabs
 import PropsPanel from './PropsPanel.tsx';
-import { useEditorPanel } from '../../panels/editorPanelContext.tsx';
-import { asBindCtx } from '../../panels/panelAdapters.ts';
+import { useEditorPanel } from '../../app/editorPanelContext.tsx';
+import { asBindCtx } from '../../app/panelAdapters.ts';
 import {
   usePageStore,
   filePathOf,

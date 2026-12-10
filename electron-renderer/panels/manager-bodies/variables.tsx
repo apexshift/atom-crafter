@@ -1,6 +1,6 @@
 // consumer: Manager body for the Variables view
 import VariablesPanel from '../VariablesPanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
+import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore, selectVarsGroup } from '../../client/workspace/useWorkspaceStore.ts';
 

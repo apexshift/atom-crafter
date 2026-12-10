@@ -1,5 +1,5 @@
 // consumer: Manager body for the Tours view
-import { ManagerBodyRegistry } from '../../panels/PanelBodyRegistry.ts';
+import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { ToursPanel } from './ToursPanel.tsx';
 import { TOURS_TAB } from '../../ui/managerViewIds.ts';
 

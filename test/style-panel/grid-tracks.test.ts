@@ -217,7 +217,7 @@ describe('grid-tracks — two ways of writing the same grid', () => {
   });
 
   test('the custom-value editor opens over the modal, not under it', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'panels', 'manager-views.css'), 'utf8');
+    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'manager-views.css'), 'utf8');
     const block = css.slice(css.indexOf('.var-custom {'), css.indexOf('.var-custom-head'));
     const z = Number((block.match(/z-index:\s*(\d+)/) || [])[1]);
     expect(Number.isFinite(z), ['the custom value editor has a z-index', block.slice(0, 120)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

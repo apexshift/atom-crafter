@@ -40,7 +40,7 @@ import { QUERY_MARK } from '../../electron-renderer/page/dataSuggest.js';
 import { childrenOf, nameOf, propsOf, type Props } from '../../electron-renderer/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
-import { asPageNode } from '../../electron-renderer/panels/panelAdapters.ts';
+import { asPageNode } from '../../electron-renderer/app/panelAdapters.ts';
 import type { ComponentRenderInfo } from '../../electron-renderer/drag/insertTarget.js';
 
 const str = (value: string) => ({ type: 'string' as const, value });

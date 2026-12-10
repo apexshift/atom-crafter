@@ -731,7 +731,7 @@ describe('component-create — making a component out of what is selected', () =
       await render({ reason: 'Select an element on the canvas first.' });
       expect(!document.querySelector('.modal'), ['with nothing selected it asks nothing', 'asked for a name with nothing to name'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'App.tsx'), 'utf8').replace(/"/g, "'");
+      const appSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'app', 'App.tsx'), 'utf8').replace(/"/g, "'");
       // makeComponent shortcut handler was extracted to useUndoShortcuts.ts
       const shortcutsSource = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-renderer', 'page', 'useUndoShortcuts.ts'), 'utf8').replace(/"/g, "'");
       // requestConvert lives with the page edit actions (#706).

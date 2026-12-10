@@ -11,7 +11,7 @@ import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 const createAstroProject = vi.fn();
 const subscribeCreateLog = vi.fn();
 
-vi.mock('../../electron-renderer/ipc/welcomeBridge.ts', () => ({
+vi.mock('../../electron-renderer/platform/welcomeBridge.ts', () => ({
   createAstroProject: (...args: unknown[]) => createAstroProject(...args),
   subscribeCreateLog: (...args: unknown[]) => subscribeCreateLog(...args),
 }));

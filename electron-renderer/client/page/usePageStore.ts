@@ -3,7 +3,7 @@
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 import { pageRepo } from '../../repos/pageRepo';
 import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../page/pageSave.ts';
 import { nextSelectedIdAfterReload } from '../../page/pageModelQueries';

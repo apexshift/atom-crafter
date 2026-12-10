@@ -10,4 +10,4 @@ These tests lock fluid-type checks in `electron-renderer/tokens/fluid.js` and th
 
 ## How it relates to neighbors
 
-The linters read stylesheet text. They do not write it. `electron-renderer/styles.css` and the component CSS under `src/` are the trees the repo test walks. A dead-selector ratchet for `electron-renderer/styles.css` lives in `test/style-panel/` and is a different check.
+The linters read stylesheet text. They do not write it. `electron-renderer/app/styles.css` and the component CSS under `src/` are the trees the repo test walks. A dead-selector ratchet for `electron-renderer/app/styles.css` lives in `test/style-panel/` and is a different check.

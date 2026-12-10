@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { useEffect } from 'react';
-import { ipc } from '../../ipc/ipc';
+import { ipc } from '../../platform/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from '../../canvas/activeBreakpoint.ts';
 import { isEnteringAll } from '../../canvas/generationReport.ts';
@@ -14,7 +14,7 @@ import {
   setBaseBreakpoint,
 } from '../../breakpoints/breakpointEditing.ts';
 import { confirmDialog } from '../../ui/ConfirmDialog.tsx';
-import { cleanError } from '../../shell/cleanError.js';
+import { cleanError } from '../../app/cleanError.js';
 import {
   measureDeleteImpact,
   measureRecompileImpact,

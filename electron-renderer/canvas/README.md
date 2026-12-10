@@ -65,7 +65,7 @@ way: panels → canvas.
   other way round.
 - `electron-renderer/features/style-panel/` — `canvasQuery.ts` is called from `style-panel/lib/host.ts`;
   a circular import here would be a build error.
-- `electron-renderer/App.tsx`, `electron-renderer/ipc/` — canvas logic is pure; IPC and top-level app state
+- `electron-renderer/app/App.tsx`, `electron-renderer/platform/` — canvas logic is pure; IPC and top-level app state
   are the caller's responsibility.
 
 ## Conventions / gotchas

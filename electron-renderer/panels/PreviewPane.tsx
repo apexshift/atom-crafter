@@ -12,7 +12,7 @@ import { spacingBands, type ElementSpacing, type SpacingKind } from '../canvas/s
 import { setModifiers } from '../features/style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../features/style-panel/useStyleStore';
 import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import {
   DEFAULT_COLUMN_GUIDES,
   columnGuideCount,
@@ -66,7 +66,7 @@ import {
   elementIcon,
 } from '../icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
-import { UndoRedoGroup } from '../shell/UndoRedoGroup.tsx';
+import { UndoRedoGroup } from '../app/UndoRedoGroup.tsx';
 import type { HistoryControls } from '../page/history.ts';
 
 type OverlayInfo = {

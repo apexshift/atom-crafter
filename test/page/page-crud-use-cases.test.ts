@@ -22,7 +22,7 @@ import {
   type RenameFolderCollaborators,
   type DeleteFolderCollaborators,
 } from '../../electron-renderer/page/use-cases/folderCrud.ts';
-import type { IpcError } from '../../electron-renderer/ipc/ipc.ts';
+import type { IpcError } from '../../electron-renderer/platform/ipc.ts';
 
 // ----------------------------------------------------------------
 // Shared helpers

@@ -1,7 +1,7 @@
 // consumer: Welcome screen wizard — WordPress Headless project creation flow
 import React, { useState } from 'react';
-import { cleanError } from '../shell/cleanError.js';
-import { ipc } from '../ipc/ipc';
+import { cleanError } from '../app/cleanError.js';
+import { ipc } from '../platform/ipc';
 import type { WpContentTypeRef } from '../../shared/ipcContracts';
 import { WarnIcon } from '../icons/index.ts';
 

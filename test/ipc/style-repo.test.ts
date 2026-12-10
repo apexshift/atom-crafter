@@ -2,7 +2,7 @@
 
 import { describe, expect, test, vi } from 'vitest';
 import { makeStyleRepo } from '../../electron-renderer/repos/styleRepo';
-import type { StyleFilesResult, StyleReadResult, StyleWriteResult } from '../../electron-renderer/ipc/ipc';
+import type { StyleFilesResult, StyleReadResult, StyleWriteResult } from '../../electron-renderer/platform/ipc';
 import { parseDigest } from '../../shared/domain/paths.ts';
 
 const ok = <T>(value: T) => ({ ok: true as const, value });
@@ -47,15 +47,15 @@ describe('makeStyleRepo', () => {
   test('readFile passes filePath to api', async () => {
     const api = makeApi();
     const repo = makeStyleRepo(api);
-    await repo.readFile('/proj/electron-renderer/styles.css');
-    expect(api.readFile).toHaveBeenCalledWith('/proj/electron-renderer/styles.css');
+    await repo.readFile('/proj/electron-renderer/app/styles.css');
+    expect(api.readFile).toHaveBeenCalledWith('/proj/electron-renderer/app/styles.css');
   });
 
   test('writeFile passes payload to api', async () => {
     const api = makeApi();
     const repo = makeStyleRepo(api);
-    await repo.writeFile({ filePath: '/proj/electron-renderer/styles.css', css: 'body {}', baseDigest: null });
-    expect(api.writeFile).toHaveBeenCalledWith({ filePath: '/proj/electron-renderer/styles.css', css: 'body {}', baseDigest: null });
+    await repo.writeFile({ filePath: '/proj/electron-renderer/app/styles.css', css: 'body {}', baseDigest: null });
+    expect(api.writeFile).toHaveBeenCalledWith({ filePath: '/proj/electron-renderer/app/styles.css', css: 'body {}', baseDigest: null });
   });
 
   test('forwards the result from api unchanged', async () => {

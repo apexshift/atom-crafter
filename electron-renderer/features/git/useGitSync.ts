@@ -1,8 +1,8 @@
 // consumer: git IPC effects — refreshGit, previewCommit, exitCommitPreview effects mounted once by App.tsx.
 // Kept separate from useGitStore so the store itself imports no other store.
 import { useCallback, useEffect } from 'react';
-import { ipc } from '../../ipc/ipc.ts';
-import { cleanError } from '../../shell/cleanError.ts';
+import { ipc } from '../../platform/ipc.ts';
+import { cleanError } from '../../app/cleanError.ts';
 import { useGitStore } from '../../client/git/useGitStore.ts';
 import type { ProjectRef } from '../../client/page/usePageStore.ts';
 

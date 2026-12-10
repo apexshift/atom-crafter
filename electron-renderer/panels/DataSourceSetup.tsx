@@ -6,7 +6,7 @@
 // Loading view on every refresh, and the flow must survive that.
 
 import { useState } from 'react';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import type { ShowToast } from '../page/usePageModel.ts';
 import { CloseIcon, WarnIcon } from '../icons/index.ts';
 import {

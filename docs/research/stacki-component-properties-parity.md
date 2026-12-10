@@ -25,7 +25,7 @@ Static read of Stacki docs + panel/renderer/main sources and the panel lifecycle
 | `electron-renderer/panels/ComponentPropertiesPanel.tsx` | List, add, empty/loading/error chrome |
 | `electron-renderer/panels/PropertyEditor.tsx` (+ Type/Default/Options/Reorder/DeclarationInfo/ReadOnly) | Settings draft UX |
 | `electron-renderer/panels/useComponentProperties.ts` | Load/save, busy, external refresh |
-| `electron-renderer/ui/LeftRail.tsx`, `electron-renderer/App.tsx` | Gate, shortcut, mount, saving overlay |
+| `electron-renderer/ui/LeftRail.tsx`, `electron-renderer/app/App.tsx` | Gate, shortcut, mount, saving overlay |
 | `shared/component-properties.ts`, `electron-main/property*.ts` | Limits and user-visible error strings |
 | `test/component-properties-panel.test.js` | Exercised interactions and edge cases |
 
@@ -336,7 +336,7 @@ One line per user-visible behaviour for the eventual #379 spec. (Findings invent
 - `/tmp/stacki-research-381/electron-renderer/panels/useComponentProperties.ts`
 - `/tmp/stacki-research-381/electron-renderer/panels/componentProperties.css`
 - `/tmp/stacki-research-381/electron-renderer/panels/ListField.tsx`, `electron-renderer/ui/ListFieldRow.tsx`, `electron-renderer/ui/useDismiss.ts`, `electron-renderer/ui/LeftRail.tsx`
-- `/tmp/stacki-research-381/electron-renderer/App.tsx`, `src/usePropertySaveGuard.ts`
+- `/tmp/stacki-research-381/electron-renderer/app/App.tsx`, `src/usePropertySaveGuard.ts`
 - `/tmp/stacki-research-381/shared/component-properties.ts`
 - `/tmp/stacki-research-381/electron-main/properties/propertyDefinitions.ts`, `propertyContracts.ts`, `propertyRename.ts`, `propertyConsumers.ts`, `propertySyntax.ts`
 - `/tmp/stacki-research-381/test/component-properties-panel.test.js`

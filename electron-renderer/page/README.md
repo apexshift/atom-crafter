@@ -62,7 +62,7 @@ bytes alone.
   undoes or redoes one step at a time until `past.length === index`.
   `canUndo()`/`canRedo()` read the ref and are for handlers, not rendering.
 - **[use-cases/](./use-cases)** — page use-cases invoked by the compositor
-  (`electron-renderer/App.tsx`). Each use-case receives its collaborators (toast, busy,
+  (`electron-renderer/app/App.tsx`). Each use-case receives its collaborators (toast, busy,
   `applyMutation`, page repository, etc.) as explicit call-time arguments — no
   singleton wiring. The compositor passes `toast`, `preview`, and `busy`; the
   editor session passes `applyMutation`, selection, and history deps. Tests

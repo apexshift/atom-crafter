@@ -9,7 +9,7 @@ import {
   PanelBodyRegistryClass,
   listPanelBodies,
   listRegisteredPanelBodies,
-} from '../../electron-renderer/panels/PanelBodyRegistry.ts';
+} from '../../electron-renderer/app/PanelBodyRegistry.ts';
 
 function railEntry(
   id: string,

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import { confirmDialog } from '../ui/ConfirmDialog.jsx';
 import {
   PlusIcon,

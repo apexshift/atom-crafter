@@ -23,15 +23,23 @@ module.exports = {
       name: 'ui-not-to-panels-ipc-app',
       severity: 'error',
       comment:
-        'electron-renderer/ui must not import electron-renderer/panels, electron-renderer/ipc, or electron-renderer/App.tsx. Pass the value in as a prop or callback.',
+        'electron-renderer/ui must not import electron-renderer/panels, electron-renderer/platform, or electron-renderer/app/App.tsx. Pass the value in as a prop or callback.',
       from: { path: '^electron-renderer/ui/' },
-      to: { path: ['^electron-renderer/panels/', '^electron-renderer/ipc/', '^electron-renderer/App\\.tsx$'] },
+      to: { path: ['^electron-renderer/panels/', '^electron-renderer/platform/', '^electron-renderer/app/App\\.tsx$'] },
+    },
+    {
+      name: 'platform-not-to-features',
+      severity: 'error',
+      comment:
+        'electron-renderer/platform must not import electron-renderer/features. The IPC client has no feature knowledge. electron-renderer/app is the composer that imports features.',
+      from: { path: '^electron-renderer/platform/' },
+      to: { path: '^electron-renderer/features/' },
     },
     {
       name: 'features-not-to-other-features',
       severity: 'error',
       comment:
-        'A file under electron-renderer/features/<a>/ must not import electron-renderer/features/<b>/ when <b> is a different feature. The panel host in electron-renderer/panels/ composes features.',
+        'A file under electron-renderer/features/<a>/ must not import electron-renderer/features/<b>/ when <b> is a different feature. The panel host in electron-renderer/app composes features.',
       from: { path: '^electron-renderer/features/([^/]+)/' },
       to: { path: '^electron-renderer/features/[^/]+/', pathNot: '^electron-renderer/features/$1/' },
     },

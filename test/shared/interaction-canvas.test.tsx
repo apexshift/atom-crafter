@@ -12,7 +12,7 @@ import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import { MSG } from '../../shared/canvasProtocol.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { leaveProject } from '../../electron-renderer/page/use-cases/projectLifecycle.ts';
-import { useEditorShortcuts } from '../../electron-renderer/shell/useEditorShortcuts.ts';
+import { useEditorShortcuts } from '../../electron-renderer/app/useEditorShortcuts.ts';
 import { useUndoShortcuts } from '../../electron-renderer/page/useUndoShortcuts.ts';
 import { useSelectionStore } from '../../electron-renderer/client/selection/useSelectionStore.ts';
 import { SHORTCUTS } from '../../shared/shortcuts/registry.ts';

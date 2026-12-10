@@ -230,7 +230,7 @@
 .u-input:focus  {
   outline: none;
   /* The ring is the whole of the focus state. The app's blanket `input:focus`
-     (electron-renderer/styles.css) also repaints the background, which on a panel field reads as
+     (electron-renderer/app/styles.css) also repaints the background, which on a panel field reads as
      the control changing colour when you click into it — so the field's own colour
      is restated here, where a class beats that type selector. */
   background: var(--u-input-bg);

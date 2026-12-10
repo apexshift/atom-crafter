@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, '..', '..', ...p), 'utf8');
 
 describe('undo-reach', () => {
-  const app = read('electron-renderer', 'App.tsx');
+  const app = read('electron-renderer', 'app', 'App.tsx');
   const undoShortcuts = read('electron-renderer', 'page', 'useUndoShortcuts.ts');
   const preload = read('electron-main', 'preload.ts');
 

@@ -1,6 +1,6 @@
 {
-  "electron-renderer/base.css": 1,
-  "electron-renderer/panels/manager-views.css": 22,
+  "electron-renderer/app/base.css": 1,
+  "electron-renderer/app/manager-views.css": 22,
   "electron-renderer/panels/PreviewPane.css": 8,
   "electron-renderer/panels/PropsPanel.css": 5,
   "electron-renderer/features/props/propNodeEditors.tsx": 2,
@@ -13,7 +13,7 @@
   "electron-renderer/features/style-panel/SpacingBox.tsx": 2,
   "electron-renderer/features/style-panel/TypographySection.tsx": 2,
   "electron-renderer/features/style-panel/utilities.css": 10,
-  "electron-renderer/styles.css": 61,
+  "electron-renderer/app/styles.css": 61,
   "electron-renderer/ui/CoachMark.css": 3,
   "electron-renderer/ui/CodeEditor.tsx": 0,
   "electron-renderer/ui/InsertSearch.tsx": 4

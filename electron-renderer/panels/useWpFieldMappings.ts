@@ -6,8 +6,8 @@
 // to Browse and back.
 
 import { useEffect, useMemo, useState } from 'react';
-import { ipc } from '../ipc/ipc';
-import type { WpCollectionSchema, WpFieldMapping } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
+import type { WpCollectionSchema, WpFieldMapping } from '../platform/ipc';
 import { labelize } from '../schema/cmsSchema.js';
 import { confirmDialog } from '../ui/ConfirmDialog.tsx';
 import { unmappedFieldKeys, type WpEntry, type WpMappableType } from './wpEntryFields.ts';

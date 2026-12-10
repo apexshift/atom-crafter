@@ -328,6 +328,6 @@ describe('token lint — widget-own-tokens', () => {
   test('consumer CSS and the global stylesheet are exempt', () => {
     const css = `.p { color: var(--color-text-primary); }`;
     expect(lintWidgetTokens('electron-renderer/panels/SettingsPane.css', css)).toEqual([]);
-    expect(lintWidgetTokens('electron-renderer/styles.css', css)).toEqual([]);
+    expect(lintWidgetTokens('electron-renderer/app/styles.css', css)).toEqual([]);
   });
 });

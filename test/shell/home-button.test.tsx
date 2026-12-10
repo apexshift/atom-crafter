@@ -8,7 +8,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { EditorTitlebar } from '../../electron-renderer/shell/EditorTitlebar.tsx';
+import { EditorTitlebar } from '../../electron-renderer/app/EditorTitlebar.tsx';
 import { TOOLTIP_OPEN_DELAY } from '../../electron-renderer/shortcuts/tooltipTimings.ts';
 
 const closed: unknown[] = [];
@@ -93,7 +93,7 @@ describe('title-bar home button', () => {
     expect(home.compareDocumentPosition(title!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(place?.nextElementSibling?.querySelector('.mode-toggle')).not.toBeNull();
 
-    const css = readFileSync('electron-renderer/styles.css', 'utf8');
+    const css = readFileSync('electron-renderer/app/styles.css', 'utf8');
     const square = css.match(/\.titlebar__home \{[^}]*\}/)?.[0] ?? '';
     expect(square).toContain('width: 28px');
     expect(square).toContain('height: 28px');
@@ -145,7 +145,7 @@ describe('title-bar home button', () => {
   });
 
   test('is absent on the welcome screen', () => {
-    const app = readFileSync('electron-renderer/App.tsx', 'utf8');
+    const app = readFileSync('electron-renderer/app/App.tsx', 'utf8');
     const welcome = app.slice(app.indexOf('welcome-mode'), app.indexOf('<EditorLayout'));
     expect(welcome).not.toContain('Close Project');
     expect(welcome).not.toContain('home-btn');

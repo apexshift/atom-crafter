@@ -28,7 +28,7 @@ import { act } from 'react';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import App from '../../electron-renderer/App.tsx';
+import App from '../../electron-renderer/app/App.tsx';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_DIR = path.join(__dirname, '..', '..', 'electron-renderer');
@@ -117,7 +117,7 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
   });
 
   test('App.jsx wires usePageModel and no longer owns the mutation stack', () => {
-    const source = fs.readFileSync(path.join(SRC_DIR, 'App.tsx'), 'utf8');
+    const source = fs.readFileSync(path.join(SRC_DIR, 'app', 'App.tsx'), 'utf8');
     expect(source).toMatch(/usePageModel\(/);
     const leftover = [
       ['mutateModel', /\bmutateModel\b/],
@@ -158,7 +158,7 @@ describe('app-renders — App mounts without a hook TDZ error', () => {
   });
 
   test('compositor does not import the animations prototype', () => {
-    const source = fs.readFileSync(path.join(SRC_DIR, 'App.tsx'), 'utf8');
+    const source = fs.readFileSync(path.join(SRC_DIR, 'app', 'App.tsx'), 'utf8');
     expect(source).not.toMatch(/prototypes\/animations/);
     expect(source).not.toMatch(/\banimOpen\b/);
   });

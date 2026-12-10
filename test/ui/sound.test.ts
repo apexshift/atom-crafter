@@ -409,9 +409,9 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the app reads and follows the sound setting', () => {
-      const app = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'App.tsx'), 'utf8');
+      const app = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'App.tsx'), 'utf8');
       // Sound wiring lives with the app-wide shortcut and menu bridges (#706).
-      const session = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'shell', 'useEditorShortcuts.ts'), 'utf8');
+      const session = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'useEditorShortcuts.ts'), 'utf8');
       expect(/ipc\.settings\.get\(\)/.test(app) || /ipc\.settings\.get\(\)/.test(session), 'the app reads it on load').toBe(true);
       expect(/ipc\.menu\.on\(['"]sound['"]/.test(app) || /ipc\.menu\.on\(['"]sound['"]/.test(session), 'and follows the menu after that').toBe(true);
     });

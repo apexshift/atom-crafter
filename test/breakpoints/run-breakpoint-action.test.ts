@@ -42,7 +42,7 @@ const harness = vi.hoisted(() => ({
   writeFileFailPath: null as string | null,
 }));
 
-vi.mock('../../electron-renderer/ipc/ipc', () => ({
+vi.mock('../../electron-renderer/platform/ipc', () => ({
   ipc: {
     breakpoints: {
       listModelFiles: async () =>

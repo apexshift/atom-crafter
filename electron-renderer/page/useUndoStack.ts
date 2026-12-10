@@ -5,7 +5,7 @@
 // list. Page edits (applyMutation / setSource) are tagged so a page switch can
 // drop them while style-file and other external commands survive.
 import { useCallback, useRef, useState } from 'react';
-import { cleanError } from '../shell/cleanError.js';
+import { cleanError } from '../app/cleanError.js';
 import { COALESCE_MS, type HistorySteps, type UndoCommand } from './history.ts';
 
 const HISTORY_CAP = 100;

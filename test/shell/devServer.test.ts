@@ -7,8 +7,8 @@ import {
   diagnoseDev,
   startPreview,
   subscribeDevEvents,
-} from '../../electron-renderer/shell/devServer.ts';
-import { attachPreviewRecovery } from '../../electron-renderer/shell/previewRecovery.ts';
+} from '../../electron-renderer/app/devServer.ts';
+import { attachPreviewRecovery } from '../../electron-renderer/app/previewRecovery.ts';
 
 function workspace() {
   return {

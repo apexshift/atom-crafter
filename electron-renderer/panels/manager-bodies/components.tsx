@@ -1,7 +1,7 @@
 // consumer: Manager body for the Components view
 import PalettePanel from '../PalettePanel.tsx';
-import { ManagerBodyRegistry } from '../PanelBodyRegistry.ts';
-import { useEditorPanel } from '../editorPanelContext.tsx';
+import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
+import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectScan } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore, selectDevUrl, selectCreateRequest } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';

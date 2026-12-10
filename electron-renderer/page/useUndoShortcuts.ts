@@ -1,7 +1,7 @@
 // consumer: undo/redo keyboard and IPC-menu shortcut effects, extracted from App.tsx.
 
 import { useEffect } from 'react';
-import { ipc } from '../ipc/ipc';
+import { ipc } from '../platform/ipc';
 import { matchEvent, type AppMode } from '../shortcuts/matcher';
 import { isInTextField } from '../shortcuts/focus-context';
 import { styleFieldOwnsAppUndo } from '../features/style-panel/styleFieldUndo';

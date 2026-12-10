@@ -2,7 +2,7 @@
 // useLayoutEffect lives here — not in useTourStore — because DOM queries must run
 // after React commits, and Zustand store actions cannot call React hooks.
 import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
-import { ipc } from '../ipc/ipc.ts';
+import { ipc } from '../platform/ipc.ts';
 import { BY_ID as TOUR_BY_ID } from '../../shared/tours/tours.ts';
 import { BY_ID as SHORTCUTS_BY_ID } from '../../shared/shortcuts/registry.ts';
 import { resolveStep, isFirstLaunch } from './tourEngine.ts';

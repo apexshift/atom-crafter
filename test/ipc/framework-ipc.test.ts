@@ -346,14 +346,14 @@ describe('module registration', () => {
 
 describe('ipc.designSystem wrappers', () => {
   test('design-system:read wrapper resolves value on success', async () => {
-    const { ipc } = await import('../../electron-renderer/ipc/ipc.ts');
+    const { ipc } = await import('../../electron-renderer/platform/ipc.ts');
     vi.stubGlobal('window', { bridge: { designSystemRead: () => Promise.resolve({ colors: [] }) } });
     const result = await ipc.designSystem.read();
     expect(result).toEqual({ ok: true, value: { colors: [] } });
   });
 
   test('design-system:read wrapper returns error on failure', async () => {
-    const { ipc } = await import('../../electron-renderer/ipc/ipc.ts');
+    const { ipc } = await import('../../electron-renderer/platform/ipc.ts');
     vi.stubGlobal('window', {
       bridge: { designSystemRead: () => Promise.reject(new Error('no project')) }
     });
@@ -362,7 +362,7 @@ describe('ipc.designSystem wrappers', () => {
   });
 
   test('design-system:write wrapper resolves value on success', async () => {
-    const { ipc } = await import('../../electron-renderer/ipc/ipc.ts');
+    const { ipc } = await import('../../electron-renderer/platform/ipc.ts');
     vi.stubGlobal('window', { bridge: { designSystemWrite: () => Promise.resolve({ ok: true }) } });
     const result = await ipc.designSystem.write({ settings: { colors: [] }, css: '' });
     expect(result).toEqual({ ok: true, value: { ok: true } });

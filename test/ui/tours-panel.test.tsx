@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import Panel from '../../electron-renderer/ui/Panel.tsx';
 import { CompassIcon, PagePanelIcon } from '../../electron-renderer/icons/index.ts';
 import { railFooter, railGroups } from '../../electron-renderer/ui/managerGroups.ts';
-import { ManagerRail } from '../../electron-renderer/shell/ManagerRail.tsx';
+import { ManagerRail } from '../../electron-renderer/app/ManagerRail.tsx';
 import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.tsx';
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
 import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';

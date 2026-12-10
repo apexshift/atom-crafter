@@ -1041,7 +1041,7 @@
   cursor: grabbing;
 }
 /* The ROW owns the hover feedback. Without this the app-wide `button:hover`
-   (electron-renderer/styles.css) also washes the label area, so hovering drew a second, lighter
+   (electron-renderer/app/styles.css) also washes the label area, so hovering drew a second, lighter
    box inside the row — which read as a separate control. */
 .embed-editor_bg-layer-main:hover:not(:disabled) {
   background: none;

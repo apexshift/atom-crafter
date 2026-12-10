@@ -1,26 +1,26 @@
-import { MSG } from '../shared/canvasProtocol.ts';
+import { MSG } from '../../shared/canvasProtocol.ts';
 import React, {
   useCallback,
   useEffect,
   useRef,
 } from "react";
-import './panels/Panel.css';
-import './panels/manager-views.css';
-import './features/style-panel/utilities.css';
-import WelcomeScreen from "./panels/WelcomeScreen.jsx";
-import { registeredFeatureIds } from "./app/loadFeatures.ts";
-import { useWorkspaceStore } from "./client/workspace/useWorkspaceStore.ts";
-import { useCanvasStore, useCanvasStoreEffects } from './client/canvas/useCanvasStore';
-import { useUndoShortcuts } from './page/useUndoShortcuts';
-import { anchorId, selectAnchorId, useSelectionStore } from './client/selection/useSelectionStore';
-import { useGitStore } from "./client/git/useGitStore.ts";
-import { useGitSync } from "./features/git/useGitSync.ts";
-import { useIdeGlue } from "./ide/useIdeGlue.ts";
-import { useCodeWindow } from "./workspace/useCodeWindow.ts";
-import { useDevServer } from "./shell/useDevServer.ts";
-import { usePreviewRecovery } from "./shell/usePreviewRecovery.ts";
-import { routeToPath } from "./shell/usePreviewMode.ts";
-import { usePageModel, type EditorPageState } from "./page/usePageModel";
+import './Panel.css';
+import './manager-views.css';
+import '../features/style-panel/utilities.css';
+import WelcomeScreen from "../panels/WelcomeScreen.jsx";
+import { registeredFeatureIds } from "./loadFeatures.ts";
+import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
+import { useCanvasStore, useCanvasStoreEffects } from '../client/canvas/useCanvasStore';
+import { useUndoShortcuts } from '../page/useUndoShortcuts';
+import { anchorId, selectAnchorId, useSelectionStore } from '../client/selection/useSelectionStore';
+import { useGitStore } from "../client/git/useGitStore.ts";
+import { useGitSync } from "../features/git/useGitSync.ts";
+import { useIdeGlue } from "../ide/useIdeGlue.ts";
+import { useCodeWindow } from "../workspace/useCodeWindow.ts";
+import { useDevServer } from "./useDevServer.ts";
+import { usePreviewRecovery } from "./usePreviewRecovery.ts";
+import { routeToPath } from "./usePreviewMode.ts";
+import { usePageModel, type EditorPageState } from "../page/usePageModel";
 import {
   usePageStore,
   usePageStoreEffects,
@@ -35,23 +35,23 @@ import {
   type CurrentPage,
   type PageStore,
   type OpenFileDeps,
-} from './client/page/usePageStore';
+} from '../client/page/usePageStore';
 import {
   loadProject as loadProjectUseCase,
   leaveProject as leaveProjectUseCase,
-} from './page/use-cases/projectLifecycle.ts';
-import { applyDockSource } from './page/use-cases/applyDockSource.ts';
-import { registerDockDraftGate } from './code-dock/dockDraft.ts';
-import { confirmDialog } from './ui/ConfirmDialog.tsx';
-import { tellCanvas } from './canvas/canvasQuery.js';
-import { pageRepo } from './repos/pageRepo';
-import { ipc } from "./ipc/ipc";
-import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
-import { invoke } from "./shortcuts/commandRegistry.ts";
-import { INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from "../shared/shortcuts/registry.ts";
-import { EditorLayout } from "./shell/EditorLayout.tsx";
-import { BaseOverlays } from "./shell/EditorOverlays.tsx";
-import { useEditorSession } from "./shell/useEditorSession.ts";
+} from '../page/use-cases/projectLifecycle.ts';
+import { applyDockSource } from '../page/use-cases/applyDockSource.ts';
+import { registerDockDraftGate } from '../code-dock/dockDraft.ts';
+import { confirmDialog } from '../ui/ConfirmDialog.tsx';
+import { tellCanvas } from '../canvas/canvasQuery.js';
+import { pageRepo } from '../repos/pageRepo';
+import { ipc } from "../platform/ipc";
+import { registerWaveOneHandlers } from "../shortcuts/waveOneHandlers.ts";
+import { invoke } from "../shortcuts/commandRegistry.ts";
+import { INSPECTOR_MENU_IDS, MANAGER_MENU_IDS } from "../../shared/shortcuts/registry.ts";
+import { EditorLayout } from "./EditorLayout.tsx";
+import { BaseOverlays } from "./EditorOverlays.tsx";
+import { useEditorSession } from "./useEditorSession.ts";
 
 registerWaveOneHandlers();
 
