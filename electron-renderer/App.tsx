@@ -8,6 +8,7 @@ import './panels/Panel.css';
 import './panels/manager-views.css';
 import './features/style-panel/utilities.css';
 import WelcomeScreen from "./panels/WelcomeScreen.jsx";
+import { registeredFeatureIds } from "./app/loadFeatures.ts";
 import { useWorkspaceStore } from "./workspace/useWorkspaceStore.ts";
 import { useCanvasStore, useCanvasStoreEffects } from './canvas/useCanvasStore';
 import { useUndoShortcuts } from './page/useUndoShortcuts';
@@ -442,7 +443,12 @@ export default function App() {
         <div className="titlebar">
           <span className="titlebar__spacer" />
         </div>
-        <WelcomeScreen onOpen={loadProject} setBusy={setBusy} showToast={showToast} />
+        <WelcomeScreen
+          onOpen={loadProject}
+          setBusy={setBusy}
+          showToast={showToast}
+          registeredFeatureIds={registeredFeatureIds}
+        />
         <BaseOverlays />
       </div>
     );

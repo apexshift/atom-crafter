@@ -22,6 +22,7 @@ export interface WelcomeScreenProps {
   onOpen: (projectPath: string) => void;
   setBusy: (message: string | null) => void;
   showToast: (msg: string, kind?: Toast['kind']) => void;
+  registeredFeatureIds?: readonly string[];
 }
 
 function isRecentProject(value: unknown): value is RecentProject {
@@ -35,7 +36,7 @@ function readRecents(value: unknown): RecentProject[] {
   return value.filter(isRecentProject);
 }
 
-export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps) {
+export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds }: WelcomeScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [recents, setRecents] = useState<RecentProject[]>([]);
   const [newProjectDir, setNewProjectDir] = useState<string | null>(null);
@@ -175,6 +176,9 @@ export default function WelcomeScreen({ onOpen, showToast }: WelcomeScreenProps)
       <div className="welcome-hero">
         <AppLogoIcon className="welcome-logo" />
         <p className="welcome-tagline">Visual Builder for Astro</p>
+        {registeredFeatureIds !== undefined && registeredFeatureIds.length > 0 && (
+          <p className="welcome-tagline">Features: {registeredFeatureIds.join(', ')}</p>
+        )}
         <div className="actions">
           <div className="actions-row">
             <WelcomeSplit
