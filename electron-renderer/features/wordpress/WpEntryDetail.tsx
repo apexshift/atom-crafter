@@ -3,8 +3,8 @@
 // labelled section per plugin namespace (ACF, Yoast, …).
 
 import { useMemo } from 'react';
-import { HideIcon } from '../primitives/icons/index.ts';
-import { labelize } from '../schema/cmsSchema.js';
+import { HideIcon } from '../../primitives/icons/index.ts';
+import { labelize } from '../../../shared/cmsLabel.ts';
 import {
   asDisplayString,
   coreFieldKeys,

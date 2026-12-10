@@ -3,7 +3,8 @@
 // inferred from the data that's already in the file, so a designer can edit
 // content without knowing it's JSON.
 
-import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
+import type { CmsFieldType } from '../../../shared/cmsFieldType.ts';
+import { labelize } from '../../../shared/cmsLabel.ts';
 
 const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|svg|ico)$/i;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}|$)/;
@@ -11,6 +12,7 @@ const COLOR_RE = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type { CmsFieldType };
+export { labelize };
 
 export type CmsExpr = { [EXPR_KEY]: string };
 
@@ -103,19 +105,6 @@ export function inferType(value: CmsValue): CmsFieldType {
   if (/^https?:\/\//.test(s)) return 'link';
   if (s.length > 80 || s.includes('\n')) return 'longtext';
   return 'text';
-}
-
-// Human label for a file or key: "site-settings.json" → "Site settings",
-// "featuredImage" → "Featured image".
-export function labelize(raw: unknown): string {
-  const base = String(raw).replace(/\.json$/i, '');
-  const words = base
-    .replace(/[_-]+/g, ' ')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!words) return base;
-  return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 }
 
 // How a file maps onto a collection:

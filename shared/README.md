@@ -67,8 +67,9 @@ Two different sharing mechanisms live here, and which one a file uses matters:
   decode before anything is written.
 - [cmsFieldType.ts](./cmsFieldType.ts) — `CmsFieldType`, the CMS field-type
   union. The WordPress connector (`electron-main/wp/`) and `ipcContracts.ts` name
-  it; `electron-renderer/schema/cmsSchema.ts` re-exports it alongside the inference that
+  it; `electron-renderer/features/cms/cmsSchema.ts` re-exports it alongside the inference that
   produces it, which stays renderer-side.
+- [cmsLabel.ts](./cmsLabel.ts) — `labelize`, the label for a JSON file name or a field key. CMS and WordPress both use it, and neither feature imports the other.
 - [componentProperties.ts](./componentProperties.ts) — shared types/limits
   for the Component Properties panel (`ComponentProperty`, `PropertyEditing`,
   max name/type/description lengths), used by both the renderer panel and

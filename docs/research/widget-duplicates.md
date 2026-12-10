@@ -39,7 +39,7 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 - Dropdown (non-test): `panels/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/ui/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
 - Select (non-test): ten files, all under `src/style-panel/` (`AlignControl`, `BackgroundSection`, `EffectsSection`, `EmbedEditor`, `FilterFields`, `GridControls`, `LayoutSection`, `PositionSection`, `SizeSection`, `TypographySection`). Test: `test/ui/sound.test.ts`. About 20 `<Select` elements.
 - The consumer split follows the folder split exactly: no `electron-renderer/panels` or `electron-renderer/ui` file imports `Select`, and no `src/style-panel` file imports `Dropdown` (`ClipPath.tsx` has neither; it has its own preset dropdown, section 3.6).
-- Native `<select>`: 4 elements, all in `panels/ContentView.tsx` (the 5th grep hit is the comment in `Dropdown.tsx` "replaces native <select>").
+- Native `<select>`: 4 elements, all in `features/cms/ContentView.tsx` (the 5th grep hit is the comment in `Dropdown.tsx` "replaces native <select>").
 
 **Prop and behaviour diff.**
 
@@ -75,7 +75,7 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 **Consumers.**
 
-- ui: `panels/CodeDock.tsx`, `panels/ContentView.tsx`, `ui/Code.tsx`, `ui/CodeWindow.tsx`, `ui/ExprInput.tsx`, `ui/StyleEditor.tsx` (6 files). Of these, `Code`, `ExprInput` and `StyleEditor` import only the **exports `appTheme` and `appHighlight`** and build their own `EditorView`; only `CodeDock` (line 188), `ContentView` (1288) and `CodeWindow` (111) render `<CodeEditor`.
+- ui: `panels/CodeDock.tsx`, `features/cms/ContentView.tsx`, `ui/Code.tsx`, `ui/CodeWindow.tsx`, `ui/ExprInput.tsx`, `ui/StyleEditor.tsx` (6 files). Of these, `Code`, `ExprInput` and `StyleEditor` import only the **exports `appTheme` and `appHighlight`** and build their own `EditorView`; only `CodeDock` (line 188), `ContentView` (1288) and `CodeWindow` (111) render `<CodeEditor`.
 - style-panel: `style-panel/EmbedEditor.tsx`, `style-panel/clip-path/ClipPath.tsx` (2 files).
 - Files in `src` that import `@codemirror/*`, `codemirror` or `@uiw/*`: `ui/Code.tsx`, `ui/CodeEditor.tsx`, `ui/ExprInput.tsx`, `ui/StyleEditor.tsx`, `style-panel/components/CodeEditor.tsx` (5 files).
 

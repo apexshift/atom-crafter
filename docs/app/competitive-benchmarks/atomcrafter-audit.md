@@ -140,19 +140,19 @@ rebuild.
 
 | Feature | Detail | Source |
 |---|---|---|
-| Astro content collection browser | CMS panel lists all Astro content collections discovered from `content.config.ts` | `electron-renderer/panels/CmsPanel.tsx`, `CmsView.tsx` |
-| Generic JSON/YAML/CSV CMS panel | Glob collections (one file per entry) and file collections (single-file, all entries) supported; custom collections shown read-only | CONTEXT.md, `electron-renderer/panels/ContentView.tsx` |
+| Astro content collection browser | CMS panel lists all Astro content collections discovered from `content.config.ts` | `electron-renderer/features/cms/CmsPanel.tsx`, `CmsView.tsx` |
+| Generic JSON/YAML/CSV CMS panel | Glob collections (one file per entry) and file collections (single-file, all entries) supported; custom collections shown read-only | CONTEXT.md, `electron-renderer/features/cms/ContentView.tsx` |
 | Create / delete glob entries | The CMS panel supports creating new entries and deleting existing ones, with undo | CHANGELOG 0.2.0 |
-| Schema-driven collection editor | `ContentView` uses the project's actual `content.config.ts` to enforce required/bounded/typed fields | `electron-renderer/panels/ContentView.tsx`, `electron-main/content/contentConfig.ts` |
+| Schema-driven collection editor | `ContentView` uses the project's actual `content.config.ts` to enforce required/bounded/typed fields | `electron-renderer/features/cms/ContentView.tsx`, `electron-main/content/contentConfig.ts` |
 | Zod schema introspection | `$ref` dereferencing, discriminated unions, cycle detection, minimal write-back; understands complex union types | `electron-main/content/contentConfig.ts`, docs/roadmap.md strength |
 | Data bindings (loop source) | A loop's data field shows a chip to follow to the list it points at | CHANGELOG 0.1.10 |
-| WordPress headless connector | Full setup wizard, CPT discovery, soft-disconnect, re-enable; at most one WP source per project in v1 | `electron-renderer/panels/WpWizard.tsx`, `electron-main/wp/` |
-| WP content type browsing | Browse WP posts, pages, CPTs from the CMS panel; entry list with detail view | `electron-renderer/panels/WpCollectionView.tsx`, CHANGELOG 0.2.8 |
-| ACF and plugin namespace support | WP collection entry detail view surfaces ACF fields, Yoast SEO, RankMath, and other plugin namespaces in labelled sections | `electron-renderer/panels/WpCollectionView.tsx` |
+| WordPress headless connector | Full setup wizard, CPT discovery, soft-disconnect, re-enable; at most one WP source per project in v1 | `electron-renderer/features/wordpress/WpWizard.tsx`, `electron-main/wp/` |
+| WP content type browsing | Browse WP posts, pages, CPTs from the CMS panel; entry list with detail view | `electron-renderer/features/wordpress/WpCollectionView.tsx`, CHANGELOG 0.2.8 |
+| ACF and plugin namespace support | WP collection entry detail view surfaces ACF fields, Yoast SEO, RankMath, and other plugin namespaces in labelled sections | `electron-renderer/features/wordpress/WpCollectionView.tsx` |
 | Field inference from live WP data | "Infer from live data" button in the Fields tab calls `inferFieldSchema()` over the first batch of published entries | `electron-main/wp/wp.ts`, ADR-0017 |
-| WP field mapping editor (Fields tab) | Full field-mapping editor: include/exclude checkboxes, type dropdown, Label/WP-key/Status per field, ACF/core namespace classification | `electron-renderer/panels/WpCollectionView.tsx`, ADR-0017 |
+| WP field mapping editor (Fields tab) | Full field-mapping editor: include/exclude checkboxes, type dropdown, Label/WP-key/Status per field, ACF/core namespace classification | `electron-renderer/features/wordpress/WpCollectionView.tsx`, ADR-0017 |
 | Zod schema generation for WP collections | WP loader file includes generated Zod schema when a WP Collection Schema is present | `electron-main/wp/wpLoaderGenerator.ts` |
-| Data Sources panel | "Data Sources" tab in Project Settings for managing WordPress source: add, edit, remove, refresh CPT list, read-only entry browser | `electron-renderer/panels/DataSourcesPanel.tsx` |
+| Data Sources panel | "Data Sources" tab in Project Settings for managing WordPress source: add, edit, remove, refresh CPT list, read-only entry browser | `electron-renderer/features/data-sources/DataSourcesPanel.tsx` |
 | Injected routes in Pages panel | Routes served by an Astro integration with no file (e.g., `@astrojs/sitemap`) are listed in the Pages panel | CHANGELOG 0.1.11, `electron-renderer/features/pages/PagesPanel.tsx` |
 | Dynamic route preview | `[slug].astro` dynamic routes resolve real paths for preview | CHANGELOG 0.1.6 |
 

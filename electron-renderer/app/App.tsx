@@ -8,6 +8,7 @@ import './Panel.css';
 import './manager-views.css';
 import '../features/style-panel/utilities.css';
 import WelcomeScreen from "../panels/WelcomeScreen.jsx";
+import WpWizard from "../features/wordpress/WpWizard.tsx";
 import { registeredFeatureIds } from "./loadFeatures.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore, useCanvasStoreEffects } from '../client/canvas/useCanvasStore';
@@ -453,6 +454,7 @@ export default function App() {
           setBusy={setBusy}
           showToast={showToast}
           registeredFeatureIds={registeredFeatureIds}
+          WpWizard={WpWizard}
         />
         <BaseOverlays />
       </div>

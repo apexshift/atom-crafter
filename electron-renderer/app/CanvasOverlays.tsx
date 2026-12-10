@@ -1,8 +1,8 @@
 // consumer: editor shell — what covers the canvas: CMS/variables views, the interactive preview, an old version (#706)
 import React from "react";
-import CmsView from "../panels/CmsView.jsx";
-import ContentView from "../panels/ContentView.jsx";
-import WpCollectionView from "../panels/WpCollectionView.jsx";
+import CmsView from "../features/cms/CmsView.jsx";
+import ContentView from "../features/cms/ContentView.jsx";
+import WpCollectionView from "../features/wordpress/WpCollectionView.jsx";
 import VariablesView from "../panels/VariablesView.jsx";
 import { relativeTime } from "../features/git/HistoryPanel.jsx";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";

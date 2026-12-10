@@ -20,6 +20,9 @@ What's deliberately *not* here:
 - `electron-renderer/features/tours` holds `ToursPanel.tsx` and the Tours manager body `tours.tsx`. The panel lists the tour catalog, starts a tour, and resets completion from the panel footer.
 - `electron-renderer/features/props` holds the instance-props panel and the prop-schema editor. The props inspector body is `props.tsx` and the Prop Schema manager body is `prop-schema.tsx`. The Components manager body stays in `manager-bodies/components.tsx`.
 - `electron-renderer/features/code` holds the code dock.
+- `electron-renderer/features/cms` holds the CMS panel, `ContentView`, the collection schemas, and the CMS manager body.
+- `electron-renderer/features/wordpress` holds the WordPress collection view and the welcome-screen wizard. There is no WordPress manager body.
+- `electron-renderer/features/data-sources` holds the data-sources panel and its manager body.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
 owns compositor-local session and a handful of actions, provided through
@@ -37,7 +40,7 @@ command, icon, visibility). Body registration lives in `electron-renderer/app`, 
 - [PanelBodyRegistry.ts](../app/PanelBodyRegistry.ts) — register by view id; listing
   follows rail order and skips unknown ids.
 - [manager-bodies/](./manager-bodies) — one file per Manager tab; each registers
-  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The Components body stays in this folder.
+  `{ id, render }`. The Pages body is `electron-renderer/features/pages/pages.tsx`. The Structure body is `electron-renderer/features/structure/structure.tsx`. The Assets body is `electron-renderer/features/assets/assets.tsx`. The Tours body is `electron-renderer/features/tours/tours.tsx`. The Prop Schema body is `electron-renderer/features/props/prop-schema.tsx`. The CMS body is `electron-renderer/features/cms/cms.tsx`. The Data Sources body is `electron-renderer/features/data-sources/data-sources.tsx`. The Components body stays in this folder.
 - [inspector-bodies/](./inspector-bodies) — settings. The style body is `electron-renderer/features/style-panel/style.tsx`. The props body is `electron-renderer/features/props/props.tsx`. Settings stays here and renders `InstancePropsBody` from the props feature.
 - [PanelBodyHost.tsx](../app/PanelBodyHost.tsx) — maps rail order to `Panel.View`
   bodies (`hidden` when inactive so scroll survives). App does not list views.
@@ -49,10 +52,7 @@ Adding a Manager tab: create `electron-renderer/primitives/ui/manager-views/foo.
 
 - [PalettePanel.tsx](./PalettePanel.tsx) — draggable list of the project's components, with a hover preview rendered at a fixed viewport and scaled down.
 - [LayoutsPanel.tsx](./LayoutsPanel.tsx) — same drag-to-insert idea as PalettePanel, scoped to `src/layouts`.
-- [CmsPanel.tsx](./CmsPanel.tsx) / [CmsView.tsx](./CmsView.tsx) — content-collection browser and the generic-JSON-shaped item editor (schema inferred from the data itself). CmsPanel's grouping and WordPress-row logic is pure, in [cmsPanelModel.ts](./cmsPanelModel.ts); its two non-folder groups are [CmsContentSection.tsx](./CmsContentSection.tsx) and [CmsWordPressSection.tsx](./CmsWordPressSection.tsx).
-- [WpCollectionView.tsx](./WpCollectionView.tsx) — center-frame view of one WordPress collection, Browse and Fields tabs. Browse detail is [WpEntryDetail.tsx](./WpEntryDetail.tsx); the Fields tab is [WpFieldsTab.tsx](./WpFieldsTab.tsx), with its state in [useWpFieldMappings.ts](./useWpFieldMappings.ts) (called by the view, so unsaved mappings survive tab switches); which entry fields show or can be mapped is [wpEntryFields.ts](./wpEntryFields.ts).
-- [DataSourcesPanel.tsx](./DataSourcesPanel.tsx) — WordPress data sources: the source cards and URL editing. The add-source flow is [DataSourceSetup.tsx](./DataSourceSetup.tsx) and the per-source content-type manager is [DataSourceTypeManager.tsx](./DataSourceTypeManager.tsx); each exports a hook the panel calls so its state survives the Loading view every refresh swaps in. Shared error kinds and URL check: [dataSourcesModel.ts](./dataSourcesModel.ts).
-- [ContentView.tsx](./ContentView.tsx) — the schema-driven collection entry editor; the difference from CmsView is that here the shape comes from the project's actual content config (`schema/contentSchema.js`), so required/bounded/typed fields are enforced before save. Only writes the fields that changed — see the file's own header comment for why that matters.
+- CMS, WordPress, and data sources live in `electron-renderer/features/cms`, `electron-renderer/features/wordpress`, and `electron-renderer/features/data-sources`.
 - [VariablesPanel.tsx](./VariablesPanel.tsx) — left-rail list of stylesheets and the CSS custom-property groups each declares.
 - [VariablesView.tsx](./VariablesView.tsx) — the detail view for a selected group: the modes/matrix table of variable values. Largest file in the directory; pulls in style-panel color/easing components directly.
 - [FrameworkPanel.tsx](./FrameworkPanel.tsx) — shell (tabs + load/save) for the project's design-token settings, one file per tab: [FrameworkColorsTab.tsx](./FrameworkColorsTab.tsx), [FrameworkTypographyTab.tsx](./FrameworkTypographyTab.tsx), [FrameworkSpacingTab.tsx](./FrameworkSpacingTab.tsx) (typography/spacing share [FrameworkScaleEditor.tsx](./FrameworkScaleEditor.tsx)), [FrameworkPreferencesTab.tsx](./FrameworkPreferencesTab.tsx).

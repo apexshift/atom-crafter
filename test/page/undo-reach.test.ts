@@ -67,7 +67,7 @@ describe('undo-reach', () => {
   test('other panels record their edits', () => {
     const assets = read('electron-renderer', 'features', 'assets', 'AssetsPanel.tsx');
     expect(/onRecordUndo\?\.\(\{/.test(assets), 'the assets panel records a move').toBe(true);
-    const cms = read('electron-renderer', 'panels', 'CmsView.tsx');
+    const cms = read('electron-renderer', 'features', 'cms', 'CmsView.tsx');
     expect(/onRecordUndo\(\{/.test(cms), 'and the CMS records a save').toBe(true);
   });
 });

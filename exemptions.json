@@ -35,14 +35,14 @@
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/panels/CmsView.tsx",
+    "file": "electron-renderer/features/cms/CmsView.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
     "expiry": "2027-06-01"
   },
   {
-    "file": "electron-renderer/panels/ContentView.tsx",
+    "file": "electron-renderer/features/cms/ContentView.tsx",
     "rule": "max-lines",
     "reason": "Over the max-lines cap. Split the file and delete this entry.",
     "issue": 977,
