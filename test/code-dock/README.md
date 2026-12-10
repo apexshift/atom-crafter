@@ -1,6 +1,6 @@
 # test/code-dock/
 
-Tests for the bottom code dock buffer, its draft, and which files it can edit. The dock modules live in [electron-renderer/code-dock](../../electron-renderer/code-dock). Two files read editor source instead of mounting the dock. This folder does not own page undo.
+Tests for the bottom code dock buffer, its draft, and which files it can edit. The dock modules live in [electron-renderer/features/code](../../electron-renderer/features/code). Two files read editor source instead of mounting the dock. This folder does not own page undo.
 
 ## What these tests lock
 

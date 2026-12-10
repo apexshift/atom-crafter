@@ -46,6 +46,7 @@ const makeDeps = () => ({
   setSelectedId: vi.fn(),
   dropPageHistory: vi.fn(),
   setRefreshKey: vi.fn(),
+  releaseDockDraft: vi.fn().mockResolvedValue(true),
 });
 
 const pageEntry = (name: string): EditStackEntry => ({

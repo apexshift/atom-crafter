@@ -11,7 +11,7 @@
 // confirmed the overwrite when the page changed under it), so undo restores the
 // source on disk before Apply, not those edits.
 
-import { isEditableInDock } from '../../code-dock/codeDockBinding.ts';
+import { isEditableInDock } from '../../features/code/codeDockBinding.ts';
 import { ok, err, type Result } from '../../../shared/result.ts';
 import { digestForWrite } from '../../repos/writeDigest.ts';
 import type { PageRepo } from '../../repos/pageRepo.ts';

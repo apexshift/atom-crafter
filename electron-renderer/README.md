@@ -25,7 +25,7 @@ component. Roughly:
   [style-panel/](./style-panel) (CSS editor for the selected element), depending on
   what's selected and which tab is active.
 - A **bottom dock** that can hold a terminal or the code-editor fallback
-  ([code-dock/](./code-dock)) for pages too complex for the visual model.
+  ([features/code/](./features/code)) for pages too complex for the visual model.
 - A **branch chip** in the title bar backed by [git/](./git).
 
 **IDE mode** — a Monaco-based code editor, assembled in [ide/IdeShell.tsx](./ide/IdeShell.tsx).
@@ -108,7 +108,7 @@ Each has its own README with the file-level detail:
   schemas.
 - [class/](./class/README.md) — CSS class handling on elements.
 - [ide/](./ide) — the Monaco-based IDE mode shell: file tree, tabs, editor, Problems panel, session state.
-- [code-dock/](./code-dock/README.md) — the code-editor fallback for complex pages.
+- [features/code/](./features/code/README.md) — the code dock.
 - [features/assets/](./features/assets/README.md) — the assets panel and the pick command. `asset/astroAssets.ts` stays, because the page model imports it.
 - [features/tours/](./features/tours/README.md) — the tours panel and the tour commands. `useTourStore` lives in [client/tours](./client/tours).
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔

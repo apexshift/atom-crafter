@@ -41,7 +41,9 @@ import {
   leaveProject as leaveProjectUseCase,
 } from '../page/use-cases/projectLifecycle.ts';
 import { applyDockSource } from '../page/use-cases/applyDockSource.ts';
-import { registerDockDraftGate } from '../code-dock/dockDraft.ts';
+import { parseLocalImports } from '../features/code/codeDockBinding.ts';
+import { registerDockDraftGate, releaseDockDraft } from '../features/code/dockDraft.ts';
+import { registerLocalImportParser } from '../primitives/ui/localImports.ts';
 import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { tellCanvas } from '../canvas/canvasQuery.js';
 import { pageRepo } from '../repos/pageRepo';
@@ -65,6 +67,8 @@ type ShowToastFn = (msg: string, kind?: string) => void;
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object";
 }
+
+registerLocalImportParser(parseLocalImports);
 
 const setSelectedId = (id: string | null) => useSelectionStore.getState().setSelectedId(id);
 const setBusy = (msg: string | null) => useWorkspaceStore.getState().setBusy(msg);
@@ -237,6 +241,7 @@ export default function App() {
     setSelectedId: useSelectionStore.getState().setSelectedId,
     dropPageHistory,
     setRefreshKey: (fn) => useCanvasStore.getState().setRefreshKey(fn),
+    releaseDockDraft,
   };
   const openFileDepsRef = useRef<OpenFileDeps>(openFileDeps);
   openFileDepsRef.current = openFileDeps;

@@ -1,9 +1,9 @@
 // consumer: editor shell — dock slot: terminal, code dock, and the floating file window (#706)
 import React from "react";
 import TerminalDock from "../panels/TerminalDock.jsx";
-import CodeDock from "../panels/CodeDock.jsx";
+import CodeDock from "../features/code/CodeDock.tsx";
 import CodeWindow from "../primitives/ui/CodeWindow.jsx";
-import { editTargetChrome } from "../code-dock/codeDockEditTarget.ts";
+import { editTargetChrome } from "../features/code/codeDockEditTarget.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { usePageStore, filePathOf } from "../client/page/usePageStore";

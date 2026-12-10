@@ -1,3 +1,8 @@
+import { parseLocalImports } from '../electron-renderer/features/code/codeDockBinding.ts';
+import { registerLocalImportParser } from '../electron-renderer/primitives/ui/localImports.ts';
+
+registerLocalImportParser(parseLocalImports);
+
 // Global test setup — runs before each test file under Vitest.
 // Provides browser-API stubs that jsdom omits but React components expect.
 

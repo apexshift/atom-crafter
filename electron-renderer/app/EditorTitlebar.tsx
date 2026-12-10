@@ -16,7 +16,7 @@ import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { usePageStore, filePathOf, type ProjectRef, type PageStore } from "../client/page/usePageStore";
-import { getDockDraft, subscribeDockDraft } from "../code-dock/dockDraft.ts";
+import { getDockDraft, subscribeDockDraft } from "../features/code/dockDraft.ts";
 import { acceleratorParts } from "../shortcuts/acceleratorParts.ts";
 import { ipc } from "../platform/ipc";
 import { useGitStore } from "../client/git/useGitStore.ts";

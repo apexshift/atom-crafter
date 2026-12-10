@@ -21,7 +21,7 @@ const MIGRATED_FILES = [
   SRC('primitives', 'ui', 'Panel.tsx'),
   SRC('panels', 'PreviewPane.tsx'),
   SRC('app', 'App.tsx'),
-  SRC('panels', 'CodeDock.tsx'),
+  SRC('features', 'code', 'CodeDock.tsx'),
   SRC('panels', 'TerminalDock.tsx'),
 ];
 

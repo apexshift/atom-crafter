@@ -4,8 +4,8 @@
 
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { useDockBuffer, type DockBufferInput } from '../../electron-renderer/code-dock/useDockBuffer';
-import { resetDockDraftForTests } from '../../electron-renderer/code-dock/dockDraft';
+import { useDockBuffer, type DockBufferInput } from '../../electron-renderer/features/code/useDockBuffer';
+import { resetDockDraftForTests } from '../../electron-renderer/features/code/dockDraft';
 
 function mount(initial: DockBufferInput) {
   let props = initial;
