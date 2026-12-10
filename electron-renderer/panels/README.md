@@ -19,8 +19,7 @@ What's deliberately *not* here:
 - `electron-renderer/features/assets` holds `AssetsPanel.tsx` and the Assets manager body `assets.tsx`. The panel browses the project's asset roots, with upload, thumbnailing, and asset-pick mode.
 - `electron-renderer/features/tours` holds `ToursPanel.tsx` and the Tours manager body `tours.tsx`. The panel lists the tour catalog, starts a tour, and resets completion from the panel footer.
 - `electron-renderer/features/props` holds the instance-props panel and the prop-schema editor. The props inspector body is `props.tsx` and the Prop Schema manager body is `prop-schema.tsx`. The Components manager body stays in `manager-bodies/components.tsx`.
-- `electron-renderer/code-dock` holds the accordion/pane-routing logic `CodeDock.tsx` is a
-  view over — the state machine lives there, not in the panel component.
+- `electron-renderer/features/code` holds the code dock.
 
 State ownership: panels are almost entirely presentational/controlled. App.tsx
 owns compositor-local session and a handful of actions, provided through
@@ -106,7 +105,7 @@ save without going through the hook.
 
 ## Bottom dock
 
-- [CodeDock.tsx](./CodeDock.tsx) — Frontmatter/HTML/CSS/JS accordion, all four panes live CodeMirror. The actual pane-routing/accordion state machine is in `electron-renderer/code-dock`; this file is the view.
+- The code dock lives in `electron-renderer/features/code`.
 - [TerminalDock.tsx](./TerminalDock.tsx) — tab bar and resize handle for one or more terminal tabs; ported from another app ("Meno") with its zustand store swapped for local state.
 - [TerminalPane.tsx](./TerminalPane.tsx) — one xterm.js instance bound to one pty (also ported from Meno). Dark-only fixed theme.
 

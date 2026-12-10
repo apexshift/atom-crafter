@@ -14,7 +14,7 @@ import { usePageStore } from "../client/page/usePageStore";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { MODAL_SELECTOR, matchEvent, commandIsActive, type AppMode } from "../shortcuts/matcher";
-import { getDockDraft, saveDockDraft } from "../code-dock/dockDraft.ts";
+import { getDockDraft, saveDockDraft } from "../features/code/dockDraft.ts";
 import { setSoundEnabled } from "../primitives/ui/sound.js";
 import type { IdeModeController } from "../ide/ideModeController.ts";
 

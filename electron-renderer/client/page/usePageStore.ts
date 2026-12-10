@@ -13,7 +13,6 @@ import type { ScanPage, InjectedRoute } from '../../features/pages/PagesPanel.ts
 import type { PageModel, Node, Insertable } from '../../page/pageModel';
 import type { PaletteComponent } from '../../panels/PalettePanel.tsx';
 import { isParent } from '../../page/node';
-import { releaseDockDraft } from '../../code-dock/dockDraft.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -149,6 +148,7 @@ export type OpenFileDeps = {
   setPageState: (s: EditorPageState | null) => void;
   setSelectedId: (id: string | null) => void;
   dropPageHistory: () => void;
+  releaseDockDraft: (reason: 'page' | 'ide', nextDocKey: string | null) => Promise<boolean>;
   /** Only needed by reloadFromDisk. */
   setRefreshKey?: (fn: (k: number) => number) => void;
 };
@@ -347,7 +347,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
     const nextKey = entry.kind === 'route' ? null : entry.path;
     const currentKey = filePathOf(get().currentPage);
     if (currentKey && currentKey !== nextKey) {
-      const ok = await releaseDockDraft('page', nextKey);
+      const ok = await deps.releaseDockDraft('page', nextKey);
       if (!ok) return false;
     }
     await deps.flushSave();
@@ -382,7 +382,7 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   async selectRoute(entry, deps) {
     const currentKey = filePathOf(get().currentPage);
     if (currentKey) {
-      const ok = await releaseDockDraft('page', null);
+      const ok = await deps.releaseDockDraft('page', null);
       if (!ok) return;
     }
     await deps.flushSave();

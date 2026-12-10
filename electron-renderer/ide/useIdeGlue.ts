@@ -12,7 +12,7 @@ import {
   type IdeSessionState,
 } from './ideModeController.ts';
 import { localIdeSessionStore } from './ideSessionStorage.ts';
-import { releaseDockDraft, setDockDraft } from '../code-dock/dockDraft.ts';
+import { releaseDockDraft, setDockDraft } from '../features/code/dockDraft.ts';
 
 export type UseIdeGlueResult = {
   ideController: IdeModeController;

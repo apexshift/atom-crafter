@@ -36,6 +36,7 @@ export const makeOpenFileDeps = () => ({
   setSelectedId: vi.fn(),
   dropPageHistory: vi.fn(),
   setRefreshKey: vi.fn(),
+  releaseDockDraft: vi.fn().mockResolvedValue(true),
 });
 
 /** Reset the store and mocks; register with beforeEach. */
