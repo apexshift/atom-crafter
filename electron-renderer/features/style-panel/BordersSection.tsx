@@ -4,7 +4,7 @@ import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import SegmentedControl, { type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
 import VariableConnect from './VariableConnect'
 import { useHighlight } from './lib/computed-style'
 import ColorSwatch from './components/ColorSwatch'
@@ -13,7 +13,7 @@ import ProvenanceList from './ProvenanceList'
 import type { ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import SharedLiveInput from './components/LiveInput'
-import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon } from '../../icons/index.ts'
+import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon } from '../../primitives/icons/index.ts'
 
 // The Borders section: a corner-radius control (linked / per-corner) and a border
 // control scoped to a side (all / top / right / bottom / left) with style, width,

@@ -1,6 +1,6 @@
 // consumer: titlebar URL slot — status, refresh, typed route, preview, open in browser (#699, #856)
 import React from 'react';
-import { ExternalIcon, PreviewIcon, RefreshIcon } from '../icons/index.ts';
+import { ExternalIcon, PreviewIcon, RefreshIcon } from '../primitives/icons/index.ts';
 import { ipc } from '../platform/ipc';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import {

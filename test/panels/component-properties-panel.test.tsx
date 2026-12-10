@@ -14,7 +14,7 @@ import ComponentPropertiesPanel from '../../electron-renderer/features/props/Com
 import type { EditProperties, RenameProperty } from '../../electron-renderer/features/props/useComponentProperties.ts';
 import type { ComponentProperties } from '../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../shared/result.ts';
-import Panel from '../../electron-renderer/ui/Panel.tsx';
+import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 const PROJECT = '/proj';

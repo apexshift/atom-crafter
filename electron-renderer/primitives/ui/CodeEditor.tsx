@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { parseLocalImports } from '../code-dock/codeDockBinding.ts';
+import { parseLocalImports } from '../../code-dock/codeDockBinding.ts';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState, Compartment } from '@codemirror/state';
 import { keymap, Decoration, ViewPlugin } from '@codemirror/view';

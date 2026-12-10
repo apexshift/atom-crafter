@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './BreakpointManagerPopover.css';
-import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../icons/index.ts';
-import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../icons/breakpointIconCatalog.ts';
+import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../primitives/icons/index.ts';
+import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../primitives/icons/breakpointIconCatalog.ts';
 import {
   addBreakpoint,
   pauseBreakpoint,

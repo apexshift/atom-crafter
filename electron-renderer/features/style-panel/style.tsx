@@ -16,10 +16,10 @@ import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../..
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
 import { findNodeById } from '../../page/pageModelQueries.ts';
 import { hasProps } from '../../page/node.js';
-import { usePanelViewHead } from '../../ui/Panel.tsx';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
-import SegmentedControl from '../../ui/SegmentedControl.tsx';
-import { ListIcon, CodeIcon } from '../../icons/index.ts';
+import SegmentedControl from '../../primitives/ui/SegmentedControl.tsx';
+import { ListIcon, CodeIcon } from '../../primitives/icons/index.ts';
 import { useStyleViewStore, type StyleView } from './useStyleViewStore.ts';
 
 const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [

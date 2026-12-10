@@ -90,7 +90,7 @@ describe('insert-search — words, and where they land', () => {
   });
 
   test('the palette asks for this', () => {
-    const palette = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'ui', 'InsertSearch.tsx'), 'utf8');
+    const palette = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'primitives', 'ui', 'InsertSearch.tsx'), 'utf8');
     expect(/rankInsertItems\(items, query\)/.test(palette), ['the palette ranks through it', 'the palette scores its own way again'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!/query\.trim\(\)/.test(palette), ['and hands it the query untrimmed, because the space means something', 'a trimmed query cannot tell a finished word from an unfinished one'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

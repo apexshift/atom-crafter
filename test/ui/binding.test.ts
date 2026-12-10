@@ -16,7 +16,7 @@ import {
   templateHoles,
   type CodePart,
 } from '../../electron-renderer/component-model/bindings.js';
-import { deleteChipAtCaret } from '../../electron-renderer/ui/chipKeys.js';
+import { deleteChipAtCaret } from '../../electron-renderer/primitives/ui/chipKeys.js';
 import {
   autoQueryName,
   dataTree,
@@ -26,8 +26,8 @@ import {
   removeMarkedQuery,
   QUERY_MARK,
 } from '../../electron-renderer/page/dataSuggest.js';
-import BindInput from '../../electron-renderer/ui/BindInput.jsx';
-import ExprInput from '../../electron-renderer/ui/ExprInput.jsx';
+import BindInput from '../../electron-renderer/primitives/ui/BindInput.jsx';
+import ExprInput from '../../electron-renderer/primitives/ui/ExprInput.jsx';
 import { serializePage } from '../../engine/astro/print.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 

@@ -10,7 +10,7 @@ import {
   optionLabel,
   type PropertyOptionRename,
 } from '../../component-model/propertyOptions.ts';
-import ListField, { type ListFieldChange } from '../../panels/ListField.tsx';
+import ListField, { type ListFieldChange } from '../../primitives/ListField.tsx';
 
 export type PropertyOptionChange =
   | {

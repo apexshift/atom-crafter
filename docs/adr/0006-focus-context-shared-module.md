@@ -55,7 +55,7 @@ sharing already solves.
 
 - **Four sites adopt the module**: `src/style-panel/GradientEditor.tsx:263`,
   `src/style-panel/clip-path/ClipPath.tsx:7133` and `:7200`, and
-  `electron-renderer/panels/StructurePanel.jsx:97` (byte-identical to the `electron-renderer/ui/PanelRail.jsx:53`
+  `electron-renderer/panels/StructurePanel.jsx:97` (byte-identical to the `electron-renderer/primitives/ui/PanelRail.jsx:53`
   spelling the seam is replacing).
 - **`GradientEditor` changes behaviour**: it is the only one of the four reading
   `document.activeElement` rather than the event target, the same divergence that produces

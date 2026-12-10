@@ -2,8 +2,8 @@
 import React, { useSyncExternalStore } from "react";
 import { Titlebar } from "./Titlebar.tsx";
 import GitChip from "../features/git/GitChip.jsx";
-import PageSwitcher from "../ui/PageSwitcher.jsx";
-import DynamicPicker from "../ui/DynamicPicker.jsx";
+import PageSwitcher from "../primitives/ui/PageSwitcher.jsx";
+import DynamicPicker from "../primitives/ui/DynamicPicker.jsx";
 import ModeToggle from "../ide/ModeToggle.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
 import { BY_ID } from "../../shared/shortcuts/registry.ts";
@@ -11,7 +11,7 @@ import {
   ChevronLeftIcon,
   ElementComponentIcon,
   HomeIcon,
-} from "../icons/index.ts";
+} from "../primitives/icons/index.ts";
 import { leaveProject } from "../page/use-cases/projectLifecycle.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";

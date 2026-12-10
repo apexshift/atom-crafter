@@ -14,7 +14,7 @@
   "electron-renderer/features/style-panel/TypographySection.tsx": 2,
   "electron-renderer/features/style-panel/utilities.css": 10,
   "electron-renderer/app/styles.css": 61,
-  "electron-renderer/ui/CoachMark.css": 3,
-  "electron-renderer/ui/CodeEditor.tsx": 0,
-  "electron-renderer/ui/InsertSearch.tsx": 4
+  "electron-renderer/primitives/ui/CoachMark.css": 3,
+  "electron-renderer/primitives/ui/CodeEditor.tsx": 0,
+  "electron-renderer/primitives/ui/InsertSearch.tsx": 4
 }

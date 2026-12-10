@@ -1,6 +1,6 @@
 // consumer: maps rail order to registered bodies, wrapping each in Panel.View (#700)
-import Panel from '../ui/Panel.tsx';
-import { PanelViewRegistry } from '../ui/PanelViewRegistry.ts';
+import Panel from '../primitives/ui/Panel.tsx';
+import { PanelViewRegistry } from '../primitives/ui/PanelViewRegistry.ts';
 import {
   InspectorBodyRail,
   InspectorBodyRegistry,

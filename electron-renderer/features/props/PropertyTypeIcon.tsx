@@ -4,7 +4,7 @@
 // without reading every type string.
 
 import React from 'react';
-import { BracesIcon, FieldNumberIcon, FieldSwitchIcon, TextIcon } from '../../icons/index.ts';
+import { BracesIcon, FieldNumberIcon, FieldSwitchIcon, TextIcon } from '../../primitives/icons/index.ts';
 
 export type PropertyTypeKind = 'string' | 'number' | 'boolean' | 'other';
 

@@ -1,6 +1,6 @@
 // consumer: Manager/inspector body registration — keyed by the same view ids as the rail (#700)
 import type { ReactNode } from 'react';
-import type { PanelViewQuery } from '../ui/PanelViewRegistry.ts';
+import type { PanelViewQuery } from '../primitives/ui/PanelViewRegistry.ts';
 
 export type PanelBodyEntry = {
   id: string;

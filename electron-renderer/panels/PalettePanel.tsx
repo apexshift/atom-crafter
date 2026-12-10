@@ -1,13 +1,13 @@
 import { DND, ROUTE } from '../../shared/canvasProtocol.ts';
 import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { usePanelViewHead } from '../ui/Panel.tsx';
-import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../icons/index.ts';
+import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
+import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../primitives/icons/index.ts';
 import { rankInsertItems } from '../drag/insertRank.js';
-import FolderTree, { type FolderTreeNode } from '../ui/FolderTree.tsx';
+import FolderTree, { type FolderTreeNode } from '../primitives/ui/FolderTree.tsx';
 import { setDrag, clearDrag } from '../drag/dragState.js';
 import { componentNameError, toComponentName } from '../component-model/componentName.js';
-import useDismiss from '../ui/useDismiss.js';
-import Tooltip, { FloatingDelayGroup } from '../ui/Tooltip.tsx';
+import useDismiss from '../primitives/ui/useDismiss.js';
+import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,

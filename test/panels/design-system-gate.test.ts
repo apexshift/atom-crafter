@@ -3,7 +3,7 @@
 // project meta grants entitlement. An open Design System view clears otherwise.
 
 import { describe, expect, test } from 'vitest';
-import { railGroups } from '../../electron-renderer/ui/managerGroups.ts';
+import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 import { commandIsOffered, matchEvent, type AppMode } from '../../electron-renderer/shortcuts/matcher.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
 import { viewWithoutDesignSystem } from '../../electron-renderer/panels/designSystemGate.ts';

@@ -15,7 +15,7 @@ import { usePageStore, selectMarkupClasses, selectProjectClasses } from '../../e
 import StylePanel from '../../electron-renderer/features/style-panel/StylePanel.tsx';
 import { SelectorPicker } from '../../electron-renderer/features/style-panel/SelectorPicker.tsx';
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
-import ClassInput from '../../electron-renderer/ui/ClassInput.tsx';
+import ClassInput from '../../electron-renderer/primitives/ui/ClassInput.tsx';
 
 const MIXED = ['only-in-sheet', 'button-primary'];
 

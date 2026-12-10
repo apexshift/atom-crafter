@@ -18,7 +18,7 @@ the binding is a command. A structural rule would sweep the entire style panel i
 panel whose whole purpose is to be the short list of things worth teaching.
 
 The rule it replaces was worse than either: map #123 originally bucketed by **file**,
-listing `electron-renderer/ui/PanelRail.jsx` among the widget-local exclusions. That file holds both a
+listing `electron-renderer/primitives/ui/PanelRail.jsx` among the widget-local exclusions. That file holds both a
 widget and an app-wide command listener, which is the arrangement a file-level rule
 cannot express. The seven left-rail panel toggles (`P`, `Z`, `⇧A`, `J`, `⌥C`, `⌥V`,
 `⌥H`) were excluded by that bucketing while `showStylePanel` (`S`) and

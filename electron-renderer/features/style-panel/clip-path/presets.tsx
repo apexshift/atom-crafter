@@ -1,5 +1,5 @@
 // consumer: ClipPath view — preset Select options and icons.
-import type { SelectOption } from '../../../ui/Select'
+import type { SelectOption } from '../../../primitives/ui/Select'
 import {
   type ClipShape,
   CORNERS,

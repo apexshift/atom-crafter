@@ -5,7 +5,7 @@
 
 import { useCallback, type RefObject } from "react";
 import { pageRepo } from "../repos/pageRepo";
-import { confirmDialog } from "../ui/ConfirmDialog.jsx";
+import { confirmDialog } from "../primitives/ui/ConfirmDialog.jsx";
 import { usePageStore, filePathOf, type CurrentPage } from "../client/page/usePageStore";
 import {
   createPage as createPageUseCase,

@@ -5,12 +5,12 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { vi } from 'vitest';
-import Select from '../../electron-renderer/ui/Select.jsx';
+import Select from '../../electron-renderer/primitives/ui/Select.jsx';
 
 type LooseComponent = React.ComponentType<Record<string, unknown>>;
 function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') throw new Error('expected component'); return C as LooseComponent; }
-import { SoundHere } from '../../electron-renderer/ui/soundScope.jsx';
-import { setSoundEnabled } from '../../electron-renderer/ui/sound.js';
+import { SoundHere } from '../../electron-renderer/primitives/ui/soundScope.jsx';
+import { setSoundEnabled } from '../../electron-renderer/primitives/ui/sound.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

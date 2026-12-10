@@ -5,10 +5,10 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Panel from '../../electron-renderer/ui/Panel.tsx';
+import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { AppModeContext } from '../../electron-renderer/shortcuts/appModeContext.ts';
-import type { RailTab } from '../../electron-renderer/ui/Rail.tsx';
+import type { RailTab } from '../../electron-renderer/primitives/ui/Rail.tsx';
 
 const MockIcon = () => React.createElement('span', null, 'i');
 

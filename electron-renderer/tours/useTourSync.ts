@@ -9,7 +9,7 @@ import { resolveStep, isFirstLaunch } from './tourEngine.ts';
 import { useTourStore, _tourCompletionStore } from './useTourStore.ts';
 import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
 import { usePageStore } from '../client/page/usePageStore.ts';
-import { TOURS_TAB } from '../ui/managerViewIds.ts';
+import { TOURS_TAB } from '../primitives/ui/managerViewIds.ts';
 
 export type TourSyncDeps = {
   insertOpen: boolean;

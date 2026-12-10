@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { Contributor } from './lib/resolved'
-import { EmbedCodeIcon } from '../../icons/index.ts'
+import { EmbedCodeIcon } from '../../primitives/icons/index.ts'
 
 // Lets any ProvenanceList rendered under it name a contributor's source embed
 // (its full label, like "Global Styles #1") and select it on the host canvas —

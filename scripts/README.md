@@ -133,7 +133,7 @@ app's runtime.
   is a report, not a gate — `npm test` is the actual gate; this just answers
   "what's left to fix" rather than "did anything regress."
 - [tokens-docs.mjs](./tokens-docs.mjs) (`pnpm tokens:docs`) — generates
-  `docs/theme-api/*.md` from `electron-renderer/tokens/components/*.css`. Deterministic —
+  `docs/theme-api/*.md` from `electron-renderer/primitives/tokens/components/*.css`. Deterministic —
   re-running on unchanged CSS produces identical output — so a diff here
   means the token set actually changed, not that the generator drifted.
 - [fix-node-pty-permissions.js](./fix-node-pty-permissions.js) (`postinstall`)

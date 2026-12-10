@@ -13,8 +13,6 @@ const testExclude = [
   ...(process.env.VERIFY_SELECTION ? [] : ['scripts/**']),
 ];
 
-// Compile-time only — SVGO output is never written back to the files in
-// src/icons. Keep currentColor, view box, opacity, and evenodd fills.
 const iconSvgo = {
   plugins: [
     {
@@ -40,7 +38,7 @@ export default defineConfig({
     // SVGR applies only to the icons catalog. User-project SVGs, public/
     // URLs, and CSS url(...) keep loading as URLs.
     svgr({
-      include: /[/\\]electron-renderer[/\\]icons[/\\].+\.svg(?:\?react)?$/,
+      include: /[/\\]electron-renderer[/\\]primitives[/\\]icons[/\\].+\.svg(?:\?react)?$/,
       svgrOptions: {
         plugins: ['@svgr/plugin-svgo', '@svgr/plugin-jsx'],
         svgoConfig: iconSvgo,

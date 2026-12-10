@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { fluidCheck, resolveValue } from '../../electron-renderer/tokens/fluid.js';
+import { fluidCheck, resolveValue } from '../../electron-renderer/primitives/tokens/fluid.js';
 
 const fluid = (min: string | number, max: string | number, vpMin: string | number = 320, vpMax: string | number = 1440) =>
   `clamp(${min} / 16 * 1rem, ((${min} - ((${max} - ${min}) / (${vpMax} - ${vpMin}) * ${vpMin})) / 16 * 1rem + ((${max} - ${min}) / (${vpMax} - ${vpMin})) * 100vw), ${max} / 16 * 1rem)`;

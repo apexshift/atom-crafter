@@ -14,7 +14,7 @@ import type HistoryPanel from '../features/git/HistoryPanel.tsx';
 import type AssetsPanel from '../features/assets/AssetsPanel.tsx';
 import type { PaletteComponent } from '../panels/PalettePanel.tsx';
 import type { TagOption } from '../features/props/propNodeEditors.tsx';
-import type { LinkFieldContext } from '../ui/LinkField.tsx';
+import type { LinkFieldContext } from '../primitives/ui/LinkField.tsx';
 
 type PagesProps = ComponentProps<typeof PagesPanel>;
 type StructureProps = ComponentProps<typeof StructurePanel>;

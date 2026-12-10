@@ -16,19 +16,16 @@
     "electron-renderer/code-dock": 5,
     "electron-renderer/component-model": 9,
     "electron-renderer/drag": 4,
-    "electron-renderer/icons": 318,
     "electron-renderer/ide": 25,
     "electron-renderer/page": 28,
-    "electron-renderer/panels": 58,
+    "electron-renderer/panels": 57,
     "electron-renderer/property-editor": 1,
     "electron-renderer/README.md": 1,
     "electron-renderer/repos": 4,
     "electron-renderer/schema": 4,
     "electron-renderer/selection": 1,
     "electron-renderer/shortcuts": 14,
-    "electron-renderer/tokens": 12,
     "electron-renderer/tours": 5,
-    "electron-renderer/ui": 74,
     "electron-renderer/workspace": 2
   }
 }

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { onAssetRequest, clearAssetRequest } from "./assetPick.js";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
-import { STRUCTURE_TAB } from "../ui/managerViewIds.ts";
+import { STRUCTURE_TAB } from "../primitives/ui/managerViewIds.ts";
 import { useSelectionStore } from "../client/selection/useSelectionStore";
 
 export function useAssetPick() {

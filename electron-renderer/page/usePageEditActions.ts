@@ -10,7 +10,7 @@ import { pageRepo } from "../repos/pageRepo";
 import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps } from "../client/page/usePageStore";
 import { useSelectionStore } from "../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
-import { confirmDialog } from "../ui/ConfirmDialog.jsx";
+import { confirmDialog } from "../primitives/ui/ConfirmDialog.jsx";
 import { propsForExtraction } from "../component-model/extractProps.js";
 import { namesInScope } from "./dataSuggest.js";
 import { loopVarsAt } from "./pageModelQueries.js";

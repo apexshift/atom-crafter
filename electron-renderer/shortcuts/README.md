@@ -90,7 +90,7 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
   (label+keycap immediately, description after a longer dwell) shown on
   hover/focus of shortcut-bound controls. `ShortcutTooltip` looks the command up
   by id in `BY_ID` and throws on an unknown id rather than rendering a blank
-  tooltip. It is a consumer of the generic [`../ui/Tooltip.tsx`](../ui/Tooltip.tsx),
+  tooltip. It is a consumer of the generic [`../ui/Tooltip.tsx`](../primitives/ui/Tooltip.tsx),
   the app's one tooltip, which knows nothing of the registry.
   `tooltipTimings.ts` is the timing source for **every** tip in the app, not
   just shortcut ones: Tooltip's own defaults, the "?" hint delay and the
@@ -123,7 +123,7 @@ checks, focus-context/app-mode plumbing, and the shortcuts-panel UI.
   comment lines directly above the registration (or a trailing comment on the
   same line); a blank line or code line breaks the association.
 - **`key-relay` is legal only under `electron-main/`** (path-anchored, so a nested
-  `electron-renderer/ui/electron-main/` doesn't count) — everywhere else a `keydown` listener must
+  `electron-renderer/primitives/ui/electron-main/` doesn't count) — everywhere else a `keydown` listener must
   declare a real binding.
 
 ## Cross-reference

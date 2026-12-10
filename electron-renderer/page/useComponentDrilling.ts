@@ -10,7 +10,7 @@ import { ipc } from "../platform/ipc";
 import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "../client/page/usePageStore";
 import { nodeAtPath } from "./pageModelQueries.js";
 import { useWorkspaceStore, selectPanelView } from "../client/workspace/useWorkspaceStore.ts";
-import { railFooter, railGroups } from "../ui/managerGroups.ts";
+import { railFooter, railGroups } from "../primitives/ui/managerGroups.ts";
 import { viewWithoutDesignSystem } from "../panels/designSystemGate.ts";
 import {
   PROP_SCHEMA_TAB,

@@ -4,7 +4,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react';
-import usePopupOpen from '../../electron-renderer/ui/usePopupOpen.js';
+import usePopupOpen from '../../electron-renderer/primitives/ui/usePopupOpen.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

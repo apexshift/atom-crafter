@@ -5,7 +5,7 @@ import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Panel, { usePanelViewHead } from '../../electron-renderer/ui/Panel.tsx';
+import Panel, { usePanelViewHead } from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 
 function settle(ms = 0) {

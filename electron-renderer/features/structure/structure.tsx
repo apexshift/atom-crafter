@@ -1,7 +1,7 @@
 // consumer: Manager body for the Structure view
 import StructurePanel from './StructurePanel.tsx';
 import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
-import { STRUCTURE_TAB } from '../../ui/managerViewIds.ts';
+import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../client/page/usePageStore.ts';
 import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../client/selection/useSelectionStore.ts';

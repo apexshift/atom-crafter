@@ -1,20 +1,20 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
-import SegmentedControl, { type SegmentedOption } from '../../ui/SegmentedControl'
+import SegmentedControl, { type SegmentedOption } from '../../primitives/ui/SegmentedControl'
 import useScrub from './components/useScrub'
 import VariableConnect from './VariableConnect'
 import { useStyleFieldDraft } from './useStyleFieldDraft'
 import { GroupLabel } from './TypographySection'
 import { handleArrowStep } from './lib/number-step'
-import { panelSpan } from '../../ui/panel-box'
+import { panelSpan } from '../../primitives/ui/panel-box'
 import { parseTrackList, serializeTrackList, parseTrackSize, serializeTrackSize, trackKind, trackLabel, isFixedSizeTrack, parseAreas, serializeAreas, areaLabel, nextAreaName, trackForm, asTrackList, asRepeat, canEditAsTracks, type TrackSize, type GridArea } from './lib/grid-template'
 import type { ResolvedProp } from './lib/resolved'
 import {
   CloseIcon, PlusIcon, CollapseTracksIcon, ExpandTracksIcon, TrashIcon, CopyIcon, DragIcon, WarnIcon, BracesIcon, AreaIcon,
   TrackColAutoIcon, TrackColMinmaxIcon, TrackColSizeIcon, TrackRowAutoIcon, TrackRowMinmaxIcon, TrackRowSizeIcon,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 
 // The "Grid settings" modal (the editor's Configure-grid popup): the Columns and Rows
 // track lists — drag to reorder, click a track to size it (a single Default size or a

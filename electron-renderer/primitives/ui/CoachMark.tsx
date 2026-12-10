@@ -1,10 +1,10 @@
 import React, { useRef, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import type { TourStep } from '../../shared/tours/tours.ts';
-import { acceleratorFor } from '../../shared/shortcuts/registry.ts';
-import { acceleratorParts } from '../shortcuts/acceleratorParts.ts';
-import { ipc } from '../platform/ipc.ts';
-import KeycapChip from '../shortcuts/KeycapChip.tsx';
+import type { TourStep } from '../../../shared/tours/tours.ts';
+import { acceleratorFor } from '../../../shared/shortcuts/registry.ts';
+import { acceleratorParts } from '../../shortcuts/acceleratorParts.ts';
+import { ipc } from '../../platform/ipc.ts';
+import KeycapChip from '../../shortcuts/KeycapChip.tsx';
 import './CoachMark.css';
 
 interface CoachMarkProps {

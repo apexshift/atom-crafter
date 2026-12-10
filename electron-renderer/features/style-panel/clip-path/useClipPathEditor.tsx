@@ -1,12 +1,12 @@
 // consumer: ClipPath view — editor state, pointer machine wiring, and control fragments.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import CodeEditor, { type CodeEditorTokenHighlight } from '../../../ui/CodeEditor'
-import SegmentedControl from '../../../ui/SegmentedControl'
-import Select from '../../../ui/Select'
-import PropDocHint from '../../../ui/PropDocHint'
+import CodeEditor, { type CodeEditorTokenHighlight } from '../../../primitives/ui/CodeEditor'
+import SegmentedControl from '../../../primitives/ui/SegmentedControl'
+import Select from '../../../primitives/ui/Select'
+import PropDocHint from '../../../primitives/ui/PropDocHint'
 import { isInTextField } from '../../../shortcuts/focus-context'
-import { RefreshIcon, HelpCircleIcon, QuestionIcon } from '../../../icons/index.ts'
+import { RefreshIcon, HelpCircleIcon, QuestionIcon } from '../../../primitives/icons/index.ts'
 import { type ClipPathWriter, createClipPathWriter } from './write'
 import {
   PRESET_OPTIONS,

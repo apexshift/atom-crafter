@@ -6,10 +6,10 @@
 import React from "react";
 import { EditorPanelProvider } from "./editorPanelContext.tsx";
 import { ManagerViewHost, InspectorViewHost } from "./PanelBodyHost.tsx";
-import Panel from "../ui/Panel.tsx";
+import Panel from "../primitives/ui/Panel.tsx";
 import IdeShell from "../ide/IdeShell.tsx";
 import { AppModeContext } from "../shortcuts/appModeContext";
-import { inspectorRailGroups } from "../ui/inspectorGroups.ts";
+import { inspectorRailGroups } from "../primitives/ui/inspectorGroups.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { EditorTitlebar } from "./EditorTitlebar.tsx";

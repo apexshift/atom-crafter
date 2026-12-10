@@ -13,7 +13,7 @@ import {
   pauseBreakpoint,
   setBaseBreakpoint,
 } from '../../breakpoints/breakpointEditing.ts';
-import { confirmDialog } from '../../ui/ConfirmDialog.tsx';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
 import { cleanError } from '../../app/cleanError.js';
 import {
   measureDeleteImpact,
@@ -24,7 +24,7 @@ import {
   runPauseToggle,
   runSetBase,
 } from '../../breakpoints/runBreakpointAction.ts';
-import { installIframeDismissBridge } from '../../ui/iframeDismissBridge.js';
+import { installIframeDismissBridge } from '../../primitives/ui/iframeDismissBridge.js';
 import { COALESCE_MS, type UndoCommand } from '../../page/history.ts';
 
 // ---------------------------------------------------------------------------

@@ -10,11 +10,11 @@
   "electron-renderer/panels/SettingsPane.css": 7,
   "electron-renderer/features/style-panel/StylePanel.css": 1,
   "electron-renderer/panels/TerminalDock.css": 12,
-  "electron-renderer/ui/ClassInput.css": 5,
-  "electron-renderer/ui/CodeWindow.css": 3,
-  "electron-renderer/ui/FluidBadge.css": 1,
+  "electron-renderer/primitives/ui/ClassInput.css": 5,
+  "electron-renderer/primitives/ui/CodeWindow.css": 3,
+  "electron-renderer/primitives/ui/FluidBadge.css": 1,
   "electron-renderer/features/style-panel/embed-editor.css": 19,
   "electron-renderer/features/style-panel/utilities.css": 4,
   "electron-renderer/app/styles.css": 820,
-  "electron-renderer/ui/CoachMark.css": 1
+  "electron-renderer/primitives/ui/CoachMark.css": 1
 }

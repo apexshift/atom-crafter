@@ -530,9 +530,9 @@
   },
   {
     "type": "dependency",
-    "from": "electron-renderer/ui/CoachMark.tsx",
+    "from": "electron-renderer/primitives/ui/CoachMark.tsx",
     "to": "electron-renderer/platform/ipc.ts",
-    "unresolvedTo": "../platform/ipc.ts",
+    "unresolvedTo": "../../platform/ipc.ts",
     "dependencyTypes": [
       "local",
       "import"

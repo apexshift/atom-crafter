@@ -1,4 +1,4 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { CSSProperties, ReactNode } from 'react'
@@ -11,13 +11,13 @@ import {
   ContentStartRowIcon, ContentCenterRowIcon, ContentEndRowIcon, ContentStretchRowIcon,
   ContentSpaceBetweenRowIcon, ContentSpaceAroundRowIcon,
   ChevronUpIcon, ChevronDownIcon, DenseIcon, CustomizeIcon,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 import { GroupLabel } from './TypographySection'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from '../../ui/Select'
-import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../../ui/SegmentedControl'
-import Tooltip from '../../ui/Tooltip'
+import Select, { type SelectOption } from '../../primitives/ui/Select'
+import SegmentedControl, { type SegmentedOption, type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
+import Tooltip from '../../primitives/ui/Tooltip'
 import GridSettings from './GridSettings'
 import VariableConnect from './VariableConnect'
 import type { ResolvedProp } from './lib/resolved'

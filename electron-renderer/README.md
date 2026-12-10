@@ -18,7 +18,7 @@ component. Roughly:
 
 - A **canvas** (center) — [panels/PreviewPane.tsx](./panels/PreviewPane.tsx) renders
   the live preview iframe and the selection/hover overlay on top of it.
-- A **left rail** of panel toggles ([ui/Rail.tsx](./ui/Rail.tsx), wired in [ui/Panel.tsx](./ui/Panel.tsx)) opening
+- A **left rail** of panel toggles ([ui/Rail.tsx](./primitives/ui/Rail.tsx), wired in [ui/Panel.tsx](./primitives/ui/Panel.tsx)) opening
   panels like Pages, Palette (component library), Layouts, Structure (the page's
   element tree) — each panel is a component in [panels/](./panels).
 - A **right-hand inspector** that's either the props panel or the
@@ -38,10 +38,10 @@ lives in a set of Zustand stores extracted from it: `usePageStore`, `useCanvasSt
 `useSelectionStore`, `useWorkspaceStore`, `useGitStore`, `useTourStore`, `useStyleStore`
 (and a few narrower ones). A handful of `React.createContext`s handle concerns that
 don't belong in a store ([shortcuts/appModeContext.ts](./shortcuts/appModeContext.ts)
-for the current keyboard scope, [ui/soundScope.tsx](./ui/soundScope.tsx)).
+for the current keyboard scope, [ui/soundScope.tsx](./primitives/ui/soundScope.tsx)).
 
 [main.tsx](./app/main.tsx) is the actual entry point: it mounts `<App/>` and imports the
-global stylesheets (design tokens from [tokens/](./tokens), then
+global stylesheets (design tokens from [tokens/](./primitives/tokens), then
 [base.css](./app/base.css) and [styles.css](./app/styles.css) — the latter is a large,
 generated-feeling stylesheet, not hand-authored component CSS).
 
@@ -101,7 +101,7 @@ Each has its own README with the file-level detail:
 
 - [panels/](./panels/README.md) — the feature panels that fill the rail, the
   inspector, and the dock (Pages, Palette, Structure, Style, Assets, Git, CMS, …).
-- [ui/](./ui/README.md) — generic, panel-agnostic UI building blocks.
+- [ui/](./primitives/ui/README.md) — generic, panel-agnostic UI building blocks.
 - [style-panel/](./style-panel/README.md) — the CSS/style editor for the selected
   element.
 - [schema/](./schema/README.md) — parsing component prop types / CMS / content
@@ -113,8 +113,8 @@ Each has its own README with the file-level detail:
 - [page/](./page/README.md) — the page document model (parse `.astro` ↔ edit ↔
   serialize).
 - [git/](./git/README.md) — branch chip, commit/push, GitHub publish.
-- [tokens/](./tokens/README.md) — design tokens backing the app's own UI.
-- [icons/](./icons/README.md) — the icon set used across panels/ui/style-panel.
+- [tokens/](./primitives/tokens/README.md) — design tokens backing the app's own UI.
+- [icons/](./primitives/icons/README.md) — the icon set used across panels/ui/style-panel.
 - [shortcuts/](./shortcuts/README.md) — the keyboard shortcut registry, matcher, and
   lint (implements the vocabulary in [CONTEXT.md](../CONTEXT.md)).
 

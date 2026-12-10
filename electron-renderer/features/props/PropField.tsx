@@ -5,18 +5,18 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
-import Select, { selectPreviewHandlers } from '../../ui/Select.jsx';
-import AutoTextarea from '../../ui/AutoTextarea.jsx';
-import PropDocHint from '../../ui/PropDocHint.jsx';
-import ClassInput from '../../ui/ClassInput.jsx';
-import ListField from '../../panels/ListField.jsx';
+import Select, { selectPreviewHandlers } from '../../primitives/ui/Select.jsx';
+import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
+import PropDocHint from '../../primitives/ui/PropDocHint.jsx';
+import ClassInput from '../../primitives/ui/ClassInput.jsx';
+import ListField from '../../primitives/ListField.jsx';
 import { arrayItems } from '../../component-model/arrayValue.js';
-import StyleEditor, { collapseDeclarations } from '../../ui/StyleEditor.jsx';
-import ExprInput from '../../ui/ExprInput.jsx';
-import AssetField from '../../ui/AssetField.jsx';
-import { looksLikeAssetPath, mediaKindFor } from '../../ui/AssetThumb.jsx';
+import StyleEditor, { collapseDeclarations } from '../../primitives/ui/StyleEditor.jsx';
+import ExprInput from '../../primitives/ui/ExprInput.jsx';
+import AssetField from '../../primitives/ui/AssetField.jsx';
+import { looksLikeAssetPath, mediaKindFor } from '../../primitives/ui/AssetThumb.jsx';
 import { findImportOf } from '../../page/dataSuggest.js';
-import LinkField, { type LinkFieldContext } from '../../ui/LinkField.jsx';
+import LinkField, { type LinkFieldContext } from '../../primitives/ui/LinkField.jsx';
 import { partsFromValue, valueFromParts } from '../../component-model/bindings.js';
 import { ipc } from '../../platform/ipc';
 import {
@@ -42,7 +42,7 @@ import {
   ChevronDownIcon,
   BracesIcon,
   CornerIcon,
-} from '../../icons/index.ts';
+} from '../../primitives/icons/index.ts';
 
 const noLabelActivation = (event: ReactMouseEvent) => event.preventDefault();
 

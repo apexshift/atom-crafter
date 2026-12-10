@@ -4,7 +4,7 @@
 // insertion-index contract as drag (`to` is the gap before removal).
 
 import React from 'react';
-import { DragIcon } from '../../icons/index.ts';
+import { DragIcon } from '../../primitives/icons/index.ts';
 
 export type PropertyGripProps = {
   label: string;

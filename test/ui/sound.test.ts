@@ -16,9 +16,9 @@ import {
   noteToneFor as _noteToneFor,
   rowHzFor,
   clickNote,
-} from '../../electron-renderer/ui/sound.js';
-import Select from '../../electron-renderer/ui/Select.tsx';
-import { SoundHere } from '../../electron-renderer/ui/soundScope.tsx';
+} from '../../electron-renderer/primitives/ui/sound.js';
+import Select from '../../electron-renderer/primitives/ui/Select.tsx';
+import { SoundHere } from '../../electron-renderer/primitives/ui/soundScope.tsx';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -396,7 +396,7 @@ describe('sound — muted synth, silent by default', () => {
     });
 
     test('the menu sounds its highlight', () => {
-      const select = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'ui', 'Select.tsx'), 'utf8');
+      const select = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'primitives', 'ui', 'Select.tsx'), 'utf8');
       expect(/hoverNote\(activeIndex, displayed\.length\)/.test(select), 'the menu sounds its highlight').toBe(true);
       expect(/open, activeIndex, displayed/.test(select), 'from the highlight itself, so arrowing sounds like hovering').toBe(true);
       expect(/if \(!soundOpenedRef\.current\) \{\s*soundOpenedRef\.current = true\s*return\s*\}/.test(select), ['but not for the row it opens on', 'the highlight the menu opens with should not sound'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

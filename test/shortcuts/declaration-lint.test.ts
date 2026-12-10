@@ -11,12 +11,12 @@ const src = (body: string) => `import { useEffect } from 'react';\n\n${body}\n`;
 describe('declaration lint — app-wide listeners must declare their binding', () => {
   test('an unmarked keydown registration on window is reported', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PanelRail.tsx',
+      'electron-renderer/primitives/ui/PanelRail.tsx',
       src(`window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
     expect(problems[0].kind).toBe('undeclared');
-    expect(problems[0].path).toBe('electron-renderer/ui/PanelRail.tsx');
+    expect(problems[0].path).toBe('electron-renderer/primitives/ui/PanelRail.tsx');
     expect(problems[0].line).toBe(3);
     expect(problems[0].message).toContain('global-shortcut');
     expect(problems[0].message).toContain('widget-local');
@@ -32,7 +32,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('each of the three markers, correctly used, is accepted', () => {
     const global = scanDeclarations(
-      'electron-renderer/ui/PanelRail.tsx',
+      'electron-renderer/primitives/ui/PanelRail.tsx',
       src(`// global-shortcut: the rail's seven panel toggles are commands.\nwindow.addEventListener('keydown', onKey);`)
     );
     const widget = scanDeclarations(
@@ -48,7 +48,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a marker with an empty reason is reported', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PageSwitcher.tsx',
+      'electron-renderer/primitives/ui/PageSwitcher.tsx',
       src(`// widget-local:\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems).toHaveLength(1);
@@ -58,7 +58,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a marker with a reason of only whitespace is reported', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PageSwitcher.tsx',
+      'electron-renderer/primitives/ui/PageSwitcher.tsx',
       src(`// global-shortcut:   \nwindow.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
@@ -66,7 +66,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('the marker word without a colon is a marker missing its reason', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PageSwitcher.tsx',
+      'electron-renderer/primitives/ui/PageSwitcher.tsx',
       src(`// widget-local Escape closes the switcher.\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['reason-missing']);
@@ -75,7 +75,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('a hyphenated word ending in a marker is not a marker', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PageSwitcher.tsx',
+      'electron-renderer/primitives/ui/PageSwitcher.tsx',
       src(`// not-widget-local: something else entirely.\ndocument.addEventListener('keydown', onKey);`)
     );
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
@@ -94,7 +94,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
   test('key-relay is the electron tree itself, not a nested electron directory', () => {
     const relay = `// key-relay: carries canvas keys out to the app, declaring no binding.\nwindow.addEventListener('keydown', forward, true);`;
     expect(scanDeclarations('./electron-main/preload.ts', src(relay))).toEqual([]);
-    expect(scanDeclarations('electron-renderer/ui/electron-main/Frame.tsx', src(relay)).map((p) => p.kind)).toEqual([
+    expect(scanDeclarations('electron-renderer/primitives/ui/electron-main/Frame.tsx', src(relay)).map((p) => p.kind)).toEqual([
       'relay-outside-electron',
     ]);
   });
@@ -183,7 +183,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('an onKeyDown prop is ignored', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/RichContent.tsx',
+      'electron-renderer/primitives/ui/RichContent.tsx',
       src(`return <input onKeyDown={(e) => onKey(e)} />;`)
     );
     expect(problems).toEqual([]);
@@ -199,7 +199,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
 
   test('removing a listener is not a registration', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PanelRail.tsx',
+      'electron-renderer/primitives/ui/PanelRail.tsx',
       src(`return () => window.removeEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);
@@ -236,7 +236,7 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `// widget-local: Escape closes the popover.\nconst onKey = (e) => close(e);\nwindow.addEventListener('keydown', onKey);`
     );
-    expect(scanDeclarations('electron-renderer/ui/ConfirmDialog.tsx', source).map((p) => p.kind)).toEqual([
+    expect(scanDeclarations('electron-renderer/primitives/ui/ConfirmDialog.tsx', source).map((p) => p.kind)).toEqual([
       'undeclared',
     ]);
   });
@@ -245,14 +245,14 @@ describe('declaration lint — app-wide listeners must declare their binding', (
     const source = src(
       `// widget-local: Escape closes the popover.\nwindow.addEventListener('keydown', onKey);\ndocument.addEventListener('keydown', onOther);`
     );
-    const problems = scanDeclarations('electron-renderer/ui/ConfirmDialog.tsx', source);
+    const problems = scanDeclarations('electron-renderer/primitives/ui/ConfirmDialog.tsx', source);
     expect(problems.map((p) => p.kind)).toEqual(['undeclared']);
     expect(problems[0].line).toBe(5);
   });
 
   test('a commented-out registration is not a registration', () => {
     const problems = scanDeclarations(
-      'electron-renderer/ui/PanelRail.tsx',
+      'electron-renderer/primitives/ui/PanelRail.tsx',
       src(`// window.addEventListener('keydown', onKey);`)
     );
     expect(problems).toEqual([]);

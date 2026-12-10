@@ -2,9 +2,9 @@
 // EmbedEditor.
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Tooltip from '../../ui/Tooltip'
+import Tooltip from '../../primitives/ui/Tooltip'
 import { TOOLTIP_INSTANT_DELAY } from '../../shortcuts/tooltipTimings'
-import { SpinnerIcon, CheckIcon, UnsavedIcon } from '../../icons/index.ts'
+import { SpinnerIcon, CheckIcon, UnsavedIcon } from '../../primitives/icons/index.ts'
 
 // Header save state: spinner while writing, check when everything is saved, an
 // error mark (with the reason on hover) if the last write failed, or an unsaved

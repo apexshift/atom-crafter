@@ -16,9 +16,9 @@ import React, {
   type ReactNode,
 } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
-import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../client/workspace/useWorkspaceStore.ts';
-import { matchEvent } from '../shortcuts/matcher.ts';
-import { AppModeContext } from '../shortcuts/appModeContext.ts';
+import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../../client/workspace/useWorkspaceStore.ts';
+import { matchEvent } from '../../shortcuts/matcher.ts';
+import { AppModeContext } from '../../shortcuts/appModeContext.ts';
 import PanelErrorBoundary from './PanelErrorBoundary.tsx';
 
 export type ViewRegistration = {

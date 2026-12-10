@@ -7,7 +7,7 @@
 // the same way atom:keydown is replayed, so every existing outside-press
 // listener closes its popover without knowing about iframes.
 
-import { MSG } from '../../shared/canvasProtocol.ts';
+import { MSG } from '../../../shared/canvasProtocol.ts';
 const PRESS_MESSAGES: ReadonlySet<string> = new Set([MSG.clickNode, MSG.openNode]);
 
 export function replayOutsidePress(doc: Document = document): void {

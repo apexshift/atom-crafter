@@ -1,12 +1,12 @@
 // consumer: editor shell — manager panel rail. Code and Terminal sit above Tours and Keyboard Shortcuts.
 // Panel.Rail must be a direct child of Panel; this component owns that Panel.
 import type { ReactNode } from "react";
-import Button from "../ui/Button.tsx";
-import Panel from "../ui/Panel.tsx";
+import Button from "../primitives/ui/Button.tsx";
+import Panel from "../primitives/ui/Panel.tsx";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
-import { CodeIcon, KeyboardIcon, TerminalIcon } from "../icons/index.ts";
+import { CodeIcon, KeyboardIcon, TerminalIcon } from "../primitives/icons/index.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
-import type { RailTab } from "../ui/Rail.tsx";
+import type { RailTab } from "../primitives/ui/Rail.tsx";
 
 function toggleCodeDock() {
   const { codeOpen, openCode, closeCode } = useWorkspaceStore.getState();

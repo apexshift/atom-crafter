@@ -13,7 +13,7 @@ import { parseFlexShorthand } from "./lib/embed-sources";
 import { splitTopLevelSpaces } from "./lib/background";
 import SegmentedControl, {
   type SegmentedFieldOption,
-} from "../../ui/SegmentedControl";
+} from "../../primitives/ui/SegmentedControl";
 import { useHighlight } from "./lib/computed-style";
 import {
   FlexShrinkIcon,
@@ -27,7 +27,7 @@ import {
   AlignSelfEndIcon,
   AlignSelfStretchIcon,
   AlignSelfBaselineIcon,
-} from "../../icons/index.ts";
+} from "../../primitives/icons/index.ts";
 
 // The Flex Child section — the controls that apply to the selected element when it
 // is a child of a flex (or grid) container: its sizing (the `flex` shorthand), its

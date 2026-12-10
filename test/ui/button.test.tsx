@@ -5,7 +5,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import Button from '../../electron-renderer/ui/Button.tsx';
+import Button from '../../electron-renderer/primitives/ui/Button.tsx';
 
 describe('Button', () => {
   let host: HTMLDivElement;

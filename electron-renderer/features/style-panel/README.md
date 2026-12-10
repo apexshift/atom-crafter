@@ -175,7 +175,7 @@ Besides the model/cascade/resolved/native-styles/embed-sources files above:
 - [`sections.ts`](./lib/sections.ts) — canonical property ordering/grouping for display; pure and render-only, never mutates the AST.
 - [`element-tokens.ts`](./lib/element-tokens.ts) — turns a selected element's identity (tag, classes, data attrs) into pickable selector tokens for the header `ClassPicker`.
 - [`popup-layer.ts`](./lib/popup-layer.ts) — tracks nested-popup ownership so a portalled child popover (e.g. a color picker opened from inside a shadow-layer editor) doesn't get treated as "outside" its parent popover and close it.
-- [`panel-box.ts`](../../ui/panel-box.ts) — panel-bounds math for keeping right-anchored popovers from overflowing; written against the old host app's layout assumptions (`.app_body`), now `.style-panel-host` — see the file's comment before changing bounds logic.
+- [`panel-box.ts`](../../primitives/ui/panel-box.ts) — panel-bounds math for keeping right-anchored popovers from overflowing; written against the old host app's layout assumptions (`.app_body`), now `.style-panel-host` — see the file's comment before changing bounds logic.
 - [`live-color.ts`](./lib/live-color.ts) — colour drag writes straight to the canvas (bypassing the resolved model, which is rebuilt from stylesheets and too slow to rebuild per pointer-move) while the field shows the drag's starting value until release.
 - [`commit-in-place.ts`](./lib/commit-in-place.ts) — Enter commits a value without blurring the field, so arrow-key stepping still has focus afterward.
 - [`number-step.ts`](./lib/number-step.ts) — shared arrow-key/scrub step sizes (plain/Shift/Alt) for every numeric field.

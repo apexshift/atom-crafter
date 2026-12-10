@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { cleanError } from '../app/cleanError.js';
 import { ipc } from '../platform/ipc';
 import type { WpContentTypeRef } from '../../shared/ipcContracts';
-import { WarnIcon } from '../icons/index.ts';
+import { WarnIcon } from '../primitives/icons/index.ts';
 
 const NAME_PATTERN = /^[A-Za-z0-9._-]+$/;
 const NAME_MAX = 255;

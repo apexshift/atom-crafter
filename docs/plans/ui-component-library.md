@@ -28,7 +28,7 @@ Nothing in this file is implemented. Start a PR only when you say so.
 
 `publish` waits on `kit-boundary`, `popup-box`, `tooltip-in-kit`, `select-split`, and `segmented-split`. It also waits on a written reversal of the single-package line. Button adoption is not a dependency of `publish`.
 
-## What stays in `electron-renderer/ui`
+## What stays in `electron-renderer/primitives/ui`
 
 These modules import the page model, the canvas, a store, IPC, the style panel, or shortcuts. They are editor widgets. This plan does not move them.
 
@@ -45,8 +45,8 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `kit-boundary`
 
 - [ ] Depends on trunk.
-- [ ] Edits `src/kit/**`, the importers of the moved modules, `electron-renderer/ui/README.md`, and a new `test/kit-boundary.test.ts`.
-- [ ] One change. Move `Button`, `PopupSurface`, `AutoTextarea`, `ConfirmDialog`, `FolderTree`, and `SectionBlock`, with their CSS and `*.examples.tsx` files, from `electron-renderer/ui` to `src/kit`. Delete the old files in the same change. Add a test that every file in `src/kit` imports only from `react`, `react-dom`, `src/kit`, `electron-renderer/tokens`, and `electron-renderer/icons`.
+- [ ] Edits `src/kit/**`, the importers of the moved modules, `electron-renderer/primitives/ui/README.md`, and a new `test/kit-boundary.test.ts`.
+- [ ] One change. Move `Button`, `PopupSurface`, `AutoTextarea`, `ConfirmDialog`, `FolderTree`, and `SectionBlock`, with their CSS and `*.examples.tsx` files, from `electron-renderer/primitives/ui` to `src/kit`. Delete the old files in the same change. Add a test that every file in `src/kit` imports only from `react`, `react-dom`, `src/kit`, `electron-renderer/primitives/tokens`, and `electron-renderer/primitives/icons`.
 - [ ] Result you see. A button in the style panel looks the same.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts test/ui/button.test.tsx test/ui/popup-surface.test.tsx test/ui/folder-tree.test.tsx` passes.
 - [ ] Live. Run the editor with the recipe in `.cursor/skills/verify-atomcrafter/SKILL.md`. Open a page, open the style panel, and click a control that uses `Button`. Pass means the control still toggles and the panel does not show an unstyled native button where that control was.
@@ -55,8 +55,8 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `popup-box`
 
 - [ ] Depends on `kit-boundary`.
-- [ ] Edits `electron-renderer/ui/Select.tsx`, `electron-renderer/ui/MoreMenu.tsx`, `electron-renderer/ui/SegmentedControl.tsx`, and a new `src/kit/popupBox.ts`.
-- [ ] One change. Move the pure `popupBox` function, and the gap constants it uses, out of `Select.tsx` into `src/kit/popupBox.ts`. Point the three importers at the new file. Leave `Select` in `electron-renderer/ui`.
+- [ ] Edits `electron-renderer/primitives/ui/Select.tsx`, `electron-renderer/primitives/ui/MoreMenu.tsx`, `electron-renderer/primitives/ui/SegmentedControl.tsx`, and a new `src/kit/popupBox.ts`.
+- [ ] One change. Move the pure `popupBox` function, and the gap constants it uses, out of `Select.tsx` into `src/kit/popupBox.ts`. Point the three importers at the new file. Leave `Select` in `electron-renderer/primitives/ui`.
 - [ ] Result you see. A `Select` menu still flips above the field when there is no room below.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes, and any existing select test you find with `rg -l "popupBox|Select" test` passes.
 - [ ] Live. Open a `Select` near the bottom of the style panel. Pass means the menu opens upward and stays on screen. Open a `Select` near the top. Pass means the menu opens downward.
@@ -65,8 +65,8 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `tooltip-in-kit`
 
 - [ ] Depends on `kit-boundary`.
-- [ ] Edits `electron-renderer/ui/Tooltip.tsx`, `electron-renderer/ui/Tooltip.css`, `electron-renderer/ui/Tooltip.examples.tsx`, `electron-renderer/shortcuts/tooltipTimings.ts`, and every importer of `Tooltip`.
-- [ ] One change. Move the tooltip delay constants next to `Tooltip`, then move `Tooltip` into `src/kit`. Delete `electron-renderer/ui/Tooltip.tsx`. Callers import the delays from `src/kit` if they imported them from `electron-renderer/shortcuts/tooltipTimings.ts`.
+- [ ] Edits `electron-renderer/primitives/ui/Tooltip.tsx`, `electron-renderer/primitives/ui/Tooltip.css`, `electron-renderer/primitives/ui/Tooltip.examples.tsx`, `electron-renderer/shortcuts/tooltipTimings.ts`, and every importer of `Tooltip`.
+- [ ] One change. Move the tooltip delay constants next to `Tooltip`, then move `Tooltip` into `src/kit`. Delete `electron-renderer/primitives/ui/Tooltip.tsx`. Callers import the delays from `src/kit` if they imported them from `electron-renderer/shortcuts/tooltipTimings.ts`.
 - [ ] Result you see. Hovering a control that had a tooltip still shows the same tooltip, after the same delay.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes.
 - [ ] Live. Hover a style-panel control that shows a tooltip, then focus it with the keyboard. Pass means one tooltip appears for each, and it uses the existing tooltip skin.
@@ -75,18 +75,18 @@ Wait for your review on `select-split`, `segmented-split`, `button-shell`, `butt
 ## `select-split`
 
 - [ ] Depends on `popup-box`.
-- [ ] Edits `electron-renderer/ui/Select.tsx`, `electron-renderer/ui/Select.css`, `electron-renderer/ui/Select.examples.tsx`, a new home for `selectPreviewHandlers` under `electron-renderer/page` or `electron-renderer/ui`, and every importer of `Select`.
-- [ ] One change. `Select` stops importing `electron-renderer/page/previewEdit.ts`, `src/style-panel/lib/panel-box.ts`, `src/style-panel/utilities.css`, and `electron-renderer/ui/sound`. `selectPreviewHandlers` moves to the editor side and keeps calling `asPreview`. Panel bounds and sound become props with the current behavior as the default at the app call sites. Then move `Select` into `src/kit` and delete `electron-renderer/ui/Select.tsx`.
+- [ ] Edits `electron-renderer/primitives/ui/Select.tsx`, `electron-renderer/primitives/ui/Select.css`, `electron-renderer/primitives/ui/Select.examples.tsx`, a new home for `selectPreviewHandlers` under `electron-renderer/page` or `electron-renderer/primitives/ui`, and every importer of `Select`.
+- [ ] One change. `Select` stops importing `electron-renderer/page/previewEdit.ts`, `src/style-panel/lib/panel-box.ts`, `src/style-panel/utilities.css`, and `electron-renderer/primitives/ui/sound`. `selectPreviewHandlers` moves to the editor side and keeps calling `asPreview`. Panel bounds and sound become props with the current behavior as the default at the app call sites. Then move `Select` into `src/kit` and delete `electron-renderer/primitives/ui/Select.tsx`.
 - [ ] Result you see. Choosing an option still updates the control. Hovering an option in a live-preview select still previews on the canvas, and dismissing the menu still reverts that preview. The hovered preview is still not an undo step.
-- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes, plus the select tests named by `rg -l "from '../electron-renderer/ui/Select" test`.
+- [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes, plus the select tests named by `rg -l "from '../electron-renderer/primitives/ui/Select" test`.
 - [ ] Live. Open a select that previews on the canvas. Arrow through two options, then press Escape. Pass means the canvas shows each option and then returns to the value from before the menu opened. Open the menu again and click the second option. Pass means that click stays on the canvas and creates one undo step.
 - [ ] Perf. Same probe and fail rule as `kit-boundary`. This PR is review-gated even when the time sits inside the spread, because the check that matters is the preview behavior above.
 
 ## `segmented-split`
 
 - [ ] Depends on `select-split` and `tooltip-in-kit`.
-- [ ] Edits `electron-renderer/ui/SegmentedControl.tsx`, `electron-renderer/ui/SegmentedControl.css`, `electron-renderer/ui/SegmentedControl.examples.tsx`, and a new field wrapper under `src/style-panel`.
-- [ ] One change. The bar in `src/kit` has no import from `src/style-panel`. The `variant="field"` behavior, including `VariableConnect`, `useHighlight`, and `panelBounds`, lives in a style-panel wrapper that renders the kit bar. Delete `electron-renderer/ui/SegmentedControl.tsx`.
+- [ ] Edits `electron-renderer/primitives/ui/SegmentedControl.tsx`, `electron-renderer/primitives/ui/SegmentedControl.css`, `electron-renderer/primitives/ui/SegmentedControl.examples.tsx`, and a new field wrapper under `src/style-panel`.
+- [ ] One change. The bar in `src/kit` has no import from `src/style-panel`. The `variant="field"` behavior, including `VariableConnect`, `useHighlight`, and `panelBounds`, lives in a style-panel wrapper that renders the kit bar. Delete `electron-renderer/primitives/ui/SegmentedControl.tsx`.
 - [ ] Result you see. A style-panel field segment still shows the chevron, the custom value, and the variable picker. The IDE Design/Code toggle still switches mode.
 - [ ] Unit. `pnpm exec vitest run test/kit-boundary.test.ts` passes, plus the segmented-control tests named by `rg -l "SegmentedControl" test`.
 - [ ] Live. In the style panel, pick a segment, open the custom value, and insert a variable. Pass means the value commits and the bar indicator sits under the active segment. Toggle Design/Code in the IDE. Pass means the mode changes and the indicator sits under the active side.

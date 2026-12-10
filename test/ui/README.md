@@ -1,6 +1,6 @@
 # test/ui/
 
-Tests for shared controls in [electron-renderer/ui](../../electron-renderer/ui). A few files mount a panel or the design preload and check a control that [electron-renderer/ui](../../electron-renderer/ui) owns. This folder does not own page-tree mutations or the page store.
+Tests for shared controls in [electron-renderer/primitives/ui](../../electron-renderer/primitives/ui). A few files mount a panel or the design preload and check a control that [electron-renderer/primitives/ui](../../electron-renderer/primitives/ui) owns. This folder does not own page-tree mutations or the page store.
 
 ## What these tests lock
 

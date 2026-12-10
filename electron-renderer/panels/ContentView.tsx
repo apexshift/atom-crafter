@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ipc } from '../platform/ipc';
-import { confirmDialog } from '../ui/ConfirmDialog.jsx';
+import { confirmDialog } from '../primitives/ui/ConfirmDialog.jsx';
 import {
   PlusIcon,
   CloseIcon,
@@ -10,12 +10,12 @@ import {
   CheckIcon,
   HideIcon,
   HelpCircleIcon,
-} from '../icons/index.ts';
-import AutoTextarea from '../ui/AutoTextarea.jsx';
-import CodeEditor from '../ui/CodeEditor.jsx';
-import AssetField from '../ui/AssetField.jsx';
-import ExprInput from '../ui/ExprInput.jsx';
-import useListReorder from '../ui/useListReorder.js';
+} from '../primitives/icons/index.ts';
+import AutoTextarea from '../primitives/ui/AutoTextarea.jsx';
+import CodeEditor from '../primitives/ui/CodeEditor.jsx';
+import AssetField from '../primitives/ui/AssetField.jsx';
+import ExprInput from '../primitives/ui/ExprInput.jsx';
+import useListReorder from '../primitives/ui/useListReorder.js';
 import {
   collectionFields,
   describeField,

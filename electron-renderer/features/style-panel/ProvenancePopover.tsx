@@ -1,9 +1,9 @@
 // consumer: style-panel provenance popover — opened from an orange property label
 // in StyleCard to show every selector that sets the property.
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { panelSpan } from '../../ui/panel-box'
+import { panelSpan } from '../../primitives/ui/panel-box'
 import ProvenanceList from './ProvenanceList'
 import type { ResolvedProp } from './lib/resolved'
 import { hostClassToCss } from './lib/embed-sources'

@@ -12,11 +12,11 @@ import { page } from '../helpers/pageModel.ts';
 import { pasteNode } from '../../electron-renderer/page/use-cases/structureEdits.ts';
 import { asPreview } from '../../electron-renderer/page/previewEdit.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
-import type { ConfirmDialogResult } from '../../electron-renderer/ui/ConfirmDialog.tsx';
+import type { ConfirmDialogResult } from '../../electron-renderer/primitives/ui/ConfirmDialog.tsx';
 import { isDigest } from '../../shared/domain/paths.ts';
 
 const dialog = vi.hoisted(() => ({ answer: (): Promise<ConfirmDialogResult> => Promise.resolve(false) }));
-vi.mock('../../electron-renderer/ui/ConfirmDialog.tsx', () => ({ confirmDialog: () => dialog.answer() }));
+vi.mock('../../electron-renderer/primitives/ui/ConfirmDialog.tsx', () => ({ confirmDialog: () => dialog.answer() }));
 
 const str = (value: string): PropValue => ({ type: 'string', value });
 

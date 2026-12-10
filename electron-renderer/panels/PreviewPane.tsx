@@ -23,14 +23,14 @@ import {
 import { matchEvent } from '../shortcuts/matcher';
 import { AppModeContext } from '../shortcuts/appModeContext';
 import ShortcutTooltip from '../shortcuts/ShortcutTooltip.tsx';
-import Tooltip, { FloatingDelayGroup } from '../ui/Tooltip.tsx';
+import Tooltip, { FloatingDelayGroup } from '../primitives/ui/Tooltip.tsx';
 import {
   TOOLTIP_OPEN_DELAY,
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_WARMUP_MS,
 } from '../shortcuts/tooltipTimings.ts';
 import { BY_ID } from '../../shared/shortcuts/registry.ts';
-import { breakpointIconComponentFor } from '../icons/breakpointIconCatalog.ts';
+import { breakpointIconComponentFor } from '../primitives/icons/breakpointIconCatalog.ts';
 import BreakpointManagerPopover from './BreakpointManagerPopover.tsx';
 import ColumnGuidesModal from './ColumnGuidesModal.tsx';
 import {
@@ -64,7 +64,7 @@ import {
   LockedIcon,
   CursorPointerIcon,
   elementIcon,
-} from '../icons/index.ts';
+} from '../primitives/icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../shared/breakpoints.js';
 import { UndoRedoGroup } from '../app/UndoRedoGroup.tsx';
 import type { HistoryControls } from '../page/history.ts';

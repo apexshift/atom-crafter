@@ -4,7 +4,7 @@ import React, {
   useState,
   type KeyboardEvent,
 } from "react";
-import { usePanelViewHead } from "../ui/Panel.tsx";
+import { usePanelViewHead } from "../primitives/ui/Panel.tsx";
 import {
   ipc,
   type CmsFile,
@@ -21,7 +21,7 @@ import {
   FolderDefaultIcon,
   CollectionIcon,
   HideIcon,
-} from "../icons/index.ts";
+} from "../primitives/icons/index.ts";
 import {
   collectionOf,
   labelize,

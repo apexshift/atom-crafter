@@ -1,4 +1,4 @@
-# electron-renderer/ui
+# electron-renderer/primitives/ui
 
 Generic, reusable UI building blocks — not tied to any one panel or feature.
 Consumers are `electron-renderer/panels` and `electron-renderer/features/style-panel` (which build the actual
@@ -179,7 +179,7 @@ diagnostic source. There is no third engine.
   comment.
 - [FluidBadge.tsx](./FluidBadge.tsx) — accessibility error/warning badge for fluid
   `clamp()` values that fail WCAG 1.4.4 zoom checks (math lives in
-  `electron-renderer/tokens/fluid.ts`).
+  `electron-renderer/primitives/tokens/fluid.ts`).
 - [SectionBlock.tsx](./SectionBlock.tsx) — collapsible labeled section wrapper, optionally
   renamable, optionally marked with an "own"/"other" dot (used in the style
   panel to show which selector styles are inherited from).

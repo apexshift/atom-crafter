@@ -147,8 +147,8 @@ control — which is an ambient UI convention, is not a command, and never appea
 in the registry, the shortcuts panel, or a shortcut tooltip.
 
 The test is what the binding **is**, not where its listener is registered, and not
-which file it lives in. `electron-renderer/ui/Panel.tsx` registers on `window` from inside one
-component and its panel toggles are commands. That component renders `electron-renderer/ui/Rail.tsx`.
+which file it lives in. `electron-renderer/primitives/ui/Panel.tsx` registers on `window` from inside one
+component and its panel toggles are commands. That component renders `electron-renderer/primitives/ui/Rail.tsx`.
 `electron-renderer/features/style-panel/components/ColorPicker.tsx`
 registers on `window` too and is widget-local. See
 [ADR-0002](docs/adr/0002-registry-membership-by-intent.md).
@@ -634,7 +634,7 @@ every sync. Shown read-only in the UI.
 The project-owned token and type scale the editor can edit — colours, typography,
 spacing, and related preferences — persisted in the open site and emitted as CSS
 custom properties the preview can use. Formerly called Framework in the product.
-Distinct from the app's own UI tokens (`electron-renderer/tokens/`), which style Atom Crafter
+Distinct from the app's own UI tokens (`electron-renderer/primitives/tokens/`), which style Atom Crafter
 itself and are not a user-project Design System.
 _Avoid_: Framework (product sense), theme, brand kit, app design tokens
 

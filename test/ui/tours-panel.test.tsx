@@ -8,9 +8,9 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import Panel from '../../electron-renderer/ui/Panel.tsx';
-import { CompassIcon, PagePanelIcon } from '../../electron-renderer/icons/index.ts';
-import { railFooter, railGroups } from '../../electron-renderer/ui/managerGroups.ts';
+import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
+import { CompassIcon, PagePanelIcon } from '../../electron-renderer/primitives/icons/index.ts';
+import { railFooter, railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
 import { ManagerRail } from '../../electron-renderer/app/ManagerRail.tsx';
 import { ToursPanel } from '../../electron-renderer/features/tours/ToursPanel.tsx';
 import { useTourStore, _tourCompletionStore } from '../../electron-renderer/tours/useTourStore.ts';
@@ -18,7 +18,7 @@ import { useTourSync } from '../../electron-renderer/tours/useTourSync.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { invoke } from '../../electron-renderer/shortcuts/commandRegistry.ts';
 import { registerWaveOneHandlers } from '../../electron-renderer/shortcuts/waveOneHandlers.ts';
-import type { RailTab } from '../../electron-renderer/ui/Rail.tsx';
+import type { RailTab } from '../../electron-renderer/primitives/ui/Rail.tsx';
 
 const PAGES: RailTab = { id: 'pages', commandId: 'togglePagesPanel', Icon: PagePanelIcon };
 const TOURS: RailTab = { id: 'tours', commandId: 'showTours', Icon: CompassIcon };

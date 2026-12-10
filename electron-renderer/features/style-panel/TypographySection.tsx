@@ -1,12 +1,12 @@
-import Button from '../../ui/Button.tsx'
+import Button from '../../primitives/ui/Button.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
 import { PropertyLabelTip, ProvenanceLabel } from './components/PropertyLabelTip'
-import Select, { type SelectOption } from '../../ui/Select'
-import SegmentedControl, { type SegmentedFieldOption } from '../../ui/SegmentedControl'
+import Select, { type SelectOption } from '../../primitives/ui/Select'
+import SegmentedControl, { type SegmentedFieldOption } from '../../primitives/ui/SegmentedControl'
 import ColorSwatch from './components/ColorSwatch'
 import { useLiveColor } from './lib/live-color'
 import useScrub from './components/useScrub'
@@ -33,7 +33,7 @@ import {
   TransformCapsIcon, TransformCapitalizeIcon, TransformLowercaseIcon,
   DirectionLtrIcon, DirectionRtlIcon,
   RuleSolidIcon, RuleDashedIcon, RuleDottedIcon, RuleDoubleIcon, RuleWavyIcon,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 
 // The Typography section of the style panel. Like the Size section, every control
 // is always rendered and driven by the resolved model: a property is blue when the

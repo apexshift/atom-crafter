@@ -1,7 +1,7 @@
 // consumer: center-frame panel for a WordPress collection (read-only entry list + detail)
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ipc } from '../platform/ipc';
-import { ChevronRightIcon, CloseIcon } from '../icons/index.ts';
+import { ChevronRightIcon, CloseIcon } from '../primitives/icons/index.ts';
 import { titleOf, type WpEntry } from './wpEntryFields.ts';
 import WpEntryDetail from './WpEntryDetail.tsx';
 import { useWpFieldMappings } from './useWpFieldMappings.ts';

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/tokens/framework-engine.ts';
+import { generateFrameworkCss, ATOM_FRAMEWORK_PRESET } from '../../electron-renderer/primitives/tokens/framework-engine.ts';
 import type { FrameworkSettings } from '../../shared/frameworkSettings.ts';
 
 describe('framework-engine', () => {

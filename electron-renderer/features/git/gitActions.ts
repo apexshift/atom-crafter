@@ -10,7 +10,7 @@
 // here is the asking: which questions get put to the user, in what order, and
 // in what words.
 
-import { confirmDialog } from '../../ui/ConfirmDialog.jsx';
+import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
 import { ipc } from '../../platform/ipc';
 import type { GitMergeResult } from '../../../shared/ipcContracts.js';
 import type { Toast } from '../../page/pageModel.js';

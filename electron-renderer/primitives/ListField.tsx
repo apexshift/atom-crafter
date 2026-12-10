@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { DragIcon, PlusIcon, TrashIcon, CloseIcon } from '../icons/index.ts';
+import { DragIcon, PlusIcon, TrashIcon, CloseIcon } from './icons/index.ts';
 import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../component-model/arrayValue.js';
 import type { ArrayItem } from '../component-model/arrayValue.js';
 

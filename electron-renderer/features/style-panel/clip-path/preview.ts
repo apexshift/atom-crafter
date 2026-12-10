@@ -1,5 +1,5 @@
 // consumer: ClipPath view — preview CSS formatting and code-editor token highlights.
-import type { CodeEditorTokenHighlight } from '../../../ui/CodeEditor'
+import type { CodeEditorTokenHighlight } from '../../../primitives/ui/CodeEditor'
 import { expandCssUnitValues } from './canvas-units'
 import { mapShapeCssSubpathPoints, parseShapeCssSubpaths } from './shape-fit'
 import {

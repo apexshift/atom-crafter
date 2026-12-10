@@ -9,11 +9,11 @@
 // Not "History" — that is the git timeline panel (⌥H).
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import ShortcutTooltip from "../shortcuts/ShortcutTooltip.tsx";
-import Tooltip from "../ui/Tooltip.tsx";
-import useDismiss from "../ui/useDismiss.ts";
-import PopupSurface from "../ui/PopupSurface.tsx";
-import { POPUP_GAP } from "../ui/Select.tsx";
-import { UndoIcon, RedoIcon, ChevronDownIcon, CheckIcon } from "../icons/index.ts";
+import Tooltip from "../primitives/ui/Tooltip.tsx";
+import useDismiss from "../primitives/ui/useDismiss.ts";
+import PopupSurface from "../primitives/ui/PopupSurface.tsx";
+import { POPUP_GAP } from "../primitives/ui/Select.tsx";
+import { UndoIcon, RedoIcon, ChevronDownIcon, CheckIcon } from "../primitives/icons/index.ts";
 import type { HistorySteps } from "../page/history.ts";
 
 export type UndoRedoGroupProps = {

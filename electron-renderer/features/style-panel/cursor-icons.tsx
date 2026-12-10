@@ -10,7 +10,7 @@ import {
   CursorEwResizeIcon, CursorNsResizeIcon, CursorNResizeIcon, CursorWResizeIcon,
   CursorSResizeIcon, CursorEResizeIcon, CursorNwResizeIcon, CursorNeResizeIcon,
   CursorSwResizeIcon, CursorSeResizeIcon,
-} from '../../icons/index.ts'
+} from '../../primitives/icons/index.ts'
 
 // the editor's cursor glyphs, keyed by the CSS `cursor` keyword — shown next to each
 // option in the Cursor dropdown (EffectsSection). Rendered at 16px.

@@ -1,7 +1,7 @@
 import React from 'react';
 import { HelpCircleIcon } from '../icons/index.ts';
 import Tooltip from './Tooltip.tsx';
-import { TOOLTIP_HINT_DELAY } from '../shortcuts/tooltipTimings.ts';
+import { TOOLTIP_HINT_DELAY } from '../../shortcuts/tooltipTimings.ts';
 
 // The "?" beside a prop's name, showing that prop's own documentation — the
 // comment written above it in the component's `interface Props`.
