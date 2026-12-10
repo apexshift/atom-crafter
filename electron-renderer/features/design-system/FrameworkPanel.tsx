@@ -1,23 +1,23 @@
 import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
-import { usePanelViewHead } from '../primitives/ui/Panel.tsx';
-import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../platform/ipc';
-import { tellFrameworkPreview } from '../canvas/canvasQuery.js';
-import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../primitives/tokens/framework-engine.ts';
+import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
+import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../../platform/ipc';
+import { tellFrameworkPreview } from '../../canvas/canvasQuery.js';
+import { ATOM_FRAMEWORK_PRESET, generateFrameworkCss } from '../../primitives/tokens/framework-engine.ts';
 import type {
   FrameworkColorSettings,
   FrameworkPreferencesSettings,
   FrameworkSettings,
   FrameworkSpacingSettings,
   FrameworkTypographySettings,
-} from '../../shared/frameworkSettings';
-import FrameworkColorsTab from './FrameworkColorsTab.jsx';
+} from '../../../shared/frameworkSettings';
+import FrameworkColorsTab, { type FrameworkColorSwatch } from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
-import Tooltip from '../primitives/ui/Tooltip.tsx';
-import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../primitives/icons/index.ts';
-import type { ShowToast } from '../page/usePageModel.ts';
-import type { IconProps } from '../primitives/icons/wrapIcon.tsx';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
+import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../../primitives/icons/index.ts';
+import type { ShowToast } from '../../page/usePageModel.ts';
+import type { IconProps } from '../../primitives/icons/wrapIcon.tsx';
 
 interface IconTipProps {
   label: string;
@@ -40,9 +40,6 @@ function IconTip({ label, children }: IconTipProps) {
     </Tooltip>
   );
 }
-
-// The left-rail Framework panel: design-token settings for the open project.
-// Owns load/save, the first-use chooser, and the four-tab shell.
 
 type FrameworkTabId = 'preferences' | 'colors' | 'typography' | 'spacing';
 
@@ -68,9 +65,9 @@ const EMPTY_FRAMEWORK_SETTINGS: FrameworkSettings = {
 interface FrameworkPanelProps {
   project: { path: string };
   showToast?: ShowToast;
+  ColorSwatch: FrameworkColorSwatch;
 }
 
-/** Parse error object returned by framework:read when JSON is corrupt. */
 function frameworkReadError(value: unknown): string | null {
   if (!value || typeof value !== 'object') return null;
   if (!('error' in value) || 'colors' in value) return null;
@@ -87,7 +84,7 @@ function asFrameworkSettings(value: unknown): FrameworkSettings | null {
   return value as FrameworkSettings;
 }
 
-export default function FrameworkPanel({ project, showToast }: FrameworkPanelProps) {
+export default function FrameworkPanel({ project, showToast, ColorSwatch }: FrameworkPanelProps) {
   const [settings, setSettings] = useState<FrameworkSettings | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<FrameworkTabId>('preferences');
@@ -254,6 +251,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
               <FrameworkColorsTab
                 colors={settings.colors ?? []}
                 onChange={(colors: FrameworkColorSettings) => setSettings({ ...settings, colors })}
+                ColorSwatch={ColorSwatch}
               />
             )}
             {tab === 'typography' && (

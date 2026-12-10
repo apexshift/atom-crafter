@@ -1,7 +1,7 @@
 import React, { useState, type ChangeEvent, type ReactNode } from 'react';
-import { MinusIcon, PencilIcon, PlusIcon } from '../primitives/icons/index.ts';
-import Select from '../primitives/ui/Select.jsx';
-import type { FrameworkScaleGroup } from '../../shared/frameworkSettings';
+import { MinusIcon, PencilIcon, PlusIcon } from '../../primitives/icons/index.ts';
+import Select from '../../primitives/ui/Select.jsx';
+import type { FrameworkScaleGroup } from '../../../shared/frameworkSettings';
 import {
   appendRingStep,
   computeScaleStepBounds,
@@ -10,10 +10,7 @@ import {
   prependRingStep,
   SCALE_RATIOS,
   sortStepsByRing,
-} from '../primitives/tokens/framework-engine.ts';
-
-// Scale editor laid out after Core Framework's Automatic Fluid Typography:
-// a Base Settings card, then a visual scale whose base step is highlighted.
+} from '../../primitives/tokens/framework-engine.ts';
 
 type ManualSize = { min: number; max: number };
 

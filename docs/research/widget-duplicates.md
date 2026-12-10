@@ -36,7 +36,7 @@ Tree examined: commit `bf977bc`, 479 commits of history.
 
 **Consumers.**
 
-- Dropdown (non-test): `panels/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/ui/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
+- Dropdown (non-test): `features/design-system/FrameworkScaleEditor.tsx`, `PagesPanel.tsx`, `PropField.tsx`, `TerminalDock.tsx`, `VariablesView.tsx`; `ui/CustomValueEditor.tsx`, `DynamicPicker.tsx`, `LinkField.tsx`, `MoreMenu.tsx`. Tests: `test/dropdown.test.ts`, `test/ui/panel-sound.test.ts`. About 9 `<Dropdown` elements in the tree.
 - Select (non-test): ten files, all under `src/style-panel/` (`AlignControl`, `BackgroundSection`, `EffectsSection`, `EmbedEditor`, `FilterFields`, `GridControls`, `LayoutSection`, `PositionSection`, `SizeSection`, `TypographySection`). Test: `test/ui/sound.test.ts`. About 20 `<Select` elements.
 - The consumer split follows the folder split exactly: no `electron-renderer/panels` or `electron-renderer/ui` file imports `Select`, and no `src/style-panel` file imports `Dropdown` (`ClipPath.tsx` has neither; it has its own preset dropdown, section 3.6).
 - Native `<select>`: 4 elements, all in `features/cms/ContentView.tsx` (the 5th grep hit is the comment in `Dropdown.tsx` "replaces native <select>").

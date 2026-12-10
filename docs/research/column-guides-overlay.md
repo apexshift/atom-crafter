@@ -2,7 +2,7 @@
 
 **Ticket:** [#846](https://github.com/apexshift/atom-crafter/issues/846) (map [#845](https://github.com/apexshift/atom-crafter/issues/845))  
 **Audited commit:** `31d122b` (`feature/column-guides`)  
-**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/app/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/panels/FrameworkPanel.tsx`.
+**Primary sources:** `electron-renderer/panels/PreviewPane.tsx`, `electron-renderer/panels/PreviewPane.css`, `electron-renderer/panels/CanvasView.tsx`, `electron-renderer/app/CanvasOverlays.tsx`, `frame/pageQuery.ts`, `frame/outlines.ts`, `frame/frameMode.ts`, `frame/pageModel.ts`, `electron-renderer/canvas/canvasQuery.ts`, `electron-main/style/cssVars.ts`, `electron-main/style/breakpoints.ts`, `electron-renderer/canvas/useCanvasStore.ts`, `electron-renderer/panels/BreakpointManagerPopover.tsx`, `shared/frameworkSettings.ts`, `electron-renderer/features/design-system/FrameworkPanel.tsx`.
 
 ## Question
 
@@ -69,7 +69,7 @@ There is no Design System Zustand slice. The stores under `electron-renderer/**/
 
 `useWorkspaceStore` holds `designSystemEntitled` only (whether the project may show the Design System UI).
 
-`FrameworkPanel` (`electron-renderer/panels/FrameworkPanel.tsx`) loads `.atomcrafter/design-system.json` through `ipc.designSystem.read` into local `useState`. The shape is `FrameworkSettings` (`shared/frameworkSettings.ts`): `colors`, `typography`, `spacing`, `preferences` (`rootFontSize`, `minScreenWidth`, `maxScreenWidth`, `isRem`). No column count, gutter, or grid token. An absent file reads as `null` (`electron-main/design-system/framework.ts`); the panel does not invent column fields.
+`FrameworkPanel` (`electron-renderer/features/design-system/FrameworkPanel.tsx`) loads `.atomcrafter/design-system.json` through `ipc.designSystem.read` into local `useState`. The shape is `FrameworkSettings` (`shared/frameworkSettings.ts`): `colors`, `typography`, `spacing`, `preferences` (`rootFontSize`, `minScreenWidth`, `maxScreenWidth`, `isRem`). No column count, gutter, or grid token. An absent file reads as `null` (`electron-main/design-system/framework.ts`); the panel does not invent column fields.
 
 `useStyleStore` holds the style-panel host (nodes, selection, breakpoints, spacing hover). It does not hold project custom properties.
 

@@ -2,7 +2,7 @@
 
 **Audited:** 2026-11-05
 **Version at audit:** 0.2.8 (released 2026-11-04)
-**Later, on main:** release 0.3.4 (2026-11-12). Inline text shipped in 0.2.9. Interaction, column guides, and pseudo layers are on `main` and not in a release. The product name of the old Framework panel is Design System. The component file is still `electron-renderer/panels/FrameworkPanel.tsx`.
+**Later, on main:** release 0.3.4 (2026-11-12). Inline text shipped in 0.2.9. Interaction, column guides, and pseudo layers are on `main` and not in a release. The product name of the old Framework panel is Design System. The component file is `electron-renderer/features/design-system/FrameworkPanel.tsx`.
 **Sources:** source tree at `apexshift/atom-crafter` (private); CHANGELOG.md; docs/roadmap.md;
 docs/adr/ (ADR-0001 – ADR-0017); CONTEXT.md; docs/design-system.md; docs/follow-ups.md;
 docs/competitive/sitereal-audit.md; docs/competitive/stacki-audit.md; docs/competitive/instatic-audit.md
@@ -180,10 +180,10 @@ rebuild.
 | Component token layer (public theme API) | 115 tokens across 4 groups: Shell (16), Panels (36), Primitives/UI (54), Style panel (9); documented in `docs/theme-api/` | `electron-renderer/primitives/tokens/components/`, `docs/theme-api/` |
 | Token documentation generation | `pnpm tokens:docs` generates `docs/theme-api/tokens.json` and per-group Markdown from inline CSS comments | `scripts/tokens-docs.mjs` |
 | Token lint | `no-raw-colors` and `no-raw-scale-px` lint rules ban hex/rgb literals and raw `px` outside `primitive.css`; `widget-own-tokens` rule enforces widget stylesheets reference only their own component tokens | `electron-renderer/primitives/tokens/tokenLint.ts` |
-| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `electron-renderer/panels/FrameworkPanel.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
-| Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `electron-renderer/panels/FrameworkColorsTab.tsx` |
-| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `electron-renderer/panels/FrameworkTypographyTab.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
-| Spacing scale editor | Spacing scale editor backed by the same framework engine | `electron-renderer/panels/FrameworkSpacingTab.tsx` |
+| Design System panel | Project design-system editor with Colours, Typography, Spacing, and Preferences tabs. Shown when the project was created from the Atom Design System starter. The product name replaced Framework in 0.3.4. | `electron-renderer/features/design-system/FrameworkPanel.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
+| Colour ramps | Shade, tint, and transparent variants with copy-variable affordances | `electron-renderer/features/design-system/FrameworkColorsTab.tsx` |
+| Multiple typography scales | Multiple scales with t-shirt-size ring (25xs … 25xl) | `electron-renderer/features/design-system/FrameworkTypographyTab.tsx`, `electron-renderer/primitives/tokens/framework-engine.ts` |
+| Spacing scale editor | Spacing scale editor backed by the same framework engine | `electron-renderer/features/design-system/FrameworkSpacingTab.tsx` |
 | Preferences-first tab layout | Design System panel opens to the Preferences tab; action toasts on save | CHANGELOG 0.1.24 |
 | VSCode 2026 default palette | App UI aligned to VSCode 2026 light/dark palettes | CHANGELOG 0.1.24 |
 | VSCode-style user theming (planned) | Three-tier architecture was deliberately designed to enable this; component token layer is the public API | `docs/follow-ups.md` |
