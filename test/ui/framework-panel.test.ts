@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import FrameworkPanel from '../../electron-renderer/panels/FrameworkPanel.jsx';
+import { ColorSwatch } from '../../electron-renderer/app/designSystemStyle.tsx';
 import Panel from '../../electron-renderer/primitives/ui/Panel.tsx';
 import { useWorkspaceStore as usePanelStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { railGroups } from '../../electron-renderer/primitives/ui/managerGroups.ts';
@@ -80,6 +81,7 @@ describe('framework-panel — empty state, load/save, tabs', () => {
           React.createElement(FrameworkPanel, {
             project: { path: '/tmp/site' },
             showToast: (msg: string, kind?: string) => toasts.push([msg, kind]),
+            ColorSwatch,
           })
         )
       );

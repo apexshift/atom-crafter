@@ -10,7 +10,7 @@ import type {
   FrameworkSpacingSettings,
   FrameworkTypographySettings,
 } from '../../shared/frameworkSettings';
-import FrameworkColorsTab from './FrameworkColorsTab.jsx';
+import FrameworkColorsTab, { type FrameworkColorSwatch } from './FrameworkColorsTab.jsx';
 import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
 import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
@@ -68,6 +68,7 @@ const EMPTY_FRAMEWORK_SETTINGS: FrameworkSettings = {
 interface FrameworkPanelProps {
   project: { path: string };
   showToast?: ShowToast;
+  ColorSwatch: FrameworkColorSwatch;
 }
 
 /** Parse error object returned by framework:read when JSON is corrupt. */
@@ -87,7 +88,7 @@ function asFrameworkSettings(value: unknown): FrameworkSettings | null {
   return value as FrameworkSettings;
 }
 
-export default function FrameworkPanel({ project, showToast }: FrameworkPanelProps) {
+export default function FrameworkPanel({ project, showToast, ColorSwatch }: FrameworkPanelProps) {
   const [settings, setSettings] = useState<FrameworkSettings | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<FrameworkTabId>('preferences');
@@ -254,6 +255,7 @@ export default function FrameworkPanel({ project, showToast }: FrameworkPanelPro
               <FrameworkColorsTab
                 colors={settings.colors ?? []}
                 onChange={(colors: FrameworkColorSettings) => setSettings({ ...settings, colors })}
+                ColorSwatch={ColorSwatch}
               />
             )}
             {tab === 'typography' && (

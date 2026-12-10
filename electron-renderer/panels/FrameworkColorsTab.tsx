@@ -1,11 +1,15 @@
 import React, { useState, type ChangeEvent, type DragEvent, type ReactElement } from 'react';
-import ColorSwatch from '../features/style-panel/components/ColorSwatch.tsx';
 import { colorRamp } from '../primitives/tokens/framework-engine.ts';
 import type { FrameworkColorToken } from '../../shared/frameworkSettings';
 import Tooltip from '../primitives/ui/Tooltip.tsx';
 import SectionBlock from '../primitives/ui/SectionBlock.tsx';
 import { ChevronDownIcon, ChevronUpIcon, CopyIcon, PlusIcon, TrashIcon } from '../primitives/icons/index.ts';
-import '../features/style-panel/utilities.css';
+
+export type FrameworkColorSwatch = React.ComponentType<{
+  value: string;
+  onChange: (color: string, live: boolean) => void;
+  ariaLabel?: string;
+}>;
 
 // Color groups laid out after Core Framework's Color System: a heading per
 // category, compact rows (swatch, --slug, value, chevron), extras behind the
@@ -134,6 +138,7 @@ interface ColorRowProps {
   setDragFrom: (index: number | null) => void;
   setDragOver: (updater: number | null | ((at: number | null) => number | null)) => void;
   dragOver: number | null;
+  ColorSwatch: FrameworkColorSwatch;
 }
 
 function ColorRow({
@@ -146,6 +151,7 @@ function ColorRow({
   setDragFrom,
   setDragOver,
   dragOver,
+  ColorSwatch,
 }: ColorRowProps) {
   const hasExtras = !!(token.shadeCount || token.tintCount || token.generateTransparent);
   const [open, setOpen] = useState(hasExtras);
@@ -384,9 +390,10 @@ function ColorRow({
 export interface FrameworkColorsTabProps {
   colors: FrameworkColorToken[] | null | undefined;
   onChange: (next: FrameworkColorToken[]) => void;
+  ColorSwatch: FrameworkColorSwatch;
 }
 
-export default function FrameworkColorsTab({ colors, onChange }: FrameworkColorsTabProps) {
+export default function FrameworkColorsTab({ colors, onChange, ColorSwatch }: FrameworkColorsTabProps) {
   const list = colors || [];
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -453,6 +460,7 @@ export default function FrameworkColorsTab({ colors, onChange }: FrameworkColors
               setDragFrom={setDragFrom}
               setDragOver={setDragOver}
               dragOver={dragOver}
+              ColorSwatch={ColorSwatch}
             />
           ))}
           <button
