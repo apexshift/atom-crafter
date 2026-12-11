@@ -16,7 +16,7 @@ function scriptKind(ext) {
   return ts.ScriptKind.TS;
 }
 
-function calleeName(expression) {
+export function calleeName(expression) {
   if (ts.isIdentifier(expression)) return expression.text;
   if (ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.name)) return expression.name.text;
   return null;
