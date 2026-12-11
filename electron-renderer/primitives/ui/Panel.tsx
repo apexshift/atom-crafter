@@ -6,18 +6,17 @@ import React, {
   isValidElement,
   useCallback,
   useContext,
-  useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
-  useReducer,
   useRef,
+  useSyncExternalStore,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import Rail, { type RailTab } from './Rail.tsx';
 import { useWorkspaceStore, selectPanelView, PANEL_SIDE, type PanelName } from '../../client/workspace/useWorkspaceStore.ts';
 import PanelErrorBoundary from './PanelErrorBoundary.tsx';
+import { useBeforePaint, useDomListener } from '../../framework/index.ts';
 
 export type ViewRegistration = {
   title?: ReactNode;
@@ -70,7 +69,7 @@ function usePanelName(): PanelName {
 export function usePanelViewHead(title?: ReactNode, actions?: ReactNode, foot?: ReactNode): void {
   const viewId = useContext(PanelViewIdContext);
   const ctx = useContext(PanelContext);
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (viewId === null || ctx === null) return;
     ctx.registerView(viewId, pickDefined({ title, actions, foot }), 'hook');
     return () => ctx.deregisterView(viewId, 'hook');
@@ -95,30 +94,24 @@ function PanelRailSub({ groups, footerTabs = [], aboveFooter, footer, matchComma
   const { name, panelId } = usePanelContext();
   const toggleView = useWorkspaceStore((s) => s.toggleView);
   const activeView = useWorkspaceStore(selectPanelView(name));
-  const matchCommandRef = useRef(matchCommand);
-  matchCommandRef.current = matchCommand;
-  const groupsRef = useRef(groups);
-  groupsRef.current = groups;
-  const footerTabsRef = useRef(footerTabs);
-  footerTabsRef.current = footerTabs;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const cmd = matchCommandRef.current(e);
+  // global-shortcut: panel tab toggles — dispatches togglePagesPanel, toggleStructurePanel, etc. through the matcher.
+  useDomListener(
+    () => window,
+    'keydown',
+    (e) => {
+      if (!(e instanceof KeyboardEvent)) return;
+      const cmd = matchCommand(e);
       if (!cmd) return;
-      const tabs = [...groupsRef.current.flat(), ...footerTabsRef.current];
-      for (const tab of tabs) {
+      for (const tab of [...groups.flat(), ...footerTabs]) {
         if (tab.commandId === cmd) {
           e.preventDefault();
           toggleView(name, tab.id);
           return;
         }
       }
-    };
-    // global-shortcut: panel tab toggles — dispatches togglePagesPanel, toggleStructurePanel, etc. through the matcher.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [name, toggleView]);
+    },
+  );
 
   const side = PANEL_SIDE[name];
   const ariaLabel = name === 'manager' ? 'Manager' : 'Inspector';
@@ -157,7 +150,7 @@ function PanelView({ id, title, actions, foot, 'data-tour': dataTour, children }
   const activeView = useWorkspaceStore(selectPanelView(name));
   const isActive = activeView === id;
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     registerView(id, pickDefined({ title, actions, foot }), 'view');
     return () => deregisterView(id, 'view');
   }, [id, title, actions, foot, registerView, deregisterView]);
@@ -208,15 +201,8 @@ function PanelHead({
   registryRef: React.MutableRefObject<Record<string, RegistryEntry>>;
   subscribe: (listener: () => void) => () => void;
 }): React.JSX.Element {
-  const [, bump] = useReducer((n: number) => n + 1, 0);
-  useLayoutEffect(() => {
-    const unsubscribe = subscribe(bump);
-    // Catch registrations that fired before this chrome slot subscribed
-    // (View effects run before later siblings' subscribe effects).
-    bump();
-    return unsubscribe;
-  }, [subscribe]);
-  const reg = resolveRegistration(activeView ? registryRef.current[activeView] : undefined);
+  const registry = useSyncExternalStore(subscribe, () => registryRef.current);
+  const reg = resolveRegistration(activeView ? registry[activeView] : undefined);
   return (
     <div className="panel__head" id={`${panelId}-head`}>
       {reg.title}
@@ -236,13 +222,8 @@ function PanelFootSlot({
   subscribe: (listener: () => void) => () => void;
   fallback: ReactNode;
 }): React.JSX.Element | null {
-  const [, bump] = useReducer((n: number) => n + 1, 0);
-  useLayoutEffect(() => {
-    const unsubscribe = subscribe(bump);
-    bump();
-    return unsubscribe;
-  }, [subscribe]);
-  const reg = resolveRegistration(activeView ? registryRef.current[activeView] : undefined);
+  const registry = useSyncExternalStore(subscribe, () => registryRef.current);
+  const reg = resolveRegistration(activeView ? registry[activeView] : undefined);
   const content = reg.foot ?? fallback;
   if (content == null) return null;
   return <div className="panel__foot">{content}</div>;

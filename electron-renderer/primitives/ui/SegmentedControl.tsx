@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useRef, useState, type ComponentType, type ReactNode } from 'react'
 import './SegmentedControl.css'
 import Tooltip from './Tooltip'
 import { ChevronDownIcon } from '../icons/index.ts'
 import { panelBounds } from './panel-box'
 import { popupBox } from './Select'
+import { useBeforePaint, useDelay, useDomListener, useExternalSync, useObserver } from '../../framework/index.ts'
 
 export type SegmentedOption<T extends string> = {
   value: T
@@ -35,22 +36,24 @@ function FieldInput({ value, important, busy, inputRef, ariaLabel, onCommit, onL
   onLiveCommit?: (value: string, important: boolean) => void
   onClear?: () => void
 }) {
-  const [draft, setDraft] = useState(joinImportant(value, important))
+  const external = joinImportant(value, important)
+  const [draft, setDraft] = useState(external)
+  const [synced, setSynced] = useState(external)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
-  useEffect(() => { if (!focused.current) setDraft(joinImportant(value, important)) }, [value, important])
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
+  const [live, setLive] = useState<string | null>(null)
+  if (synced !== external) {
+    setSynced(external)
+    if (!focused.current) setDraft(external)
+  }
+  useDelay(() => {
+    const trimmed = live?.trim()
+    if (!trimmed || !onLiveCommit) return
+    const parsed = parseImportant(trimmed)
+    onLiveCommit(parsed.value, parsed.important)
+  }, 100, [live])
+  const cancelLive = () => setLive(null)
   const scheduleLive = (text: string) => {
-    if (!onLiveCommit) return
-    cancelLive()
-    liveTimer.current = window.setTimeout(() => {
-      liveTimer.current = null
-      const trimmed = text.trim()
-      if (!trimmed) return
-      const parsed = parseImportant(trimmed)
-      onLiveCommit(parsed.value, parsed.important)
-    }, 100)
+    if (onLiveCommit) setLive(text)
   }
   const commit = () => {
     const trimmed = draft.trim()
@@ -180,28 +183,17 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
   const selectedValue = isField ? (fResolved ?? current) : (props as BaseProps<T>).value
   const selectedIndex = customMode ? -1 : options.findIndex(o => o.value === selectedValue)
 
-  useLayoutEffect(() => {
-    const root = rootRef.current
-    const button = selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null
-    if (!root || !button) { setIndicator(null); return }
-    // Use layout offsets, not getBoundingClientRect: under a CSS `zoom` ancestor,
-    // rects come back in scaled coords but the inline px styles below are
-    // re-zoomed, which double-scales the indicator. Offsets are zoom-independent.
-    const measure = () => setIndicator({ x: button.offsetLeft, width: button.offsetWidth })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(root)
-    observer.observe(button)
-    return () => observer.disconnect()
-  }, [selectedIndex, options.length, widthMode])
+  const selectedButton = () => (selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null)
+  const measure = () => {
+    const button = selectedButton()
+    setIndicator(rootRef.current && button ? { x: button.offsetLeft, width: button.offsetWidth } : null)
+  }
+  const indicatorDeps = [selectedIndex, options.length, widthMode]
+  useBeforePaint(measure, indicatorDeps)
+  useObserver('resize', () => rootRef.current, measure, { deps: indicatorDeps })
+  useObserver('resize', selectedButton, measure, { deps: indicatorDeps })
 
-
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setAnimated(true))
-    return () => window.cancelAnimationFrame(id)
-  }, [])
-
-
+  useDelay(() => setAnimated(true), 0, [])
 
   // ── Field-variant: dropdown + focus management ──
   const [open, setOpen] = useState(false)
@@ -213,22 +205,24 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
   const fBusy = isField ? (props as FieldVariantProps).busy : false
 
 
-  useEffect(() => {
-    if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    // widget-local: Escape closes the field-variant's dropdown menu.
-    document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
-
+  useDomListener(
+    () => (open ? document : null),
+    'mousedown',
+    (e) => { if (!(e.target instanceof Node) || !rootRef.current?.contains(e.target)) setOpen(false) },
+    { deps: [open] },
+  )
+  // widget-local: Escape closes the field-variant's dropdown menu.
+  useDomListener(
+    () => (open ? document : null),
+    'keydown',
+    (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') setOpen(false) },
+    { deps: [open] },
+  )
 
   // Keep the right-anchored menu (`right: 0` in SegmentedControl.css) inside the
   // panel: shift it sideways when an edge would run off (a narrow column), and open
   // it upwards when it would overflow the bottom and there is more room above.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = menuRef.current
     const root = rootRef.current
     if (!open || !el || !root) return
@@ -246,7 +240,7 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
     setDropUp(box.top === undefined)
   }, [open, customMode])
 
-  useEffect(() => {
+  useExternalSync(() => {
     if (customMode && wantFocus.current && !fBusy) {
       wantFocus.current = false
       inputRef.current?.focus()

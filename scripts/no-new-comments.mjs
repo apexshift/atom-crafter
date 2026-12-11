@@ -55,6 +55,12 @@ const ALLOWS = [
     },
   },
   {
+    name: 'binding-marker',
+    ok(_filePath, body) {
+      return /^(global-shortcut|widget-local|key-relay):\s*\S/.test(body);
+    },
+  },
+  {
     name: 'vitest-environment',
     ok(_filePath, body) {
       return /^@vitest-environment\s+(node|jsdom)$/.test(body);

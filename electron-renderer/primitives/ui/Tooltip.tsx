@@ -6,8 +6,6 @@
 import React, {
   useState,
   useRef,
-  useEffect,
-  useLayoutEffect,
   useCallback,
   createContext,
   useContext,
@@ -16,6 +14,7 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { TOOLTIP_CONTENT_DELAY, TOOLTIP_CLOSE_DELAY } from './tooltipTimings.ts';
+import { delay as after, useBeforePaint, useDomListener, useExternalSync, useObserver, type Cancel } from '../../framework/index.ts';
 import './Tooltip.css';
 // ---------------------------------------------------------------------------
 // Delay-group — warm-up window shared across sibling tooltips
@@ -36,7 +35,7 @@ interface FloatingDelayGroupProps {
 
 export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelayGroupProps) {
   const isWarm = useRef(false);
-  const warmTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelWarm = useRef<Cancel | undefined>(undefined);
   const opts = useRef({ delay, timeoutMs });
   opts.current = { delay, timeoutMs };
 
@@ -44,8 +43,8 @@ export function FloatingDelayGroup({ children, delay, timeoutMs }: FloatingDelay
     getOpenDelay: () => (isWarm.current ? 0 : opts.current.delay.open),
     notifyClosed: () => {
       isWarm.current = true;
-      clearTimeout(warmTimer.current);
-      warmTimer.current = setTimeout(() => {
+      cancelWarm.current?.();
+      cancelWarm.current = after(() => {
         isWarm.current = false;
       }, opts.current.timeoutMs);
     },
@@ -85,8 +84,8 @@ export default function Tooltip({
   const wrapRef = useRef<HTMLSpanElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelOpen = useRef<Cancel | undefined>(undefined);
+  const cancelClose = useRef<Cancel | undefined>(undefined);
   const group = useContext(DelayGroupCtx);
 
   const openDelay = typeof delay === 'object' ? delay.open : (delay ?? TOOLTIP_CONTENT_DELAY);
@@ -143,58 +142,48 @@ export default function Tooltip({
     el.style.top = `${top}px`;
   }, [side, align]);
 
-  useLayoutEffect(() => {
-    if (!open) return;
-    place();
-    const el = tooltipRef.current;
-    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(place) : null;
-    if (el) ro?.observe(el);
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [open, place, content]);
+  useBeforePaint(place, [open, place, content]);
+  useObserver('resize', () => (open ? tooltipRef.current : null), place, { deps: [open] });
+  useDomListener(() => (open ? window : null), 'resize', place, { deps: [open] });
 
   const doOpen = useCallback((source: TooltipSource) => {
-    clearTimeout(closeTimer.current);
+    cancelClose.current?.();
     openedBy.current = source;
     setOpen(true);
     onChangeProp?.(true, source);
   }, [onChangeProp]);
 
   const doClose = useCallback(() => {
-    clearTimeout(openTimer.current);
+    cancelOpen.current?.();
     setOpen(false);
     onChangeProp?.(false, 'hover');
     group?.notifyClosed();
   }, [onChangeProp, group]);
 
-  const handlePointerEnter = useCallback(() => {
-    clearTimeout(closeTimer.current);
-    const d = group ? group.getOpenDelay() : openDelay;
-    openTimer.current = setTimeout(() => doOpen('hover'), d);
-  }, [openDelay, doOpen, group]);
+  const handlePointerEnter = () => {
+    cancelClose.current?.();
+    cancelOpen.current = after(() => doOpen('hover'), group ? group.getOpenDelay() : openDelay);
+  };
 
-  const handlePointerLeave = useCallback(() => {
-    clearTimeout(openTimer.current);
-    closeTimer.current = setTimeout(doClose, closeDelay);
-  }, [closeDelay, doClose]);
+  const handlePointerLeave = () => {
+    cancelOpen.current?.();
+    cancelClose.current = after(doClose, closeDelay);
+  };
+
+  useExternalSync(() => () => {
+    cancelOpen.current?.();
+    cancelClose.current?.();
+  }, []);
 
   // A mouse press focuses the control right after `pointerdown` dismissed the
   // tooltip; that focus must not bring it back. Only keyboard focus opens it.
   const pressed = useRef(false);
 
-  const handleFocus = useCallback(() => {
+  const handleFocus = () => {
     if (pressed.current) return;
-    clearTimeout(openTimer.current);
-    clearTimeout(closeTimer.current);
+    cancelOpen.current?.();
     doOpen('focus');
-  }, [doOpen]);
-
-  const handleBlur = useCallback(() => doClose(), [doClose]);
+  };
 
   // Leave events alone strand a tooltip: the anchor re-renders as another node
   // while the pointer is over it, a menu opens on top, the panel scrolls under
@@ -202,67 +191,57 @@ export default function Tooltip({
   // or Escape drops it, and a hover-opened one also drops as soon as the
   // pointer is anywhere but on the anchor (or the anchor is gone).
   const openedBy = useRef<TooltipSource>('hover');
-  useEffect(() => {
-    if (!open) return;
-    const anchorGone = () => {
-      const a = wrapRef.current?.firstElementChild;
-      return !a || !a.isConnected;
-    };
-    const away = (event: Event) => {
-      const a = wrapRef.current?.firstElementChild;
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (openedBy.current === 'hover' && (!a || !a.isConnected || !a.contains(event.target as Node))) doClose();
-    };
-    const close = () => doClose();
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') doClose(); };
-    const onScroll = () => { if (anchorGone()) doClose(); };
-    document.addEventListener('pointermove', away, true);
-    document.addEventListener('pointerdown', close, true);
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape dismisses the open tooltip.
-    window.addEventListener('blur', close);
-    window.addEventListener('scroll', onScroll, true);
-    return () => {
-      document.removeEventListener('pointermove', away, true);
-      document.removeEventListener('pointerdown', close, true);
-      document.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('blur', close);
-      window.removeEventListener('scroll', onScroll, true);
-    };
-  }, [open, doClose]);
+  const anchor = () => wrapRef.current?.firstElementChild;
+  const whileOpen = <T,>(target: T) => (open ? target : null);
+  useDomListener(
+    () => whileOpen(document),
+    'pointermove',
+    (event) => {
+      const a = anchor();
+      if (openedBy.current === 'hover' && (!a || !a.isConnected || !(event.target instanceof Node) || !a.contains(event.target))) doClose();
+    },
+    { capture: true, deps: [open] },
+  );
+  useDomListener(() => whileOpen(document), 'pointerdown', doClose, { capture: true, deps: [open] });
+  // widget-local: Escape dismisses the open tooltip.
+  useDomListener(
+    () => whileOpen(document),
+    'keydown',
+    (event) => {
+      if (event instanceof KeyboardEvent && event.key === 'Escape') doClose();
+    },
+    { capture: true, deps: [open] },
+  );
+  useDomListener(() => whileOpen(window), 'blur', doClose, { deps: [open] });
+  useDomListener(
+    () => whileOpen(window),
+    'scroll',
+    () => {
+      place();
+      const a = anchor();
+      if (!a || !a.isConnected) doClose();
+    },
+    { capture: true, deps: [open] },
+  );
 
   // Native event listeners on the child element. This approach works in both
   // the browser and jsdom test environment, bypassing React's synthetic event
   // delegation which uses different underlying events (mouseover vs mouseenter).
-  useEffect(() => {
-    const el = wrapRef.current?.firstElementChild;
-    if (!el) return;
-    const cancelPending = () => { // a press before the delay ends: no tooltip
-      clearTimeout(openTimer.current);
+  const anchorDeps = { deps: [children] };
+  useDomListener(
+    anchor,
+    'pointerdown',
+    () => {
+      cancelOpen.current?.();
       pressed.current = true;
-      setTimeout(() => { pressed.current = false; }, 0);
-    };
-    el.addEventListener('pointerdown', cancelPending);
-    el.addEventListener('pointerenter', handlePointerEnter);
-    el.addEventListener('pointerleave', handlePointerLeave);
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    el.addEventListener('focus', handleFocus as EventListener);
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    el.addEventListener('blur', handleBlur as EventListener);
-    return () => {
-      el.removeEventListener('pointerdown', cancelPending);
-      el.removeEventListener('pointerenter', handlePointerEnter);
-      el.removeEventListener('pointerleave', handlePointerLeave);
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      el.removeEventListener('focus', handleFocus as EventListener);
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      el.removeEventListener('blur', handleBlur as EventListener);
-    };
-  }, [handlePointerEnter, handlePointerLeave, handleFocus, handleBlur]);
-
-  useEffect(() => () => {
-    clearTimeout(openTimer.current);
-    clearTimeout(closeTimer.current);
-  }, []);
+      after(() => { pressed.current = false; }, 0);
+    },
+    anchorDeps,
+  );
+  useDomListener(anchor, 'pointerenter', handlePointerEnter, anchorDeps);
+  useDomListener(anchor, 'pointerleave', handlePointerLeave, anchorDeps);
+  useDomListener(anchor, 'focus', handleFocus, anchorDeps);
+  useDomListener(anchor, 'blur', doClose, anchorDeps);
 
   return (
     <>

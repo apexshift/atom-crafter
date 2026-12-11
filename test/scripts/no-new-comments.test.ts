@@ -140,6 +140,14 @@ describe('commentViolations', () => {
     ]);
   });
 
+  it('passes a keydown binding marker with a reason and fails one without', () => {
+    expect(linesOf('electron-renderer/a.ts', '// widget-local: Escape closes the menu.\n')).toEqual([]);
+    expect(linesOf('electron-renderer/a.ts', '// global-shortcut: panel tab toggles.\n')).toEqual([]);
+    expect(linesOf('electron-renderer/a.ts', '// widget-local:\n')).toEqual([
+      violation('electron-renderer/a.ts', 1, '// widget-local:'),
+    ]);
+  });
+
   it('passes a vitest environment pragma and fails a plain block comment', () => {
     expect(linesOf('test/scripts/no-new-comments.test.ts', '// @vitest-environment node\n')).toEqual([]);
     expect(linesOf('test/a.ts', '// @vitest-environment jsdom\n')).toEqual([]);
