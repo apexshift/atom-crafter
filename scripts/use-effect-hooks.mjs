@@ -1,3 +1,5 @@
+export const BANNED_EFFECT_HOOKS = ['useEffect', 'useLayoutEffect', 'useInsertionEffect'];
+
 export const APPROVED_EFFECT_HOOKS = [
   'useSubscription',
   'useDomListener',
@@ -11,5 +13,5 @@ export const APPROVED_EFFECT_HOOKS = [
 ];
 
 export function useEffectBanMessage() {
-  return `useEffect is only allowed in electron-renderer/framework/. Use ${APPROVED_EFFECT_HOOKS.join(', ')}.`;
+  return `${BANNED_EFFECT_HOOKS.join(', ')} are only allowed in electron-renderer/framework/. Use ${APPROVED_EFFECT_HOOKS.join(', ')}.`;
 }

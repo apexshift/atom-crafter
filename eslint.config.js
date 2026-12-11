@@ -12,9 +12,10 @@ import noDirectFsWrite from './eslint-rules/no-direct-fs-write.mjs';
 import noRawTimer from './eslint-rules/no-raw-timer.mjs';
 import noUnvalidatedAssertion from './eslint-rules/no-unvalidated-assertion.js';
 import { filesForRule } from './scripts/exemptions.mjs';
-import { useEffectBanMessage } from './scripts/use-effect-hooks.mjs';
+import { BANNED_EFFECT_HOOKS, useEffectBanMessage } from './scripts/use-effect-hooks.mjs';
 
 const useEffectMessage = useEffectBanMessage();
+const bannedEffectHook = `/^(${BANNED_EFFECT_HOOKS.join('|')})$/`;
 
 const exemptions = JSON.parse(readFileSync(new URL('./exemptions.json', import.meta.url), 'utf8'));
 const maxLineExemptions = filesForRule(exemptions, 'max-lines');
@@ -87,7 +88,7 @@ export default tseslint.config(
           paths: [
             {
               name: 'react',
-              importNames: ['useEffect'],
+              importNames: BANNED_EFFECT_HOOKS,
               message: useEffectMessage,
             },
           ],
@@ -96,11 +97,11 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: "CallExpression[callee.name='useEffect']",
+          selector: `CallExpression[callee.name=${bannedEffectHook}]`,
           message: useEffectMessage,
         },
         {
-          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='useEffect']",
+          selector: `CallExpression[callee.type='MemberExpression'][callee.property.name=${bannedEffectHook}]`,
           message: useEffectMessage,
         },
       ],

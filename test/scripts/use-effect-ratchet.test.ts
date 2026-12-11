@@ -59,6 +59,29 @@ describe('findUseEffectFiles', () => {
     expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual(['electron-renderer/primitives/ui/AssetThumb.tsx']);
   });
 
+  it('counts useLayoutEffect, React.useLayoutEffect, and useInsertionEffect', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
+    makeFile('electron-renderer/a/Layout.tsx', 'useLayoutEffect(() => {}, []);\n');
+    makeFile('electron-renderer/a/MemberLayout.tsx', 'React.useLayoutEffect(() => {}, []);\n');
+    makeFile('electron-renderer/a/Insertion.tsx', 'useInsertionEffect(() => {});\n');
+
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual([
+      'electron-renderer/a/Insertion.tsx',
+      'electron-renderer/a/Layout.tsx',
+      'electron-renderer/a/MemberLayout.tsx',
+    ]);
+  });
+
+  it('does not count useLayoutEffect or useInsertionEffect named only in a comment or a string', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
+    makeFile(
+      'electron-renderer/a/Mentions.tsx',
+      "// useLayoutEffect(() => {}, []);\n/* React.useInsertionEffect() */\nconst a = 'useLayoutEffect()';\nconst b = `useInsertionEffect(${a})`;\n",
+    );
+
+    expect(findUseEffectFiles(dir, ['electron-renderer'])).toEqual([]);
+  });
+
   it('skips electron-renderer/framework and still counts electron-renderer/core/framework', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
     makeFile('electron-renderer/framework/index.ts', 'useEffect(() => subscribe(), deps);\n');
