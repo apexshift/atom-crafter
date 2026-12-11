@@ -90,10 +90,10 @@ app's runtime.
 - **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
 - [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
-  timer ratchet) counts `electron-main/` files outside `electron-main/fs/` that call
+  timer ratchet) counts `electron-main/` files outside `electron-main/documents/` that call
   `writeFile`, `writeFileSync`, `rename`, `renameSync`, `unlink`,
   `unlinkSync`, `rm`, or `rmSync`. The count is real call expressions, so a
-  comment or a string does not count. `electron-main/fs/` is the only place a call
+  comment or a string does not count. `electron-main/documents/` is the only place a call
   is allowed. The message names `projectFs.write`. The locked file count is
   **fs-write-ratchet.baseline.json**. A rise fails. A fall passes and names
   the new `maxCount`. The same ban is an ESLint error

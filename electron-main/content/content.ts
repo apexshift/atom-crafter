@@ -6,7 +6,7 @@
 import { ROUTE } from '../../shared/canvasProtocol.ts';
 import path from 'node:path';
 import { shell } from 'electron';
-import { forgetOwnWrite, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
+import { forgetOwnWrite, noteOwnWrite, recordTreeGone } from '../documents/ownWrite.ts';
 import {
   readContentConfig,
   validateEntry,

@@ -81,7 +81,7 @@ function isProjectFsModule(value: unknown): value is ProjectFsModule {
   return typeof value === 'object' && value !== null && 'projectFs' in value;
 }
 function requireProjectFs(): ProjectFsModule {
-  const loaded: unknown = require('../../electron-main/fs/projectFs.ts');
+  const loaded: unknown = require('../../electron-main/documents/projectFs.ts');
   if (!isProjectFsModule(loaded)) throw new Error('expected projectFs');
   return loaded;
 }
@@ -93,7 +93,7 @@ function isOwnWriteModule(value: unknown): value is OwnWriteModule {
   return typeof value === 'object' && value !== null && 'recordTreeGone' in value;
 }
 function requireOwnWrite(): OwnWriteModule {
-  const loaded: unknown = require('../../electron-main/fs/ownWrite.ts');
+  const loaded: unknown = require('../../electron-main/documents/ownWrite.ts');
   if (!isOwnWriteModule(loaded)) throw new Error('expected ownWrite');
   return loaded;
 }
@@ -105,7 +105,7 @@ function isTextModule(value: unknown): value is TextModule {
   return typeof value === 'object' && value !== null && 'writeProjectFiles' in value;
 }
 function requireText(): TextModule {
-  const loaded: unknown = require('../../electron-main/fs/projectText.ts');
+  const loaded: unknown = require('../../electron-main/documents/projectText.ts');
   if (!isTextModule(loaded)) throw new Error('expected projectText');
   return loaded;
 }

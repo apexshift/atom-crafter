@@ -6,11 +6,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { dialog, shell, type BrowserWindow } from 'electron';
-import { confine } from '../fs/confine.ts';
-import { digestOf } from '../fs/projectFs.ts';
+import { confine } from '../documents/confine.ts';
+import { digestOf } from '../documents/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
-import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../fs/ownWrite.ts';
-import { moveProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordBytes, recordDirectory, recordTreeGone } from '../documents/ownWrite.ts';
+import { moveProjectFile, replaceProjectText } from '../documents/projectText.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseOptionalProjectPath } from '../ipcParse.ts';
 import type { AssetEntry } from '../../shared/ipcContracts.ts';

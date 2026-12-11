@@ -12,7 +12,7 @@ Most modules follow the same shape: a `register*(bag)` function that wires up
 function `app/main.ts` calls when the project closes. The `bag` is usually
 `{ send, projectRoot, getWindow }` — `send` pushes an event to the renderer,
 `projectRoot()` returns the open project's absolute path (or `null`), and
-capabilities call `assertInProject()` (see [inProject.ts](./fs/inProject.ts))
+capabilities call `assertInProject()` (see [inProject.ts](./documents/inProject.ts))
 before touching any renderer-supplied path.
 
 ## Entry points
@@ -58,6 +58,17 @@ terminal output): a module calls its `send(channel, payload)`, preload
 forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 `bridge.on*` callbacks preload exposes.
 
+## Root files
+
+These files stay at the `electron-main/` root because they are the boundary between processes. `scripts/legal-path.mjs` names them in `MAIN_BOUNDARY_FILES`. Any other file at the root fails `pnpm lint`.
+
+- `preload.ts` is the bridge, and the one main file that may import `frame/`.
+- `atomCrafter.ts` reads and writes the JSON files under a project's `.atom-crafter/` folder, through `documents/projectText.ts`.
+- `ipcHandle.ts` is the one place that calls `ipcMain.handle`.
+- `ipcParse.ts` holds the field readers that parse functions use.
+- `ipcRequests.ts` parses page channel payloads.
+- `mainRequests.ts` parses the payloads of the channels `app/main.ts` registers.
+
 ## Core project-model logic
 
 - [project.ts](./project/project.ts) — project lifecycle: create/scaffold, install
@@ -85,8 +96,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [assets/](./assets/README.md). Files under `public/` and media under `src/`.
 - [content/](./content/README.md). Astro content collections (`content:*`). The config stubs are in [content/content-config-stubs/](./content/content-config-stubs/README.md).
 - [design-system/](./design-system/README.md). `.atomcrafter/design-system.json` and the entitled starter.
-- [formats/](./formats/README.md). Notes on the diff-minimal editors. The modules live in [../engine/formats](../engine/formats).
-- [fs/](./fs/README.md). The only project and host byte writes under `electron-main/`.
+- [documents/](./documents/README.md). The only file writer under `electron-main/`, for project files, `.atomcrafter/project.json`, and host files.
 - [git/](./git/README.md). History, branches, merge and park, GitHub publish, and preview-checkout worktrees.
 - [parse/](./parse/README.md). Page files under `src/pages`, selection lines, and conflict markers.
 - [preview/](./preview/README.md). The canvas dev server, old-commit preview, terminal, and start-screen photograph.
@@ -147,7 +157,7 @@ forwards it via `ipcRenderer.on`, and the renderer subscribes through the
 - [windowBounds.ts](./app/windowBounds.ts) / [app/appPaths.ts](./app/appPaths.ts) —
   opening window geometry. `appRoot()` walks parent directories until it finds
   `package.json`.
-- [inProject.ts](./fs/inProject.ts) — the one containment check
+- [inProject.ts](./documents/inProject.ts) — the one containment check
   (`assertInProject`) every capability uses to refuse touching a path outside
   the open project.
 

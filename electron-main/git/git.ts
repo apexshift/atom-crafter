@@ -6,7 +6,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { removeProjectTree } from '../fs/projectText.ts';
+import { removeProjectTree } from '../documents/projectText.ts';
 import { run } from '../preview/run.ts';
 import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
 import {

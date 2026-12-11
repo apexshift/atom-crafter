@@ -14,4 +14,4 @@ This directory owns CSS custom properties, stylesheet files, the breakpoint list
 
 ## How it relates to neighbors
 
-`electron-main/app/main.ts` calls `registerStyles`, `registerBreakpoints`, and `registerColumnGuides`. `cssVars.ts` edits CSS text through `electron-main/fs/projectText.ts`. `breakpoints.ts` takes the breakpoints path from `electron-main/design-system/designSystemMigrate.ts`.
+`electron-main/app/main.ts` calls `registerStyles`, `registerBreakpoints`, and `registerColumnGuides`. `cssVars.ts` edits CSS text through `electron-main/documents/projectText.ts`. `breakpoints.ts` takes the breakpoints path from `electron-main/design-system/designSystemMigrate.ts`.

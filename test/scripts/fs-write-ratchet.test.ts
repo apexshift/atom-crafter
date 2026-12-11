@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FS_WRITE_ALLOW_PREFIX, fsWriteBanMessage } from '../../scripts/fs-write-hosts.mjs';
 import { fileHasFsWriteCall, findFsWriteFiles } from '../../scripts/fs-write-ratchet.mjs';
-import { projectFs } from '../../electron-main/fs/projectFs';
+import { projectFs } from '../../electron-main/documents/projectFs';
 
 let dir: string;
 
@@ -22,9 +22,9 @@ function makeFile(rel: string, contents: string) {
 describe('findFsWriteFiles', () => {
   it('names projectFs.write, which exists', () => {
     expect(typeof projectFs.write).toBe('function');
-    expect(FS_WRITE_ALLOW_PREFIX).toBe('electron-main/fs/');
+    expect(FS_WRITE_ALLOW_PREFIX).toBe('electron-main/documents/');
     expect(fsWriteBanMessage()).toBe(
-      'Direct fs writes are only allowed in electron-main/fs/. Use projectFs.write from electron-main/fs/projectFs.ts.',
+      'Direct fs writes are only allowed in electron-main/documents/. Use projectFs.write from electron-main/documents/projectFs.ts.',
     );
   });
 
@@ -57,14 +57,14 @@ describe('findFsWriteFiles', () => {
     expect(findFsWriteFiles(dir, ['electron-main'])).toEqual(['electron-main/twice.ts']);
   });
 
-  it('skips electron-main/fs/ and still counts electron-main/fs-extra/ and electron-main/not-fs/', () => {
+  it('skips electron-main/documents/ and still counts electron-main/documents-extra/ and electron-main/not-documents/', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fs-write-ratchet-'));
-    makeFile('electron-main/fs/projectFs.ts', 'writeFileSync("a", "");\n');
-    makeFile('electron-main/fs/atomicWrite.ts', 'renameSync("a", "b");\n');
-    makeFile('electron-main/fs-extra/x.ts', 'writeFileSync("a", "");\n');
-    makeFile('electron-main/not-fs/x.ts', 'writeFileSync("a", "");\n');
+    makeFile('electron-main/documents/projectFs.ts', 'writeFileSync("a", "");\n');
+    makeFile('electron-main/documents/atomicWrite.ts', 'renameSync("a", "b");\n');
+    makeFile('electron-main/documents-extra/x.ts', 'writeFileSync("a", "");\n');
+    makeFile('electron-main/not-documents/x.ts', 'writeFileSync("a", "");\n');
 
-    expect(findFsWriteFiles(dir, ['electron-main'])).toEqual(['electron-main/fs-extra/x.ts', 'electron-main/not-fs/x.ts']);
+    expect(findFsWriteFiles(dir, ['electron-main'])).toEqual(['electron-main/documents-extra/x.ts', 'electron-main/not-documents/x.ts']);
   });
 
   it('counts fs.writeFileSync and fs.promises.writeFile', () => {

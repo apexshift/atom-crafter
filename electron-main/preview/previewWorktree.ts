@@ -37,7 +37,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { removeProjectTree } from '../fs/projectText.ts';
+import { removeProjectTree } from '../documents/projectText.ts';
 
 /** Injected git runner — main repairs PATH; tests call execFile plainly. */
 export type GitRunner = (

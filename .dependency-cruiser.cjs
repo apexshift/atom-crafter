@@ -89,42 +89,42 @@ module.exports = {
       name: 'app-settings-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron-main/app/main.ts may import electron-main/settings.ts. That module is the writer for settings.json.',
+        'Only electron-main/app/main.ts may import electron-main/app/settings.ts. That module is the writer for settings.json.',
       from: { pathNot: '^electron-main/app/main\\.ts$' },
-      to: { path: '^electron-main/settings\\.ts$' },
+      to: { path: '^electron-main/app/settings\\.ts$' },
     },
     {
       name: 'recents-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron-main/app/main.ts may import electron-main/recents.ts. That module is the writer for recents.json.',
+        'Only electron-main/app/main.ts may import electron-main/app/recents.ts. That module is the writer for recents.json.',
       from: { pathNot: '^electron-main/app/main\\.ts$' },
-      to: { path: '^electron-main/recents\\.ts$' },
+      to: { path: '^electron-main/app/recents\\.ts$' },
     },
     {
       name: 'app-host-files-only-owner',
       severity: 'error',
       comment:
-        'Only app/main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron-main/fs/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
+        'Only app/main.ts, preview/thumbs.ts, preview/terminal.ts, settings.ts, and recents.ts may import electron-main/documents/hostFs.ts. That module writes the dev reopen file, the thumbnail cache, the terminal clipboard, settings.json, and recents.json. Project files go through projectFs.',
       from: {
         pathNot: [
           '^electron-main/app/main\\.ts$',
           '^electron-main/preview/thumbs\\.ts$',
           '^electron-main/preview/terminal\\.ts$',
-          '^electron-main/settings\\.ts$',
-          '^electron-main/recents\\.ts$',
+          '^electron-main/app/settings\\.ts$',
+          '^electron-main/app/recents\\.ts$',
           '^test/',
         ],
       },
-      to: { path: '^electron-main/fs/hostFs\\.ts$' },
+      to: { path: '^electron-main/documents/hostFs\\.ts$' },
     },
     {
       name: 'project-meta-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron-main/design-system/designSystemProject.ts may import electron-main/project/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
+        'Only electron-main/design-system/designSystemProject.ts may import electron-main/documents/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
       from: { pathNot: '^electron-main/design-system/designSystemProject\\.ts$' },
-      to: { path: '^electron-main/project/projectMeta\\.ts$' },
+      to: { path: '^electron-main/documents/projectMeta\\.ts$' },
     },
     {
       name: 'zustand-setters-only-owner',

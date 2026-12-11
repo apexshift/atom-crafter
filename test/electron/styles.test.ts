@@ -76,7 +76,7 @@ function isProjectFsModule(value: unknown): value is ProjectFsModule {
 }
 
 function requireProjectFs(): ProjectFsModule {
-  const loaded: unknown = require('../../electron-main/fs/projectFs.ts');
+  const loaded: unknown = require('../../electron-main/documents/projectFs.ts');
   if (!isProjectFsModule(loaded)) throw new Error('expected projectFs');
   return loaded;
 }
@@ -142,7 +142,7 @@ describe('styles — css:* and style:* handles, as a capability', () => {
       ['cleanupStyles is a no-op — Styles owns no watcher or child', 'cleanup grew a body'].filter((x) => x != null && x !== '').join('\n    ')
     ).toBe(true);
     expect(
-      /from '\.\.\/fs\/inProject\.ts'/.test(stylesSrc),
+      /from '\.\.\/documents\/inProject\.ts'/.test(stylesSrc),
       'Styles requires host assertInProject'
     ).toBe(true);
     expect(!/openProjectRoot\s*=/.test(stylesSrc), 'Styles never writes identity').toBe(true);

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import postcss from 'postcss';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 import {
   leadingWs,
   readDeclarations,

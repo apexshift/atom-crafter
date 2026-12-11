@@ -9,7 +9,7 @@ export const BANNED_FS_CALLS = [
   'rmSync',
 ];
 
-export const FS_WRITE_ALLOW_PREFIX = 'electron-main/fs/';
+export const FS_WRITE_ALLOW_PREFIX = 'electron-main/documents/';
 
 export function fsWriteBanMessage() {
   return `Direct fs writes are only allowed in ${FS_WRITE_ALLOW_PREFIX}. Use projectFs.write from ${FS_WRITE_ALLOW_PREFIX}projectFs.ts.`;

@@ -7,15 +7,15 @@ import {
   resolveChunks
 } from './astroParser.ts';
 import { parseMarkdownPage } from '../../engine/markdown/parse.ts';
-import { assertInProject } from '../fs/inProject.ts';
-import { digestOf, projectFs, type WriteError } from '../fs/projectFs.ts';
-import { mkdirRecorded, noteOwnWrite } from '../fs/ownWrite.ts';
+import { assertInProject } from '../documents/inProject.ts';
+import { digestOf, projectFs, type WriteError } from '../documents/projectFs.ts';
+import { mkdirRecorded, noteOwnWrite } from '../documents/ownWrite.ts';
 import { parseProjectRoot, type Digest } from '../../shared/domain/paths.ts';
-import { settledWrite } from '../fs/writeBase.ts';
+import { settledWrite } from '../documents/writeBase.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseFolderDir, parsePageCreate, parsePageDelete, parsePageDynamicPaths, parsePageFolderRename, parsePageImportPathFor, parsePageGetOrder, parsePageMove, parsePageRead, parsePageRebaseImport, parsePageRename, parsePageReorder, parsePageWrite, parsePageWriteRaw } from '../ipcRequests.ts';
 import { readAtomCrafterJson, writeAtomCrafterJson } from '../atomCrafter.ts';
-import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../fs/projectText.ts';
+import { moveProjectFile, removeProjectFile, removeProjectTree, writeProjectFiles } from '../documents/projectText.ts';
 import { rewritePageReferences } from './pageLinkRewrite.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import { openDocument } from '../../engine/document/documentHost.ts';

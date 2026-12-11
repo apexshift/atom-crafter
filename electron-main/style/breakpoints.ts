@@ -11,7 +11,7 @@ import { DEFAULT_BREAKPOINTS, isValidBreakpointList, RESERVED_BREAKPOINT_IDS } f
 import type { BreakpointModelFile } from '../../shared/ipcContracts.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseBreakpointsWrite, parseNoPayload } from './breakpointsRequests.ts';
-import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../documents/projectText.ts';
 import { BREAKPOINTS_JSON_REL } from '../design-system/designSystemMigrate.ts';
 
 type ProjectRoot = () => string | null;

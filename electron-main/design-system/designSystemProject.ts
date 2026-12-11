@@ -6,8 +6,8 @@ import path from 'node:path';
 import { designSystemEntitled } from '../../shared/designSystemEntitlement.ts';
 import { scaffoldProject } from '../project/scaffold.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON } from './designSystemMigrate.ts';
-import { readProjectMeta, writeProjectMeta } from '../project/projectMeta.ts';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { readProjectMeta, writeProjectMeta } from '../documents/projectMeta.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 
 const NAME_RE = /^[A-Za-z0-9._-]+$/;
 const BASE_LAYOUT = path.join('src', 'layouts', 'BaseLayout.astro');

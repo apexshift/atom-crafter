@@ -1,14 +1,5 @@
 {
   "counts": {
-    "electron-main/atomCrafter.ts": 1,
-    "electron-main/ipcHandle.ts": 1,
-    "electron-main/ipcParse.ts": 1,
-    "electron-main/ipcRequests.ts": 1,
-    "electron-main/mainRequests.ts": 1,
-    "electron-main/preload.ts": 1,
-    "electron-main/README.md": 1,
-    "electron-main/recents.ts": 1,
-    "electron-main/settings.ts": 1,
     "electron-renderer/drag": 2,
     "electron-renderer/panels": 1,
     "electron-renderer/README.md": 1

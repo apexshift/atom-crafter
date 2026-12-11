@@ -1,10 +1,10 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import type { FSWatcher } from 'node:fs';
-import { digestOf } from '../fs/projectFs.ts';
+import { digestOf } from '../documents/projectFs.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseOptionalProjectPath } from '../ipcParse.ts';
-import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteListener } from '../fs/ownWrite.ts';
+import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteListener } from '../documents/ownWrite.ts';
 
 // Media under src/ is listed by the Assets panel, so a change there has to
 // refresh it the same way public/ does. Duplicated from the assets listing

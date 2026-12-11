@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
+import { removeHostFile, writeHostBytes } from '../documents/hostFs.ts';
 import { BrowserWindow } from 'electron';
 
 // The picture of a project on the start screen.

@@ -10,4 +10,4 @@ This directory owns the `Node` union, `PageModel` and `decodePageModel`, and the
 
 ## How it relates to neighbors
 
-`engine/page/node.ts` re-exports the node readers, `electron-renderer/platform/pageRepo.ts` runs `decodePageModel` on a `page:read`, and `electron-main/ipcRequests.ts` throws in `parsePageWrite` when a `set-page` model fails that decode. `paths.ts` does not parse `ProjectPath`, so `electron-main/fs/confine.ts` checks that brand itself, and `isHostRoot` calls `isProjectRoot`.
+`engine/page/node.ts` re-exports the node readers, `electron-renderer/platform/pageRepo.ts` runs `decodePageModel` on a `page:read`, and `electron-main/ipcRequests.ts` throws in `parsePageWrite` when a `set-page` model fails that decode. `paths.ts` does not parse `ProjectPath`, so `electron-main/documents/confine.ts` checks that brand itself, and `isHostRoot` calls `isProjectRoot`.

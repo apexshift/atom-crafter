@@ -31,7 +31,7 @@ import type {
   PageWriteRawRequest,
   PageWriteRequest,
 } from '../shared/ipcContracts.ts';
-import { requireBaseDigest } from './fs/writeBase.ts';
+import { requireBaseDigest } from './documents/writeBase.ts';
 import { fields, finite, isFields, list, nullable, optional, projectPath, text, type Fields } from './ipcParse.ts';
 
 export function parsePageRead(raw: unknown): PageReadRequest {

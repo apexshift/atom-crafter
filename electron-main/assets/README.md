@@ -9,4 +9,4 @@ This directory lists and edits files under `public/` and `src/` in the open proj
 
 ## How it relates to neighbors
 
-`electron-main/app/main.ts` calls `registerAssets`. Writes and moves go through `electron-main/fs/projectText.ts`. Delete calls `shell.trashItem` after recording the tree as an own write. Image width and height are read from the start of the file for PNG, GIF, WebP, JPEG, and SVG.
+`electron-main/app/main.ts` calls `registerAssets`. Writes and moves go through `electron-main/documents/projectText.ts`. Delete calls `shell.trashItem` after recording the tree as an own write. Image width and height are read from the start of the file for PNG, GIF, WebP, JPEG, and SVG.

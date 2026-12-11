@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { electronSourceDir } from '../app/appPaths.ts';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.

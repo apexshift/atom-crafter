@@ -167,20 +167,20 @@ describe('dependency cruise', () => {
 
   it('rejects a non-owner import of a saved-state setter', () => {
     writeTree();
-    writeFile('electron-main/settings.ts', 'export const sound = false;\n');
-    writeFile('electron-main/recents.ts', 'export const recents: string[] = [];\n');
-    writeFile('electron-main/project/projectMeta.ts', 'export const meta = true;\n');
+    writeFile('electron-main/app/settings.ts', 'export const sound = false;\n');
+    writeFile('electron-main/app/recents.ts', 'export const recents: string[] = [];\n');
+    writeFile('electron-main/documents/projectMeta.ts', 'export const meta = true;\n');
     writeFile(
       'electron-main/app/main.ts',
-      "import { sound } from '../settings.ts';\nexport const mainSound = sound;\n",
+      "import { sound } from './settings.ts';\nexport const mainSound = sound;\n",
     );
     writeFile(
       'electron-main/design-system/designSystemProject.ts',
-      "import { meta } from '../project/projectMeta.ts';\nexport const project = meta;\n",
+      "import { meta } from '../documents/projectMeta.ts';\nexport const project = meta;\n",
     );
     writeFile(
       'electron-main/leak-settings.ts',
-      "import { sound } from './settings.ts';\nimport { recents } from './recents.ts';\nimport { meta } from './project/projectMeta.ts';\nexport const leak = { sound, recents, meta };\n",
+      "import { sound } from './app/settings.ts';\nimport { recents } from './app/recents.ts';\nimport { meta } from './documents/projectMeta.ts';\nexport const leak = { sound, recents, meta };\n",
     );
     writeFile('electron-renderer/client/git/useGitStore.ts', 'export const git = true;\n');
     writeFile(
@@ -191,16 +191,16 @@ describe('dependency cruise', () => {
     const result = cruise(path.join(dir, 'scripts', 'known.json'));
 
     expect(result.status).not.toBe(0);
-    expect(result.output).toMatch(/app-settings-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/settings\.ts/);
-    expect(result.output).toMatch(/recents-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/recents\.ts/);
+    expect(result.output).toMatch(/app-settings-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/app\/settings\.ts/);
+    expect(result.output).toMatch(/recents-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/app\/recents\.ts/);
     expect(result.output).toMatch(
-      /project-meta-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/project\/projectMeta\.ts/,
+      /project-meta-setters-only-owner: electron-main\/leak-settings\.ts → electron-main\/documents\/projectMeta\.ts/,
     );
     expect(result.output).toMatch(
       /zustand-setters-only-owner: electron-renderer\/page\/usePageStore\.ts → electron-renderer\/client\/git\/useGitStore\.ts/,
     );
-    expect(result.output).not.toMatch(/electron-main\/app\/main\.ts → electron-main\/settings\.ts/);
-    expect(result.output).not.toMatch(/designSystemProject\.ts → electron-main\/project\/projectMeta\.ts/);
+    expect(result.output).not.toMatch(/electron-main\/app\/main\.ts → electron-main\/app\/settings\.ts/);
+    expect(result.output).not.toMatch(/designSystemProject\.ts → electron-main\/documents\/projectMeta\.ts/);
   }, 20_000);
 
   it('keeps frame/ off electron, src, and Node, and keeps electron-main/ off frame/ except preload', () => {

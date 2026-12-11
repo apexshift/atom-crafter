@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 import { parseConflict, renderResolved } from '../parse/conflicts.ts';
 
 // Merging a branch and deleting one.

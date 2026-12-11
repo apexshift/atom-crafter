@@ -13,8 +13,7 @@ This directory owns the open project as a folder. It creates a site, installs de
 - `nodeBin.ts` finds a Node binary and runs a `node_modules` CLI entry with it, so a Dock launch does not depend on the shim looking up `node` on `PATH`.
 - `markupClasses.ts` collects class names from markup and `classList.add` under `src` and `public`, and leaves stylesheet class names out of this list.
 - `injectedRoutes.ts` reads integration routes from `node_modules/.atom/routes.json` and skips routes whose origin is `project` or `internal`.
-- `projectMeta.ts` reads and writes `.atomcrafter/project.json`.
 
 ## How it relates to neighbors
 
-`electron-main/app/main.ts` calls `registerProject` and `registerWatch`. `electron-main/preview/dev.ts` calls `install` and reads routes through `injectedRoutes.ts`. `electron-main/design-system/designSystemProject.ts` is the module that calls `writeProjectMeta`.
+`electron-main/app/main.ts` calls `registerProject` and `registerWatch`. `electron-main/preview/dev.ts` calls `install` and reads routes through `injectedRoutes.ts`.

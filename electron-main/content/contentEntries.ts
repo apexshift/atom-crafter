@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 import * as frontmatter from '../../engine/formats/frontmatter.ts';
 import * as jsonFormat from '../../engine/formats/json.ts';
 import * as yamlFormat from '../../engine/formats/yaml.ts';
