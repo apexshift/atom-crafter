@@ -84,7 +84,7 @@ export default function useListReorder({ count, onMove, disabled = false }: UseL
   useDomListener(gesture, 'pointercancel', finish, { deps });
   // widget-local: Escape abandons a list drag in progress.
   useDomListener(
-    gesture,
+    () => (start.current === null && from === null ? null : window),
     'keydown',
     (e) => {
       if (e instanceof KeyboardEvent && e.key === 'Escape') finish();

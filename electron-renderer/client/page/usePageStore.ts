@@ -541,21 +541,16 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
   useSubscription(() => {
     if (!projectPath) return () => {};
     let live = true;
-    ipc.content.collections(projectPath).then((r) => {
-      if (!live) return;
-      const cols = parseCollections(r);
-      usePageStore.setState({ collections: cols });
-    });
-    const off = ipc.cms.onChanged(() => {
+    const refresh = () => {
       ipc.content.collections(projectPath).then((r) => {
-        if (!live) return;
-        const cols = parseCollections(r);
-        usePageStore.setState({ collections: cols });
+        if (live) usePageStore.setState({ collections: parseCollections(r) });
       });
-    });
+    };
+    refresh();
+    const off = ipc.cms.onChanged(refresh);
     return () => {
       live = false;
-      off?.();
+      off();
     };
   }, [projectPath]);
 }
