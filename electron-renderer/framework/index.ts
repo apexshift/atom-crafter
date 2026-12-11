@@ -12,7 +12,7 @@ export type DomListenerOptions = {
   deps?: DependencyList;
 };
 
-export function useIpcSubscription(subscribe: () => Unsubscribe, deps: DependencyList): void {
+export function useSubscription(subscribe: () => Unsubscribe, deps: DependencyList): void {
   useEffect(() => subscribe(), deps);
 }
 

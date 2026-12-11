@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   useCanvasMessage,
   useDomListener,
-  useIpcSubscription,
+  useSubscription,
   type Unsubscribe,
 } from '../../electron-renderer/framework';
 
@@ -34,7 +34,7 @@ describe('approved effect hooks', () => {
   it('subscribes on mount and unsubscribes on unmount', () => {
     const log: string[] = [];
     function Probe() {
-      useIpcSubscription(() => {
+      useSubscription(() => {
         log.push('sub');
         return () => {
           log.push('unsub');
@@ -51,7 +51,7 @@ describe('approved effect hooks', () => {
   it('resubscribes only when a dependency changes', () => {
     const log: string[] = [];
     function Probe({ token }: { token: number }) {
-      useIpcSubscription(() => {
+      useSubscription(() => {
         log.push(`sub:${token}`);
         const unsubscribe: Unsubscribe = () => {
           log.push(`unsub:${token}`);
