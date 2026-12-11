@@ -39,10 +39,12 @@ const MAIN_BOUNDARY_SET = new Set(MAIN_BOUNDARY_FILES);
 const ROOTS = ['electron-renderer', 'electron-main'];
 
 export function folderAdvice(root) {
-  const [prefix, names] =
-    root === 'electron-main' ? ['electron-main', MAIN_CAPABILITIES] : ['electron-renderer', RENDERER_LEGAL];
-  const paths = names.map((name) => `${prefix}/${name}`);
-  return `Put it under ${paths.slice(0, -1).join(', ')}, or ${paths[paths.length - 1]}.`;
+  if (root === 'electron-main') {
+    const names = MAIN_CAPABILITIES.map((name) => `electron-main/${name}`);
+    return `Put it under ${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}.`;
+  }
+  const names = RENDERER_LEGAL.map((name) => `electron-renderer/${name}`);
+  return `Put it under ${names.slice(0, -1).join(', ')}, or ${names[names.length - 1]}.`;
 }
 
 export function placement(filePath) {
@@ -72,9 +74,10 @@ function collectFiles(dir, rootDir, files) {
   for (const name of readdirSync(dir)) {
     if (name.startsWith('.')) continue;
     const abs = path.join(dir, name);
+    const rel = path.relative(rootDir, abs).split(path.sep).join('/');
     const stat = statSync(abs);
     if (stat.isDirectory()) collectFiles(abs, rootDir, files);
-    else if (stat.isFile()) files.push(path.relative(rootDir, abs).split(path.sep).join('/'));
+    else if (stat.isFile()) files.push(rel);
   }
 }
 
