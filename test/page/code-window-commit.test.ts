@@ -9,7 +9,7 @@ import { describe, expect, test, vi } from 'vitest';
 const writeFile = vi.fn(async (_p: { filePath: string; css: string }) => ({ ok: true as const, value: { ok: true as const } }));
 vi.mock('../../electron-renderer/platform/styleRepo.ts', () => ({ styleRepo: { writeFile: (p: { filePath: string; css: string }) => writeFile(p) } }));
 
-import { useCodeWindow } from '../../electron-renderer/workspace/useCodeWindow.ts';
+import { useCodeWindow } from '../../electron-renderer/app/useCodeWindow.ts';
 import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useWorkspaceStore.ts';
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
