@@ -67,9 +67,9 @@ function isOwnWrite(value: unknown): value is {
 function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array) => Digest } {
   return typeof value === 'object' && value !== null && 'digestOf' in value;
 }
-const ownLoaded: unknown = require('../../electron-main/fs/ownWrite.ts');
+const ownLoaded: unknown = require('../../electron-main/documents/ownWrite.ts');
 if (!isOwnWrite(ownLoaded)) throw new Error('expected ownWrite');
-const digestLoaded: unknown = require('../../electron-main/fs/projectFs.ts');
+const digestLoaded: unknown = require('../../electron-main/documents/projectFs.ts');
 if (!isDigestModule(digestLoaded)) throw new Error('expected digestOf');
 const { matchesOwnWrite } = ownLoaded;
 const { digestOf } = digestLoaded;

@@ -24,11 +24,11 @@ import { readMarkupClasses } from './markupClasses.ts';
 import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
-import { confine } from '../fs/confine.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from '../documents/inProject.ts';
+import { confine } from '../documents/confine.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
-import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../fs/ownWrite.ts';
-import { moveProjectFile, removeProjectTree, replaceProjectText } from '../fs/projectText.ts';
+import { forgetOwnWrite, mkdirRecorded, noteOwnWrite, recordTreeGone } from '../documents/ownWrite.ts';
+import { moveProjectFile, removeProjectTree, replaceProjectText } from '../documents/projectText.ts';
 import {
   findCollections,
   replaceCollection,

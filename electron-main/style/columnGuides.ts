@@ -10,7 +10,7 @@ import {
   columnGuidesFromUnknown,
   type ColumnGuidesSettings,
 } from '../../shared/columnGuides.ts';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseColumnGuidesRead, parseColumnGuidesWrite } from './columnGuidesRequests.ts';
 

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { removeProjectTree, replaceProjectText } from '../fs/projectText.ts';
+import { removeProjectTree, replaceProjectText } from '../documents/projectText.ts';
 
 // Starting a site from a starter.
 //

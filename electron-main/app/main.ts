@@ -13,7 +13,7 @@ import {
 import type { MessageBoxOptions, MessageBoxReturnValue, OpenDialogOptions, OpenDialogReturnValue } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
-import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
+import { removeHostFile, writeHostBytes } from '../documents/hostFs.ts';
 import { pathToFileURL } from 'node:url';
 import { spawn, execFile } from 'node:child_process';
 import { autoUpdater } from 'electron-updater';
@@ -42,7 +42,7 @@ import { registerProject, cleanupProject } from '../project/project.ts';
 import { registerDev, cleanupDev } from '../preview/dev.ts';
 import { registerFramework, cleanupFramework } from '../design-system/framework.ts';
 import { migrateDesignSystemFiles } from '../design-system/designSystemMigrate.ts';
-import { projectFs } from '../fs/projectFs.ts';
+import { projectFs } from '../documents/projectFs.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
 import { registerBreakpoints, cleanupBreakpoints } from '../style/breakpoints.ts';
 import { registerColumnGuides, cleanupColumnGuides } from '../style/columnGuides.ts';
@@ -50,8 +50,8 @@ import { registerComponentProperties } from '../properties/componentPropertiesIp
 import { registerWp, cleanupWp } from '../wp/wp.ts';
 import { nodeCliCommand } from '../project/nodeBin.ts';
 import { findFreePort, serverAlive } from '../preview/netProbe.ts';
-import { readRecents, writeRecents } from '../recents.ts';
-import { readSettings, SETTINGS_DEFAULTS, writeSettings, type Settings } from '../settings.ts';
+import { readRecents, writeRecents } from './recents.ts';
+import { readSettings, SETTINGS_DEFAULTS, writeSettings, type Settings } from './settings.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseExternalUrl, parseNextProject, parseNoPayload, parseRecentPath, parseRefreshThumb, parseSelectionCopy } from '../mainRequests.ts';
 let mainWindow: BrowserWindow | null = null;

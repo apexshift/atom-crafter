@@ -6,10 +6,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
-import { MAX_EDITABLE_BYTES } from '../../electron-main/fs/inProject.ts';
-import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron-main/fs/atomicWrite.ts';
-import { projectFs } from '../../electron-main/fs/projectFs.ts';
-import { clearOwnWrites, matchesOwnWrite } from '../../electron-main/fs/ownWrite.ts';
+import { MAX_EDITABLE_BYTES } from '../../electron-main/documents/inProject.ts';
+import { atomicWrite, retryWindowsRename, WriteCrashed, type CrashPoint } from '../../electron-main/documents/atomicWrite.ts';
+import { projectFs } from '../../electron-main/documents/projectFs.ts';
+import { clearOwnWrites, matchesOwnWrite } from '../../electron-main/documents/ownWrite.ts';
 import { parseDigest, parseProjectRoot } from '../../shared/domain/paths.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -200,7 +200,7 @@ test('an external write that lands while the temp file exists returns conflict',
   if (!created.ok) return;
 
   const childPath = path.join(os.tmpdir(), `ac-race-${crypto.randomUUID()}.ts`);
-  const projectFsPath = path.join(here, '..', '..', 'electron-main', 'fs', 'projectFs.ts');
+  const projectFsPath = path.join(here, '..', '..', 'electron-main', 'documents', 'projectFs.ts');
   const pathsPath = path.join(here, '..', '..', 'shared', 'domain', 'paths.ts');
   fs.writeFileSync(
     childPath,

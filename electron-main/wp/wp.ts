@@ -1,7 +1,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { handle } from '../ipcHandle.ts';
-import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../documents/projectText.ts';
 import {
   readSources,
   addSource,

@@ -11,4 +11,4 @@ This directory stores the design system files for a project and creates an entit
 
 ## How it relates to neighbors
 
-`electron-main/app/main.ts` calls `registerFramework` and calls `migrateDesignSystemFiles` from `setProjectRoot`. `electron-main/project/project.ts` calls `writeAtomDesignSystemProject` for `project:createAtomDesignSystem`. `designSystemProject.ts` is the module that imports `electron-main/project/projectMeta.ts`. If both a legacy file and the new file exist, migration deletes the legacy file and keeps the new one.
+`electron-main/app/main.ts` calls `registerFramework` and calls `migrateDesignSystemFiles` from `setProjectRoot`. `electron-main/project/project.ts` calls `writeAtomDesignSystemProject` for `project:createAtomDesignSystem`. `designSystemProject.ts` is the module that imports `electron-main/documents/projectMeta.ts`. If both a legacy file and the new file exist, migration deletes the legacy file and keeps the new one.

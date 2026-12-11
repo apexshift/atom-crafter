@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeHostBytes } from './fs/hostFs.ts';
+import { writeHostBytes } from '../documents/hostFs.ts';
 
 export interface Recent {
   path: string;

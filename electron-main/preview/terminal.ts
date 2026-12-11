@@ -17,7 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { removeHostFile, writeHostBytes } from '../fs/hostFs.ts';
+import { removeHostFile, writeHostBytes } from '../documents/hostFs.ts';
 import * as pty from 'node-pty';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
 import { appRoot } from '../app/appPaths.ts';

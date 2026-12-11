@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from './projectText.ts';
 
 export const PROJECT_META_REL = path.join('.atomcrafter', 'project.json');
 

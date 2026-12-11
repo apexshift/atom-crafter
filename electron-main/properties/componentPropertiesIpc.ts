@@ -10,9 +10,9 @@ import {
   type PropertyChange,
 } from '../../shared/componentProperties.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
-import { writeProjectFiles } from '../fs/projectText.ts';
+import { writeProjectFiles } from '../documents/projectText.ts';
 import { handle } from '../ipcHandle.ts';
-import { assertInProject, MAX_EDITABLE_BYTES } from '../fs/inProject.ts';
+import { assertInProject, MAX_EDITABLE_BYTES } from '../documents/inProject.ts';
 import { editPropertyDefinition } from './propertyDefinitions.ts';
 import { readComponentProperties } from './readComponentProperties.ts';
 import {

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DesignSystemJson, FrameworkWriteResult } from '../../shared/ipcContracts.ts';
-import { removeProjectFile, replaceProjectText } from '../fs/projectText.ts';
+import { removeProjectFile, replaceProjectText } from '../documents/projectText.ts';
 import { handle } from '../ipcHandle.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
 import { readDesignSystemEntitled } from './designSystemProject.ts';

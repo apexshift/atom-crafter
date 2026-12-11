@@ -8,10 +8,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseProjectRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { IMPORT_RE, aliasMap, resolveSpec } from '../content/cmsRefs.ts';
-import { confine } from '../fs/confine.ts';
-import { mkdirRecorded } from '../fs/ownWrite.ts';
-import { digestOf, projectFs } from '../fs/projectFs.ts';
-import { assertInProject } from '../fs/inProject.ts';
+import { confine } from '../documents/confine.ts';
+import { mkdirRecorded } from '../documents/ownWrite.ts';
+import { digestOf, projectFs } from '../documents/projectFs.ts';
+import { assertInProject } from '../documents/inProject.ts';
 import { parseComponentFolder } from './componentFile.ts';
 
 const CODE_EXT = /\.(astro|[cm]?[jt]sx?)$/i;

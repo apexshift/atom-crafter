@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 
 type FileGen = (name: string) => string;
 

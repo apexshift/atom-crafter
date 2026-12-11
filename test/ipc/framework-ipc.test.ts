@@ -65,12 +65,12 @@ function isDigestModule(value: unknown): value is { digestOf: (bytes: Uint8Array
   return typeof value === 'object' && value !== null && 'digestOf' in value;
 }
 function requireOwnWrite() {
-  const loaded: unknown = require('../../electron-main/fs/ownWrite.ts');
+  const loaded: unknown = require('../../electron-main/documents/ownWrite.ts');
   if (!isOwnWrite(loaded)) throw new Error('expected ownWrite');
   return loaded;
 }
 function requireDigest() {
-  const loaded: unknown = require('../../electron-main/fs/projectFs.ts');
+  const loaded: unknown = require('../../electron-main/documents/projectFs.ts');
   if (!isDigestModule(loaded)) throw new Error('expected digestOf');
   return loaded;
 }

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeProjectFiles } from './fs/projectText.ts';
+import { writeProjectFiles } from './documents/projectText.ts';
 
 function atomCrafterDir(projectRoot: string): string {
   return path.join(projectRoot, '.atom-crafter');

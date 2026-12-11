@@ -117,7 +117,7 @@ export default tseslint.config(
 
   {
     files: ['electron-main/**/*.{ts,tsx,js,jsx,mjs,cjs}'],
-    ignores: ['electron-main/fs/**'],
+    ignores: ['electron-main/documents/**'],
     plugins: { local: localPlugin },
     rules: {
       'local/no-direct-fs-write': 'error',

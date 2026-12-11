@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
-import { readRecents, writeRecents } from '../../electron-main/recents.ts';
-import { readSettings, SETTINGS_DEFAULTS, writeSettings } from '../../electron-main/settings.ts';
+import { readRecents, writeRecents } from '../../electron-main/app/recents.ts';
+import { readSettings, SETTINGS_DEFAULTS, writeSettings } from '../../electron-main/app/settings.ts';
 
 describe('saved settings and recents files', () => {
   let dir: string;

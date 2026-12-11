@@ -2,7 +2,7 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
-import { replaceProjectText } from '../fs/projectText.ts';
+import { replaceProjectText } from '../documents/projectText.ts';
 import type { PageNode } from './wpRestClient.ts';
 import type { CmsFieldType } from '../../shared/cmsFieldType.ts';
 

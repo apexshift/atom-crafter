@@ -33,6 +33,8 @@ const APP_MODULES = [
   'autoUpdateSupport.ts',
   'main.ts',
   'menuTemplate.ts',
+  'recents.ts',
+  'settings.ts',
   'windowBounds.ts',
 ] as const;
 
@@ -43,8 +45,6 @@ const ELECTRON_ROOT = [
   'ipcRequests.ts',
   'mainRequests.ts',
   'preload.ts',
-  'recents.ts',
-  'settings.ts',
 ] as const;
 
 const SPECIFIER = /\b(?:from|import)\s*(?:\(\s*)?['"]([^'"]+)['"]/g;
@@ -105,7 +105,7 @@ describe('stage 5 layout', () => {
     expect(fs.existsSync(path.join(ROOT, 'electron-main', 'morphClient.ts'))).toBe(false);
   });
 
-  test('electron-main/app holds the five app modules', () => {
+  test('electron-main/app holds the app modules, settings, and recents', () => {
     expect(namesIn(path.join(ROOT, 'electron-main', 'app'))).toEqual([...APP_MODULES]);
   });
 
@@ -132,10 +132,12 @@ describe('stage 5 layout', () => {
     expect(importers).toEqual(['electron-main/preload.ts']);
   });
 
-  test('the eight host modules stay directly under electron', () => {
-    for (const name of ELECTRON_ROOT) {
-      const full = path.join(ROOT, 'electron-main', name);
-      expect(fs.statSync(full).isFile(), name).toBe(true);
-    }
+  test('the electron-main root holds only the six boundary modules', () => {
+    const files = fs
+      .readdirSync(path.join(ROOT, 'electron-main'), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name !== 'README.md')
+      .map((entry) => entry.name)
+      .sort();
+    expect(files).toEqual([...ELECTRON_ROOT]);
   });
 });

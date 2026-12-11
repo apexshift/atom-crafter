@@ -10,8 +10,7 @@ export const MAIN_CAPABILITIES = [
   'assets',
   'content',
   'design-system',
-  'formats',
-  'fs',
+  'documents',
   'git',
   'parse',
   'preview',
@@ -21,8 +20,19 @@ export const MAIN_CAPABILITIES = [
   'wp',
 ];
 
+export const MAIN_BOUNDARY_FILES = [
+  'README.md',
+  'atomCrafter.ts',
+  'ipcHandle.ts',
+  'ipcParse.ts',
+  'ipcRequests.ts',
+  'mainRequests.ts',
+  'preload.ts',
+];
+
 const RENDERER_SET = new Set(RENDERER_LEGAL);
 const MAIN_SET = new Set(MAIN_CAPABILITIES);
+const MAIN_BOUNDARY_SET = new Set(MAIN_BOUNDARY_FILES);
 const ROOTS = ['electron-renderer', 'electron-main'];
 
 export function folderAdvice(root) {
@@ -45,6 +55,9 @@ export function placement(filePath) {
     return { legal: true };
   }
   if (root === 'electron-main' && parts.length >= 3 && MAIN_SET.has(parts[1])) {
+    return { legal: true };
+  }
+  if (root === 'electron-main' && parts.length === 2 && MAIN_BOUNDARY_SET.has(parts[1])) {
     return { legal: true };
   }
   const entry =
@@ -96,6 +109,7 @@ export function scanLegalPathTree(rootDir) {
       if (name.startsWith('.')) continue;
       const legal = root === 'electron-renderer' ? RENDERER_SET.has(name) : MAIN_SET.has(name);
       if (legal && statSync(path.join(absRoot, name)).isDirectory()) continue;
+      if (root === 'electron-main' && MAIN_BOUNDARY_SET.has(name)) continue;
       listChild(path.join(absRoot, name), `${root}/${name}`, rootDir, files, entries);
     }
   }

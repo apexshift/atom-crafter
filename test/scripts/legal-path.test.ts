@@ -80,6 +80,35 @@ describe('legal paths', () => {
     expect(verdict.lines.join('\n')).toContain('Lower the count to 1');
   });
 
+  it('passes a named main boundary file and fails any other main root file', () => {
+    const boundary = auditLegalPaths({ files: ['electron-main/preload.ts', 'electron-main/ipcHandle.ts'], entries: [] }, empty);
+    expect(boundary.ok).toBe(true);
+
+    const stray = auditLegalPaths(
+      { files: ['electron-main/stray.ts'], entries: ['electron-main/stray.ts'] },
+      empty,
+    );
+    expect(stray.ok).toBe(false);
+    expect(stray.lines.join('\n')).toContain('legal-path: electron-main/stray.ts is outside the legal directories.');
+  });
+
+  it('passes electron-main/documents and fails the retired fs and formats folders', () => {
+    expect(auditLegalPaths({ files: ['electron-main/documents/projectFs.ts'], entries: [] }, empty).ok).toBe(true);
+
+    const retired = auditLegalPaths(
+      {
+        files: ['electron-main/fs/projectFs.ts', 'electron-main/formats/json.ts'],
+        entries: ['electron-main/fs', 'electron-main/formats'],
+      },
+      empty,
+    );
+    expect(retired.ok).toBe(false);
+    const text = retired.lines.join('\n');
+    expect(text).toContain('electron-main/fs is outside the legal directories');
+    expect(text).toContain('electron-main/formats is outside the legal directories');
+    expect(text).toContain('electron-main/documents');
+  });
+
   it('accepts the repo baseline', () => {
     const result = spawnSync(process.execPath, [script], { cwd: repo, encoding: 'utf8' });
 

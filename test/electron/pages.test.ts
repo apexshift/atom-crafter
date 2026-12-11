@@ -73,7 +73,7 @@ const {
 
 type ProjectFsModule = { projectFs: { write: (root: string, rel: string, bytes: Uint8Array, options?: unknown) => unknown } };
 function requireProjectFs(): ProjectFsModule {
-  const _m = require('../../electron-main/fs/projectFs.ts');
+  const _m = require('../../electron-main/documents/projectFs.ts');
   if (typeof _m !== 'object' || _m === null) throw new Error('expected projectFs');
   if (!('projectFs' in _m)) throw new Error('expected projectFs');
   return _m as ProjectFsModule;
