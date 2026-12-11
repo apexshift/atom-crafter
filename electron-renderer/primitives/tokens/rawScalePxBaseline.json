@@ -7,7 +7,6 @@
   "electron-renderer/features/props/ComponentPropertiesPanel.css": 10,
   "electron-renderer/app/canvas/PreviewPane.css": 41,
   "electron-renderer/features/props/PropsPanel.css": 110,
-  "electron-renderer/panels/SettingsPane.css": 7,
   "electron-renderer/features/style-panel/StylePanel.css": 1,
   "electron-renderer/features/terminal/TerminalDock.css": 12,
   "electron-renderer/primitives/ui/ClassInput.css": 5,

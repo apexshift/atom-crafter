@@ -348,7 +348,7 @@
     ],
     "rule": {
       "severity": "error",
-      "name": "ui-not-to-panels-ipc-app"
+      "name": "ui-not-to-platform-or-app"
     }
   }
 ]

@@ -20,12 +20,12 @@ module.exports = {
       to: { path: '^electron-renderer/' },
     },
     {
-      name: 'ui-not-to-panels-ipc-app',
+      name: 'ui-not-to-platform-or-app',
       severity: 'error',
       comment:
-        'electron-renderer/primitives/ui must not import electron-renderer/panels, electron-renderer/platform, or electron-renderer/app/App.tsx. Pass the value in as a prop or callback.',
+        'electron-renderer/primitives/ui must not import electron-renderer/platform or electron-renderer/app/App.tsx. Pass the value in as a prop or callback.',
       from: { path: '^electron-renderer/primitives/ui/' },
-      to: { path: ['^electron-renderer/panels/', '^electron-renderer/platform/', '^electron-renderer/app/App\\.tsx$'] },
+      to: { path: ['^electron-renderer/platform/', '^electron-renderer/app/App\\.tsx$'] },
     },
     {
       name: 'platform-not-to-features',

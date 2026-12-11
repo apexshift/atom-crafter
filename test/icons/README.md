@@ -12,4 +12,4 @@ These tests lock the icon barrel in `electron-renderer/primitives/icons/` and th
 
 ## How it relates to neighbors
 
-The catalog walks `electron-renderer/primitives/icons/` and `electron-renderer/`. The registries live in `electron-renderer/primitives/ui/` and `electron-renderer/panels/` and only borrow icons from this folder's tests.
+The catalog walks `electron-renderer/primitives/icons/` and `electron-renderer/`. The registries live in `electron-renderer/primitives/ui/PanelViewRegistry.ts` and `electron-renderer/app/PanelBodyRegistry.ts` and only borrow icons from this folder's tests.

@@ -12,4 +12,4 @@ Tests for Astro content collections and for the format writers that patch an ent
 
 ## How it relates to neighbors
 
-The content view in [electron-renderer/panels](../../electron-renderer/panels) is locked in [test/panels](../panels). `content.ts` does not register a `cms:` handle.
+The content view in [electron-renderer/features/cms](../../electron-renderer/features/cms) is locked in [test/panels](../panels). `content.ts` does not register a `cms:` handle.

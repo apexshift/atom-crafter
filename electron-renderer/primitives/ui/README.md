@@ -1,9 +1,9 @@
 # electron-renderer/primitives/ui
 
 Generic, reusable UI building blocks — not tied to any one panel or feature.
-Consumers are `electron-renderer/panels` and `electron-renderer/features/style-panel` (which build the actual
+Consumers are `electron-renderer/features` and `electron-renderer/app` (which build the actual
 feature surfaces: Assets panel, Style panel, History panel, etc.) and
-occasionally each other. Nothing in here should import from `electron-renderer/panels` or
+occasionally each other. Nothing in here should import from `electron-renderer/features` or
 `electron-renderer/app/App.tsx`; the dependency runs one way.
 
 A few files are the exception to "generic": [Panel.tsx](./Panel.tsx), which renders [Rail.tsx](./Rail.tsx),
