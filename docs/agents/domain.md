@@ -7,6 +7,8 @@ How the engineering skills should consume this repo's domain documentation when 
 - **`CONTEXT.md`** at the repo root.
 - **`docs/adr/`**. Read the ADRs that touch the area you are about to work in.
 
+`GLOSSARY.md` at the repo root is a short index of `CONTEXT.md`. When a skill asks for `GLOSSARY.md`, read it, then read the `CONTEXT.md` entries it points to.
+
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
 ## File structure
