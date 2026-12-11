@@ -3,9 +3,9 @@ import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, t
 import type { PaletteComponent } from '../../client/page/usePageStore.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../../primitives/icons/index.ts';
-import { rankInsertItems } from '../../drag/insertRank.js';
+import { rankInsertItems } from '../../primitives/insertRank.js';
 import FolderTree, { type FolderTreeNode } from '../../primitives/ui/FolderTree.tsx';
-import { setDrag, clearDrag } from '../../drag/dragState.js';
+import { setDrag, clearDrag } from '../../client/drag/dragState.js';
 import useDismiss from '../../primitives/ui/useDismiss.js';
 import Tooltip, { FloatingDelayGroup } from '../../primitives/ui/Tooltip.tsx';
 import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
