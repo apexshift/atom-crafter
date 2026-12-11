@@ -34,7 +34,7 @@ before touching any renderer-supplied path.
 
 The renderer never talks to Node directly. The path is:
 
-`electron-renderer/panels/*` → `electron-renderer/platform/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
+`electron-renderer/features/*` → `electron-renderer/platform/ipc.ts` (`ipc.<domain>.<method>`, wraps every call in a
 `Result`) → `window.bridge.*` (the `BridgeApi` contract in
 [../shared/bridgeApi.ts](../shared/bridgeApi.ts), implemented in preload.ts) → `ipcRenderer.invoke(channel, payload)` →
 `handle(channel, parse, fn)` from [ipcHandle.ts](./ipcHandle.ts), registered by

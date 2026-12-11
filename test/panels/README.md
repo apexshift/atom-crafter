@@ -1,6 +1,6 @@
 # test/panels/
 
-Tests for manager and inspector panels, the welcome screen, and the preview frame. Most components live in [electron-renderer/panels](../../electron-renderer/panels). Responsive dots are computed in [electron-renderer/features/style-panel](../../electron-renderer/features/style-panel). This folder does not own page-tree mutations.
+Tests for manager and inspector panels, the welcome screen, and the preview frame. Most components live in [electron-renderer/features](../../electron-renderer/features). The welcome screen and the preview frame live in [electron-renderer/app](../../electron-renderer/app). Responsive dots are computed in [electron-renderer/features/style-panel](../../electron-renderer/features/style-panel). This folder does not own page-tree mutations.
 
 ## What these tests lock
 

@@ -61,9 +61,9 @@ function writeTree() {
   );
   writeFile(
     'electron-renderer/primitives/ui/widget.ts',
-    "import type { Panel } from '../../panels/panel.ts';\nexport type Widget = Panel;\n",
+    "import type { Panel } from '../../platform/panel.ts';\nexport type Widget = Panel;\n",
   );
-  writeFile('electron-renderer/panels/panel.ts', 'export type Panel = { id: string };\n');
+  writeFile('electron-renderer/platform/panel.ts', 'export type Panel = { id: string };\n');
   writeFile('scripts/known.json', '[]\n');
   const electronPkg = path.join(
     dir,
@@ -126,7 +126,7 @@ describe('dependency cruise', () => {
     expect(result.output).toMatch(/src-not-to-electron: electron-renderer\/folder\.ts → electron-main\/main\.ts/);
     expect(result.output).not.toMatch(/electron-main\/main\.ts → /);
     expect(result.output).toMatch(/electron-shared-not-to-src: shared\/leak\.ts → electron-renderer\/probe\.ts/);
-    expect(result.output).toMatch(/ui-not-to-panels-ipc-app: electron-renderer\/primitives\/ui\/widget\.ts → electron-renderer\/panels\/panel\.ts/);
+    expect(result.output).toMatch(/ui-not-to-platform-or-app: electron-renderer\/primitives\/ui\/widget\.ts → electron-renderer\/platform\/panel\.ts/);
   }, 20_000);
 
   it('ignores a known type-only edge and still fails a new one', () => {

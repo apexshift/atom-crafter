@@ -17,4 +17,4 @@ The suite checks the following behavior:
 
 ## How it relates to neighbors
 
-Panel state is read from [electron-renderer/client/workspace](../../electron-renderer/client/workspace). Tours and the framework screen are implemented in [electron-renderer/panels](../../electron-renderer/panels). Canvas press behavior comes from the design preload.
+Panel state is read from [electron-renderer/client/workspace](../../electron-renderer/client/workspace). Tours and the framework screen are implemented in [electron-renderer/features/tours](../../electron-renderer/features/tours) and [electron-renderer/features/design-system](../../electron-renderer/features/design-system). Canvas press behavior comes from the design preload.

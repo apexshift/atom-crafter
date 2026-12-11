@@ -19,4 +19,4 @@ The suite checks the following behavior:
 
 ## How it relates to neighbors
 
-[electron-renderer/panels](../../electron-renderer/panels) renders the pages, props, and structure panels these tests mount. The byte-identical parse and serialize gate is [test/electron/roundtrip.test.ts](../electron-main/roundtrip.test.ts), over the fixtures in [test/corpus](../corpus).
+[electron-renderer/features](../../electron-renderer/features) renders the pages, props, and structure panels these tests mount. The byte-identical parse and serialize gate is [test/electron/roundtrip.test.ts](../electron-main/roundtrip.test.ts), over the fixtures in [test/corpus](../corpus).

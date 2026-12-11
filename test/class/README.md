@@ -10,4 +10,4 @@ These tests lock how a class is written onto a node and how the structure tree l
 
 ## How it relates to neighbors
 
-`electron-renderer/app/useSessionView.ts` and `electron-renderer/app/sessionTreeView.ts` ask `rendersOwnElement` before the tree draws a row. `electron-renderer/panels/StructurePanel` is rendered only by the fragment test, to check the labels that map produces.
+`electron-renderer/app/useSessionView.ts` and `electron-renderer/app/sessionTreeView.ts` ask `rendersOwnElement` before the tree draws a row. `electron-renderer/features/structure/StructurePanel.tsx` is rendered only by the fragment test, to check the labels that map produces.

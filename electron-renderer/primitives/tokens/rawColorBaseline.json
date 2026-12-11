@@ -4,7 +4,6 @@
   "electron-renderer/app/canvas/PreviewPane.css": 8,
   "electron-renderer/features/props/PropsPanel.css": 5,
   "electron-renderer/features/props/propNodeEditors.tsx": 2,
-  "electron-renderer/panels/SettingsPane.css": 1,
   "electron-renderer/features/terminal/TerminalPane.tsx": 21,
   "electron-renderer/features/style-panel/clip-path/clip-path.css": 13,
   "electron-renderer/features/style-panel/components/ColorPicker.tsx": 13,
