@@ -14,7 +14,7 @@ import { selectAnchorId, useSelectionStore } from '../../electron-renderer/clien
 import { useCanvasStore } from '../../electron-renderer/client/canvas/useCanvasStore.ts';
 import { usePageStore, selectProject, selectCurrentPage } from '../../electron-renderer/client/page/usePageStore.ts';
 import { useGitStore } from '../../electron-renderer/client/git/useGitStore.ts';
-import { Toast, StaleClassesGuard } from '../../electron-renderer/workspace/WorkspaceOverlays.tsx';
+import { Toast, StaleClassesGuard } from '../../electron-renderer/app/WorkspaceOverlays.tsx';
 
 /** Same store fields App.tsx (the compositor) subscribes to — not toast/hover/tick. */
 function CompositorStandIn({ onRender }: { onRender: () => void }) {

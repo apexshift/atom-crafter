@@ -11,4 +11,4 @@ Tests for tour step resolution, completion, and the tour store. Commands live in
 
 ## How it relates to neighbors
 
-`useTourStore` reads completion from [electron-renderer/features/tours/tourCompletion.ts](../../electron-renderer/features/tours/tourCompletion.ts) and does not close the manager view in [electron-renderer/workspace](../../electron-renderer/workspace). The coach mark that draws a step is tested in [test/shared](../shared).
+`useTourStore` reads completion from [electron-renderer/features/tours/tourCompletion.ts](../../electron-renderer/features/tours/tourCompletion.ts) and does not close the manager view in [electron-renderer/client/workspace](../../electron-renderer/client/workspace). The coach mark that draws a step is tested in [test/shared](../shared).

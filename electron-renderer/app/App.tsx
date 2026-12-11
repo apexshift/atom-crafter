@@ -17,7 +17,7 @@ import { anchorId, selectAnchorId, useSelectionStore } from '../client/selection
 import { useGitStore } from "../client/git/useGitStore.ts";
 import { useGitSync } from "../features/git/useGitSync.ts";
 import { useIdeGlue } from "../features/ide/useIdeGlue.ts";
-import { useCodeWindow } from "../workspace/useCodeWindow.ts";
+import { useCodeWindow } from "./useCodeWindow.ts";
 import { useDevServer } from "./useDevServer.ts";
 import { usePreviewRecovery } from "./usePreviewRecovery.ts";
 import { routeToPath } from "./usePreviewMode.ts";

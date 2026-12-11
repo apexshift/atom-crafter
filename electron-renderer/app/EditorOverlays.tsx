@@ -1,6 +1,6 @@
 // consumer: editor shell — overlay hosts: insert search, shortcuts, command palette, tours, busy, toast, confirm (#706)
 import React from "react";
-import { BusyOverlay, Toast, StaleClassesGuard } from "../workspace/WorkspaceOverlays.jsx";
+import { BusyOverlay, Toast, StaleClassesGuard } from "./WorkspaceOverlays.jsx";
 import { ConfirmHost } from "../primitives/ui/ConfirmDialog.jsx";
 import InsertSearch from "../primitives/ui/InsertSearch.jsx";
 import ShortcutsPanel from "./shortcuts/ShortcutsPanel.tsx";

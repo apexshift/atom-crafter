@@ -26,7 +26,7 @@ Positions are iframe coordinates: `style={{ left: r.x, top: r.y, width: r.w, hei
 
 The iframe's job is measurement and hit-testing (`frame/outlines.ts`, `frame/pageReports.ts`). Design mode does inject one stylesheet, `ensureDesignStyle` (`frame/frameMode.ts`), for the editor cursor and inert links. That sheet is not the ring.
 
-**Interaction** is a workspace flag (`useWorkspaceStore.interaction` in `electron-renderer/workspace/useWorkspaceStore.ts`), session only. `PreviewPane` posts `atom:interaction` into the frame (`sendInteraction`). The preload stores it (`setInteractionOn` in `frame/pageModel.ts`). While it is on:
+**Interaction** is a workspace flag (`useWorkspaceStore.interaction` in `electron-renderer/client/workspace/useWorkspaceStore.ts`), session only. `PreviewPane` posts `atom:interaction` into the frame (`sendInteraction`). The preload stores it (`setInteractionOn` in `frame/pageModel.ts`). While it is on:
 
 - Iframe listeners in `frame/outlines.ts` and `frame/frameMode.ts` return before posting hover, click, or double-click, and before cancelling navigation. The page receives the pointer.
 - The host drops late `hoverNode`, `clickNode`, `openNode`, `checkEditable`, and `textEditStart` messages (`PreviewPane.tsx`).
