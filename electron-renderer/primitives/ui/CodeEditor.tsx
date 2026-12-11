@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { parseLocalImports } from './localImports.ts';
 import { EditorView, basicSetup } from 'codemirror';
 import { EditorState, Compartment } from '@codemirror/state';
@@ -13,6 +13,7 @@ import { LanguageDescription, LanguageSupport } from '@codemirror/language';
 import { parseMixed } from '@lezer/common';
 import { search } from '@codemirror/search';
 import { appTheme, appHighlight } from './codeTheme.ts';
+import { nextFrame, useDomListener, useExternalSync } from '../../framework/index.ts';
 
 // CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
 // `onChange(text)` out; external value changes replace the doc only when
@@ -125,7 +126,7 @@ export default function CodeEditor({
   const onImportClickRef = useRef(onImportClick);
   onImportClickRef.current = onImportClick;
 
-  useEffect(() => {
+  useExternalSync(() => {
     const host = hostRef.current;
     if (!host) return;
     const lang =
@@ -192,7 +193,7 @@ export default function CodeEditor({
           }),
           EditorView.domEventHandlers({
             pointerup: (_event, view) => {
-              window.requestAnimationFrame(() =>
+              nextFrame(() =>
                 onSelectionChangeRef.current?.(view.state.selection.main.head)
               );
               return false;
@@ -215,32 +216,30 @@ export default function CodeEditor({
     viewRef.current = view;
     if (ariaLabel) view.contentDOM.setAttribute('aria-label', ariaLabel);
 
-    const onMetaDown = (e: KeyboardEvent) => {
-      if (e.key === 'Meta' && onImportClickRef.current) host.classList.add('meta-held');
-    };
-    const onMetaUp = (e: KeyboardEvent) => {
-      if (e.key === 'Meta') host.classList.remove('meta-held');
-    };
-    // widget-local: tracks Cmd hold to underline followable imports; never matched by the command registry
-    window.addEventListener('keydown', onMetaDown);
-    window.addEventListener('keyup', onMetaUp);
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    window.addEventListener('blur', onMetaUp as EventListener);
-
-
     return () => {
-      window.removeEventListener('keydown', onMetaDown);
-      window.removeEventListener('keyup', onMetaUp);
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      window.removeEventListener('blur', onMetaUp as EventListener);
       view.destroy();
       viewRef.current = null;
     };
-
   }, [language, ariaLabel]);
 
+  // widget-local: tracks Cmd hold to underline followable imports; never matched by the command registry
+  useDomListener(
+    () => window,
+    'keydown',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Meta' && onImportClickRef.current) hostRef.current?.classList.add('meta-held');
+    },
+  );
+  useDomListener(
+    () => window,
+    'keyup',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Meta') hostRef.current?.classList.remove('meta-held');
+    },
+  );
+
   // Apply external value changes (file reloads, undo from app level).
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
     const cur = view.state.doc.toString();
@@ -251,7 +250,7 @@ export default function CodeEditor({
 
   // Open on a particular line — the declaration you asked to edit, rather than
   // the top of a file you then have to search.
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view || !revealLine) return;
     const line = view.state.doc.line(Math.max(1, Math.min(revealLine, view.state.doc.lines)));
@@ -263,7 +262,7 @@ export default function CodeEditor({
   }, [revealLine, value]);
 
   // Update read-only mode without recreating the editor.
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
@@ -275,7 +274,7 @@ export default function CodeEditor({
   }, [readOnly]);
 
   // Update token highlight decorations when highlights or doc length changes.
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({

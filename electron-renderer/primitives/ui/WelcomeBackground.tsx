@@ -3,7 +3,8 @@
 // bends around the cursor. Mouse movement injects velocity into a 64x64
 // field, which is blurred, decayed, and uploaded as a texture the shader
 // samples to displace its UVs. Ported from the AtomCrafter prototype.
-import { useEffect, useRef, type ReactElement } from "react";
+import { useRef, type ReactElement } from "react";
+import { nextFrame, useExternalSync, type Cancel } from "../../framework/index.ts";
 
 const FIELD_SIZE = 64;
 const FIELD_LENGTH = FIELD_SIZE * FIELD_SIZE;
@@ -212,7 +213,7 @@ function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
 export default function WelcomeBackground(): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useExternalSync(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -282,7 +283,7 @@ export default function WelcomeBackground(): ReactElement {
     let cursorSpeed = 0;
     let velocityX = 0;
     let velocityY = 0;
-    let frameId = 0;
+    let cancelFrame: Cancel = () => {};
     let hasUploadedOnce = false;
 
     const handleMouseMove = (event: globalThis.MouseEvent) => {
@@ -462,14 +463,14 @@ export default function WelcomeBackground(): ReactElement {
       gl.uniform2f(resolutionLocation, width, height);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-      frameId = window.requestAnimationFrame(render);
+      cancelFrame = nextFrame(render);
     };
 
     document.addEventListener("mousemove", handleMouseMove);
-    frameId = window.requestAnimationFrame(render);
+    cancelFrame = nextFrame(render);
 
     return () => {
-      window.cancelAnimationFrame(frameId);
+      cancelFrame();
       document.removeEventListener("mousemove", handleMouseMove);
       gl.deleteTexture(fieldTexture);
       gl.deleteBuffer(buffer);

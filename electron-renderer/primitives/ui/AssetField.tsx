@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ImgIcon } from '../icons/index.ts';
 import AssetThumb from './AssetThumb.jsx';
 import type { AssetEntry, AssetsListResult } from '../../../shared/ipcContracts.js';
@@ -10,6 +10,7 @@ import {
   requestAsset,
   type AssetMediaKind,
 } from '../../client/workspace/useWorkspaceStore.ts';
+import { useSubscription } from '../../framework/index.ts';
 
 const kindLabel: Record<string, string> = { image: 'Image', video: 'Video', audio: 'Audio', asset: 'Asset' };
 
@@ -47,7 +48,6 @@ function asMediaKind(kind: string | undefined): AssetMediaKind {
 // shows what it points at.
 function RemoteThumb({ url, onLoad }: { url: string; onLoad?: (size: Dims) => void }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [url]);
   if (failed) return <ImgIcon size={18} />;
   return (
     <img
@@ -125,10 +125,11 @@ export default function AssetField({
   const current = value || '';
   const external = isExternalAsset(current);
   const [mode, setMode] = useState(
-    () => initialMode || (showModeToggle && external ? 'url' : 'asset')
+    () => (showModeToggle && external ? 'url' : initialMode || 'asset')
   );
   const [entries, setEntries] = useState<AssetEntry[]>([]);
   const [dims, setDims] = useState<Dims | null>(null);
+  const [shown, setShown] = useState({ current, showModeToggle });
   const justPicked = React.useRef(false);
 
   const refresh = React.useCallback(async () => {
@@ -140,19 +141,20 @@ export default function AssetField({
     setEntries(result.value.entries || []);
   }, [assets, projectPath]);
 
-  useEffect(() => {
+  useSubscription(() => {
     refresh();
-    const off = assets.onChanged(refresh);
-    return off;
+    return assets.onChanged(refresh);
   }, [assets, refresh]);
 
   // A value that turns out to be external — the host moved to another item,
   // say — opens in the mode that can edit it. Only in that direction: a local
   // path being typed into the URL field is usually half-written, and pulling
   // the field out from under it would be worse than leaving it there.
-  useEffect(() => {
-    if (showModeToggle && isExternalAsset(current)) setMode('url');
-  }, [current, showModeToggle]);
+  if (shown.current !== current || shown.showModeToggle !== showModeToggle) {
+    setShown({ current, showModeToggle });
+    if (shown.current !== current) setDims(null);
+    if (showModeToggle && external) setMode('url');
+  }
 
   // Which project file the value names. A src/ asset reached through an import
   // is never spelled out in the value — the host resolves that one (srcRel).
@@ -172,8 +174,6 @@ export default function AssetField({
   // Where it should have been, for the picker's starting folder and for
   // saying which tree came up empty.
   const target = candidates[0] || null;
-
-  useEffect(() => setDims(null), [current]);
 
   const label = kindLabel[mediaKind] || 'Asset';
 
@@ -208,7 +208,7 @@ export default function AssetField({
   const remoteCard = external && (
     <div className="af-card">
       <div className="af-thumb">
-        <RemoteThumb url={current} onLoad={noteDims} />
+        <RemoteThumb key={current} url={current} onLoad={noteDims} />
       </div>
       <div className="af-meta">
         <div className="af-name" title={current}>

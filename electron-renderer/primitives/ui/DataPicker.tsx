@@ -1,5 +1,6 @@
-import React, { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import React, { useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { ChevronRightIcon, ChevronLeftIcon, CheckIcon, CodeIcon, SearchIcon, PencilIcon } from '../icons/index.ts';
+import { useBeforePaint } from '../../framework/index.ts';
 
 // The data behind the page, as something you can look through rather than
 // something you have to already know. Every row is a value that is in scope
@@ -145,7 +146,7 @@ export default function DataPicker({
   // above, and the row itself is brought into view here. A path four levels
   // down is otherwise below the fold, which reads as the picker not knowing
   // what the chip was pointing at.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const list = listRef.current;
     const row = selectedRef.current;
     if (!list || !row) return;

@@ -2,7 +2,7 @@
 // Resolves label, description and primary binding from a command id. An
 // unknown id is an error at the component, not a blank tooltip.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { BY_ID, acceleratorFor } from '../../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
 import { ipc } from '../../platform/ipc.ts';
@@ -13,6 +13,7 @@ import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_STAGE2_DELAY,
 } from '../ui/tooltipTimings.ts';
+import { useDelay } from '../../framework/index.ts';
 
 interface ShortcutTooltipProps {
   /** Registry command id. Throws at render if unknown. */
@@ -39,18 +40,23 @@ export default function ShortcutTooltip({ commandId, children, label, side, alig
   const parts        = acceleratorParts(acceleratorFor(commandId), ipc.platform);
 
   const [stage, setStage] = useState<Stage>(0);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [hoverOpens, setHoverOpens] = useState(0);
 
-  useEffect(() => () => clearTimeout(timerRef.current), []);
+  useDelay(
+    () => {
+      if (stage === 1) setStage(2);
+    },
+    TOOLTIP_STAGE2_DELAY,
+    [stage, hoverOpens],
+  );
 
   const handleOpenChange = (open: boolean, source: TooltipSource) => {
-    clearTimeout(timerRef.current);
     if (open) {
       if (source === 'focus') {
         setStage(2);
       } else {
         setStage(1);
-        timerRef.current = setTimeout(() => setStage(2), TOOLTIP_STAGE2_DELAY);
+        setHoverOpens((n) => n + 1);
       }
     } else {
       setStage(0);

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import React, { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import DataPicker, { type DataPickerEntries, type DataQuery } from './DataPicker.jsx';
 import { dataTree, type DataTreeContext } from '../../../engine/page/dataSuggest.js';
 import { BIND_PATH_RE, resolvePick, type BindContext } from '../../../shared/bindPick.ts';
@@ -6,6 +6,7 @@ import { deleteChipAtCaret } from './chipKeys.js';
 import { ElementLinkIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
 import { INLINE_TAGS } from '../../../engine/page/inlineContent.ts';
+import { delay, useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 
 // Rich inline-content editor for the props panel: a contentEditable field
 // showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
@@ -226,7 +227,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
   // reload, a chip switched from elsewhere. Keying this off document focus
   // instead used to drop those updates whenever the field happened to hold
   // focus, which is exactly when an undo arrives.
-  useEffect(() => {
+  useExternalSync(() => {
     const el = hostRef.current;
     if (!el) return;
     if (html !== lastEmittedRef.current) {
@@ -300,55 +301,51 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
   // below only tracks real selections; inserting data needs the collapsed
   // caret too, and by the time the picker is open focus has left the editor.
   const caretRef = useRef<Range | null>(null);
-  useEffect(() => {
-    const onSel = () => {
+  useDomListener(
+    () => document,
+    'selectionchange',
+    () => {
       const el = hostRef.current;
       const sel = window.getSelection();
       if (!el || !sel?.rangeCount) return;
       const r = sel.getRangeAt(0);
       if (el.contains(r.commonAncestorContainer)) caretRef.current = r.cloneRange();
-    };
-    document.addEventListener('selectionchange', onSel);
-    return () => document.removeEventListener('selectionchange', onSel);
-  }, []);
+    },
+  );
 
   // Dropping data in from outside — the Content field's own insert button.
-  useEffect(() => {
-    if (!insertRef) return undefined;
-    insertRef.current = {
-      insert(path) {
-        const el = hostRef.current;
-        if (!el) return;
-        el.focus();
-        const sel = window.getSelection();
-        if (!sel) return;
-        const saved = caretRef.current;
-        const range = document.createRange();
-        if (saved && el.contains(saved.commonAncestorContainer)) {
-          range.setStart(saved.startContainer, saved.startOffset);
-          range.setEnd(saved.endContainer, saved.endOffset);
-        } else {
-          range.selectNodeContents(el);
-          range.collapse(false);
-        }
-        sel.removeAllRanges();
-        sel.addRange(range);
-        document.execCommand(
-          'insertHTML',
-          false,
-          `<span class="expr-chip" contenteditable="false" data-expr="{${path}}">${path}</span>`
-        );
-        emit();
-      },
-    };
-    return () => {
-      insertRef.current = null;
-    };
-  });
+  useImperativeHandle(insertRef, () => ({
+    insert(path) {
+      const el = hostRef.current;
+      if (!el) return;
+      el.focus();
+      const sel = window.getSelection();
+      if (!sel) return;
+      const saved = caretRef.current;
+      const range = document.createRange();
+      if (saved && el.contains(saved.commonAncestorContainer)) {
+        range.setStart(saved.startContainer, saved.startOffset);
+        range.setEnd(saved.endContainer, saved.endOffset);
+      } else {
+        range.selectNodeContents(el);
+        range.collapse(false);
+      }
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand(
+        'insertHTML',
+        false,
+        `<span class="expr-chip" contenteditable="false" data-expr="{${path}}">${path}</span>`
+      );
+      emit();
+    },
+  }));
 
   // Selection bubble: track selections anchored inside the editor.
-  useEffect(() => {
-    const onSelChange = () => {
+  useDomListener(
+    () => document,
+    'selectionchange',
+    () => {
       if (linkMode) return; // keep the bubble while typing a URL
       const el = hostRef.current;
       const sel = window.getSelection();
@@ -371,15 +368,14 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
       savedRangeRef.current = sel.getRangeAt(0).cloneRange();
       setBubble({ x: rect.left + rect.width / 2, top: rect.top, bottom: rect.bottom });
       setStates(readStates());
-    };
-    document.addEventListener('selectionchange', onSelChange);
-    return () => document.removeEventListener('selectionchange', onSelChange);
-  }, [linkMode]);
+    },
+    { deps: [linkMode] },
+  );
 
   // Measure the rendered bubble and keep it inside the window: clamp
   // horizontally, flip below the selection when it would hit the titlebar,
   // and keep the arrow pointing at the selection midpoint.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = bubbleRef.current;
     if (!bubble || !el) {
       setPos(null);
@@ -544,9 +540,10 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     emit();
   };
 
-  useEffect(() => {
-    if (!chipMenu) return;
-    const close = (e: globalThis.MouseEvent) => {
+  useDomListener(
+    () => (chipMenu ? document : null),
+    'mousedown',
+    (e) => {
       // Chips are excluded, not just the menu: React flushes this effect
       // synchronously for a discrete event, so the listener is live while the
       // very mousedown that opened the menu is still propagating to document.
@@ -555,17 +552,18 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
       const target = e.target;
       if (target instanceof Element && target.closest('.bind-menu, .expr-chip')) return;
       setChipMenu(null);
-    };
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setChipMenu(null);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the chip's expression menu.
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [chipMenu]);
+    },
+    { deps: [chipMenu] },
+  );
+  // widget-local: Escape closes the chip's expression menu.
+  useDomListener(
+    () => (chipMenu ? document : null),
+    'keydown',
+    (e) => {
+      if (e instanceof globalThis.KeyboardEvent && e.key === 'Escape') setChipMenu(null);
+    },
+    { deps: [chipMenu] },
+  );
 
   return (
     <>
@@ -576,7 +574,7 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
         suppressContentEditableWarning
         spellCheck={false}
         onBlur={() => {
-          setTimeout(() => setBubble((b) => (linkMode ? b : null)), 150);
+          delay(() => setBubble((b) => (linkMode ? b : null)), 150);
         }}
         onInput={emit}
         onMouseDown={onChipMouseDown}

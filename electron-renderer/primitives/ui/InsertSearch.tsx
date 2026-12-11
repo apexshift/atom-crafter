@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { HTML_TAGS } from '../../../engine/schema/elementSchemas.js';
 import { rankInsertItems } from '../insertRank.js';
@@ -15,6 +15,7 @@ import {
   SearchIcon,
   astroAssetIcon,
 } from '../icons/index.ts';
+import { useExternalSync } from '../../framework/index.ts';
 
 const TABS = [
   { key: 'all', label: 'All results' },
@@ -118,10 +119,17 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
     return rankInsertItems(items, query).slice(0, 60);
   }, [allItems, query, tab]);
 
-  useEffect(() => setHighlight(0), [query, tab]);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setHighlight(0);
+  };
+  const changeTab = (next: TabKey) => {
+    setTab(next);
+    if (next !== tab) setHighlight(0);
+  };
 
   // Keep the highlighted row scrolled into view.
-  useEffect(() => {
+  useExternalSync(() => {
     const el = listRef.current?.children[highlight];
     if (el) el.scrollIntoView({ block: 'nearest' });
   }, [highlight]);
@@ -142,7 +150,7 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
     } else if (e.key === 'Tab') {
       e.preventDefault();
       const idx = TABS.findIndex((t) => t.key === tab);
-      setTab(TABS[(idx + (e.shiftKey ? TABS.length - 1 : 1)) % TABS.length].key);
+      changeTab(TABS[(idx + (e.shiftKey ? TABS.length - 1 : 1)) % TABS.length].key);
     }
   };
 
@@ -156,7 +164,7 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
             value={query}
             placeholder="Search components, elements…"
             spellCheck={false}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeQuery(e.target.value)}
           />
         </div>
         <div className="insert-tabs">
@@ -164,7 +172,7 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
             <button
               key={t.key}
               className={`insert-tab ${tab === t.key ? 'on' : ''}`}
-              onClick={() => setTab(t.key)}
+              onClick={() => changeTab(t.key)}
             >
               {t.label}
             </button>

@@ -1,6 +1,7 @@
 import { CSS } from '../../../shared/canvasProtocol.ts';
 import React, { useRef, useState } from 'react';
 import { FileIcon, CodeIcon } from '../icons/index.ts';
+import { useLoad } from '../../framework/index.ts';
 
 export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i;
 export const VIDEO_EXT = /\.(mp4|webm|mov|m4v|ogv)$/i;
@@ -108,7 +109,11 @@ export default function AssetThumb({ file, className = '', onImageLoad, onClick 
   const videoRef = useRef<HTMLVideoElement>(null);
   // Index into srcCandidates; past the end means every source errored.
   const [srcIdx, setSrcIdx] = useState(0);
-  React.useEffect(() => setSrcIdx(0), [file.abs]);
+  const [srcAbs, setSrcAbs] = useState(file.abs);
+  if (srcAbs !== file.abs) {
+    setSrcAbs(file.abs);
+    setSrcIdx(0);
+  }
   const candidates = React.useMemo(() => srcCandidates(file.abs), [file.abs]);
   const src = candidates[srcIdx];
   const failed = srcIdx >= candidates.length;
@@ -120,18 +125,11 @@ export default function AssetThumb({ file, className = '', onImageLoad, onClick 
 
   // Null until the face loads (or for good, if it can't) — the badge shows
   // meanwhile, so a font that never loads looks exactly as it did before.
-  const [fontFamily, setFontFamily] = useState<string | null>(null);
-  React.useEffect(() => {
-    setFontFamily(null);
-    if (!isFont) return undefined;
-    let alive = true;
-    loadFontPreview(file.abs, candidates).then((f) => {
-      if (alive) setFontFamily(f);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [isFont, file.abs, candidates]);
+  const font = useLoad(
+    () => (isFont ? loadFontPreview(file.abs, candidates) : Promise.resolve(null)),
+    [isFont, file.abs, candidates]
+  );
+  const fontFamily = font.status === 'ready' ? font.value : null;
 
   const hoverPlay = () => {
     const v = videoRef.current;

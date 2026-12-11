@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
+import React, { useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import { ChevronDownIcon, ChevronRightIcon, FolderIcon, FolderOpenIcon } from '../icons/index.ts';
+import { useFocusOnMount } from '../../framework/index.ts';
 import FileStatus from './FileStatus.jsx';
 import FolderTree from './FolderTree.tsx';
 import type { FolderTreeNode, FolderHeadProps } from './FolderTree.tsx';
@@ -145,16 +146,17 @@ export default function FileBrowser({
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (autoFocusSearch) inputRef.current?.focus();
-  }, [autoFocusSearch]);
+  useFocusOnMount(inputRef);
 
   const tree = useMemo(() => buildTree(files || []), [files]);
   const treeNodes = useMemo(() => toFolderTreeNodes(tree, ''), [tree]);
   const matches = useMemo(() => search(files || [], query), [files, query]);
   const searching = query.trim().length > 0;
 
-  useEffect(() => setActive(0), [query]);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setActive(0);
+  };
 
   const isOn = (p: string) => !!selected?.includes(p);
   const toggleSelect = (paths: string[], on: boolean) => {
@@ -246,14 +248,14 @@ export default function FileBrowser({
     <div className="file-browser">
       <div className="fb-search">
         <input
-          ref={inputRef}
+          ref={autoFocusSearch ? inputRef : undefined}
           value={query}
           placeholder="Search files…"
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => changeQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
         {query && (
-          <button className="ghost" onClick={() => setQuery('')} title="Clear">
+          <button className="ghost" onClick={() => changeQuery('')} title="Clear">
             ×
           </button>
         )}

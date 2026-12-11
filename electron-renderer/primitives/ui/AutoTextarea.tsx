@@ -1,5 +1,6 @@
-import React, { useLayoutEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
+import { useBeforePaint, useObserver } from '../../framework/index.ts';
 
 // Textarea that grows and shrinks to fit its content. Height tracks the
 // value on every change (and on width changes via ResizeObserver, since
@@ -21,15 +22,9 @@ export default function AutoTextarea({ value, minRows = 2, style, ...props }: Au
     el.style.height = el.scrollHeight + 2 + 'px';
   };
 
-  useLayoutEffect(fit, [value]);
+  useBeforePaint(fit, [value]);
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(fit);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  useObserver('resize', () => ref.current, fit);
 
   return (
     <textarea

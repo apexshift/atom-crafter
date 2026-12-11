@@ -1,12 +1,12 @@
 import {
   useCallback,
-  useEffect,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type RefCallback,
 } from 'react';
+import { useDomListener, useExternalSync } from '../../framework/index.ts';
 
 // Drag-to-reorder for a vertical list, driven by pointer events rather than
 // HTML5 drag-and-drop.
@@ -66,9 +66,13 @@ export default function useListReorder({ count, onMove, disabled = false }: UseL
     return count;
   }, [count]);
 
-  useEffect(() => {
-    if (start.current === null && from === null) return undefined;
-    const onMoveEvent = (e: PointerEvent) => {
+  const gesture = () => (start.current === null && from === null ? null : window);
+  const deps = [from, indexAt, onMove, finish];
+  useDomListener(
+    gesture,
+    'pointermove',
+    (e) => {
+      if (!(e instanceof MouseEvent)) return;
       // A few pixels of slop first, so clicking a row still selects it.
       if (from === null) {
         if (!start.current || Math.abs(e.clientY - start.current.y) < 4) return;
@@ -76,31 +80,35 @@ export default function useListReorder({ count, onMove, disabled = false }: UseL
       }
       e.preventDefault();
       setTo(indexAt(e.clientY));
-    };
-    const onUp = (e: PointerEvent) => {
+    },
+    { deps },
+  );
+  useDomListener(
+    gesture,
+    'pointerup',
+    (e) => {
+      if (!(e instanceof MouseEvent)) return;
       const src = from ?? null;
       const dest = src === null ? null : indexAt(e.clientY);
       finish();
       if (src !== null && dest !== null) onMove(src, dest);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finish();
-    };
-    window.addEventListener('pointermove', onMoveEvent);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', finish);
-    window.addEventListener('keydown', onKey); // widget-local: Escape abandons a list drag in progress.
-    return () => {
-      window.removeEventListener('pointermove', onMoveEvent);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', finish);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [from, indexAt, onMove, finish]);
+    },
+    { deps },
+  );
+  useDomListener(gesture, 'pointercancel', finish, { deps });
+  // widget-local: Escape abandons a list drag in progress.
+  useDomListener(
+    gesture,
+    'keydown',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') finish();
+    },
+    { deps },
+  );
 
   // While a row is being dragged the cursor should say so everywhere, not just
   // over the list.
-  useEffect(() => {
+  useExternalSync(() => {
     if (from === null) return undefined;
     const prev = document.body.style.cursor;
     document.body.style.cursor = 'grabbing';

@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDomListener, useFocusOnMount } from '../framework/index.ts';
 import { DragIcon, PlusIcon, TrashIcon, CloseIcon } from './icons/index.ts';
 import { arrayItems, arrayText, blankLike, itemLabel, moveItem } from '../../shared/arrayValue.js';
 import type { ArrayItem } from '../../shared/arrayValue.js';
@@ -38,30 +39,30 @@ function ItemEditor({ item, pos, onChange, onClose }: ItemEditorProps) {
   const ref = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    firstRef.current?.focus();
-    firstRef.current?.select();
-  }, []);
+  useFocusOnMount(firstRef, { select: true });
 
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
+  useDomListener(
+    () => document,
+    'pointerdown',
+    (e) => {
       if (!(e.target instanceof Node) || !ref.current) return;
       if (ref.current.contains(e.target)) return;
       // The open row's own click toggles close via openAt — skip dismiss so
       // pointerdown here does not close-then-reopen on the same click.
       if (e.target instanceof Element && e.target.closest('.list-field-row.is-open')) return;
       onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose() }
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the item editor.
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [onClose]);
+    },
+    { capture: true, deps: [onClose] },
+  );
+  // widget-local: Escape closes the item editor.
+  useDomListener(
+    () => document,
+    'keydown',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') { e.stopPropagation(); onClose() }
+    },
+    { capture: true, deps: [onClose] },
+  );
 
   // A word is one field called Value; an object is its own fields, named as the
   // file names them. Either way the popup is a list of labelled boxes, so there

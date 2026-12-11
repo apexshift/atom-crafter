@@ -1,7 +1,8 @@
 import './ClassInput.css';
-import React, { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
+import React, { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
+import { useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 
 // Classes in a scale are named for it: gap-2 sits beside gap-1 and gap-4,
 // margin-top-6 beside margin-top-2. Everything up to the last dash or
@@ -130,18 +131,18 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
     if (cls) writeAt(i, cls, { immediate: true, dedupe: true });
   };
 
-  useEffect(() => {
-    if (!family) return undefined;
-    const onDown = (e: globalThis.MouseEvent) => {
+  useDomListener(
+    () => (family ? document : null),
+    'mousedown',
+    (e) => {
       const target = e.target;
       if (!(target instanceof Element) || !target.closest('.class-family')) closeFamily(true);
-    };
-    document.addEventListener('mousedown', onDown, true);
-    return () => document.removeEventListener('mousedown', onDown, true);
-  }); // no deps: the handler closes over the current preview refs
+    },
+    { capture: true, deps: [family] },
+  );
 
   // Keep the arrowed option in view.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!family || famHighlight < 0) return;
     const el = famRef.current?.children[famHighlight];
     if (el instanceof HTMLElement) el.scrollIntoView({ block: 'nearest' });
@@ -170,7 +171,7 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
         .slice(0, 12)
     : [];
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!focused || !matches.length || !wrapRef.current) {
       setPopupPos(null);
       return;

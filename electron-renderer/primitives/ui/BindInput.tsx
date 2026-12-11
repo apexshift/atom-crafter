@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useEffect,
   useImperativeHandle,
   useRef,
   type FocusEvent,
@@ -8,6 +7,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { deleteChipAtCaret } from './chipKeys.js';
+import { useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 
 // A prop's value as a field you can type in, with the data in it shown as
 // chips: `Posted ` · [post.data.pubDate] · ` in London`. The chip is atomic —
@@ -89,6 +89,8 @@ function readParts(host: HTMLElement): BindPart[] {
   return out;
 }
 
+const noFocus = { current: null };
+
 const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
   { parts, placeholder, autoFocus, onChange, onChipClick, onFocus, onBlur },
   ref
@@ -115,19 +117,9 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
     if (host.contains(r.commonAncestorContainer)) rangeRef.current = r.cloneRange();
   };
 
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const html = partsToHtml(parts);
-    lastHtmlRef.current = html;
-    host.innerHTML = html;
-    if (autoFocus) host.focus();
-    // Mount only: everything after comes through the sync below.
-  }, []);
-
   // Outside edits — undo, a reset, the same field now editing another node.
   // Never while focused: what's on screen is then the newer of the two.
-  useEffect(() => {
+  const pushParts = () => {
     const host = hostRef.current;
     if (!host || document.activeElement === host) return;
     const html = partsToHtml(parts);
@@ -135,7 +127,10 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       lastHtmlRef.current = html;
       host.innerHTML = html;
     }
-  });
+  };
+  useExternalSync(pushParts, [parts]);
+
+  useFocusOnMount(autoFocus ? hostRef : noFocus);
 
   useImperativeHandle(ref, () => ({
     // Drop a chip in at the caret — or at the end, which is where a field
@@ -219,6 +214,7 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       onBlur={(e: FocusEvent<HTMLDivElement>) => {
         saveRange();
         onBlur?.(e);
+        pushParts();
       }}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
         // One line: Enter commits rather than splitting the value in two.

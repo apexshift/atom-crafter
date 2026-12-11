@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { css } from '@codemirror/lang-css';
@@ -8,6 +8,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { LanguageDescription } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import { appTheme, appHighlight } from './codeTheme.ts';
+import { useExternalSync } from '../../framework/index.ts';
 
 // Code, shown rather than edited.
 //
@@ -97,7 +98,7 @@ export default function Code({ text, language, filename, maxHeight }: CodeProps)
   const hostRef = useRef<HTMLDivElement>(null);
   const lang = language || languageFor(filename);
 
-  useEffect(() => {
+  useExternalSync(() => {
     const host = hostRef.current;
     if (!host) return;
     const ext = extensionFor(lang);
