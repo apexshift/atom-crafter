@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { listCommands, invoke } from './commandRegistry.ts';
 import { commandIsOffered } from './matcher.ts';
 import { AppModeContext } from './appModeContext.ts';
-import { rankInsertItems, type RankableItem } from '../../drag/insertRank.ts';
+import { rankInsertItems, type RankableItem } from '../../primitives/insertRank.ts';
 import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
 import KeycapChip from '../../primitives/shortcuts/KeycapChip.tsx';
 import { SearchIcon } from '../../primitives/icons/index.ts';

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { HTML_TAGS } from '../../../engine/schema/elementSchemas.js';
-import { rankInsertItems } from '../../drag/insertRank.js';
+import { rankInsertItems } from '../insertRank.js';
 import { ASTRO_ASSETS } from '../../../engine/asset/astroAssets.js';
 import {
   elementIcon,

@@ -1,6 +1,6 @@
 # test/drag/
 
-Tests for where an insert lands and how the insert palette ranks a query. `insertTarget.ts` and `treeSelection.ts` live in [engine/drag](../../engine/drag). `dragState.ts` and `insertRank.ts` live in [electron-renderer/drag](../../electron-renderer/drag). This folder does not insert the node into the page model.
+Tests for where an insert lands and how the insert palette ranks a query. `insertTarget.ts` and `treeSelection.ts` live in [engine/drag](../../engine/drag). `dragState.ts` lives in [electron-renderer/client/drag](../../electron-renderer/client/drag). `insertRank.ts` lives in [electron-renderer/primitives](../../electron-renderer/primitives). This folder does not insert the node into the page model.
 
 ## What these tests lock
 

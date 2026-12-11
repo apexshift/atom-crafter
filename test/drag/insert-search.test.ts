@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { rankInsertItems } from '../../electron-renderer/drag/insertRank.js';
+import { rankInsertItems } from '../../electron-renderer/primitives/insertRank.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(__dirname, '..', '..');

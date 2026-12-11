@@ -8,100 +8,48 @@ import { auditLegalPaths } from '../../scripts/legal-path.mjs';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const script = path.join(repo, 'scripts/legal-path.mjs');
 
-const empty = { counts: {} };
-
 describe('legal paths', () => {
-  it('fails a fixture path outside the list and names the folder', () => {
-    const verdict = auditLegalPaths(
-      { files: ['electron-renderer/panels/dropped.tsx'], entries: ['electron-renderer/panels'] },
-      empty,
-    );
+  it('fails a file under a renderer folder outside the list and names the legal folders', () => {
+    const verdict = auditLegalPaths(['electron-renderer/panels/dropped.tsx']);
 
     expect(verdict.ok).toBe(false);
     const text = verdict.lines.join('\n');
-    expect(text).toContain('electron-renderer/panels');
+    expect(text).toContain('legal-path: electron-renderer/panels is outside the legal directories.');
     expect(text).toContain('electron-renderer/framework');
-    expect(text).toContain('electron-renderer/features');
-    expect(text).not.toContain('electron-main/');
-  });
-
-  it('passes a path under electron-renderer/framework', () => {
-    const verdict = auditLegalPaths(
-      { files: ['electron-renderer/framework/schedule.ts'], entries: [] },
-      empty,
-    );
-
-    expect(verdict.ok).toBe(true);
-  });
-
-  it('fails when a new extra directory appears', () => {
-    const verdict = auditLegalPaths(
-      { files: [], entries: ['electron-renderer/panels', 'electron-renderer/tmp'] },
-      { counts: { 'electron-renderer/panels': 0 } },
-    );
-
-    expect(verdict.ok).toBe(false);
-    const text = verdict.lines.join('\n');
-    expect(text).toContain('electron-renderer/tmp');
-    expect(text).toContain('electron-renderer/app');
-    expect(text).not.toContain('electron-main/');
-  });
-
-  it('fails a new file inside an allowlisted directory and names the renderer folder', () => {
-    const verdict = auditLegalPaths(
-      {
-        files: ['electron-renderer/panels/old.tsx', 'electron-renderer/panels/dropped.tsx'],
-        entries: ['electron-renderer/panels'],
-      },
-      { counts: { 'electron-renderer/panels': 1 } },
-    );
-
-    expect(verdict.ok).toBe(false);
-    const text = verdict.lines.join('\n');
-    expect(text).toContain('electron-renderer/panels has 2 files, baseline is 1');
     expect(text).toContain('electron-renderer/client');
     expect(text).not.toContain('electron-main/');
   });
 
-  it('fails a stale allowlist entry', () => {
-    const verdict = auditLegalPaths({ files: [], entries: [] }, { counts: { 'electron-renderer/panels': 0 } });
+  it('names a folder once however many files it holds', () => {
+    const verdict = auditLegalPaths(['electron-renderer/drag/a.ts', 'electron-renderer/drag/b.ts']);
 
-    expect(verdict.ok).toBe(false);
-    expect(verdict.lines.join('\n')).toContain('allowlist still contains electron-renderer/panels');
+    expect(verdict.lines.filter((line) => line.includes('electron-renderer/drag is outside'))).toHaveLength(1);
   });
 
-  it('fails when a directory has fewer files than the allowlist records', () => {
-    const verdict = auditLegalPaths(
-      { files: ['electron-renderer/panels/old.tsx'], entries: ['electron-renderer/panels'] },
-      { counts: { 'electron-renderer/panels': 2 } },
-    );
+  it('passes a path under electron-renderer/framework', () => {
+    expect(auditLegalPaths(['electron-renderer/framework/schedule.ts']).ok).toBe(true);
+  });
 
-    expect(verdict.ok).toBe(false);
-    expect(verdict.lines.join('\n')).toContain('Lower the count to 1');
+  it('passes the renderer README and fails any other renderer root file', () => {
+    expect(auditLegalPaths(['electron-renderer/README.md']).ok).toBe(true);
+
+    const stray = auditLegalPaths(['electron-renderer/stray.ts']);
+    expect(stray.ok).toBe(false);
+    expect(stray.lines.join('\n')).toContain('legal-path: electron-renderer/stray.ts is outside the legal directories.');
   });
 
   it('passes a named main boundary file and fails any other main root file', () => {
-    const boundary = auditLegalPaths({ files: ['electron-main/preload.ts', 'electron-main/ipcHandle.ts'], entries: [] }, empty);
-    expect(boundary.ok).toBe(true);
+    expect(auditLegalPaths(['electron-main/preload.ts', 'electron-main/ipcHandle.ts']).ok).toBe(true);
 
-    const stray = auditLegalPaths(
-      { files: ['electron-main/stray.ts'], entries: ['electron-main/stray.ts'] },
-      empty,
-    );
+    const stray = auditLegalPaths(['electron-main/stray.ts']);
     expect(stray.ok).toBe(false);
     expect(stray.lines.join('\n')).toContain('legal-path: electron-main/stray.ts is outside the legal directories.');
   });
 
   it('passes electron-main/documents and fails the retired fs and formats folders', () => {
-    expect(auditLegalPaths({ files: ['electron-main/documents/projectFs.ts'], entries: [] }, empty).ok).toBe(true);
+    expect(auditLegalPaths(['electron-main/documents/projectFs.ts']).ok).toBe(true);
 
-    const retired = auditLegalPaths(
-      {
-        files: ['electron-main/fs/projectFs.ts', 'electron-main/formats/json.ts'],
-        entries: ['electron-main/fs', 'electron-main/formats'],
-      },
-      empty,
-    );
+    const retired = auditLegalPaths(['electron-main/fs/projectFs.ts', 'electron-main/formats/json.ts']);
     expect(retired.ok).toBe(false);
     const text = retired.lines.join('\n');
     expect(text).toContain('electron-main/fs is outside the legal directories');
@@ -109,10 +57,10 @@ describe('legal paths', () => {
     expect(text).toContain('electron-main/documents');
   });
 
-  it('accepts the repo baseline', () => {
+  it('passes the repo tree', () => {
     const result = spawnSync(process.execPath, [script], { cwd: repo, encoding: 'utf8' });
 
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('matching baseline');
+    expect(result.stdout).toContain('all under a legal path');
   });
 });

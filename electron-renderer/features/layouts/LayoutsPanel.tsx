@@ -2,8 +2,8 @@ import { DND } from '../../../shared/canvasProtocol.ts';
 import React from 'react';
 import { LayoutIcon } from '../../primitives/icons/index.ts';
 import SectionBlock from '../../primitives/ui/SectionBlock.tsx';
-import { rankInsertItems, type RankableItem } from '../../drag/insertRank.js';
-import { setDrag, clearDrag, type DragInfo } from '../../drag/dragState.js';
+import { rankInsertItems, type RankableItem } from '../../primitives/insertRank.js';
+import { setDrag, clearDrag, type DragInfo } from '../../client/drag/dragState.js';
 
 export interface LayoutItem extends RankableItem {
   path: string;

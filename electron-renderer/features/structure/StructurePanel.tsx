@@ -3,7 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { isDataBound } from '../../app/structureDataBound.ts';
-import { setDrag, clearDrag, getDrag } from '../../drag/dragState.js';
+import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
