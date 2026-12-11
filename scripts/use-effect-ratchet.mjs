@@ -3,9 +3,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import ts from 'typescript';
-import { useEffectBanMessage } from './use-effect-hooks.mjs';
+import { BANNED_EFFECT_HOOKS, useEffectBanMessage } from './use-effect-hooks.mjs';
 
 export const APPROVED_DIR = 'electron-renderer/framework';
+const BANNED = new Set(BANNED_EFFECT_HOOKS);
 const EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx']);
 
 function scriptKind(ext) {
@@ -15,22 +16,30 @@ function scriptKind(ext) {
   return ts.ScriptKind.TS;
 }
 
-function calleeName(expression) {
+export function calleeName(expression) {
   if (ts.isIdentifier(expression)) return expression.text;
   if (ts.isPropertyAccessExpression(expression) && ts.isIdentifier(expression.name)) return expression.name.text;
   return null;
 }
 
+export function parseSource(fileName, text) {
+  return ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKind(path.extname(fileName)));
+}
+
+export function effectHookName(node) {
+  if (!ts.isCallExpression(node)) return null;
+  const name = calleeName(node.expression);
+  return name !== null && BANNED.has(name) ? name : null;
+}
+
 export function fileHasUseEffectCall(fileName, text) {
-  const ext = path.extname(fileName);
-  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, scriptKind(ext));
   let found = false;
   function visit(node) {
     if (found) return;
-    if (ts.isCallExpression(node) && calleeName(node.expression) === 'useEffect') found = true;
+    if (effectHookName(node) !== null) found = true;
     else ts.forEachChild(node, visit);
   }
-  visit(source);
+  visit(parseSource(fileName, text));
   return found;
 }
 
@@ -44,7 +53,7 @@ function walk(dir, rootDir, files) {
   }
   for (const entry of entries) {
     const fullPath = path.join(dir, entry);
-    const rel = path.relative(rootDir, fullPath).split(path.sep).join('/');
+    const rel = relativePath(rootDir, fullPath);
     if (rel === APPROVED_DIR || rel.startsWith(`${APPROVED_DIR}/`)) continue;
     const stat = statSync(fullPath);
     if (stat.isDirectory()) walk(fullPath, rootDir, files);
@@ -52,19 +61,21 @@ function walk(dir, rootDir, files) {
   }
 }
 
+export function listScannedFiles(rootDir, scanDirs = ['electron-renderer']) {
+  const files = [];
+  for (const dir of scanDirs) walk(path.join(rootDir, dir), rootDir, files);
+  return files;
+}
+
+export function relativePath(rootDir, file) {
+  return path.relative(rootDir, file).split(path.sep).join('/');
+}
+
 export function findUseEffectFiles(rootDir, scanDirs = ['electron-renderer']) {
-  const offenders = [];
-  for (const dir of scanDirs) {
-    const files = [];
-    walk(path.join(rootDir, dir), rootDir, files);
-    for (const file of files) {
-      if (fileHasUseEffectCall(file, readFileSync(file, 'utf8'))) {
-        offenders.push(path.relative(rootDir, file).split(path.sep).join('/'));
-      }
-    }
-  }
-  offenders.sort();
-  return offenders;
+  return listScannedFiles(rootDir, scanDirs)
+    .filter((file) => fileHasUseEffectCall(file, readFileSync(file, 'utf8')))
+    .map((file) => relativePath(rootDir, file))
+    .sort();
 }
 
 function main() {

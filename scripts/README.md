@@ -78,7 +78,9 @@ app's runtime.
   of writing) consumed by the ratchet script above. Not a script itself, but
   lives here because it's the ratchet's only state.
 - [use-effect-ratchet.mjs](./use-effect-ratchet.mjs) (`pnpm lint`, fourth) counts
-  `src/` files outside `electron-renderer/framework/` that call `useEffect`. The count is
+  `electron-renderer/` files outside `electron-renderer/framework/` that call `useEffect`,
+  `useLayoutEffect`, or `useInsertionEffect`, the `BANNED_EFFECT_HOOKS` in
+  [use-effect-hooks.mjs](./use-effect-hooks.mjs). The count is
   real call expressions, so a comment or a string does not count, and a call
   after a template literal still does. `electron-renderer/framework/` is the only place a
   call is allowed. The message names the nine hooks in
@@ -89,6 +91,10 @@ app's runtime.
   **check-ratchet.baseline.json**.
 - **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
   Lower it when the script says the count fell. Raise it only with a reason.
+- [effect-classifier.mjs](./effect-classifier.mjs) (run by hand) prints one
+  line per effect call that the ratchet counts: `file:line`, the hook, a
+  likely intent bucket, and the deps. It ends with a count per bucket. The
+  bucket is the first match in an ordered rule table, or `unclassified`.
 - [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
   timer ratchet) counts `electron-main/` files outside `electron-main/documents/` that call
   `writeFile`, `writeFileSync`, `rename`, `renameSync`, `unlink`,
