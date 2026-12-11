@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useDomListener, useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 import type { ReactNode } from 'react';
 
 // Asking before something irreversible.
@@ -96,36 +97,45 @@ export function confirmDialog({
 
 /** Mounted once, near the root. Renders whatever question is being asked. */
 export function ConfirmHost(): React.JSX.Element | null {
-  const [ask, setAsk] = useState<AskState | null>(null);
-  const [checked, setChecked] = useState(false);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [current, setCurrent] = useState<{ ask: AskState; id: number } | null>(null);
 
-  useEffect(() => {
-    if (ask) setChecked(ask.checkbox?.defaultChecked ?? false);
-  }, [ask]);
-
-  useEffect(() => {
-    open = setAsk;
+  useExternalSync(() => {
+    let id = 0;
+    open = (ask) => {
+      id += 1;
+      setCurrent({ ask, id });
+    };
     return () => {
       open = null;
     };
   }, []);
 
+  if (!current) return null;
+  return <ConfirmPrompt key={current.id} ask={current.ask} onClose={() => setCurrent(null)} />;
+}
+
+function ConfirmPrompt({ ask, onClose }: { ask: AskState; onClose: () => void }): React.JSX.Element {
+  const [checked, setChecked] = useState(ask.checkbox?.defaultChecked ?? false);
+  const safeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = 'confirm-dialog-title';
 
   // The safe button takes focus on a destructive question, so Return cannot
   // confirm something unrecoverable by accident.
-  useEffect(() => {
-    if (!ask) return;
-    const el = ask.danger ? cancelRef.current : confirmRef.current;
-    el?.focus();
-  }, [ask]);
+  useFocusOnMount(safeRef);
 
-  useEffect(() => {
-    if (!ask) return undefined;
-    const onKey = (e: KeyboardEvent) => {
+  const answer = (value: ConfirmDialogResult) => {
+    // With a tick box the answer is not just yes or no — it is yes-and-what.
+    ask.resolve(value === true && ask.checkbox ? { checked } : value);
+    onClose();
+  };
+
+  // widget-local: Escape answers no, Enter answers yes — the dialog's own keys.
+  useDomListener(
+    () => document,
+    'keydown',
+    (e) => {
+      if (!(e instanceof KeyboardEvent)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -153,21 +163,9 @@ export function ConfirmHost(): React.JSX.Element | null {
           first.focus();
         }
       }
-    };
-    // Capture, so the app's own Escape and Enter handling does not act on a
-    // key that was meant for this.
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape answers no, Enter answers yes — the dialog's own keys.
-    return () => document.removeEventListener('keydown', onKey, true);
-  });
-
-  const answer = (value: ConfirmDialogResult) => {
-    if (!ask) return;
-    // With a tick box the answer is not just yes or no — it is yes-and-what.
-    ask.resolve(value === true && ask.checkbox ? { checked } : value);
-    setAsk(null);
-  };
-
-  if (!ask) return null;
+    },
+    { capture: true },
+  );
 
   return (
     <div
@@ -195,7 +193,7 @@ export function ConfirmHost(): React.JSX.Element | null {
           </div>
         )}
         <div className="modal-footer">
-          <button type="button" ref={cancelRef} onClick={() => answer(false)}>
+          <button type="button" ref={ask.danger ? safeRef : undefined} onClick={() => answer(false)}>
             {ask.cancelLabel}
           </button>
           {ask.secondaryLabel ? (
@@ -205,7 +203,7 @@ export function ConfirmHost(): React.JSX.Element | null {
           ) : null}
           <button
             type="button"
-            ref={confirmRef}
+            ref={ask.danger ? undefined : safeRef}
             className={ask.danger ? 'danger' : 'primary'}
             onClick={() => answer(true)}
           >

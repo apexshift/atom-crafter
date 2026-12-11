@@ -1,10 +1,11 @@
-import React, { useRef, useLayoutEffect, useCallback } from 'react';
+import React, { useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { TourStep } from '../../../shared/tours/tours.ts';
 import { acceleratorFor } from '../../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
 import { ipc } from '../../platform/ipc.ts';
 import KeycapChip from '../shortcuts/KeycapChip.tsx';
+import { useBeforePaint, useDomListener, useObserver } from '../../framework/index.ts';
 import './CoachMark.css';
 
 interface CoachMarkProps {
@@ -85,19 +86,10 @@ function useCoachMarkPlacement(
     }
   }, [reference, cardRef, arrowRef, preferSide]);
 
-  useLayoutEffect(() => {
-    if (!reference) return;
-    place();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
-    if (cardRef.current) ro?.observe(cardRef.current);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [reference, place, cardRef]);
+  useBeforePaint(place, [place]);
+  useObserver('resize', () => (reference ? cardRef.current : null), place, { deps: [reference] });
+  useDomListener(() => window, 'resize', place);
+  useDomListener(() => window, 'scroll', place, { capture: true });
 }
 
 // Tracks the target element's bounding rect and keeps the highlight ring in sync.
@@ -116,19 +108,10 @@ function useHighlightPlacement(
     ring.style.height = `${r.height + 6}px`;
   }, [reference, ringRef]);
 
-  useLayoutEffect(() => {
-    if (!reference) return;
-    place();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(place) : null;
-    ro?.observe(reference);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      ro?.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, [reference, place]);
+  useBeforePaint(place, [place]);
+  useObserver('resize', () => reference, place, { deps: [reference] });
+  useDomListener(() => window, 'resize', place);
+  useDomListener(() => window, 'scroll', place, { capture: true });
 }
 
 function HintBanner({ message, shortcutId }: { message?: string; shortcutId?: string }) {

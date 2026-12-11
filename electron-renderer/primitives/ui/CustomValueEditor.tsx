@@ -1,6 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { popupBox } from './Select.jsx';
+import { useBeforePaint, useDelay, useDomListener, useExternalSync } from '../../framework/index.ts';
 
 // The whole value, in a box big enough to read it.
 //
@@ -78,7 +79,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
   const boxRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!anchor) return;
     const wanted = boxRef.current?.offsetHeight || 190;
     const box = popupBox(anchor, wanted, window.innerHeight);
@@ -93,7 +94,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
   // This box belongs to the field it opened from, so a popover holding that field
   // doesn't read a press in here — or the focus moving here — as leaving it. See
   // style-panel/lib/popup-layer.
-  useLayoutEffect(() => registerLayer?.(boxRef.current, anchorEl ?? null), [anchorEl, registerLayer]);
+  useExternalSync(() => registerLayer?.(boxRef.current, anchorEl ?? null), [anchorEl, registerLayer]);
 
   // Whatever is in the box right now, for the two ways it can be closed from
   // outside itself: another box opening, and a press elsewhere.
@@ -117,14 +118,13 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     return draftRef.current;
   };
 
-  useEffect(() => {
+  useExternalSync(() => {
     const close = () => onSave(commit());
     closeOpenCustom?.(); // never two at once
     closeOpenCustom = close;
     return () => {
       if (closeOpenCustom === close) closeOpenCustom = null;
     };
-
   }, []);
 
   // Nothing behind the box moves while it is open. It is anchored to the cell
@@ -132,21 +132,17 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
   // from under it — and the box is where the editing is happening anyway.
   // Every scroller in the app is covered by refusing the gesture itself,
   // rather than by hunting down each one and locking its overflow.
-  useEffect(() => {
-    const onWheel = (e: Event) => {
-      const target = e.target;
-      if (!(target instanceof Node) || !boxRef.current?.contains(target)) e.preventDefault();
-    };
-    document.addEventListener('wheel', onWheel, { passive: false, capture: true });
-    document.addEventListener('touchmove', onWheel, { passive: false, capture: true });
-    return () => {
-      document.removeEventListener('wheel', onWheel, { capture: true });
-      document.removeEventListener('touchmove', onWheel, { capture: true });
-    };
-  }, []);
+  const holdStill = (e: Event) => {
+    const target = e.target;
+    if (!(target instanceof Node) || !boxRef.current?.contains(target)) e.preventDefault();
+  };
+  useDomListener(() => document, 'wheel', holdStill, { passive: false, capture: true });
+  useDomListener(() => document, 'touchmove', holdStill, { passive: false, capture: true });
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+  useDomListener(
+    () => document,
+    'mousedown',
+    (e) => {
       if (!boxRef.current || !(e.target instanceof Node) || boxRef.current.contains(e.target)) return;
       // The variable picker this box opens renders through a portal to the
       // body, so it is not INSIDE the box by the DOM's reckoning even though
@@ -156,8 +152,14 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
       // exactly like the picker doing nothing at all.
       if (e.target instanceof Element && e.target.closest('.embed-editor_varpicker')) return;
       onSave(commit());
-    };
-    const onKey = (e: KeyboardEvent) => {
+    },
+  );
+  // widget-local: Escape cancels the edit, Enter saves it.
+  useDomListener(
+    () => document,
+    'keydown',
+    (e) => {
+      if (!(e instanceof KeyboardEvent)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onCancel();
@@ -171,14 +173,8 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
         e.preventDefault();
         onSave(commit());
       }
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey); // widget-local: Escape cancels the edit, Enter saves it.
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [draft, onCancel, onSave]);
+    },
+  );
 
   // It opened because you meant to edit this value, so it arrives focused with
   // the caret at the end. The field you can see is the rich one — the textarea
@@ -199,11 +195,8 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     (document.activeElement instanceof Node && !!boxRef.current?.contains(document.activeElement)) ||
     // The variable picker is portaled out of this popup, so it isn't "inside" it.
     !!(document.activeElement instanceof Element && document.activeElement.closest('.embed-editor_varpicker'));
-  useEffect(() => {
-    if (focusIsSettled()) return undefined;
-    const t = setTimeout(() => {
-      // Checked again here, not just above: the picker takes focus for its search
-      // box a tick after it opens, which is this tick.
+  useDelay(
+    () => {
       if (focusIsSettled()) return;
       const rich = boxRef.current?.querySelector('.embed-editor_varconnect-editor');
       if (!(rich instanceof HTMLElement)) {
@@ -218,9 +211,10 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
       if (!selection) return;
       selection.removeAllRanges();
       selection.addRange(range);
-    }, 0);
-    return () => clearTimeout(t);
-  });
+    },
+    0,
+    [initial, label, anchor, anchorEl, styleTokenValue, wrapField, registerLayer, onCancel, onSave, draft, pos],
+  );
 
   const field = (
     <textarea

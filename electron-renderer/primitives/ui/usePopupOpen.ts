@@ -1,4 +1,5 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
+import { useObserver } from '../../framework/index.ts';
 
 // Whether a popup is on screen anywhere.
 //
@@ -22,14 +23,10 @@ const POPUPS = '[role="menu"],[role="dialog"],[role="listbox"]';
  * every render anywhere in the app.
  */
 export default function usePopupOpen(host?: RefObject<Element | null> | null): boolean {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const look = () => setOpen(!!document.querySelector(POPUPS));
-    look();
-    const watch = new MutationObserver(look);
-    watch.observe(document.body, { childList: true });
-    if (host?.current) watch.observe(host.current, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [host]);
+  const isOpen = () => !!document.querySelector(POPUPS);
+  const [open, setOpen] = useState(isOpen);
+  const look = () => setOpen(isOpen());
+  useObserver('mutation', () => document.body, look, { childList: true });
+  useObserver('mutation', () => host?.current, look, { childList: true, subtree: true, deps: [host] });
   return open;
 }

@@ -1,5 +1,6 @@
 import { MSG } from '../../../shared/canvasProtocol.ts';
-import { useEffect, type RefObject } from 'react';
+import type { RefObject } from 'react';
+import { delay, useDomListener } from '../../framework/index.ts';
 
 // Closing a popup when the user goes somewhere else.
 //
@@ -30,40 +31,25 @@ export default function useDismiss(
   active: boolean,
   onDismiss: () => void,
 ): void {
-  useEffect(() => {
-    if (!active) return undefined;
+  const onDown = (e: Event) => {
+    const el = ref?.current;
+    const target = e.target;
+    if (el && target instanceof Node && !el.contains(target)) onDismiss();
+  };
 
-    const onDown = (e: MouseEvent) => {
-      const el = ref?.current;
-      const target = e.target;
-      if (el && target instanceof Node && !el.contains(target)) onDismiss();
-    };
+  const onBlur = () => {
+    delay(() => {
+      if (document.activeElement?.tagName === 'IFRAME') onDismiss();
+    }, 0);
+  };
 
-    const onBlur = () => {
-      // Read after the browser has moved focus, which it has not yet done when
-      // blur fires.
-      setTimeout(() => {
-        if (document.activeElement?.tagName === 'IFRAME') onDismiss();
-      }, 0);
-    };
+  const onMessage = (e: Event) => {
+    const data = e instanceof MessageEvent ? e.data : undefined;
+    const t = data && typeof data === 'object' && 'type' in data ? data.type : undefined;
+    if (typeof t === 'string' && (t === MSG.clickNode || t === MSG.openNode)) onDismiss();
+  };
 
-    // And the canvas says so itself. Every click in it is posted up to this
-    // window (see electron/preload.js), which is a signal that does not depend
-    // on how focus behaves — belt and braces, since the two cost the same and
-    // a menu left hanging over the page is the thing being fixed.
-    const onMessage = (e: MessageEvent) => {
-      const data = e.data;
-      const t = data && typeof data === 'object' && 'type' in data ? data.type : undefined;
-      if (typeof t === 'string' && (t === MSG.clickNode || t === MSG.openNode)) onDismiss();
-    };
-
-    document.addEventListener('mousedown', onDown);
-    window.addEventListener('blur', onBlur);
-    window.addEventListener('message', onMessage);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      window.removeEventListener('blur', onBlur);
-      window.removeEventListener('message', onMessage);
-    };
-  }, [ref, active, onDismiss]);
+  useDomListener(() => (active ? document : null), 'mousedown', onDown, { deps: [active] });
+  useDomListener(() => (active ? window : null), 'blur', onBlur, { deps: [active] });
+  useDomListener(() => (active ? window : null), 'message', onMessage, { deps: [active] });
 }

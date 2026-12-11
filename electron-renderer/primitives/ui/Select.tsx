@@ -1,8 +1,6 @@
 import {
   useCallback,
-  useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +13,7 @@ import { CheckIcon, ChevronDownIcon } from '../icons/index.ts'
 import PopupSurface from './PopupSurface.tsx'
 import { panelBounds } from './panel-box.ts'
 import { asPreview } from '../../../engine/page/previewEdit.ts'
+import { debounce, useBeforePaint, useDomListener, useExternalSync, useFocusOnMount } from '../../framework/index.ts'
 import './Select.css'
 
 export const POPUP_GAP = 4
@@ -171,6 +170,32 @@ function computePopupPos(
   return { left: rect.left, width: rect.width, ...vert }
 }
 
+function filterOptions<T extends string>(options: SelectOption<T>[], query: string, searchable: boolean): SelectOption<T>[] {
+  if (!searchable || !query.trim()) return options
+  const q = query.trim().toLowerCase()
+  const out: SelectOption<T>[] = []
+  let heading: SelectOption<T> | null = null
+  let headingMatches = false
+  let headingPushed = false
+  for (const option of options) {
+    if (option.heading) {
+      heading = option
+      headingMatches = option.label.toLowerCase().includes(q)
+      headingPushed = false
+      if (headingMatches) { out.push(option); headingPushed = true }
+      continue
+    }
+    const rowText = `${option.label} ${option.hint ?? ''}`.toLowerCase()
+    if (headingMatches || rowText.includes(q)) {
+      if (heading && !headingPushed) { out.push(heading); headingPushed = true }
+      out.push(option)
+    }
+  }
+  return out
+}
+
+const firstSelectableIn = <T extends string>(displayed: SelectOption<T>[]) => Math.max(0, displayed.findIndex((o) => !o.heading))
+
 // ── Component ──────────────────────────────────────────────────────────────
 
 export default function Select<T extends string>({
@@ -199,10 +224,11 @@ export default function Select<T extends string>({
   const listRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const typeahead = useRef('')
-  const typeaheadTimer = useRef<number | null>(null)
+  const forgetTypeahead = useMemo(() => debounce(() => { typeahead.current = '' }, 500), [])
 
   const [open, setOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const query = open ? search : ''
   const [pos, setPos] = useState<PopupPos | null>(null)
 
   const selectedOption = useMemo(
@@ -212,33 +238,9 @@ export default function Select<T extends string>({
     [options, value],
   )
 
-  // Filter while searching. A heading shows when any of its options match, or
-  // when the heading label itself matches.
-  const displayed = useMemo(() => {
-    if (!searchable || !query.trim()) return options
-    const q = query.trim().toLowerCase()
-    const out: SelectOption<T>[] = []
-    let heading: SelectOption<T> | null = null
-    let headingMatches = false
-    let headingPushed = false
-    for (const option of options) {
-      if (option.heading) {
-        heading = option
-        headingMatches = option.label.toLowerCase().includes(q)
-        headingPushed = false
-        if (headingMatches) { out.push(option); headingPushed = true }
-        continue
-      }
-      const rowText = `${option.label} ${option.hint ?? ''}`.toLowerCase()
-      if (headingMatches || rowText.includes(q)) {
-        if (heading && !headingPushed) { out.push(heading); headingPushed = true }
-        out.push(option)
-      }
-    }
-    return out
-  }, [options, query, searchable])
+  const displayed = useMemo(() => filterOptions(options, query, searchable), [options, query, searchable])
 
-  const firstSelectable = Math.max(0, displayed.findIndex((o) => !o.heading))
+  const firstSelectable = firstSelectableIn(displayed)
   const lastSelectable = (() => {
     for (let i = displayed.length - 1; i >= 0; i -= 1) {
       if (!displayed[i].heading) return i
@@ -248,7 +250,8 @@ export default function Select<T extends string>({
 
   const found = displayed.findIndex((o) => !o.heading && o.value === value)
   const selectedIndex = found >= 0 ? found : firstSelectable
-  const [activeIndex, setActiveIndex] = useState(selectedIndex)
+  const [highlighted, setActiveIndex] = useState(selectedIndex)
+  const activeIndex = open ? highlighted : selectedIndex
 
   const optionId = (index: number) => `${baseId}-opt-${index}`
 
@@ -268,11 +271,12 @@ export default function Select<T extends string>({
 
   const cancelMenu = useCallback(() => {
     setOpen(false)
+    setPos(null)
     cancelPreview()
   }, [cancelPreview])
 
   // Emit as the highlight moves.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!open || !onPreviewRef.current) return
     const option = displayed[activeIndex]
     if (!option || option.heading) return
@@ -286,7 +290,7 @@ export default function Select<T extends string>({
   }, [open, activeIndex, displayed, value])
 
   // Revert if unmounted while a preview is showing.
-  useEffect(
+  useExternalSync(
     () => () => { if (emittedRef.current) onPreviewRef.current?.(null) },
     [],
   )
@@ -294,7 +298,7 @@ export default function Select<T extends string>({
   // ── Sound ─────────────────────────────────────────────────────────────────
 
   const soundOpenedRef = useRef(false)
-  useEffect(() => {
+  useExternalSync(() => {
     if (!sounds) return
     if (!open) {
       if (soundOpenedRef.current) {
@@ -312,9 +316,9 @@ export default function Select<T extends string>({
 
   // ── Popup positioning ────────────────────────────────────────────────────
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const trigger = rootRef.current
-    if (!open || !trigger) { if (!open) setPos(null); return }
+    if (!open || !trigger) return
     const next = computePopupPos(trigger, popupRef.current, variant, displayed.length)
     setPos((prev) => {
       if (
@@ -342,6 +346,7 @@ export default function Select<T extends string>({
         }
       }
       setActiveIndex(idx)
+      setSearch('')
       shownRef.current = null
       emittedRef.current = false
       setOpen(true)
@@ -363,6 +368,7 @@ export default function Select<T extends string>({
       // eslint-disable-next-line local/no-unvalidated-assertion
       onChange(option.value as T)
       setOpen(false)
+      setPos(null)
       window.requestAnimationFrame(() => buttonRef.current?.focus({ preventScroll: true }))
     },
     [displayed, onChange],
@@ -383,13 +389,9 @@ export default function Select<T extends string>({
   const runTypeahead = useCallback(
     (key: string): boolean => {
       if (key.length !== 1 || !/\S/.test(key)) return false
-      if (typeaheadTimer.current !== null) window.clearTimeout(typeaheadTimer.current)
       const q = `${typeahead.current}${key}`.toLowerCase()
       typeahead.current = q
-      typeaheadTimer.current = window.setTimeout(() => {
-        typeahead.current = ''
-        typeaheadTimer.current = null
-      }, 500)
+      forgetTypeahead()
       const start = (activeIndex + (q.length === 1 ? 1 : 0)) % displayed.length
       for (let i = 0; i < displayed.length; i += 1) {
         const index = (start + i) % displayed.length
@@ -400,63 +402,27 @@ export default function Select<T extends string>({
       }
       return false
     },
-    [activeIndex, displayed],
+    [activeIndex, displayed, forgetTypeahead],
   )
 
-  // Keep active index in sync with selected value while closed.
-  useEffect(() => {
-    if (!open) setActiveIndex(selectedIndex)
-  }, [selectedIndex, open])
-
-
-  // Reset filter on close.
-  useEffect(() => {
-    if (!open) setQuery('')
-  }, [open])
-
-
-
-
-  // Re-highlight first match when query changes.
-  useEffect(() => {
-    if (open && searchable) setActiveIndex(firstSelectable)
-  }, [query])
-
-
   // Close on outside pointer down.
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (rootRef.current?.contains(event.target as Node)) return
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (popupRef.current?.contains(event.target as Node)) return
+  useDomListener(
+    () => (open ? window : null),
+    'pointerdown',
+    (event) => {
+      if (event.target instanceof Node && (rootRef.current?.contains(event.target) || popupRef.current?.contains(event.target))) return
       cancelMenu()
-    }
-    window.addEventListener('pointerdown', onPointerDown, true)
-    return () => window.removeEventListener('pointerdown', onPointerDown, true)
-  }, [open, cancelMenu])
+    },
+    { capture: true, deps: [open] },
+  )
 
   // Scroll to keep active option visible.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!open || activeIndex < 0) return
     const list = listRef.current ?? popupRef.current
     const el = list?.children[activeIndex]
     if (el instanceof HTMLElement) el.scrollIntoView({ block: 'nearest' })
   }, [open, activeIndex])
-
-  // Focus search input when opened.
-  useEffect(() => {
-    if (!open || !searchable) return
-    const t = window.setTimeout(() => searchRef.current?.focus(), 0)
-    return () => window.clearTimeout(t)
-  }, [open, searchable])
-
-  // Cleanup typeahead timer on unmount.
-  useEffect(
-    () => () => { if (typeaheadTimer.current !== null) window.clearTimeout(typeaheadTimer.current) },
-    [],
-  )
 
   // ── Keyboard handlers ────────────────────────────────────────────────────
 
@@ -620,20 +586,17 @@ export default function Select<T extends string>({
           style={popupStyle}
         >
           {searchable ? (
-            <div className="u-select-search">
-              <input
-                ref={searchRef}
-                type="text"
-                className="u-select-search-input"
-                placeholder={searchPlaceholder}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={onSearchKeyDown}
-                aria-label={ariaLabel ? `Search ${ariaLabel}` : 'Search'}
-                spellCheck={false}
-                autoComplete="off"
-              />
-            </div>
+            <SelectSearch
+              inputRef={searchRef}
+              placeholder={searchPlaceholder}
+              value={query}
+              onChange={(next) => {
+                setSearch(next)
+                setActiveIndex(firstSelectableIn(filterOptions(options, next, searchable)))
+              }}
+              onKeyDown={onSearchKeyDown}
+              ariaLabel={ariaLabel ? `Search ${ariaLabel}` : 'Search'}
+            />
           ) : null}
           <div
             ref={listRef}
@@ -713,4 +676,31 @@ export default function Select<T extends string>({
 function clampIndex(index: number, length: number): number {
   if (length <= 0) return 0
   return Math.min(length - 1, Math.max(0, index))
+}
+
+const SelectSearch = ({ inputRef, placeholder, value, onChange, onKeyDown, ariaLabel }: {
+  inputRef: React.RefObject<HTMLInputElement | null>
+  placeholder: string
+  value: string
+  onChange: (value: string) => void
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void
+  ariaLabel: string
+}) => {
+  useFocusOnMount(inputRef)
+  return (
+    <div className="u-select-search">
+      <input
+        ref={inputRef}
+        type="text"
+        className="u-select-search-input"
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        aria-label={ariaLabel}
+        spellCheck={false}
+        autoComplete="off"
+      />
+    </div>
+  )
 }
