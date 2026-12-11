@@ -1,34 +1,16 @@
-import { act, createElement, type ReactNode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { describe, expect, it, vi } from 'vitest';
+import { createElement, useRef } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  useBeforePaint,
   useCanvasMessage,
+  useDelay,
   useDomListener,
+  useExternalSync,
+  useFocusOnMount,
   useSubscription,
   type Unsubscribe,
 } from '../../electron-renderer/framework';
-
-function mount(ui: ReactNode) {
-  const container = document.createElement('div');
-  document.body.appendChild(container);
-  const root: Root = createRoot(container);
-  act(() => {
-    root.render(ui);
-  });
-  return {
-    rerender(next: ReactNode) {
-      act(() => {
-        root.render(next);
-      });
-    },
-    unmount() {
-      act(() => {
-        root.unmount();
-      });
-      container.remove();
-    },
-  };
-}
+import { mount } from './mount';
 
 describe('approved effect hooks', () => {
   it('subscribes on mount and unsubscribes on unmount', () => {
@@ -161,5 +143,169 @@ describe('approved effect hooks', () => {
     view.unmount();
     window.dispatchEvent(new MessageEvent('message', { data: { type: 'later' } }));
     expect(seen).toEqual([{ type: 'page-height' }]);
+  });
+});
+
+describe('useExternalSync', () => {
+  it('pushes after commit and cleans up before the next push and on unmount', () => {
+    const log: string[] = [];
+    function Probe({ token }: { token: number }) {
+      useExternalSync(() => {
+        log.push(`push:${token}`);
+        return () => {
+          log.push(`clean:${token}`);
+        };
+      }, [token]);
+      return null;
+    }
+    const view = mount(createElement(Probe, { token: 1 }));
+    view.rerender(createElement(Probe, { token: 1 }));
+    expect(log).toEqual(['push:1']);
+    view.rerender(createElement(Probe, { token: 2 }));
+    view.unmount();
+    expect(log).toEqual(['push:1', 'clean:1', 'push:2', 'clean:2']);
+  });
+});
+
+describe('useBeforePaint', () => {
+  it('measures again only when a dependency changes', () => {
+    const log: string[] = [];
+    function Probe({ token }: { token: number }) {
+      useBeforePaint(() => {
+        log.push(`measure:${token}`);
+        return () => {
+          log.push(`unmeasure:${token}`);
+        };
+      }, [token]);
+      return null;
+    }
+    const view = mount(createElement(Probe, { token: 1 }));
+    view.rerender(createElement(Probe, { token: 1 }));
+    view.rerender(createElement(Probe, { token: 2 }));
+    view.unmount();
+    expect(log).toEqual(['measure:1', 'unmeasure:1', 'measure:2', 'unmeasure:2']);
+  });
+
+  it('runs before external syncs in the same component and in a child, and cleans up first', () => {
+    const log: string[] = [];
+    function Child() {
+      useExternalSync(() => {
+        log.push('sync:child');
+        return () => {
+          log.push('unsync:child');
+        };
+      }, []);
+      return null;
+    }
+    function Parent() {
+      useExternalSync(() => {
+        log.push('sync:parent');
+        return () => {
+          log.push('unsync:parent');
+        };
+      }, []);
+      useBeforePaint(() => {
+        log.push('measure:parent');
+        return () => {
+          log.push('unmeasure:parent');
+        };
+      }, []);
+      return createElement(Child);
+    }
+    const view = mount(createElement(Parent));
+    expect(log).toEqual(['measure:parent', 'sync:child', 'sync:parent']);
+    log.length = 0;
+    view.unmount();
+    expect(log[0]).toBe('unmeasure:parent');
+    expect([...log].sort()).toEqual(['unmeasure:parent', 'unsync:child', 'unsync:parent']);
+  });
+});
+
+describe('useDelay', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('fires once after the delay with the latest callback', () => {
+    vi.useFakeTimers();
+    const fired: string[] = [];
+    function Probe({ label }: { label: string }) {
+      useDelay(() => {
+        fired.push(label);
+      }, 100, []);
+      return null;
+    }
+    const view = mount(createElement(Probe, { label: 'first' }));
+    vi.advanceTimersByTime(99);
+    view.rerender(createElement(Probe, { label: 'second' }));
+    expect(fired).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(fired).toEqual(['second']);
+    vi.advanceTimersByTime(1000);
+    expect(fired).toEqual(['second']);
+    view.unmount();
+  });
+
+  it('does not fire after unmount', () => {
+    vi.useFakeTimers();
+    const fired = vi.fn();
+    function Probe() {
+      useDelay(fired, 100, []);
+      return null;
+    }
+    const view = mount(createElement(Probe));
+    vi.advanceTimersByTime(50);
+    view.unmount();
+    vi.advanceTimersByTime(1000);
+    expect(fired).not.toHaveBeenCalled();
+  });
+
+  it('restarts the delay when a dependency changes', () => {
+    vi.useFakeTimers();
+    const fired: number[] = [];
+    function Probe({ token }: { token: number }) {
+      useDelay(() => {
+        fired.push(token);
+      }, 100, [token]);
+      return null;
+    }
+    const view = mount(createElement(Probe, { token: 1 }));
+    vi.advanceTimersByTime(60);
+    view.rerender(createElement(Probe, { token: 2 }));
+    vi.advanceTimersByTime(60);
+    expect(fired).toEqual([]);
+    vi.advanceTimersByTime(40);
+    expect(fired).toEqual([2]);
+    view.unmount();
+  });
+});
+
+describe('useFocusOnMount', () => {
+  it('focuses and selects an input once, on mount', () => {
+    function Probe() {
+      const ref = useRef<HTMLInputElement>(null);
+      useFocusOnMount(ref, { select: true });
+      return createElement('input', { ref, defaultValue: 'hello' });
+    }
+    const view = mount(createElement(Probe));
+    const input = document.activeElement;
+    expect(input).toBeInstanceOf(HTMLInputElement);
+    if (!(input instanceof HTMLInputElement)) return;
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    input.blur();
+    view.rerender(createElement(Probe));
+    expect(document.activeElement).not.toBe(input);
+    view.unmount();
+  });
+
+  it('focuses an element that cannot be selected', () => {
+    function Probe() {
+      const ref = useRef<HTMLButtonElement>(null);
+      useFocusOnMount(ref, { select: true, preventScroll: true });
+      return createElement('button', { ref }, 'Go');
+    }
+    const view = mount(createElement(Probe));
+    expect(document.activeElement).toBeInstanceOf(HTMLButtonElement);
+    view.unmount();
   });
 });

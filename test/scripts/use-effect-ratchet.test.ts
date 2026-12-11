@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { APPROVED_EFFECT_HOOKS } from '../../scripts/use-effect-hooks.mjs';
 import { fileHasUseEffectCall, findUseEffectFiles } from '../../scripts/use-effect-ratchet.mjs';
-import { useCanvasMessage, useDomListener, useSubscription } from '../../electron-renderer/framework';
+import * as framework from '../../electron-renderer/framework';
 
 let dir: string;
 
@@ -21,7 +21,9 @@ function makeFile(rel: string, contents: string) {
 
 describe('findUseEffectFiles', () => {
   it('names hooks that exist', () => {
-    const hooks: Record<string, unknown> = { useSubscription, useDomListener, useCanvasMessage };
+    const hooks: Record<string, unknown> = { ...framework };
+    const exported = Object.keys(hooks).filter((name) => /^use[A-Z]/.test(name));
+    expect([...APPROVED_EFFECT_HOOKS].sort()).toEqual(exported.sort());
     for (const name of APPROVED_EFFECT_HOOKS) {
       expect(typeof hooks[name]).toBe('function');
     }
