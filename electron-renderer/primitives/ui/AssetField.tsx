@@ -43,9 +43,6 @@ function asMediaKind(kind: string | undefined): AssetMediaKind {
   return 'asset';
 }
 
-// An image the project doesn't hold, shown from wherever it is hosted — the
-// card is the same one a local file gets, so pointing a field at a CDN still
-// shows what it points at.
 function RemoteThumb({ url, onLoad }: { url: string; onLoad?: (size: Dims) => void }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <ImgIcon size={18} />;
@@ -146,18 +143,12 @@ export default function AssetField({
     return assets.onChanged(refresh);
   }, [assets, refresh]);
 
-  // A value that turns out to be external — the host moved to another item,
-  // say — opens in the mode that can edit it. Only in that direction: a local
-  // path being typed into the URL field is usually half-written, and pulling
-  // the field out from under it would be worse than leaving it there.
   if (shown.current !== current || shown.showModeToggle !== showModeToggle) {
     setShown({ current, showModeToggle });
     if (shown.current !== current) setDims(null);
     if (showModeToggle && external) setMode('url');
   }
 
-  // Which project file the value names. A src/ asset reached through an import
-  // is never spelled out in the value — the host resolves that one (srcRel).
   const candidates = useMemo(
     () => (srcRel ? [srcRel] : assetRelCandidates(current, baseDir)),
     [srcRel, current, baseDir]
@@ -171,8 +162,6 @@ export default function AssetField({
     () => candidates.map((r) => byRel.get(r)).find(Boolean) || null,
     [candidates, byRel]
   );
-  // Where it should have been, for the picker's starting folder and for
-  // saying which tree came up empty.
   const target = candidates[0] || null;
 
   const label = kindLabel[mediaKind] || 'Asset';

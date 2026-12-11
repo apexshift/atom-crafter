@@ -15,12 +15,6 @@ import { search } from '@codemirror/search';
 import { appTheme, appHighlight } from './codeTheme.ts';
 import { nextFrame, useDomListener, useExternalSync } from '../../framework/index.ts';
 
-// CodeMirror 6 wrapper themed to match the app. Controlled-ish: `value` in,
-// `onChange(text)` out; external value changes replace the doc only when
-// they differ from the editor's current text (so typing doesn't loop).
-// Key the component by node id at the call site so switching nodes resets
-// history and selection.
-
 // Mixed-language Astro support: TypeScript inside ---...--- frontmatter fences,
 // HTML for the template section. Uses parseMixed to inject the JS parser for
 // the frontmatter region without a dedicated Lezer grammar.
@@ -238,7 +232,6 @@ export default function CodeEditor({
     },
   );
 
-  // Apply external value changes (file reloads, undo from app level).
   useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -248,8 +241,6 @@ export default function CodeEditor({
     }
   }, [value]);
 
-  // Open on a particular line — the declaration you asked to edit, rather than
-  // the top of a file you then have to search.
   useExternalSync(() => {
     const view = viewRef.current;
     if (!view || !revealLine) return;
@@ -261,7 +252,6 @@ export default function CodeEditor({
     view.focus();
   }, [revealLine, value]);
 
-  // Update read-only mode without recreating the editor.
   useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
@@ -273,7 +263,6 @@ export default function CodeEditor({
     });
   }, [readOnly]);
 
-  // Update token highlight decorations when highlights or doc length changes.
   useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;

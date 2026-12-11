@@ -8,24 +8,9 @@ import {
 } from 'react';
 import { useDomListener, useExternalSync } from '../../framework/index.ts';
 
-// Drag-to-reorder for a vertical list, driven by pointer events rather than
-// HTML5 drag-and-drop.
-//
-// The CMS lists used the native API and never picked the gesture up here; the
-// pointer version has no drag image, no dataTransfer, and no dependence on
-// what the browser thinks is a drag source, so it behaves the same everywhere
-// in the app. It also keeps working while the row is re-rendered mid-gesture
-// (the whole list re-renders as the insertion point moves).
-//
-//   const reorder = useListReorder({ count: items.length, onMove });
-//   <div {...reorder.rowProps(i)} className={`row ${reorder.rowClass(i)}`}>
-//
-// `onMove(from, to)` gets the index the row came from and the index to splice
-// it in at BEFORE removal — the same contract the old drop handlers used.
-
 type UseListReorderArgs = {
   count: number;
-  onMove: (from: number, to: number) => void;
+  onMove: (from: number, toBeforeRemoval: number) => void;
   disabled?: boolean;
 };
 
@@ -40,6 +25,8 @@ type RowProps = {
 type SlotProps = {
   ref: RefCallback<HTMLElement | null>;
 };
+
+const DRAG_SLOP_PX = 4;
 
 export default function useListReorder({ count, onMove, disabled = false }: UseListReorderArgs) {
   const [from, setFrom] = useState<number | null>(null); // row being dragged
@@ -73,9 +60,8 @@ export default function useListReorder({ count, onMove, disabled = false }: UseL
     'pointermove',
     (e) => {
       if (!(e instanceof MouseEvent)) return;
-      // A few pixels of slop first, so clicking a row still selects it.
       if (from === null) {
-        if (!start.current || Math.abs(e.clientY - start.current.y) < 4) return;
+        if (!start.current || Math.abs(e.clientY - start.current.y) < DRAG_SLOP_PX) return;
         setFrom(start.current.index);
       }
       e.preventDefault();
@@ -106,8 +92,6 @@ export default function useListReorder({ count, onMove, disabled = false }: UseL
     { deps },
   );
 
-  // While a row is being dragged the cursor should say so everywhere, not just
-  // over the list.
   useExternalSync(() => {
     if (from === null) return undefined;
     const prev = document.body.style.cursor;

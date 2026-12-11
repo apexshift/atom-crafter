@@ -9,17 +9,6 @@ import {
 import { deleteChipAtCaret } from './chipKeys.js';
 import { useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 
-// A prop's value as a field you can type in, with the data in it shown as
-// chips: `Posted ` · [post.data.pubDate] · ` in London`. The chip is atomic —
-// the caret steps over it, backspace takes the whole thing — so a binding
-// can't be half-edited into something that doesn't resolve, while the text
-// either side stays ordinary text.
-//
-// Uncontrolled after mount, like the other editors here: it is a
-// contenteditable, and rewriting its HTML under a live caret would fight every
-// keystroke. Outside changes (undo, a different node) are applied only while
-// it isn't focused.
-
 export type BindPart = { text: string; expr?: undefined } | { expr: string; text?: undefined };
 
 export interface BindInputApi {
@@ -117,9 +106,7 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
     if (host.contains(r.commonAncestorContainer)) rangeRef.current = r.cloneRange();
   };
 
-  // Outside edits — undo, a reset, the same field now editing another node.
-  // Never while focused: what's on screen is then the newer of the two.
-  const pushParts = () => {
+  const syncPartsUnlessFocused = () => {
     const host = hostRef.current;
     if (!host || document.activeElement === host) return;
     const html = partsToHtml(parts);
@@ -128,13 +115,11 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       host.innerHTML = html;
     }
   };
-  useExternalSync(pushParts, [parts]);
+  useExternalSync(syncPartsUnlessFocused, [parts]);
 
   useFocusOnMount(autoFocus ? hostRef : noFocus);
 
   useImperativeHandle(ref, () => ({
-    // Drop a chip in at the caret — or at the end, which is where a field
-    // nobody has clicked into yet leaves it.
     insert(path) {
       const host = hostRef.current;
       if (!host) return;
@@ -214,10 +199,9 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       onBlur={(e: FocusEvent<HTMLDivElement>) => {
         saveRange();
         onBlur?.(e);
-        pushParts();
+        syncPartsUnlessFocused();
       }}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-        // One line: Enter commits rather than splitting the value in two.
         if (e.key === 'Enter') {
           e.preventDefault();
           hostRef.current?.blur();

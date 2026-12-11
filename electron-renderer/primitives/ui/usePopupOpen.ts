@@ -1,16 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { useObserver } from '../../framework/index.ts';
 
-// Whether a popup is on screen anywhere.
-//
-// Asked by roles rather than by class names: every menu, colour picker and
-// modal in the style panel already says what it is — `role="menu"`,
-// `role="dialog"`, `role="listbox"` — and a rule written against that is one a
-// new popup obeys without being added to a list. Tooltips are `role="tooltip"`
-// and deliberately not included: they appear on hover, and a panel that stopped
-// scrolling because the pointer paused over a segment would be worse than the
-// problem this solves.
-const POPUPS = '[role="menu"],[role="dialog"],[role="listbox"]';
+const OPEN_POPUP_NOT_TOOLTIP = '[role="menu"],[role="dialog"],[role="listbox"]';
 
 /**
  * `host` is the element whose own subtree also counts — the menus that render
@@ -23,7 +14,7 @@ const POPUPS = '[role="menu"],[role="dialog"],[role="listbox"]';
  * every render anywhere in the app.
  */
 export default function usePopupOpen(host?: RefObject<Element | null> | null): boolean {
-  const isOpen = () => !!document.querySelector(POPUPS);
+  const isOpen = () => !!document.querySelector(OPEN_POPUP_NOT_TOOLTIP);
   const [open, setOpen] = useState(isOpen);
   const look = () => setOpen(isOpen());
   useObserver('mutation', () => document.body, look, { childList: true });

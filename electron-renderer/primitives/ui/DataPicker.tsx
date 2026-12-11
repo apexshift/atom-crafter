@@ -2,15 +2,6 @@ import React, { useMemo, useRef, useState, type MouseEvent, type ReactElement, t
 import { ChevronRightIcon, ChevronLeftIcon, CheckIcon, CodeIcon, SearchIcon, PencilIcon } from '../icons/index.ts';
 import { useBeforePaint } from '../../framework/index.ts';
 
-// The data behind the page, as something you can look through rather than
-// something you have to already know. Every row is a value that is in scope
-// here, with what it currently holds beside it — so choosing what a prop is
-// bound to is reading a list of real content, not writing `post.data.pubDate`
-// from memory.
-//
-// The tree comes from dataTree(); this only decides what is open, what a
-// search matches, and what a click means.
-
 export interface DataQuery {
   collection: string;
   name: string;
@@ -142,10 +133,6 @@ export default function DataPicker({
   const listRef = useRef<HTMLDivElement>(null);
   const selectedRef = useRef<HTMLDivElement>(null);
 
-  // Open ON what the field is already bound to: the ancestors are expanded
-  // above, and the row itself is brought into view here. A path four levels
-  // down is otherwise below the fold, which reads as the picker not knowing
-  // what the chip was pointing at.
   useBeforePaint(() => {
     const list = listRef.current;
     const row = selectedRef.current;

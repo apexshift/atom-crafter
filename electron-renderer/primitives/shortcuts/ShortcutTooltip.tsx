@@ -1,7 +1,3 @@
-// Two-stage shortcut tooltip (#161).
-// Resolves label, description and primary binding from a command id. An
-// unknown id is an error at the component, not a blank tooltip.
-
 import React, { useState } from 'react';
 import { BY_ID, acceleratorFor } from '../../../shared/shortcuts/registry.ts';
 import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';

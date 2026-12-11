@@ -1,19 +1,7 @@
-// consumer: title-bar entry picker for a dynamic route. Same button and menu as the page switcher.
 import React, { useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { CheckIcon, ChevronDownIcon, FileIcon } from '../icons/index.ts';
 import { useDomListener, useFocusOnMount } from '../../framework/index.ts';
-
-// Which entry of a dynamic route ([slug].astro) the canvas is rendered against.
-//
-// The route itself is a pattern, so there is nothing to preview until one of
-// getStaticPaths' entries is chosen — /posts/[slug] is a 404, /posts/hello is a
-// page. Only the data changes here: the template is shared by every entry, so
-// whatever gets edited applies to all of them.
-//
-// Every option is a page that a collection generates, so it reads as one: the
-// same button, glyph, and purple the page switcher gives a generated route.
-// The list is as long as the collection is, so it is always searchable.
 
 export interface DynamicPickerEntry {
   label: string;

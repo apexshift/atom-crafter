@@ -1,4 +1,3 @@
-// consumer: the title-bar page switcher; specific chrome, a relocation candidate.
 import React, { useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { comparePageNames, isCollectionRoute } from '../../../engine/page/pageOrder.js';
@@ -24,8 +23,6 @@ const PageGlyph = ({ page, size }: { page?: Pick<PageSwitcherPage, 'name'> | nul
 
 const pretty = (p: PageSwitcherPage) => p.name.replace(/\.(astro|mdx?)$/i, '');
 
-// Title-bar page switcher: shows the current page, opens a searchable list
-// of the project's pages (name or route), picking one switches to it.
 export default function PageSwitcher({ pages, currentPage, onSelect }: PageSwitcherProps): React.JSX.Element {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);

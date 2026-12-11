@@ -195,7 +195,6 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
 
   useDelay(() => setAnimated(true), 0, [])
 
-  // ── Field-variant: dropdown + focus management ──
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -219,9 +218,6 @@ export default function SegmentedControl<T extends string>(props: Props<T>) {
     { deps: [open] },
   )
 
-  // Keep the right-anchored menu (`right: 0` in SegmentedControl.css) inside the
-  // panel: shift it sideways when an edge would run off (a narrow column), and open
-  // it upwards when it would overflow the bottom and there is more room above.
   useBeforePaint(() => {
     const el = menuRef.current
     const root = rootRef.current

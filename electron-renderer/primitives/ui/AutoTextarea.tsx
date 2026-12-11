@@ -2,10 +2,6 @@ import React, { useRef } from 'react';
 import type { TextareaHTMLAttributes } from 'react';
 import { useBeforePaint, useObserver } from '../../framework/index.ts';
 
-// Textarea that grows and shrinks to fit its content. Height tracks the
-// value on every change (and on width changes via ResizeObserver, since
-// wrapping depends on width).
-
 export interface AutoTextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'> {
   value: string;
   minRows?: number;

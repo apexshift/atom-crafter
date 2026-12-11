@@ -8,11 +8,6 @@ import PopupSurface from './PopupSurface.tsx';
 import { INLINE_TAGS } from '../../../engine/page/inlineContent.ts';
 import { delay, useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 
-// Rich inline-content editor for the props panel: a contentEditable field
-// showing a node's inline children (text + <strong>/<em>/<sup>/… tags) with a
-// floating bubble toolbar on text selection, classic. Emits plain node
-// lists ({kind:'text'|'element'} without ids — the app assigns ids on write).
-
 export type RichPropValue = {
   type: string;
   value?: string;
@@ -220,13 +215,6 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
 
   const html = nodesToHtml(nodes, isChippable);
 
-  // Load / external updates. lastEmittedRef holds the canonical html of the
-  // nodes this editor last emitted, so an incoming value that matches it is
-  // just our own edit echoing back through the app — leave the DOM (and the
-  // caret) alone. Anything else is a real external change: an undo, a file
-  // reload, a chip switched from elsewhere. Keying this off document focus
-  // instead used to drop those updates whenever the field happened to hold
-  // focus, which is exactly when an undo arrives.
   useExternalSync(() => {
     const el = hostRef.current;
     if (!el) return;
@@ -297,9 +285,6 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     return s;
   };
 
-  // Where the caret is, saved whenever it is inside the editor. The bubble
-  // below only tracks real selections; inserting data needs the collapsed
-  // caret too, and by the time the picker is open focus has left the editor.
   const caretRef = useRef<Range | null>(null);
   useDomListener(
     () => document,
@@ -313,7 +298,6 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     },
   );
 
-  // Dropping data in from outside — the Content field's own insert button.
   useImperativeHandle(insertRef, () => ({
     insert(path) {
       const el = hostRef.current;
@@ -341,12 +325,11 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     },
   }));
 
-  // Selection bubble: track selections anchored inside the editor.
   useDomListener(
     () => document,
     'selectionchange',
     () => {
-      if (linkMode) return; // keep the bubble while typing a URL
+      if (linkMode) return;
       const el = hostRef.current;
       const sel = window.getSelection();
       if (
@@ -372,9 +355,6 @@ const RichContent = function RichContent({ nodes, onChange, bindCtx, insertRef }
     { deps: [linkMode] },
   );
 
-  // Measure the rendered bubble and keep it inside the window: clamp
-  // horizontally, flip below the selection when it would hit the titlebar,
-  // and keep the arrow pointing at the selection midpoint.
   useBeforePaint(() => {
     const el = bubbleRef.current;
     if (!bubble || !el) {

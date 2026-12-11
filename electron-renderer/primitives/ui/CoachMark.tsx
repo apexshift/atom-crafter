@@ -92,7 +92,6 @@ function useCoachMarkPlacement(
   useDomListener(() => window, 'scroll', place, { capture: true });
 }
 
-// Tracks the target element's bounding rect and keeps the highlight ring in sync.
 function useHighlightPlacement(
   reference: Element | null,
   ringRef: React.RefObject<HTMLDivElement | null>,

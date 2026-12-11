@@ -107,7 +107,6 @@ export interface AssetThumbProps {
 // `onImageLoad` reports natural dimensions to the caller when available.
 export default function AssetThumb({ file, className = '', onImageLoad, onClick }: AssetThumbProps): React.JSX.Element {
   const videoRef = useRef<HTMLVideoElement>(null);
-  // Index into srcCandidates; past the end means every source errored.
   const [srcIdx, setSrcIdx] = useState(0);
   const [srcAbs, setSrcAbs] = useState(file.abs);
   if (srcAbs !== file.abs) {
@@ -123,8 +122,6 @@ export default function AssetThumb({ file, className = '', onImageLoad, onClick 
   const isImage = !isText && !isVideo && IMAGE_EXT.test(file.name);
   const isFont = !isText && !isVideo && !isImage && FONT_EXT.test(file.name);
 
-  // Null until the face loads (or for good, if it can't) — the badge shows
-  // meanwhile, so a font that never loads looks exactly as it did before.
   const font = useLoad(
     () => (isFont ? loadFontPreview(file.abs, candidates) : Promise.resolve(null)),
     [isFont, file.abs, candidates]

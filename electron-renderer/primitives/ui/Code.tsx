@@ -10,20 +10,6 @@ import type { Extension } from '@codemirror/state';
 import { appTheme, appHighlight } from './codeTheme.ts';
 import { useExternalSync } from '../../framework/index.ts';
 
-// Code, shown rather than edited.
-//
-// Anywhere the app puts source in front of someone — the two sides of a merge
-// conflict, a file as it was at an old version — it should look the way code
-// looks everywhere else in the app. Plain grey text in a <pre> is harder to
-// read for exactly the reason highlighting exists, and next to the editor's
-// own panes it reads as a different program's output.
-//
-// The same theme and the same colours as the editor, deliberately: this is
-// the tiny read-only field, CodeEditor with everything that makes it an editor
-// taken away. Both add `appTheme` and `appHighlight` from `codeTheme.ts`, which
-// is what keeps a string green in a diff and green in the editor, without a
-// second palette to keep in step.
-
 export type CodeLanguage = 'css' | 'markdown' | 'html' | 'javascript';
 
 /** The language for a path, by extension. */

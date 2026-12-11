@@ -3,18 +3,6 @@ import { createPortal } from 'react-dom';
 import { popupBox } from './Select.jsx';
 import { useBeforePaint, useDelay, useDomListener, useExternalSync } from '../../framework/index.ts';
 
-// The whole value, in a box big enough to read it.
-//
-// A style value that has outgrown its field is usually the one most worth
-// reading: a clamp() of four variables, a calc() of three. Editing it through a
-// slot showing a third of itself is the worst place in the app to be, and it is
-// exactly where a long value puts you.
-//
-// This was written for the variables sheet and now serves the style panel too,
-// because the problem is the same wherever a value is longer than the box drawn
-// for it. Both open it the same two ways: pressing a field whose value does not
-// fit, and `=` in any field at all.
-
 const LONG_VALUE = 34;
 const isLong = (value: unknown): boolean => String(value).length > LONG_VALUE || String(value).includes('\n');
 
@@ -73,6 +61,8 @@ type PopupPos = {
  * name in the sheet, a property's in the style panel), `anchor` the rectangle
  * of the field it came from.
  */
+const isInVarPicker = (target: EventTarget | null) => target instanceof Element && !!target.closest('.embed-editor_varpicker');
+
 function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue = false, wrapField, registerLayer, onCancel, onSave }: CustomValueProps): React.JSX.Element {
   const [draft, setDraft] = useState(initial);
   const [pos, setPos] = useState<PopupPos | null>(null);
@@ -91,13 +81,8 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     });
   }, [anchor]);
 
-  // This box belongs to the field it opened from, so a popover holding that field
-  // doesn't read a press in here — or the focus moving here — as leaving it. See
-  // style-panel/lib/popup-layer.
   useExternalSync(() => registerLayer?.(boxRef.current, anchorEl ?? null), [anchorEl, registerLayer]);
 
-  // Whatever is in the box right now, for the two ways it can be closed from
-  // outside itself: another box opening, and a press elsewhere.
   const draftRef = useRef(draft);
   draftRef.current = draft;
 
@@ -120,18 +105,13 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
 
   useExternalSync(() => {
     const close = () => onSave(commit());
-    closeOpenCustom?.(); // never two at once
+    closeOpenCustom?.();
     closeOpenCustom = close;
     return () => {
       if (closeOpenCustom === close) closeOpenCustom = null;
     };
   }, []);
 
-  // Nothing behind the box moves while it is open. It is anchored to the cell
-  // it came from, so a panel scrolling underneath would slide that cell out
-  // from under it — and the box is where the editing is happening anyway.
-  // Every scroller in the app is covered by refusing the gesture itself,
-  // rather than by hunting down each one and locking its overflow.
   const holdStill = (e: Event) => {
     const target = e.target;
     if (!(target instanceof Node) || !boxRef.current?.contains(target)) e.preventDefault();
@@ -144,13 +124,7 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     'mousedown',
     (e) => {
       if (!boxRef.current || !(e.target instanceof Node) || boxRef.current.contains(e.target)) return;
-      // The variable picker this box opens renders through a portal to the
-      // body, so it is not INSIDE the box by the DOM's reckoning even though
-      // it belongs to it. Without this, pressing a variable in that list read
-      // as a press outside — the box closed and saved the draft it already
-      // had, and the variable you just picked went nowhere. Which looked
-      // exactly like the picker doing nothing at all.
-      if (e.target instanceof Element && e.target.closest('.embed-editor_varpicker')) return;
+      if (isInVarPicker(e.target)) return;
       onSave(commit());
     },
   );
@@ -176,25 +150,9 @@ function CustomValue({ value: initial, label, anchor, anchorEl, styleTokenValue 
     },
   );
 
-  // It opened because you meant to edit this value, so it arrives focused with
-  // the caret at the end. The field you can see is the rich one — the textarea
-  // behind it only carries the value — so focus THAT; selecting the hidden one
-  // left the box looking focused while every keystroke went nowhere.
-  //
-  // Every render, not just on mount — but a no-op the moment the caret is
-  // anywhere inside the popup, so it never fights the caret as you type. The
-  // rich field is redrawn when the variables it names resolve, and a redrawn
-  // node is a new node: focus put on the old one goes to the document, and the
-  // popup that opened because you meant to type in it sits there taking
-  // nothing.
-  // …and a no-op while the variable picker holds focus. That picker is portaled
-  // elsewhere, so it isn't "inside" this popup — without this the effect took focus
-  // straight back and collapsed the caret to the end, which is where the variable
-  // then landed: picking one with the caret before the `)` of a calc() put it after.
   const focusIsSettled = () =>
     (document.activeElement instanceof Node && !!boxRef.current?.contains(document.activeElement)) ||
-    // The variable picker is portaled out of this popup, so it isn't "inside" it.
-    !!(document.activeElement instanceof Element && document.activeElement.closest('.embed-editor_varpicker'));
+    isInVarPicker(document.activeElement);
   useDelay(
     () => {
       if (focusIsSettled()) return;

@@ -4,9 +4,6 @@ import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
 import { useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 
-// Classes in a scale are named for it: gap-2 sits beside gap-1 and gap-4,
-// margin-top-6 beside margin-top-2. Everything up to the last dash or
-// underscore is the family; clicking a tag offers the rest of it.
 const collator = new Intl.Collator(undefined, { numeric: true });
 
 function familyPrefix(cls: string): string | null {
@@ -141,7 +138,6 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
     { capture: true, deps: [family] },
   );
 
-  // Keep the arrowed option in view.
   useExternalSync(() => {
     if (!family || famHighlight < 0) return;
     const el = famRef.current?.children[famHighlight];

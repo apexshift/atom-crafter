@@ -196,8 +196,6 @@ function filterOptions<T extends string>(options: SelectOption<T>[], query: stri
 
 const firstSelectableIn = <T extends string>(displayed: SelectOption<T>[]) => Math.max(0, displayed.findIndex((o) => !o.heading))
 
-// ── Component ──────────────────────────────────────────────────────────────
-
 export default function Select<T extends string>({
   value,
   onChange,
@@ -275,7 +273,6 @@ export default function Select<T extends string>({
     cancelPreview()
   }, [cancelPreview])
 
-  // Emit as the highlight moves.
   useExternalSync(() => {
     if (!open || !onPreviewRef.current) return
     const option = displayed[activeIndex]
@@ -289,13 +286,10 @@ export default function Select<T extends string>({
     onPreviewRef.current(option.value as T)
   }, [open, activeIndex, displayed, value])
 
-  // Revert if unmounted while a preview is showing.
   useExternalSync(
     () => () => { if (emittedRef.current) onPreviewRef.current?.(null) },
     [],
   )
-
-  // ── Sound ─────────────────────────────────────────────────────────────────
 
   const soundOpenedRef = useRef(false)
   useExternalSync(() => {
@@ -313,8 +307,6 @@ export default function Select<T extends string>({
     }
     if (displayed[activeIndex]) hoverNote(activeIndex, displayed.length)
   }, [sounds, open, activeIndex, displayed])
-
-  // ── Popup positioning ────────────────────────────────────────────────────
 
   useBeforePaint(() => {
     const trigger = rootRef.current
@@ -405,7 +397,6 @@ export default function Select<T extends string>({
     [activeIndex, displayed, forgetTypeahead],
   )
 
-  // Close on outside pointer down.
   useDomListener(
     () => (open ? window : null),
     'pointerdown',
@@ -416,15 +407,12 @@ export default function Select<T extends string>({
     { capture: true, deps: [open] },
   )
 
-  // Scroll to keep active option visible.
   useExternalSync(() => {
     if (!open || activeIndex < 0) return
     const list = listRef.current ?? popupRef.current
     const el = list?.children[activeIndex]
     if (el instanceof HTMLElement) el.scrollIntoView({ block: 'nearest' })
   }, [open, activeIndex])
-
-  // ── Keyboard handlers ────────────────────────────────────────────────────
 
   const onButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return

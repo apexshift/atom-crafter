@@ -326,9 +326,6 @@ export default function ExprInput({
     };
   }, []);
 
-  // Dropping data in from outside: at the caret, or at the end for a field
-  // nobody has clicked into yet — the same place BindInput puts it. Returns
-  // the whole value, since the caller is usually about to commit it.
   useImperativeHandle(apiRef, () => ({
     replaceRange(from, to, text) {
       const view = viewRef.current;
@@ -353,14 +350,10 @@ export default function ExprInput({
     },
   }));
 
-  // The chips follow whatever the caller says they are. `syncValue` is in the
-  // deps because an outside edit replaces the document, and the ranges are read
-  // from the document.
   useExternalSync(() => {
     viewRef.current?.dispatch({ effects: setChips.of(chipsOf || (chip ? findOne(chip) : null)) });
   }, [chip, chipsOf, syncValue]);
 
-  // Apply outside edits (undo, file reload, the Code field below).
   useExternalSync(() => {
     const view = viewRef.current;
     if (!view || syncValue == null) return;

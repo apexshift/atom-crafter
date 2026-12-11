@@ -128,7 +128,6 @@ export default function InsertSearch({ components, allowSlot, onInsert, onClose 
     if (next !== tab) setHighlight(0);
   };
 
-  // Keep the highlighted row scrolled into view.
   useExternalSync(() => {
     const el = listRef.current?.children[highlight];
     if (el) el.scrollIntoView({ block: 'nearest' });
