@@ -81,8 +81,8 @@ app's runtime.
   `src/` files outside `electron-renderer/framework/` that call `useEffect`. The count is
   real call expressions, so a comment or a string does not count, and a call
   after a template literal still does. `electron-renderer/framework/` is the only place a
-  call is allowed. The message names `useIpcSubscription`, `useDomListener`,
-  and `useCanvasMessage`. The locked file count is
+  call is allowed. The message names the nine hooks in
+  [use-effect-hooks.mjs](./use-effect-hooks.mjs). The locked file count is
   **use-effect-ratchet.baseline.json**. A rise fails. A fall passes and names
   the new `maxCount`. The same ban is an ESLint error (`no-restricted-imports`
   and `no-restricted-syntax`) whose per-rule counts live in

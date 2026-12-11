@@ -18,7 +18,7 @@ These tests lock the repo checks under `scripts/`. A ratchet fails when a count 
 - `timer-ratchet.test.ts` locks `findTimerFiles` in `scripts/timer-ratchet.mjs`. It counts `setTimeout`, `requestAnimationFrame`, and `requestIdleCallback`, and it skips `electron-renderer/framework/schedule.ts`. The replacements it names are `delay`, `debounce`, `nextFrame`, and `idle` from `electron-renderer/framework`.
 - `ts-nocheck-ratchet.test.ts` locks `findTsNocheckFiles` in `scripts/ts-nocheck-ratchet.mjs`. A line comment or a block comment `@ts-nocheck` at the top of a file counts. A string that mentions the directive does not.
 - `typecheck-frame.test.ts` locks `acceptFrameTypecheck` and `runFrameTypecheck` in `scripts/typecheck.mjs`. A clean run passes. `TS18003` passes only when `frame/` has no TypeScript files. Any other error fails. `runFrameTypecheck` typechecks the frame modules in this repo.
-- `use-effect-ratchet.test.ts` locks `findUseEffectFiles` in `scripts/use-effect-ratchet.mjs`. It counts `useEffect`, including `React.useEffect`, and it skips `electron-renderer/framework`. An import that is never called does not count. The hooks it names are `useIpcSubscription`, `useDomListener`, and `useCanvasMessage`.
+- `use-effect-ratchet.test.ts` locks `findUseEffectFiles` in `scripts/use-effect-ratchet.mjs`. It counts `useEffect`, including `React.useEffect`, and it skips `electron-renderer/framework`. An import that is never called does not count. The ban message names the same hooks that `electron-renderer/framework` exports, no more and no fewer.
 
 ## How it relates to neighbors
 
