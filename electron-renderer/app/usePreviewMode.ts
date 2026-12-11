@@ -5,7 +5,8 @@
 // to, selecting that page if the project has one for it.
 
 import { MSG } from '../../shared/canvasProtocol.ts';
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { useCallback, useRef, type RefObject } from "react";
+import { useCanvasMessage } from "../framework";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { usePageStore, filePathOf, routeOf, type CurrentPage } from "../client/page/usePageStore";
 
@@ -59,17 +60,13 @@ export function usePreviewMode({ livePathRef, pageStateRef, selectPage }: Previe
   }, [pages, selectPage, pageStateRef]);
 
   // The preview iframe reports where the user browsed to.
-  useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
-      if (e.data?.type !== MSG.navigated || !inPreviewRef.current) return;
-      const ifr = previewIframeRef.current;
-      if (ifr && e.source === ifr.contentWindow) {
-        previewPathRef.current = e.data.path;
-      }
-    };
-    window.addEventListener("message", onMsg);
-    return () => window.removeEventListener("message", onMsg);
-  }, []);
+  useCanvasMessage((e) => {
+    if (e.data?.type !== MSG.navigated || !inPreviewRef.current) return;
+    const ifr = previewIframeRef.current;
+    if (ifr && e.source === ifr.contentWindow) {
+      previewPathRef.current = e.data.path;
+    }
+  });
 
   return { enterPreview, exitPreview, previewIframeRef };
 }

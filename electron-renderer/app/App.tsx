@@ -1,9 +1,9 @@
 import { MSG } from '../../shared/canvasProtocol.ts';
 import React, {
   useCallback,
-  useEffect,
   useRef,
 } from "react";
+import { useExternalSync, useSubscription } from "../framework";
 import './Panel.css';
 import './manager-views.css';
 import '../features/style-panel/utilities.css';
@@ -25,13 +25,10 @@ import { usePageModel, type EditorPageState } from "../features/pages/usePageMod
 import {
   usePageStore,
   usePageStoreEffects,
-  useCollectionSamplesReset,
   selectProject,
   selectCurrentPage,
   selectDynamicPaths,
   selectDynamicIndex,
-  selectReloadSelectedId,
-  selectReloadSelectedSeq,
   type ProjectRef,
   type CurrentPage,
   type PageStore,
@@ -75,11 +72,14 @@ const setSelectedId = (id: string | null) => useSelectionStore.getState().setSel
 const setBusy = (msg: string | null) => useWorkspaceStore.getState().setBusy(msg);
 const setInsertOpen = (open: boolean) => useWorkspaceStore.getState().setInsertOpen(open);
 
-function useWriteReloadedSelection(seq: number, id: string | null) {
-  useEffect(() => {
-    if (seq === 0) return;
-    setSelectedId(id);
-  }, [seq, id]);
+function useWriteReloadedSelection() {
+  useSubscription(
+    () =>
+      usePageStore.subscribe((next, prev) => {
+        if (next.reloadSelectedSeq !== prev.reloadSelectedSeq) setSelectedId(next.reloadSelectedId);
+      }),
+    [],
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -97,8 +97,6 @@ export default function App() {
   const currentPage = usePageStore(selectCurrentPage);
   const dynamicPaths = usePageStore(selectDynamicPaths);
   const dynamicIndex = usePageStore(selectDynamicIndex);
-  const reloadSelectedId = usePageStore(selectReloadSelectedId);
-  const reloadSelectedSeq = usePageStore(selectReloadSelectedSeq);
   const scan = usePageStore((s) => s.scan);
   const previewInfo = useGitStore((s) => s.previewInfo);
 
@@ -211,7 +209,7 @@ export default function App() {
   const onApplyDockSource = useCallback((src: string) => {
     void applyDockSource(applyDockSourceDepsRef.current, src);
   }, []);
-  useEffect(() => {
+  useSubscription(() => {
     registerDockDraftGate({
       liveSource: () => pageStateRef.current.pageState?.source,
       liveCanvasSeq: () => useCanvasStore.getState().canvasSeq,
@@ -297,18 +295,17 @@ export default function App() {
     pageStateRef,
     getSelectedId: () => anchorId(useSelectionStore.getState().selectedIds),
   });
-  useWriteReloadedSelection(reloadSelectedSeq, reloadSelectedId);
-  useCollectionSamplesReset();
+  useWriteReloadedSelection();
   useCanvasStoreEffects({ projectPath: project?.path });
 
   // Named cross-store reaction: wire the canvas store once on mount.
-  useEffect(() => {
+  useExternalSync(() => {
     useCanvasStore.getState().wire({ pushCommand, showToast });
   }, []);
 
   // Reopen a project that was open when the window reloaded.
   const reopenedRef = useRef(false);
-  useEffect(() => {
+  useExternalSync(() => {
     if (reopenedRef.current) return;
     reopenedRef.current = true;
     ipc.project
@@ -320,7 +317,7 @@ export default function App() {
   }, [loadProject]);
 
   // Menu: inspector and manager panels. Tours already has its own listener.
-  useEffect(() => {
+  useSubscription(() => {
     const ids = [...MANAGER_MENU_IDS, ...INSPECTOR_MENU_IDS].filter((id) => id !== "showTours");
     const offs = ids.map((id) => ipc.menu.on(id, () => invoke(id)));
     return () => {
@@ -329,7 +326,7 @@ export default function App() {
   }, []);
 
   // Menu: open/close project.
-  useEffect(() => {
+  useSubscription(() => {
     const offClose = ipc.menu.on("closeProject", () => {
       if (usePageStore.getState().project) {
         void leaveProjectUseCase(null, { flushSave });

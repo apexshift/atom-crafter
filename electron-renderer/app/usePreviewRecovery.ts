@@ -1,6 +1,7 @@
 // consumer: compositor hook — recover the canvas after a compile error (#699)
 import { MSG } from '../../shared/canvasProtocol.ts';
-import { useEffect, type RefObject } from 'react';
+import type { RefObject } from 'react';
+import { useSubscription } from '../framework';
 import { tellCanvas } from './canvas/canvasQuery.js';
 import { useCanvasStore } from '../client/canvas/useCanvasStore.ts';
 import { ipc } from '../platform/ipc.ts';
@@ -16,7 +17,7 @@ export function usePreviewRecovery(livePathRef: RefObject<string | null>): void 
   // actually runs, and the watch has no reason to be rebuilt just because
   // the route changed.
   const devUrl = useWorkspaceStore(selectDevUrl);
-  useEffect(() => {
+  useSubscription(() => {
     return attachPreviewRecovery({
       devUrl,
       getLivePath: () => livePathRef.current,

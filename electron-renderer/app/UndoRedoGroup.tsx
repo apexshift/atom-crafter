@@ -7,7 +7,8 @@
 // The third button opens the **Undo history**: every recorded step, newest
 // first, with the undone ones (the redo side) dimmed above where you stand.
 // Not "History" — that is the git timeline panel (⌥H).
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
+import { useBeforePaint, useDomListener } from "../framework";
 import ShortcutTooltip from "../primitives/shortcuts/ShortcutTooltip.tsx";
 import Tooltip from "../primitives/ui/Tooltip.tsx";
 import useDismiss from "../primitives/ui/useDismiss.ts";
@@ -58,21 +59,19 @@ export function UndoRedoGroup({ steps, onUndo, onRedo, onGoTo }: UndoRedoGroupPr
   const close = useCallback(() => setOpen(false), []);
   useDismiss(wrapRef, open, close);
 
-  // Nothing left to list (a page switch dropped the page's steps): shut.
-  useEffect(() => {
-    if (!canUndo && !canRedo) setOpen(false);
-  }, [canUndo, canRedo]);
+  if (open && !canUndo && !canRedo) setOpen(false);
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", onKey); // widget-local: Escape closes the undo history.
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  // widget-local: Escape closes the undo history.
+  useDomListener(
+    () => (open ? document : null),
+    "keydown",
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === "Escape") setOpen(false);
+    },
+    { deps: [open] },
+  );
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!open || !btnRef.current) return;
     const r = btnRef.current.getBoundingClientRect();
     const wanted = (steps.past.length + steps.future.length + 1) * ROW_HEIGHT;

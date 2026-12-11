@@ -5,7 +5,8 @@
 // effects are the ones that follow the model or the selection: switching
 // the inspector to Props for a component, and resetting canvas reports.
 
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
+import { useExternalSync } from "../framework";
 import { usePageStore, filePathOf, routeOf } from "../client/page/usePageStore";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { selectAnchorId, useSelectionStore } from "../client/selection/useSelectionStore";
@@ -68,7 +69,7 @@ export function useSessionView({
     selectedId === "layout" ||
     (!!selectedId && findNodeById(pageState?.model?.nodes || [], selectedId)?.kind === "component");
 
-  useEffect(() => {
+  useExternalSync(() => {
     if (!selectedId) return;
     if (selectsComponentOrLayout) {
       useWorkspaceStore.getState().setView("inspector", "props");
@@ -84,11 +85,8 @@ export function useSessionView({
   // loaded". Clean swaps — page open, disk reload, code-dock Apply (#723) —
   // must not trip the dock's overwrite warning.
   const modelDirty = !!pageState?.dirty;
-  useEffect(() => {
+  useExternalSync(() => {
     if (modelDirty && useWorkspaceStore.getState().codeOpen) useCanvasStore.getState().bumpCanvasSeq();
-  }, [model]);
-
-  useEffect(() => {
     useCanvasStore.getState().clearReports();
   }, [model]);
 

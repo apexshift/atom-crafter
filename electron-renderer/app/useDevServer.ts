@@ -1,5 +1,6 @@
 // consumer: compositor hook — preview start, diagnose, log, URL navigation (#699)
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
+import { useSubscription } from '../framework';
 import { ipc } from '../platform/ipc.ts';
 import { usePageStore } from '../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../client/workspace/useWorkspaceStore.ts';
@@ -36,7 +37,7 @@ export function useDevServer({ showToast, selectPage }: {
     });
   }, []);
 
-  useEffect(() => subscribeDevEvents(ipc.dev, { workspace: workspaceActions(), diagnose }), [diagnose]);
+  useSubscription(() => subscribeDevEvents(ipc.dev, { workspace: workspaceActions(), diagnose }), [diagnose]);
 
   const start = useCallback(
     (projectPath: string) =>

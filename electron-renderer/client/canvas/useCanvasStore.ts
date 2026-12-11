@@ -1,7 +1,7 @@
 // consumer: canvas Zustand store — active breakpoint, project breakpoints, canvas reports, and breakpoint engine actions.
 
 import { create } from 'zustand';
-import { useEffect } from 'react';
+import { useExternalSync, useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, isValidBreakpointList } from '../../../shared/breakpoints.ts';
 import type { ActiveBreakpoint, ProjectBreakpointId } from '../../app/canvas/activeBreakpoint.ts';
@@ -312,7 +312,7 @@ export const selectCanvasSeq = (s: CanvasStore) => s.canvasSeq;
 
 export function useCanvasStoreEffects({ projectPath }: { projectPath: string | undefined }) {
   // Load breakpoints from disk on project open and correct the active breakpoint to the base.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!projectPath) return undefined;
     let live = true;
     ipc.breakpoints.read().then((r) => {
@@ -324,5 +324,5 @@ export function useCanvasStoreEffects({ projectPath }: { projectPath: string | u
   }, [projectPath]);
 
   // Bridge: clicks inside the canvas iframe dismiss open popovers.
-  useEffect(() => installIframeDismissBridge(), []);
+  useSubscription(() => installIframeDismissBridge(), []);
 }
