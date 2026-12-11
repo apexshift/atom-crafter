@@ -44,6 +44,10 @@ export type DeclarationProblem = {
 const REGISTRATION =
   /(?<![\w$.])(?:window\s*\??\.\s*)?(?:window|document)\s*\??\.\s*addEventListener\s*\(/g;
 
+const HOOK_REGISTRATION = /(?<![\w$.])useDomListener\s*\(/g;
+
+const HOOK_TARGET = /^\s*\(\)\s*=>\s*\(?[^,()]*?\b(?:window|document)\b[^,()]*\)?\s*,/;
+
 const MARKERS: readonly Marker[] = ['global-shortcut', 'widget-local', 'key-relay'];
 
 /**
@@ -68,18 +72,15 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
   const relayAllowed = isElectronTree(path);
   const problems: DeclarationProblem[] = [];
 
-  for (const match of source.matchAll(REGISTRATION)) {
-    const at = match.index ?? 0;
+  const check = (at: number, event: string | null) => {
     const index = lineIndexOf(starts, at);
-    if (isCommentedOut(source.slice(starts[index], at))) continue;
-
-    const event = eventNameAt(source, at + match[0].length);
+    if (isCommentedOut(source.slice(starts[index], at))) return;
     const line = index + 1;
     if (event === null) {
       problems.push({ path, line, kind: 'event-unreadable', message: EVENT_UNREADABLE });
-      continue;
+      return;
     }
-    if (event !== SCANNED_EVENT) continue;
+    if (event !== SCANNED_EVENT) return;
 
     const declaration = markerFor(lines, index);
     if (!declaration) {
@@ -94,9 +95,21 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
     } else if (declaration.marker === 'key-relay' && !relayAllowed) {
       problems.push({ path, line, kind: 'relay-outside-electron', message: RELAY_OUTSIDE });
     }
+  };
+
+  for (const match of source.matchAll(REGISTRATION)) {
+    const at = match.index ?? 0;
+    check(at, eventNameAt(source, at + match[0].length));
   }
 
-  return problems;
+  for (const match of source.matchAll(HOOK_REGISTRATION)) {
+    const at = match.index ?? 0;
+    const target = HOOK_TARGET.exec(source.slice(at + match[0].length, at + match[0].length + ARGUMENT_WINDOW));
+    if (!target) continue;
+    check(at, eventNameAt(source, at + match[0].length + target[0].length));
+  }
+
+  return problems.sort((a, b) => a.line - b.line);
 }
 
 /**

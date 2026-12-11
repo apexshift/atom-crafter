@@ -268,4 +268,39 @@ describe('declaration lint — app-wide listeners must declare their binding', (
       [6, 'relay-outside-electron'],
     ]);
   });
+
+  test('an unmarked useDomListener keydown on document or window is reported', () => {
+    const source = src(
+      `useDomListener(() => document, 'keydown', onKey);\nuseDomListener(\n  () => (open ? window : null),\n  'keydown',\n  onKey,\n);`
+    );
+    const problems = scanDeclarations('electron-renderer/primitives/ui/Select.tsx', source);
+    expect(problems.map((p) => [p.line, p.kind])).toEqual([
+      [3, 'undeclared'],
+      [4, 'undeclared'],
+    ]);
+  });
+
+  test('a marked useDomListener keydown is accepted', () => {
+    const problems = scanDeclarations(
+      'electron-renderer/primitives/ui/Select.tsx',
+      src(`// widget-local: Escape closes the menu.\nuseDomListener(() => document, 'keydown', onKey, { capture: true });`)
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('a useDomListener on an element or for another event is not app-wide keydown', () => {
+    const problems = scanDeclarations(
+      'electron-renderer/primitives/ui/Select.tsx',
+      src(`useDomListener(() => ref.current, 'keydown', onKey);\nuseDomListener(() => document, 'mousedown', onDown);`)
+    );
+    expect(problems).toEqual([]);
+  });
+
+  test('a useDomListener keydown sorts among addEventListener registrations by line', () => {
+    const source = src(
+      `useDomListener(() => window, 'keydown', first);\nwindow.addEventListener('keydown', second);`
+    );
+    const problems = scanDeclarations('electron-renderer/app/App.tsx', source);
+    expect(problems.map((p) => p.line)).toEqual([3, 4]);
+  });
 });
