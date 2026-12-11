@@ -26,4 +26,16 @@ We will never use any of the `superpowers` skill as I have my own workflow skill
 - `/statechart`, used to check a TLA+ model of a system that moves between states.
 - `/no-comments`, used to review a diff for comments that should not be there.
 
+### Issue tracker
+
+Issues live in GitHub Issues for apexshift/atom-crafter. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context. `CONTEXT.md` holds the definitions and `GLOSSARY.md` is its short index. See `docs/agents/domain.md`.
+
 Rules and the command that enforces each one are in `AGENTS.md`. Read `AGENTS.md` before you edit this repo.
