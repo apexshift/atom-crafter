@@ -11,7 +11,7 @@ import {
   tagOfComponent,
   renderedTagsOf,
 } from '../../engine/drag/insertTarget.js';
-import type { Node } from '../../engine/page/node';
+import { childrenOf, type Node } from '../../engine/page/node';
 import { parseSlots, rootTag } from '../../engine/astro/slots.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 describe('insert-target — inside, or beside', () => {
@@ -194,12 +194,13 @@ describe('insert-target — a new blank component on each page shape', () => {
   ];
   const DOCUMENT = `---\nimport '../styles/verify.css';\n---\n<html lang="en">\n  <head><title>Verify</title></head>\n  <body><h1>Verify</h1><section></section></body>\n</html>\n`;
   const DOCTYPE_DOCUMENT = `---\n---\n<!doctype html>\n<html lang="en">\n  <head><title>Verify</title></head>\n  <body><h1>Verify</h1></body>\n</html>\n`;
+  const FRAGMENT = `---\n---\n<section><h1>Verify</h1></section>\n`;
   const IN_LAYOUT = `---\nimport VerifyLayout from '../layouts/VerifyLayout.astro';\n---\n<VerifyLayout>\n  <h1>Verify</h1>\n  <section></section>\n</VerifyLayout>\n`;
   const IN_SLOTLESS_LAYOUT = `---\nimport ShellLayout from '../layouts/ShellLayout.astro';\n---\n<ShellLayout />\n`;
 
   const nameOf = (n: Node) => ('name' in n && typeof n.name === 'string' ? n.name : n.kind);
   const all = (nodes: Node[]): Node[] =>
-    nodes.flatMap((n) => [n, ...(Array.isArray((n as { children?: unknown }).children) ? all((n as { children: Node[] }).children) : [])]);
+    nodes.flatMap((n) => [n, ...all(childrenOf(n) ?? [])]);
 
   const landing = (source: string, selected: string | null) => {
     const parsed = parsePage(source);
@@ -213,7 +214,7 @@ describe('insert-target — a new blank component on each page shape', () => {
     if (selId === undefined) throw new Error(`no ${selected} in fixture`);
     const at = insertTargetFor(model, selId, { type: 'component', name: 'AbCard' }, insertables);
     const parent = at.parentId === null ? null : nodes.find((n) => n.id === at.parentId);
-    const siblings = parent ? (parent as { children: Node[] }).children : model.nodes;
+    const siblings = parent ? childrenOf(parent) ?? [] : model.nodes;
     return { parent: parent ? nameOf(parent) : 'top level', after: siblings[at.index - 1] ? nameOf(siblings[at.index - 1]!) : null, last: at.index === siblings.length };
   };
 
@@ -224,6 +225,7 @@ describe('insert-target — a new blank component on each page shape', () => {
     ['a document, nothing selected', DOCUMENT, null, { parent: 'body', after: 'section', last: true }],
     ['a document, frontmatter selected', DOCUMENT, 'frontmatter', { parent: 'body', after: 'section', last: true }],
     ['a document with a doctype, nothing selected', DOCTYPE_DOCUMENT, null, { parent: 'body', after: 'h1', last: true }],
+    ['a fragment with one <section>, nothing selected', FRAGMENT, null, { parent: 'top level', after: 'section', last: true }],
     ['a slotted layout, the layout selected', IN_LAYOUT, 'VerifyLayout', { parent: 'VerifyLayout', after: 'section', last: true }],
     ['a slotted layout, a <section> inside it selected', IN_LAYOUT, 'section', { parent: 'section', after: null, last: true }],
     ['a slotted layout, nothing selected', IN_LAYOUT, null, { parent: 'VerifyLayout', after: 'section', last: true }],

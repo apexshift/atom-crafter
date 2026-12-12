@@ -207,5 +207,13 @@ export function siblingSlotAfter(
       childId = fp.parentId;
     }
   }
+  return pageEnd(model, accepts);
+}
+
+function pageEnd(model: Pick<PageModel, 'nodes'>, accepts: (parent: Node) => boolean): InsertPosition {
+  const roots = model.nodes.filter((n) => n.kind === 'element' || n.kind === 'component');
+  const root = roots.length === 1 ? roots[0] : null;
+  const host = root ? bodyOf(root) ?? (root.kind === 'component' ? root : null) : null;
+  if (host && accepts(host)) return { parentId: host.id, index: childrenOf(host)?.length ?? 0 };
   return { parentId: null, index: model.nodes.length };
 }
