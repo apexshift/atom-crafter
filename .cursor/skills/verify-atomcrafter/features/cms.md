@@ -7,6 +7,7 @@ CMS lists JSON and JavaScript data under `src/`, Astro content collections, and 
 - `cms-open` shows the CMS panel from its rail tab.
 - `cms-empty` shows the empty state when JSON data, content collections, and WordPress sources are all absent.
 - `cms-keyboard` opens a JSON collection, picks an item, and opens the new-field dialog by keyboard alone.
+- `cms-external` refreshes an open content collection when its entry files change outside the app, and keeps the selected entry.
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,7 @@ Preconditions:
 
 - **Open.** Choose the CMS tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "CMS"`. Snapshot `artifacts/cms/open.aria.txt` and screenshot `artifacts/cms/open.png`. `tab "CMS"` has `selected=true`. The heading is `CMS Collections`. The panel contains `No content found in` and a button named `New collection`. Do not click New collection.
 - **Keyboard.** Straight after `open` returns, write `.run/site/src/data/team.json` as `[{ "name": "Ada Lovelace", "role": "Engineer" }, { "name": "Grace Hopper", "role": "Admiral" }]`. Choose the CMS tab, which focuses it. Press `Tab` until the snapshot shows `button "data 1 collection" focused=true`, then press `Enter`. The heading is `data`. Press `Tab` to `button "Team 2 items"` and press `Enter`. The items are `button "Ada Lovelace"` and `button "Grace Hopper"`. Tab to `Grace Hopper` and press `Enter`. The fields are `textbox "Name"` with `Grace Hopper` and `textbox "Role"` with `Admiral`. Press `Shift+Tab` back to `button "Collection settings"` and press `Enter`, then Tab to `button "Add field"` and press `Enter`. The snapshot has `dialog "Choose a field type" modal=true`. Tab to `button "Text A short line"` and press `Enter`. The snapshot has `dialog "New Text field" modal=true` with a focused `textbox "Name"`. `Escape` closes it. Proof is under `artifacts/cms-a11y/`.
+- **External.** After `open`, write `.run/site/src/content.config.ts` with a `notes` collection on `glob({ pattern: '**/*.md', base: './src/content/notes' })`, and write `first-note.md`, `untitled-1.md`, and `untitled-2.md` there with a `title` in the frontmatter. Run `open` again. Choose the CMS tab, then `button "Content collections 1 collection"`, then `button "Notes 3 entries"`, then `option "Untitled 2"`. Write `from-disk.md` from the shell. Within 3 seconds the listbox `Notes entries` holds `option "From disk"`, and `option "Untitled 2"` still has `selected=true`. Rewrite the title in `untitled-2.md`. The option and `textbox "Title"` show the new title, still selected. Proof is under `artifacts/issue-1276/`.
 
 ## Gotchas
 
@@ -31,3 +33,4 @@ Preconditions:
 - The snapshot root always reads `focused=true`. Look for the second focused node.
 - Choosing the CMS tab while it is selected closes the panel.
 - The generated site uses Astro 5, so a content collection with a `schema` reads as unreadable (#1277). Entry create, rename, and delete still work on a glob collection.
+- A content config written after the first `open` lists no collection until `open` runs again.
