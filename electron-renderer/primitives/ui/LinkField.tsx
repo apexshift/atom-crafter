@@ -1,16 +1,9 @@
-// consumer: composes Select and AssetField into an href editor; needs project context.
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Select, { selectPreviewHandlers } from './Select.jsx';
 import AssetField, { type AssetCatalog } from './AssetField.jsx';
 import { ElementLinkIcon, FileIcon, PhoneIcon, ImgIcon } from '../icons/index.ts';
+import { useBeforePaint, useObserver } from '../../framework/index.ts';
 type PropValue = { type: 'string' | 'expr'; value: string };
-
-// classic link settings for href props: a Type segmented control
-// (URL / Page / Section / Email / Phone / Asset) whose fields all compile
-// down to one href string. Plain URL mode stays available for anything
-// custom; the value's shape picks the initial type.
-//
-// context: { pages: [{name, route}], sectionIds: [string], projectPath }
 
 const TYPES = [
   { id: 'url', title: 'URL', icon: <ElementLinkIcon size={13} /> },
@@ -61,20 +54,17 @@ function parseMailto(str: string): { email: string; subject: string } {
 export default function LinkField({ value, context, assets, onChange }: LinkFieldProps): React.JSX.Element {
   const str = value && value.type === 'string' ? value.value : '';
   const [type, setType] = useState<LinkTypeId>(() => detectType(str, context.pages));
-  const lastRef = useRef(str);
+  const [commitEcho, setCommitEcho] = useState({ seen: str, sent: str });
   const previewOriginRef = useRef<string | null>(null);
   const linkPreview = selectPreviewHandlers(previewOriginRef, str, (v) => commit(v, true));
 
-  // External changes (undo, switching nodes without remount) re-detect.
-  useEffect(() => {
-    if (str !== lastRef.current) {
-      setType(detectType(str, context.pages));
-      lastRef.current = str;
-    }
-  }, [str]);
+  if (str !== commitEcho.seen) {
+    setCommitEcho({ seen: str, sent: str });
+    if (str !== commitEcho.sent) setType(detectType(str, context.pages));
+  }
 
   const commit = (next: string, immediate = false) => {
-    lastRef.current = next;
+    setCommitEcho((h) => ({ ...h, sent: next }));
     onChange({ type: 'string', value: next }, immediate);
   };
 
@@ -98,13 +88,8 @@ export default function LinkField({ value, context, assets, onChange }: LinkFiel
       prev && next && prev.left === next.left && prev.width === next.width ? prev : next
     );
   };
-  useLayoutEffect(measure);
-  useLayoutEffect(() => {
-    if (!rowRef.current || typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(rowRef.current);
-    return () => ro.disconnect();
-  }, []);
+  useBeforePaint(measure, [value, context, assets, onChange, type, commitEcho]);
+  useObserver('resize', () => rowRef.current, measure);
 
   const { email, subject } = type === 'email' ? parseMailto(str) : { email: '', subject: '' };
 

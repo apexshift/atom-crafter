@@ -5,7 +5,7 @@
 // route renders, and sample entries from content collections in scope.
 // Bindings in the inspector read these through `bindContext`.
 
-import { useEffect } from "react";
+import { useDelay, useExternalSync } from "../framework";
 import { ipc } from "../platform/ipc";
 import { pageRepo } from "../platform/pageRepo";
 import { usePageStore, filePathOf, routeOf, type DynamicEntry } from "../client/page/usePageStore";
@@ -59,7 +59,7 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   const extraFrontmatter = pageModel?.extraFrontmatter;
 
   // Injected routes
-  useEffect(() => {
+  useExternalSync(() => {
     if (!project || devStatus !== "on") {
       usePageStore.getState().setInjectedRoutes([]);
       return;
@@ -78,7 +78,7 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   }, [project, devStatus, pageCount]);
 
   // Dynamic paths
-  useEffect(() => {
+  useExternalSync(() => {
     const entry = editStack[0] || currentPage;
     const route = routeOf(entry);
     const pagePath = filePathOf(entry);
@@ -101,7 +101,7 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   }, [project, editStack, currentPage, devStatus, devUrl, extraFrontmatter]);
 
   // Collection samples
-  useEffect(() => {
+  useExternalSync(() => {
     if (!devUrl || devStatus !== "on") return undefined;
     const frontmatter = extraFrontmatter || "";
     const props = currentPage?.kind === "component" ? null : dynamicPaths[dynamicIndex]?.props || null;
@@ -129,18 +129,15 @@ export function usePageData({ pageModel, model, applyMutation, loopContext, inst
   }, [extraFrontmatter, devUrl, devStatus, collectionSamples, dynamicPaths, dynamicIndex, currentPage]);
 
   // Dead query pruning — a generated collection query nothing reads any more.
-  useEffect(() => {
+  useDelay(() => {
     const current = pageModel;
-    if (!current?.extraFrontmatter?.includes(QUERY_MARK)) return undefined;
-    const timer = setTimeout(() => {
-      const focused = document.activeElement;
-      if (focused?.closest?.(".props-field, .rich-content, .bind-input, .expr-input, .attr-editor")) return;
-      const peek = removeDeadQueries(current);
-      if (peek.model === current) return;
-      applyMutation((m) => removeDeadQueries(m), { label: "Remove unused query" });
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [pageModel, applyMutation]);
+    if (!current?.extraFrontmatter?.includes(QUERY_MARK)) return;
+    const focused = document.activeElement;
+    if (focused?.closest?.(".props-field, .rich-content, .bind-input, .expr-input, .attr-editor")) return;
+    const peek = removeDeadQueries(current);
+    if (peek.model === current) return;
+    applyMutation((m) => removeDeadQueries(m), { label: "Remove unused query" });
+  }, 2000, [pageModel, applyMutation]);
 
   const requestCollectionSample = (name: string) => {
     if (!name || !devUrl || devStatus !== "on") return;

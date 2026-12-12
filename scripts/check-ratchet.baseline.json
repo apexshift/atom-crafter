@@ -1,10 +1,10 @@
 {
   "lint": {
-    "local/no-raw-timer": 79,
+    "local/no-raw-timer": 71,
     "local/no-unvalidated-assertion": 20,
     "max-lines": 8,
-    "no-restricted-imports": 150,
-    "no-restricted-syntax": 387
+    "no-restricted-imports": 116,
+    "no-restricted-syntax": 313
   },
   "typecheck": {
     "TS18047": 4,

@@ -1,5 +1,5 @@
 // consumer: compositor overlays — busy spinner and toast, mounted by App.tsx.
-import { useEffect } from "react";
+import { useDelay } from "../framework";
 import { useWorkspaceStore, selectToast } from "../client/workspace/useWorkspaceStore.ts";
 import {
   useSelectionStore,
@@ -28,14 +28,11 @@ export function StaleClassesGuard() {
   const selectedId = useSelectionStore(selectAnchorId);
   const classesForId = useSelectionStore(selectClassesForId);
   const classesTick = useSelectionStore(selectClassesTick);
-  useEffect(() => {
-    if (classesForId === selectedId) return undefined;
-    const t = setTimeout(() => {
-      if (useSelectionStore.getState().selectedClasses.length) {
-        useSelectionStore.getState().setSelectedClasses([]);
-      }
-    }, 600);
-    return () => clearTimeout(t);
-  }, [selectedId, classesTick, classesForId]);
+  useDelay(() => {
+    if (classesForId === selectedId) return;
+    if (useSelectionStore.getState().selectedClasses.length) {
+      useSelectionStore.getState().setSelectedClasses([]);
+    }
+  }, 600, [selectedId, classesTick, classesForId]);
   return null;
 }

@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useEffect,
   useImperativeHandle,
   useRef,
   type FocusEvent,
@@ -8,17 +7,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { deleteChipAtCaret } from './chipKeys.js';
-
-// A prop's value as a field you can type in, with the data in it shown as
-// chips: `Posted ` · [post.data.pubDate] · ` in London`. The chip is atomic —
-// the caret steps over it, backspace takes the whole thing — so a binding
-// can't be half-edited into something that doesn't resolve, while the text
-// either side stays ordinary text.
-//
-// Uncontrolled after mount, like the other editors here: it is a
-// contenteditable, and rewriting its HTML under a live caret would fight every
-// keystroke. Outside changes (undo, a different node) are applied only while
-// it isn't focused.
+import { useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 
 export type BindPart = { text: string; expr?: undefined } | { expr: string; text?: undefined };
 
@@ -89,6 +78,8 @@ function readParts(host: HTMLElement): BindPart[] {
   return out;
 }
 
+const noFocus = { current: null };
+
 const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
   { parts, placeholder, autoFocus, onChange, onChipClick, onFocus, onBlur },
   ref
@@ -115,19 +106,7 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
     if (host.contains(r.commonAncestorContainer)) rangeRef.current = r.cloneRange();
   };
 
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const html = partsToHtml(parts);
-    lastHtmlRef.current = html;
-    host.innerHTML = html;
-    if (autoFocus) host.focus();
-    // Mount only: everything after comes through the sync below.
-  }, []);
-
-  // Outside edits — undo, a reset, the same field now editing another node.
-  // Never while focused: what's on screen is then the newer of the two.
-  useEffect(() => {
+  const syncPartsUnlessFocused = () => {
     const host = hostRef.current;
     if (!host || document.activeElement === host) return;
     const html = partsToHtml(parts);
@@ -135,11 +114,12 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       lastHtmlRef.current = html;
       host.innerHTML = html;
     }
-  });
+  };
+  useExternalSync(syncPartsUnlessFocused, [parts]);
+
+  useFocusOnMount(autoFocus ? hostRef : noFocus);
 
   useImperativeHandle(ref, () => ({
-    // Drop a chip in at the caret — or at the end, which is where a field
-    // nobody has clicked into yet leaves it.
     insert(path) {
       const host = hostRef.current;
       if (!host) return;
@@ -219,9 +199,9 @@ const BindInput = forwardRef<BindInputApi, BindInputProps>(function BindInput(
       onBlur={(e: FocusEvent<HTMLDivElement>) => {
         saveRange();
         onBlur?.(e);
+        syncPartsUnlessFocused();
       }}
       onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
-        // One line: Enter commits rather than splitting the value in two.
         if (e.key === 'Enter') {
           e.preventDefault();
           hostRef.current?.blur();

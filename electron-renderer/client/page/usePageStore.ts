@@ -2,7 +2,7 @@
 // This store must not import any other store (panels, etc.).
 
 import { create } from 'zustand';
-import { useEffect } from 'react';
+import { useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { pageRepo } from '../../platform/pageRepo';
 import { persistPage as persistPageFile, persistSource as persistSourceFile } from '../../features/pages/pageSave.ts';
@@ -286,7 +286,9 @@ export const usePageStore = create<PageStore>()((set, get) => ({
   reloadSelectedSeq: 0,
 
   // ---- plain setters ----
-  setProject(project) { set({ project }); },
+  setProject(project) {
+    set((s) => (s.project?.path === project?.path ? { project } : { project, collectionSamples: {} }));
+  },
   setScan(scan) { set({ scan }); },
   setProjectClasses(projectClasses) { set({ projectClasses }); },
   setCurrentPage(currentPage) { set({ currentPage }); },
@@ -466,8 +468,6 @@ export const selectCollectionSamples = (s: PageStore) => s.collectionSamples;
 export const selectCollections = (s: PageStore) => s.collections;
 export const selectDynamicIndex = (s: PageStore) => s.dynamicIndex;
 export const selectDynamicError = (s: PageStore) => s.dynamicError;
-export const selectReloadSelectedId = (s: PageStore) => s.reloadSelectedId;
-export const selectReloadSelectedSeq = (s: PageStore) => s.reloadSelectedSeq;
 
 // ---------------------------------------------------------------------------
 // Companion effects hook (file-watcher + collections)
@@ -484,8 +484,8 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
   const { setPageState, setSelectedId, pageStateRef, getSelectedId } = deps;
 
   // File-watcher effect: external changes → rescan + hot-reload
-  useEffect(() => {
-    const off = ipc.fs.onChanged(async (data: unknown) => {
+  useSubscription(() =>
+    ipc.fs.onChanged(async (data: unknown) => {
       const filesUnknown = isRecord(data) ? data['files'] : undefined;
       const files = Array.isArray(filesUnknown)
         ? filesUnknown.filter((f): f is string => typeof f === 'string')
@@ -533,49 +533,25 @@ export function usePageStoreEffects(deps: PageStoreEffectsDeps) {
         result.model.nodes,
         getSelectedId(),
       );
-    });
-    return off;
-  }, []); // mount-only: reads live state via getState()
-
-  // CollectionSamples reset effect: clear on project path change
-  useEffect(() => {
-    const project = usePageStore.getState().project;
-    void project; // force subscription through the hook
-    usePageStore.setState({ collectionSamples: {} });
-    // We use the project path as the dep by subscribing via the store selector
-    // in the outer effect; here we just need a stable function reference.
-  }, []);
+    }),
+  []);
 
   // Collections effect: load collections list + subscribe to CMS changes
   const projectPath = usePageStore((s) => s.project?.path);
-  useEffect(() => {
-    if (!projectPath) return undefined;
+  useSubscription(() => {
+    if (!projectPath) return () => {};
     let live = true;
-    ipc.content.collections(projectPath).then((r) => {
-      if (!live) return;
-      const cols = parseCollections(r);
-      usePageStore.setState({ collections: cols });
-    });
-    const off = ipc.cms.onChanged(() => {
+    const refresh = () => {
       ipc.content.collections(projectPath).then((r) => {
-        if (!live) return;
-        const cols = parseCollections(r);
-        usePageStore.setState({ collections: cols });
+        if (live) usePageStore.setState({ collections: parseCollections(r) });
       });
-    });
+    };
+    refresh();
+    const off = ipc.cms.onChanged(refresh);
     return () => {
       live = false;
-      off?.();
+      off();
     };
-  }, [projectPath]);
-}
-
-// Standalone reset effect for collectionSamples on project change —
-// exported so App.tsx can call it inside a useEffect([project?.path]) if needed.
-export function useCollectionSamplesReset() {
-  const projectPath = usePageStore((s) => s.project?.path);
-  useEffect(() => {
-    usePageStore.setState({ collectionSamples: {} });
   }, [projectPath]);
 }
 

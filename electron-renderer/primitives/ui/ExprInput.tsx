@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type ReactElement, type RefObject } from 'react';
+import React, { useImperativeHandle, useRef, useState, type ReactElement, type RefObject } from 'react';
 import {
   EditorView,
   keymap,
@@ -13,6 +13,7 @@ import { javascript } from '@codemirror/lang-javascript';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { autocompletion, completionKeymap } from '@codemirror/autocomplete';
 import { appTheme, appHighlight } from './codeTheme.ts';
+import { useExternalSync } from '../../framework/index.ts';
 
 export interface ExprChipRange {
   from: number;
@@ -221,7 +222,7 @@ export default function ExprInput({
   onChipClickRef.current = onChipClick;
   const [initial] = useState(() => value ?? '');
 
-  useEffect(() => {
+  useExternalSync(() => {
     const host = hostRef.current;
     if (!host) return;
     const extensions: Extension[] = [
@@ -323,52 +324,37 @@ export default function ExprInput({
       view.destroy();
       viewRef.current = null;
     };
-
   }, []);
 
-  // Dropping data in from outside: at the caret, or at the end for a field
-  // nobody has clicked into yet — the same place BindInput puts it. Returns
-  // the whole value, since the caller is usually about to commit it.
-  useEffect(() => {
-    if (!apiRef) return undefined;
-    apiRef.current = {
-      /** Swap one range for other text — repointing a chip. */
-      replaceRange(from, to, text) {
-        const view = viewRef.current;
-        if (!view) return null;
-        view.dispatch({
-          changes: { from, to, insert: text },
-          selection: { anchor: from + text.length },
-        });
-        return view.state.doc.toString();
-      },
-      insert(text) {
-        const view = viewRef.current;
-        if (!view) return null;
-        const end = view.state.doc.length;
-        const { from, to } = touchedRef.current ? view.state.selection.main : { from: end, to: end };
-        view.dispatch({
-          changes: { from, to, insert: text },
-          selection: { anchor: from + text.length },
-        });
-        view.focus();
-        return view.state.doc.toString();
-      },
-    };
-    return () => {
-      apiRef.current = null;
-    };
-  });
+  useImperativeHandle(apiRef, () => ({
+    replaceRange(from, to, text) {
+      const view = viewRef.current;
+      if (!view) return null;
+      view.dispatch({
+        changes: { from, to, insert: text },
+        selection: { anchor: from + text.length },
+      });
+      return view.state.doc.toString();
+    },
+    insert(text) {
+      const view = viewRef.current;
+      if (!view) return null;
+      const end = view.state.doc.length;
+      const { from, to } = touchedRef.current ? view.state.selection.main : { from: end, to: end };
+      view.dispatch({
+        changes: { from, to, insert: text },
+        selection: { anchor: from + text.length },
+      });
+      view.focus();
+      return view.state.doc.toString();
+    },
+  }));
 
-  // The chips follow whatever the caller says they are. `syncValue` is in the
-  // deps because an outside edit replaces the document, and the ranges are read
-  // from the document.
-  useEffect(() => {
+  useExternalSync(() => {
     viewRef.current?.dispatch({ effects: setChips.of(chipsOf || (chip ? findOne(chip) : null)) });
   }, [chip, chipsOf, syncValue]);
 
-  // Apply outside edits (undo, file reload, the Code field below).
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view || syncValue == null) return;
     const cur = view.state.doc.toString();

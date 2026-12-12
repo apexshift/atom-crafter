@@ -16,9 +16,6 @@ import { createPortal } from 'react-dom';
 import { TOOLTIP_CONTENT_DELAY, TOOLTIP_CLOSE_DELAY } from './tooltipTimings.ts';
 import { delay as after, useBeforePaint, useDomListener, useExternalSync, useObserver, type Cancel } from '../../framework/index.ts';
 import './Tooltip.css';
-// ---------------------------------------------------------------------------
-// Delay-group — warm-up window shared across sibling tooltips
-// ---------------------------------------------------------------------------
 
 interface GroupCtxShape {
   getOpenDelay(): number;
@@ -175,21 +172,14 @@ export default function Tooltip({
     cancelClose.current?.();
   }, []);
 
-  // A mouse press focuses the control right after `pointerdown` dismissed the
-  // tooltip; that focus must not bring it back. Only keyboard focus opens it.
-  const pressed = useRef(false);
+  const focusFromPress = useRef(false);
 
   const handleFocus = () => {
-    if (pressed.current) return;
+    if (focusFromPress.current) return;
     cancelOpen.current?.();
     doOpen('focus');
   };
 
-  // Leave events alone strand a tooltip: the anchor re-renders as another node
-  // while the pointer is over it, a menu opens on top, the panel scrolls under
-  // it, the window loses focus. So while it is open, a press, a scroll, a blur
-  // or Escape drops it, and a hover-opened one also drops as soon as the
-  // pointer is anywhere but on the anchor (or the anchor is gone).
   const openedBy = useRef<TooltipSource>('hover');
   const anchor = () => wrapRef.current?.firstElementChild;
   const whileOpen = <T,>(target: T) => (open ? target : null);
@@ -224,17 +214,14 @@ export default function Tooltip({
     { capture: true, deps: [open] },
   );
 
-  // Native event listeners on the child element. This approach works in both
-  // the browser and jsdom test environment, bypassing React's synthetic event
-  // delegation which uses different underlying events (mouseover vs mouseenter).
   const anchorDeps = { deps: [children] };
   useDomListener(
     anchor,
     'pointerdown',
     () => {
       cancelOpen.current?.();
-      pressed.current = true;
-      after(() => { pressed.current = false; }, 0);
+      focusFromPress.current = true;
+      after(() => { focusFromPress.current = false; }, 0);
     },
     anchorDeps,
   );

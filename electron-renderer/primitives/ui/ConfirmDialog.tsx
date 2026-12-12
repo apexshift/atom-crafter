@@ -2,27 +2,6 @@ import React, { useRef, useState } from 'react';
 import { useDomListener, useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 import type { ReactNode } from 'react';
 
-// Asking before something irreversible.
-//
-// The browser's own `confirm()` is a different application interrupting this
-// one: system chrome, system typography, a title bar naming localhost, and two
-// buttons that cannot say what they do beyond OK and Cancel. Next to a window
-// this carefully drawn it reads as a bug.
-//
-// So this is the same question in the app's own modal, with two differences
-// that matter beyond looks:
-//
-//   - The buttons say the action. "Delete branch" and "Cancel" can be told
-//     apart at a glance; "OK" and "Cancel" have to be read back against a
-//     question you have already stopped looking at.
-//   - Anything destructive is marked as such and starts with the SAFE button
-//     focused, so a stray Return key cannot delete anything.
-//
-// Called as a function, because a confirm is a question with an answer and
-// reads best as one:
-//
-//   if (!(await confirmDialog({ title: '…', confirmLabel: 'Delete' }))) return;
-
 export type ConfirmCheckbox = {
   label: string;
   hint?: string;
@@ -120,12 +99,9 @@ function ConfirmPrompt({ ask, onClose }: { ask: AskState; onClose: () => void })
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = 'confirm-dialog-title';
 
-  // The safe button takes focus on a destructive question, so Return cannot
-  // confirm something unrecoverable by accident.
   useFocusOnMount(safeRef);
 
   const answer = (value: ConfirmDialogResult) => {
-    // With a tick box the answer is not just yes or no — it is yes-and-what.
     ask.resolve(value === true && ask.checkbox ? { checked } : value);
     onClose();
   };

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   EditorView,
   keymap,
@@ -11,6 +11,7 @@ import { StreamLanguage } from '@codemirror/language';
 import { history, historyKeymap, defaultKeymap } from '@codemirror/commands';
 import { tags as t } from '@lezer/highlight';
 import { appTheme, appHighlight } from './codeTheme.ts';
+import { useExternalSync } from '../../framework/index.ts';
 
 type StyleModeState = { inValue: boolean; depth: number };
 
@@ -154,19 +155,17 @@ export interface StyleEditorProps {
 
 // Compact declaration editor: no gutters, no line numbers, no folding — it
 // sits inside a popover a couple of hundred pixels wide.
+const isOwnEcho = (view: EditorView, next: string) => collapseDeclarations(view.state.doc.toString()) === next;
+
 export default function StyleEditor({ value, onChange, autoFocus, placeholder = '' }: StyleEditorProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
   const isSyncingRef = useRef(false);
-  // Update the ref in a layout effect so discarded concurrent-mode renders
-  // never leave a stale closure pointing at the wrong element's callback.
-  useLayoutEffect(() => { onChangeRef.current = onChange; });
-  // Mounted once with the expanded text; from then on the effect below decides
-  // when the incoming value is news and when it's this editor's own echo.
   const [initial] = useState(() => expandDeclarations(value));
 
-  useEffect(() => {
+  useExternalSync(() => {
     const host = hostRef.current;
     if (!host) return;
     const view = new EditorView({
@@ -195,19 +194,13 @@ export default function StyleEditor({ value, onChange, autoFocus, placeholder = 
       viewRef.current = null;
       view.destroy();
     };
-
   }, []);
 
-  // A change that didn't come from here — Reset, undo, a value written by
-  // something else — has to reach the document, or the editor goes on showing
-  // (and re-committing) text the element no longer has. Compared in collapsed
-  // form, which is exactly what this editor emits, so the parent echoing an
-  // edit straight back is a no-op and typing is never interrupted.
-  useEffect(() => {
+  useExternalSync(() => {
     const view = viewRef.current;
     if (!view) return;
     const next = value || '';
-    if (collapseDeclarations(view.state.doc.toString()) === next) return;
+    if (isOwnEcho(view, next)) return;
     isSyncingRef.current = true;
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: expandDeclarations(next) },

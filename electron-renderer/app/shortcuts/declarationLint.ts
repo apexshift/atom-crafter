@@ -50,11 +50,6 @@ const HOOK_TARGET = /^\s*\(\)\s*=>\s*\(?[^,()]*?\b(?:window|document)\b[^,()]*\)
 
 const MARKERS: readonly Marker[] = ['global-shortcut', 'widget-local', 'key-relay'];
 
-/**
- * A marker and what follows it. The colon is optional here so that a bare
- * marker word is caught as a marker missing its reason rather than as no
- * marker at all — both fail, but only one of them says the useful thing.
- */
 const MARKER = new RegExp(`(?<![\\w-])(${MARKERS.join('|')})(:?)([^\\n]*)`);
 
 /** A line comment opener, discounting the `//` of a URL. */
@@ -82,7 +77,7 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
     }
     if (event !== SCANNED_EVENT) return;
 
-    const declaration = markerFor(lines, index);
+    const declaration = adjacentMarker(lines, index);
     if (!declaration) {
       problems.push({ path, line, kind: 'undeclared', message: undeclared(relayAllowed) });
     } else if (!declaration.reason) {
@@ -112,13 +107,7 @@ export function scanDeclarations(path: string, source: string): DeclarationProbl
   return problems.sort((a, b) => a.line - b.line);
 }
 
-/**
- * The marker carrying a registration: a trailing comment on its own line, or
- * the nearest one in the unbroken run of comment lines directly above it.
- * Anything further off — past a blank line or a line of code — belongs to
- * something else, so a marker never carries two registrations by accident.
- */
-function markerFor(lines: string[], index: number): { marker: Marker; reason: string } | null {
+function adjacentMarker(lines: string[], index: number): { marker: Marker; reason: string } | null {
   for (let i = index; i >= 0; i--) {
     if (i < index && !isCommentLine(lines[i])) break;
     const found = MARKER.exec(lines[i]);
