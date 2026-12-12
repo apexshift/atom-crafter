@@ -1,11 +1,12 @@
 // consumer: ClipPath view — editor state, pointer machine wiring, and control fragments.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import CodeEditor, { type CodeEditorTokenHighlight } from '../../../primitives/ui/CodeEditor'
 import SegmentedControl from '../../../primitives/ui/SegmentedControl'
 import Select from '../../../primitives/ui/Select'
 import PropDocHint from '../../../primitives/ui/PropDocHint'
 import { isInTextField } from '../../../app/shortcutHost.ts'
+import { useBeforePaint, useDomListener, useExternalSync, useObserver } from '../../../framework'
 import { RefreshIcon, HelpCircleIcon, QuestionIcon } from '../../../primitives/icons/index.ts'
 import { type ClipPathWriter, createClipPathWriter } from './write'
 import {
@@ -208,10 +209,30 @@ export type UseClipPathEditorArgs = {
   onClear: () => void
 }
 
+const pointer = (listener: (e: PointerEvent) => void) => (e: Event) => { if (e instanceof PointerEvent) listener(e) }
+const keyboard = (listener: (e: KeyboardEvent) => void) => (e: Event) => { if (e instanceof KeyboardEvent) listener(e) }
+
+function loadedShapeOptions(shape: ClipShape) {
+  const value = shape.kind === 'shape' ? shape.value : ''
+  const variableName = shape.kind === 'shape' ? shapeScaleVariableNameFromValue(value) : null
+  const offsetNames = shape.kind === 'shape' ? shapeOffsetVariableNamesFromValue(value) : null
+  const fitMode: ShapeFitMode = shape.kind === 'shape' && !hasContainerQueryUnit(value) ? 'stretch' : 'contain'
+  return {
+    polygonPointColors: shape.kind === 'polygon' ? normalizePolygonPointColors(shape.points.length, []) : [],
+    fitMode,
+    useVariable: Boolean(variableName),
+    variableName: variableName || DEFAULT_SHAPE_SCALE_VARIABLE_NAME,
+    offsetLeftVariableName: offsetNames?.offsetLeftVar || DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME,
+    offsetTopVariableName: offsetNames?.offsetTopVar || DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME,
+  }
+}
+
 export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditorArgs) {
   const [initialShape] = useState<ClipShape>(() => (value ? normalizeClipPathValue(value).shape : NONE_SHAPE))
+  const [loaded] = useState(() => loadedShapeOptions(initialShape))
   const [shape, setShape] = useState<ClipShape>(initialShape)
   const [codeValue, setCodeValue] = useState(() => formatCodeValue(initialShape))
+  const [codeShape, setCodeShape] = useState<ClipShape>(initialShape)
   const [activePreset, setActivePreset] = useState<string>(() => matchPreset(initialShape) || NONE_PRESET)
   const [isCodeTransitioning, setIsCodeTransitioning] = useState(false)
   const [circleRadiusAngle, setCircleRadiusAngle] = useState(0)
@@ -221,12 +242,12 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
   const [activeInsetModifierMode, setActiveInsetModifierMode] = useState<InsetModifierMode>('single')
   const [handleBounds, setHandleBounds] = useState<CanvasHandleBounds | null>(null)
   const [canvasSize, setCanvasSize] = useState<CanvasSize | null>(null)
-  const [polygonPointColors, setPolygonPointColors] = useState<string[]>([])
-  const [shapeFitMode, setShapeFitMode] = useState<ShapeFitMode>('contain')
-  const [shapeScaleUseVariable, setShapeScaleUseVariable] = useState(false)
-  const [shapeScaleVariableName, setShapeScaleVariableName] = useState(DEFAULT_SHAPE_SCALE_VARIABLE_NAME)
-  const [shapeOffsetLeftVariableName, setShapeOffsetLeftVariableName] = useState(DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME)
-  const [shapeOffsetTopVariableName, setShapeOffsetTopVariableName] = useState(DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME)
+  const [polygonPointColors, setPolygonPointColors] = useState<string[]>(loaded.polygonPointColors)
+  const [shapeFitMode, setShapeFitMode] = useState<ShapeFitMode>(loaded.fitMode)
+  const [shapeScaleUseVariable, setShapeScaleUseVariable] = useState(loaded.useVariable)
+  const [shapeScaleVariableName, setShapeScaleVariableName] = useState(loaded.variableName)
+  const [shapeOffsetLeftVariableName, setShapeOffsetLeftVariableName] = useState(loaded.offsetLeftVariableName)
+  const [shapeOffsetTopVariableName, setShapeOffsetTopVariableName] = useState(loaded.offsetTopVariableName)
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null)
   const [snapGuides, setSnapGuides] = useState<SnapGuides | null>(null)
   const [clipPathStyleOrigin, setClipPathStyleOrigin] = useState<ClipPathStyleOrigin>('none')
@@ -248,7 +269,7 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
   const selectedHandlesRef = useRef<HandleTarget[]>([])
   const isShapeTransformSelectedRef = useRef(false)
   const handleBoundsRef = useRef<CanvasHandleBounds | null>(null)
-  const polygonPointColorsRef = useRef<string[]>([])
+  const polygonPointColorsRef = useRef<string[]>(loaded.polygonPointColors)
   const spaceKeyPressedRef = useRef(false)
   const radiusUnlockKeyPressedRef = useRef(false)
   const keyboardModifiersRef = useRef<KeyboardModifiers>({ altKey: false, shiftKey: false, radiusUnlocked: false })
@@ -258,14 +279,13 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
   const keyboardMoveTimerRef = useRef<number | null>(null)
   const polygonDisplayProjectionsRef = useRef<Map<number, PolygonDisplayProjection>>(new Map())
   const circleRadiusAngleRef = useRef(0)
-  const codeChangedShapeRef = useRef(false)
   const codeTransitionTimerRef = useRef<number | null>(null)
   const shapeRef = useRef<ClipShape>(initialShape)
-  const shapeFitModeRef = useRef<ShapeFitMode>('contain')
-  const shapeScaleUseVariableRef = useRef(false)
-  const shapeScaleVariableNameRef = useRef(DEFAULT_SHAPE_SCALE_VARIABLE_NAME)
-  const shapeOffsetLeftVariableNameRef = useRef(DEFAULT_SHAPE_OFFSET_LEFT_VARIABLE_NAME)
-  const shapeOffsetTopVariableNameRef = useRef(DEFAULT_SHAPE_OFFSET_TOP_VARIABLE_NAME)
+  const shapeFitModeRef = useRef<ShapeFitMode>(loaded.fitMode)
+  const shapeScaleUseVariableRef = useRef(loaded.useVariable)
+  const shapeScaleVariableNameRef = useRef(loaded.variableName)
+  const shapeOffsetLeftVariableNameRef = useRef(loaded.offsetLeftVariableName)
+  const shapeOffsetTopVariableNameRef = useRef(loaded.offsetTopVariableName)
   const pastedShapeSvgCacheRef = useRef<PastedShapeSvgCache | null>(null)
   // The write sink: throttles shape edits into the panel's apply/clear. Seeded
   // with the opening value so merely opening the editor writes nothing.
@@ -287,6 +307,10 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
   const historyIndexRef = useRef<number>(0)
 
   const css = useMemo(() => formatClipPath(shape), [shape])
+  if (codeShape !== shape) {
+    setCodeShape(shape)
+    setCodeValue(formatCodeValue(shape))
+  }
   const previewCss = useMemo(() => formatClipPathForPreview(shape, css, canvasSize), [canvasSize, css, shape])
   const codeTokenHighlights = useMemo(() => buildClipPathCodeHighlights(shape, codeValue, polygonPointColors), [shape, codeValue, polygonPointColors])
   const codeHandleColorClasses = useMemo(() => {
@@ -886,7 +910,7 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
 
       clearPastedShapeSvgCache()
       selectHandle(null)
-      codeChangedShapeRef.current = true
+      setCodeShape(NONE_SHAPE)
       startCodeTransition()
       setShape(NONE_SHAPE)
       syncPolygonPointColorsForShape(NONE_SHAPE)
@@ -901,7 +925,7 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
     if (shapesClose(shape, parsed)) return
     clearPastedShapeSvgCache()
     selectHandle(null)
-    codeChangedShapeRef.current = true
+    setCodeShape(parsed)
     startCodeTransition()
     if (parsed.kind === 'none') {
       setCodeValue('')
@@ -944,7 +968,6 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
     if (shapesClose(current, next)) return
 
     selectHandle(null)
-    codeChangedShapeRef.current = false
     startCodeTransition()
     shapeRef.current = next
     syncPolygonPointColorsForShape(next, [])
@@ -1261,466 +1284,386 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
     }
   }
 
-  useEffect(() => {
-    const updateShapeTransformDrag = (e: PointerEvent) => {
-      const drag = shapeTransformDragRef.current
-      if (!drag) return false
-      if (e.pointerId !== drag.pointerId) return true
+  const updateShapeTransformDrag = (e: PointerEvent) => {
+    const drag = shapeTransformDragRef.current
+    if (!drag) return false
+    if (e.pointerId !== drag.pointerId) return true
 
-      const point = canvasPointFromClient(e.clientX, e.clientY)
-      if (!point) return true
+    const point = canvasPointFromClient(e.clientX, e.clientY)
+    if (!point) return true
 
-      updateKeyboardModifierRefs(e)
-      const next = shapeFromTransformDrag(drag, point, keyboardModifiersRef.current)
-      if (!next || shapesEqual(shapeRef.current, next)) return true
+    updateKeyboardModifierRefs(e)
+    const next = shapeFromTransformDrag(drag, point, keyboardModifiersRef.current)
+    if (!next || shapesEqual(shapeRef.current, next)) return true
 
+    shapeRef.current = next
+    setShape(next)
+    setActivePreset('Shape')
+    return true
+  }
+
+  const updatePolygonSelectionDrag = (e: PointerEvent) => {
+    const selection = polygonSelectionDragRef.current
+    if (!selection) return false
+    if (e.pointerId !== selection.pointerId) return true
+
+    const point = canvasPointFromClient(e.clientX, e.clientY)
+    if (!point) return true
+
+    selection.current = point
+    const dx = e.clientX - selection.startClient.x
+    const dy = e.clientY - selection.startClient.y
+    if (!selection.didMove && Math.hypot(dx, dy) >= SELECTION_DRAG_THRESHOLD_PX) {
+      selection.didMove = true
+    }
+
+    if (selection.didMove) {
+      const rect = rectFromPoints(selection.start, selection.current)
+      setSelectionRect(rect)
+      applyPolygonSelectionRect(selection)
+    }
+
+    return true
+  }
+
+  const onDragPointerMove = (e: PointerEvent) => {
+    if (shapeTransformDragRef.current && updateShapeTransformDrag(e)) return
+    if (polygonSelectionDragRef.current && updatePolygonSelectionDrag(e)) return
+
+    let target = dragTargetRef.current
+    if (!target || !canvasRef.current) return
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
+    if (e.pointerType === 'mouse' && e.buttons === 0) {
+      finishDrag()
+      return
+    }
+    const rect = canvasRef.current.getBoundingClientRect()
+    const rawX = ((e.clientX - rect.left) / rect.width) * 100
+    const rawY = ((e.clientY - rect.top) / rect.height) * 100
+    const rawPoint = { x: rawX, y: rawY }
+
+    if (target.kind === 'polygon-point' && e.altKey && !target.optionDuplicated && target.before.kind === 'polygon') {
+      const beforeShape = target.before
+      const originalPoint = beforeShape.points[target.index]
+      if (originalPoint) {
+        const currentShape = shapeRef.current
+        const draggedPoint = currentShape.kind === 'polygon'
+          ? currentShape.points[target.index] || originalPoint
+          : originalPoint
+        const duplicatePoint = pointsNearlyEqual(draggedPoint, originalPoint)
+          ? offsetDuplicatePoint(originalPoint)
+          : draggedPoint
+        const duplicateIndex = target.index + 1
+        const duplicateShape: PolygonShape = {
+          kind: 'polygon',
+          points: [
+            ...beforeShape.points.slice(0, duplicateIndex),
+            duplicatePoint,
+            ...beforeShape.points.slice(duplicateIndex),
+          ],
+        }
+        const duplicateHandle: HandleTarget = { kind: 'polygon-point', index: duplicateIndex }
+        insertPolygonPointColor(duplicateIndex, beforeShape.points.length)
+        setHandleSelection(duplicateHandle)
+        shapeRef.current = duplicateShape
+        setShape(duplicateShape)
+        target = {
+          ...duplicateHandle,
+          before: duplicateShape,
+          polygonPointIndexes: [duplicateIndex],
+          optionDuplicated: true,
+          dragOrigin: { pointer: rawPoint, handle: duplicatePoint },
+        }
+        dragTargetRef.current = target
+      }
+    }
+
+    const dragPoint = dragPointForTarget(target, rawPoint)
+    const snapResult = snapDragPointForTarget(shapeRef.current, target, dragPoint.x, dragPoint.y)
+    const snappedPoint = snapResult.point
+    const { x, y } = snappedPoint
+    if (target.kind === 'circle-radius' && shapeRef.current.kind === 'circle') {
+      const dx = x - shapeRef.current.cx
+      const dy = y - shapeRef.current.cy
+      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+        const nextAngle = Math.atan2(dy, dx)
+        circleRadiusAngleRef.current = nextAngle
+        setCircleRadiusAngle(nextAngle)
+      }
+    }
+    const insetModifierMode = syncInsetModifierMode(e)
+    const insetRadiusMode = insetModifierMode
+    const insetSideMode = insetModifierMode
+    const insetRadiusUnlocked = radiusUnlockKeyPressedRef.current
+    setShape((current) => {
+      const dragShape = target.kind === 'polygon-point' &&
+        target.before.kind === 'polygon' &&
+        current.kind === 'polygon' &&
+        target.before.points.length > current.points.length
+        ? target.before
+        : current
+      const activeDragPoint = dragPointForTarget(target, rawPoint)
+      const activeSnapResult = dragShape === shapeRef.current
+        ? snapResult
+        : snapDragPointForTarget(dragShape, target, activeDragPoint.x, activeDragPoint.y)
+      showSnapGuides(activeSnapResult.guides)
+      const point = activeSnapResult.point
+      const next = updateShapeForDrag(dragShape, target, point.x, point.y, { canvas: canvasRef.current, insetRadiusMode, insetRadiusUnlocked, insetSideMode, ellipseScaleProportional: e.shiftKey })
+      if (!shapesClose(dragShape, next)) {
+        setActivePreset(matchPreset(next) || NONE_PRESET)
+      }
       shapeRef.current = next
-      setShape(next)
-      setActivePreset('Shape')
-      return true
+      return next
+    })
+  }
+  const onDragPointerUp = (e: PointerEvent) => {
+    const shapeTransform = shapeTransformDragRef.current
+    if (shapeTransform) {
+      if (e.pointerId !== shapeTransform.pointerId) return
+      updateShapeTransformDrag(e)
+      finishShapeTransformDrag(true)
+      return
     }
-
-    const updatePolygonSelectionDrag = (e: PointerEvent) => {
-      const selection = polygonSelectionDragRef.current
-      if (!selection) return false
-      if (e.pointerId !== selection.pointerId) return true
-
-      const point = canvasPointFromClient(e.clientX, e.clientY)
-      if (!point) return true
-
-      selection.current = point
-      const dx = e.clientX - selection.startClient.x
-      const dy = e.clientY - selection.startClient.y
-      if (!selection.didMove && Math.hypot(dx, dy) >= SELECTION_DRAG_THRESHOLD_PX) {
-        selection.didMove = true
-      }
-
-      if (selection.didMove) {
-        const rect = rectFromPoints(selection.start, selection.current)
-        setSelectionRect(rect)
-        applyPolygonSelectionRect(selection)
-      }
-
-      return true
+    const selection = polygonSelectionDragRef.current
+    if (selection) {
+      if (e.pointerId !== selection.pointerId) return
+      updatePolygonSelectionDrag(e)
+      finishPolygonSelectionDrag(true)
+      return
     }
-
-    const onMove = (e: PointerEvent) => {
-      if (shapeTransformDragRef.current && updateShapeTransformDrag(e)) return
-      if (polygonSelectionDragRef.current && updatePolygonSelectionDrag(e)) return
-
-      let target = dragTargetRef.current
-      if (!target || !canvasRef.current) return
-      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
-      if (e.pointerType === 'mouse' && e.buttons === 0) {
-        finishDrag()
-        return
-      }
-      const rect = canvasRef.current.getBoundingClientRect()
-      const rawX = ((e.clientX - rect.left) / rect.width) * 100
-      const rawY = ((e.clientY - rect.top) / rect.height) * 100
-      const rawPoint = { x: rawX, y: rawY }
-
-      if (target.kind === 'polygon-point' && e.altKey && !target.optionDuplicated && target.before.kind === 'polygon') {
-        const beforeShape = target.before
-        const originalPoint = beforeShape.points[target.index]
-        if (originalPoint) {
-          const currentShape = shapeRef.current
-          const draggedPoint = currentShape.kind === 'polygon'
-            ? currentShape.points[target.index] || originalPoint
-            : originalPoint
-          const duplicatePoint = pointsNearlyEqual(draggedPoint, originalPoint)
-            ? offsetDuplicatePoint(originalPoint)
-            : draggedPoint
-          const duplicateIndex = target.index + 1
-          const duplicateShape: PolygonShape = {
-            kind: 'polygon',
-            points: [
-              ...beforeShape.points.slice(0, duplicateIndex),
-              duplicatePoint,
-              ...beforeShape.points.slice(duplicateIndex),
-            ],
-          }
-          const duplicateHandle: HandleTarget = { kind: 'polygon-point', index: duplicateIndex }
-          insertPolygonPointColor(duplicateIndex, beforeShape.points.length)
-          setHandleSelection(duplicateHandle)
-          shapeRef.current = duplicateShape
-          setShape(duplicateShape)
-          target = {
-            ...duplicateHandle,
-            before: duplicateShape,
-            polygonPointIndexes: [duplicateIndex],
-            optionDuplicated: true,
-            dragOrigin: { pointer: rawPoint, handle: duplicatePoint },
-          }
-          dragTargetRef.current = target
-        }
-      }
-
-      const dragPoint = dragPointForTarget(target, rawPoint)
-      const snapResult = snapDragPointForTarget(shapeRef.current, target, dragPoint.x, dragPoint.y)
-      const snappedPoint = snapResult.point
-      const { x, y } = snappedPoint
-      if (target.kind === 'circle-radius' && shapeRef.current.kind === 'circle') {
-        const dx = x - shapeRef.current.cx
-        const dy = y - shapeRef.current.cy
-        if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-          const nextAngle = Math.atan2(dy, dx)
-          circleRadiusAngleRef.current = nextAngle
-          setCircleRadiusAngle(nextAngle)
-        }
-      }
-      const insetModifierMode = syncInsetModifierMode(e)
-      const insetRadiusMode = insetModifierMode
-      const insetSideMode = insetModifierMode
-      const insetRadiusUnlocked = radiusUnlockKeyPressedRef.current
-      setShape((current) => {
-        const dragShape = target.kind === 'polygon-point' &&
-          target.before.kind === 'polygon' &&
-          current.kind === 'polygon' &&
-          target.before.points.length > current.points.length
-          ? target.before
-          : current
-        const activeDragPoint = dragPointForTarget(target, rawPoint)
-        const activeSnapResult = dragShape === shapeRef.current
-          ? snapResult
-          : snapDragPointForTarget(dragShape, target, activeDragPoint.x, activeDragPoint.y)
-        showSnapGuides(activeSnapResult.guides)
-        const point = activeSnapResult.point
-        const next = updateShapeForDrag(dragShape, target, point.x, point.y, { canvas: canvasRef.current, insetRadiusMode, insetRadiusUnlocked, insetSideMode, ellipseScaleProportional: e.shiftKey })
-        if (!shapesClose(dragShape, next)) {
-          setActivePreset(matchPreset(next) || NONE_PRESET)
-        }
-        shapeRef.current = next
-        return next
-      })
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
+    finishDrag(true, e)
+  }
+  const onDragPointerCancel = (e: PointerEvent) => {
+    const shapeTransform = shapeTransformDragRef.current
+    if (shapeTransform) {
+      if (e.pointerId !== shapeTransform.pointerId) return
+      finishShapeTransformDrag(false)
+      return
     }
-    const onUp = (e: PointerEvent) => {
-      const shapeTransform = shapeTransformDragRef.current
-      if (shapeTransform) {
-        if (e.pointerId !== shapeTransform.pointerId) return
-        updateShapeTransformDrag(e)
-        finishShapeTransformDrag(true)
-        return
-      }
-      const selection = polygonSelectionDragRef.current
-      if (selection) {
-        if (e.pointerId !== selection.pointerId) return
-        updatePolygonSelectionDrag(e)
-        finishPolygonSelectionDrag(true)
-        return
-      }
-      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
-      finishDrag(true, e)
+    const selection = polygonSelectionDragRef.current
+    if (selection) {
+      if (e.pointerId !== selection.pointerId) return
+      finishPolygonSelectionDrag(false)
+      return
     }
-    const onCancel = (e: PointerEvent) => {
-      const shapeTransform = shapeTransformDragRef.current
-      if (shapeTransform) {
-        if (e.pointerId !== shapeTransform.pointerId) return
-        finishShapeTransformDrag(false)
-        return
-      }
-      const selection = polygonSelectionDragRef.current
-      if (selection) {
-        if (e.pointerId !== selection.pointerId) return
-        finishPolygonSelectionDrag(false)
-        return
-      }
-      if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
-      finishDrag(false, e)
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return
+    finishDrag(false, e)
+  }
+  const onDragBlur = () => {
+    if (shapeTransformDragRef.current) {
+      finishShapeTransformDrag(false)
+      return
     }
-    const onBlur = () => {
-      if (shapeTransformDragRef.current) {
-        finishShapeTransformDrag(false)
-        return
-      }
-      if (polygonSelectionDragRef.current) {
-        finishPolygonSelectionDrag(false)
-        return
-      }
-      finishDrag(false)
+    if (polygonSelectionDragRef.current) {
+      finishPolygonSelectionDrag(false)
+      return
     }
+    finishDrag(false)
+  }
 
-    window.addEventListener('pointermove', onMove)
-    window.addEventListener('pointerup', onUp)
-    window.addEventListener('pointercancel', onCancel)
-    window.addEventListener('blur', onBlur)
-    return () => {
-      window.removeEventListener('pointermove', onMove)
-      window.removeEventListener('pointerup', onUp)
-      window.removeEventListener('pointercancel', onCancel)
-      window.removeEventListener('blur', onBlur)
-    }
-  }, [])
+  useDomListener(() => window, 'pointermove', pointer(onDragPointerMove))
+  useDomListener(() => window, 'pointerup', pointer(onDragPointerUp))
+  useDomListener(() => window, 'pointercancel', pointer(onDragPointerCancel))
+  useDomListener(() => window, 'blur', onDragBlur)
 
-  useEffect(() => {
+  useBeforePaint(() => {
     setShortcutHelpPortalTarget(document.getElementById('clip-path_header-shortcuts'))
   }, [])
 
-  useEffect(() => {
-    if (!isClipPathLabelMenuOpen) return
+  useDomListener(() => (isClipPathLabelMenuOpen ? document : null), 'mousedown', (event) => {
+    if (event.target instanceof Node && clipPathLabelRef.current?.contains(event.target)) return
+    setIsClipPathLabelMenuOpen(false)
+  }, { deps: [isClipPathLabelMenuOpen] })
 
-    const onPointerDown = (event: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (clipPathLabelRef.current?.contains(event.target as Node)) return
-      setIsClipPathLabelMenuOpen(false)
+  useDomListener(() => (isShortcutHelpOpen ? document : null), 'mousedown', (event) => {
+    if (event.target instanceof Node && shortcutHelpRef.current?.contains(event.target)) return
+    setIsShortcutHelpOpen(false)
+  }, { deps: [isShortcutHelpOpen] })
+  // widget-local: Escape closes the shortcut help.
+  useDomListener(() => (isShortcutHelpOpen ? window : null), 'keydown', keyboard((event) => {
+    if (event.key === 'Escape') setIsShortcutHelpOpen(false)
+  }), { deps: [isShortcutHelpOpen] })
+
+  useDomListener(() => document, 'mousedown', (event) => {
+    if ((!selectedHandleRef.current && !isShapeTransformSelectedRef.current) || dragTargetRef.current || shapeTransformDragRef.current) return
+    const target = event.target
+    if (target instanceof Element && target.closest('.clip-path_handle')) return
+    if (target instanceof Element && target.closest('.clip-path_shape-move')) return
+    if (target instanceof Element && target.closest('.clip-path_shape-resize')) return
+    if (target instanceof Element && target.closest('.code-editor')) return
+    if (isShapeTransformSelectedRef.current) setShapeTransformSelection(false)
+    selectHandle(null)
+  })
+
+  const updateBounds = () => {
+    const canvas = canvasRef.current
+    const wrap = canvasWrapRef.current
+    if (!canvas || !wrap) return
+
+    const canvasRect = canvas.getBoundingClientRect()
+    if (canvasRect.width <= 0 || canvasRect.height <= 0) return
+    const nextSize = { width: canvasRect.width, height: canvasRect.height }
+    setCanvasSize((current) => (
+      current &&
+      Math.abs(current.width - nextSize.width) < 0.1 &&
+      Math.abs(current.height - nextSize.height) < 0.1
+        ? current
+        : nextSize
+    ))
+
+    const wrapRect = wrap.getBoundingClientRect()
+    const handleRadius = HANDLE_SIZE_PX / 2
+    const nextBounds = {
+      minX: ((wrapRect.left - canvasRect.left + handleRadius) / canvasRect.width) * 100,
+      maxX: ((wrapRect.right - canvasRect.left - handleRadius) / canvasRect.width) * 100,
+      minY: ((wrapRect.top - canvasRect.top + handleRadius) / canvasRect.height) * 100,
+      maxY: ((wrapRect.bottom - canvasRect.top - handleRadius) / canvasRect.height) * 100,
     }
 
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [isClipPathLabelMenuOpen])
+    setHandleBounds((current) => (boundsClose(current, nextBounds) ? current : nextBounds))
+  }
 
-  useEffect(() => {
-    if (!isShortcutHelpOpen) return
+  useBeforePaint(updateBounds, [])
+  useObserver('resize', () => canvasRef.current, updateBounds)
+  useObserver('resize', () => canvasWrapRef.current, updateBounds)
+  useDomListener(() => window, 'resize', updateBounds)
 
-    const onPointerDown = (event: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (shortcutHelpRef.current?.contains(event.target as Node)) return
-      setIsShortcutHelpOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsShortcutHelpOpen(false)
-    }
+  // widget-local: undo, redo, duplicate, and delete of polygon points shadow the app's commands while the editor is open.
+  useDomListener(() => window, 'keydown', keyboard((e) => {
+    if (isInTextField(e.target)) return
+    const mod = e.metaKey || e.ctrlKey
+    const key = e.key.toLowerCase()
 
-    document.addEventListener('mousedown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown) // widget-local: Escape closes the shortcut help.
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [isShortcutHelpOpen])
-
-  useEffect(() => {
-    const onPointerDown = (event: MouseEvent) => {
-      if ((!selectedHandleRef.current && !isShapeTransformSelectedRef.current) || dragTargetRef.current || shapeTransformDragRef.current) return
-      const target = event.target
-      if (target instanceof Element && target.closest('.clip-path_handle')) return
-      if (target instanceof Element && target.closest('.clip-path_shape-move')) return
-      if (target instanceof Element && target.closest('.clip-path_shape-resize')) return
-      if (target instanceof Element && target.closest('.code-editor')) return
-      if (isShapeTransformSelectedRef.current) setShapeTransformSelection(false)
-      selectHandle(null)
-    }
-
-    document.addEventListener('mousedown', onPointerDown)
-    return () => document.removeEventListener('mousedown', onPointerDown)
-  }, [])
-
-  useLayoutEffect(() => {
-    const updateBounds = () => {
-      const canvas = canvasRef.current
-      const wrap = canvasWrapRef.current
-      if (!canvas || !wrap) return
-
-      const canvasRect = canvas.getBoundingClientRect()
-      if (canvasRect.width <= 0 || canvasRect.height <= 0) return
-      const nextSize = { width: canvasRect.width, height: canvasRect.height }
-      setCanvasSize((current) => (
-        current &&
-        Math.abs(current.width - nextSize.width) < 0.1 &&
-        Math.abs(current.height - nextSize.height) < 0.1
-          ? current
-          : nextSize
-      ))
-
-      const wrapRect = wrap.getBoundingClientRect()
-      const handleRadius = HANDLE_SIZE_PX / 2
-      const nextBounds = {
-        minX: ((wrapRect.left - canvasRect.left + handleRadius) / canvasRect.width) * 100,
-        maxX: ((wrapRect.right - canvasRect.left - handleRadius) / canvasRect.width) * 100,
-        minY: ((wrapRect.top - canvasRect.top + handleRadius) / canvasRect.height) * 100,
-        maxY: ((wrapRect.bottom - canvasRect.top - handleRadius) / canvasRect.height) * 100,
+    if (!mod && (key === 'backspace' || key === 'delete')) {
+      if (getActivePolygonSelection().length) {
+        e.preventDefault()
+        deleteSelectedPolygonPoints()
       }
-
-      setHandleBounds((current) => (boundsClose(current, nextBounds) ? current : nextBounds))
-    }
-
-    updateBounds()
-
-    let observer: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(updateBounds)
-      if (canvasRef.current) observer.observe(canvasRef.current)
-      if (canvasWrapRef.current) observer.observe(canvasWrapRef.current)
-    }
-
-    window.addEventListener('resize', updateBounds)
-    return () => {
-      observer?.disconnect()
-      window.removeEventListener('resize', updateBounds)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (codeChangedShapeRef.current) {
-      codeChangedShapeRef.current = false
       return
     }
 
-    setCodeValue(formatCodeValue(shape))
-  }, [css, shape])
+    if (!mod) return
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (isInTextField(e.target)) return
-      const mod = e.metaKey || e.ctrlKey
-      const key = e.key.toLowerCase()
-
-      if (!mod && (key === 'backspace' || key === 'delete')) {
-        if (getActivePolygonSelection().length) {
-          e.preventDefault()
-          deleteSelectedPolygonPoints()
-        }
-        return
-      }
-
-      if (!mod) return
-
-      if (key === 'd' && !e.shiftKey) {
-        if (duplicateSelectedPolygonPoint()) e.preventDefault()
-        return
-      }
-
-      if (key === 'z' && !e.shiftKey) {
-        e.preventDefault()
-        undo()
-      } else if ((key === 'z' && e.shiftKey) || key === 'y') {
-        e.preventDefault()
-        redo()
-      }
+    if (key === 'd' && !e.shiftKey) {
+      if (duplicateSelectedPolygonPoint()) e.preventDefault()
+      return
     }
-    // widget-local: the clip-path editor's own point editing — undo, redo,
-    // duplicate and delete of polygon points. It shadows the app's commands on the
-    // same keys while the editor is open, which makes it a widget binding on a
-    // command's accelerator rather than a command of its own.
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
 
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      const text = event.clipboardData?.getData('text/plain') || ''
-      const html = event.clipboardData?.getData('text/html') || ''
-      const next = parseSvgClipPathPolygon(text) || parseSvgClipPathPolygon(html)
-      if (!next) {
-        const fitMode = shapeFitModeRef.current
-        const nextShape = parseClipboardSvgShape(text, html, fitMode)
-        if (!nextShape) return
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault()
+      undo()
+    } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+      e.preventDefault()
+      redo()
+    }
+  }))
 
-        event.preventDefault()
-        event.stopPropagation()
-        applyPastedSvgClipPath(nextShape.shape, { shapeSvgCache: nextShape.cache, shapeFitMode: fitMode })
-        return
-      }
+  useDomListener(() => window, 'paste', (event) => {
+    if (!(event instanceof ClipboardEvent)) return
+    const text = event.clipboardData?.getData('text/plain') || ''
+    const html = event.clipboardData?.getData('text/html') || ''
+    const next = parseSvgClipPathPolygon(text) || parseSvgClipPathPolygon(html)
+    if (!next) {
+      const fitMode = shapeFitModeRef.current
+      const nextShape = parseClipboardSvgShape(text, html, fitMode)
+      if (!nextShape) return
 
       event.preventDefault()
       event.stopPropagation()
-      clearPastedShapeSvgCache()
-      applyPastedSvgClipPath(next)
+      applyPastedSvgClipPath(nextShape.shape, { shapeSvgCache: nextShape.cache, shapeFitMode: fitMode })
+      return
     }
 
-    window.addEventListener('paste', onPaste, true)
-    return () => window.removeEventListener('paste', onPaste, true)
-  }, [])
+    event.preventDefault()
+    event.stopPropagation()
+    clearPastedShapeSvgCache()
+    applyPastedSvgClipPath(next)
+  }, { capture: true })
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (handledKeyboardEventsRef.current.has(e)) return
-      if (e.metaKey || e.ctrlKey || isInListbox(e.target)) return
+  const onNudgeKeyDown = (e: KeyboardEvent) => {
+    if (handledKeyboardEventsRef.current.has(e)) return
+    if (e.metaKey || e.ctrlKey || isInListbox(e.target)) return
 
-      const target = e.target
-      const handle = selectedHandleRef.current
-      const shapeSelected = isShapeTransformSelectedRef.current
-      const shouldIgnore = isInTextField(target) && !dragTargetRef.current
-      const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
+    const target = e.target
+    const handle = selectedHandleRef.current
+    const shapeSelected = isShapeTransformSelectedRef.current
+    const shouldIgnore = isInTextField(target) && !dragTargetRef.current
+    const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
 
-      if (isRadiusUnlockKey(e.key, e.code)) {
-        if (!shouldIgnore) {
-          radiusUnlockKeyPressedRef.current = true
-          updateKeyboardModifierRefs({ altKey: e.altKey, shiftKey: e.shiftKey, radiusUnlocked: true })
-        }
-        return
+    if (isRadiusUnlockKey(e.key, e.code)) {
+      if (!shouldIgnore) {
+        radiusUnlockKeyPressedRef.current = true
+        updateKeyboardModifierRefs({ altKey: e.altKey, shiftKey: e.shiftKey, radiusUnlocked: true })
       }
+      return
+    }
 
-      if ((!handle && !shapeSelected) || shouldIgnore) return
+    if ((!handle && !shapeSelected) || shouldIgnore) return
 
-      if (isHandleTarget && (isSpaceKey(e.key, e.code) || isArrowKey(e.key))) return
+    if (isHandleTarget && (isSpaceKey(e.key, e.code) || isArrowKey(e.key))) return
 
-      updateKeyboardModifierRefs(e)
+    updateKeyboardModifierRefs(e)
 
-      if (isSpaceKey(e.key, e.code)) {
-        e.preventDefault()
-        spaceKeyPressedRef.current = true
-        return
-      }
-
-      if (!isArrowKey(e.key)) return
-
+    if (isSpaceKey(e.key, e.code)) {
       e.preventDefault()
-      if (handle) {
-        pressKeyboardMoveKey(handle, e.key, e)
-      } else {
-        pressShapeMoveKey(e.key, e)
-      }
+      spaceKeyPressedRef.current = true
+      return
     }
 
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (handledKeyboardEventsRef.current.has(e)) return
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const target = e.target as HTMLElement | null
-      const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
+    if (!isArrowKey(e.key)) return
 
-      if (isRadiusUnlockKey(e.key, e.code)) {
-        radiusUnlockKeyPressedRef.current = false
-        updateKeyboardModifierRefs({ altKey: e.altKey, shiftKey: e.shiftKey, radiusUnlocked: false })
-        return
-      }
-
-      if (isHandleTarget && (isSpaceKey(e.key, e.code) || isArrowKey(e.key))) return
-
-      if (isSpaceKey(e.key, e.code)) {
-        spaceKeyPressedRef.current = false
-        if (selectedHandleRef.current || isShapeTransformSelectedRef.current) e.preventDefault()
-        return
-      }
-
-      updateKeyboardModifierRefs(e)
-      if (!isArrowKey(e.key)) return
-
-      releaseKeyboardMoveKey(e.key, e)
+    e.preventDefault()
+    if (handle) {
+      pressKeyboardMoveKey(handle, e.key, e)
+    } else {
+      pressShapeMoveKey(e.key, e)
     }
+  }
 
-    const onBlur = () => {
-      spaceKeyPressedRef.current = false
+  const onNudgeKeyUp = (e: KeyboardEvent) => {
+    if (handledKeyboardEventsRef.current.has(e)) return
+    const target = e.target
+    const isHandleTarget = target instanceof Element && Boolean(target.closest('.clip-path_handle'))
+
+    if (isRadiusUnlockKey(e.key, e.code)) {
       radiusUnlockKeyPressedRef.current = false
-      keyboardModifiersRef.current = { altKey: false, shiftKey: false, radiusUnlocked: false }
-      stopKeyboardMoveLoop()
-      setActiveInsetModifierMode('single')
+      updateKeyboardModifierRefs({ altKey: e.altKey, shiftKey: e.shiftKey, radiusUnlocked: false })
+      return
     }
 
-    // widget-local: keyboard nudging of the selected clip-path handle — arrows to
-    // move, Space to drag, Option and Shift to modify. The keyup below is the
-    // other half of the same binding.
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
-    window.addEventListener('blur', onBlur)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
-      window.removeEventListener('blur', onBlur)
+    if (isHandleTarget && (isSpaceKey(e.key, e.code) || isArrowKey(e.key))) return
+
+    if (isSpaceKey(e.key, e.code)) {
+      spaceKeyPressedRef.current = false
+      if (selectedHandleRef.current || isShapeTransformSelectedRef.current) e.preventDefault()
+      return
     }
-  }, [])
 
-  // A shape opened from the panel needs its point colours and shape() fit mode.
-  useEffect(() => {
-    syncPolygonPointColorsForShape(initialShape, [])
-    syncShapeFitModeForLoadedShape(initialShape)
-  }, [])
+    updateKeyboardModifierRefs(e)
+    if (!isArrowKey(e.key)) return
 
-  useEffect(() => {
+    releaseKeyboardMoveKey(e.key, e)
+  }
+
+  const onNudgeBlur = () => {
+    spaceKeyPressedRef.current = false
+    radiusUnlockKeyPressedRef.current = false
+    keyboardModifiersRef.current = { altKey: false, shiftKey: false, radiusUnlocked: false }
+    stopKeyboardMoveLoop()
+    setActiveInsetModifierMode('single')
+  }
+
+  // widget-local: arrows nudge the selected handle, Space drags, Option and Shift modify, and keyup releases.
+  useDomListener(() => window, 'keydown', keyboard(onNudgeKeyDown))
+  useDomListener(() => window, 'keyup', keyboard(onNudgeKeyUp))
+  useDomListener(() => window, 'blur', onNudgeBlur)
+
+  useExternalSync(() => {
     writerRef.current?.request(css)
   }, [css])
 
-  useEffect(() => {
+  useExternalSync(() => {
     return () => {
       writerRef.current?.dispose()
       if (codeTransitionTimerRef.current !== null) {

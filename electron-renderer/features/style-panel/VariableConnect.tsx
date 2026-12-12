@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cloneElement, isValidElement, useCallback, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, MutableRefObject, ReactElement, ReactNode } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { ProjectVariable } from './lib/embed-sources'
@@ -18,6 +18,7 @@ import {
 import './embed-editor.css'
 import { useHostReader } from './styleStoreReader'
 import { useStyleStore } from './useStyleStore'
+import { delay, nextFrame, useBeforePaint, useDomListener, useExternalSync, useSubscription } from '../../framework'
 import { tellStylePreview } from '../../app/styleCanvasHost.ts'
 import {
   CheckIcon, PlusIcon, ChevronRightIcon,
@@ -131,8 +132,8 @@ export function useSharedVars(active: boolean): { vars: ProjectVariable[]; loadi
   const [, force] = useState(0)
   const reader = useHostReader()
   const projectPath = useStyleStore((s) => s.projectPath)
-  useEffect(() => {
-    if (!active) return
+  useSubscription(() => {
+    if (!active) return () => {}
     ensureSharedProjectVars(reader)
     return subscribeSharedVars(() => force((n) => n + 1))
   }, [active, reader, projectPath])
@@ -183,7 +184,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   // This popup belongs to the field it was opened from — see lib/popup-layer. A
   // layout effect, so it is on the register before the search box takes focus and
   // blurs that field.
-  useLayoutEffect(() => registerPopupLayer(ref.current, anchor), [anchor])
+  useBeforePaint(() => registerPopupLayer(ref.current, anchor), [anchor])
   const [q, setQ] = useState('')
   const [highlight, setHighlight] = useState<number | null>(null)
   const highlightRef = useRef(highlight)
@@ -214,15 +215,12 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   // Autofocus the search on open. React's `autoFocus` no-ops because the picker mounts
   // with `visibility: hidden` (a hidden element can't take focus); focus it on the next
   // frame, once the positioning effect has made it visible.
-  useEffect(() => {
-    const id = requestAnimationFrame(() => searchRef.current?.focus())
-    return () => cancelAnimationFrame(id)
-  }, [])
+  useExternalSync(() => nextFrame(() => searchRef.current?.focus()), [])
 
   // Drops below the row that owns the anchor (the dot's wrapper, or the chip's cell),
   // flipping above only if it would overflow the bottom. Its width and left edge come
   // from pickerSpan: the style panel's span inside the panel, the row's own otherwise.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     const margin = 8
@@ -262,65 +260,54 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
     })
   }, [anchor])
 
-  useEffect(() => {
-    let swallowClick: ((ev: Event) => void) | null = null
-    const onDown = (e: PointerEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node
-      if (ref.current?.contains(t) || anchor.contains(t)) return
-      onClose()
-      // Consume the dismiss gesture: swallow the click this pointerdown becomes, so the
-      // element under the pointer (e.g. a section's collapse toggle) isn't ALSO activated.
-      swallowClick = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); document.removeEventListener('click', swallowClick!, true); swallowClick = null }
-      document.addEventListener('click', swallowClick, true)
-      window.setTimeout(() => { if (swallowClick) { document.removeEventListener('click', swallowClick, true); swallowClick = null } }, 300)
+  useDomListener(() => document, 'pointerdown', (e) => {
+    if (!(e.target instanceof Node)) return
+    if (ref.current?.contains(e.target) || anchor.contains(e.target)) return
+    onClose()
+    let cancelFallback = () => {}
+    const swallowDismissClick = (ev: Event) => {
+      ev.stopPropagation()
+      ev.preventDefault()
+      document.removeEventListener('click', swallowDismissClick, true)
+      cancelFallback()
     }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return }
-      const list = visibleRef.current
-      if (e.key === 'Enter') {
-        const row = highlightRef.current == null ? undefined : list[highlightRef.current]
-        if (!row) return
-        e.preventDefault()
-        e.stopPropagation()
-        onPickRef.current(row.binding)
-        return
-      }
-      const down = e.key === 'ArrowDown' || e.key === 'ArrowRight'
-      const up = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
-      if ((!down && !up) || !list.length) return
+    document.addEventListener('click', swallowDismissClick, true)
+    cancelFallback = delay(() => { document.removeEventListener('click', swallowDismissClick, true) }, 300)
+  }, { capture: true, deps: [anchor] })
+  // widget-local: Arrow keys, Enter, and Escape move inside the open variable chooser.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent)) return
+    if (e.key === 'Escape') { onClose(); return }
+    const list = visibleRef.current
+    if (e.key === 'Enter') {
+      const row = highlightRef.current == null ? undefined : list[highlightRef.current]
+      if (!row) return
       e.preventDefault()
       e.stopPropagation()
-      setHighlight((i) => (down
-        ? (i == null ? 0 : Math.min(list.length - 1, i + 1))
-        : (i == null ? list.length - 1 : Math.max(0, i - 1))))
+      onPickRef.current(row.binding)
+      return
     }
-    const onFocusIn = (e: FocusEvent) => {
-      const t = e.target
-      if (!(t instanceof Node)) return
-      if (ref.current?.contains(t) || anchor.contains(t)) return
-      onClose()
-    }
-    document.addEventListener('pointerdown', onDown, true)
-    // widget-local: Arrow keys, Enter, and Escape move inside the open variable chooser.
-    document.addEventListener('keydown', onKey, true)
-    document.addEventListener('focusin', onFocusIn, true)
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true)
-      document.removeEventListener('keydown', onKey, true)
-      document.removeEventListener('focusin', onFocusIn, true)
-      // NOTE: deliberately do NOT remove the swallow-click listener here. Closing the
-      // popup unmounts this picker (running cleanup) BEFORE the pending click fires, so
-      // removing it here would let that click through to the element underneath. It
-      // removes itself once it swallows the click (or via its own 300ms fallback).
-    }
-  }, [anchor, onClose])
+    const down = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+    const up = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+    if ((!down && !up) || !list.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    setHighlight((i) => (down
+      ? (i == null ? 0 : Math.min(list.length - 1, i + 1))
+      : (i == null ? list.length - 1 : Math.max(0, i - 1))))
+  }, { capture: true })
+  useDomListener(() => document, 'focusin', (e) => {
+    const t = e.target
+    if (!(t instanceof Node)) return
+    if (ref.current?.contains(t) || anchor.contains(t)) return
+    onClose()
+  }, { capture: true, deps: [anchor] })
 
   // Lock the panel's scroll while the picker is open — it covers most of the panel, so
   // scrolling the rows behind it is disorienting (and moves the picker's anchor).
   // Hiding overflow removes the scrollbar; if it took up space (a classic, non-overlay
   // scrollbar), reserve that width as padding so the panel content doesn't shift.
-  useEffect(() => {
+  useExternalSync(() => {
     const scroller = panelBox(anchor)
     if (!scroller) return
     const barWidth = scroller.offsetWidth - scroller.clientWidth
@@ -346,15 +333,13 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   onHighlightRef.current = onHighlight
   const highlightedBinding = highlight != null && highlight < visible.length ? visible[highlight].binding : null
 
-  useLayoutEffect(() => {
-    if (highlight != null && highlight >= visible.length) setHighlight(null)
-  }, [highlight, visible.length])
+  if (highlight != null && highlight >= visible.length) setHighlight(null)
 
-  useLayoutEffect(() => {
+  useExternalSync(() => {
     onHighlightRef.current?.(highlightedBinding)
   }, [highlightedBinding])
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (highlight == null) return
     ref.current?.querySelectorAll<HTMLElement>('.embed-editor_varpicker-item')[highlight]?.scrollIntoView({ block: 'nearest' })
   }, [highlight])
@@ -652,7 +637,7 @@ function TokenField({
     onDraft?.(next)
   }
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = editorRef.current
     if (!el || value === synced.current) return
     synced.current = value
@@ -671,7 +656,7 @@ function TokenField({
 
   // Refresh the chip label if it resolves later (async variable load) — but only while
   // unfocused, so an active caret is never disturbed.
-  useEffect(() => {
+  useExternalSync(() => {
     const el = editorRef.current
     if (!el || document.activeElement === el) return
     synced.current = value
@@ -827,7 +812,7 @@ export default function VariableConnect({ onPick, onDraft, disabled, ariaLabel =
     }
     tellStylePreview({ path, prop, value: binding })
   }, [prop, reader])
-  useLayoutEffect(() => {
+  useExternalSync(() => {
     if (!open) return undefined
     return () => { tellStylePreview(null) }
   }, [open])
