@@ -1,6 +1,7 @@
 // consumer: IDE shell File tree — navigate + CRUD (#593/#594).
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useDomListener, useLoad } from '../../framework/index.ts';
 import FolderTree from '../../primitives/ui/FolderTree.tsx';
 import type { FolderHeadProps } from '../../primitives/ui/FolderTree.tsx';
 import {
@@ -130,16 +131,15 @@ export default function IdeFileTree({
   const [prompt, setPrompt] = useState<NamePrompt | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // Drop optimistic folders once the listing (or a file under them) would show them.
-    if (!rels) return;
-    setExtraFolders((prev) =>
-      prev.filter(
-        (folder) =>
-          !rels.some((r) => r === folder || r.startsWith(`${folder}/`)),
-      ),
-    );
-  }, [rels]);
+  const [prunedFor, setPrunedFor] = useState(rels);
+  if (rels !== prunedFor) {
+    setPrunedFor(rels);
+    if (rels) {
+      setExtraFolders((prev) =>
+        prev.filter((folder) => !rels.some((r) => r === folder || r.startsWith(`${folder}/`))),
+      );
+    }
+  }
 
   const openContextMenu = (e: React.MouseEvent, target: IdeFileTreeTarget) => {
     e.preventDefault();
@@ -148,24 +148,26 @@ export default function IdeFileTree({
     setCtx({ x: e.clientX, y: e.clientY, target });
   };
 
-  useEffect(() => {
-    if (!ctx) return;
-    const onDown = (e: MouseEvent) => {
+  const ctxOpen = ctx !== null;
+  useDomListener(
+    () => (ctxOpen ? document : null),
+    'mousedown',
+    (e) => {
       if (menuRef.current && e.target instanceof Node && !menuRef.current.contains(e.target)) {
         setCtx(null);
       }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setCtx(null);
-    };
-    document.addEventListener('mousedown', onDown);
-    // widget-local: Escape dismisses the open File tree context menu.
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [ctx]);
+    },
+    { deps: [ctxOpen] },
+  );
+  // widget-local: Escape dismisses the open File tree context menu.
+  useDomListener(
+    () => (ctxOpen ? document : null),
+    'keydown',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') setCtx(null);
+    },
+    { deps: [ctxOpen] },
+  );
 
   const parentRelFor = (target: IdeFileTreeTarget): string => {
     if (target.kind === 'root') return '';
@@ -340,39 +342,25 @@ export default function IdeFileTree({
   );
 }
 
+const NO_RELS: string[] = [];
+
 /** Load project-relative paths for the File tree (gitignore-aware via git ls-files). */
 export function useIdeFileListing(
   projectPath: string | null,
   listRels: (projectPath: string) => Promise<string[]>,
 ): { rels: string[] | null; error: string | null; reload: () => void } {
-  const [rels, setRels] = useState<string[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    if (!projectPath) {
-      setRels([]);
-      setError(null);
-      return;
-    }
-    let cancelled = false;
-    setRels(null);
-    setError(null);
-    void listRels(projectPath)
-      .then((next) => {
-        if (!cancelled) setRels(next);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        const message =
-          err instanceof Error ? err.message : "Couldn't load the File tree";
-        setError(message);
-        setRels([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [projectPath, listRels, tick]);
+  const listing = useLoad(
+    () => (projectPath ? listRels(projectPath) : Promise.resolve([])),
+    [projectPath, listRels, tick],
+  );
+  const rels = listing.status === 'ready' ? listing.value : listing.status === 'error' ? NO_RELS : null;
+  const error =
+    listing.status === 'error'
+      ? listing.error instanceof Error
+        ? listing.error.message
+        : "Couldn't load the File tree"
+      : null;
 
   return {
     rels,

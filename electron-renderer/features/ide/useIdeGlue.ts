@@ -1,7 +1,8 @@
 // consumer: compositor (App) — IDE mode enter/save/close glue around the IDE mode controller (#702).
 // compositor hook — IDE enter, save, and project-close (#702)
 // dirty-leave confirm stays in the compositor (it needs the confirm host)
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useSubscription } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc.ts';
 import { usePageStore, filePathOf } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
@@ -145,13 +146,16 @@ export function useIdeGlue({
   }, [ideController, showToast]);
 
   // Drop IDE mode when the project closes — no reload; there is nothing to show.
-  const project = usePageStore((s) => s.project);
-  useEffect(() => {
-    if (!project) {
-      ideController.resetToVisual();
-      setDockDraft(null);
-    }
-  }, [ideController, project, setDockDraft]);
+  useSubscription(
+    () =>
+      usePageStore.subscribe((next, prev) => {
+        if (prev.project && !next.project) {
+          ideController.resetToVisual();
+          setDockDraft(null);
+        }
+      }),
+    [ideController, setDockDraft],
+  );
 
   return { ideController, editorMode, ideMode, enterIdeMode, saveIdeBuffer, absToRel };
 }

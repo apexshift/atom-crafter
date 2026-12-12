@@ -1,7 +1,7 @@
 // consumer: IDE shell Monaco surface (#591) — raw monaco-editor, no React CDN wrapper.
 
 import './monaco-env.ts';
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import * as monaco from 'monaco-editor';
 import 'monaco-editor/min/vs/editor/editor.main.css';
 import { registerAstroLanguage } from './astroLanguage.ts';
@@ -9,6 +9,7 @@ import { attachAstroMarkers } from './astroMarkers.ts';
 import { attachHtmlMarkers } from './htmlMarkers.ts';
 import { registerImportLinks } from './importLinkProvider.ts';
 import type { ImportAliases } from './importLinks.ts';
+import { useExternalSync } from '../../framework/index.ts';
 
 registerAstroLanguage(monaco);
 
@@ -82,7 +83,7 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
     },
   }));
 
-  useEffect(() => {
+  useExternalSync(() => {
     const host = hostRef.current;
     if (!host) return;
 
@@ -138,7 +139,7 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
   }, []);
 
   // Import links route here; a new alias set relinks open editors.
-  useEffect(
+  useExternalSync(
     () =>
       importLinks.setTarget({
         open: (fromPath, specifier) => onOpenImportRef.current?.(fromPath, specifier),
@@ -148,7 +149,7 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
   );
 
   // Path / language → model swap. Value sync when parent text differs.
-  useEffect(() => {
+  useExternalSync(() => {
     const editor = editorRef.current;
     if (!editor) return;
 
@@ -184,7 +185,7 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
 
   // Astro frontmatter diagnostics: shadow TS model → remap markers to real file.
   // importAliases is included so path-alias changes reconfigure the TS worker.
-  useEffect(() => {
+  useExternalSync(() => {
     if (language !== 'astro') return;
     const model = modelRef.current;
     if (!model) return;
@@ -193,7 +194,7 @@ const MonacoEditor = forwardRef<MonacoEditorHandle, MonacoEditorProps>(function 
   }, [path, language, importAliases]);
 
   // HTML structural diagnostics: validate open/close tag structure.
-  useEffect(() => {
+  useExternalSync(() => {
     if (language !== 'html' && language !== 'astro') return;
     const model = modelRef.current;
     if (!model) return;

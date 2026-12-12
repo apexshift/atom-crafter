@@ -2,7 +2,7 @@
 // Reads tsconfig.json (else jsconfig.json) once per project, so `@/…` imports
 // resolve the way Astro / Vite resolve them.
 
-import { useEffect, useState } from 'react';
+import { useLoad } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc.ts';
 import { parseTsconfigAliases, type ImportAliases } from './importLinks.ts';
 
@@ -14,22 +14,15 @@ async function readConfigText(rel: string): Promise<string | null> {
   return typeof r.value.text === 'string' ? r.value.text : null;
 }
 
+async function loadAliases(): Promise<ImportAliases | null> {
+  for (const rel of CONFIG_FILES) {
+    const text = await readConfigText(rel);
+    if (text !== null) return parseTsconfigAliases(text);
+  }
+  return null;
+}
+
 export function useImportAliases(projectPath: string): ImportAliases | null {
-  const [aliases, setAliases] = useState<ImportAliases | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      for (const rel of CONFIG_FILES) {
-        const text = await readConfigText(rel);
-        if (text === null) continue;
-        if (!cancelled) setAliases(parseTsconfigAliases(text));
-        return;
-      }
-      if (!cancelled) setAliases(null);
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [projectPath]);
-  return aliases;
+  const aliases = useLoad(loadAliases, [projectPath]);
+  return aliases.status === 'ready' ? aliases.value : null;
 }

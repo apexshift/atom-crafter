@@ -27,3 +27,4 @@ Preconditions:
 
 - `editorButton` is true when the tree contains exactly one button named `Keyboard Shortcuts`. After `open`, choosing Code unmounts that button, so the flag becomes false. The same false value is also the welcome screen, where that rail is absent.
 - Do not enter Code while the code dock shows `Code •`. That path asks `Apply code dock edits?` first. The Code dock feature drives that prompt.
+- The site that `open` writes has no `.git`, so the File tree shows "No files in this project." (#1279). To prove the tree, run `git init` and a first commit inside `.run/site`, then create a file with `New file in src/`. The create reloads the tree, which then lists `public/` and `src/`.
