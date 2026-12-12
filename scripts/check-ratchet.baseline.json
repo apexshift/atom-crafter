@@ -3,8 +3,8 @@
     "local/no-raw-timer": 38,
     "local/no-unvalidated-assertion": 20,
     "max-lines": 8,
-    "no-restricted-imports": 48,
-    "no-restricted-syntax": 114
+    "no-restricted-imports": 40,
+    "no-restricted-syntax": 92
   },
   "typecheck": {
     "TS18047": 4,

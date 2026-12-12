@@ -1,5 +1,6 @@
 // consumer: instance-prop derivation hook extracted from App.tsx (#681).
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useLoad } from "../../framework";
 import { usePageStore } from "../../client/page/usePageStore.js";
 import { pageRepo } from "../../platform/pageRepo.js";
 import { resolveInstanceProps } from "./component-model/instanceProps.js";
@@ -38,14 +39,6 @@ function nodeAtPath(
   return node;
 }
 
-/**
- * Derives instance props for the currently selected component.
- *
- * Reads `editStack`, `collectionSamples`, and `collections` from
- * `usePageStore`, makes an async `pageRepo.read()` IPC call, looks up the
- * node, runs `resolveInstanceProps()`, and returns the result.  The `dropped`
- * guard suppresses async updates after the hook unmounts.
- */
 export function useInstanceProps(): Record<string, unknown> | null {
   const editStack = usePageStore((s) => s.editStack);
   const collectionSamples = usePageStore((s) => s.collectionSamples);
@@ -61,50 +54,41 @@ export function useInstanceProps(): Record<string, unknown> | null {
     currentPage?.kind === "component" ? currentPage.focusPath : null;
   const hostFile = editStack.length > 1 ? editStack[0] : null;
 
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!focusOf || !hostFile || !hostFile.path) {
       setInstanceProps(null);
-      return undefined;
+      return;
     }
     const hostFilePath = hostFile.path;
-    let dropped = false;
-    void (async () => {
-      try {
-        const rh = await pageRepo.read(hostFilePath);
-        const hostModel = rh.ok && rh.value.editable ? rh.value.model : null;
-        if (dropped || !hostModel) return;
-        const trail = (String(focusOf).split("|").pop() || "0")
-          .split(".")
-          .map(Number);
-        const instance = nodeAtPath(hostModel.nodes, trail);
-        if (!instance) {
-          setInstanceProps(null);
-          return;
-        }
-        // The scope at the instance: the file's frontmatter, and the loops
-        // around it — `project` inside `projects.map(…)` is what its props are
-        // written against.
-        const chain = ancestorChain(hostModel.nodes, instance.id) || [];
-        setInstanceProps(
-          resolveInstanceProps(instance, {
-            frontmatter: hostModel.extraFrontmatter || "",
-            imports: hostModel.imports || [],
-            ancestorHeads: chain
-              .slice(0, -1)
-              .filter((n) => n.kind === "map")
-              .map((n) => n.head)
-              .filter((h): h is string => typeof h === "string"),
-            collectionSamples,
-            collections,
-          }),
-        );
-      } catch {
-        if (!dropped) setInstanceProps(null);
+    try {
+      const rh = await pageRepo.read(hostFilePath);
+      const hostModel = rh.ok && rh.value.editable ? rh.value.model : null;
+      if (signal.aborted || !hostModel) return;
+      const trail = (String(focusOf).split("|").pop() || "0")
+        .split(".")
+        .map(Number);
+      const instance = nodeAtPath(hostModel.nodes, trail);
+      if (!instance) {
+        setInstanceProps(null);
+        return;
       }
-    })();
-    return () => {
-      dropped = true;
-    };
+      const chain = ancestorChain(hostModel.nodes, instance.id) || [];
+      setInstanceProps(
+        resolveInstanceProps(instance, {
+          frontmatter: hostModel.extraFrontmatter || "",
+          imports: hostModel.imports || [],
+          ancestorHeads: chain
+            .slice(0, -1)
+            .filter((n) => n.kind === "map")
+            .map((n) => n.head)
+            .filter((h): h is string => typeof h === "string"),
+          collectionSamples,
+          collections,
+        }),
+      );
+    } catch {
+      if (!signal.aborted) setInstanceProps(null);
+    }
   }, [focusOf, hostFile?.path, collectionSamples, collections]);
 
   return instanceProps;

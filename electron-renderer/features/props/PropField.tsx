@@ -1,10 +1,10 @@
 import {
-  useEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { useDomListener, useLoad } from '../../framework';
 import Select, { selectPreviewHandlers } from '../../primitives/ui/Select.jsx';
 import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
 import PropDocHint from '../../primitives/ui/PropDocHint.jsx';
@@ -134,22 +134,19 @@ function AssetImportField({
   assetCtx: AssetCtx;
   onChange: (value: PropValue | undefined, immediate?: boolean) => void;
 }) {
-  const [rel, setRel] = useState<string | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    setRel(null);
-    ipc.src
-      .resolvePath({
+  const resolved = useLoad(
+    () =>
+      ipc.src.resolvePath({
         projectPath: assetCtx.projectPath || '',
         fromFile: assetCtx.filePath || '',
         spec: binding.spec,
-      })
-      .then((r) => live && setRel(r.ok && r.value?.ok ? r.value.rel ?? null : null));
-    return () => {
-      live = false;
-    };
-  }, [binding.spec, assetCtx.projectPath, assetCtx.filePath]);
+      }),
+    [binding.spec, assetCtx.projectPath, assetCtx.filePath],
+  );
+  const rel =
+    resolved.status === 'ready' && resolved.value.ok && resolved.value.value?.ok
+      ? resolved.value.value.rel ?? null
+      : null;
 
   return (
     <AssetField
@@ -425,7 +422,11 @@ export function PropField({
   const bindApiRef = useRef<{ insert: (path: string) => void } | null>(null);
   // The same field component edits the next node's prop of this name, so the
   // switch has to go back to what THAT value is.
-  useEffect(() => setCustom(false), [nodeKey, name]);
+  const [seenField, setSeenField] = useState({ nodeKey, name });
+  if (seenField.nodeKey !== nodeKey || seenField.name !== name) {
+    setSeenField({ nodeKey, name });
+    setCustom(false);
+  }
   // Attribute rows edit as name/value pairs, and `slot` names one of the
   // parent's slots, which is markup rather than data — neither has anything to
   // bind to.
@@ -1085,28 +1086,18 @@ function ResetMenu({
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const onScroll = (e: Event) => {
-      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
-      onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the reset menu.
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onClose);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onClose);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
+  });
+  // widget-local: Escape closes the reset menu.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
+  useDomListener(() => window, 'scroll', (e) => {
+    if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+    onClose();
+  }, { capture: true });
+  useDomListener(() => window, 'resize', onClose);
 
   return (
     <div ref={ref} className="prop-menu" style={{ left: pos.left, top: pos.top }}>

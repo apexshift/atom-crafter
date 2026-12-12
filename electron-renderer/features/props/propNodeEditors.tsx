@@ -1,12 +1,11 @@
 import {
-  useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
   type RefObject,
 } from 'react';
+import { useBeforePaint } from '../../framework';
 import { HTML_TAGS } from '../../../engine/schema/elementSchemas.js';
 import { elementIcon, astroAssetIcon, LayoutIcon, ElementComponentIcon, TagIcon, CodeIcon } from '../../primitives/icons/index.ts';
 import ExprInput, { type ExprInputApi } from '../../primitives/ui/ExprInput.jsx';
@@ -143,16 +142,14 @@ export function MapEditor({
   const [, setCustom] = useState(false);
 
   // External changes (undo, file reload, code edits below) re-sync fields.
-  useEffect(() => {
-    if (node.head !== lastBuiltRef.current) {
-      const p = parseMapHead(node.head);
-      if (p) {
-        setFields(p);
-        setCustom(isCustomData(p.data));
-      }
-      lastBuiltRef.current = node.head;
+  if (node.head !== lastBuiltRef.current) {
+    const p = parseMapHead(node.head);
+    if (p) {
+      setFields(p);
+      setCustom(isCustomData(p.data));
     }
-  }, [node.head]);
+    lastBuiltRef.current = node.head;
+  }
 
   // Typing only updates local state; the head is written on blur/Enter/pick
   // so half-typed values never run in the preview.
@@ -416,10 +413,12 @@ export function TagField({
     draftRef.current = v;
     setDraft(v);
   };
-  useEffect(() => {
+  const [seenTag, setSeenTag] = useState(tag);
+  if (seenTag !== tag) {
+    setSeenTag(tag);
     committedRef.current = tag;
     updateDraft(tag);
-  }, [tag]);
+  }
 
   // Components as well as tags: Astro tells them apart by case, and so does
   // this list — typing a capital narrows to what the page can actually
@@ -443,7 +442,7 @@ export function TagField({
           .slice(0, 12)
       : [];
 
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!matches.length || !wrapRef.current) {
       setPopupPos(null);
       return;

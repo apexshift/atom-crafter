@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useImperativeHandle, useRef, useState, type RefObject } from 'react';
+import { useDomListener } from '../../framework';
 import ExprInput, { type ExprChipRange, type ExprCompletion, type ExprInputApi } from '../../primitives/ui/ExprInput.jsx';
 import BindInput, { type BindInputApi, type BindPart } from '../../primitives/ui/BindInput.jsx';
 import DataPicker, { type DataPickerEntries, type DataQuery, type DataTreeNode } from '../../primitives/ui/DataPicker.jsx';
@@ -376,38 +377,19 @@ export function FieldDataPicker({
   onClose: () => void;
 }) {
   const pick = (path: string, query: DataQuery | null) => onPick(resolvePick(path, query, bindCtx));
-  useEffect(() => {
-    const close = (e: MouseEvent) => {
-      // The thing that opened it is not "outside": letting the mousedown close
-      // it would leave the click that follows to open it straight back up.
-      //
-      // A chip is in that list because it opens the picker ON MOUSEDOWN — the
-      // caret must not land inside a name — and React flushes this effect
-      // synchronously for a discrete event, so the listener below is live
-      // while the very mousedown that opened the picker is still on its way up
-      // to document. Without the chip here, pressing it opened the picker and
-      // closed it again before the button came back up, which looked like a
-      // chip that did nothing at all. Clicking it again still closes, through
-      // the same toggle that opened it.
-      if (closestFrom(e.target, '.bind-menu, .bind-handle, .cm-chip')) return;
-      onClose();
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    const onScroll = (e: Event) => {
-      if (closestFrom(e.target, '.bind-menu')) return;
-      onClose();
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the binding menu.
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onClose);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onClose);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    if (closestFrom(e.target, '.bind-menu, .bind-handle, .cm-chip')) return;
+    onClose();
+  });
+  // widget-local: Escape closes the binding menu.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
+  useDomListener(() => window, 'scroll', (e) => {
+    if (closestFrom(e.target, '.bind-menu')) return;
+    onClose();
+  }, { capture: true });
+  useDomListener(() => window, 'resize', onClose);
 
   return (
     <PopupSurface className="bind-menu" style={{ left: pos.left, top: pos.top, width: pos.width }}>
@@ -456,6 +438,8 @@ function chipPath(chip: FieldChip | null): string {
 // for the first; per chip, the question has an answer every time.
 // The braces button drops a new chip in at the caret. All of it opens the same
 // picker, which is where the data itself is.
+type InsertApi = { insert: (path: string) => void } | null;
+
 export function BindField({
   value,
   field,
@@ -472,7 +456,7 @@ export function BindField({
   autoFocus?: boolean;
   bindCtx: BindCtx;
   dataCtx: DataCtx;
-  apiRef?: RefObject<{ insert: (path: string) => void } | null>;
+  apiRef?: RefObject<InsertApi>;
   onChange: (value: PropValue | undefined, commit?: boolean) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -580,43 +564,28 @@ export function BindField({
     else inputRef.current?.insert(path);
   };
 
-  useEffect(() => {
-    if (!menu) return undefined;
-    const close = (e: MouseEvent) => {
-      if (closestFrom(e.target, '.bind-menu, .bind-pick')) return;
-      // `.cm-chip` for the same reason as the rest: a chip opens this picker on
-      // mousedown, and this listener is live before that mousedown has finished
-      // reaching document — so a chip missing from the list opens the picker and
-      // closes it in the one press. Only a chip in THIS field, though: pressing
-      // one somewhere else is how you move on, and leaving both open left two
-      // pickers over the panel, one of them about a value nobody was looking at.
-      if (!(e.target instanceof Element)) {
-        setMenu(null);
-        return;
-      }
-      const chip = e.target.closest?.('.expr-chip, .cm-chip');
-      if (chip && wrapRef.current?.contains(chip)) return;
+  const menuOpen = menu !== null;
+  const menuDocument = () => (menuOpen ? document : null);
+  const menuWindow = () => (menuOpen ? window : null);
+  useDomListener(menuDocument, 'mousedown', (e) => {
+    if (closestFrom(e.target, '.bind-menu, .bind-pick')) return;
+    if (!(e.target instanceof Element)) {
       setMenu(null);
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(null);
-    const onScroll = (e: Event) => {
-      // The list scrolls inside itself; the panel behind it moves the field
-      // out from under it, so that one closes it.
-      if (closestFrom(e.target, '.bind-menu')) return;
-      setMenu(null);
-    };
-    const onResize = () => setMenu(null);
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the expression picker.
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onResize);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onResize);
-    };
-  }, [menu]);
+      return;
+    }
+    const chip = e.target.closest?.('.expr-chip, .cm-chip');
+    if (chip && wrapRef.current?.contains(chip)) return;
+    setMenu(null);
+  }, { deps: [menuOpen] });
+  // widget-local: Escape closes the expression picker.
+  useDomListener(menuDocument, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') setMenu(null);
+  }, { deps: [menuOpen] });
+  useDomListener(menuWindow, 'scroll', (e) => {
+    if (closestFrom(e.target, '.bind-menu')) return;
+    setMenu(null);
+  }, { capture: true, deps: [menuOpen] });
+  useDomListener(menuWindow, 'resize', () => setMenu(null), { deps: [menuOpen] });
 
   const list = menu && (
     <PopupSurface
@@ -655,13 +624,11 @@ export function BindField({
   // The field's handle inserts through here, so one picker serves both the
   // chip already in the field and the next one. Null while the code editor is
   // up: that holds one expression, so a pick replaces it instead.
-  useEffect(() => {
-    if (!apiRef) return undefined;
-    apiRef.current = showInput ? { insert: (path) => inputRef.current?.insert(path) } : null;
-    return () => {
-      apiRef.current = null;
-    };
-  });
+  useImperativeHandle<InsertApi, InsertApi>(
+    apiRef,
+    () => (showInput ? { insert: (path) => inputRef.current?.insert(path) } : null),
+    [showInput],
+  );
 
   if (showInput) {
     return (
@@ -748,18 +715,13 @@ export function ValueCodeEditor({
   const ref = useRef<HTMLDivElement>(null);
   const apiRef = useRef<ExprInputApi | null>(null);
   const [pick, setPick] = useState<{ chip: ExprChipRange | null; pos: PopupPos } | null>(null);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && !containsTarget(ref.current, e.target)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the value code editor.
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'pointerdown', (e) => {
+    if (ref.current && !containsTarget(ref.current, e.target)) onClose();
+  }, { capture: true });
+  // widget-local: Escape closes the value code editor.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  }, { capture: true });
 
   return (
     <div
@@ -880,30 +842,14 @@ export function VarSourceEditor({
   // Capture phase: what's inside is CodeMirror and what's around it is the
   // panel's own pointer/key handling, either of which can stop an event before
   // a bubbling listener on the document would see it.
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (!ref.current || containsTarget(ref.current, e.target)) return;
-      // A press outside commits, the way leaving any field does — and if that
-      // fails, the popup stays up holding the message. Closing on the press
-      // that produced the error would be showing it to nobody. Escape and the
-      // × still close, so this is a reason to stay, not a trap.
-      if (commit(draftRef.current)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes the declaration editor.
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  });
-
-  // Read by the document listener above, which is registered once per render
-  // and must not close over a stale draft.
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  useDomListener(() => document, 'pointerdown', (e) => {
+    if (!ref.current || containsTarget(ref.current, e.target)) return;
+    if (commit(draft)) onClose();
+  }, { capture: true });
+  // widget-local: Escape closes the declaration editor.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  }, { capture: true });
 
   // Outside edits (undo) reach the editor as a changed statement; our own
   // writes come back identical, so typing isn't fought.
