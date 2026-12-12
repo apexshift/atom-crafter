@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useDomListener, useExternalSync, useLoad, type Cancel } from '../../framework'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { ReactNode } from 'react'
@@ -174,11 +175,11 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
 
   useStyleFieldDraft(focused, value, setDraft)
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
+  const cancelLive = () => { if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null } }
+  useExternalSync(() => cancelLive, [])
 
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => {
@@ -191,7 +192,7 @@ export function LiveInput({ value, busy, placeholder, ariaLabel, className, data
   const scheduleLive = (text: string) => {
     if (!onLiveCommit) return
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; liveNow(text) }, 100)
   }
   const commit = (text = draft) => {
     const trimmed = text.trim()
@@ -345,14 +346,10 @@ function quoteFamily(name: string): string {
 
 function FontFamilyField({ read, busy, setProp, clearProp, liveSetProp, onProvenance, onSelectSelector }: Props) {
   const d = displayOf(read('font-family'))
-  const [fonts, setFonts] = useState<string[]>([])
   const [forceCustom, setForceCustom] = useState(false)
   const reader = useHostReader()
-  useEffect(() => {
-    let live = true
-    void getProjectFontFamilies(reader).then((list) => { if (live) setFonts(list) })
-    return () => { live = false }
-  }, [])
+  const fontsLoad = useLoad(() => getProjectFontFamilies(reader), [])
+  const fonts = fontsLoad.status === 'ready' ? fontsLoad.value : []
 
   // The project's discovered fonts (variables + fonts used on any style) minus the ones
   // already listed under Google/Web — what's left are the project's own custom fonts.
@@ -809,23 +806,17 @@ function MorePopover({ title, active, busy, children }: {
 }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const target = event.target as Element | null
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (rootRef.current?.contains(target as Node)) return
-      // A label inside the popover can open the provenance popover, which is portaled
-      // to <body> (outside this wrapper) — clicks there must not close the popover.
-      if (target?.closest?.('.embed-editor_provenance')) return
-      setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the More popover.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
+  const openDocument = () => (open ? document : null)
+  useDomListener(openDocument, 'mousedown', (event) => {
+    const target = event.target
+    if (target instanceof Node && rootRef.current?.contains(target)) return
+    if (target instanceof Element && target.closest('.embed-editor_provenance')) return
+    setOpen(false)
+  }, { deps: [open] })
+  // widget-local: Escape closes the More popover.
+  useDomListener(openDocument, 'keydown', (event) => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape') setOpen(false)
+  }, { deps: [open] })
   return (
     <div ref={rootRef} className="embed-editor_more">
       <button
@@ -1088,7 +1079,7 @@ function EnumSelect({ prop, ariaLabel, fallback, options: opts, forceCustom, set
   // its draft has synced to `unset` — autoFocus would grab it before the write lands.
   const wantFocus = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  useEffect(() => {
+  useExternalSync(() => {
     if (customMode && wantFocus.current && !busy) {
       wantFocus.current = false
       inputRef.current?.focus()

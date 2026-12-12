@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { lazy, Suspense, useEffect, useRef, useState, type JSX } from 'react'
+import { lazy, Suspense, useRef, useState, type JSX } from 'react'
+import { delay, useDomListener, useExternalSync, type Cancel } from '../../framework'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { parseHideable, serializeHideable, type Hideable } from './lib/hideable'
@@ -129,15 +130,15 @@ function LiveText({ prop, placeholder, props, dragging }: { prop: string; placeh
   const external = dragging ?? (d.present ? (d.important ? `${d.value} !important` : d.value) : '')
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, external, setDraft)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
+  const cancel = () => { if (timer.current != null) { timer.current(); timer.current = null } }
+  useExternalSync(() => cancel, [])
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => { const t = text.trim(); if (t) { const p = parseImportant(t); liveSetProp(prop, p.value, p.important) } }
   const live = (text: string) => {
     cancel()
-    timer.current = window.setTimeout(() => liveNow(text), 100)
+    timer.current = delay(() => liveNow(text), 100)
   }
   const commit = (text = draft) => {
     const t = text.trim()
@@ -241,13 +242,13 @@ function CustomInput({ prop, value, placeholder, busy, autoFocus, setProp, liveS
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, value, setDraft)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
+  const cancel = () => { if (timer.current != null) { timer.current(); timer.current = null } }
+  useExternalSync(() => cancel, [])
   const live = (text: string) => {
     cancel()
-    timer.current = window.setTimeout(() => { const t = text.trim(); if (t) { const p = parseImportant(t); liveSetProp(prop, p.value, p.important) } }, 100)
+    timer.current = delay(() => { const t = text.trim(); if (t) { const p = parseImportant(t); liveSetProp(prop, p.value, p.important) } }, 100)
   }
   const commit = () => {
     const t = draft.trim()
@@ -528,12 +529,12 @@ function AxisInput({ type, label, value, placeholder, busy, onPreview, onLive, o
 
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, value, setDraft)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
+  const cancel = () => { if (timer.current != null) { timer.current(); timer.current = null } }
+  useExternalSync(() => cancel, [])
   const liveNow = (text: string) => { const t = text.trim(); if (t) onLive(t) }
-  const live = (text: string) => { cancel(); timer.current = window.setTimeout(() => liveNow(text), 100) }
+  const live = (text: string) => { cancel(); timer.current = delay(() => liveNow(text), 100) }
   const commit = (text = draft) => { const t = text.trim(); onCommit(t || placeholder) }
   const scrub = useScrub({
     value: draft,
@@ -600,7 +601,11 @@ function TransformEditor({ layer, busy, onChange }: { layer: Transform; busy: bo
   // derives from, so the partner slider (driven by its value prop) would otherwise sit
   // still until release. Mirror every edit here and feed these to the fields.
   const [live, setLive] = useState<{ x: string; y: string; z: string }>({ x: layer.x, y: layer.y, z: layer.z })
-  useEffect(() => { setLive({ x: layer.x, y: layer.y, z: layer.z }) }, [layer.x, layer.y, layer.z])
+  const [synced, setSynced] = useState(layer)
+  if (synced.x !== layer.x || synced.y !== layer.y || synced.z !== layer.z) {
+    setSynced(layer)
+    setLive({ x: layer.x, y: layer.y, z: layer.z })
+  }
   const bump = (patch: Partial<Transform>) => setLive((cur) => ({ x: patch.x ?? cur.x, y: patch.y ?? cur.y, z: patch.z ?? cur.z }))
   // One axis edit → the axes it actually drives (X and Y move together when linked).
   const px = (v: string): Partial<Transform> => (linkXY ? { x: v, y: v } : { x: v })
@@ -1020,35 +1025,34 @@ function clipPathType(value: string): string {
 function ClipPathModal({ props, value, onClose }: { props: Props; value: string; onClose: () => void }) {
   const { setProp, liveSetProp, clearProp } = props
   const pending = useRef<string | null>(null)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   const commit = () => {
-    if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null }
+    if (timer.current != null) { timer.current(); timer.current = null }
     if (pending.current != null) { setProp('clip-path', pending.current, false); pending.current = null }
   }
   // Flush any un-committed edit if the popup closes before it settles.
-  useEffect(() => commit, [])
+  useExternalSync(() => commit, [])
   // Stream fast previews as the shape is dragged; commit authoritatively (with the
   // panel's native→embed fallback) once edits settle, so a drag doesn't fire a
   // read-back per frame.
   const onApply = (value: string) => {
     liveSetProp('clip-path', value, false)
     pending.current = value
-    if (timer.current != null) window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(commit, 350)
+    timer.current?.()
+    timer.current = delay(commit, 350)
   }
   const onClear = () => {
-    if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null }
+    if (timer.current != null) { timer.current(); timer.current = null }
     pending.current = null
     clearProp('clip-path')
   }
   // Escape closes the sheet, unless something inside it (the preset list) already
   // took that Escape to close itself. With the shortcut help open, one Escape
   // closes both; pending edits are still flushed on unmount.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape' && !event.defaultPrevented) onClose() }
-    window.addEventListener('keydown', onKey) // widget-local: Escape closes the clip-path editor.
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // widget-local: Escape closes the clip-path editor.
+  useDomListener(() => window, 'keydown', (event) => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape' && !event.defaultPrevented) onClose()
+  })
   // `is-windowed`: the editor needs room, so this sheet sits centred in the whole
   // window rather than pinned to the style panel's column like the other popups.
   return createPortal(
