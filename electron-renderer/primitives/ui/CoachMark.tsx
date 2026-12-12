@@ -158,7 +158,7 @@ function CoachMarkContent({
           {stepIndex < totalSteps - 1 ? (
             <button className="coach-mark__btn coach-mark__btn--primary" onClick={onNext}>Next →</button>
           ) : (
-            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onDismiss}>Done</button>
+            <button className="coach-mark__btn coach-mark__btn--primary" onClick={onNext}>Done</button>
           )}
         </div>
       </div>
