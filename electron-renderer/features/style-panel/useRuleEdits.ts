@@ -48,7 +48,7 @@ const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs:
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
   save: SaveState
-  scan: StyleScanState
+  scan: Pick<StyleScanState, 'docByKey' | 'refreshDerived' | 'inComponentRef' | 'pageInstancesRef'>
   target: EditTarget
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
@@ -100,7 +100,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     return { rule: editRule, remap }
   }, [])
   // Run a synchronous AST mutation, refresh the model, then persist the embed.
-  const applyEdit = useCallback(async (rule: ParsedRule, mutate: () => boolean | void, recordHistory = true): Promise<boolean> => {
+  const applyEdit = useCallback(async (rule: ParsedRule, mutate: (live: ParsedRule) => boolean | void, recordHistory = true): Promise<boolean> => {
     const doc = docByKey.get(rule.embedKey)
     if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return false }
     setBusyBoth(true)
@@ -108,7 +108,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     // try/finally so `busy` ALWAYS clears — a throw here (e.g. materializing a complex
     // nested selector) must not leave the panel stuck busy, which disables every button.
     try {
-      const result = mutate()
+      const result = mutate(ruleStillInTree(doc, rule))
       if (result === false) { setStatus('Nothing to save.'); return false }
       // Persist FIRST, then rebuild the panel's own model. The write is what the canvas
       // sees, and refreshDerived re-resolves every rule against the element — running it
@@ -189,8 +189,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // concurrent saves can't race and keep only the last property.
   const onSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean) => {
     const props = Array.isArray(prop) ? prop : [prop]
-    void applyEdit(rule, () => {
-      const { rule: editRule } = splitForEdit(rule)
+    void applyEdit(rule, (live) => {
+      const { rule: editRule } = splitForEdit(live)
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(editRule, defs)
       let changed = false
@@ -202,8 +202,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
   }, [applyEdit, splitForEdit])
   const onClearProp = useCallback((rule: ParsedRule, prop: string | string[]) => {
     const props = Array.isArray(prop) ? prop : [prop]
-    void applyEdit(rule, () => {
-      const { rule: editRule } = splitForEdit(rule)
+    void applyEdit(rule, (live) => {
+      const { rule: editRule } = splitForEdit(live)
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(editRule, defs)
       return clearPropsInRule(editRule, props, defs, ctx) ? undefined : false
@@ -215,8 +215,8 @@ export function useRuleEdits({ reader, save, scan, target }: {
     sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
     clear: readonly string[] = [],
   ) => {
-    void applyEdit(rule, () => {
-      const { rule: editRule } = splitForEdit(rule)
+    void applyEdit(rule, (live) => {
+      const { rule: editRule } = splitForEdit(live)
       const defs = hostBreakpointDefs(reader.getState())
       const ctx = modelEditContext(editRule, defs)
       let changed = false
@@ -306,9 +306,10 @@ export function useRuleEdits({ reader, save, scan, target }: {
     liveModelPropsRef.current.delete(prop)
     const doc = docByKey.get(rule.embedKey)
     if (!doc) return
+    const liveRule = ruleStillInTree(doc, rule)
     if (viaModel) {
       const defs = hostBreakpointDefs(reader.getState())
-      const ctx = modelEditContext(rule, defs)
+      const ctx = modelEditContext(liveRule, defs)
       if (ctx) {
         if (origin) writeModelEdit(ctx, prop, origin, defs)
         else clearModelEdit(ctx, [prop], defs)
@@ -318,12 +319,12 @@ export function useRuleEdits({ reader, save, scan, target }: {
         return
       }
     }
-    const matches = declsFor(rule, prop)
+    const matches = declsFor(liveRule, prop)
     const target = matches.length ? matches[matches.length - 1] : null
     if (origin) {
-      if (setBoxSide(rule.node, prop, origin.value, origin.important)) { /* restored inside the shorthand */ }
+      if (setBoxSide(liveRule.node, prop, origin.value, origin.important)) { /* restored inside the shorthand */ }
       else if (target) { target.value = origin.value; target.important = origin.important }
-      else appendDecl(rule.node, prop, origin.value, origin.important)
+      else appendDecl(liveRule.node, prop, origin.value, origin.important)
     } else if (target) {
       target.remove()
     }
@@ -332,11 +333,11 @@ export function useRuleEdits({ reader, save, scan, target }: {
     })
   }, [docByKey, markPending, reader])
   const onRemoveRule = useCallback((rule: ParsedRule) => {
-    void applyEdit(rule, () => removeRule(splitForEdit(rule).rule))
+    void applyEdit(rule, (live) => removeRule(splitForEdit(live).rule))
   }, [applyEdit, splitForEdit])
   const onSaveRaw = useCallback((rule: ParsedRule, css: string, recordHistory = true) => {
-    return applyEdit(rule, () => {
-      const result = replaceRuleCss(rule, css)
+    return applyEdit(rule, (live) => {
+      const result = replaceRuleCss(live, css)
       if (!result.ok) { setSaveError(`Invalid CSS: ${result.error}`); return false }
       return true
     }, recordHistory)
