@@ -71,7 +71,6 @@ export function EditorTitlebar({
   const devUrl = useWorkspaceStore((s) => s.devUrl);
   const inPreview = useWorkspaceStore((s) => s.inPreview);
   const previewRef = useGitStore((s) => s.previewRef);
-  const commitRequest = useGitStore((s) => s.commitRequest);
   const dynamic =
     !ideMode && patternRoute?.includes("[")
       ? {
@@ -175,7 +174,6 @@ export function EditorTitlebar({
           showToast={showToast}
           flushSave={flushSave}
           onWorktreeChanged={reloadFromDisk}
-          commitRequest={commitRequest}
         />
         </div>
       </div>
