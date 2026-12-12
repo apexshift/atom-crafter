@@ -188,6 +188,34 @@ describe('git-history — reading history', { timeout: 60000 }, () => {
     expect(paths).toEqual(['docs/deep/more.md', 'docs/guide.md', 'src/index.astro']);
   });
 
+  test('every file lists a folder that is not a git repository from disk', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-hist-norepo-'));
+    dirs.push(dir);
+    write(dir, 'src/pages/index.astro', 'x\n');
+    write(dir, 'public/favicon.svg', 'x\n');
+    write(dir, 'package.json', '{}\n');
+    write(dir, 'node_modules/astro/index.js', 'x\n');
+    write(dir, 'dist/index.html', 'x\n');
+    write(dir, '.astro/types.d.ts', 'x\n');
+
+    expect(await allFiles(git, { projectPath: dir })).toEqual([
+      { path: 'package.json', status: null, staged: false },
+      { path: 'public/favicon.svg', status: null, staged: false },
+      { path: 'src/pages/index.astro', status: null, staged: false },
+    ]);
+  });
+
+  test('every file lists a project folder that a parent repository ignores', async () => {
+    const parent = await repo('parent');
+    write(parent, '.gitignore', 'sites/\n');
+    await commit(parent, 'base');
+    const dir = path.join(parent, 'sites', 'blog');
+    write(dir, 'src/pages/index.astro', 'x\n');
+
+    const paths = (await allFiles(git, { projectPath: dir })).map((f) => f.path);
+    expect(paths).toEqual(['src/pages/index.astro']);
+  });
+
   test('the working tree right now', async () => {
     const dir = await repo('status');
     write(dir, 'keep.txt', 'kept\n');

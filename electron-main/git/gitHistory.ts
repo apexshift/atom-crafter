@@ -27,6 +27,9 @@
 // "Home" needs the project's routing, which lives in main.js — so that
 // translation happens at the IPC edge, and this module stays about git.
 
+import { readdir } from 'node:fs/promises';
+import path from 'node:path';
+
 /** Injected git runner — main repairs PATH; tests call execFile plainly. */
 export type GitRunner = (
   projectPath: string,
@@ -301,6 +304,9 @@ export async function allFiles(
   git: GitRunner,
   { projectPath }: ProjectPathOptions
 ): Promise<{ path: string; status: string | null; staged: boolean }[]> {
+  if (!(await isWorkTreeRoot(git, projectPath))) {
+    return (await filesOnDisk(projectPath)).sort().map((p) => ({ path: p, status: null, staged: false }));
+  }
   const { stdout } = await git(projectPath, [
     'ls-files',
     '--cached',
@@ -326,6 +332,31 @@ export async function allFiles(
     const c = changed.get(p);
     return { path: p, status: c ? c.status : null, staged: c ? c.staged : false };
   });
+}
+
+async function isWorkTreeRoot(git: GitRunner, projectPath: string): Promise<boolean> {
+  try {
+    const { stdout } = await git(projectPath, ['rev-parse', '--show-prefix']);
+    return stdout.trim() === '';
+  } catch {
+    return false;
+  }
+}
+
+const NOT_PROJECT_FILES = new Set(['.git', 'node_modules', 'dist', '.astro', '.atomcrafter']);
+
+async function filesOnDisk(root: string, rel = ''): Promise<string[]> {
+  const entries = await readdir(path.join(root, rel), { withFileTypes: true });
+  const nested = await Promise.all(
+    entries
+      .filter((e) => !NOT_PROJECT_FILES.has(e.name))
+      .map(async (e) => {
+        const child = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) return filesOnDisk(root, child);
+        return e.isFile() ? [child] : [];
+      })
+  );
+  return nested.flat();
 }
 
 export interface FileAtOptions {
