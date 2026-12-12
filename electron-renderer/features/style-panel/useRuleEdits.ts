@@ -48,7 +48,7 @@ const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs:
 export function useRuleEdits({ reader, save, scan, target }: {
   reader: HostReader
   save: SaveState
-  scan: StyleScanState
+  scan: Pick<StyleScanState, 'docByKey' | 'refreshDerived' | 'inComponentRef' | 'pageInstancesRef'>
   target: EditTarget
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
