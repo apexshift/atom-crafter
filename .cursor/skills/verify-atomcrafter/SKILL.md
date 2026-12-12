@@ -70,6 +70,15 @@ node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser scree
 
 The snapshot file starts with the window title and the page URL, then the accessibility tree. The screenshot is a PNG of that page. A screenshot alone is not proof.
 
+To record a journey as video, start the recorder before the first step and stop it after the last:
+
+```bash
+node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser record start --path artifacts/start-menu/journey.mp4
+node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser record stop
+```
+
+`start` runs a detached worker that streams the page's CDP screencast into `ffmpeg` and writes an H.264 MP4 at 10 frames per second. It needs `ffmpeg` on the `PATH`. The worker repeats the last frame while the page is still, so the video runs at wall-clock speed. `stop` waits for `ffmpeg` to finish the file, prints its path, and on macOS opens it in the default player. It fails if the file is empty. The stop inside `cleanup` does not open the file. One recording runs at a time. A second `start` is refused. The worker's errors go to `.run/record.log`. A video goes with snapshots. It is not proof on its own.
+
 Drive the control a person uses. Do not call a store setter or an IPC method to open a panel. When a click writes a project file, read that file back. This welcome-screen seed does not write a project file. The editor features in the map do, and their files name the file to read.
 
 There is no dry-run mode. `launch` starts a real Electron process.
@@ -80,10 +89,10 @@ There is no dry-run mode. `launch` starts a real Electron process.
 node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs cleanup
 ```
 
-`cleanup` sends `SIGTERM`, then `SIGKILL`, to the Vite and Electron process groups recorded in `.cursor/skills/verify-atomcrafter/.run/session.json`. It deletes that session file, the private user-data directory, and `.run/site`. It does not delete `artifacts/`. It does not kill processes by the name Electron. Run it after a failed launch too, so a half-started window does not keep the ports.
+`cleanup` first stops a running recording, which finishes its file. It then sends `SIGTERM`, then `SIGKILL`, to the Vite and Electron process groups recorded in `.cursor/skills/verify-atomcrafter/.run/session.json`. It deletes that session file, the private user-data directory, and `.run/site`. It does not delete `artifacts/`. It does not kill processes by the name Electron. Run it after a failed launch too, so a half-started window does not keep the ports.
 
 After cleanup, the proof files named in the feature you drove must still be on disk.
 
 ## Helpers
 
-The only helper is the control CLI above. `launch`, `doctor`, `open`, `cleanup`, and the `browser` subcommands are the whole interface. Logs from a run sit at `.cursor/skills/verify-atomcrafter/.run/vite.log` and `electron.log` until the next `launch` removes `.run`.
+The only helper is the control CLI above. `launch`, `doctor`, `open`, `cleanup`, and the `browser` subcommands, `record start` and `record stop` included, are the whole interface. Logs from a run sit at `.cursor/skills/verify-atomcrafter/.run/vite.log` and `electron.log` until the next `launch` removes `.run`.
