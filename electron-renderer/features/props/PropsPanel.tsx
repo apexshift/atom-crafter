@@ -1,5 +1,6 @@
 import './PropsPanel.css';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useExternalSync, useLoad } from '../../framework';
 import { VOID_TAGS } from '../../../engine/schema/elementSchemas.js';
 import { elementIcon } from '../../primitives/icons/index.ts';
 import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
@@ -702,7 +703,12 @@ function PropsPanelHostFields({
   // The size of the image currently in `src`. width/height fall back to it
   // when unset, so it is what those fields should show as their placeholder.
   const [srcDims, setSrcDims] = useState<{ w?: number; h?: number } | null>(null);
-  useEffect(() => setSrcDims(null), [node?.id]);
+  const nodeId = node?.id;
+  const [seenNodeId, setSeenNodeId] = useState(nodeId);
+  if (seenNodeId !== nodeId) {
+    setSeenNodeId(nodeId);
+    setSrcDims(null);
+  }
 
   // …and read them from the file as well. The card above reports what its
   // thumbnail decoded, which only happens if a thumbnail rendered — so a
@@ -713,29 +719,25 @@ function PropsPanelHostFields({
   // A bare `<img src />` has no value to size against — same as no `src` prop.
   const srcValue = srcProp && srcProp.type !== 'bare' ? srcProp.value : undefined;
   const srcKey = srcProp ? `${srcProp.type}:${srcValue}` : '';
-  useEffect(() => {
-    if (!srcProp || !projectPath) return undefined;
-    let live = true;
-    const fromRel = (rel: string | null | undefined) => {
+  useLoad(async (signal) => {
+    if (!srcProp || !projectPath) return;
+    const fromRel = async (rel: string | null | undefined) => {
       if (!rel) return;
-      assetRepo.dimensions({ projectPath, rel }).then((r) => {
-        if (live && r.ok && r.value?.dims) setSrcDims(r.value.dims ?? null);
-      });
+      const r = await assetRepo.dimensions({ projectPath, rel });
+      if (!signal.aborted && r.ok && r.value?.dims) setSrcDims(r.value.dims ?? null);
     };
 
     if (srcProp.type === 'string') {
       const value = String(srcValue || '');
       // A remote source is the one case Astro really does infer — leave it.
-      if (!value || /^(https?:)?\/\//.test(value) || value.startsWith('data:')) return undefined;
-      fromRel(`public/${value.replace(/^\//, '')}`);
-      return () => { live = false; };
+      if (!value || /^(https?:)?\/\//.test(value) || value.startsWith('data:')) return;
+      await fromRel(`public/${value.replace(/^\//, '')}`);
+      return;
     }
     const binding = assetImportOf(srcValue, dataCtx?.imports);
-    if (!binding || !filePath) return undefined;
-    ipc.src.resolvePath({ projectPath, fromFile: filePath, spec: binding.spec }).then((r) => {
-      if (live && r.ok && r.value?.ok) fromRel(r.value.rel);
-    });
-    return () => { live = false; };
+    if (!binding || !filePath) return;
+    const r = await ipc.src.resolvePath({ projectPath, fromFile: filePath, spec: binding.spec });
+    if (!signal.aborted && r.ok && r.value?.ok) await fromRel(r.value.rel);
   }, [srcKey, projectPath, filePath]);
 
   // What Astro will do with whatever is in `src`, which decides whether the
@@ -1012,12 +1014,15 @@ function PropsPanelHostFields({
   const [wantClassFocus, setWantClassFocus] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const settingsVisible = mode === 'settings' || settingsOpen;
-  useEffect(() => {
-    if (!focusClass) return;
-    if (mode !== 'settings') setSettingsOpen(true);
-    setWantClassFocus(true);
-  }, [focusClass]);
-  useEffect(() => {
+  const [seenFocusClass, setSeenFocusClass] = useState<unknown>(undefined);
+  if (!Object.is(seenFocusClass, focusClass)) {
+    setSeenFocusClass(focusClass);
+    if (focusClass) {
+      if (mode !== 'settings') setSettingsOpen(true);
+      setWantClassFocus(true);
+    }
+  }
+  useExternalSync(() => {
     if (!wantClassFocus || !settingsVisible) return;
     setWantClassFocus(false);
     const input = rootRef.current?.querySelector<HTMLElement>('.class-input-field');
@@ -1031,7 +1036,7 @@ function PropsPanelHostFields({
   // first — Content sits at the top of the panel — but still an effect, so
   // the field belongs to the node that was double-clicked and not the one
   // that was selected a render ago.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!focusContent) return;
     const field = rootRef.current?.querySelector<HTMLElement>('.rich-content');
     if (!field) return;
@@ -1373,9 +1378,11 @@ function CommentField({
   // Re-sync when the model changes underneath (undo, external edit) — but not
   // while typing, or the caret would jump.
   const focused = useRef(false);
-  useEffect(() => {
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
     if (!focused.current) setDraft(value ?? '');
-  }, [value]);
+  }
   const commit = (text = draft) => {
     const next = text.trim();
     if (next !== (value ?? '').trim()) onCommit(next);

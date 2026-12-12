@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { useDomListener } from '../../framework';
 import StyleEditor, { collapseDeclarations } from '../../primitives/ui/StyleEditor.jsx';
 import AssetField from '../../primitives/ui/AssetField.jsx';
 import { assetRepo } from '../../platform/assetRepo';
@@ -287,25 +288,16 @@ export function AttrEditor({
   // the value field, and a freshly mounted one grabbing focus there would
   // pull the caret out of the name box mid-word.
   const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-  }, []);
   const focusValue = !isNew && !mounted.current;
+  mounted.current = true;
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the attribute editor.
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
+  });
+  // widget-local: Escape closes the attribute editor.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
 
   const commitName = () => onCommitName(draftName);
 

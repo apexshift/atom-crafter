@@ -11,7 +11,8 @@
 // this hook separately tracks the raw source via `readSource`, refreshing it
 // after every load and every successful save.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useLoad, useSubscription } from '../../framework';
 import type { ComponentProperties, PropertyChange } from '../../../shared/componentProperties.ts';
 import type { AppError, Result } from '../../../shared/result.ts';
 
@@ -141,12 +142,10 @@ export function useComponentProperties({
     }
   }, [projectPath, file, readProperties, readSource, flushPendingWrites]);
 
-  useEffect(() => {
-    void load('initial');
-  }, [load]);
+  useLoad(() => load('initial'), [load]);
 
-  useEffect(() => {
-    if (!file) return undefined;
+  useSubscription(() => {
+    if (!file) return () => {};
     return onFilesChanged((files) => {
       if (!files.includes(file)) return;
       if (savingRef.current) {
