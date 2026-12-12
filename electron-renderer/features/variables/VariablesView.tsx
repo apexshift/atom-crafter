@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useBeforePaint, useExternalSync, useFocusOnMount, useObserver, useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { styleRepo } from '../../platform/styleRepo';
 import { digestForWrite } from '../../platform/writeDigest.ts';
@@ -229,32 +230,25 @@ function Cell({
   const [draft, setDraft] = useState<string | null>(null);
   const [custom, setCustom] = useState<DOMRect | null>(null); // the anchor rect while open
   const [curve, setCurve] = useState<{ left: number; width: number } | null>(null); // {left,width} of the sheet, while the editor is open
+  const [shownValue, setShownValue] = useState({ value: cell?.value, start: cell?.valueStart });
+  if (shownValue.value !== cell?.value || shownValue.start !== cell?.valueStart) {
+    setShownValue({ value: cell?.value, start: cell?.valueStart });
+    setDraft(null);
+  }
   const value = draft ?? cell?.value ?? '';
-
-  useEffect(() => setDraft(null), [cell?.value, cell?.valueStart]);
 
   // Every keystroke goes up as well as into the field: another row's badge may
   // be about this value.
-  useEffect(() => {
-    if (!cell?.name) return undefined;
-    onDraft?.(cell.name, draft);
-    return () => onDraft?.(cell.name, null);
-  }, [cell?.name, draft, onDraft]);
-
-  if (!cell) return <div className="var-cell empty">—</div>;
-
-  const commit = async (next: string = value) => {
-    setDraft(null);
-    if (next === cell.value) return;
-    await onSave(cell, next);
+  const changeDraft = (next: string | null) => {
+    setDraft(next);
+    if (cell?.name) onDraft?.(cell.name, next);
   };
 
   // Whatever `commit` is this render — the closer below outlives the render it
   // was made in, and must not write a value from an older one.
-  const commitRef = useRef(commit);
-  commitRef.current = commit;
-  useEffect(() => {
-    if (!curve) return undefined;
+  const commitRef = useRef<() => void>(() => {});
+  useSubscription(() => {
+    if (!curve) return () => {};
     closeOpenCurve?.(); // never two at once
     const close = () => {
       setCurve(null);
@@ -265,6 +259,15 @@ function Cell({
       if (closeOpenCurve === close) closeOpenCurve = null;
     };
   }, [curve]);
+
+  if (!cell) return <div className="var-cell empty">—</div>;
+
+  const commit = async (next: string = value) => {
+    changeDraft(null);
+    if (next === cell.value) return;
+    await onSave(cell, next);
+  };
+  commitRef.current = () => void commit();
 
   const isColor = Boolean(cell.color || cell.unknownColor);
 
@@ -349,7 +352,7 @@ function Cell({
           // Dragging a control point emits a value per frame. Those land in the
           // draft so the field follows the curve, and the file is written once,
           // when the editor closes — a drag is one edit, not sixty.
-          onChange={(timing) => setDraft(timing)}
+          onChange={(timing) => changeDraft(timing)}
           onClose={() => {
             setCurve(null);
             void commit();
@@ -375,7 +378,7 @@ function Cell({
           // Dragging in the picker fires live updates; only the settled value
           // is written, or a drag would be a hundred edits to the file.
           onChange={(color, live) => {
-            if (live) setDraft(color);
+            if (live) changeDraft(color);
             else void commit(color);
           }}
         />
@@ -386,14 +389,14 @@ function Cell({
         onPick={(binding) => commit(withBinding(value, binding))}
         // The rich field commits on blur, which is right for writing and wrong
         // for watching: a badge about this value has to answer to the keystroke.
-        onDraft={(next) => setDraft(next)}
+        onDraft={(next) => changeDraft(next)}
       >
         <input
           className="var-input"
           value={value}
           spellCheck={false}
           title={`${cell.name}: ${cell.value}${cell.resolved ? `\n→ ${cell.resolved}` : ''}`}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => changeDraft(e.target.value)}
           onBlur={() => !custom && commit()}
           // Arriving by keyboard: the value is what you came to replace.
           //
@@ -439,7 +442,7 @@ function Cell({
             }
             if (e.key === 'Escape') {
               e.preventDefault();
-              setDraft(null);
+              changeDraft(null);
             }
           }}
         />
@@ -459,7 +462,7 @@ function Cell({
           )}
           onCancel={() => {
             setCustom(null);
-            setDraft(null);
+            changeDraft(null);
           }}
           onSave={(next) => {
             setCustom(null);
@@ -529,8 +532,8 @@ export default function VariablesView({
     setDrafts({});
   }, [project.path, showToast]);
 
-  useEffect(() => {
-    refresh();
+  useSubscription(() => {
+    void refresh();
     return ipc.css.onChanged(refresh);
   }, [refresh]);
 
@@ -538,7 +541,7 @@ export default function VariablesView({
   // shared host, which is set while that panel is mounted — and it is not,
   // unless an element is selected. Set it here too, so a chip can be swapped
   // from this sheet on its own.
-  useEffect(() => {
+  useExternalSync(() => {
     styleParts.setHostProject(project.path);
   }, [project.path, styleParts]);
 
@@ -1145,6 +1148,12 @@ export function movesForDrop(slots: DropSlot[] | null | undefined, from: number,
     .filter((m): m is CssMoveVariableEdit => m != null);
 }
 
+function FocusedInput({ select, ...props }: React.InputHTMLAttributes<HTMLInputElement> & { select?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useFocusOnMount(ref, { select: select === true });
+  return <input ref={ref} {...props} />;
+}
+
 // A name you can rename by clicking it.
 //
 // A variable's name and a group's heading are both text on a row that also
@@ -1157,25 +1166,18 @@ function EditableName({ value, onRename, className, title, openSignal, children 
   const [editing, setEditing] = useState(false);
   // The menu's Rename opens the same field the label does: it bumps a counter,
   // and the field takes that as "open now" rather than owning a second way in.
-  const seen = useRef(openSignal);
-  useEffect(() => {
-    if (openSignal === seen.current) return;
-    seen.current = openSignal;
+  const [text, setText] = useState(value);
+  const done = useRef(false);
+  const open = () => {
+    done.current = false;
     setText(value);
     setEditing(true);
-  }, [openSignal, value]);
-  const [text, setText] = useState(value);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const done = useRef(false);
-
-  useEffect(() => {
-    if (!editing) return undefined;
-    done.current = false;
-    const el = inputRef.current;
-    el?.focus();
-    el?.select();
-    return undefined;
-  }, [editing]);
+  };
+  const [seenSignal, setSeenSignal] = useState(openSignal);
+  if (openSignal !== seenSignal) {
+    setSeenSignal(openSignal);
+    open();
+  }
 
   const commit = async () => {
     if (done.current) return;
@@ -1200,15 +1202,15 @@ function EditableName({ value, onRename, className, title, openSignal, children 
         // move to drag the row; press and release to rename it.
         data-drag-through=""
         title={title ? `${title} — drag to move, click to rename` : 'Click to rename'}
-        onClick={() => { setText(value); setEditing(true); }}
+        onClick={open}
       >
         {children ?? value}
       </button>
     );
   }
   return (
-    <input
-      ref={inputRef}
+    <FocusedInput
+      select
       className={`vars-rename-input ${className || ''}`}
       value={text}
       spellCheck={false}
@@ -1292,25 +1294,20 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
   // happened to be carrying them.
   const headRef = useRef<HTMLDivElement>(null);
   const headStripRef = useRef<HTMLDivElement>(null);
-  useEffect(
-    () => scrollSync?.register(columns.length, headStripRef.current),
+  useSubscription(
+    () => scrollSync?.register(columns.length, headStripRef.current) ?? (() => {}),
     [scrollSync, columns.length]
   );
   // The group titles come to rest under this, so its height has to be known
   // rather than guessed — a row's height is set in CSS and read here.
-  useLayoutEffect(() => {
+  const applyHeadHeight = () => {
     const el = headRef.current;
-    if (!el || typeof ResizeObserver !== 'function') return undefined;
     // Set on the scroller, not on the head itself: the group titles that read
     // it are siblings, and a custom property travels down rather than across.
-    const host = el.parentElement;
-    if (!host) return undefined;
-    const apply = () => host.style.setProperty('--vars-head-h', `${el.offsetHeight}px`);
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    el?.parentElement?.style.setProperty('--vars-head-h', `${el.offsetHeight}px`);
+  };
+  useBeforePaint(applyHeadHeight, []);
+  useObserver('resize', () => headRef.current, applyHeadHeight);
 
   const single = columns.length === 1;
 
@@ -1376,11 +1373,6 @@ function Sheet({ blocks, group, onSave, onMove, onMoveGroup, onAdd, onRename, on
 function NewVariable({ block, columns, onAdd, template, slotProps, dropping }: { block: VarBlock; columns: Array<{ label?: string; [key: string]: unknown }>; onAdd: (block: VarBlock, columns: Array<{ label?: string; [key: string]: unknown }>, word: string) => void | Promise<void>; template?: string; slotProps?: Record<string, unknown>; dropping?: boolean }) {
   const [typing, setTyping] = useState(false);
   const [word, setWord] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (typing) inputRef.current?.focus();
-  }, [typing]);
 
   const commit = async () => {
     const next = word.trim();
@@ -1405,8 +1397,7 @@ function NewVariable({ block, columns, onAdd, template, slotProps, dropping }: {
       <span />
       <span className="vars-add-field">
         <span className="vars-add-stem">{block.kind === 'matrix' ? '…-' : stemOf(block)}</span>
-        <input
-          ref={inputRef}
+        <FocusedInput
           value={word}
           placeholder="name"
           spellCheck={false}
@@ -1527,8 +1518,8 @@ function Table({ block, group, onSave, onAdd, onRename, onRetitle, onDuplicateSe
   const rowsRef = useRef<HTMLDivElement>(null);
   // Keyed by how many columns this table has: only tables of the same width
   // have a scroll position worth sharing.
-  useEffect(
-    () => scrollSync?.register(columns.length, rowsRef.current),
+  useSubscription(
+    () => scrollSync?.register(columns.length, rowsRef.current) ?? (() => {}),
     [scrollSync, columns.length]
   );
   // Whether this table's heading is a name its rows share (renameable) or a

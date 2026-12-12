@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ATOM_FRAMEWORK_PRESET } from '../../primitives/tokens/framework-engine.ts';
 import type { FrameworkScaleGroup, FrameworkTypographySettings } from '../../../shared/frameworkSettings.ts';
 import FrameworkScaleEditor from './FrameworkScaleEditor.jsx';
@@ -13,7 +13,7 @@ function defaultTypographyGroup(): FrameworkScaleGroup {
   return group;
 }
 
-const DEFAULT_GROUP = defaultTypographyGroup();
+export const DEFAULT_GROUP = defaultTypographyGroup();
 
 function nextNaming(groups: FrameworkScaleGroup[]): string {
   const used = new Set(groups.map((g) => g.namingConvention));
@@ -30,10 +30,6 @@ export interface FrameworkTypographyTabProps {
 
 export default function FrameworkTypographyTab({ typography, onChange }: FrameworkTypographyTabProps) {
   const groups = typography?.length ? typography : [DEFAULT_GROUP];
-
-  useEffect(() => {
-    if (!typography?.length) onChange([DEFAULT_GROUP]);
-  }, [typography]);
 
   const patch = (index: number, next: FrameworkScaleGroup) => {
     const list = [...groups];

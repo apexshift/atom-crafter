@@ -1,5 +1,6 @@
 // consumer: Manager rail panel — WordPress headless data sources management
-import React, { useCallback, useEffect, useReducer, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useSubscription } from '../../framework';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { ipc, type WpSourceEntry } from '../../platform/ipc';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.tsx';
@@ -42,9 +43,6 @@ export default function DataSourcesPanel({ project, showToast, onOpenCms }: Data
   const [urlEditPhase, setUrlEditPhase] = useState<UrlEditPhase>('idle');
   const [urlEditError, setUrlEditError] = useState<WpErrorKind | null>(null);
 
-  // Force re-render on external change
-  const [tick, dispatch] = useReducer((n: number) => n + 1, 0);
-
   const refresh = useCallback(async () => {
     setLoading(true);
     const result = await ipc.wordpress.readSources();
@@ -53,14 +51,10 @@ export default function DataSourcesPanel({ project, showToast, onOpenCms }: Data
     if (result.ok) setSources(result.value.sources);
   }, []);
 
-  useEffect(() => {
+  useSubscription(() => {
     void refresh();
-    return ipc.wordpress.onChanged(() => dispatch());
+    return ipc.wordpress.onChanged(() => void refresh());
   }, [refresh]);
-
-  useEffect(() => {
-    if (tick > 0) void refresh();
-  }, [tick, refresh]);
 
   // Setup flow for adding a new source, and the per-source type manager.
   const setupFlow = useDataSourceSetup(showToast, () => void refresh());
