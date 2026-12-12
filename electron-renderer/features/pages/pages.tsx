@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useLoad } from '../../framework/index.ts';
 import PagesPanel, { type ScanPage } from './PagesPanel.tsx';
 import { pageRepo } from '../../platform/pageRepo.ts';
 import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
@@ -25,19 +26,14 @@ function PagesBody() {
   const pageOrderRef = useRef(pageOrder);
   pageOrderRef.current = pageOrder;
 
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!project?.path) {
       setPageOrder([]);
       return;
     }
-    let cancelled = false;
-    void pageRepo.getOrder().then((result) => {
-      if (cancelled || !result.ok || !Array.isArray(result.value?.order)) return;
-      setPageOrder(result.value.order);
-    });
-    return () => {
-      cancelled = true;
-    };
+    const result = await pageRepo.getOrder();
+    if (signal.aborted || !result.ok || !Array.isArray(result.value?.order)) return;
+    setPageOrder(result.value.order);
   }, [project?.path, scan]);
 
   const reorderPages = useCallback(async (order: string[]) => {

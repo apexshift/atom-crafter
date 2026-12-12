@@ -1,5 +1,6 @@
 // consumer: Welcome dialog that lists GitHub repos and clones the one you pick
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useLoad } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc';
 
 export type GithubOpenDialogProps = {
@@ -8,33 +9,16 @@ export type GithubOpenDialogProps = {
 };
 
 export default function GithubOpenDialog({ onClose, onOpen }: GithubOpenDialogProps) {
-  const [repos, setRepos] = useState<string[]>([]);
-  const [message, setMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [chosen, setChosen] = useState('');
   const [pasted, setPasted] = useState('');
   const [cloning, setCloning] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
-  useEffect(() => {
-    let live = true;
-    ipc.project.listGithubRepos().then((result) => {
-      if (!live) return;
-      setLoading(false);
-      if (!result.ok) {
-        setMessage(result.error.message);
-        return;
-      }
-      if (!result.value.ok) {
-        setMessage(result.value.message);
-        return;
-      }
-      setRepos(result.value.repos.map((repo) => repo.nameWithOwner));
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  const listing = useLoad(() => ipc.project.listGithubRepos(), []);
+  const result = listing.status === 'ready' ? listing.value : null;
+  const loading = result === null;
+  const message = !result ? null : !result.ok ? result.error.message : result.value.ok ? null : result.value.message;
+  const repos = result?.ok && result.value.ok ? result.value.repos.map((repo) => repo.nameWithOwner) : [];
 
   const clone = async (repo: string) => {
     if (cloning) return;

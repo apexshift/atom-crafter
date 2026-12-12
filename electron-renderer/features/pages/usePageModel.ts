@@ -1,7 +1,8 @@
 // React seam over pageModel: owns page state, command undo/redo, and save
 // scheduling. persistPage is injected so tests and production share the hook.
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { delay, useExternalSync, type Cancel } from '../../framework/index.ts';
 import {
   setProp as setPropModel,
   setProps as setPropsModel,
@@ -142,22 +143,17 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const noun = (nodeId: string, editing?: readonly string[]) =>
     describeNode(pageStateRef.current?.model, nodeId, editing);
 
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelSave = useRef<Cancel | null>(null);
   const textSlotRef = useRef<Record<string, number>>({});
   // Where a run of dropdown previews started (`base`), and the model the last
   // one left (`at`). The pick that follows records base → pick as its one
   // step. Any other change to the page moves the model off `at`, which
   // retires the base — so it can never be undone back onto the wrong page.
   const previewRef = useRef<{ base: PageSnapshot; at: PageModel } | null>(null);
-  useEffect(
-    () => () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    },
-    []
-  );
+  useExternalSync(() => () => cancelSave.current?.(), []);
 
   const flushSave = useCallback(async () => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
+    cancelSave.current?.();
     const state = pageStateRef.current;
     if (!state?.dirty) return;
     const persistSource = persistSourceRef.current;
@@ -182,20 +178,20 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   // Drops a scheduled save without running it. Code-dock Apply calls this
   // before its raw write so a debounced tree save can't land on top (#723).
   const cancelPendingSave = useCallback(() => {
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = null;
+    cancelSave.current?.();
+    cancelSave.current = null;
   }, []);
 
   const scheduleSave = useCallback(
     (immediate: boolean | 'live' = false) => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
+      cancelSave.current?.();
       // eslint-disable-next-line local/no-unvalidated-assertion
-      const delay = SAVE_DELAY[immediate as keyof typeof SAVE_DELAY] ?? 300;
-      saveTimer.current = setTimeout(() => {
+      const ms = SAVE_DELAY[immediate as keyof typeof SAVE_DELAY] ?? 300;
+      cancelSave.current = delay(() => {
         flushSave().catch((err: unknown) =>
           showToastRef.current(`Save failed: ${cleanError(err)}`, 'error')
         );
-      }, delay);
+      }, ms);
     },
     [flushSave]
   );

@@ -5,11 +5,12 @@
 // in place. While a definition is open the Manager rail gains Prop Schema,
 // and the user is moved onto it (and back off it when they leave).
 
-import { useCallback, useEffect, useMemo, useRef, type RefObject } from "react";
+import { useCallback, useMemo, useRef, type RefObject } from "react";
+import { useSubscription } from "../../framework/index.ts";
 import { ipc } from "../../platform/ipc";
 import { usePageStore, filePathOf, drillInEntry, type CurrentPage, type OpenFileDeps } from "../../client/page/usePageStore";
 import { nodeAtPath } from "../../../engine/page/pageModelQueries.js";
-import { useWorkspaceStore, selectPanelView } from "../../client/workspace/useWorkspaceStore.ts";
+import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";
 import { railFooter, railGroups } from "../../primitives/ui/managerGroups.ts";
 import { viewWithoutDesignSystem } from "./designSystemGate.ts";
 import {
@@ -35,7 +36,6 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
   const components = usePageStore((s) => s.scan.components);
   const layouts = usePageStore((s) => s.scan.layouts);
   const currentPage = usePageStore((s) => s.currentPage);
-  const leftTab = useWorkspaceStore(selectPanelView("manager"));
 
   const openComponent = useCallback(
     async (name: string, hostPath?: string | null, hostOcc = 0, filePath: string | null = null) => {
@@ -108,32 +108,42 @@ export function useComponentDrilling({ pageStateRef, projectRef, openFileDepsRef
   );
   const definitionPath = definitionOpen && currentPage?.path ? currentPage.path : null;
 
-  const leftTabRef = useRef<string | null>(leftTab);
-  leftTabRef.current = leftTab;
   const propSchemaRestoreRef = useRef<string | null>(STRUCTURE_TAB);
   const definitionGateRef = useRef<{ open: boolean; path: string | null }>({ open: false, path: null });
 
-  useEffect(() => {
-    const prev = definitionGateRef.current;
-    const open = definitionOpen;
-    const path = definitionPath;
-    definitionGateRef.current = { open, path };
-    if (open && !prev.open) {
-      const { leftTab: next, restoreTab } = onPropSchemaGateEnter(leftTabRef.current);
-      propSchemaRestoreRef.current = restoreTab;
-      useWorkspaceStore.getState().setView("manager", next);
-    } else if (open && prev.open && path && path !== prev.path) {
-      useWorkspaceStore.getState().setView("manager", PROP_SCHEMA_TAB);
-    } else if (!open && prev.open) {
-      useWorkspaceStore.getState().setView("manager", onPropSchemaGateLeave(propSchemaRestoreRef.current));
-    }
-  }, [definitionOpen, definitionPath]);
+  useSubscription(() => {
+    const gate = (page: CurrentPage | null) => {
+      const prev = definitionGateRef.current;
+      const open = page?.kind === "component" && !!page.path;
+      const path = open && page?.path ? page.path : null;
+      if (open === prev.open && path === prev.path) return;
+      definitionGateRef.current = { open, path };
+      const workspace = useWorkspaceStore.getState();
+      if (open && !prev.open) {
+        const { leftTab: next, restoreTab } = onPropSchemaGateEnter(workspace.manager.view);
+        propSchemaRestoreRef.current = restoreTab;
+        workspace.setView("manager", next);
+      } else if (open && prev.open && path && path !== prev.path) {
+        workspace.setView("manager", PROP_SCHEMA_TAB);
+      } else if (!open && prev.open) {
+        workspace.setView("manager", onPropSchemaGateLeave(propSchemaRestoreRef.current));
+      }
+    };
+    gate(usePageStore.getState().currentPage);
+    return usePageStore.subscribe((s) => gate(s.currentPage));
+  }, []);
 
-  useEffect(() => {
-    const view = useWorkspaceStore.getState().manager.view;
-    const next = viewWithoutDesignSystem(view, designSystem);
-    if (next !== view) useWorkspaceStore.getState().setView("manager", next);
-  }, [designSystem]);
+  useSubscription(() => {
+    const strip = (entitled: boolean) => {
+      const workspace = useWorkspaceStore.getState();
+      const next = viewWithoutDesignSystem(workspace.manager.view, entitled);
+      if (next !== workspace.manager.view) workspace.setView("manager", next);
+    };
+    strip(useWorkspaceStore.getState().designSystemEntitled);
+    return useWorkspaceStore.subscribe((s, prev) => {
+      if (s.designSystemEntitled !== prev.designSystemEntitled) strip(s.designSystemEntitled);
+    });
+  }, []);
 
   return { openComponent, closeComponent, definitionOpen, definitionPath, managerGroups, managerFooter };
 }

@@ -1,6 +1,7 @@
 // consumer: git IPC effects — refreshGit, previewCommit, exitCommitPreview effects mounted once by App.tsx.
 // Kept separate from useGitStore so the store itself imports no other store.
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
+import { useExternalSync, useLoad } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc.ts';
 import { cleanError } from '../../app/cleanError.ts';
 import { useGitStore } from '../../client/git/useGitStore.ts';
@@ -67,12 +68,10 @@ export function useGitSync({
     if (project) await ipc.preview.stop({ projectPath: project.path });
   }, [project]);
 
-  useEffect(() => {
-    refreshGit();
-  }, [refreshGit, refreshKey]);
+  useLoad(() => refreshGit(), [refreshGit, refreshKey]);
 
   // Stop any running preview server when the project unmounts.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!project) return undefined;
     return () => {
       ipc.preview.stop({ projectPath: project.path });

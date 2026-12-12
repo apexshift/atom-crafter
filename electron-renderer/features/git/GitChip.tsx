@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLoad, useSubscription } from '../../framework/index.ts';
 import { cleanError } from '../../app/cleanError.js';
 import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../../primitives/icons/index.ts';
 import { branchNameError, sanitizeBranchName } from './branchName.js';
@@ -122,7 +123,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     return result.value;
   };
 
-  useEffect(() => {
+  useSubscription(() => {
     refresh();
     const t = setInterval(refresh, 15000);
     return () => clearInterval(t);
@@ -139,19 +140,17 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
   // The full list, not the capped summary git:info carries for the chip: a
   // file missing from this list is a file that silently cannot be saved.
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!picking || !open) return;
-    ipc.git.status({ projectPath: project.path }).then((r) => {
-      if (!r.ok) {
-        setChanged([]);
-        return;
-      }
-      const f = r.value || [];
-      setChanged(f);
-      // Everything ticked to begin with, so opening the list and pressing
-      // save does what pressing save without opening it would have done.
-      setPicked((cur) => (cur === null ? f.map((x) => x.path) : cur));
-    });
+    const r = await ipc.git.status({ projectPath: project.path });
+    if (signal.aborted) return;
+    if (!r.ok) {
+      setChanged([]);
+      return;
+    }
+    const f = r.value || [];
+    setChanged(f);
+    setPicked((cur) => (cur === null ? f.map((x) => x.path) : cur));
   }, [picking, open, project.path, info?.dirty, info?.head]);
 
   const act = async (
