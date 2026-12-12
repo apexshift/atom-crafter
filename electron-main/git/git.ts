@@ -7,7 +7,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { removeProjectTree } from '../documents/projectText.ts';
-import { run } from '../preview/run.ts';
+import { ensureToolPath, run } from '../preview/run.ts';
 import { mergeBranch, deleteBranch, switchBranch, resolveMerge } from './gitBranches.ts';
 import {
   parseGitBranch,
@@ -41,7 +41,8 @@ interface RunOpts {
 }
 
 async function git(cwd: string, args: string[], opts: RunOpts = {}): Promise<{ stdout: string; stderr: string }> {
-  return run('git', args, cwd, opts);
+  ensureToolPath();
+  return run('git', args, cwd, { ...opts, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(cwd) } });
 }
 
 function requireRoot(): string {
