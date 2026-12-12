@@ -106,6 +106,11 @@ export function acceptsChildren(
   return false;
 }
 
+const isElement = (n: Node, tag: string) => n.kind === 'element' && String(n.name).toLowerCase() === tag;
+
+const bodyOf = (n: Node): Node | null =>
+  isElement(n, 'html') ? (childrenOf(n) ?? []).find((c) => isElement(c, 'body')) ?? null : null;
+
 export function insertTargetFor(
   model: Pick<PageModel, 'nodes'>,
   selId: string | null | undefined,
@@ -125,7 +130,8 @@ export function insertTargetFor(
         : null;
   const accepts = (n: Node) => acceptsChildren(n, childTag, insertables);
   if (selId && selId !== 'frontmatter') {
-    const sel = findNode(model.nodes, selId);
+    const found = findNode(model.nodes, selId);
+    const sel = found ? bodyOf(found) ?? found : null;
     if (sel && accepts(sel)) {
       return { parentId: sel.id, index: childrenOf(sel)?.length ?? 0 };
     }

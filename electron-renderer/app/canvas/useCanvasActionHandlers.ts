@@ -535,24 +535,11 @@ export function useCanvasActionHandlers({
         : null;
       const comp = freshInsertables?.find((c) => c.name === name);
       if (page && model && comp?.path) {
-        const selectedId = anchorId(useSelectionStore.getState().selectedIds);
-        const selNode = selectedId ? findNodeById(model.nodes, selectedId) : null;
-        const selComp =
-          selNode?.kind === 'component'
-            ? freshInsertables?.find(
-                (c) => c.name === selNode.name,
-              )
-            : null;
-        const hasDefaultSlot = (
-          selComp?.slots ?? []
-        ).includes('default');
-        const target: MoveTarget =
-          selNode && hasDefaultSlot
-            ? {
-                parentId: selNode.id,
-                index: childrenOf(selNode)?.length ?? 0,
-              }
-            : { parentId: null, index: model.nodes.length };
+        const target = insertTargetFor(
+          model,
+          anchorId(useSelectionStore.getState().selectedIds),
+          { type: 'component', name: comp.name },
+        );
         const paths = await resolveImportPath(comp.path);
         let nodeId: string | null = null;
         applyMutation(
@@ -577,7 +564,7 @@ export function useCanvasActionHandlers({
         `Created ${typeof created.rel === 'string' ? created.rel : name}`,
       );
     },
-    [openComponent, showToast, resolveImportPath, applyMutation],
+    [openComponent, showToast, resolveImportPath, applyMutation, insertTargetFor],
   );
 
   const createComponentFolder = useCallback(
