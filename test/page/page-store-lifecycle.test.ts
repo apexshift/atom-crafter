@@ -9,6 +9,7 @@ vi.mock('../../electron-renderer/platform/ipc', async () =>
   (await import('../helpers/pageStoreIpcMock.ts')).pageStoreIpcMock());
 
 import { usePageStore } from '../../electron-renderer/client/page/usePageStore';
+import { ipc } from '../../electron-renderer/platform/ipc';
 import {
   loadProject,
   leaveProject,
@@ -41,6 +42,25 @@ describe('usePageStore — loadProject', () => {
       path: '/my/project',
       name: 'project',
     });
+  });
+
+  test('panels see the project only once the watcher is live', async () => {
+    const deps = makeLoadDeps();
+    mockScan.mockResolvedValue(ipcOk(EMPTY_SCAN));
+    let attach: (value: { ok: true; value: unknown }) => void = () => {};
+    vi.mocked(ipc.project.watch).mockReturnValueOnce(
+      new Promise((resolve) => {
+        attach = resolve;
+      }),
+    );
+
+    const loading = loadProject('/my/project', deps);
+    await vi.waitFor(() => expect(ipc.project.watch).toHaveBeenCalledWith('/my/project'));
+    expect(usePageStore.getState().project).toBeNull();
+
+    attach({ ok: true, value: { ok: true } });
+    await loading;
+    expect(usePageStore.getState().project).toEqual({ path: '/my/project', name: 'project' });
   });
 
   test('shows the base breakpoint on open', async () => {
