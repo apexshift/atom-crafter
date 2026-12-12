@@ -6,7 +6,7 @@
 // IDE mode, docks, overlays, preview, and drill-out.
 
 import { MSG } from '../../shared/canvasProtocol.ts';
-import type { RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { useCanvasMessage, useDomListener, useSubscription } from "../framework";
 import { ipc } from "../platform/ipc";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
@@ -224,10 +224,17 @@ export function useEditorShortcuts({
     void closeComponent();
   });
 
-  // global-shortcut: clearSelection.
-  useDomListener(() => document, "keydown", (event) => {
+  const deselectPress = useRef<KeyboardEvent | null>(null);
+  // global-shortcut: clearSelection — scope is read as the key arrives, before a popup closes on it.
+  useDomListener(() => window, "keydown", (event) => {
     const e = keydown(event);
-    if (!e || matchEvent(e, appModeRef.current) !== "clearSelection") return;
+    deselectPress.current = e && matchEvent(e, appModeRef.current) === "clearSelection" ? e : null;
+  }, { capture: true });
+  // global-shortcut: clearSelection — acts last, unless a popup marked the Escape handled by closing.
+  useDomListener(() => window, "keydown", (event) => {
+    const e = keydown(event);
+    if (!e || e !== deselectPress.current || e.defaultPrevented) return;
+    deselectPress.current = null;
     if (useSelectionStore.getState().selectedIds.length === 0) return;
     e.preventDefault();
     useSelectionStore.getState().setSelectedId(null);

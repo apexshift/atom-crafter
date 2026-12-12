@@ -70,7 +70,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   }, { deps: [open] })
   // widget-local: Escape closes the label's menu.
   useDomListener(() => (open ? document : null), 'keydown', (event) => {
-    if (event instanceof KeyboardEvent && event.key === 'Escape') setOpen(false)
+    if (event instanceof KeyboardEvent && event.key === 'Escape') { event.preventDefault(); setOpen(false) }
   }, { deps: [open] })
 
   if (!active && open) setOpen(false)

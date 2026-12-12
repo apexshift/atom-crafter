@@ -815,7 +815,7 @@ function MorePopover({ title, active, busy, children }: {
   }, { deps: [open] })
   // widget-local: Escape closes the More popover.
   useDomListener(openDocument, 'keydown', (event) => {
-    if (event instanceof KeyboardEvent && event.key === 'Escape') setOpen(false)
+    if (event instanceof KeyboardEvent && event.key === 'Escape') { event.preventDefault(); setOpen(false) }
   }, { deps: [open] })
   return (
     <div ref={rootRef} className="embed-editor_more">

@@ -67,7 +67,7 @@ export function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorRec
     onClose()
   })
   // widget-local: Escape closes the provenance popover.
-  useDomListener(() => document, 'keydown', (event) => { if (event instanceof KeyboardEvent && event.key === 'Escape') onClose() })
+  useDomListener(() => document, 'keydown', (event) => { if (event instanceof KeyboardEvent && event.key === 'Escape') { event.preventDefault(); onClose() } })
 
   return createPortal(
     <div

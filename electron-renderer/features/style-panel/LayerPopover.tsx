@@ -68,7 +68,7 @@ export default function LayerPopover({ anchorEl, onClose, ariaLabel, children }:
     onClose()
   })
   // widget-local: Escape closes the layer popover.
-  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
+  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') { e.preventDefault(); onClose() } })
   useDomListener(() => window, 'scroll', (e) => {
     const t = e.target
     if (t instanceof Node && ref.current?.contains(t)) return
