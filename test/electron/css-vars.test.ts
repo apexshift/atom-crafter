@@ -322,3 +322,43 @@ describe.skipIf(!hasFixture)('css-vars — the real stylesheet', () => {
     }
   });
 });
+
+describe('css-vars — an empty value', () => {
+  const write = (css: string, name: string, value: string) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'atomcrafter-css-empty-'));
+    const file = path.join(dir, 'empty.css');
+    fs.writeFileSync(file, css);
+    const entry = readDeclarations(css)
+      .flatMap((rule) => rule.entries)
+      .find((e) => e.kind === 'var' && e.name === name);
+    if (entry?.kind !== 'var') throw new Error(`${name} not found`);
+    const written = setVariable(dir, {
+      file: 'empty.css',
+      valueStart: entry.valueStart,
+      valueEnd: entry.valueEnd,
+      expect: entry.value,
+      value,
+    });
+    return { entry, written, after: fs.readFileSync(file, 'utf8') };
+  };
+
+  test('reads as empty', () => {
+    const { entry } = write(':root {\n  --blank: ;\n}\n', '--blank', 'x');
+    expect(entry.value).toBe('');
+  });
+
+  test('keeps its semicolon when it is given a value', () => {
+    const { written, after } = write(
+      ':root {\n  --verify-ink: #111;\n  --verify-blank: ;\n  --after: red;\n}\n',
+      '--verify-blank',
+      'ease-in'
+    );
+    expect(written.ok).toBe(true);
+    expect(after).toBe(':root {\n  --verify-ink: #111;\n  --verify-blank: ease-in;\n  --after: red;\n}\n');
+  });
+
+  test('keeps the closing brace when it is the last declaration', () => {
+    const { after } = write(':root { --blank: }\n', '--blank', 'ease-in');
+    expect(after).toBe(':root { --blank: ease-in}\n');
+  });
+});

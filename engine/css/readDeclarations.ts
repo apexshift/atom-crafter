@@ -78,8 +78,7 @@ export function readDeclarations(text: string): RuleModel[] {
       const colon = declText.indexOf(':', node.prop.length);
       const leading = leadingWs(declText.slice(colon + 1)).length;
       const valueStart = start + colon + 1 + leading;
-      let valueEnd = start + declText.replace(/[\s;]+$/, '').length;
-      if (valueEnd <= valueStart) valueEnd = valueStart + node.value.length;
+      const valueEnd = Math.max(valueStart, start + declText.replace(/[\s;]+$/, '').length);
       entries.push({
         kind: 'var',
         name: node.prop,
