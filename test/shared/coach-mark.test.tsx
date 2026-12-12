@@ -93,6 +93,26 @@ describe('CoachMark', () => {
     expect(labels).toContain('Done');
   });
 
+  test('Done on the final step advances the tour instead of dismissing it', async () => {
+    let nextCalled = false;
+    let dismissCalled = false;
+    await render(
+      <CoachMark
+        step={LAST_STEP}
+        stepIndex={2}
+        totalSteps={3}
+        reference={anchor}
+        onPrev={() => {}}
+        onNext={() => { nextCalled = true; }}
+        onDismiss={() => { dismissCalled = true; }}
+      />,
+    );
+    const done = [...document.body.querySelectorAll('button')].find(b => b.textContent === 'Done')!;
+    await act(async () => { done.click(); });
+    expect(nextCalled).toBe(true);
+    expect(dismissCalled).toBe(false);
+  });
+
   test('Dismiss (✕) button always present regardless of position', async () => {
     await render(
       <CoachMark
