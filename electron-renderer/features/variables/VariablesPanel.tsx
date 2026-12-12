@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
+import { useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { ChevronLeftIcon, ChevronRightIcon, VariableIcon, FileIcon } from '../../primitives/icons/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
@@ -63,8 +64,8 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
     setError(typeof result.value?.error === 'string' ? result.value.error : null);
   }, [project.path]);
 
-  useEffect(() => {
-    refresh();
+  useSubscription(() => {
+    void refresh();
     return ipc.css.onChanged(refresh);
   }, [refresh]);
 
@@ -78,12 +79,10 @@ export default function VariablesPanel({ project, selected, onSelect }: Variable
   // Opening the panel with a group already open lands inside its file rather
   // than back at the list — unless the file is one of those, in which case the
   // list of stylesheets is where it belongs.
-  useEffect(() => {
-    if (!selected || openFile) return;
+  if (selected && !openFile) {
     const file = files.find((f) => f.rel === selected.file);
-    if (!file || onlyGroup(file)) return;
-    setOpenFile(selected.file);
-  }, [selected, openFile, files]);
+    if (file && !onlyGroup(file)) setOpenFile(selected.file);
+  }
 
   const open = openFile ? files.find((f) => f.rel === openFile) : null;
 

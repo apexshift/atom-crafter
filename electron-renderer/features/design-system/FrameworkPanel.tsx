@@ -1,4 +1,5 @@
-import React, { useEffect, useState, type ComponentType, type ReactElement } from 'react';
+import React, { useState, type ComponentType, type ReactElement } from 'react';
+import { useExternalSync, useLoad } from '../../framework';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { ipc, type Result, type IpcError, type FrameworkWriteResult } from '../../platform/ipc';
 import { tellFrameworkPreview } from '../../app/frameworkCanvasPreview.ts';
@@ -11,8 +12,8 @@ import type {
   FrameworkTypographySettings,
 } from '../../../shared/frameworkSettings';
 import FrameworkColorsTab, { type FrameworkColorSwatch } from './FrameworkColorsTab.jsx';
-import FrameworkTypographyTab from './FrameworkTypographyTab.jsx';
-import FrameworkSpacingTab from './FrameworkSpacingTab.jsx';
+import FrameworkTypographyTab, { DEFAULT_GROUP as DEFAULT_TYPE_GROUP } from './FrameworkTypographyTab.jsx';
+import FrameworkSpacingTab, { DEFAULT_GROUP as DEFAULT_SPACE_GROUP } from './FrameworkSpacingTab.jsx';
 import FrameworkPreferencesTab from './FrameworkPreferencesTab.jsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { DropletIcon, GearIcon, ResetIcon, SaveIcon, SpaceIcon, TextIcon, TrashIcon } from '../../primitives/icons/index.ts';
@@ -91,39 +92,40 @@ export default function FrameworkPanel({ project, showToast, ColorSwatch }: Fram
   const [manualImport, setManualImport] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let live = true;
+  useLoad(async (signal) => {
     setLoaded(false);
     setSettings(null);
     setManualImport(false);
     setLoadError(null);
-    (async () => {
-      const result = await ipc.designSystem.read();
-      if (!live) return;
-      if (!result.ok) {
-        setLoadError(result.error.message);
-        setLoaded(true);
-        return;
-      }
-      const value: unknown = result.value;
-      if (value == null) {
-        setSettings(null);
-      } else {
-        const err = frameworkReadError(value);
-        if (err != null) {
-          setLoadError(err);
-        } else {
-          setSettings(asFrameworkSettings(value));
-        }
-      }
+    const result = await ipc.designSystem.read();
+    if (signal.aborted) return;
+    if (!result.ok) {
+      setLoadError(result.error.message);
       setLoaded(true);
-    })();
-    return () => {
-      live = false;
-    };
+      return;
+    }
+    const value: unknown = result.value;
+    if (value == null) {
+      setSettings(null);
+    } else {
+      const err = frameworkReadError(value);
+      if (err != null) {
+        setLoadError(err);
+      } else {
+        setSettings(asFrameworkSettings(value));
+      }
+    }
+    setLoaded(true);
   }, [project.path]);
 
-  useEffect(() => {
+  if (settings && tab === 'typography' && !settings.typography?.length) {
+    setSettings({ ...settings, typography: [DEFAULT_TYPE_GROUP] });
+  }
+  if (settings && tab === 'spacing' && !settings.spacing?.length) {
+    setSettings({ ...settings, spacing: [DEFAULT_SPACE_GROUP] });
+  }
+
+  useExternalSync(() => {
     if (!settings) return;
     tellFrameworkPreview(generateFrameworkCss(settings));
   }, [settings]);
