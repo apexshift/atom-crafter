@@ -1,6 +1,7 @@
 import { HASH, MSG } from '../../../shared/canvasProtocol.ts';;
 import './PreviewPane.css';
 import React from 'react';
+import { debounce, useBeforePaint, useCanvasMessage, useDelay, useDomListener, useExternalSync, useLoad, useObserver } from '../../framework';
 import CanvasView from './CanvasView.jsx';
 import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from './canvasQuery.js';
 import { forgetComputedColors } from '../../features/style-panel/lib/computed-color';
@@ -366,15 +367,27 @@ export default function PreviewPane({
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
-  const [guides, setGuides] = React.useState<ColumnGuidesSettings>({ ...DEFAULT_COLUMN_GUIDES });
+  const guidesLoad = useLoad(async () => {
+    if (!projectPath) return null;
+    const r = await ipc.columnGuides.read();
+    return r.ok ? columnGuidesFromUnknown(r.value) : null;
+  }, [projectPath]);
+  const loadedGuides = guidesLoad.status === 'ready' ? guidesLoad.value : null;
+  const [editedGuides, setEditedGuides] = React.useState<{ base: ColumnGuidesSettings; settings: ColumnGuidesSettings } | null>(null);
+  const guides = editedGuides && editedGuides.base === loadedGuides ? editedGuides.settings : (loadedGuides ?? DEFAULT_COLUMN_GUIDES);
   const guidesRef = React.useRef(guides);
   guidesRef.current = guides;
   const [siteColumns, setSiteColumns] = React.useState<string | null>(null);
   const siteColumnsRef = React.useRef(siteColumns);
   siteColumnsRef.current = siteColumns;
   const siteColumnsGen = React.useRef(0);
-  const guidesReady = React.useRef(false);
   const [guidesOpen, setGuidesOpen] = React.useState(false);
+  const [guidesProject, setGuidesProject] = React.useState(projectPath);
+  if (guidesProject !== projectPath) {
+    setGuidesProject(projectPath);
+    setGuidesOpen(false);
+    setSiteColumns(null);
+  }
   const askSiteColumns = React.useCallback(() => {
     if (!guidesRef.current.followSiteColumns) return;
     const gen = ++siteColumnsGen.current;
@@ -386,52 +399,23 @@ export default function PreviewPane({
   }, []);
   // A stylesheet swap does not reload the frame. The preview remeasures and
   // sends rects; that is the signal the computed count may have moved.
-  const siteColumnsTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleSiteColumns = React.useCallback(() => {
-    if (!guidesRef.current.followSiteColumns) return;
-    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
-    siteColumnsTimer.current = setTimeout(() => {
-      siteColumnsTimer.current = null;
-      askSiteColumns();
-    }, 120);
-  }, [askSiteColumns]);
-  React.useEffect(() => () => {
-    if (siteColumnsTimer.current != null) clearTimeout(siteColumnsTimer.current);
-  }, []);
-  React.useEffect(() => {
-    guidesReady.current = false;
-    setGuidesOpen(false);
-    setSiteColumns(null);
-    if (!projectPath) {
-      setGuides({ ...DEFAULT_COLUMN_GUIDES });
-      return undefined;
-    }
-    let live = true;
-    ipc.columnGuides.read().then((r) => {
-      if (!live) return;
-      const read = r.ok ? columnGuidesFromUnknown(r.value) : null;
-      if (read) {
-        setGuides(read);
-        guidesReady.current = true;
-      }
-    });
-    return () => { live = false; };
-  }, [projectPath]);
+  const askSiteColumnsSoon = React.useMemo(() => debounce(askSiteColumns, 120), [askSiteColumns]);
+  useExternalSync(() => askSiteColumnsSoon.cancel, [askSiteColumnsSoon]);
   const commitGuides = (next: ColumnGuidesSettings) => {
-    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    if (!loadedGuides || !isColumnGuidesSettings(next)) return;
     guidesRef.current = next;
-    setGuides(next);
+    setEditedGuides({ base: loadedGuides, settings: next });
     void ipc.columnGuides.write(next);
   };
   const changeGuides = (patch: Partial<ColumnGuidesSettings>, live = false) => {
     const next = { ...guidesRef.current, ...patch };
-    if (!guidesReady.current || !isColumnGuidesSettings(next)) return;
+    if (!loadedGuides || !isColumnGuidesSettings(next)) return;
     guidesRef.current = next;
-    setGuides(next);
+    setEditedGuides({ base: loadedGuides, settings: next });
     if (!live) void ipc.columnGuides.write(next);
   };
   const onGuidesClick = () => {
-    if (!guidesReady.current) return;
+    if (!loadedGuides) return;
     if (guidesOpen) {
       setGuidesOpen(false);
       return;
@@ -459,19 +443,17 @@ export default function PreviewPane({
   // isn't stomped back to the last committed value.
   const [wText, setWText] = React.useState('');
   const [hText, setHText] = React.useState('');
-  React.useEffect(() => {
+  const [hTextFor, setHTextFor] = React.useState(customH);
+  if (hTextFor !== customH) {
+    setHTextFor(customH);
     setHText(customH != null ? String(customH) : '');
-  }, [customH]);
+  }
   // Blank clears back to auto/fill on that axis. Anything else must be a
   // positive integer to commit — a non-numeric, zero, or negative value is
   // left uncommitted (the field keeps showing what was typed, but nothing
   // resizes) so a mid-edit value like "" or "-" doesn't flash the frame.
-  const widthTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelPendingWidth = () => {
-    if (widthTimer.current != null) clearTimeout(widthTimer.current);
-    widthTimer.current = null;
-  };
-  React.useEffect(() => cancelPendingWidth, []);
+  const [pendingWidth, setPendingWidth] = React.useState<string | null>(null);
+  const cancelPendingWidth = () => setPendingWidth(null);
   const applyTypedWidth = (raw: string) => {
     cancelPendingWidth();
     const trimmed = raw.trim();
@@ -488,6 +470,9 @@ export default function PreviewPane({
     if (widthLocked) setLockedFillWidth(n); // retyping while locked moves the lock
     onActiveBreakpointChange(CUSTOM_VIEW_MODE); // matches the e/w drag handles, which also claim the custom view
   };
+  useDelay(() => {
+    if (pendingWidth !== null) applyTypedWidth(pendingWidth);
+  }, WIDTH_TYPING_DEBOUNCE_MS, [pendingWidth]);
   const commitCustomW = (raw: string) => {
     setWText(raw);
     cancelPendingWidth();
@@ -495,7 +480,7 @@ export default function PreviewPane({
       applyTypedWidth(raw); // clearing is not a mid-edit state worth waiting on
       return;
     }
-    widthTimer.current = setTimeout(() => applyTypedWidth(raw), WIDTH_TYPING_DEBOUNCE_MS);
+    setPendingWidth(raw);
   };
   const commitCustomH = (raw: string) => {
     setHText(raw);
@@ -535,9 +520,9 @@ export default function PreviewPane({
   // the middle into a "…" that expands (and re-folds on the next selection).
   const CRUMB_HEAD = 1;
   const CRUMB_TAIL = 3;
-  const [crumbsExpanded, setCrumbsExpanded] = React.useState(false);
   const crumbKey = (crumbs || []).map((c) => c.id).join('/');
-  React.useEffect(() => setCrumbsExpanded(false), [crumbKey]);
+  const [crumbsExpandedFor, setCrumbsExpandedFor] = React.useState<string | null>(null);
+  const crumbsExpanded = crumbsExpandedFor === crumbKey;
   const shownCrumbs = React.useMemo((): ShownCrumb[] => {
     const all = crumbs || [];
     if (crumbsExpanded || all.length <= CRUMB_HEAD + CRUMB_TAIL + 1) return all;
@@ -562,7 +547,7 @@ export default function PreviewPane({
       '*',
     );
   }, []);
-  React.useEffect(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
+  useExternalSync(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
   const paintedGuides = React.useMemo(
     () => ({ ...guides, columns: columnGuideCount(guides, siteColumns) }),
     [guides, siteColumns],
@@ -575,20 +560,19 @@ export default function PreviewPane({
   // The node being inline-edited on the canvas — its overlay label says so
   // and the toolbar shows the edit-mode banner. The ref mirrors it for the
   // message listener, which must see a page switch before a late commit.
-  const [editingPath, setEditingPathState] = React.useState<string | null>(null);
-  const editingPathRef = React.useRef<string | null>(null);
-  const setEditingPath = React.useCallback((p: string | null) => {
-    editingPathRef.current = p;
-    setEditingPathState(p);
-  }, []);
-  // Stale-path guard: anything that swaps the canvas document — a page
-  // switch, a reload, a new dev server — takes the edited element with it and
-  // ends the edit. Layout effect, so the flag is down before the old page's
-  // blur-commit can be delivered.
-  React.useLayoutEffect(
-    () => setEditingPath(null),
-    [devUrl, route, pathScope, refreshKey, setEditingPath],
-  );
+  const editingDoc = [devUrl, route, pathScope, refreshKey].join(String.fromCharCode(10));
+  const editingDocRef = React.useRef(editingDoc);
+  editingDocRef.current = editingDoc;
+  const [editing, setEditing] = React.useState<{ path: string; doc: string } | null>(null);
+  const editingRef = React.useRef(editing);
+  const editingPath = editing?.doc === editingDoc ? editing.path : null;
+  const currentEditingPath = () =>
+    editingRef.current?.doc === editingDocRef.current ? editingRef.current.path : null;
+  const setEditingPath = (p: string | null) => {
+    const next = p === null ? null : { path: p, doc: editingDocRef.current };
+    editingRef.current = next;
+    setEditing(next);
+  };
 
   // Set by a click on the page, so the scroll-into-view below can skip it.
   // `undefined` means no click is pending; a click stores its path, which is
@@ -603,7 +587,7 @@ export default function PreviewPane({
   // to the first copy, which read as the page ignoring the rest of them: a
   // marquee renders its strip twice, and selecting an icon in the structure
   // outlined the copy in the first panel whichever one you were looking at.
-  const lastClickRef = React.useRef<{ path: string | null; occ: number } | null>(null);
+  const [lastClickPath, setLastClickPath] = React.useState<string | null | undefined>(undefined);
   const [selOcc, setSelOcc] = React.useState<number | null>(null);
   const [hoverOcc, setHoverOcc] = React.useState(0);
   // Read by the message handler, which is bound once — refs keep it looking at
@@ -627,14 +611,11 @@ export default function PreviewPane({
   // starting value that report would look like a repeat and be swallowed — so
   // selecting an unclassed element would say nothing, and the panel would go
   // on showing the last element's classes with no idea they were stale.
-  const selClassesRef = React.useRef<string | null>(null);
   // Selection changed, so the next report must go through even when the new
   // element happens to carry exactly the same classes: the app uses it to
   // learn WHICH element the classes it is holding describe, not only what
   // they are.
-  React.useEffect(() => {
-    selClassesRef.current = null;
-  }, [selPath, selOcc]);
+  const selClassesRef = React.useRef<{ sel: string; classes: string } | null>(null);
   // Canvas clicks set the instance directly (below) — including when they
   // land on another instance of the node that's already selected, where
   // selPath never changes. Any other route to a new selection means "the
@@ -645,25 +626,22 @@ export default function PreviewPane({
   // list means its parent, and the parent of the second one — the copy being
   // looked at (see sameCopy). Falling back to the first instance there jumped
   // the outline to the top of the list on every press.
-  const cameFromRef = React.useRef<string | null | undefined>(null);
-  React.useEffect(() => {
-    const previous = cameFromRef.current;
-    cameFromRef.current = selPath;
-    if (lastClickRef.current?.path === selPath) {
-      lastClickRef.current = null;
-      return;
-    }
-    lastClickRef.current = null;
+  const [cameFrom, setCameFrom] = React.useState(selPath);
+  const followSelection = (previous: typeof selPath) => {
+    setCameFrom(selPath);
+    setLastClickPath(undefined);
+    if (lastClickPath === selPath) return;
     if (sameCopy(previous, selPath)) return;
     setSelOcc(null);
-  }, [selPath]);
+  };
+  if (cameFrom !== selPath) followSelection(cameFrom);
 
   const baseFrameRef = React.useRef<Window | null>(null);
   // The question last asked of the base-width frame. A report from that frame
   // before this ask used an empty scope and is not the generation report.
   const askedQuestionRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    const onMsg = (e: MessageEvent) => {
+  useCanvasMessage(
+    (e) => {
       const design = iframeRef.current?.contentWindow ?? null;
       const d = e.data;
       if (d?.type === MSG.nodeStates) {
@@ -682,7 +660,7 @@ export default function PreviewPane({
       }
       if (!design || e.source !== design) return;
       if (d?.type === MSG.rects) {
-        scheduleSiteColumns();
+        if (guidesRef.current.followSiteColumns) askSiteColumnsSoon();
         setRects(asOutlineBoxMap(d.rects));
         setSpacing(asSpacingMap(d.spacing));
         // The rendered classes of the selected instance, for the style panel:
@@ -697,8 +675,9 @@ export default function PreviewPane({
           const picked = runs[selOccRef.current ?? 0] ?? runs[0];
           const list = Array.isArray(picked) ? picked.map(String) : [];
           const key = list.join(' ');
-          if (key !== selClassesRef.current) {
-            selClassesRef.current = key;
+          const sel = JSON.stringify([selPathRef.current, selOccRef.current]);
+          if (sel !== selClassesRef.current?.sel || key !== selClassesRef.current.classes) {
+            selClassesRef.current = { sel, classes: key };
             onSelectedClassesRef.current?.(list);
           }
         }
@@ -732,7 +711,7 @@ export default function PreviewPane({
         // item and only that one should light up. Set now, not from the
         // effect above, so clicking a different instance of the already
         // selected node still moves the outline.
-        lastClickRef.current = { path: d.path || null, occ: d.occurrence || 0 };
+        setLastClickPath(d.path || null);
         setSelOcc(d.occurrence || 0);
         // `outside` distinguishes a click the canvas could place somewhere this
         // file doesn't own from one it couldn't place at all — see canvasClick.
@@ -767,7 +746,7 @@ export default function PreviewPane({
       } else if (d?.type === MSG.textEditCommit && typeof d.path === 'string') {
         // A commit for anything but the edit in progress belongs to a page
         // that's gone — its path could name a different node here. Drop it.
-        const current = editingPathRef.current;
+        const current = currentEditingPath();
         setEditingPath(null);
         if (current !== d.path) return;
         onTextEditCommit?.(d.path, typeof d.innerHTML === 'string' ? d.innerHTML : '');
@@ -778,10 +757,8 @@ export default function PreviewPane({
         setEditingPath(null);
         onTextEditCancel?.(d.path);
       }
-    };
-    window.addEventListener('message', onMsg);
-    return () => window.removeEventListener('message', onMsg);
-  }, [onSelectPath, onOpenPath, onCheckEditable, onTextEditCommit, onTextEditStart, onTextEditCancel, setEditingPath, sendGuides, askSiteColumns, scheduleSiteColumns]);
+    },
+  );
 
   const hoverNodeId = useSelectionStore(selectHoverNodeId);
   const navHoverResolved =
@@ -799,11 +776,11 @@ export default function PreviewPane({
   const registerFrame = React.useCallback(() => {
     setCanvasFrame(iframeRef.current?.contentWindow || null);
   }, []);
-  React.useEffect(() => {
+  useExternalSync(() => {
     registerFrame();
     return () => setCanvasFrame(null);
   }, [registerFrame, url, refreshKey]);
-  React.useEffect(() => { askSiteColumns(); }, [askSiteColumns, guides.followSiteColumns, projectPath, url, refreshKey]);
+  useExternalSync(() => { askSiteColumns(); }, [askSiteColumns, guides.followSiteColumns, projectPath, url, refreshKey]);
 
   // The instance being edited. Everything the page reports back — boxes,
   // hits, classes — is confined to it, so a component in a loop lights up
@@ -825,7 +802,7 @@ export default function PreviewPane({
     );
     if (asked && asked === baseFrameRef.current) askedQuestionRef.current = generationQuestionKey(question);
   }, [activeBreakpoint, generationQuestion]);
-  React.useEffect(sendTrack, [sendTrack, url, refreshKey]);
+  useExternalSync(sendTrack, [sendTrack, url, refreshKey]);
   const onGenerationFrame = React.useCallback((win: Window | null) => {
     baseFrameRef.current = win;
     if (win) sendTrack();
@@ -836,24 +813,24 @@ export default function PreviewPane({
     if (!w) return;
     w.postMessage({ type: MSG.interaction, on: interaction }, '*');
   }, [interaction]);
-  React.useEffect(sendInteraction, [sendInteraction, url, refreshKey]);
+  useExternalSync(sendInteraction, [sendInteraction, url, refreshKey]);
 
   // A link followed while Interaction is on stays inside the frame. Turning it
   // off mounts the frame again at the open page, so the visited URL is gone.
   const [openPageKey, setOpenPageKey] = React.useState(0);
-  const interactionWas = React.useRef(false);
-  React.useEffect(() => {
-    if (interactionWas.current && !interaction) setOpenPageKey((n) => n + 1);
-    interactionWas.current = interaction;
-  }, [interaction]);
+  const [interactionWas, setInteractionWas] = React.useState(interaction);
+  if (interactionWas !== interaction) {
+    setInteractionWas(interaction);
+    if (!interaction) setOpenPageKey((n) => n + 1);
+  }
   // All keeps its own selection, hover, and pan. Entering it turns Interaction
   // off; leaving does not turn it back on. A project breakpoint or a custom
   // width leaves the flag as it is.
-  React.useEffect(() => {
+  useExternalSync(() => {
     if (isAllView(activeBreakpoint)) setInteraction(false);
   }, [activeBreakpoint, setInteraction]);
   const routeWas = React.useRef(route);
-  React.useEffect(() => {
+  useExternalSync(() => {
     if (routeWas.current === route) return;
     routeWas.current = route;
     if (interactionRef.current) setInteraction(false);
@@ -864,7 +841,7 @@ export default function PreviewPane({
   // it's already on screen, and moving it would yank it out from under the
   // pointer. Not sent on reload: the frame has no regions mapped yet.
   const prevFocusRef = React.useRef(focusPath);
-  React.useEffect(() => {
+  useExternalSync(() => {
     const w = iframeRef.current?.contentWindow;
     const focusChanged = prevFocusRef.current !== focusPath;
     prevFocusRef.current = focusPath;
@@ -886,10 +863,13 @@ export default function PreviewPane({
   }, [selPath, focusPath]);
 
   // A reload wipes iframe state — clear stale boxes until fresh rects arrive.
-  React.useEffect(() => {
+  const frameDoc = `${url}-${refreshKey}-${openPageKey}`;
+  const [rectsFor, setRectsFor] = React.useState(frameDoc);
+  if (rectsFor !== frameDoc) {
+    setRectsFor(frameDoc);
     setRects({});
     setCanvasHover(null);
-  }, [url, refreshKey, openPageKey]);
+  }
 
   // Track the canvas width so "Fill" can be expressed in px too — CSS can
   // only animate the frame width between two lengths, not px ↔ 100%.
@@ -920,27 +900,23 @@ export default function PreviewPane({
   // typed, locked, a breakpoint's, or (filling) the pane's — so it never
   // reads blank while a frame of some width is on screen.
   const shownFieldWidth = Math.round(width ?? wrapWidth ?? 0);
-  React.useEffect(() => {
+  const [wTextFor, setWTextFor] = React.useState<number | null>(null);
+  if (wTextFor !== shownFieldWidth) {
+    setWTextFor(shownFieldWidth);
     setWText(shownFieldWidth > 0 ? String(shownFieldWidth) : '');
-  }, [shownFieldWidth]);
+  }
   // The W field (and its unlock control) is hidden in canvas view, so the lock
   // must not outlive it there.
-  React.useEffect(() => {
-    if (isAllView(activeBreakpoint)) setWidthLocked(false);
-  }, [activeBreakpoint]);
+  if (widthLocked && isAllView(activeBreakpoint)) setWidthLocked(false);
   const layoutWrapWidth = wrapWidth;
-  React.useLayoutEffect(() => {
+  const measureWrap = () => {
     const el = wrapRef.current;
     if (!el) return;
-    const measure = () => {
-      setWrapWidth(el.clientWidth);
-      setWrapHeight(el.clientHeight);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+    setWrapWidth(el.clientWidth);
+    setWrapHeight(el.clientHeight);
+  };
+  useBeforePaint(measureWrap, []);
+  useObserver('resize', () => wrapRef.current, measureWrap);
 
   // Over-wide frames scale down to fit the whole pane — the frame is the full
   // height of it (no margins), so a wider-than-pane width shows at a smaller
@@ -995,11 +971,12 @@ export default function PreviewPane({
   // Any breakpoint change drops the drag-resize override — a click, a 1–5
   // keypress, or App resetting the pane to the base breakpoint when a project opens.
   // The custom view is the drag itself, so it must not clear what the drag just set.
-  React.useEffect(() => {
-    if (isCustomView(activeBreakpoint)) return;
-    setCustomW(null);
+  const [sizeFor, setSizeFor] = React.useState({ active: activeBreakpoint, fills: fillsBreakpointId });
+  if (sizeFor.active !== activeBreakpoint || sizeFor.fills !== fillsBreakpointId) {
+    setSizeFor({ active: activeBreakpoint, fills: fillsBreakpointId });
+    if (!isCustomView(activeBreakpoint)) setCustomW(null);
     if (activeBreakpoint === fillsBreakpointId || isAllView(activeBreakpoint)) setCustomH(null); // fills, so reset the height too
-  }, [activeBreakpoint, fillsBreakpointId]);
+  }
 
   // The breakpoint manager popover (#211) — opened from its own trigger
   // button in the breakpoint-button row, independent of whether Framework is on.
@@ -1009,7 +986,7 @@ export default function PreviewPane({
   // Sliding highlight behind the highlighted breakpoint button.
   const btnRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
   const [indicator, setIndicator] = React.useState<{ left: number; width: number } | null>(null);
-  React.useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = btnRefs.current[highlightedBreakpoint];
     if (!el) {
       setIndicator(null); // drag-resized "custom" state — no active tab
@@ -1020,36 +997,26 @@ export default function PreviewPane({
     // the highlight to whichever breakpoint the canvas now falls in.
   }, [highlightedBreakpoint]);
 
-  // Breakpoint keys dispatch through the matcher (#154). appModeRef is always
-  // current, so the effect registers once and never re-registers on mode changes.
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const cmd = matchEvent(e, appModeRef.current);
-      // cmd is null for the vast majority of keydown events (no match) — a
-      // project-defined breakpoint (#211) also carries commandId: null, so
-      // without this guard every one of those keypresses would "match" it.
-      if (!cmd) return;
-      const hit = BREAKPOINT_BUTTONS.find((d) => d.commandId === cmd);
-      if (hit) onActiveBreakpointChange(hit.key);
-    };
-    // global-shortcut: the five canvas breakpoint commands —
-    // showDesktopBreakpoint, showTabletBreakpoint, showMobileLandscapeBreakpoint,
-    // showMobilePortraitBreakpoint, showAllBreakpoints.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [BREAKPOINT_BUTTONS]);
+  const onKey = (e: KeyboardEvent) => {
+    const cmd = matchEvent(e, appModeRef.current);
+    if (!cmd) return;
+    const hit = BREAKPOINT_BUTTONS.find((d) => d.commandId === cmd);
+    if (hit) onActiveBreakpointChange(hit.key);
+  };
+  // global-shortcut: the canvas breakpoint commands, showDesktopBreakpoint through showAllBreakpoints.
+  useDomListener(() => window, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent) onKey(e);
+  });
 
-  React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (matchEvent(e, appModeRef.current) !== 'toggleInteraction') return;
-      if (editingPathRef.current || isAllView(activeBreakpointRef.current)) return;
-      e.preventDefault();
-      const { interaction, setInteraction } = useWorkspaceStore.getState();
-      setInteraction(!interaction);
-    };
-    window.addEventListener('keydown', onKey); // global-shortcut: toggleInteraction.
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // global-shortcut: toggleInteraction.
+  useDomListener(() => window, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent)) return;
+    if (matchEvent(e, appModeRef.current) !== 'toggleInteraction') return;
+    if (currentEditingPath() || isAllView(activeBreakpointRef.current)) return;
+    e.preventDefault();
+    const { interaction, setInteraction } = useWorkspaceStore.getState();
+    setInteraction(!interaction);
+  });
 
   // Drag-resize from the edge handles. The frame is horizontally centered,
   // so a side handle changes the width by twice the pointer movement.
@@ -1137,7 +1104,7 @@ export default function PreviewPane({
                     title={`Show ${c.hidden.length} more: ${c.hidden
                       .map((h) => h.label)
                       .join(' › ')}`}
-                    onClick={() => setCrumbsExpanded(true)}
+                    onClick={() => setCrumbsExpandedFor(crumbKey)}
                   >
                     …
                   </span>
@@ -1278,10 +1245,10 @@ export default function PreviewPane({
                 aria-pressed={interaction}
                 disabled={isAllView(activeBreakpoint)}
                 onMouseDown={(e) => {
-                  if (editingPathRef.current) e.preventDefault();
+                  if (currentEditingPath()) e.preventDefault();
                 }}
                 onClick={() => {
-                  if (editingPathRef.current) return;
+                  if (currentEditingPath()) return;
                   setInteraction(!interaction);
                 }}
               >
@@ -1322,7 +1289,7 @@ export default function PreviewPane({
                   else resetOnMinus(resetW)(e);
                 }}
                 onBlur={(e) => {
-                  if (widthTimer.current) applyTypedWidth(e.currentTarget.value);
+                  if (pendingWidth !== null) applyTypedWidth(e.currentTarget.value);
                 }}
                 onChange={(e) => commitCustomW(e.target.value)}
               />
@@ -1383,7 +1350,7 @@ export default function PreviewPane({
           >
             <div className="frame-clip">
               <iframe
-                key={`${url}-${refreshKey}-${openPageKey}`}
+                key={frameDoc}
                 ref={iframeRef}
                 src={`${url}#${HASH.design}`}
                 title="Site preview"

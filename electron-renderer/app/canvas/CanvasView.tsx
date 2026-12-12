@@ -1,5 +1,6 @@
 import { HASH, MSG } from '../../../shared/canvasProtocol.ts';;
 import React from 'react';
+import { useBeforePaint, useCanvasMessage, useDomListener, useExternalSync } from '../../framework';
 import type { Breakpoint } from '../../features/style-panel/breakpoints/breakpointEditing.ts';
 import type { ProjectBreakpointId } from './activeBreakpoint.ts';
 import type { ColumnGuidesSettings } from '../../../shared/columnGuides.ts';
@@ -60,7 +61,6 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
   guidesRef.current = guides;
   const onGenerationFrameRef = React.useRef(onGenerationFrame);
   onGenerationFrameRef.current = onGenerationFrame;
-  React.useEffect(() => () => { onGenerationFrameRef.current?.(null); }, []);
   const postGuides = React.useCallback((win: Window | null | undefined) => {
     win?.postMessage({ type: MSG.columnGuides, settings: guidesRef.current }, '*');
   }, []);
@@ -70,7 +70,7 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
   const viewRef = React.useRef<CanvasViewState | null>(null);
   viewRef.current = view;
   const framesMounted = view != null;
-  React.useEffect(() => {
+  useExternalSync(() => {
     if (!framesMounted) return;
     for (const el of Object.values(iframeRefs.current)) postGuides(el?.contentWindow);
   }, [guides, framesMounted, postGuides]);
@@ -93,22 +93,18 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
   worldRef.current = { w: worldW, h: worldH };
 
   // Page heights reported by the preload inside each preview iframe.
-  React.useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      const data = e.data;
-      if (!data || typeof data !== 'object' || !('type' in data) || !('height' in data)) return;
-      if (data.type !== MSG.pageHeight || typeof data.height !== 'number') return;
-      const entry = Object.entries(iframeRefs.current).find(
-        ([, el]) => el && el.contentWindow === e.source
-      );
-      if (!entry) return;
-      const [key] = entry;
-      const height = Math.round(data.height);
-      setHeights((h) => (h[key] === height ? h : { ...h, [key]: height }));
-    };
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, []);
+  useCanvasMessage((e) => {
+    const data = e.data;
+    if (!data || typeof data !== 'object' || !('type' in data) || !('height' in data)) return;
+    if (data.type !== MSG.pageHeight || typeof data.height !== 'number') return;
+    const entry = Object.entries(iframeRefs.current).find(
+      ([, el]) => el && el.contentWindow === e.source
+    );
+    if (!entry) return;
+    const [key] = entry;
+    const height = Math.round(data.height);
+    setHeights((h) => (h[key] === height ? h : { ...h, [key]: height }));
+  });
 
   const fit = React.useCallback(() => {
     const el = wrapRef.current;
@@ -127,23 +123,21 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
     });
   }, []);
 
-  React.useLayoutEffect(() => {
-    fit();
-  }, [fit]);
-
   // Real page heights arrive after the iframes load; keep the layout fitted
   // until the user pans or zooms, then leave their view alone.
   const userMovedRef = React.useRef(false);
-  React.useEffect(() => {
+  useBeforePaint(() => {
     if (!userMovedRef.current) fit();
   }, [worldW, worldH, fit]);
 
   // Native wheel listener — React attaches wheel handlers passively, so
   // preventDefault (needed to stop history-swipe/page zoom) requires our own.
-  React.useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
+  useDomListener(
+    () => wrapRef.current,
+    'wheel',
+    (e) => {
+      const el = wrapRef.current;
+      if (!(e instanceof WheelEvent) || !el) return;
       e.preventDefault();
       userMovedRef.current = true;
       const rect = el.getBoundingClientRect();
@@ -159,10 +153,9 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
         }
         return { ...v, x: v.x - e.deltaX, y: v.y - e.deltaY };
       });
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+    },
+    { passive: false },
+  );
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.button !== 1) return;
