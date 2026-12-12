@@ -26,7 +26,8 @@
     "dist:mac": "npm run build && electron-builder --mac",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac:unsigned": "npm run build && electron-builder --mac -c.mac.forceCodeSigning=false -c.mac.notarize=false -c.mac.identity=null",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+  "close-ticket": "node scripts/close-ticket.mjs"
   },
   "dependencies": {
     "@astrojs/compiler": "^4.0.0",

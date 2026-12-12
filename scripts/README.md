@@ -153,6 +153,10 @@ app's runtime.
   calling the same fix from fix-node-pty-permissions.js again against the
   *packaged* app, since the exec bit can be lost a second time while
   electron-builder copies files into the bundle.
+- [close-ticket.mjs](./close-ticket.mjs) (`pnpm close-ticket <issue>
+  <pull-request>`) closes an issue only when the pull request merged into
+  `main` and its merge commit is on `origin/main`. Otherwise it leaves the
+  issue open, prints the reason, and exits 1.
 
 ## Gotcha
 
