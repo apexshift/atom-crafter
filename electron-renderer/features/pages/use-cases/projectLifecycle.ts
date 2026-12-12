@@ -31,11 +31,12 @@ export async function loadProject(
 ): Promise<ScanPage | null> {
   const name =
     projectPath.split(/[\\/]/).filter(Boolean).pop() || projectPath;
+  await ipc.recents.add(projectPath);
+  await ipc.project.watch(projectPath);
   usePageStore.getState().setProject({ path: projectPath, name });
   deps.setManagerView('manager', STRUCTURE_TAB);
   deps.showBaseBreakpoint();
   useWorkspaceStore.getState().setDesignSystemEntitled(false);
-  await ipc.recents.add(projectPath);
   const entitledResult = await ipc.designSystem.entitled(projectPath);
   const entitled = entitledResult.ok && entitledResult.value === true;
   useWorkspaceStore.getState().setDesignSystemEntitled(entitled);
@@ -60,7 +61,6 @@ export async function loadProject(
     deps.setBusy(null);
   }
   void deps.startPreview(projectPath);
-  ipc.project.watch(projectPath);
 
   return (
     result.pages.find((p) => p.name === 'index.astro') ||
