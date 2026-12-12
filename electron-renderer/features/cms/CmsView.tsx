@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { useDomListener, useExternalSync, useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../platform/assetRepo';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
@@ -230,19 +231,20 @@ export default function CmsView({
     }
   }, [project.path, rel]);
 
-  useEffect(() => {
+  const [shownFor, setShownFor] = useState({ projectPath: project.path, rel });
+  if (shownFor.projectPath !== project.path || shownFor.rel !== rel) {
+    setShownFor({ projectPath: project.path, rel });
     setSel(0);
     setQuery('');
-    load();
-  }, [load]);
+  }
 
   // External edits (an editor, a git checkout) refresh the view. Our own
   // writes don't come back — the watcher ignores them, so an unsaved edit
   // still in the debounce window is written out before reloading.
-  useEffect(
-    () => ipc.cms.onChanged(() => (pending.current ? flushRef.current().then(load) : load())),
-    [load]
-  );
+  useSubscription(() => {
+    void load();
+    return ipc.cms.onChanged(() => (pending.current ? flushRef.current().then(load) : load()));
+  }, [load]);
 
   const flush = useCallback(async () => {
     if (saveTimer.current != null) clearTimeout(saveTimer.current);
@@ -296,7 +298,7 @@ export default function CmsView({
 
   // Write the last edit out when leaving, so a quick change followed by a
   // panel switch isn't lost.
-  useEffect(() => () => { if (pending.current) flushRef.current(); }, []);
+  useExternalSync(() => () => { if (pending.current) void flushRef.current(); }, []);
 
   const commit = (next: CmsValue[]) => {
     setItems(next);
@@ -1178,17 +1180,14 @@ function NestedItemDialog({ entry, title, projectPath, baseDir, depth, onChange,
 
   // Escape closes the innermost dialog only: an entry can itself hold a
   // repeater, so these stack.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      const open = document.querySelectorAll('.cms-modal-overlay');
-      if (open[open.length - 1] !== overlayRef.current) return;
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey); // widget-local: Escape closes the innermost of the stacked entry dialogs.
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // widget-local: Escape closes the innermost of the stacked entry dialogs.
+  useDomListener(() => window, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Escape') return;
+    const open = document.querySelectorAll('.cms-modal-overlay');
+    if (open[open.length - 1] !== overlayRef.current) return;
+    e.preventDefault();
+    onClose();
+  });
 
   return (
     <div
@@ -1262,17 +1261,14 @@ function NewFieldDialog({ onAdd, onClose }: { onAdd: (key: string, type: string)
   const [name, setName] = useState('');
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      const open = document.querySelectorAll('.cms-modal-overlay');
-      if (open[open.length - 1] !== overlayRef.current) return;
-      e.preventDefault();
-      onClose();
-    };
-    window.addEventListener('keydown', onKey); // widget-local: Escape closes the new-field dialog.
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // widget-local: Escape closes the new-field dialog.
+  useDomListener(() => window, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Escape') return;
+    const open = document.querySelectorAll('.cms-modal-overlay');
+    if (open[open.length - 1] !== overlayRef.current) return;
+    e.preventDefault();
+    onClose();
+  });
 
   const info = type ? typeInfo(type) : null;
   const submit = () => {

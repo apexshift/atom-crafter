@@ -4,7 +4,8 @@
 // Manager to Assets, and switches back to wherever the user was once they
 // pick (to the Structure, revealing the node) or cancel.
 
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { useSubscription } from "../../framework";
 import { onAssetRequest, clearAssetRequest } from "./assetPick.js";
 import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";
 import { STRUCTURE_TAB } from "../../primitives/ui/managerViewIds.ts";
@@ -23,7 +24,7 @@ export function useAssetPick() {
     if (picked === true) useSelectionStore.getState().setRevealTick((n) => n + 1);
   }, []);
 
-  useEffect(() => {
+  useSubscription(() => {
     return onAssetRequest((req) => {
       if (!req) return;
       useWorkspaceStore.getState().setAssetPick({

@@ -5,7 +5,8 @@
 // Called by WpCollectionView (not the tab) so unsaved edits survive switching
 // to Browse and back.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useLoad } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import type { WpCollectionSchema, WpFieldMapping } from '../../platform/ipc';
 import { labelize } from '../../../shared/cmsLabel.ts';
@@ -23,18 +24,21 @@ export function useWpFieldMappings(sourceId: string, restBase: string, allEntrie
   const [addPickerType, setAddPickerType] = useState<WpMappableType>('text');
 
   // Load saved schema on mount or when sourceId/restBase changes
-  useEffect(() => {
-    const loadSchema = async () => {
-      const result = await ipc.wordpress.readSources();
-      if (!result.ok) return;
-      // Typed by the bridge contract; main decodes sources.json before sending it.
-      const source = result.value.sources.find((s) => s.id === sourceId);
-      const schema: WpCollectionSchema | undefined = source?.schemas?.[restBase];
-      setLocalMappings(schema?.mappings ?? null);
-      setDirty(false);
-    };
-    loadSchema();
+  const saved = useLoad(async () => {
+    const result = await ipc.wordpress.readSources();
+    if (!result.ok) throw new Error(result.error.message);
+    const source = result.value.sources.find((s) => s.id === sourceId);
+    const schema: WpCollectionSchema | undefined = source?.schemas?.[restBase];
+    return schema?.mappings ?? null;
   }, [sourceId, restBase]);
+  const [seenSaved, setSeenSaved] = useState(saved);
+  if (seenSaved !== saved) {
+    setSeenSaved(saved);
+    if (saved.status === 'ready') {
+      setLocalMappings(saved.value);
+      setDirty(false);
+    }
+  }
 
   // Available fields for the "Add field" picker
   const availableFieldKeys = useMemo(

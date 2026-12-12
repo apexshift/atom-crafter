@@ -25,3 +25,5 @@ Preconditions:
 - The CMS control is a `tab`. The heading is `CMS Collections`, not `CMS`.
 - New collection creates project content. This journey stops at the empty list.
 - The empty panel has two buttons named `New collection`: the icon button in the panel head and the button in the empty state. A click by that name needs `--index`.
+- JSON group and collection rows are `div`s with no role, so `click --role` cannot reach them (#1275). A journey past the empty state has to seed `src/data/*.json` after the page settles, because a file written during `open` does not show until the next `.json` change (#1274).
+- The generated site uses Astro 5, so a content collection with a `schema` reads as unreadable (#1277). Entry create, rename, and delete still work on a glob collection.
