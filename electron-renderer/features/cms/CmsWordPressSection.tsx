@@ -4,6 +4,7 @@
 
 import { ChevronRightIcon, CollectionIcon, GearIcon, HideIcon } from "../../primitives/icons/index.ts";
 import type { WpCollectionMeta, WpRow } from "./cmsPanelModel.ts";
+import { rowButton } from "./rowButton.ts";
 
 export function WpGroupEntry({
   count,
@@ -17,15 +18,8 @@ export function WpGroupEntry({
   return (
     <div
       className="cms-collection cms-collection--wp-group"
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
+      {...rowButton(onOpen)}
+      aria-label="WordPress"
       title="WordPress — read-only collections"
     >
       <div className="cms-collection__head">
@@ -112,15 +106,8 @@ export function WpCollectionList({
         <div
           key={row.key}
           className={`cms-collection ${selectedContent === row.collectionName ? "on" : ""}`}
-          role="button"
-          tabIndex={0}
-          onClick={() => select(row)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              select(row);
-            }
-          }}
+          {...rowButton(() => select(row))}
+          aria-current={selectedContent === row.collectionName || undefined}
           title="WordPress — read-only"
         >
           <div className="cms-collection__head">
