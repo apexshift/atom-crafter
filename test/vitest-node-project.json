@@ -1,4 +1,5 @@
 [
+  "test/content/content-config-zod.test.ts",
   "test/content/content-config.test.ts",
   "test/content/content-create-delete.test.ts",
   "test/content/content-entries.test.ts",
