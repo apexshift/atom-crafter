@@ -1,6 +1,7 @@
 // consumer: style-panel honesty legend — blue / orange / magenta signals (#800).
 // Lives in the Style panel title header as a drop-down (not in the context switchers).
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useBeforePaint, useDomListener } from '../../framework'
 import { createPortal } from 'react-dom'
 import { HelpCircleIcon } from '../../primitives/icons/index.ts'
 import PopupSurface from '../../primitives/ui/PopupSurface.tsx'
@@ -64,12 +65,10 @@ export function StyleHonestyLegend({ open, onToggle }: { open: boolean; onToggle
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const popupRef = useRef<HTMLDivElement | null>(null)
   const [pos, setPos] = useState<{ left: number; top: number; width: number } | null>(null)
+  if (!open && pos !== null) setPos(null)
 
-  useLayoutEffect(() => {
-    if (!open) {
-      setPos(null)
-      return
-    }
+  useBeforePaint(() => {
+    if (!open) return
     const btn = buttonRef.current
     const popup = popupRef.current
     if (!btn || !popup) return
@@ -92,30 +91,18 @@ export function StyleHonestyLegend({ open, onToggle }: { open: boolean; onToggle
     setPos({ left, top, width: widthClamp })
   }, [open])
 
-  useEffect(() => {
-    if (!open) return undefined
-    const onDown = (event: PointerEvent) => {
-      const target = event.target
-      if (!(target instanceof Node)) return
-      if (buttonRef.current?.contains(target)) return
-      if (popupRef.current?.contains(target)) return
-      onToggle()
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onToggle()
-    }
-    // Defer so the opening click cannot immediately dismiss.
-    const timer = window.setTimeout(() => {
-      window.addEventListener('pointerdown', onDown, true)
-      // widget-local: Escape closes the Style Signals honesty drop-down.
-      window.addEventListener('keydown', onKey, true)
-    }, 0)
-    return () => {
-      window.clearTimeout(timer)
-      window.removeEventListener('pointerdown', onDown, true)
-      window.removeEventListener('keydown', onKey, true)
-    }
-  }, [open, onToggle])
+  const openWindow = () => (open ? window : null)
+  useDomListener(openWindow, 'pointerdown', (event) => {
+    const target = event.target
+    if (!(target instanceof Node)) return
+    if (buttonRef.current?.contains(target)) return
+    if (popupRef.current?.contains(target)) return
+    onToggle()
+  }, { capture: true, deps: [open] })
+  // widget-local: Escape closes the Style Signals honesty drop-down.
+  useDomListener(openWindow, 'keydown', (event) => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape') onToggle()
+  }, { capture: true, deps: [open] })
 
   return (
     <div className="embed-editor_honesty">

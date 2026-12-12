@@ -1,7 +1,8 @@
 // consumer: style-panel save state — EmbedEditor's busy flag, status line, save
 // error, native-fallback notice and the page-embed edits held while a component is
 // open. Every write path reports through it.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { delay, useExternalSync, type Cancel } from '../../framework'
 
 export function useSaveState() {
   const [status, setStatus] = useState('Select an element to inspect its embed styles.')
@@ -21,20 +22,20 @@ export function useSaveState() {
   // gate (busyRef) still flips immediately; only the on-screen disable waits out this
   // delay, so a genuinely slow/stuck write still locks the controls to stop edits
   // piling up. Most single writes finish well under this, so they never disable.
-  const busyTimerRef = useRef<number | null>(null)
+  const busyTimerRef = useRef<Cancel | null>(null)
   const setBusyBoth = useCallback((value: boolean) => {
     busyRef.current = value // gate the external-sync poll immediately (before any await)
     if (value) {
       setSaveError(null) // a new save starts → clear the last error
       if (busyTimerRef.current == null) {
-        busyTimerRef.current = window.setTimeout(() => { busyTimerRef.current = null; setBusy(true) }, 300)
+        busyTimerRef.current = delay(() => { busyTimerRef.current = null; setBusy(true) }, 300)
       }
     } else {
-      if (busyTimerRef.current != null) { window.clearTimeout(busyTimerRef.current); busyTimerRef.current = null }
+      if (busyTimerRef.current != null) { busyTimerRef.current(); busyTimerRef.current = null }
       setBusy(false)
     }
   }, [])
-  useEffect(() => () => { if (busyTimerRef.current != null) window.clearTimeout(busyTimerRef.current) }, [])
+  useExternalSync(() => () => busyTimerRef.current?.(), [])
   const markPending = useCallback((key: string) => {
     if (pendingKeysRef.current.has(key)) return
     const next = new Set(pendingKeysRef.current).add(key)

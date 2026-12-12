@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useBeforePaint, useDomListener, useObserver } from '../../framework'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { panelSpan } from '../../primitives/ui/panel-box'
@@ -34,7 +35,7 @@ export default function LayerPopover({ anchorEl, onClose, ariaLabel, children }:
   // Read once, at mount, so the popover has its real width for the very first
   // layout — the flip decision below measures a height that depends on it.
   const [span] = useState(() => panelSpan(anchorEl))
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     const a = anchorEl.getBoundingClientRect()
@@ -47,56 +48,32 @@ export default function LayerPopover({ anchorEl, onClose, ariaLabel, children }:
   // Measured rather than assumed, and re-measured when the content changes size
   // (a layer editor grows a row, a gradient editor opens): only a box that truly
   // outgrows the screen clips.
-  useLayoutEffect(() => {
+  const measureScroll = () => {
     const box = boxRef.current
-    if (!box) return undefined
-    const measure = () => setScrolls(box.scrollHeight > window.innerHeight * 0.94)
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(box)
-    window.addEventListener('resize', measure)
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
-  }, [])
-  useEffect(() => {
-    // The press that dismisses this popover is spent dismissing it. Without
-    // that, clicking a control outside to get rid of the popover also pressed
-    // the control: aiming at "Events: Auto" to close the transform editor set
-    // pointer-events on the element. One press, one thing.
-    const swallowNextClick = () => {
-      const eat = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation() }
-      document.addEventListener('click', eat, { capture: true, once: true })
-      // A press that never becomes a click (a drag away, a right-click) must not
-      // leave this armed for whatever is clicked next.
-      window.setTimeout(() => document.removeEventListener('click', eat, true), 400)
-    }
-    const onDown = (e: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node
-      // A popup this one opened (the colour picker from a swatch in here) is drawn
-      // through a portal, so `contains` says outside — see lib/popup-layer.
-      if (inOwnedPopup(t, ref.current)) return
-      if (ref.current?.contains(t) || anchorEl.contains(t)) return
-      // The anchor row is excluded above: pressing it toggles the popover shut
-      // through its own handler, which is a press meant for it.
-      swallowNextClick()
-      onClose()
-    }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    // Closing on scroll is about the page moving out from under a popover that is
-    // pinned to a rectangle it can no longer see. A list scrolling INSIDE it is
-    // not that — and a dropdown scrolls itself the moment it opens, to bring the
-    // selected option into view, which shut the editor as soon as you opened the
-    // one control most of these editors lead with.
-    const onScroll = (e: Event) => {
-      const t = e.target
-      if (t instanceof Node && ref.current?.contains(t)) return
-      onClose()
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the layer popover.
-    window.addEventListener('scroll', onScroll, true)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true) }
-  }, [onClose, anchorEl])
+    if (box) setScrolls(box.scrollHeight > window.innerHeight * 0.94)
+  }
+  useBeforePaint(measureScroll, [])
+  useObserver('resize', () => boxRef.current, measureScroll)
+  useDomListener(() => window, 'resize', measureScroll)
+  const swallowNextClick = () => {
+    const eat = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation() }
+    document.addEventListener('click', eat, { capture: true, once: true })
+    delay(() => document.removeEventListener('click', eat, true), 400)
+  }
+  useDomListener(() => document, 'mousedown', (e) => {
+    const t = e.target instanceof Node ? e.target : null
+    if (inOwnedPopup(t, ref.current)) return
+    if (ref.current?.contains(t) || anchorEl.contains(t)) return
+    swallowNextClick()
+    onClose()
+  })
+  // widget-local: Escape closes the layer popover.
+  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
+  useDomListener(() => window, 'scroll', (e) => {
+    const t = e.target
+    if (t instanceof Node && ref.current?.contains(t)) return
+    onClose()
+  }, { capture: true })
   return createPortal(
     <div
       ref={ref}

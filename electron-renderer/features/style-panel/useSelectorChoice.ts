@@ -1,7 +1,8 @@
 // consumer: style-panel selector choice — the element's snapshot and tokens, the
 // default pick for a new element, and every way the active selector changes: token
 // chips, a picked or typed selector, deselect, and jumping to an overriding selector.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { nextFrame, useExternalSync } from '../../framework'
 import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { stateForSelector } from './lib/resolved'
 import { chooseTypedSelector } from './lib/css'
@@ -78,7 +79,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   //
   // The primary class is what a class system is authored against; a combo is a
   // deliberate act, so it takes picking that chip.
-  useEffect(() => {
+  const redefaultTokens = () => {
     const identity = tokens.map((token) => token.name).join('|')
     if (identity === tokenIdentityRef.current) return
     const sameElement = tokenIdentityRef.current !== ''
@@ -105,7 +106,12 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     // the user chose to add new styles. (It falls back to the first embed only if
     // that source isn't available for the new element — see effectiveSourceSel.)
     setNativeFallback(null)
-  }, [tokens])
+  }
+  const [seenTokens, setSeenTokens] = useState<typeof tokens | null>(null)
+  if (seenTokens !== tokens) {
+    setSeenTokens(tokens)
+    redefaultTokens()
+  }
   // The element's identity (tag + classes + attrs) as a stable key — drives the
   // native-style read so it re-runs on selection or class changes, not on every
   // background embed refresh.
@@ -117,7 +123,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // else the one composed from the token chips. An open pseudo-element scope is
   // appended here, so the first edit writes that layer.
   const activeSelector = selectorForScope(selectedSelectorText ?? selectedSelector, pseudoScope)
-  useEffect(() => { activeSelectorRef.current = activeSelector }, [activeSelector])
+  activeSelectorRef.current = activeSelector
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
     pendingDefaultRef.current = false
@@ -204,10 +210,10 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     selectActiveSelector(selectorText)
     if (prop) setFocusProp(prop)
   }, [selectActiveSelector])
-  useEffect(() => {
+  useExternalSync(() => {
     if (!focusProp) return
     // Wait a frame so the re-picked selector's fields have rendered, then focus.
-    const raf = requestAnimationFrame(() => {
+    return nextFrame(() => {
       const el = rootRef.current?.querySelector<HTMLElement>(`[data-prop="${focusProp}"]`)
       el?.focus()
       // eslint-disable-next-line local/no-unvalidated-assertion
@@ -215,7 +221,6 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
       if (field && typeof field.select === 'function') field.select()
       setFocusProp(null)
     })
-    return () => cancelAnimationFrame(raf)
   }, [focusProp])
 
   return {

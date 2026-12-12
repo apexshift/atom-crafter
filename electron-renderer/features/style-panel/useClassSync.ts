@@ -1,7 +1,8 @@
 // consumer: style-panel class sync — keeps the panel in step with the selected
 // element's classes: hides classes the page model just lost, re-resolves the moment
 // the authored or rendered classes change, and puts a typed lone class on the element.
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useSubscription } from '../../framework'
 import { canonicalCompound } from './lib/selectors'
 import { findNode, propText } from './lib/host'
 import type { HostSnapshot } from './lib/host-reader'
@@ -32,7 +33,7 @@ export function useRemovedClasses(): ReadonlySet<string> {
   const [removed, setRemoved] = useState<ReadonlySet<string>>(EMPTY_CLASSES)
   const prevRef = useRef<string[]>(authoredClasses(reader.getState()))
   const nodeRef = useRef<string | null>(reader.getState().selectedId)
-  useEffect(() => {
+  useSubscription(() => {
     const sync = () => {
       const host = reader.getState()
       const now = authoredClasses(host)
@@ -81,7 +82,7 @@ export function useClassChangeNudge(reader: HostReader, syncFromDesigner: () => 
   // disk. Nudge it the moment the model changes. The background rebuild that re-reads
   // the files still runs on its own throttle, for edits made outside the app.
   const classSigRef = useRef('')
-  useEffect(() => {
+  useSubscription(() => {
     const onClasses = () => {
       const host = reader.getState()
       const sig = `${authoredClasses(host).join(' ')}|${(host.renderedClasses || []).join(' ')}`

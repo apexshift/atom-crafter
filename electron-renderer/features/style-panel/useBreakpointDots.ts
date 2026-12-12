@@ -1,7 +1,8 @@
 // consumer: style-panel breakpoint dots — which project breakpoints would render the
 // selected element differently from the canvas's active one. Written to the style
 // store (setDifferingBreakpoints); PreviewPane draws the magenta dots from it.
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
+import { useExternalSync } from '../../framework'
 import { resolveStyle } from './lib/resolved'
 import { baseBreakpoint, breakpointTier, nativeContribsFor, styleContextForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
@@ -59,7 +60,7 @@ export function useBreakpointDots({ reader, choice, target, native, contexts, st
       }
     })
   ), [defs, model, nativeModel, allContextKeys, activeSelector, activeNest, effectiveSource, selectedNativeIndex, selectedEmbedKey, stateKey])
-  useEffect(() => {
+  useExternalSync(() => {
     const viewedId = findBreakpointId(defs, activeBreakpoint) ?? baseBreakpoint(defs).id
     const pausedIds = defs.filter((bp) => bp.paused).map((bp) => bp.id)
     const ids = differingBreakpointIds(viewedId, breakpointResolved, { pausedIds })

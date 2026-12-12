@@ -1,7 +1,8 @@
 // consumer: style-panel selector chips — which selectors style the element in a
 // context, the chip list in display order, and upgrading a new element's default pick
 // to a selector that is actually styled.
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
+import { useExternalSync } from '../../framework'
 import type { RuleModel } from './lib/cascade'
 import { tokensToSelector } from './lib/element-tokens'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
@@ -194,7 +195,7 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
   // selector actually STYLED in the current context — so if `.media_card_title` is
   // styled in `@container (…)` but the full combo isn't, we land on `.media_card_title`.
   // Runs once the model is ready for the new element; skips if you already picked.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!pendingDefaultRef.current || !model) return
     // Wait until nativeModel is the CURRENT element's — it loads via a separate async
     // effect and lags the embed model on a switch. Defaulting off a stale nativeModel

@@ -1,7 +1,8 @@
 // consumer: style-panel style card — the selector picker, source and context
 // dropdowns, registered style sections and declaration rows for one element.
 // Provides StylePanelContext to the sections (ADR-0011).
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useExternalSync, useSubscription } from '../../framework'
 import type { ReactNode } from 'react'
 import Code from '../../primitives/ui/Code'
 import CodeEditor from '../../primitives/ui/CodeEditor'
@@ -21,6 +22,7 @@ import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
 import { PencilIcon, EmbedCodeIcon, ComponentIcon, PlusIcon, CssSpinnerIcon, SaveIcon } from '../../primitives/icons/index.ts'
 import { useStyleViewStore, type StyleView } from './useStyleViewStore'
+import { setSaveSlot } from './SaveIndicator'
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore'
 import { StylePanelContext } from './StylePanelContext'
 import { styleRawCssMarker, styleTokenValueMarker } from './styleFieldUndo'
@@ -303,7 +305,7 @@ export function StyleCard({
   // store always calls the latest closure without re-registering on every render.
   const onStyleViewRef = useRef(onStyleView)
   onStyleViewRef.current = onStyleView
-  useEffect(() => {
+  useSubscription(() => {
     const handler = (v: StyleView) => onStyleViewRef.current(v)
     useStyleViewStore.getState()._setRequestView(handler)
     return () => useStyleViewStore.getState()._setRequestView(null)
@@ -334,7 +336,7 @@ export function StyleCard({
   }
 
   const selectedRuleId = selectedRule?.ruleId ?? null
-  useEffect(() => {
+  useExternalSync(() => {
     if (view !== 'css') return
     const next = selectedRuleRef.current
     const hold = cssHold.current
@@ -447,7 +449,7 @@ export function StyleCard({
           )}
           {/* Right-aligned slot the save indicator portals into — sits on the
               `div.test` row (see SaveIndicator). */}
-          <span id="embed-editor_save-slot" className="embed-editor_selector-save" />
+          <span ref={setSaveSlot} className="embed-editor_selector-save" />
         </div>
       </div>
 

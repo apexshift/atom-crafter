@@ -52,14 +52,14 @@ describe('StylePanel host sync (#764)', () => {
     host.remove();
   });
 
-  test('host data and callbacks are synced from a layout effect, not render', () => {
+  test('host data and callbacks are synced before paint, not during render', () => {
     expect(
-      /useLayoutEffect\(\(\) => \{[\s\S]*?setHostData\([\s\S]*?setHostCallbacks\(/.test(STYLE_PANEL_SRC),
-      'setHostData/setHostCallbacks must run inside useLayoutEffect'
+      /useBeforePaint\(\(\) => \{[\s\S]*?setHostData\([\s\S]*?setHostCallbacks\(/.test(STYLE_PANEL_SRC),
+      'setHostData/setHostCallbacks must run inside useBeforePaint'
     ).toBe(true);
     // No render-phase store writes left in the component body.
     const withoutEffects = STYLE_PANEL_SRC
-      .replace(/useLayoutEffect\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\);/g, '')
+      .replace(/useBeforePaint\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\);/g, '')
       .replace(/useEffect\(\(\) => \{[\s\S]*?\}, \[[\s\S]*?\]\);/g, '');
     expect(withoutEffects.includes('setHostData(')).toBe(false);
     expect(withoutEffects.includes('setHostCallbacks(')).toBe(false);

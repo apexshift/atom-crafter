@@ -1,7 +1,8 @@
 // consumer: style-panel native model — the selected element's native class styles:
 // the model itself, its reads (per element, per standalone class, after a write) and
 // the serialized native write primitives the write router uses.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { delay, useDomListener, useExternalSync, useLoad, type Cancel } from '../../framework'
 import { STATES } from './lib/resolved'
 import type { NativeStyleOptions } from './lib/native-styles'
 import { readNativeStyleByName, readNativeStyles, removeNativePropertyAt, resolveIdentityElement, liveSetNativeProperty, hostCanvasApi, hostClassToCss, type NativeWriteTarget } from './lib/embed-sources'
@@ -66,7 +67,7 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
   // AND every interaction state — the selector-chip picker lists stateful selectors
   // (`.test:hover`) regardless of the current view, so all states must be read.
   // Re-reads only on element / class change (not on state, which is now derived).
-  useEffect(() => {
+  useLoad(async (signal) => {
     const el = selectedRef.current
     if (!el) { setNativeModel(null); nativeModelRef.current = null; nativeIdentityRef.current = ''; return }
     // Instant: serve the cached model for this class-signature while re-reading in
@@ -87,13 +88,12 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
       nativeModelRef.current = cached
       setNativeModel(cached)
     }
-    let cancelled = false
     // On a cold read (no cache), stream each scan phase into the UI so the selected
     // element's class styles + selectors appear as they're found, not after the whole
     // scan. On a cache hit the shown model is already complete, so skip partials (they
     // would flash a less-complete model) and just swap in the fresh final model.
     const onPartial = cached ? undefined : (partial: NativeModel) => {
-      if (cancelled) return
+      if (signal.aborted) return
       // Update the ref too, so a write mid-scan targets what's shown. Leave
       // nativeIdentityRef to the final model, so the smart-default selection is picked
       // off the COMPLETE model rather than an early partial.
@@ -104,22 +104,19 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
     // root), not the raw selection — the instance wrapper carries no classes of its
     // own, so reading it directly yields nothing outside the component.
     // eslint-disable-next-line local/no-unvalidated-assertion
-    void resolveIdentityElement(el as never)
-      .then((identity) => readNativeStyles(identity, STATES, onPartial))
-      .then((model) => {
-        if (cancelled) return
-        nativeModelCache.set(elementIdentity, model)
-        nativeModelRef.current = model
-        nativeIdentityRef.current = elementIdentity
-        setNativeModel(model)
-      })
-    return () => { cancelled = true }
+    const identity = await resolveIdentityElement(el as never)
+    const model = await readNativeStyles(identity, STATES, onPartial)
+    if (signal.aborted) return
+    nativeModelCache.set(elementIdentity, model)
+    nativeModelRef.current = model
+    nativeIdentityRef.current = elementIdentity
+    setNativeModel(model)
   }, [elementIdentity])
   // With no canvas selection, a typed standalone class is still a complete native
   // target: look it up directly in the project's Style API so its values and state
   // styles can be shown and edited just like an applied class.
   const standaloneClass = phase === 'no-selection' ? standaloneNativeClass(activeSelector) : null
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (phase !== 'no-selection') return
     if (!standaloneClass) {
       nativeModelRef.current = null
@@ -127,14 +124,11 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
       setNativeModel(null)
       return
     }
-    let cancelled = false
-    void readNativeStyleByName(standaloneClass, STATES).then((next) => {
-      if (cancelled) return
-      nativeModelRef.current = next
-      nativeIdentityRef.current = `standalone:${standaloneClass}`
-      setNativeModel(next)
-    })
-    return () => { cancelled = true }
+    const next = await readNativeStyleByName(standaloneClass, STATES)
+    if (signal.aborted) return
+    nativeModelRef.current = next
+    nativeIdentityRef.current = `standalone:${standaloneClass}`
+    setNativeModel(next)
   }, [phase, standaloneClass])
   // ── Native (native class style) writes ──
   const refreshNative = useCallback(async () => {
@@ -162,34 +156,26 @@ export function useNativeStyles({ reader, save, scan, target, native, choice }: 
   // re-reads the element's classes + embeds (class changes flow through to the native
   // read via elementIdentity); refreshNative catches native value edits that leave the
   // class set unchanged.
-  useEffect(() => {
-    const api = hostCanvasApi(reader)
-    if (!api?.getSelectedElement) return
-    let timer: number | null = null
-    const resync = () => {
-      // Don't fight an in-progress write or an active edit inside the panel.
-      if (busyRef.current) return
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const active = document.activeElement as HTMLElement | null
-      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return
-      if (timer != null) return
-      timer = window.setTimeout(() => {
-        timer = null
-        void api.getSelectedElement?.().then((el) => {
-          if (!el || busyRef.current) return
-          void refresh(el)
-          void refreshNative()
-        })
-      }, 150)
-    }
-    const onVisible = () => { if (!document.hidden) resync() }
-    window.addEventListener('focus', resync)
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      if (timer != null) window.clearTimeout(timer)
-      window.removeEventListener('focus', resync)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
+  const resyncTimer = useRef<Cancel | null>(null)
+  const resync = () => {
+    if (busyRef.current) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return
+    if (resyncTimer.current != null) return
+    resyncTimer.current = delay(() => {
+      resyncTimer.current = null
+      void hostCanvasApi(reader).getSelectedElement().then((el) => {
+        if (!el || busyRef.current) return
+        void refresh(el)
+        void refreshNative()
+      })
+    }, 150)
+  }
+  useDomListener(() => window, 'focus', resync)
+  useDomListener(() => document, 'visibilitychange', () => { if (!document.hidden) resync() })
+  useExternalSync(() => () => {
+    resyncTimer.current?.()
+    resyncTimer.current = null
   }, [refresh, refreshNative])
   // Serialize native writes. Each write does read-handle → setProperties → commit →
   // refresh; `busy` clears before the refresh finishes, so a rapid second edit (e.g.

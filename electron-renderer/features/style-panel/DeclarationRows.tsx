@@ -1,7 +1,8 @@
 // consumer: style-panel declaration rows — the value field, property autocomplete,
 // add-property row and resolved property row StyleCard lists for the active selector.
 import Button from '../../primitives/ui/Button.tsx'
-import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { forwardRef, useMemo, useRef, useState } from 'react'
+import { delay, useBeforePaint, useExternalSync, type Cancel } from '../../framework'
 import { createPortal } from 'react-dom'
 import type { CSSProperties } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -49,7 +50,7 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
     // eslint-disable-next-line local/no-unvalidated-assertion
     else if (forwardedRef) (forwardedRef as { current: HTMLTextAreaElement | null }).current = el
   }
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
 
   // Mirror external edits, but never clobber what the user is typing.
   useStyleFieldDraft(focused, external, setDraft)
@@ -57,7 +58,7 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
   // Push the current draft to the embed as you type/scrub — debounced so the
   // canvas updates in near-real-time without a write per keystroke.
   const cancelLive = () => {
-    if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null }
+    if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null }
   }
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => {
@@ -66,9 +67,9 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
   }
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; liveNow(text) }, 100)
   }
-  useEffect(() => cancelLive, [])
+  useExternalSync(() => cancelLive, [])
 
   // Expand the instant the collapsed single line can no longer hold the content.
   const maybeExpand = () => {
@@ -78,7 +79,7 @@ const ValueField = forwardRef<HTMLTextAreaElement, {
   }
 
   // Grow the expanded field to fit its content (no inner scroll); reset on collapse.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     if (expanded) {
@@ -158,13 +159,17 @@ function PropertyCombobox({ value, busy, onChange, onPick, onEnter, onEscape }: 
   const [pos, setPos] = useState<CSSProperties>({ position: 'fixed', visibility: 'hidden' })
 
   // Reset the highlight to the top whenever the query (and so the list) changes.
-  useEffect(() => { setActive(0) }, [value])
+  const [seenValue, setSeenValue] = useState(value)
+  if (seenValue !== value) {
+    setSeenValue(value)
+    setActive(0)
+  }
 
   // Position the list vertically against the input (above it, flipping below only when
   // there's more room there); span the full panel width, like the variable picker, so
   // long property names aren't truncated in the input's narrow column. The panel is
   // measured — it's a column of the window here, not the window itself.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!open) return
     const input = inputRef.current
     if (!input) return
@@ -184,11 +189,9 @@ function PropertyCombobox({ value, busy, onChange, onPick, onEnter, onEscape }: 
 
 
   // Keep the highlighted option scrolled into view during keyboard nav.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const el = listRef.current?.children[active] as HTMLElement | undefined
-    el?.scrollIntoView({ block: 'nearest' })
+    listRef.current?.children[active]?.scrollIntoView({ block: 'nearest' })
   }, [active, open])
 
   const choose = (prop: string) => { onPick(prop); setOpen(false) }
