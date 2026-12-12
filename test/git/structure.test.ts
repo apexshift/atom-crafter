@@ -444,3 +444,76 @@ describe('structure — multi-select highlight', () => {
     container.remove();
   });
 });
+
+describe('structure — revealing the selection', () => {
+  test('selecting a nested node from outside the tree expands its ancestors', async () => {
+    vi.stubGlobal('bridge', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const nodes = [el('outer', 'section', [el('middle', 'div', [el('deep', 'a')])])];
+    const render = (selectedId: string | null) =>
+      act(async () => {
+        root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps(nodes, { selectedId }))));
+        await settle(20);
+      });
+    const row = (id: string) => container.querySelector(`.structure-node[data-node-id="${id}"]`);
+    try {
+      await render(null);
+      expect(row('outer')).not.toBeNull();
+      expect(row('deep')).toBeNull();
+      await render('deep');
+      expect(row('middle')).not.toBeNull();
+      expect(row('deep')).not.toBeNull();
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('structure — closing the context menu', () => {
+  const open = async () => {
+    vi.stubGlobal('bridge', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps([el('card', 'div')]))));
+      await settle(20);
+    });
+    await act(async () => {
+      container
+        .querySelector('.structure-node[data-node-id="card"]')!
+        .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 }));
+      await settle(10);
+    });
+    expect(document.querySelector('.ctx-menu')).not.toBeNull();
+    return () => {
+      act(() => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    };
+  };
+
+  test('Escape closes it', async () => {
+    const done = await open();
+    try {
+      await act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
+      expect(document.querySelector('.ctx-menu')).toBeNull();
+    } finally { done(); }
+  });
+
+  test('a mousedown outside it closes it, and one inside does not', async () => {
+    const done = await open();
+    try {
+      await act(async () => { document.querySelector('.ctx-menu-item')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+      expect(document.querySelector('.ctx-menu')).not.toBeNull();
+      await act(async () => { document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+      expect(document.querySelector('.ctx-menu')).toBeNull();
+    } finally { done(); }
+  });
+});
