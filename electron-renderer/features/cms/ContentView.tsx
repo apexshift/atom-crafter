@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { nextFrame, useExternalSync, useLoad, useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../platform/assetRepo';
 import { confirmDialog } from '../../primitives/ui/ConfirmDialog.jsx';
@@ -237,36 +238,22 @@ function blankFor(field: ContentField | null | undefined): unknown {
 // collection and shared by every picker pointing at it.
 const targetCache = new Map<string, ContentTarget[]>();
 function useTargets(projectPath: string, name: string | undefined): ContentTarget[] | null {
-  const [targets, setTargets] = useState<ContentTarget[] | null>(
-    () => (name ? targetCache.get(`${projectPath}:${name}`) || null : null)
-  );
-  useEffect(() => {
-    if (!name) return undefined;
+  const loaded = useLoad(async () => {
+    if (!name) return null;
     const key = `${projectPath}:${name}`;
-    if (targetCache.has(key)) {
-      setTargets(targetCache.get(key) ?? null);
-      return undefined;
-    }
-    let alive = true;
-    ipc.content
-      .targets({ projectPath, name })
-      .then((r) => {
-        if (!r.ok) {
-          if (alive) setTargets([]);
-          return;
-        }
-        const list: ContentTarget[] = (r.value.targets || []).map((t) => ({
-          id: t.id,
-          title: t.title ?? t.id,
-        }));
-        targetCache.set(key, list);
-        if (alive) setTargets(list);
-      });
-    return () => {
-      alive = false;
-    };
+    const cached = targetCache.get(key);
+    if (cached) return cached;
+    const r = await ipc.content.targets({ projectPath, name });
+    if (!r.ok) return [];
+    const list: ContentTarget[] = (r.value.targets || []).map((t) => ({
+      id: t.id,
+      title: t.title ?? t.id,
+    }));
+    targetCache.set(key, list);
+    return list;
   }, [projectPath, name]);
-  return targets;
+  if (loaded.status === 'ready') return loaded.value;
+  return name ? targetCache.get(`${projectPath}:${name}`) || null : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -919,7 +906,6 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
   // A rename is shown before it is done: the id is what other entries point at,
   // so the plan says how many of them this touches (see electron/content/contentRefs.js).
   const [rename, setRename] = useState<RenameState | null>(null); // { to } while typing, then { plan }
-  const pendingCreateId = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
 
@@ -940,34 +926,23 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     };
     setState(next);
     setSel((s) => Math.min(s, Math.max(0, (next.entries?.length || 1) - 1)));
+    return next.entries;
   }, [project.path, name, showToast]);
 
-  useEffect(() => {
-    load();
+  useSubscription(() => {
+    void load();
     return ipc.cms.onChanged(load);
   }, [load]);
 
-  useEffect(() => {
+  const [editingFor, setEditingFor] = useState({ name, sel });
+  if (editingFor.name !== name || editingFor.sel !== sel) {
+    setEditingFor({ name, sel });
     setDraft(null);
     setIssues([]);
     setExpanded(new Set());
-  }, [name, sel]);
+  }
 
   const entries = state?.entries || [];
-
-  useEffect(() => {
-    if (!pendingCreateId.current) return;
-    const id = pendingCreateId.current;
-    const idx = entries.findIndex((e) => e.id === id);
-    if (idx < 0) return;
-    pendingCreateId.current = null;
-    setSel(idx);
-    setRename({ to: id, plan: null, error: null });
-    // autoFocus only fires on the initial mount of the rename input, so if the
-    // rename section was already open from a previous flow, focus is moved
-    // imperatively after the next render instead.
-    requestAnimationFrame(() => renameInputRef.current?.focus());
-  }, [entries]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -1075,7 +1050,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     [save, project.path, name]
   );
 
-  useEffect(
+  useExternalSync(
     () => () => {
       if (saveTimer.current != null) clearTimeout(saveTimer.current);
     },
@@ -1128,8 +1103,12 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     try {
       const result = await ipc.content.createEntry({ projectPath: project.path, name });
       if (!result.ok) throw new Error(result.error.message);
-      pendingCreateId.current = result.value.id;
-      await load();
+      const id = result.value.id;
+      const idx = (await load())?.findIndex((e) => e.id === id) ?? -1;
+      if (idx < 0) return;
+      setSel(idx);
+      setRename({ to: id, plan: null, error: null });
+      nextFrame(() => renameInputRef.current?.focus());
     } catch (err) {
       showToast?.(cleanMessage(err), 'error');
     }

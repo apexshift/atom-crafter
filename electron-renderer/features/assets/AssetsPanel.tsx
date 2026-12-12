@@ -1,5 +1,6 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
-import React, { useCallback, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import React, { useCallback, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useSubscription } from '../../framework';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import {
   FolderIcon,
@@ -67,6 +68,14 @@ function errorMessage(err: unknown): string {
   return String(err);
 }
 
+function pickStart(pick: AssetPickRequest, entries: AssetEntry[]): string | null {
+  if (pick.current?.includes('/')) return parentOf(pick.current);
+  if (!entries.length) return null;
+  const inHome = (e: AssetEntry) => e.rel === PICK_HOME || e.rel.startsWith(`${PICK_HOME}/`);
+  const hasMatch = entries.some((e) => !e.isDir && inHome(e) && kindMatches(pick.mediaKind, e.name));
+  return hasMatch ? PICK_HOME : '';
+}
+
 // Assets panel: browses the project's two asset roots — public/ (served as-is,
 // referenced by URL) and src/ (imported and optimised by the build, which is
 // where <Image> wants its images). Uploads, drag between folders and roots,
@@ -101,10 +110,9 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
     }
   }, [project.path]);
 
-  useEffect(() => {
-    refresh();
-    const off = assetRepo.onChanged(refresh);
-    return off;
+  useSubscription(() => {
+    void refresh();
+    return assetRepo.onChanged(refresh);
   }, [refresh]);
 
   // Open a pick in the folder the current value lives in, so replacing an
@@ -115,29 +123,16 @@ export default function AssetsPanel({ project, showToast, onOpenFile, pick, onPi
   // so a pick opened before it lands has to wait for it — and once placed, the
   // refreshes that follow must not yank the user back out of wherever they
   // browsed to.
-  const placedRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!pick) {
-      placedRef.current = null;
-      return;
+  const [placed, setPlaced] = useState<string | null>(null);
+  if (!pick) {
+    if (placed !== null) setPlaced(null);
+  } else if (placed !== pickKey) {
+    const start = pickStart(pick, entries);
+    if (start !== null) {
+      setCwd(start);
+      setPlaced(pickKey);
     }
-    if (placedRef.current === pickKey) return;
-    if (pick.current?.includes('/')) {
-      setCwd(parentOf(pick.current));
-      placedRef.current = pickKey;
-      return;
-    }
-    // Nothing set yet: start in src/assets, where Astro wants the images it
-    // optimises. Only when something of the kind being asked for is actually
-    // in there — otherwise an empty folder is a worse start than the roots.
-    if (!entries.length) return; // listing hasn't landed; this runs again when it does
-    const inHome = (e: AssetEntry) => e.rel === PICK_HOME || e.rel.startsWith(`${PICK_HOME}/`);
-    const hasMatch = entries.some(
-      (e) => !e.isDir && inHome(e) && kindMatches(pick.mediaKind, e.name)
-    );
-    setCwd(hasMatch ? PICK_HOME : '');
-    placedRef.current = pickKey;
-  }, [pickKey, entries]);
+  }
 
   const folders = entries.filter((e) => e.isDir && e.parent === cwd);
   const files = entries

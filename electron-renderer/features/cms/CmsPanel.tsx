@@ -1,9 +1,9 @@
 import React, {
   useCallback,
-  useEffect,
   useState,
   type KeyboardEvent,
 } from "react";
+import { useSubscription } from "../../framework";
 import { usePanelViewHead } from "../../primitives/ui/Panel.tsx";
 import {
   ipc,
@@ -110,7 +110,7 @@ export default function CmsPanel({
 
   // refreshKey bumps when the editor saves — our own writes don't come back
   // through the watcher, so the item counts would otherwise go stale.
-  useEffect(() => {
+  useSubscription(() => {
     // Ensure content.config.ts has the WP import block before the first
     // collection fetch. wp:init emits cms:changed when it writes files,
     // which triggers a second refresh — but we still await it here so the
@@ -172,11 +172,12 @@ export default function CmsPanel({
 
   // Reopening the panel with a collection already open lands inside its
   // group rather than back at the top.
-  useEffect(() => {
-    if (!selectedRel || openKey !== null) return;
-    const c = collections.find((x) => x.rel === selectedRel);
+  const [landedFor, setLandedFor] = useState<{ selectedRel: typeof selectedRel; files: typeof files } | null>(null);
+  if (landedFor === null || landedFor.selectedRel !== selectedRel || landedFor.files !== files) {
+    setLandedFor({ selectedRel, files });
+    const c = selectedRel && openKey === null ? collections.find((x) => x.rel === selectedRel) : undefined;
     if (c) setOpenKey(groupOf(c).key);
-  }, [selectedRel, files]);
+  }
 
   const open = openKey === null ? null : groups.find((g) => g.key === openKey);
 

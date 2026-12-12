@@ -1,8 +1,9 @@
 // consumer: center-frame panel for a WordPress collection (read-only entry list + detail)
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useLoad } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { ChevronRightIcon, CloseIcon } from '../../primitives/icons/index.ts';
-import { titleOf, type WpEntry } from './wpEntryFields.ts';
+import { titleOf } from './wpEntryFields.ts';
 import WpEntryDetail from './WpEntryDetail.tsx';
 import { useWpFieldMappings } from './useWpFieldMappings.ts';
 import { WpFieldsDetail, WpFieldsSidebar } from './WpFieldsTab.tsx';
@@ -27,8 +28,6 @@ export default function WpCollectionView({
   onOpenDataSources,
 }: WpCollectionViewProps) {
   // ── Browse tab state ──────────────────────────────────────────────────────
-  const [entries, setEntries] = useState<WpEntry[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
   const [query, setQuery] = useState('');
 
@@ -36,30 +35,32 @@ export default function WpCollectionView({
   const [activeTab, setActiveTab] = useState<'browse' | 'fields'>('browse');
 
   // ── Load browse entries ───────────────────────────────────────────────────
-  const load = useCallback(async () => {
-    setEntries(null);
-    setError(null);
+  const [attempt, setAttempt] = useState(0);
+  const loaded = useLoad(async () => {
     const result = await ipc.wordpress.collections({ sourceId, restBase });
-    if (!result.ok) {
-      setError(result.error.message);
-      return;
-    }
-    setEntries(result.value.entries || []);
-    setSel(0);
-  }, [sourceId, restBase]);
+    if (!result.ok) throw new Error(result.error.message);
+    return result.value.entries || [];
+  }, [sourceId, restBase, attempt]);
+  const entries = loaded.status === 'ready' ? loaded.value : null;
+  const error = loaded.status === 'error' ? String(loaded.error instanceof Error ? loaded.error.message : loaded.error) : null;
 
-  useEffect(() => { load(); }, [load]);
+  const [shownFor, setShownFor] = useState({ sourceId, restBase });
+  if (shownFor.sourceId !== sourceId || shownFor.restBase !== restBase) {
+    setShownFor({ sourceId, restBase });
+    setSel(0);
+    setQuery('');
+  }
+
+  const retry = () => {
+    setSel(0);
+    setAttempt((n) => n + 1);
+  };
 
   const allEntries = entries ?? [];
 
   // ── Fields tab state (owned here so unsaved edits survive tab switches) ──
   const fields = useWpFieldMappings(sourceId, restBase, allEntries);
   const { dirty } = fields;
-
-  useEffect(() => {
-    setSel(0);
-    setQuery('');
-  }, [sourceId, restBase]);
 
   // ── Browse tab computed ───────────────────────────────────────────────────
 
@@ -117,7 +118,7 @@ export default function WpCollectionView({
               <div className="props-empty">
                 WordPress site unreachable.
                 <div style={{ marginTop: 8 }}>
-                  <button className="primary" style={{ marginRight: 8 }} onClick={load}>Retry</button>
+                  <button className="primary" style={{ marginRight: 8 }} onClick={retry}>Retry</button>
                   {onOpenDataSources && (
                     <button className="ghost" onClick={onOpenDataSources}>Check connection in Data Sources</button>
                   )}
