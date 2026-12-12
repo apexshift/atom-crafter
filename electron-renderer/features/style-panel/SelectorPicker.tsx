@@ -1,6 +1,7 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useExternalSync, useSubscription } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { formatNestSource } from './lib/nest-identity'
@@ -20,7 +21,7 @@ export type SelectorSuggestion = { selector: string; kind: 'tag' | 'class' | 'at
 function useHostClassList(key: 'projectClasses' | 'markupClasses'): string[] {
   const reader = useHostReader()
   const [list, setList] = useState<string[]>(() => reader.getState()[key] ?? [])
-  useEffect(() => {
+  useSubscription(() => {
     const sync = () => setList((prev) => {
       const next = reader.getState()[key] ?? []
       return next.length === prev.length && next.every((c, i) => c === prev[i]) ? prev : next
@@ -156,26 +157,23 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
 
 
   // Keep the highlighted row visible while arrowing through a long list.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!showList || highlight < 0) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    ;(listRef.current?.children[highlight] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
+    listRef.current?.children[highlight]?.scrollIntoView({ block: 'nearest' })
   }, [highlight, showList])
 
   // Focus the input once it's revealed by a well click (it may have just mounted).
-  useEffect(() => {
+  useExternalSync(() => {
     if (showInput && wantFocus.current) { wantFocus.current = false; inputRef.current?.focus() }
   }, [showInput])
 
   // ⌘Enter / command palette: reveal the add field, then focus once it exists.
-  // Split across two effects so we never clear a pending focus before the input
-  // mounts (a same-tick rAF used to do that — open on first press, caret only
-  // on the second). Don't open from `showInput` alone or blur would re-open.
-  useEffect(() => {
-    if (!selectorFocus || busy) return
-    setInputOpen(true)
-  }, [selectorFocus, busy])
-  useEffect(() => {
+  const [seenFocus, setSeenFocus] = useState<{ selectorFocus: number; busy: boolean } | null>(null)
+  if (seenFocus?.selectorFocus !== selectorFocus || seenFocus.busy !== busy) {
+    setSeenFocus({ selectorFocus, busy })
+    if (selectorFocus && !busy) setInputOpen(true)
+  }
+  useExternalSync(() => {
     if (!selectorFocus || !showInput || busy) return
     // Gate the caret the same way a well click does (wantFocus) so this
     // impulse never focuses unasked on mount.

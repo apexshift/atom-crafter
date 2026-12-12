@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState, type DependencyList } from 'react';
+import { useBeforePaint, useDomListener, useExternalSync, useLoad, useObserver, useSubscription } from '../../framework';
 import EmbedEditor from './EmbedEditor.tsx';
 import { useStyleStore, type HostData } from './useStyleStore';
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host.ts';
@@ -36,6 +37,21 @@ function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; s
     path: f.path,
     size: f.size ?? 0,
   }));
+}
+
+function useListedFiles(
+  list: (projectPath: string) => ReturnType<typeof styleRepo.listFiles>,
+  projectPath: string | undefined,
+  deps: DependencyList,
+): StyleHostFile[] {
+  const listed = useLoad(async () => {
+    if (!projectPath) return null;
+    const r = await list(projectPath);
+    return r.ok ? toHostFiles(r.value?.files) : EMPTY_FILES;
+  }, [projectPath, ...deps]);
+  const [files, setFiles] = useState(EMPTY_FILES);
+  if (listed.status === 'ready' && listed.value && listed.value !== files) setFiles(listed.value);
+  return files;
 }
 
 export interface StylePanelProps {
@@ -91,38 +107,16 @@ export default function StylePanel({
 }: StylePanelProps) {
   const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
   const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
-  const [files, setFiles] = useState<StyleHostFile[]>([]);
-  const [astroFiles, setAstroFiles] = useState<StyleHostFile[]>([]);
   const [fileTick, setFileTick] = useState(0);
 
-  useEffect(() => ipc.css.onChanged(() => setFileTick((n) => n + 1)), []);
+  useSubscription(() => ipc.css.onChanged(() => setFileTick((n) => n + 1)), []);
 
-  useEffect(() => {
-    let live = true;
-    if (!project?.path) return undefined;
-    styleRepo.listFiles(project.path).then((r) => {
-      if (!live) return;
-      setFiles(r.ok ? toHostFiles(r.value?.files) : []);
-    });
-    return () => {
-      live = false;
-    };
-  }, [project?.path, fileTick]);
+  const files = useListedFiles(styleRepo.listFiles, project?.path, [fileTick]);
 
   // Components carrying a <style is:global> block. Re-scanned when the open
   // file changes, on project open, and when styles change. fileTick is the
   // css:changed signal the variables panel already listens for.
-  useEffect(() => {
-    let live = true;
-    if (!project?.path) return undefined;
-    styleRepo.listAstroFiles(project.path).then((r) => {
-      if (!live) return;
-      setAstroFiles(r.ok ? toHostFiles(r.value?.files) : []);
-    });
-    return () => {
-      live = false;
-    };
-  }, [project?.path, openFilePath, fileTick]);
+  const astroFiles = useListedFiles(styleRepo.listAstroFiles, project?.path, [openFilePath, fileTick]);
 
   // Layout effect, not render: a render-phase setHostData notifies store
   // subscribers (PreviewPane's differingBreakpoints hook) while StylePanel is
@@ -130,7 +124,7 @@ export default function StylePanel({
   // then wakes EmbedEditor before the browser draws, so the first paint is not
   // the empty "No element selected" bridge the old comment feared from
   // useEffect ordering. Callback identities stay on setHostCallbacks (no notify).
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     useStyleStore.getState().setHostData({
       projectPath: project?.path || null,
       nodes: model?.nodes?.length ? model.nodes : EMPTY_NODES,
@@ -180,26 +174,19 @@ export default function StylePanel({
   // so their backdrop spans the viewport and the sheets size to it. Publish
   // this panel's box so they can be bound to it instead; see styles.css.
   const hostRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const publishPanelBox = () => {
     const el = hostRef.current;
-    if (!el) return undefined;
-    const publish = () => {
-      const r = el.getBoundingClientRect();
-      const root = document.documentElement.style;
-      root.setProperty('--style-panel-left', `${r.left}px`);
-      root.setProperty('--style-panel-top', `${r.top}px`);
-      root.setProperty('--style-panel-width', `${r.width}px`);
-      root.setProperty('--style-panel-height', `${r.height}px`);
-    };
-    publish();
-    const ro = new ResizeObserver(publish);
-    ro.observe(el);
-    window.addEventListener('resize', publish);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', publish);
-    };
-  }, []);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const root = document.documentElement.style;
+    root.setProperty('--style-panel-left', `${r.left}px`);
+    root.setProperty('--style-panel-top', `${r.top}px`);
+    root.setProperty('--style-panel-width', `${r.width}px`);
+    root.setProperty('--style-panel-height', `${r.height}px`);
+  };
+  useExternalSync(publishPanelBox, []);
+  useObserver('resize', () => hostRef.current, publishPanelBox);
+  useDomListener(() => window, 'resize', publishPanelBox);
 
   // A popup is placed against its anchor when it opens and stays where it was
   // put; scrolling the panel underneath it moves the field away and leaves the

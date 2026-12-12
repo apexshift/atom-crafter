@@ -1,7 +1,8 @@
 // consumer: style-panel style contexts — the query/breakpoint contexts the element can
 // be edited in (Base, breakpoints, the queries its stylesheets use), the current one,
 // and following the canvas's breakpoint buttons.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useSubscription } from '../../framework'
 import { indexContexts, selectorsMatch, type ContextInfo, type ContextKey, type StyleContext } from './lib/resolved'
 import { baseBreakpoint, buildStyleContexts, nativeHasValues, panelContextKeyForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
@@ -26,9 +27,9 @@ import { useStyleStore } from './useStyleStore'
 export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<SetStateAction<ContextKey>>): BreakpointId {
   const defs = hostBreakpointDefs(reader.getState())
   const [editingBreakpoint, setEditingBreakpoint] = useState<BreakpointId>(() => baseBreakpoint(defs).id)
-  useEffect(() => {
+  useSubscription(() => {
     const api = hostCanvasApi(reader)
-    if (!api?.getSelectedElement) return
+    if (!api?.getSelectedElement) return () => {}
     void getEditingBreakpoint(reader).then(setEditingBreakpoint)
     const unsubBreakpoint = api.subscribe?.('mediaquery', (bp) => {
       const nextDefs = hostBreakpointDefs(reader.getState())
@@ -38,12 +39,15 @@ export function useEditingBreakpoint(reader: HostReader, setContext: Dispatch<Se
   }, [reader])
   // Canvas breakpoint buttons are the editing context. Without this, clicking
   // Tablet on the canvas left the panel on Base — every edit landed at every width.
-  useEffect(() => {
+  const [followed, setFollowed] = useState<BreakpointId | null>(null)
+  if (followed !== editingBreakpoint) {
+    setFollowed(editingBreakpoint)
     const nextDefs = hostBreakpointDefs(reader.getState())
-    if (!nextDefs.some((bp) => bp.id === editingBreakpoint)) return
-    const nextKey = panelContextKeyForBreakpoint(editingBreakpoint, nextDefs)
-    setContext((prev) => (prev === nextKey ? prev : nextKey))
-  }, [editingBreakpoint, reader, setContext])
+    if (nextDefs.some((bp) => bp.id === editingBreakpoint)) {
+      const nextKey = panelContextKeyForBreakpoint(editingBreakpoint, nextDefs)
+      setContext((prev) => (prev === nextKey ? prev : nextKey))
+    }
+  }
   return editingBreakpoint
 }
 
@@ -137,9 +141,7 @@ export function useStyleContexts({ scan, target, choice, native, source, editing
   )
   // Remember the selected context object so it survives an element switch (the list
   // rebuilds per element; a custom query the new element lacks gets re-injected above).
-  useEffect(() => {
-    if (currentContext.key === context) stickyContextRef.current = currentContext
-  }, [currentContext, context])
+  if (currentContext.key === context) stickyContextRef.current = currentContext
   // Per-context dropdown info: embed hasStyles/combos (for the dot + auto-highlight)
   // plus whether the breakpoint carries native values.
   const contextInfos = useMemo<ContextInfo[]>(() => {

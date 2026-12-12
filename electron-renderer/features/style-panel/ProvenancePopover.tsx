@@ -1,7 +1,8 @@
 // consumer: style-panel provenance popover — opened from an orange property label
 // in StyleCard to show every selector that sets the property.
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useBeforePaint, useDomListener } from '../../framework'
 import { createPortal } from 'react-dom'
 import { panelSpan } from '../../primitives/ui/panel-box'
 import ProvenanceList from './ProvenanceList'
@@ -33,7 +34,7 @@ export function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorRec
   // flip above the label if it would run off the bottom. Portaled to the body so
   // no card overflow / stacking context can clip it.
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: anchor.left, top: anchor.bottom + 6 })
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     const margin = 8
@@ -54,28 +55,19 @@ export function ProvenancePopover({ prop, anchor, resolved, onClose, onAnchorRec
 
   // Dismiss on a pointerdown anywhere outside the popover, or on Escape. Mounted
   // after the opening click, so that click can't immediately close it.
-  useEffect(() => {
-    const onDown = (event: PointerEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (ref.current?.contains(event.target as Node)) return
-      // Pressing back on the label that opened this popover toggles it closed —
-      // flag it so that label's click doesn't immediately re-open it.
-      if (
-        event.clientX >= anchor.left && event.clientX <= anchor.right &&
-        event.clientY >= anchor.top && event.clientY <= anchor.bottom
-      ) {
-        onAnchorReclick(prop)
-      }
-      onClose()
+  useDomListener(() => document, 'pointerdown', (event) => {
+    if (event.target instanceof Node && ref.current?.contains(event.target)) return
+    if (
+      event instanceof MouseEvent &&
+      event.clientX >= anchor.left && event.clientX <= anchor.right &&
+      event.clientY >= anchor.top && event.clientY <= anchor.bottom
+    ) {
+      onAnchorReclick(prop)
     }
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the provenance popover.
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [onClose, onAnchorReclick, anchor, prop])
+    onClose()
+  })
+  // widget-local: Escape closes the provenance popover.
+  useDomListener(() => document, 'keydown', (event) => { if (event instanceof KeyboardEvent && event.key === 'Escape') onClose() })
 
   return createPortal(
     <div

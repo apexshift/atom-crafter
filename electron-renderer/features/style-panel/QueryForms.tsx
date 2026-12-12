@@ -1,6 +1,7 @@
 // consumer: style-panel query forms — adding and renaming @media/@container/@supports
 // queries from StyleCard's context dropdown, and the query suggestions they offer.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useExternalSync, useFocusOnMount } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import SegmentedControl, { type SegmentedOption } from '../../primitives/ui/SegmentedControl'
 
@@ -65,13 +66,7 @@ function QueryCombo({ draft, setDraft, onSubmit, onCancel, suggestions, ariaLabe
   const [highlight, setHighlight] = useState(-1)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const el = inputRef.current
-    if (!el) return
-    el.focus()
-    if (selectOnFocus) el.select()
-    else el.setSelectionRange(el.value.length, el.value.length)
-  }, [selectOnFocus])
+  useFocusOnMount(inputRef, { select: selectOnFocus })
 
 
   const q = draft.trim().toLowerCase()
@@ -85,10 +80,9 @@ function QueryCombo({ draft, setDraft, onSubmit, onCancel, suggestions, ariaLabe
     return suggestions.filter((s) => s.query.toLowerCase().includes(q))
   }, [suggestions, q, initial])
   const showList = open && filtered.length > 0
-  useEffect(() => {
+  useExternalSync(() => {
     if (!showList || highlight < 0) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    ;(listRef.current?.children[highlight] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' })
+    listRef.current?.children[highlight]?.scrollIntoView({ block: 'nearest' })
   }, [highlight, showList])
 
   const submit = (text: string) => { const t = text.trim(); if (t && t !== '@') onSubmit(t) }

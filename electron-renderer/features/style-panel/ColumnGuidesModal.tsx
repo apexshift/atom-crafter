@@ -1,11 +1,12 @@
 // consumer: PreviewPane — column guide settings opened from the Guides button
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { columnGuideCount, positiveColumnCount, type ColumnGuidesSettings } from '../../../shared/columnGuides.ts';
 import ColorSwatch from './components/ColorSwatch.tsx';
 import DragSlider from './components/DragSlider.tsx';
 import VariableConnect from './VariableConnect.tsx';
 import { inOwnedPopup } from './lib/popup-layer.ts';
+import { useDomListener } from '../../framework';
 import './utilities.css';
 import './embed-editor.css';
 
@@ -28,30 +29,21 @@ export default function ColumnGuidesModal({
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node;
-      if (inOwnedPopup(t, dialogRef.current)) return;
-      if (dialogRef.current?.contains(t)) return;
-      onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // A colour picker or variable menu is its own dialog. It takes this Escape.
-      const nested = e.target instanceof Element ? e.target.closest('[role="dialog"]') : null;
-      if (nested && nested !== dialogRef.current) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey, true); // widget-local: Escape closes column guide settings.
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    const t = e.target instanceof Node ? e.target : null;
+    if (inOwnedPopup(t, dialogRef.current)) return;
+    if (dialogRef.current?.contains(t)) return;
+    onClose();
+  });
+  // widget-local: Escape closes column guide settings.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Escape') return;
+    const nested = e.target instanceof Element ? e.target.closest('[role="dialog"]') : null;
+    if (nested && nested !== dialogRef.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onClose();
+  }, { capture: true });
 
   const pct = Math.round(settings.opacity * 100);
   const shownColumns = columnGuideCount(settings, siteColumns);
@@ -197,7 +189,11 @@ function TextValue({
   const [draft, setDraft] = useState(value);
   const focused = useRef(false);
   const edited = useRef(false);
-  useEffect(() => { if (!focused.current) setDraft(value); }, [value]);
+  const [seenValue, setSeenValue] = useState(value);
+  if (seenValue !== value) {
+    setSeenValue(value);
+    if (!focused.current) setDraft(value);
+  }
   const field = (
     <input
       className="u-input"

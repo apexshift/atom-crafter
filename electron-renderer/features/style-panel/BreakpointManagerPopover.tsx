@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { useBeforePaint, useDomListener } from '../../framework';
 import './BreakpointManagerPopover.css';
 import { DragIcon, PauseIcon, PlayIcon, PlusIcon, TrashIcon } from '../../primitives/icons/index.ts';
 import { BREAKPOINT_ICON_IDS, breakpointIconComponent, breakpointIconComponentFor, breakpointIconIdFor } from '../../primitives/icons/breakpointIconCatalog.ts';
@@ -46,12 +47,15 @@ export default function BreakpointManagerPopover({
   const [list, setList] = useState<Breakpoint[]>(breakpoints);
   // Engine-backed actions update the parent list (and may confirm first); keep
   // the local rows in step when that list lands back as props.
-  useEffect(() => { setList(breakpoints); }, [breakpoints]);
+  const [seenBreakpoints, setSeenBreakpoints] = useState(breakpoints);
+  if (seenBreakpoints !== breakpoints) {
+    setSeenBreakpoints(breakpoints);
+    setList(breakpoints);
+  }
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [iconPickerFor, setIconPickerFor] = useState<string | null>(null);
   const labelRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  const justAddedRef = useRef<string | null>(null);
   // The width field's typed text, decoupled from the committed number while
   // a row is being edited — binding the input straight to bp.maxWidth made
   // React snap it back to the old digits the instant a clear/retype passed
@@ -59,7 +63,7 @@ export default function BreakpointManagerPopover({
   const [widthDrafts, setWidthDrafts] = useState<Record<string, string>>({});
 
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = rootRef.current;
     if (!el) return;
     const a = anchorEl.getBoundingClientRect();
@@ -70,34 +74,16 @@ export default function BreakpointManagerPopover({
     setPos({ top: below ? a.bottom + gap : Math.max(gap, a.top - gap - h), left });
   }, [anchorEl, list.length, iconPickerFor]);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node;
-      if (inOwnedPopup(t, rootRef.current)) return;
-      if (rootRef.current?.contains(t) || anchorEl.contains(t)) return;
-      onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the breakpoint manager.
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [onClose, anchorEl]);
-
-  useEffect(() => {
-    if (!justAddedRef.current) return;
-    const input = labelRefs.current[justAddedRef.current];
-    if (input) {
-      input.focus();
-      input.select();
-    }
-    justAddedRef.current = null;
-  }, [list]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    const t = e.target instanceof Node ? e.target : null;
+    if (inOwnedPopup(t, rootRef.current)) return;
+    if (rootRef.current?.contains(t) || anchorEl.contains(t)) return;
+    onClose();
+  });
+  // widget-local: Escape closes the breakpoint manager.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
 
   function commit(next: Breakpoint[]) {
     setList(next);
@@ -106,8 +92,10 @@ export default function BreakpointManagerPopover({
 
   function handleAdd() {
     const next = addBreakpoint(list, { label: 'New breakpoint', maxWidth: 320, icon: 'phone' });
-    justAddedRef.current = next.at(-1)!.id;
-    commit(next);
+    flushSync(() => commit(next));
+    const input = labelRefs.current[next.at(-1)!.id];
+    input?.focus();
+    input?.select();
   }
 
   return createPortal(

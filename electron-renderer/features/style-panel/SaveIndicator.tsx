@@ -1,24 +1,32 @@
 // consumer: style-panel save indicator — portaled into the tool header's save slot by
 // EmbedEditor.
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Tooltip from '../../primitives/ui/Tooltip'
 import { TOOLTIP_INSTANT_DELAY } from '../../primitives/ui/tooltipTimings'
 import { SpinnerIcon, CheckIcon, UnsavedIcon } from '../../primitives/icons/index.ts'
+
+let saveSlot: HTMLElement | null = null
+const saveSlotListeners = new Set<() => void>()
+
+export function setSaveSlot(el: HTMLElement | null) {
+  saveSlot = el
+  for (const notify of saveSlotListeners) notify()
+}
+
+function subscribeSaveSlot(notify: () => void) {
+  saveSlotListeners.add(notify)
+  return () => {
+    saveSlotListeners.delete(notify)
+  }
+}
 
 // Header save state: spinner while writing, check when everything is saved, an
 // error mark (with the reason on hover) if the last write failed, or an unsaved
 // dot (reason on hover) when edits are deferred until you exit the component.
 // Rendered into the tool header's accessory slot (replaces the "Pro" tag).
 export function SaveIndicator({ busy, error, pending }: { busy: boolean; error: string | null; pending: string | null }) {
-  const [target, setTarget] = useState<HTMLElement | null>(null)
-  // Re-acquire the slot every render (no dep array) so the indicator follows it if the
-  // selector row remounts; the functional update no-ops when it's unchanged, so there's
-  // no render loop. The slot sits next to the `div.test` label, right-aligned.
-  useEffect(() => {
-    const el = document.getElementById('embed-editor_save-slot')
-    setTarget((prev) => (prev === el ? prev : el))
-  })
+  const target = useSyncExternalStore(subscribeSaveSlot, () => saveSlot)
   if (!target) return null
   // Native `title` tooltips are unreliable inside the Designer iframe, so we
   // render our own hover/focus tooltip (styled to match the dark UI).
