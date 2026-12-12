@@ -26,6 +26,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const valueOf = (el: HTMLElement) => (el instanceof HTMLInputElement ? el.value : null);
+
 const settle = () => act(async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 });
@@ -48,7 +50,7 @@ describe('CMS by keyboard and accessible name', () => {
     await settle();
 
     fireEvent.keyDown(screen.getByRole('button', { name: /^data/ }), { key: 'Enter' });
-    fireEvent.keyDown(screen.getByRole('button', { name: /^Team/ }), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Team 2 items' }), { key: 'Enter' });
     expect(onSelect).toHaveBeenCalledWith('data/team.json');
   });
 
@@ -78,8 +80,8 @@ describe('CMS by keyboard and accessible name', () => {
     await settle();
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Grace Hopper' }), { key: 'Enter' });
-    expect((screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement).value).toBe('Grace Hopper');
-    expect((screen.getByRole('textbox', { name: 'Role' }) as HTMLInputElement).value).toBe('Admiral');
+    expect(valueOf(screen.getByRole('textbox', { name: 'Name' }))).toBe('Grace Hopper');
+    expect(valueOf(screen.getByRole('textbox', { name: 'Role' }))).toBe('Admiral');
   });
 
   test('the new-field dialog is a named modal, and its name box is named', async () => {
