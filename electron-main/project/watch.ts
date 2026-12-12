@@ -12,6 +12,8 @@ import { clearOwnWrites, hasRecordedDescendant, matchesOwnWrite, setOwnWriteList
 const MEDIA_EXT =
   /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|woff2?|ttf|otf|eot)$/i;
 
+const CMS_EXT = /\.(json|md|mdx|mdoc|ya?ml|toml)$/i;
+
 const ATOMIC_TEMP =
   /^\.acwrite-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
 const BATCH_TEMP =
@@ -151,14 +153,11 @@ export function registerWatch({ send: s, projectRoot: pr, getWindow: _getWindow 
       // probe was ever asked for.
       const changed = path.join(srcDir, name);
       if (!isSelfWrite(changed)) notePageMayHaveChanged(true);
-      // JSON data files feed the CMS panel, not the page model.
-      if (/\.json$/i.test(name)) {
-        const full = path.join(srcDir, name);
-        if (isSelfWrite(full)) return;
+      if (CMS_EXT.test(name) && !isSelfWrite(changed)) {
         if (watchCmsTimer) clearTimeout(watchCmsTimer);
         watchCmsTimer = setTimeout(() => send('cms:changed', {}), 200);
-        return;
       }
+      if (/\.json$/i.test(name)) return;
       // Media under src/ is listed by the Assets panel now, so it has to hear
       // about changes there the same way it hears about public/.
       if (MEDIA_EXT.test(name)) {

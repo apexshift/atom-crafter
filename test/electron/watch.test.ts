@@ -342,6 +342,19 @@ describe("watch -- the project's files, as a capability", () => {
     expect(reported, ['an external write within 1 second of the self-write is reported', JSON.stringify(sent)].filter((item) => item != null && item !== '').join('\n    ')).toBe(true);
   });
 
+  test('an external write to a collection entry tells the CMS', async () => {
+    const project = makeProject();
+    fs.mkdirSync(path.join(project.root, 'src', 'content', 'notes'), { recursive: true });
+    await startWatch(project.root);
+    await delay(300);
+    sent.length = 0;
+    const entry = path.join(project.root, 'src', 'content', 'notes', 'from-disk.md');
+    fs.writeFileSync(entry, '---\ntitle: From disk\n---\n');
+    const told = await poll(2000, () => sent.some((item) => item.channel === 'cms:changed'));
+    expect(told, JSON.stringify(sent)).toBe(true);
+    expect(await poll(2000, () => sent.some((item) => changedFile(item, entry))), 'the page model still hears about it').toBe(true);
+  });
+
   test('start watches the open project, not the path the renderer sends', async () => {
     const elsewhere = makeProject();
     registerWatch(bag({ projectRoot: () => null }));

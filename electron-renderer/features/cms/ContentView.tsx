@@ -895,7 +895,7 @@ function asValidateIssues(value: unknown): ValidateIssue[] {
 
 export default function ContentView({ project, name, hidden, showToast, onClose, onSaved, onRecordUndo }: ContentViewProps) {
   const [state, setState] = useState<ContentViewState | null>(null); // { collection, entries, ... }
-  const [sel, setSel] = useState(0);
+  const [selId, setSelId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState<DraftState | null>(null); // { data, body } being edited
   const [issues, setIssues] = useState<ValidateIssue[]>([]);
@@ -925,7 +925,6 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
           : undefined,
     };
     setState(next);
-    setSel((s) => Math.min(s, Math.max(0, (next.entries?.length || 1) - 1)));
     return next.entries;
   }, [project.path, name, showToast]);
 
@@ -934,15 +933,18 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
     return ipc.cms.onChanged(load);
   }, [load]);
 
-  const [editingFor, setEditingFor] = useState({ name, sel });
-  if (editingFor.name !== name || editingFor.sel !== sel) {
-    setEditingFor({ name, sel });
+  const entries = state?.entries || [];
+  const found = entries.findIndex((e) => e.id === selId);
+  const sel = found >= 0 ? found : 0;
+  const entry = entries[sel];
+
+  const [editingFor, setEditingFor] = useState({ name, id: entry?.id });
+  if (editingFor.name !== name || editingFor.id !== entry?.id) {
+    setEditingFor({ name, id: entry?.id });
     setDraft(null);
     setIssues([]);
     setExpanded(new Set());
   }
-
-  const entries = state?.entries || [];
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -952,7 +954,6 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
       .filter(({ entry }) => `${entry.title ?? ''} ${entry.id}`.toLowerCase().includes(q));
   }, [entries, query]);
 
-  const entry = entries[sel];
   const data = draft ? draft.data : entry?.data;
   const body = draft && draft.body !== undefined ? draft.body : entry?.body;
 
@@ -997,8 +998,8 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
           s
             ? {
                 ...s,
-                entries: (s.entries || []).map((e, i) =>
-                  i === sel ? { ...e, data: next.data, body: next.body ?? e.body } : e
+                entries: (s.entries || []).map((e) =>
+                  e.id === entryId ? { ...e, data: next.data, body: next.body ?? e.body } : e
                 ),
               }
             : s
@@ -1029,7 +1030,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
         showToast?.(cleanMessage(err), 'error');
       }
     },
-    [entry, project.path, sel, onSaved, showToast, onRecordUndo, load, name]
+    [entry, project.path, onSaved, showToast, onRecordUndo, load, name]
   );
 
   const change = useCallback(
@@ -1104,9 +1105,8 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
       const result = await ipc.content.createEntry({ projectPath: project.path, name });
       if (!result.ok) throw new Error(result.error.message);
       const id = result.value.id;
-      const idx = (await load())?.findIndex((e) => e.id === id) ?? -1;
-      if (idx < 0) return;
-      setSel(idx);
+      if (!(await load())?.some((e) => e.id === id)) return;
+      setSelId(id);
       setRename({ to: id, plan: null, error: null });
       nextFrame(() => renameInputRef.current?.focus());
     } catch (err) {
@@ -1132,7 +1132,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
         const next = (s.entries || []).filter((_, i) => i !== deletedSel);
         return { ...s, entries: next };
       });
-      setSel(Math.min(deletedSel, Math.max(0, entries.length - 2)));
+      setSelId(entries[deletedSel + 1]?.id ?? entries[deletedSel - 1]?.id ?? null);
       onSaved?.();
       listRef.current?.focus();
     } catch (err) {
@@ -1170,11 +1170,11 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
               e.preventDefault();
               const next = filtered.findIndex(({ index }) => index > sel);
               const nextItem = next >= 0 ? filtered[next] : null;
-              if (nextItem) setSel(nextItem.index);
+              if (nextItem) setSelId(nextItem.entry.id);
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
               const prev = [...filtered].reverse().find(({ index }) => index < sel);
-              if (prev) setSel(prev.index);
+              if (prev) setSelId(prev.entry.id);
             }
           }}
         >
@@ -1185,7 +1185,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
               role="option"
               aria-selected={index === sel}
               className={`cms-item ${index === sel ? 'on' : ''}`}
-              onClick={() => setSel(index)}
+              onClick={() => setSelId(row.id)}
             >
               <span className="cms-item-title">{row.title}</span>
               <ChevronRightIcon size={10} />
@@ -1325,6 +1325,7 @@ export default function ContentView({ project, name, hidden, showToast, onClose,
                           if (!renameResult.ok) throw new Error(renameResult.error.message);
                         }
                         setRename(null);
+                        setSelId(rename.to.trim());
                         await load();
                         onSaved?.();
                       } catch (err) {
