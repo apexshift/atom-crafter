@@ -1,6 +1,7 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
 import type { PageRenameResult } from '../../../shared/ipcContracts.ts';
-import React, { useEffect, useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
+import React, { useRef, useState, type DragEvent, type MouseEvent, type KeyboardEvent } from 'react';
+import { useDelay, useFocusOnMount } from '../../framework/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { applyPageOrder, comparePageNames, isCollectionRoute, leadsFolders, splicePageOrder } from '../../../engine/page/pageOrder.js';
 import Select from '../../primitives/ui/Select.jsx';
@@ -236,16 +237,13 @@ export default function PagesPanel({
     onDrop: (e: DragEvent) => dropInto(e, dirRel),
   });
 
-  useEffect(() => {
+  useDelay(() => {
     if (editing?.type !== 'page') return;
     const page = scan.pages.find((p) => p.path === editing.key);
     if (!page) return;
     const text = renameDraft ?? stripExt(page.name.split('/').pop() ?? '');
-    const timer = window.setTimeout(() => {
-      setRenameInvalid(pageNameTaken(page, text, scan.pages));
-    }, 150);
-    return () => window.clearTimeout(timer);
-  }, [editing, renameDraft, scan.pages]);
+    setRenameInvalid(pageNameTaken(page, text, scan.pages));
+  }, 150, [editing, renameDraft, scan.pages]);
 
   const commitPageRename = async (page: PageTreeEntry, text: string) => {
     const base = sanitizedBase(text);
@@ -613,10 +611,7 @@ function RenameInput({ initial, onCommit, onDraft, invalid }: RenameInputProps) 
   const ref = useRef<HTMLInputElement>(null);
   const cancelRef = useRef(false);
   const commitRef = useRef(false);
-  useEffect(() => {
-    ref.current?.focus();
-    ref.current?.select();
-  }, []);
+  useFocusOnMount(ref, { select: true });
   const commit = (value: string) => {
     if (cancelRef.current || commitRef.current) return;
     commitRef.current = true;

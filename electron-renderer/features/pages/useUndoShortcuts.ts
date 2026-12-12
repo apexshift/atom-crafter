@@ -1,6 +1,6 @@
 // consumer: undo/redo keyboard and IPC-menu shortcut effects, extracted from App.tsx.
 
-import { useEffect } from 'react';
+import { useDomListener, useExternalSync, useSubscription } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc';
 import { matchEvent, type AppMode, isInTextField, register } from '../../app/shortcutHost.ts';
 import { styleFieldOwnsAppUndo } from '../../app/pageStyleUndo.ts';
@@ -63,86 +63,79 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const command = matchEvent(e, appModeRef.current);
-      switch (command) {
-        case 'redo': {
-          e.preventDefault();
-          // A token value or raw CSS burst is already one app command. Redo that,
-          // and leave every other text field on its own text history.
-          if (styleFieldOwnsAppUndo(e.target)) {
-            void redo();
-          } else if (isInTextField(e.target)) {
-            void ipc.native.redo();
-          } else {
-            void redo();
-          }
-          return;
+  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, makeComponent, editCodeForSelection, focusSelectorField — dispatched through the matcher.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent)) return;
+    const command = matchEvent(e, appModeRef.current);
+    switch (command) {
+      case 'redo': {
+        e.preventDefault();
+        if (styleFieldOwnsAppUndo(e.target)) {
+          void redo();
+        } else if (isInTextField(e.target)) {
+          void ipc.native.redo();
+        } else {
+          void redo();
         }
-        case 'insert': {
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          setInsertOpen(true);
-          return;
-        }
-        case 'makeComponent': {
-          if (!pageStateRef.current.pageState?.editable) return;
-          if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter')
-            return;
-          e.preventDefault();
-          requestConvertRef.current();
-          return;
-        }
-        case 'unlinkComponent': {
-          const unlinkId = selectedIdRef.current;
-          if (!unlinkId || !canUnlinkNodeRef.current(unlinkId)) return;
-          e.preventDefault();
-          void unlinkNodeRef.current(unlinkId);
-          return;
-        }
-        case 'focusSelectorField': {
-          if (!selectedIdRef.current) return;
-          e.preventDefault();
-          useWorkspaceStore.getState().setView('inspector', 'style');
-          useSelectionStore.getState().setSelectorFocus((n) => n + 1);
-          return;
-        }
-        case 'editCodeForSelection': {
-          if (!pageStateRef.current.pageState?.editable) return;
-          if (openCodeDockRef.current?.()) e.preventDefault();
-          return;
-        }
-        case 'deleteElement': {
-          if (useWorkspaceStore.getState().interaction) return;
-          const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
-          if (ids.length === 0 || !pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          removeNodes(ids);
-          return;
-        }
-        case 'duplicateElement': {
-          if (useWorkspaceStore.getState().interaction) return;
-          const selId = selectedIdRef.current;
-          if (!selId || selId === 'frontmatter') return;
-          if (!pageStateRef.current.pageState?.editable) return;
-          e.preventDefault();
-          duplicateNode(selId);
-          return;
-        }
+        return;
       }
-    };
-    // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert,
-    // makeComponent, editCodeForSelection, focusSelectorField — dispatched through the matcher.
-    // showStylePanel, showSettingsPanel, showPropsPanel — owned by Panel.Rail (inspector).
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [removeNodes, duplicateNode, redo]);
+      case 'insert': {
+        if (!pageStateRef.current.pageState?.editable) return;
+        e.preventDefault();
+        setInsertOpen(true);
+        return;
+      }
+      case 'makeComponent': {
+        if (!pageStateRef.current.pageState?.editable) return;
+        if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter')
+          return;
+        e.preventDefault();
+        requestConvertRef.current();
+        return;
+      }
+      case 'unlinkComponent': {
+        const unlinkId = selectedIdRef.current;
+        if (!unlinkId || !canUnlinkNodeRef.current(unlinkId)) return;
+        e.preventDefault();
+        void unlinkNodeRef.current(unlinkId);
+        return;
+      }
+      case 'focusSelectorField': {
+        if (!selectedIdRef.current) return;
+        e.preventDefault();
+        useWorkspaceStore.getState().setView('inspector', 'style');
+        useSelectionStore.getState().setSelectorFocus((n) => n + 1);
+        return;
+      }
+      case 'editCodeForSelection': {
+        if (!pageStateRef.current.pageState?.editable) return;
+        if (openCodeDockRef.current?.()) e.preventDefault();
+        return;
+      }
+      case 'deleteElement': {
+        if (useWorkspaceStore.getState().interaction) return;
+        const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        if (ids.length === 0 || !pageStateRef.current.pageState?.editable) return;
+        e.preventDefault();
+        removeNodes(ids);
+        return;
+      }
+      case 'duplicateElement': {
+        if (useWorkspaceStore.getState().interaction) return;
+        const selId = selectedIdRef.current;
+        if (!selId || selId === 'frontmatter') return;
+        if (!pageStateRef.current.pageState?.editable) return;
+        e.preventDefault();
+        duplicateNode(selId);
+        return;
+      }
+    }
+  });
 
   // Command palette (#761): the same undo/redo the menu runs. No text-field
   // hand-off — the field with focus is the palette's own search box, and its
   // typing is not what the user picked Undo to reverse.
-  useEffect(() => {
+  useExternalSync(() => {
     register('undo', () => void undo());
     register('redo', () => void redo());
   }, [undo, redo]);
@@ -151,7 +144,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   // and ⇧⌘Z before the DOM sees them, so those arrive here via IPC instead.
   // ⌘Y is the one binding with no menu item and reaches the keyboard handler
   // instead. The focus check uses isInTextField so SELECT is included (#152).
-  useEffect(() => {
+  useSubscription(() => {
     const offs = [
       // ⌘Z is a menu accelerator, so the key never reaches the page: whatever
       // this decides is the only undo there is.

@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
+import React, { useCallback, useState, type ReactNode } from 'react';
+import { useLoad } from '../../framework/index.ts';
 import { ipc, type GitDescribedFile, type GitInfo } from '../../platform/ipc';
 import FileBrowser from '../../primitives/ui/FileBrowser.jsx';
 import type { FileBrowserFile } from '../../primitives/ui/FileBrowser.jsx';
@@ -264,7 +265,7 @@ export default function HistoryPanel({
   const branch = gitInfo?.branch;
 
   const load = useCallback(
-    async (append = false) => {
+    async (append = false, signal?: AbortSignal) => {
       if (!project) return;
       setError(null);
       try {
@@ -275,6 +276,7 @@ export default function HistoryPanel({
           skip,
           withFiles: true,
         });
+        if (signal?.aborted) return;
         if (!result.ok) {
           setError(result.error.message);
           return;
@@ -286,9 +288,10 @@ export default function HistoryPanel({
         setCommits((prev) => (append ? [...prev, ...next] : next));
         setAtEnd(!!r?.atEnd);
       } catch (err: unknown) {
+        if (signal?.aborted) return;
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       }
     },
     [project, commits.length]
@@ -297,37 +300,29 @@ export default function HistoryPanel({
   // Reloaded when the branch changes or a commit lands: both rewrite what the
   // timeline should be showing, and neither is something this panel does
   // itself — the chip in the title bar does most of it.
-  useEffect(() => {
+  useLoad(async (signal) => {
     setLoading(true);
     setCommits([]);
-    load(false);
+    await load(false, signal);
   }, [project?.path, branch, gitInfo?.head]);
 
   // The whole project, with what has happened to each file. Read when the
   // section is opened and again whenever anything lands, so it says what is
   // true now rather than what was true when the panel was first shown.
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!project || !open.files) return;
-    ipc.git.allFiles({ projectPath: project.path }).then((r) => {
-      if (!r.ok) {
-        setAllFiles([]);
-        return;
-      }
-      setAllFiles(r.value || []);
-    });
+    const r = await ipc.git.allFiles({ projectPath: project.path });
+    if (signal.aborted) return;
+    setAllFiles(r.ok ? r.value || [] : []);
   }, [project, open.files, branch, gitInfo?.head, gitInfo?.dirty]);
 
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!project || !open.worktrees) return;
-    ipc.git.worktrees({ projectPath: project.path }).then((r) => {
-      if (!r.ok) {
-        setWorktrees([]);
-        return;
-      }
-      setWorktrees(
-        (r.value || []).map(asHistoryWorktree).filter((w): w is HistoryWorktree => w != null)
-      );
-    });
+    const r = await ipc.git.worktrees({ projectPath: project.path });
+    if (signal.aborted) return;
+    setWorktrees(
+      r.ok ? (r.value || []).map(asHistoryWorktree).filter((w): w is HistoryWorktree => w != null) : []
+    );
   }, [project, open.worktrees, branch]);
 
   const toggle = (id: SectionId) => setOpen((o) => ({ ...o, [id]: !o[id] }));

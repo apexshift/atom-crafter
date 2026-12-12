@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useLoad } from '../../framework/index.ts';
 import { cleanError } from '../../app/cleanError.js';
 import { slugifyRepoName } from './gitPublishWorkflow.ts';
 import { CheckIcon, ExternalIcon } from '../../primitives/icons/index.ts';
@@ -35,26 +36,16 @@ export default function PublishModal({
 }: PublishModalProps) {
   const [name, setName] = useState(() => slugifyRepoName(defaultName));
   const [isPrivate, setIsPrivate] = useState(true);
-  const [gh, setGh] = useState<GitGhStatus | null>(null); // null = still checking
   const [phase, setPhase] = useState<'form' | 'publishing' | 'done'>('form');
   const [step, setStep] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    ipc.git.ghStatus().then((r) => {
-      if (!alive) return;
-      if (!r.ok) {
-        setGh({ installed: false, authed: false });
-        return;
-      }
-      setGh(r.value);
-    });
-    return () => {
-      alive = false;
-    };
+  const ghLoad = useLoad(async (): Promise<GitGhStatus> => {
+    const r = await ipc.git.ghStatus();
+    return r.ok ? r.value : { installed: false, authed: false };
   }, []);
+  const gh = ghLoad.status === 'ready' ? ghLoad.value : null;
 
   const publishing = phase === 'publishing';
   const ready = !!(gh?.installed && gh?.authed);

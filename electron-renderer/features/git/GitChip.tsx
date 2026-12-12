@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { useLoad, useSubscription } from '../../framework/index.ts';
 import { cleanError } from '../../app/cleanError.js';
 import { BranchIcon, CheckIcon, ExternalIcon, CloseIcon } from '../../primitives/icons/index.ts';
 import { branchNameError, sanitizeBranchName } from './branchName.js';
@@ -8,6 +9,7 @@ import { runGitPublishWorkflow } from './gitPublishWorkflow.ts';
 import FileBrowser from '../../primitives/ui/FileBrowser.jsx';
 import BranchActions from '../../primitives/ui/BranchActions.jsx';
 import useDismiss from '../../primitives/ui/useDismiss.js';
+import { useGitStore } from '../../client/git/useGitStore.ts';
 import { ipc, type GitDescribedFile, type GitInfo, type GitResolveMergeRequest } from '../../platform/ipc';
 import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import MergeConflictModal from './MergeConflictModal.tsx';
@@ -38,7 +40,6 @@ export interface GitChipProps {
   showToast: ShowToast;
   flushSave: () => void | Promise<void>;
   onWorktreeChanged?: () => void | Promise<void>;
-  commitRequest?: number;
 }
 
 interface SwitchPending {
@@ -93,7 +94,7 @@ function asResolveMergeChoices(choices: ConflictChoices): GitResolveMergeRequest
 
 // Branch/status chip in the title bar. Opens a dropdown with branch
 // switching, branch creation, commit + push, and GitHub publishing.
-export default function GitChip({ project, showToast, flushSave, onWorktreeChanged, commitRequest }: GitChipProps) {
+export default function GitChip({ project, showToast, flushSave, onWorktreeChanged }: GitChipProps) {
   const [info, setInfo] = useState<GitInfo | null>(null);
   const [open, setOpen] = useState(false);
   const [commitMsg, setCommitMsg] = useState('');
@@ -122,7 +123,7 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     return result.value;
   };
 
-  useEffect(() => {
+  useSubscription(() => {
     refresh();
     const t = setInterval(refresh, 15000);
     return () => clearInterval(t);
@@ -139,19 +140,17 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
 
   // The full list, not the capped summary git:info carries for the chip: a
   // file missing from this list is a file that silently cannot be saved.
-  useEffect(() => {
+  useLoad(async (signal) => {
     if (!picking || !open) return;
-    ipc.git.status({ projectPath: project.path }).then((r) => {
-      if (!r.ok) {
-        setChanged([]);
-        return;
-      }
-      const f = r.value || [];
-      setChanged(f);
-      // Everything ticked to begin with, so opening the list and pressing
-      // save does what pressing save without opening it would have done.
-      setPicked((cur) => (cur === null ? f.map((x) => x.path) : cur));
-    });
+    const r = await ipc.git.status({ projectPath: project.path });
+    if (signal.aborted) return;
+    if (!r.ok) {
+      setChanged([]);
+      return;
+    }
+    const f = r.value || [];
+    setChanged(f);
+    setPicked((cur) => (cur === null ? f.map((x) => x.path) : cur));
   }, [picking, open, project.path, info?.dirty, info?.head]);
 
   const act = async (
@@ -331,17 +330,15 @@ export default function GitChip({ project, showToast, flushSave, onWorktreeChang
     });
   };
 
-  // Keep commitRef in sync with the latest render-scope commit closure, so the
-  // shortcut effect below can call it without a stale capture.
-  commitRef.current = commit;
+  commitRef.current = info?.dirty && !working ? commit : null;
 
-  // global-shortcut: ⌘⇧G triggers a commit when the tree is dirty and idle.
-  // Must be before the early returns so React calls the same number of hooks
-  // on every render (Rules of Hooks).
-  useEffect(() => {
-    if (!commitRequest || !info?.dirty || working) return;
-    commitRef.current?.();
-  }, [commitRequest, info?.dirty, working]);
+  useSubscription(
+    () =>
+      useGitStore.subscribe((s, prev) => {
+        if (s.commitRequest !== prev.commitRequest) commitRef.current?.();
+      }),
+    [],
+  );
 
   if (!info) return null;
 
