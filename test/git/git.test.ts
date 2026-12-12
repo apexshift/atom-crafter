@@ -210,6 +210,28 @@ describe('git — history, branches, and preview checkouts, as a capability', { 
     expect(await invoke('git:worktrees', { projectPath: dir })).toEqual([expect.objectContaining({ branch: 'main' })]);
   });
 
+  test.each([
+    ['ignores', 'sites/\n'],
+    ['tracks', ''],
+  ])('a project folder that a parent repository %s has no repository of its own', async (_, ignore) => {
+    const { dir: parent } = await project();
+    write(parent, '.gitignore', ignore);
+    await sh(parent, 'add', '-A');
+    await sh(parent, 'commit', '-qm', 'ignore');
+    const parentHead = await sh(parent, 'rev-parse', 'HEAD');
+    const dir = path.join(parent, 'sites', 'blog');
+    write(dir, 'src/pages/index.astro', 'site\n');
+    registerGit(bag({ projectRoot: () => dir }));
+
+    expect(await invoke('git:info', dir)).toEqual({ isRepo: false });
+    await expect(invoke('git:commit', { projectPath: dir, message: 'site' })).rejects.toThrow();
+    expect(await sh(parent, 'rev-parse', 'HEAD'), 'nothing was committed to the parent').toBe(parentHead);
+    expect(await sh(parent, 'status', '--porcelain', '--', 'sites'), 'nothing was staged in the parent').toBe(ignore ? '' : '?? sites/');
+
+    expect(await invoke('git:init')).toEqual({ ok: true });
+    expect(await invoke('git:info', dir)).toMatchObject({ isRepo: true, head: null });
+  });
+
   test('the host registers it, and Git stays off preview servers and identity', () => {
     const main = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'app', 'main.ts'), 'utf8');
     const gitSrc = fs.readFileSync(path.join(__dirname, '..', '..', 'electron-main', 'git', 'git.ts'), 'utf8');
