@@ -12,7 +12,8 @@
 // element (see the `compute` half of atom:query) and hands back the computed
 // colour, which is what the swatch paints.
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useSubscription } from '../../../framework'
 import { hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import type { HostSnapshot } from './host-reader'
 import { useHostReader } from '../styleStoreReader'
@@ -79,19 +80,16 @@ async function resolve(path: string, value: string): Promise<string | null> {
  */
 export function useResolvedColor(value: string): string {
   const raw = String(value ?? '').trim()
-  const [resolved, setResolved] = useState<string | null>(null)
+  const [resolved, setResolved] = useState<{ raw: string; color: string | null } | null>(null)
   const reader = useHostReader()
 
-  useEffect(() => {
-    if (!needsPage(raw) || !hasCanvas()) {
-      setResolved(null)
-      return undefined
-    }
+  useSubscription(() => {
+    if (!needsPage(raw) || !hasCanvas()) return () => {}
     let live = true
     const ask = () => {
       const path = pathOfSelection(reader.getState())
       void resolve(path, raw).then((color) => {
-        if (live) setResolved(color)
+        if (live) setResolved({ raw, color })
       })
     }
     ask()
@@ -104,5 +102,5 @@ export function useResolvedColor(value: string): string {
     }
   }, [raw, reader])
 
-  return resolved || raw
+  return (resolved?.raw === raw && resolved.color) || raw
 }

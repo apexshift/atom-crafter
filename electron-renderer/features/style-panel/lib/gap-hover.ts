@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
+import { useExternalSync } from '../../../framework'
 import { useHostReader } from '../styleStoreReader'
 
 // Lighting up the gaps a field controls, while you point at it.
@@ -45,7 +46,7 @@ export function useGapHover(axes: GapAxis[], value: string) {
   // A field that unmounts while lit — the panel changing selection, the link
   // toggling one field into two — would otherwise leave its bands on the
   // canvas with nothing left to take them down.
-  useEffect(
+  useExternalSync(
     () => () => {
       reader.getState().onSpacingHover?.(null)
     },

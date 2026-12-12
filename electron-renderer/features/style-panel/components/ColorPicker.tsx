@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { useBeforePaint, useDomListener } from '../../../framework'
 import { createPortal } from 'react-dom'
 import { colorMode, formatColor, formatHex, hsvaToRgba, parseColor, rgbaToHsl, rgbaToHsva, type ColorMode, type HSVA, type RGBA } from '../shared/color'
 import { dragNote, endDragNotes } from '../../../primitives/ui/sound.js'
@@ -176,7 +177,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
   const hueColor = formatHex({ ...hsvaToRgba({ h: hsva.h, s: 100, v: 100, a: 1 }), a: 1 })
 
   // Position under the swatch, clamped to the viewport.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = rootRef.current
     if (!el) return
     const w = el.offsetWidth || 240
@@ -189,20 +190,15 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
 
   // Announce this popup and the swatch it belongs to, so the popover that swatch
   // lives in doesn't read a press in here as a press outside itself.
-  useLayoutEffect(() => registerPopupLayer(rootRef.current, trigger ?? null), [trigger])
+  useBeforePaint(() => registerPopupLayer(rootRef.current, trigger ?? null), [trigger])
 
   // Close on outside pointerdown / Escape.
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node
-      if (!rootRef.current?.contains(t) && !trigger?.contains(t)) onClose()
-    }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('pointerdown', onDown, true)
-    window.addEventListener('keydown', onKey, true) // widget-local: Escape closes the colour picker.
-    return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey, true) }
-  }, [onClose, trigger])
+  useDomListener(() => window, 'pointerdown', (e) => {
+    const t = e.target instanceof Node ? e.target : null
+    if (!rootRef.current?.contains(t) && !trigger?.contains(t)) onClose()
+  }, { capture: true })
+  // widget-local: Escape closes the colour picker.
+  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() }, { capture: true })
 
   const dragSB = useDrag((fx, fy, live) => emit(withAlpha({ ...hsva, s: Math.round(fx * 100), v: Math.round((1 - fy) * 100) }), live), true)
   const dragHue = useDrag((fx, _fy, live) => emit(withAlpha({ ...hsva, h: Math.round(fx * 360) }), live))

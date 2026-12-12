@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useDomListener } from '../../framework'
 import type { ReactElement } from 'react'
 import Tooltip from '../../primitives/ui/Tooltip'
 import { GradientRepeatIcon, RotateCcwIcon, RotateCwIcon, RadialClosestCornerIcon, RadialClosestSideIcon, RadialFarthestCornerIcon, RadialFarthestSideIcon } from '../../primitives/icons/index.ts'
@@ -115,7 +116,11 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
   const external = useMemo(() => serializeGradient(gradient), [gradient])
   const [draft, setDraft] = useState<Gradient>(gradient)
   const editing = useRef(false)
-  useEffect(() => { if (!editing.current) setDraft(gradient) }, [external])
+  const [seenExternal, setSeenExternal] = useState(external)
+  if (seenExternal !== external) {
+    setSeenExternal(external)
+    if (!editing.current) setDraft(gradient)
+  }
 
   const [selected, setSelected] = useState(0)
   const barRef = useRef<HTMLDivElement>(null)
@@ -196,22 +201,16 @@ export default function GradientEditor({ gradient, busy, onChange }: Props) {
   // no-op below that). Window-scoped because the handle can't hold focus (its
   // pointerdown preventDefaults), but guarded so it never steals the keystroke
   // while a text field (color / position) is focused.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (busy || (e.key !== 'Delete' && e.key !== 'Backspace')) return
-      // The event target, not `document.activeElement`: the key belongs to
-      // whatever it was pressed on, which is the only one of the two that is
-      // still right once a key is relayed from somewhere else.
-      if (isInTextField(e.target)) return
-      if (sel < 0 || sel >= stops.length || stops.length <= 2) return
-      e.preventDefault()
-      removeStop(sel)
-    }
-    // widget-local: Delete removes the selected gradient stop — the stop handle
-    // cannot hold focus, so the binding reaches for the window to hear the key.
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, sel, stops])
+  const onKey = (e: Event) => {
+    if (!(e instanceof KeyboardEvent)) return
+    if (busy || (e.key !== 'Delete' && e.key !== 'Backspace')) return
+    if (isInTextField(e.target)) return
+    if (sel < 0 || sel >= stops.length || stops.length <= 2) return
+    e.preventDefault()
+    removeStop(sel)
+  }
+  // widget-local: Delete removes the selected gradient stop, heard on the window because the handle cannot hold focus.
+  useDomListener(() => window, 'keydown', onKey)
 
   const current = stops[sel] ?? { color: '', pos: '' }
 

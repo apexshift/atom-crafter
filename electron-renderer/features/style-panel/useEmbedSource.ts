@@ -1,7 +1,7 @@
 // consumer: style-panel embed source — the "create styles in" picker: which embed new
 // rules land in, following an open component's own embed and the file the selector
 // already lives in, and the options and labels the picker shows.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { loadStyleSource } from './shared/tool-prefs'
 import { contextKeyOf } from './lib/resolved'
 import { styleSourceClassSuffix, type StyleDoc } from './lib/embed-sources'
@@ -23,14 +23,9 @@ export function useEmbedSource({ scan }: { scan: StyleScanState }) {
   // Restore the last-targeted embed so a chosen source (e.g. a global-CSS embed)
   // persists across reloads; effectiveSourceSel still falls back if it's unavailable.
   const [sourceSel, setSourceSel] = useState<string | null>(() => loadStyleSource())
-  // Auto-switch the "create styles in" source to the open component's embed while
-  // inside a component, and restore the page pick on exit. Refs so the transition
-  // effect reads live values without re-running on every source change.
-  const sourceSelRef = useRef(sourceSel)
-  useEffect(() => { sourceSelRef.current = sourceSel }, [sourceSel])
-  const prevInCompRef = useRef(false)
-  const pageSourceRef = useRef<string | null>(null) // page pick stashed while in a component
-  const wantCompSourceRef = useRef(false) // pending switch until the component embed loads
+  const [component, setComponent] = useState<{ inside: boolean; pageSource: string | null; waiting: boolean }>(
+    { inside: false, pageSource: null, waiting: false },
+  )
   // The stylesheet a new rule would land in: the user's pick, or the first embed
   // in page order — the same default `effectiveSourceSel` settles on below, worked
   // out here because the queries dropdown needs it before that line runs.
@@ -58,24 +53,21 @@ export function useEmbedSource({ scan }: { scan: StyleScanState }) {
   // pick). Component embeds stream in after the page tree, so a pending switch waits
   // for the component embed to appear rather than firing once on the transition.
   const inComponentContext = scan.scan?.inComponentContext ?? false
-  useEffect(() => {
+  if (component.inside !== inComponentContext || (component.waiting && inComponentContext)) {
     const componentSourceKey = embedList.find((doc) => doc.source.fromComponent)?.source.key ?? null
-    if (inComponentContext !== prevInCompRef.current) {
-      prevInCompRef.current = inComponentContext
-      if (inComponentContext) {
-        pageSourceRef.current = sourceSelRef.current // stash the page pick to restore on exit
-        wantCompSourceRef.current = true
-      } else {
-        wantCompSourceRef.current = false
-        setSourceSel(pageSourceRef.current)
-      }
+    let next = component
+    if (inComponentContext !== component.inside) {
+      next = inComponentContext
+        ? { inside: true, pageSource: sourceSel, waiting: true }
+        : { inside: false, pageSource: component.pageSource, waiting: false }
+      if (!inComponentContext) setSourceSel(component.pageSource)
     }
-    // Fulfill a pending switch once the open component's embed has loaded.
-    if (inComponentContext && wantCompSourceRef.current && componentSourceKey) {
-      wantCompSourceRef.current = false
+    if (inComponentContext && next.waiting && componentSourceKey) {
+      next = { ...next, waiting: false }
       setSourceSel(componentSourceKey)
     }
-  }, [inComponentContext, embedList])
+    if (next !== component) setComponent(next)
+  }
   // The chosen embed: always the fallback target, and the editable layer for props
   // the native class doesn't set.
   const selectedEmbedKey = effectiveSourceSel || null
@@ -103,10 +95,12 @@ export function useFollowHomeEmbed({ source, choice, style }: {
   // order. An explicit pick still wins: the effect only re-runs when the element
   // or the selector's home changes, not on every render. Left alone inside a
   // component, where the source is pinned to that component's own embed.
-  useEffect(() => {
-    if (!homeEmbedKey || inComponentContext) return
-    setSourceSel((prev) => (prev === homeEmbedKey ? prev : homeEmbedKey))
-  }, [elementIdentity, activeSelector, homeEmbedKey, inComponentContext])
+  const followKey = [elementIdentity, activeSelector, homeEmbedKey, inComponentContext]
+  const [followed, setFollowed] = useState<unknown[] | null>(null)
+  if (followed === null || followKey.some((value, index) => !Object.is(value, followed[index]))) {
+    setFollowed(followKey)
+    if (homeEmbedKey && !inComponentContext) setSourceSel(homeEmbedKey)
+  }
 }
 
 export function useSourceOptions({ source, choice, contexts, edits }: {
