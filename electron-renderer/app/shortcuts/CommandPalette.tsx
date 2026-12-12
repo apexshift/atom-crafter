@@ -1,5 +1,5 @@
 // consumer: command palette modal — mounted directly by App.tsx
-import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { listCommands, invoke } from './commandRegistry.ts';
 import { commandIsOffered } from './matcher.ts';
@@ -9,6 +9,7 @@ import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts'
 import KeycapChip from '../../primitives/shortcuts/KeycapChip.tsx';
 import { SearchIcon } from '../../primitives/icons/index.ts';
 import { ipc } from '../../platform/ipc.ts';
+import { useExternalSync } from '../../framework';
 import type { Shortcut } from '../../../shared/shortcuts/registry.ts';
 
 // RankableItem-compatible wrapper — all extra fields are unknown-typed to
@@ -53,9 +54,12 @@ export default function CommandPalette({ onClose, commands }: CommandPaletteProp
     [allItems, query],
   );
 
-  useEffect(() => setHighlight(0), [query]);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setHighlight(0);
+  };
 
-  useEffect(() => {
+  useExternalSync(() => {
     const el = listRef.current?.children[highlight];
     if (el) el.scrollIntoView({ block: 'nearest' });
   }, [highlight]);
@@ -98,7 +102,7 @@ export default function CommandPalette({ onClose, commands }: CommandPaletteProp
             value={query}
             placeholder="Search commands…"
             spellCheck={false}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => changeQuery(e.target.value)}
           />
         </div>
         <div className="insert-results" ref={listRef}>

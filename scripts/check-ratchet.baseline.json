@@ -3,14 +3,14 @@
     "local/no-raw-timer": 69,
     "local/no-unvalidated-assertion": 20,
     "max-lines": 8,
-    "no-restricted-imports": 116,
-    "no-restricted-syntax": 281
+    "no-restricted-imports": 108,
+    "no-restricted-syntax": 261
   },
   "typecheck": {
     "TS18047": 4,
     "TS18048": 224,
     "TS2322": 142,
-    "TS2345": 299,
+    "TS2345": 298,
     "TS2375": 121,
     "TS2379": 37,
     "TS2412": 5,

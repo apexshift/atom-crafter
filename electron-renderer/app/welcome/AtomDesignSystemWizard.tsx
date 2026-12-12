@@ -1,5 +1,6 @@
 // consumer: Welcome wizard that creates an Atom Design System project
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useSubscription } from '../../framework';
 import { cleanError } from '../cleanError.js';
 import { createAtomDesignSystemProject, subscribeCreateLog } from '../../platform/welcomeBridge.ts';
 import { atomDesignSystemBundle } from './atomDesignSystemBundle.ts';
@@ -21,9 +22,7 @@ export default function AtomDesignSystemWizard({ parentPath, onClose, onDone }: 
   const [log, setLog] = useState('');
   const logRef = useRef<HTMLPreElement | null>(null);
 
-  useEffect(() => {
-    return subscribeCreateLog((chunk) => setLog((prev) => appendCreateLog(prev, chunk)));
-  }, []);
+  useSubscription(() => subscribeCreateLog((chunk) => setLog((prev) => appendCreateLog(prev, chunk))), []);
 
   const cleanName = name.trim();
   const invalid = !cleanName || cleanName.length > NAME_MAX || !NAME_PATTERN.test(cleanName);

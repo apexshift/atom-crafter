@@ -1,4 +1,5 @@
-import React, { useEffect, type RefObject } from 'react';
+import React, { type RefObject } from 'react';
+import { useExternalSync } from '../../framework';
 
 /** Hard cap on streamed create-process output kept in the wizard log pane. */
 export const CREATE_LOG_CAP = 20_000;
@@ -16,7 +17,7 @@ type CreateLogProps = {
 
 /** Scrolling create-process output; keeps the pre pinned to the latest chunk. */
 export default function CreateLog({ log, logRef, placeholder = 'Starting…' }: CreateLogProps) {
-  useEffect(() => {
+  useExternalSync(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [log, logRef]);
