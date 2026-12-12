@@ -6,6 +6,7 @@ import { CmsIcon, ChevronRightIcon, CollectionIcon, HideIcon } from "../../primi
 import type { ContentCollectionSummary } from "../../platform/ipc";
 import { labelize } from "./cmsSchema.js";
 import { contentLoader } from "./cmsPanelModel.ts";
+import { rowButton } from "./rowButton.ts";
 
 export function ContentGroupEntry({
   count,
@@ -19,15 +20,7 @@ export function ContentGroupEntry({
   return (
     <div
       className="cms-collection"
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
+      {...rowButton(onOpen)}
       title={configPath ? `Declared in ${configPath}` : undefined}
     >
       <CollectionIcon size={14} />
@@ -59,7 +52,8 @@ export function ContentCollectionList({
           <div
             key={c.name}
             className={`cms-collection ${selectedContent === c.name ? "on" : ""} ${c.error ? "broken" : ""}`}
-            onClick={() => onSelectContent(c.name)}
+            {...rowButton(() => onSelectContent(c.name))}
+            aria-current={selectedContent === c.name || undefined}
             title={
               c.editable
                 ? `${loader?.kind === "file" ? loader.file : loader?.base} — ${loader?.kind} loader`

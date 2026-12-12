@@ -42,6 +42,7 @@ import {
 } from "./cmsPanelModel.ts";
 import { ContentCollectionList, ContentGroupEntry } from "./CmsContentSection.tsx";
 import { WpCollectionList, WpGroupEntry } from "./CmsWordPressSection.tsx";
+import { rowButton } from "./rowButton.ts";
 
 export type { WpCollectionMeta };
 
@@ -312,7 +313,7 @@ export default function CmsPanel({
           <div
             key={group.key}
             className="cms-collection"
-            onClick={() => setOpenKey(group.key)}
+            {...rowButton(() => setOpenKey(group.key))}
             title={group.path}
           >
             {/* Every group is a container you open, whether it's a folder of JSON
@@ -332,38 +333,41 @@ export default function CmsPanel({
         ))}
 
       {open &&
-        open.items.map((c) => (
-          <div
-            key={c.rel}
-            className={`cms-collection ${selectedRel === c.rel ? "on" : ""} ${c.error ? "broken" : ""}`}
-            onClick={() => onSelect(c.rel)}
-            title={c.error ? `src/${c.rel} — ${c.error}` : `src/${c.rel}`}
-          >
-            <CmsIcon size={14} />
-            <span className="cms-collection-name">{c.label}</span>
-            <span className="cms-collection-count">
-              {c.error
-                ? "unreadable"
-                : c.single || c.items.length === 1
-                  ? "1 item"
-                  : `${c.items.length} items`}
-            </span>
-            <button
-              className="ghost row-action"
-              title="Collection settings"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!c.error) onOpenSettings(c.rel);
-              }}
-              disabled={!!c.error}
+        open.items.map((c) => {
+          const count = c.error
+            ? "unreadable"
+            : c.single || c.items.length === 1
+              ? "1 item"
+              : `${c.items.length} items`;
+          return (
+            <div
+              key={c.rel}
+              className={`cms-collection ${selectedRel === c.rel ? "on" : ""} ${c.error ? "broken" : ""}`}
+              {...rowButton(() => onSelect(c.rel))}
+              aria-label={`${c.label} ${count}`}
+              aria-current={selectedRel === c.rel || undefined}
+              title={c.error ? `src/${c.rel} — ${c.error}` : `src/${c.rel}`}
             >
-              <GearIcon size={13} />
-            </button>
-            <span className="cms-collection-chevron">
-              <ChevronRightIcon size={10} />
-            </span>
-          </div>
-        ))}
+              <CmsIcon size={14} />
+              <span className="cms-collection-name">{c.label}</span>
+              <span className="cms-collection-count">{count}</span>
+              <button
+                className="ghost row-action"
+                title="Collection settings"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!c.error) onOpenSettings(c.rel);
+                }}
+                disabled={!!c.error}
+              >
+                <GearIcon size={13} />
+              </button>
+              <span className="cms-collection-chevron">
+                <ChevronRightIcon size={10} />
+              </span>
+            </div>
+          );
+        })}
 
       {collections.length === 0 &&
         contentCollections.length === 0 &&

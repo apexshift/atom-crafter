@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { useDomListener, useExternalSync, useSubscription } from '../../framework';
 import { ipc } from '../../platform/ipc';
 import { assetRepo } from '../../platform/assetRepo';
@@ -31,6 +31,7 @@ import AutoTextarea from '../../primitives/ui/AutoTextarea.jsx';
 import AssetField from '../../primitives/ui/AssetField.jsx';
 import ExprInput from '../../primitives/ui/ExprInput.jsx';
 import useListReorder from '../../primitives/ui/useListReorder.js';
+import { rowButton } from './rowButton.ts';
 import {
   applyToItems,
   collectionOf,
@@ -491,7 +492,8 @@ export default function CmsView({
               key={index}
               className={`cms-item ${index === sel ? 'on' : ''} ${reorder.rowClass(index)}`}
               {...reorder.rowProps(index)}
-              onClick={() => setSel(index)}
+              {...rowButton(() => setSel(index))}
+              aria-current={index === sel || undefined}
             >
               <span className="cms-item-grip">
                 <DragIcon size={12} />
@@ -880,6 +882,7 @@ function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 
   // swapping <input> for <textarea> mid-word would take the caret with it.
   // The control only changes shape while the field is idle.
   const [focused, setFocused] = useState(false);
+  const labelId = useId();
   const shown = useRef(type);
   if (!focused) shown.current = type;
 
@@ -890,9 +893,10 @@ function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 
       onBlur={() => setFocused(false)}
     >
       <div className="cms-field-head">
-        <label>{label}</label>
+        <label id={labelId}>{label}</label>
       </div>
       <FieldControl
+        labelId={labelId}
         type={shown.current}
         value={value}
         onChange={onChange}
@@ -904,7 +908,9 @@ function FieldRow({ label, type, value, onChange, projectPath, baseDir, depth = 
   );
 }
 
-function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { type: string; value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth: number }) {
+function FieldControl({ labelId, type, value, onChange, projectPath, baseDir, depth }: { labelId: string; type: string; value: CmsValue; onChange: (v: CmsValue) => void; projectPath: string; baseDir: string; depth: number }) {
+  const named = { 'aria-labelledby': labelId };
+
   // A computed value — shown as the code it is, in the same JS editor the
   // props panel uses. Committed on blur or Enter rather than per keystroke:
   // this text lands in a real source file, and half-typed code would break
@@ -912,12 +918,14 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
   if (type === 'code') {
     const text = isExpr(value) ? value[EXPR_KEY] : String(value ?? '');
     return (
-      <ExprInput
-        value={text}
-        syncValue={text}
-        placeholder="expression"
-        onCommit={(v) => v.trim() !== text.trim() && onChange({ [EXPR_KEY]: v.trim() })}
-      />
+      <div role="group" {...named}>
+        <ExprInput
+          value={text}
+          syncValue={text}
+          placeholder="expression"
+          onCommit={(v) => v.trim() !== text.trim() && onChange({ [EXPR_KEY]: v.trim() })}
+        />
+      </div>
     );
   }
 
@@ -925,6 +933,9 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
     return (
       <button
         type="button"
+        role="switch"
+        aria-checked={!!value}
+        {...named}
         className={`cms-toggle ${value ? 'on' : ''}`}
         onClick={() => onChange(!value)}
       >
@@ -938,6 +949,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
     return (
       <input
         type="number"
+        {...named}
         value={asInputValue(value)}
         onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))}
       />
@@ -946,14 +958,16 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
 
   if (type === 'image') {
     return (
-      <AssetField
-        value={asDisplayString(value)}
-        assets={assetRepo}
-        onChange={onChange}
-        mediaKind="image"
-        projectPath={projectPath}
-        baseDir={baseDir}
-      />
+      <div role="group" {...named}>
+        <AssetField
+          value={asDisplayString(value)}
+          assets={assetRepo}
+          onChange={onChange}
+          mediaKind="image"
+          projectPath={projectPath}
+          baseDir={baseDir}
+        />
+      </div>
     );
   }
 
@@ -961,9 +975,9 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
     const text = asDisplayString(value);
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(text);
     return dateOnly || !text ? (
-      <input type="date" value={text} onChange={(e) => onChange(e.target.value)} />
+      <input type="date" {...named} value={text} onChange={(e) => onChange(e.target.value)} />
     ) : (
-      <input value={text} onChange={(e) => onChange(e.target.value)} />
+      <input {...named} value={text} onChange={(e) => onChange(e.target.value)} />
     );
   }
 
@@ -971,6 +985,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
     return (
       <input
         type={type === 'link' ? 'url' : type === 'email' ? 'email' : 'tel'}
+        {...named}
         value={asDisplayString(value)}
         placeholder={type === 'link' ? 'https://' : type === 'email' ? 'name@site.com' : ''}
         onChange={(e) => onChange(e.target.value)}
@@ -983,10 +998,12 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
       <div className="cms-color">
         <input
           type="color"
+          {...named}
           value={/^#[0-9a-f]{6}$/i.test(asDisplayString(value)) ? asDisplayString(value) : '#000000'} // token-lint: user-data
           onChange={(e) => onChange(e.target.value)}
         />
         <input
+          {...named}
           value={asDisplayString(value)}
           placeholder="#000000"
           spellCheck={false}
@@ -999,6 +1016,7 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
   if (type === 'longtext') {
     return (
       <AutoTextarea
+        {...named}
         value={asDisplayString(value)}
         minRows={3}
         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => onChange(e.target.value)}
@@ -1007,34 +1025,42 @@ function FieldControl({ type, value, onChange, projectPath, baseDir, depth }: { 
   }
 
   if (type === 'list') {
-    return <ListEditor value={Array.isArray(value) ? value : []} onChange={onChange} />;
+    return (
+      <div role="group" {...named}>
+        <ListEditor value={Array.isArray(value) ? value : []} onChange={onChange} />
+      </div>
+    );
   }
 
   if (type === 'object') {
     return (
-      <GroupEditor
-        value={isPlainObject(value) ? value : {}}
-        onChange={onChange}
-        projectPath={projectPath}
-        baseDir={baseDir}
-        depth={depth + 1}
-      />
+      <div role="group" {...named}>
+        <GroupEditor
+          value={isPlainObject(value) ? value : {}}
+          onChange={onChange}
+          projectPath={projectPath}
+          baseDir={baseDir}
+          depth={depth + 1}
+        />
+      </div>
     );
   }
 
   if (type === 'objects') {
     return (
-      <RepeaterEditor
-        value={Array.isArray(value) ? value : []}
-        onChange={onChange}
-        projectPath={projectPath}
-        baseDir={baseDir}
-        depth={depth + 1}
-      />
+      <div role="group" {...named}>
+        <RepeaterEditor
+          value={Array.isArray(value) ? value : []}
+          onChange={onChange}
+          projectPath={projectPath}
+          baseDir={baseDir}
+          depth={depth + 1}
+        />
+      </div>
     );
   }
 
-  return <input value={asDisplayString(value)} onChange={(e) => onChange(e.target.value)} />;
+  return <input {...named} value={asDisplayString(value)} onChange={(e) => onChange(e.target.value)} />;
 }
 
 // Array of plain values — tags, bullet points, feature lines.
@@ -1127,7 +1153,8 @@ function RepeaterEditor({ value, onChange, projectPath, baseDir, depth }: { valu
           key={i}
           className={`cms-repeat-row ${reorder.rowClass(i)}`}
           {...reorder.rowProps(i)}
-          onClick={() => setOpenIndex(i)}
+          {...rowButton(() => setOpenIndex(i))}
+          aria-label={titleOf(entry, i)}
         >
           <span className="cms-repeat-grip">
             <DragIcon size={11} />
@@ -1260,6 +1287,8 @@ function NewFieldDialog({ onAdd, onClose }: { onAdd: (key: string, type: string)
   const [type, setType] = useState<string | null>(null);
   const [name, setName] = useState('');
   const overlayRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const nameId = useId();
 
   // widget-local: Escape closes the new-field dialog.
   useDomListener(() => window, 'keydown', (e) => {
@@ -1282,14 +1311,14 @@ function NewFieldDialog({ onAdd, onClose }: { onAdd: (key: string, type: string)
       className="modal-overlay cms-modal-overlay"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="modal cms-modal cms-type-modal">
+      <div className="modal cms-modal cms-type-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="modal-header cms-modal-header">
           {type && (
             <button className="ghost" title="Back to field types" onClick={() => setType(null)}>
               <ChevronLeftIcon size={13} />
             </button>
           )}
-          <span>{type && info ? `New ${info.label} field` : 'Choose a field type'}</span>
+          <span id={titleId}>{type && info ? `New ${info.label} field` : 'Choose a field type'}</span>
           <button className="ghost" title="Close" onClick={onClose}>
             <CloseIcon size={12} />
           </button>
@@ -1309,8 +1338,9 @@ function NewFieldDialog({ onAdd, onClose }: { onAdd: (key: string, type: string)
           <>
             <div className="modal-body">
               <div>
-                <label>Name</label>
+                <label htmlFor={nameId}>Name</label>
                 <input
+                  id={nameId}
                   autoFocus
                   value={name}
                   placeholder={`e.g. ${info && info.label === 'Text' ? 'Subtitle' : info?.label ?? 'Field'}`}
