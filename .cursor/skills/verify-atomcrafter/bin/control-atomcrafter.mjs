@@ -587,6 +587,7 @@ async function stopRecording({ quiet = false } = {}) {
   const size = fs.existsSync(running.out) ? fs.statSync(running.out).size : 0;
   if (size === 0) die(`The recording at ${running.out} is empty. See ${path.join(runDir, 'record.log')}.`);
   process.stdout.write(`${running.out}\n`);
+  if (process.platform === 'darwin') spawn('open', [running.out], { detached: true, stdio: 'ignore' }).unref();
 }
 
 async function recordWorker(out) {

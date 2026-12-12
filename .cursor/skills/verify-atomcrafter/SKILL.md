@@ -77,7 +77,7 @@ node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser recor
 node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser record stop
 ```
 
-`start` runs a detached worker that streams the page's CDP screencast into `ffmpeg` and writes an H.264 MP4 at 10 frames per second. It needs `ffmpeg` on the `PATH`. The worker repeats the last frame while the page is still, so the video runs at wall-clock speed. `stop` waits for `ffmpeg` to finish the file and prints its path. It fails if the file is empty. One recording runs at a time. A second `start` is refused. The worker's errors go to `.run/record.log`. A video goes with snapshots. It is not proof on its own.
+`start` runs a detached worker that streams the page's CDP screencast into `ffmpeg` and writes an H.264 MP4 at 10 frames per second. It needs `ffmpeg` on the `PATH`. The worker repeats the last frame while the page is still, so the video runs at wall-clock speed. `stop` waits for `ffmpeg` to finish the file, prints its path, and on macOS opens it in the default player. It fails if the file is empty. The stop inside `cleanup` does not open the file. One recording runs at a time. A second `start` is refused. The worker's errors go to `.run/record.log`. A video goes with snapshots. It is not proof on its own.
 
 Drive the control a person uses. Do not call a store setter or an IPC method to open a panel. When a click writes a project file, read that file back. This welcome-screen seed does not write a project file. The editor features in the map do, and their files name the file to read.
 
