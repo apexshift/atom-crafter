@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { useSubscription } from '../../framework';
 import { cleanError } from '../cleanError.js';
 import { createAstroProject, subscribeCreateLog } from '../../platform/welcomeBridge.ts';
 import CreateLog, { appendCreateLog } from './CreateLog.tsx';
@@ -29,9 +30,7 @@ export default function NewProjectWizard({ directory, onClose, onDone }: NewProj
   const [failed, setFailed] = useState<string | null>(null);
   const logRef = useRef<HTMLPreElement | null>(null);
 
-  useEffect(() => {
-    return subscribeCreateLog((chunk) => setLog((prev) => appendCreateLog(prev, chunk)));
-  }, []);
+  useSubscription(() => subscribeCreateLog((chunk) => setLog((prev) => appendCreateLog(prev, chunk))), []);
 
   const run = async () => {
     setRunning(true);

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { useLoad, useSubscription } from '../../framework';
 import { LayersIcon, CloseIcon, AppLogoIcon } from '../../primitives/icons/index.ts';
 import WelcomeBackground from '../../primitives/ui/WelcomeBackground.jsx';
 import { ipc } from '../../platform/ipc';
@@ -37,6 +38,8 @@ function isRecentProject(value: unknown): value is RecentProject {
   return typeof value.path === 'string' && typeof value.name === 'string';
 }
 
+const NO_RECENTS: RecentProject[] = [];
+
 function readRecents(value: unknown): RecentProject[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isRecentProject);
@@ -44,7 +47,6 @@ function readRecents(value: unknown): RecentProject[] {
 
 export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds, WpWizard }: WelcomeScreenProps) {
   const [error, setError] = useState<string | null>(null);
-  const [recents, setRecents] = useState<RecentProject[]>([]);
   const [newProjectDir, setNewProjectDir] = useState<string | null>(null);
   // Where a site started from a template should go, once the folder is chosen.
   const [starterDir, setStarterDir] = useState<string | null>(null);
@@ -56,22 +58,25 @@ export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds,
   // it: a thumbnail being out of date is the app's problem, not something to
   // put a badge on and ask the user to deal with.
   const [refreshing, setRefreshing] = useState<Record<string, boolean>>({});
+  const [thumbs, setThumbs] = useState<Record<string, Pick<RecentProject, 'thumb' | 'stale'>>>({});
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
 
-  useEffect(() => {
-    ipc.recents.list().then((r) => {
-      if (!r.ok) return;
-      setRecents(readRecents(r.value));
-    });
+  const listed = useLoad(async () => {
+    const r = await ipc.recents.list();
+    return r.ok ? readRecents(r.value) : [];
   }, []);
+  const loaded = listed.status === 'ready' ? listed.value : NO_RECENTS;
+  const recents = loaded
+    .filter((r) => !removed.has(r.path))
+    .map((r) => (thumbs[r.path] ? { ...r, ...thumbs[r.path] } : r));
 
   // A card whose site has changed since its picture was taken quietly gets a
   // new one: the home page is rendered off screen and the image swaps in when
   // it is ready (see electron/thumbs.js). One project at a time, in the order
   // they are shown, and it stops the moment this screen goes away — opening a
   // project should not be competing with a screenshot for the same machine.
-  useEffect(() => {
-    const stale = recents.filter((r) => r.canRefresh && (r.stale || !r.thumb));
-    if (!stale.length) return undefined;
+  useSubscription(() => {
+    const stale = loaded.filter((r) => r.canRefresh && (r.stale || !r.thumb));
     let live = true;
     (async () => {
       for (const project of stale) {
@@ -80,14 +85,9 @@ export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds,
         try {
           const result = await ipc.recents.refreshThumb(project.path);
           if (!result.ok) continue;
-          if (live && result.value?.thumb) {
-            setRecents((prev) =>
-              prev.map((p) =>
-                p.path === project.path
-                  ? { ...p, thumb: result.value.thumb, stale: !!result.value.stale }
-                  : p
-              )
-            );
+          const thumb = result.value?.thumb;
+          if (live && thumb) {
+            setThumbs((prev) => ({ ...prev, [project.path]: { thumb, stale: !!result.value.stale } }));
           }
         } catch {
           // A project that will not render keeps the picture it had. There is
@@ -100,8 +100,7 @@ export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds,
     return () => {
       live = false;
     };
-    // Runs when the list first arrives, not on every image that swaps in.
-  }, [recents.length]);
+  }, [loaded]);
 
   const openExisting = async () => {
     setError(null);
@@ -241,7 +240,7 @@ export default function WelcomeScreen({ onOpen, showToast, registeredFeatureIds,
                         showToast(res.error.message, 'error');
                         return;
                       }
-                      setRecents((prev) => prev.filter((p) => p.path !== r.path));
+                      setRemoved((prev) => new Set(prev).add(r.path));
                     });
                   }}
                 >

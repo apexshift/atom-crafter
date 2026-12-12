@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import KeycapChip from '../../primitives/shortcuts/KeycapChip.tsx';
 import { acceleratorParts } from '../../../shared/shortcuts/acceleratorParts.ts';
 import { filterShortcuts } from './shortcutRows.ts';
@@ -6,6 +6,7 @@ import { SHORTCUTS, CATEGORIES } from '../../../shared/shortcuts/registry.ts';
 import { commandIsOffered } from './matcher.ts';
 import { AppModeContext } from './appModeContext.ts';
 import { ipc } from '../../platform/ipc.ts';
+import { useExternalSync, useFocusOnMount } from '../../framework';
 import type { Shortcut } from './shortcutRows.ts';
 
 interface ShortcutsPanelProps {
@@ -23,21 +24,17 @@ export default function ShortcutsPanel({
 }: ShortcutsPanelProps) {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
-  const prevFocusRef = useRef<Element | null>(null);
   const platform = ipc.platform;
   const mode = useContext(AppModeContext);
   const offered = commands.filter((command) => commandIsOffered(command, mode));
 
-  // Capture focus before the panel opens so it can be restored on close.
-  useEffect(() => {
-    prevFocusRef.current = document.activeElement;
-    inputRef.current?.focus();
+  useExternalSync(() => {
+    const previous = document.activeElement;
     return () => {
-      if (prevFocusRef.current instanceof HTMLElement) {
-        prevFocusRef.current.focus();
-      }
+      if (previous instanceof HTMLElement) previous.focus();
     };
   }, []);
+  useFocusOnMount(inputRef);
 
   const groups = filterShortcuts(offered, categories, query, import.meta.env.DEV);
 
