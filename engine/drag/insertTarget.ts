@@ -106,6 +106,11 @@ export function acceptsChildren(
   return false;
 }
 
+const isElement = (n: Node, tag: string) => n.kind === 'element' && String(n.name).toLowerCase() === tag;
+
+const bodyOf = (n: Node): Node | null =>
+  isElement(n, 'html') ? (childrenOf(n) ?? []).find((c) => isElement(c, 'body')) ?? null : null;
+
 export function insertTargetFor(
   model: Pick<PageModel, 'nodes'>,
   selId: string | null | undefined,
@@ -125,7 +130,8 @@ export function insertTargetFor(
         : null;
   const accepts = (n: Node) => acceptsChildren(n, childTag, insertables);
   if (selId && selId !== 'frontmatter') {
-    const sel = findNode(model.nodes, selId);
+    const found = findNode(model.nodes, selId);
+    const sel = found ? bodyOf(found) ?? found : null;
     if (sel && accepts(sel)) {
       return { parentId: sel.id, index: childrenOf(sel)?.length ?? 0 };
     }
@@ -201,5 +207,13 @@ export function siblingSlotAfter(
       childId = fp.parentId;
     }
   }
+  return pageEnd(model, accepts);
+}
+
+function pageEnd(model: Pick<PageModel, 'nodes'>, accepts: (parent: Node) => boolean): InsertPosition {
+  const roots = model.nodes.filter((n) => n.kind === 'element' || n.kind === 'component');
+  const root = roots.length === 1 ? roots[0] : null;
+  const host = root ? bodyOf(root) ?? (root.kind === 'component' ? root : null) : null;
+  if (host && accepts(host)) return { parentId: host.id, index: childrenOf(host)?.length ?? 0 };
   return { parentId: null, index: model.nodes.length };
 }
