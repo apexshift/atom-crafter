@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import Tooltip from '../../primitives/ui/Tooltip'
+import { delay, nextFrame, useDomListener, useExternalSync, useSubscription, type Cancel } from '../../framework'
 import { ResetLabelIcon } from '../../primitives/icons/index.ts'
 import useScrub from './components/useScrub'
 import { handleArrowStep } from './lib/number-step'
@@ -249,14 +250,14 @@ function useSideDrag({
         active: boolean
       }
   >(null)
-  const raf = useRef<number | null>(null)
+  const raf = useRef<Cancel | null>(null)
   const pending = useRef<string | null>(null)
   const dragged = useRef(false)
 
   const cancelFrame = () => {
-    if (raf.current != null) { cancelAnimationFrame(raf.current); raf.current = null }
+    if (raf.current != null) { raf.current(); raf.current = null }
   }
-  useEffect(() => cancelFrame, [])
+  useExternalSync(() => cancelFrame, [])
 
   const valueAt = () => {
     const d = drag.current!
@@ -294,34 +295,23 @@ function useSideDrag({
     // Update the labels every time (cheap setState); throttle the canvas write to rAF.
     onLive(d.props, d.important ? `${value} !important` : value)
     pending.current = value
-    if (raf.current == null) raf.current = requestAnimationFrame(flush)
+    if (raf.current == null) raf.current = nextFrame(flush)
   }
 
   // While a drag is live, Shift and Option are read as they are pressed rather
   // than as they were at the start: reach for one mid-drag and the other sides
   // join in from that moment.
-  useEffect(() => {
-    const follow = ({ shiftKey, altKey }: { shiftKey: boolean; altKey: boolean }) => {
-      const d = drag.current
-      if (!d || (d.shiftKey === shiftKey && d.altKey === altKey)) return
-      d.shiftKey = shiftKey
-      d.altKey = altKey
-      apply()
-    }
-    // Read off any key event, not just the modifiers themselves, and through
-    // the shared store — see the hover hook below for both reasons.
-    const onKey = (event: KeyboardEvent) => setModifiers(event.shiftKey, event.altKey)
-    // widget-local: Shift and Option as held, followed through a live drag — the
-    // keyup below is the other half of the same binding.
-    window.addEventListener('keydown', onKey, true)
-    window.addEventListener('keyup', onKey, true)
-    const offModifiers = onModifiers(follow)
-    return () => {
-      window.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('keyup', onKey, true)
-      offModifiers()
-    }
-  }, [])
+  useSubscription(() => onModifiers(({ shiftKey, altKey }) => {
+    const d = drag.current
+    if (!d || (d.shiftKey === shiftKey && d.altKey === altKey)) return
+    d.shiftKey = shiftKey
+    d.altKey = altKey
+    apply()
+  }), [])
+  const onKey = (event: Event) => { if (event instanceof KeyboardEvent) setModifiers(event.shiftKey, event.altKey) }
+  // widget-local: Shift and Option as held, followed through a live drag, on keydown and keyup.
+  useDomListener(() => window, 'keydown', onKey, { capture: true })
+  useDomListener(() => window, 'keyup', onKey, { capture: true })
 
   const onPointerDown = (side: Side) => (event: React.PointerEvent) => {
     if (busy) return
@@ -436,42 +426,24 @@ function useSideHover({ propFor, kind, read }: { propFor: (side: Side) => string
   const reportRef = useRef(report)
   reportRef.current = report
 
-  useEffect(() => {
-    const follow = ({ shiftKey, altKey }: { shiftKey: boolean; altKey: boolean }) => {
+  useSubscription(() => {
+    const offModifiers = onModifiers(({ shiftKey, altKey }) => {
       const o = over.current
       if (!o || (o.shiftKey === shiftKey && o.altKey === altKey)) return
       o.shiftKey = shiftKey
       o.altKey = altKey
       reportRef.current()
-    }
-    // Every key event, not only the modifier keys themselves: what is wanted is
-    // the state of Shift and Option right now, and reading it off whatever
-    // event just happened means a missed keyup (focus moved for a moment, a
-    // shortcut ate the event) is corrected by the next one rather than leaving
-    // the canvas lit up for a modifier nobody is holding.
-    //
-    // Captured rather than bubbled: a field in the panel that stops a key event
-    // from travelling must not stop the canvas from following the modifier. And
-    // the answer goes through the shared store, because the other place these
-    // are pressed is the canvas — see setModifiers.
-    const onKey = (event: KeyboardEvent) => setModifiers(event.shiftKey, event.altKey)
-    const onBlur = () => setModifiers(false, false)
-    // widget-local: Shift and Option as held, followed while a box side is hovered
-    // — the keyup below is the other half of the same binding.
-    window.addEventListener('keydown', onKey, true)
-    window.addEventListener('keyup', onKey, true)
-    window.addEventListener('blur', onBlur)
-    const offModifiers = onModifiers(follow)
-    // Leaving the panel entirely (or unmounting mid-hover) must not leave the
-    // canvas lit up with nothing pointing at it.
+    })
     return () => {
-      window.removeEventListener('keydown', onKey, true)
-      window.removeEventListener('keyup', onKey, true)
-      window.removeEventListener('blur', onBlur)
       offModifiers()
       if (over.current) { over.current = null; reader.getState().onSpacingHover?.(null) }
     }
   }, [])
+  const onKey = (event: Event) => { if (event instanceof KeyboardEvent) setModifiers(event.shiftKey, event.altKey) }
+  // widget-local: Shift and Option as held, followed while a box side is hovered, on keydown and keyup.
+  useDomListener(() => window, 'keydown', onKey, { capture: true })
+  useDomListener(() => window, 'keyup', onKey, { capture: true })
+  useDomListener(() => window, 'blur', () => setModifiers(false, false))
 
   return {
     onEnter: (side: Side) => (event: React.MouseEvent | React.PointerEvent) => {
@@ -748,7 +720,7 @@ export function SpacingEditor({
   const external = d.present ? (d.important ? `${d.value} !important` : d.value) : ''
   const [draft, setDraft] = useState(external)
   const draftRef = useRef(draft)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const closed = useRef(false)
@@ -767,7 +739,7 @@ export function SpacingEditor({
   // Opened to be typed in: focus the field it actually shows. With a variable in the
   // value that is the rich editor, and focusing the <input> hidden behind it left the
   // popup looking focused while the caret was nowhere.
-  useEffect(() => {
+  useExternalSync(() => {
     const rich = rootRef.current?.querySelector<HTMLElement>('.embed-editor_varconnect-editor')
     if (rich) {
       rich.focus()
@@ -783,9 +755,9 @@ export function SpacingEditor({
   }, [])
 
   const cancelLive = () => {
-    if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null }
+    if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null }
   }
-  useEffect(() => cancelLive, [])
+  useExternalSync(() => cancelLive, [])
 
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => {
@@ -797,7 +769,7 @@ export function SpacingEditor({
 
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; liveNow(text) }, 100)
   }
 
   // A scrub only moves the draft: this popover's authoritative write happens when it
@@ -841,24 +813,13 @@ export function SpacingEditor({
   // Any pointerdown outside the popover closes it — pointerdown (not mousedown/
   // click) so it fires even when the target preventDefaults its press and thereby
   // suppresses the compat mousedown + blur (e.g. the drag bands).
-  useEffect(() => {
-    const onDocDown = (event: PointerEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (rootRef.current?.contains(event.target as Node)) return
-      // The variable picker opens from the dot in this popover but portals to the
-      // body, so a press in it is a press in here — see lib/popup-layer.
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (inOwnedPopup(event.target as Node, rootRef.current)) return
-      // Pressing this side's own label should net to a close (not reopen): flag it
-      // so the label's click doesn't re-open the popover we're about to close.
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const labelProp = (event.target as Element).closest?.('.embed-editor_spacing-label')?.getAttribute('data-prop')
-      if (labelProp === prop) onSameLabelPress()
-      close()
-    }
-    document.addEventListener('pointerdown', onDocDown)
-    return () => document.removeEventListener('pointerdown', onDocDown)
-  }, [])
+  useDomListener(() => document, 'pointerdown', (event) => {
+    const target = event.target
+    if (target instanceof Node && (rootRef.current?.contains(target) || inOwnedPopup(target, rootRef.current))) return
+    const labelProp = target instanceof Element ? target.closest('.embed-editor_spacing-label')?.getAttribute('data-prop') : undefined
+    if (labelProp === prop) onSameLabelPress()
+    close()
+  })
 
   return (
     <div
@@ -925,7 +886,7 @@ export function SpacingEditor({
             // before anything could be chosen. Checked a tick later because during a
             // blur the focus has left one element and not yet reached the next.
             onBlur={() => {
-              window.setTimeout(() => {
+              delay(() => {
                 if (hasOwnedPopup(rootRef.current)) return
                 if (inOwnedPopup(document.activeElement, rootRef.current)) return
                 close()

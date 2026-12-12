@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useDomListener, useExternalSync, type Cancel } from '../../framework'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { createPortal } from 'react-dom'
@@ -114,14 +115,14 @@ function LivePropField({ prop, label, placeholder, read, busy, setProp, clearPro
   const external = d.present ? (d.important ? `${d.value} !important` : d.value) : ''
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
 
   useStyleFieldDraft(focused, external, setDraft)
 
   const cancelLive = () => {
-    if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null }
+    if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null }
   }
-  useEffect(() => cancelLive, [])
+  useExternalSync(() => cancelLive, [])
 
   // Undelayed live write for the scrub, which does its own throttling — a debounce reset
   // by every mouse move would never fire mid-drag.
@@ -134,7 +135,7 @@ function LivePropField({ prop, label, placeholder, read, busy, setProp, clearPro
 
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; liveNow(text) }, 100)
   }
 
   const commit = (text = draft) => {
@@ -273,7 +274,11 @@ function OverflowField({ read, busy, setProp, clearProp, liveSetProp, onProvenan
 
   // Overflow X / Y hide behind a disclosure, opened by default when either is set.
   const [expanded, setExpanded] = useState(x.present || y.present)
-  useEffect(() => { if (x.present || y.present) setExpanded(true) }, [x.present, y.present])
+  const [axesPresent, setAxesPresent] = useState({ x: x.present, y: y.present })
+  if (axesPresent.x !== x.present || axesPresent.y !== y.present) {
+    setAxesPresent({ x: x.present, y: y.present })
+    if (x.present || y.present) setExpanded(true)
+  }
 
   const toggle = (
     <button
@@ -425,13 +430,13 @@ export function RatioOtherInput({ value, busy, prop, autoFocus = false, onCommit
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const didFocus = useRef(false)
 
   useStyleFieldDraft(focused, value, setDraft)
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
+  const cancelLive = () => { if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null } }
+  useExternalSync(() => cancelLive, [])
 
   // Only when this field was ASKED for — picking "Other" from the menu, where
   // the next thing anyone does is type. It used to focus on mount whatever
@@ -439,7 +444,7 @@ export function RatioOtherInput({ value, busy, prop, autoFocus = false, onCommit
   // element whose ratio is already a free value (`var(--_visual-ratio)`): the
   // field appeared, took the caret, and selected its text, so clicking an
   // element on the canvas left you typing into the style panel.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!autoFocus || didFocus.current || busy) return
     didFocus.current = true
     inputRef.current?.focus()
@@ -448,7 +453,7 @@ export function RatioOtherInput({ value, busy, prop, autoFocus = false, onCommit
 
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => {
+    liveTimer.current = delay(() => {
       liveTimer.current = null
       const trimmed = text.trim()
       if (!trimmed) return
@@ -698,11 +703,8 @@ function PosInput({ value, busy, label, onLive, onCommit }: {
 // Popup shell over the panel — the same darkening backdrop the transform / shadow
 // editors use; closes on backdrop click or Escape.
 function PositionModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey) // widget-local: Escape closes the position modal.
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // widget-local: Escape closes the position modal.
+  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
   return createPortal(
     <div className="embed-editor_bg-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="embed-editor_bg-modal embed-editor_pos-modal u-surface-surface" role="dialog" aria-modal="true" aria-label="Object position">
