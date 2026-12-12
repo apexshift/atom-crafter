@@ -100,7 +100,7 @@ export function handleColorClass(handle: HandleTarget) {
 }
 
 export function polygonPointColorClass(index: number, colorClasses: string[] = []) {
-  return colorClasses[index] || HANDLE_COLOR_CLASSES[index % HANDLE_COLOR_CLASSES.length]
+  return colorClasses[index] || HANDLE_COLOR_CLASSES[index % HANDLE_COLOR_CLASSES.length] || ''
 }
 
 export function normalizePolygonPointColors(count: number, colors: string[] = []) {
