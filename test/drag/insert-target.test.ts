@@ -13,6 +13,7 @@ import {
 } from '../../engine/drag/insertTarget.js';
 import type { Node } from '../../engine/page/node';
 import { parseSlots, rootTag } from '../../engine/astro/slots.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
 describe('insert-target — inside, or beside', () => {
   const model: { nodes: Node[] } = {
     nodes: [
@@ -180,5 +181,56 @@ describe('insert-target — the document root', () => {
 
   test('so does an element', () => {
     expect(insertTargetFor(doc, 'html', { type: 'element', tag: 'div' }, [])).toEqual({ parentId: 'body', index: 1 });
+  });
+});
+
+describe('insert-target — a new blank component on each page shape', () => {
+  const SLOTTED_LAYOUT = `---\n---\n<html lang="en">\n  <head><title>Verify</title></head>\n  <body>\n    <slot />\n  </body>\n</html>\n`;
+  const SLOTLESS_LAYOUT = `---\n---\n<html lang="en"><body><main>Fixed</main></body></html>\n`;
+  const insertables = [
+    { name: 'VerifyLayout', slots: parseSlots(SLOTTED_LAYOUT) },
+    { name: 'ShellLayout', slots: parseSlots(SLOTLESS_LAYOUT) },
+    { name: 'AbCard', slots: [] },
+  ];
+  const DOCUMENT = `---\nimport '../styles/verify.css';\n---\n<html lang="en">\n  <head><title>Verify</title></head>\n  <body><h1>Verify</h1><section></section></body>\n</html>\n`;
+  const DOCTYPE_DOCUMENT = `---\n---\n<!doctype html>\n<html lang="en">\n  <head><title>Verify</title></head>\n  <body><h1>Verify</h1></body>\n</html>\n`;
+  const IN_LAYOUT = `---\nimport VerifyLayout from '../layouts/VerifyLayout.astro';\n---\n<VerifyLayout>\n  <h1>Verify</h1>\n  <section></section>\n</VerifyLayout>\n`;
+  const IN_SLOTLESS_LAYOUT = `---\nimport ShellLayout from '../layouts/ShellLayout.astro';\n---\n<ShellLayout />\n`;
+
+  const nameOf = (n: Node) => ('name' in n && typeof n.name === 'string' ? n.name : n.kind);
+  const all = (nodes: Node[]): Node[] =>
+    nodes.flatMap((n) => [n, ...(Array.isArray((n as { children?: unknown }).children) ? all((n as { children: Node[] }).children) : [])]);
+
+  const landing = (source: string, selected: string | null) => {
+    const parsed = parsePage(source);
+    if (!parsed.editable) throw new Error('fixture did not parse');
+    const { model } = parsed;
+    const nodes = all(model.nodes);
+    const selId =
+      selected === null || selected === 'frontmatter'
+        ? selected
+        : nodes.find((n) => nameOf(n) === selected)?.id;
+    if (selId === undefined) throw new Error(`no ${selected} in fixture`);
+    const at = insertTargetFor(model, selId, { type: 'component', name: 'AbCard' }, insertables);
+    const parent = at.parentId === null ? null : nodes.find((n) => n.id === at.parentId);
+    const siblings = parent ? (parent as { children: Node[] }).children : model.nodes;
+    return { parent: parent ? nameOf(parent) : 'top level', after: siblings[at.index - 1] ? nameOf(siblings[at.index - 1]!) : null, last: at.index === siblings.length };
+  };
+
+  test.each([
+    ['a document, <html> selected', DOCUMENT, 'html', { parent: 'body', after: 'section', last: true }],
+    ['a document, <body> selected', DOCUMENT, 'body', { parent: 'body', after: 'section', last: true }],
+    ['a document, a <section> selected', DOCUMENT, 'section', { parent: 'section', after: null, last: true }],
+    ['a document, nothing selected', DOCUMENT, null, { parent: 'body', after: 'section', last: true }],
+    ['a document, frontmatter selected', DOCUMENT, 'frontmatter', { parent: 'body', after: 'section', last: true }],
+    ['a document with a doctype, nothing selected', DOCTYPE_DOCUMENT, null, { parent: 'body', after: 'h1', last: true }],
+    ['a slotted layout, the layout selected', IN_LAYOUT, 'VerifyLayout', { parent: 'VerifyLayout', after: 'section', last: true }],
+    ['a slotted layout, a <section> inside it selected', IN_LAYOUT, 'section', { parent: 'section', after: null, last: true }],
+    ['a slotted layout, nothing selected', IN_LAYOUT, null, { parent: 'VerifyLayout', after: 'section', last: true }],
+    ['a slotted layout, frontmatter selected', IN_LAYOUT, 'frontmatter', { parent: 'VerifyLayout', after: 'section', last: true }],
+    ['a slotless layout, the layout selected', IN_SLOTLESS_LAYOUT, 'ShellLayout', { parent: 'top level', after: 'ShellLayout', last: true }],
+    ['a slotless layout, nothing selected', IN_SLOTLESS_LAYOUT, null, { parent: 'top level', after: 'ShellLayout', last: true }],
+  ])('%s', (_label, source, selected, expected) => {
+    expect(landing(source, selected)).toEqual(expected);
   });
 });
