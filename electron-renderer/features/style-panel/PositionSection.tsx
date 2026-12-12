@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useExternalSync, type Cancel } from '../../framework'
 import type { ReactNode } from 'react'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
@@ -68,10 +69,10 @@ function LiveField({ prop, placeholder, ariaLabel, read, busy, setProp, clearPro
   const external = d.present ? joinImportant(d.value, d.important) : ''
   const [draft, setDraft] = useState(external)
   const focused = useRef(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, external, setDraft)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
+  const cancel = () => { if (timer.current != null) { timer.current(); timer.current = null } }
+  useExternalSync(() => cancel, [])
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => {
     const trimmed = text.trim()
@@ -81,7 +82,7 @@ function LiveField({ prop, placeholder, ariaLabel, read, busy, setProp, clearPro
   }
   const live = (text: string) => {
     cancel()
-    timer.current = window.setTimeout(() => { timer.current = null; liveNow(text) }, 100)
+    timer.current = delay(() => { timer.current = null; liveNow(text) }, 100)
   }
   const commit = (text = draft) => {
     const trimmed = text.trim()
@@ -187,7 +188,11 @@ function PositionControl({ read, busy, setProp, liveSetProp }: { read: Read; bus
   // …or until the property goes away. Picking Custom seeds `unset`, so custom mode
   // survives on that value; clearing it from the row label leaves nothing for the
   // free-value field to be about, and it read as "custom value" over an empty field.
-  useEffect(() => { if (!current) setForceCustom(false) }, [current])
+  const [seenPosition, setSeenPosition] = useState(current)
+  if (seenPosition !== current) {
+    setSeenPosition(current)
+    if (!current) setForceCustom(false)
+  }
   const custom = forceCustom || (!!current && !isPreset) || displayOf(read('position')).important
   return (
     <Select

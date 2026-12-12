@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useDomListener, useExternalSync, type Cancel } from '../../framework'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import { createPortal } from 'react-dom'
@@ -115,11 +116,11 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
   const [draft, setDraft] = useState(external)
   const [shown, noteLive] = useLiveColor(draft)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
 
   useStyleFieldDraft(focused, external, setDraft)
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
+  const cancelLive = () => { if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null } }
+  useExternalSync(() => cancelLive, [])
   // Undelayed live write for the scrub, which throttles its own — see useScrub.
   const liveNow = (text: string) => {
     const trimmed = text.trim()
@@ -129,7 +130,7 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
   }
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; liveNow(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; liveNow(text) }, 100)
   }
   const commit = (text = draft) => {
     const trimmed = text.trim()
@@ -210,11 +211,8 @@ function BgField({ prop, label, placeholder, prefix, swatchLabel, read, busy, se
 // clipping / stacking; closes on backdrop click or Escape. No header — the rows
 // (label left / control right, divider-separated) run edge to edge like a classic panel.
 function LayerEditorModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey) // widget-local: Escape closes the layer editor.
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // widget-local: Escape closes the layer editor.
+  useDomListener(() => window, 'keydown', (event) => { if (event instanceof KeyboardEvent && event.key === 'Escape') onClose() })
 
   return createPortal(
     <div className="embed-editor_bg-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
@@ -499,8 +497,13 @@ function assetSrcCandidates(projectPath: string | null, url: string | null): str
 
 // An <img> that works through a list of sources until one loads.
 function FallbackImg({ srcs, alt = '', onLoad }: { srcs: string[]; alt?: string; onLoad?: (d: { w: number; h: number }) => void }) {
+  const srcKey = srcs.join('|')
   const [i, setI] = useState(0)
-  useEffect(() => { setI(0) }, [srcs.join('|')])
+  const [seenSrcs, setSeenSrcs] = useState(srcKey)
+  if (seenSrcs !== srcKey) {
+    setSeenSrcs(srcKey)
+    setI(0)
+  }
   if (!srcs.length || i >= srcs.length) return null
   return (
     <img
@@ -520,7 +523,11 @@ function LayerImageField({ layers, index, busy, applyLayers }: { layers: BgLayer
   const [dims, setDims] = useState('')
   const projectPath = useStyleStore((s) => s.projectPath)
   const srcs = assetSrcCandidates(projectPath, url)
-  useEffect(() => { setDims('') }, [url])
+  const [seenUrl, setSeenUrl] = useState(url)
+  if (seenUrl !== url) {
+    setSeenUrl(url)
+    setDims('')
+  }
   const pick = (assetUrl: string) => {
     applyLayers(layers.map((l, i) => (i === index ? { ...l, image: `url("${assetUrl}")` } : l)))
   }

@@ -1,4 +1,5 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
+import { useBeforePaint, useDelay, useDomListener, useObserver } from "../../framework";
 import {
   StackedField,
   LiveInput,
@@ -249,22 +250,25 @@ function SizingControl(props: Props) {
   } | null>(null);
   const [animated, setAnimated] = useState(false);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (event: MouseEvent) => {
+  const openDocument = () => (menuOpen ? document : null);
+  useDomListener(
+    openDocument,
+    "mousedown",
+    (event) => {
       const target = event.target instanceof Node ? event.target : null;
       if (!rootRef.current?.contains(target)) setMenuOpen(false);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey); // widget-local: Escape closes the flex sizing menu.
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [menuOpen]);
+    },
+    { deps: [menuOpen] },
+  );
+  // widget-local: Escape closes the flex sizing menu.
+  useDomListener(
+    openDocument,
+    "keydown",
+    (event) => {
+      if (event instanceof KeyboardEvent && event.key === "Escape") setMenuOpen(false);
+    },
+    { deps: [menuOpen] },
+  );
 
   const showSingle = singleCustom || (!isPreset && !isTriple);
   const showPanel = !showSingle && panelOpen;
@@ -280,27 +284,21 @@ function SizingControl(props: Props) {
       ? 3
       : FLEX_SEGS.findIndex((s) => s.value === current);
 
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const button =
-      selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null;
-    if (!root || !button) {
-      setIndicator(null);
-      return;
-    }
-    const measure = () =>
-      setIndicator({ x: button.offsetLeft, width: button.offsetWidth });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    observer.observe(button);
-    return () => observer.disconnect();
-  }, [selectedIndex]);
+  const selectedButton = () =>
+    selectedIndex >= 0 ? buttonsRef.current[selectedIndex] : null;
+  const measure = () => {
+    const button = selectedButton();
+    setIndicator(
+      rootRef.current && button
+        ? { x: button.offsetLeft, width: button.offsetWidth }
+        : null,
+    );
+  };
+  useBeforePaint(measure, [selectedIndex]);
+  useObserver("resize", () => rootRef.current, measure, { deps: [selectedIndex] });
+  useObserver("resize", selectedButton, measure, { deps: [selectedIndex] });
 
-  useEffect(() => {
-    const id = window.requestAnimationFrame(() => setAnimated(true));
-    return () => window.cancelAnimationFrame(id);
-  }, []);
+  useDelay(() => setAnimated(true), 0, []);
 
   const pickPreset = (value: string) => {
     setMenuOpen(false);
