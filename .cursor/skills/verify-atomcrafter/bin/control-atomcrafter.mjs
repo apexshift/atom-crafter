@@ -21,6 +21,8 @@ const runDir = path.join(skillRoot, '.run');
 const sessionPath = path.join(runDir, 'session.json');
 const userData = path.join(runDir, 'user-data');
 const siteDir = path.join(runDir, 'site');
+const recordingPath = path.join(runDir, 'recording.json');
+const RECORD_FPS = 10;
 
 function die(message, code = 1) {
   process.stderr.write(`${message}\n`);
@@ -272,6 +274,7 @@ async function stopPid(pid) {
 }
 
 async function cleanup() {
+  await stopRecording({ quiet: true });
   const session = readSession();
   if (session) {
     await stopPid(session.electronPid);
@@ -540,6 +543,84 @@ async function screenshot(argv) {
   });
 }
 
+function readRecording() {
+  if (!fs.existsSync(recordingPath)) return null;
+  return JSON.parse(fs.readFileSync(recordingPath, 'utf8'));
+}
+
+async function startRecording(argv) {
+  requireOwnInstance();
+  const out = artifactPath(flag(argv, '--path'));
+  const running = readRecording();
+  if (running && alive(running.pid)) die(`A recording is already running into ${running.out}. Run browser record stop first.`);
+  fs.rmSync(recordingPath, { force: true });
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const log = fs.openSync(path.join(runDir, 'record.log'), 'w');
+  const worker = spawn(process.execPath, [fileURLToPath(import.meta.url), 'record-worker', out], {
+    detached: true,
+    stdio: ['ignore', log, log],
+  });
+  worker.unref();
+  for (let i = 0; i < 40; i += 1) {
+    if (readRecording()?.pid === worker.pid) {
+      process.stdout.write(`recording ${out}\n`);
+      return;
+    }
+    if (!alive(worker.pid)) break;
+    await sleep(250);
+  }
+  await stopPid(worker.pid);
+  die(`The recorder did not start. See ${path.join(runDir, 'record.log')}.`);
+}
+
+async function stopRecording({ quiet = false } = {}) {
+  const running = readRecording();
+  if (!running) {
+    if (!quiet) die('No recording is running.');
+    return;
+  }
+  if (alive(running.pid)) process.kill(running.pid, 'SIGTERM');
+  for (let i = 0; i < 120 && alive(running.pid); i += 1) await sleep(250);
+  if (alive(running.pid)) process.kill(running.pid, 'SIGKILL');
+  fs.rmSync(recordingPath, { force: true });
+  if (quiet) return;
+  const size = fs.existsSync(running.out) ? fs.statSync(running.out).size : 0;
+  if (size === 0) die(`The recording at ${running.out} is empty. See ${path.join(runDir, 'record.log')}.`);
+  process.stdout.write(`${running.out}\n`);
+}
+
+async function recordWorker(out) {
+  const connected = await connectTarget();
+  if (!connected) die(`No page at ${VITE_URL} on port ${DEBUG_PORT}.`);
+  const { cdp } = connected;
+  const ffmpeg = spawn('ffmpeg', [
+    '-y', '-loglevel', 'error',
+    '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(RECORD_FPS), '-i', '-',
+    '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+    out,
+  ], { stdio: ['pipe', 'inherit', 'inherit'] });
+  ffmpeg.on('error', (error) => die(`ffmpeg did not start: ${error.message}. Install it with brew install ffmpeg.`));
+  let latest = null;
+  cdp.ws.addEventListener('message', (event) => {
+    const message = JSON.parse(String(event.data));
+    if (message.method !== 'Page.screencastFrame') return;
+    latest = Buffer.from(message.params.data, 'base64');
+    void cdp.send('Page.screencastFrameAck', { sessionId: message.params.sessionId }).catch(() => {});
+  });
+  await cdp.send('Page.enable');
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 90 });
+  const tick = setInterval(() => { if (latest) ffmpeg.stdin.write(latest); }, 1000 / RECORD_FPS);
+  fs.writeFileSync(recordingPath, JSON.stringify({ pid: process.pid, out }));
+  await once(process, 'SIGTERM');
+  clearInterval(tick);
+  await cdp.send('Page.stopScreencast').catch(() => {});
+  cdp.close();
+  ffmpeg.stdin.end();
+  await once(ffmpeg, 'exit');
+  process.exit(0);
+}
+
 async function click(argv) {
   const role = flag(argv, '--role');
   const name = flag(argv, '--name');
@@ -621,7 +702,9 @@ const usage = `Usage:
   control-atomcrafter browser screenshot --path <file>
   control-atomcrafter browser click --role <role> --name <name> [--index <n>]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
-  control-atomcrafter browser press --key <key>`;
+  control-atomcrafter browser press --key <key>
+  control-atomcrafter browser record start --path <file.mp4>
+  control-atomcrafter browser record stop`;
 
 if (command === 'launch') await launch();
 else if (command === 'doctor') await doctor();
@@ -632,4 +715,7 @@ else if (command === 'browser' && sub === 'screenshot') await screenshot(rest);
 else if (command === 'browser' && sub === 'click') await click(rest);
 else if (command === 'browser' && sub === 'fill') await fill(rest);
 else if (command === 'browser' && sub === 'press') await press(rest);
+else if (command === 'browser' && sub === 'record' && rest[0] === 'start') await startRecording(rest.slice(1));
+else if (command === 'browser' && sub === 'record' && rest[0] === 'stop') await stopRecording();
+else if (command === 'record-worker' && sub) await recordWorker(sub);
 else die(usage);
