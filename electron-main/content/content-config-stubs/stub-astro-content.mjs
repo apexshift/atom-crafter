@@ -18,8 +18,18 @@ export function defineCollection(config) {
   return config;
 }
 
+const notes = new WeakMap();
+
+export const noteOf = (def) => notes.get(def);
+
+export function noted(schema, note) {
+  if (typeof schema.meta === 'function') return schema.meta(note);
+  notes.set(schema._def, note);
+  return schema;
+}
+
 export function reference(collection) {
-  return z.string().meta({ astroReference: String(collection) });
+  return noted(z.string(), { astroReference: String(collection) });
 }
 
 // Only the runtime helpers exist to be called at module scope; a config that

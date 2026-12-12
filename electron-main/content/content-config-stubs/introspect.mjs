@@ -10,8 +10,10 @@
 // dates, which are references, and which values pass through a transform on
 // the way in — the last one being the difference between what the file holds
 // and what an entry holds.
+import { createRequire } from 'node:module';
 import { z } from 'astro/zod';
 import { LOADER } from './stub-astro-loaders.mjs';
+import { noted, noteOf } from './stub-astro-content.mjs';
 
 // Only these carry a body; the same loader over .json or .yaml does not.
 const BODY_EXT = new Set(["md", "mdx", "mdoc", "markdown"]);
@@ -29,7 +31,7 @@ const extensionsOf = (pattern) =>
       .filter(Boolean);
   });
 
-const imageStub = () => z.string().meta({ astroImage: true });
+const imageStub = () => noted(z.string(), { astroImage: true });
 
 const defOf = (schema) => schema?._zod?.def || null;
 
@@ -38,7 +40,11 @@ const defOf = (schema) => schema?._zod?.def || null;
 // the reason a form needs an error region of its own.
 const hasCrossFieldChecks = (schema) => {
   const def = defOf(schema);
-  return Array.isArray(def?.checks) && def.checks.length > 0;
+  if (def) return Array.isArray(def.checks) && def.checks.length > 0;
+  for (let d = schema?._def; d?.typeName === 'ZodEffects'; d = d.schema?._def) {
+    if (d.effect?.type === 'refinement') return true;
+  }
+  return false;
 };
 
 // Called for every node zod converts. `jsonSchema` is the object being emitted
@@ -60,7 +66,7 @@ const override = (ctx) => {
   }
 };
 
-const toJsonSchema = (schema) =>
+const zod4ToJsonSchema = (schema) =>
   z.toJSONSchema(schema, {
     // What a file is allowed to hold, which is what an editor writes — not
     // what a page receives after parsing.
@@ -71,6 +77,56 @@ const toJsonSchema = (schema) =>
     reused: 'inline',
     override,
   });
+
+const stampZod3 = (json, def) => {
+  if (!json) return json;
+  Object.assign(json, noteOf(def));
+  if (def.typeName === 'ZodDate') {
+    json.astroDate = true;
+    if (def.coerce) json.astroCoerced = true;
+  }
+  const transforms = def.typeName === 'ZodPipeline' || (def.typeName === 'ZodEffects' && def.effect?.type !== 'refinement');
+  if (transforms) json.astroTransform = true;
+  return json;
+};
+
+function inlineRepeatsHoistCycles(root) {
+  const $defs = {};
+  const names = new Map();
+  const at = (ref) => ref.split('/').slice(1).reduce((node, key) => node?.[key], root);
+  const visit = (node, path) => {
+    if (Array.isArray(node)) return node.map((item, i) => visit(item, `${path}/${i}`));
+    if (!node || typeof node !== 'object') return node;
+    const { $ref, ...rest } = node;
+    if (typeof $ref === 'string' && $ref.startsWith('#/')) {
+      if (!path.startsWith(`${$ref}/`)) return { ...visit(at($ref), $ref), ...rest };
+      if (!names.has($ref)) {
+        const name = `schema${names.size}`;
+        names.set($ref, name);
+        $defs[name] = visit(at($ref), $ref);
+      }
+      return { $ref: `#/$defs/${names.get($ref)}`, ...rest };
+    }
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, visit(value, `${path}/${key}`)]));
+  };
+  const out = visit(root, '#');
+  return names.size ? { ...out, $defs } : out;
+}
+
+const zod3ToJsonSchema = (schema) => {
+  const fromAstro = createRequire(createRequire(import.meta.url).resolve('astro/package.json'));
+  const { zodToJsonSchema } = fromAstro('zod-to-json-schema');
+  return inlineRepeatsHoistCycles(
+    zodToJsonSchema(schema, {
+      effectStrategy: 'input',
+      pipeStrategy: 'input',
+      removeAdditionalStrategy: 'strict',
+      postProcess: stampZod3,
+    }),
+  );
+};
+
+const toJsonSchema = typeof z.toJSONSchema === 'function' ? zod4ToJsonSchema : zod3ToJsonSchema;
 
 function describeLoader(loader) {
   if (!loader) return { kind: 'none' };
