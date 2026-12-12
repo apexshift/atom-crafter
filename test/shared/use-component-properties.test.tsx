@@ -58,6 +58,7 @@ type MountOpts = {
   editProperties?: Mock<EditProperties>;
   renameProperty?: Mock<RenameProperty>;
   flushPendingWrites?: () => Promise<void>;
+  onWritten?: () => void;
 };
 
 async function mount(opts: MountOpts = {}) {
@@ -85,6 +86,7 @@ async function mount(opts: MountOpts = {}) {
       renameProperty,
       onFilesChanged,
       flushPendingWrites: opts.flushPendingWrites,
+      onWritten: opts.onWritten,
     })
   );
   await act(async () => {});
@@ -197,6 +199,32 @@ describe('useComponentProperties — save', () => {
     expect(readProperties).not.toHaveBeenCalled();
   });
 
+  test('a successful save tells the host the file was written (#1270)', async () => {
+    const onWritten = vi.fn();
+    const { result } = await mount({ onWritten });
+
+    await act(async () => {
+      await result.current.save({ kind: 'save', name: 'heading', type: 'string', optional: true });
+    });
+
+    expect(onWritten).toHaveBeenCalledTimes(1);
+  });
+
+  test('a refused save does not report a write (#1270)', async () => {
+    const onWritten = vi.fn();
+    const editProperties = vi.fn<EditProperties>(async () => ({
+      ok: false,
+      error: { code: 'in-use', message: 'This property is still referenced.' },
+    }));
+    const { result } = await mount({ editProperties, onWritten });
+
+    await act(async () => {
+      await result.current.save({ kind: 'remove', name: 'title' });
+    });
+
+    expect(onWritten).not.toHaveBeenCalled();
+  });
+
   test('busy is true only while the save is in flight', async () => {
     let resolveEdit!: (r: Result<ComponentProperties, AppError>) => void;
     const editProperties = vi.fn<EditProperties>(
@@ -275,6 +303,18 @@ describe('useComponentProperties — rename (#274)', () => {
     expect(ok).toBe(true);
     expect(renameProperty).toHaveBeenCalledWith(PROJECT, FILE, SOURCE, { from: 'title', to: 'heading' });
     expect(result.current.data?.props[0].name).toBe('heading');
+  });
+
+  test('a successful rename tells the host the file was written (#1270)', async () => {
+    const onWritten = vi.fn();
+    const renameProperty = vi.fn<RenameProperty>(async () => ({ ok: true, value: props() }));
+    const { result } = await mount({ renameProperty, onWritten });
+
+    await act(async () => {
+      await result.current.rename({ from: 'title', to: 'heading' });
+    });
+
+    expect(onWritten).toHaveBeenCalledTimes(1);
   });
 
   test('a conflict error surfaces the message and triggers a fresh read, same as save', async () => {

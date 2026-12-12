@@ -49,6 +49,7 @@ export type ComponentPropertiesPanelProps = {
   projectPath: string | null;
   file: string | null;
   flushPendingWrites?: () => Promise<void>;
+  onWritten?: () => void;
   readProperties?: ReadProperties;
   readSource?: ReadSource;
   editProperties?: EditProperties;
@@ -60,6 +61,7 @@ export default function ComponentPropertiesPanel({
   projectPath,
   file,
   flushPendingWrites,
+  onWritten,
   readProperties = readComponentProperties,
   readSource = defaultReadSource,
   editProperties = editComponentProperties,
@@ -75,6 +77,7 @@ export default function ComponentPropertiesPanel({
     renameProperty,
     onFilesChanged,
     flushPendingWrites,
+    onWritten,
   });
 
   if (status === 'error' || (status === 'ready' && !data)) {

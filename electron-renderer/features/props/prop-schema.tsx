@@ -14,6 +14,9 @@ function PropSchemaBody() {
       projectPath={project?.path ?? null}
       file={definitionPath}
       flushPendingWrites={flushSave}
+      onWritten={() => {
+        if (project) void usePageStore.getState().rescan(project.path);
+      }}
     />
   );
 }

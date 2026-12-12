@@ -50,6 +50,7 @@ export type UseComponentPropertiesArgs = {
    *  skip the flush so a stale in-memory model cannot overwrite newer disk
    *  text. */
   flushPendingWrites?: () => Promise<void>;
+  onWritten?: () => void;
 };
 
 export type ComponentPropertiesStatus = 'loading' | 'ready' | 'error';
@@ -77,6 +78,7 @@ export function useComponentProperties({
   renameProperty,
   onFilesChanged,
   flushPendingWrites,
+  onWritten,
 }: UseComponentPropertiesArgs): UseComponentPropertiesResult {
   const [status, setStatus] = useState<ComponentPropertiesStatus>('loading');
   const [data, setData] = useState<ComponentProperties | null>(null);
@@ -178,6 +180,7 @@ export function useComponentProperties({
         if (flushPendingWrites) await flushPendingWrites();
         const result = await apply(sourceRef.current);
         if (result.ok) {
+          onWritten?.();
           if (current()) {
             setData(result.value);
             setError(null);
@@ -224,7 +227,7 @@ export function useComponentProperties({
         }
       }
     },
-    [projectPath, file, readSource, flushPendingWrites, load]
+    [projectPath, file, readSource, flushPendingWrites, onWritten, load]
   );
 
   const save = useCallback(
