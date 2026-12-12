@@ -12,7 +12,8 @@
 // use it to HIGHLIGHT an option — never to claim the property is set, which stays the
 // resolved model's call (the label is dim either way).
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useExternalSync, useSubscription, type Cancel } from '../../../framework'
 import { hasCanvas, queryCanvas } from '../../../app/styleCanvasHost.ts'
 import { findNode } from './host'
 import type { HostReader, HostSnapshot } from './host-reader'
@@ -26,7 +27,7 @@ const answers = new Map<string, Answers>()
 // Properties asked for since the last flush, batched so a panel full of controls
 // costs one round trip instead of thirty.
 let queued = new Set<string>()
-let flushing: number | null = null
+let flushing: Cancel | null = null
 const listeners = new Set<() => void>()
 
 /** Forget everything: the page changed under us, so the answers may have too. */
@@ -88,7 +89,7 @@ function request(reader: HostReader, path: string, prop: string) {
   queued.add(prop)
   // A microtask would batch only one component's render; a timeout of 0 catches the
   // whole panel's pass, which is what makes this one query instead of thirty.
-  if (flushing == null) flushing = window.setTimeout(() => flush(reader, path), 0)
+  if (flushing == null) flushing = delay(() => flush(reader, path), 0)
 }
 
 /** An answer from the page: what it said, and whether it is still being asked. */
@@ -120,11 +121,11 @@ function answeredNow(reader: HostReader, prop: string): Answer {
 // says nothing" and "the page has not been asked yet" — and a control that can't
 // tell them apart has to guess during the wait. See useHighlight.
 function useComputedAnswer(prop: string): Answer {
-  const [, bump] = useState(0)
+  const [tick, bump] = useState(0)
   const reader = useHostReader()
 
-  useEffect(() => {
-    if (!prop) return undefined
+  useSubscription(() => {
+    if (!prop) return () => {}
     const sync = () => bump((n) => n + 1)
     listeners.add(sync)
     // The selection moves, or the page re-renders under it: ask for the element
@@ -140,9 +141,9 @@ function useComputedAnswer(prop: string): Answer {
   // Asking is a side effect, so it waits until after the render that noticed the
   // answer was missing. `request` is idempotent — already answered, or already
   // queued for this flush, and it does nothing.
-  useEffect(() => {
+  useExternalSync(() => {
     if (answer.pending && answer.path) request(reader, answer.path, prop)
-  })
+  }, [answer.pending, answer.path, prop, reader, tick])
 
   return answer
 }
@@ -199,6 +200,6 @@ export function useHighlight(
   // have been showing.
   const last = useRef(settled || fallback)
   const shown = settled || last.current
-  useEffect(() => { last.current = shown }, [shown])
+  last.current = shown
   return shown
 }

@@ -1,4 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
+import { useBeforePaint, useDomListener } from '../../../framework'
 import type { MouseEvent, ReactNode } from 'react'
 import { panelBounds } from '../../../primitives/ui/panel-box'
 import Tooltip from '../../../primitives/ui/Tooltip'
@@ -63,28 +64,16 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   )
 
   // Close on outside click / Escape while open.
-  useEffect(() => {
-    if (!open) return
-    const onDown = (event: globalThis.MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      if (rootRef.current?.contains(event.target as Node)) return
-      setOpen(false)
-    }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the label's menu.
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
+  useDomListener(() => (open ? document : null), 'mousedown', (event) => {
+    if (event.target instanceof Node && rootRef.current?.contains(event.target)) return
+    setOpen(false)
+  }, { deps: [open] })
+  // widget-local: Escape closes the label's menu.
+  useDomListener(() => (open ? document : null), 'keydown', (event) => {
+    if (event instanceof KeyboardEvent && event.key === 'Escape') setOpen(false)
+  }, { deps: [open] })
 
-  // If the field is cleared elsewhere, drop back to the plain caption.
-  useEffect(() => {
-    if (!active) setOpen(false)
-  }, [active])
+  if (!active && open) setOpen(false)
 
   // Once open, keep the menu inside the panel. The menu is right-anchored (right:0) to
   // the label, so its natural box is [labelRight - width, labelRight]; a left-column
@@ -93,7 +82,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
   // first open (correcting only on a later re-measure). Applied imperatively so it's in
   // place before the first paint (no visible jump). Bounds = the app's scroll container
   // (the panel can be a sub-region of a much wider Designer window).
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = menuRef.current
     const root = rootRef.current
     if (!open || !el || !root) return

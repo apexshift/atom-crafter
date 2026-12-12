@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
+import { useExternalSync } from '../../framework'
 import { saveStyleSource } from './shared/tool-prefs'
 import { ProvenanceEmbedNav } from './ProvenanceList'
 import { STATES, type ResolvedStyle } from './lib/resolved'
@@ -119,11 +120,11 @@ export default function EmbedEditor({
 
   // Keep a stable ref to setProp to avoid stale closure in the seed effect.
   const setPropRef = useRef(setProp)
-  useEffect(() => { setPropRef.current = setProp })
+  setPropRef.current = setProp
 
   // Seed content: "" after the selector state has settled for new ::before/::after chips.
   const pendingSeed = useRef<string | null>(null)
-  useEffect(() => {
+  useExternalSync(() => {
     if (pendingSeed.current && activeSelector === pendingSeed.current) {
       pendingSeed.current = null
       setPropRef.current('content', '""')

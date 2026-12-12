@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { delay, nextFrame, useDomListener, useExternalSync, type Cancel } from '../../../framework'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { caretAtX } from '../lib/caret-at-x'
 import { findScrubTarget, hasScrubTarget, scrubNumber, stepModeOf } from '../lib/number-step'
@@ -35,7 +36,7 @@ type Drag = {
   mode: StepMode
   moved: boolean
   latestX: number
-  raf: number | null
+  raf: Cancel | null
   lastWriteAt: number
   text: string
 }
@@ -101,19 +102,19 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
     const d = drag.current
     if (!d) return
     drag.current = null
-    if (d.raf != null) cancelAnimationFrame(d.raf)
+    d.raf?.()
     document.body.classList.remove('is-scrubbing')
     if (!d.moved) return // never crossed the dead zone: it was a click, leave it be
     // The press that ended a drag must not also register as a click — on a label that
     // would pop the reset menu open the moment you let go.
     const swallow = (event: MouseEvent) => { event.preventDefault(); event.stopPropagation() }
     window.addEventListener('click', swallow, { capture: true, once: true })
-    window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0)
+    delay(() => window.removeEventListener('click', swallow, { capture: true }), 0)
     onCommitRef.current(d.text)
   }, [])
 
   // A drag can outlive its field — a commit elsewhere may re-render the section away.
-  useEffect(() => finish, [finish])
+  useExternalSync(() => finish, [finish])
 
   const begin = useCallback((event: ReactPointerEvent<HTMLElement>, base: string, run: NumberRun) => {
     if (drag.current) return // a second pointer (touch) must not hijack the one in flight
@@ -146,7 +147,7 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
       // every element the pointer crosses, including the ones it's captured away from.
       document.body.classList.add('is-scrubbing')
     }
-    if (d.raf == null) d.raf = requestAnimationFrame(frame)
+    if (d.raf == null) d.raf = nextFrame(frame)
   }, [frame])
 
   const onPointerUp = useCallback((event: ReactPointerEvent<HTMLElement>) => {
@@ -155,7 +156,7 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
     // Land on where the pointer actually was released, not on the last frame we drew.
     if (d.moved) {
       d.latestX = event.clientX
-      if (d.raf != null) { cancelAnimationFrame(d.raf); d.raf = null }
+      if (d.raf != null) { d.raf(); d.raf = null }
       frame()
     }
     finish()
@@ -177,22 +178,15 @@ export default function useScrub({ value, disabled = false, onPreview, onInput, 
 
   // Only the hovered field listens for the modifier, so pressing Alt anywhere else in the
   // app costs nothing — with a few dozen fields on screen, always-on listeners wouldn't.
-  useEffect(() => {
-    if (!hovering || hoverSurface.current === 'label') return
-    const sync = (event: KeyboardEvent) => setModifierHeld(event.altKey || event.shiftKey)
-    // widget-local: Shift and Option as held, while a scrub field is hovered. The
-    // keyup below is the other half of the same binding.
-    window.addEventListener('keydown', sync)
-    window.addEventListener('keyup', sync)
-    return () => {
-      window.removeEventListener('keydown', sync)
-      window.removeEventListener('keyup', sync)
-    }
-  }, [hovering])
+  const modifierTarget = () => (hovering && hoverSurface.current !== 'label' ? window : null)
+  const sync = (event: Event) => { if (event instanceof KeyboardEvent) setModifierHeld(event.altKey || event.shiftKey) }
+  // widget-local: Shift and Option as held while a scrub field is hovered, through keydown and keyup.
+  useDomListener(modifierTarget, 'keydown', sync, { deps: [hovering] })
+  useDomListener(modifierTarget, 'keyup', sync, { deps: [hovering] })
 
   // Set the cursor on the element itself rather than through a class the caller has to
   // merge into its own className — every field would otherwise pay for the plumbing.
-  useEffect(() => {
+  useExternalSync(() => {
     const el = hoverEl.current
     if (!el || !hovering) return
     const armed = !disabled && hasScrubTarget(valueRef.current)

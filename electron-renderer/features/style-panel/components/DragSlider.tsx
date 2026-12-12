@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { nextFrame, useExternalSync, type Cancel } from '../../../framework'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
 
 // A thin, pointer-driven slider bar (the editor's shadow/opacity sliders): the WHOLE
@@ -25,7 +26,11 @@ export default function DragSlider({ value, min, max, disabled = false, ariaLabe
   const trackRef = useRef<HTMLDivElement>(null)
   const [local, setLocal] = useState(value)
   const dragging = useRef(false)
-  useEffect(() => { if (!dragging.current) setLocal(value) }, [value])
+  const [seenValue, setSeenValue] = useState(value)
+  if (seenValue !== value) {
+    setSeenValue(value)
+    if (!dragging.current) setLocal(value)
+  }
 
   const valueAt = (clientX: number): number => {
     const track = trackRef.current
@@ -43,10 +48,10 @@ export default function DragSlider({ value, min, max, disabled = false, ariaLabe
   // fast enough to feel live, slow enough never to queue. The final position always
   // commits on release, so no move is lost.
   const WRITE_MS = 50
-  const rafId = useRef<number | null>(null)
+  const rafId = useRef<Cancel | null>(null)
   const latestX = useRef(0)
   const lastWriteAt = useRef(0)
-  useEffect(() => () => { if (rafId.current != null) cancelAnimationFrame(rafId.current) }, [])
+  useExternalSync(() => () => rafId.current?.(), [])
 
   const frame = () => {
     rafId.current = null
@@ -72,12 +77,12 @@ export default function DragSlider({ value, min, max, disabled = false, ariaLabe
     // not freeze the thumb. The drag only STARTS when enabled (see `down`).
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
     latestX.current = event.clientX
-    if (rafId.current == null) rafId.current = requestAnimationFrame(frame)
+    if (rafId.current == null) rafId.current = nextFrame(frame)
   }
   const up = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
     event.currentTarget.releasePointerCapture(event.pointerId)
-    if (rafId.current != null) { cancelAnimationFrame(rafId.current); rafId.current = null }
+    if (rafId.current != null) { rafId.current(); rafId.current = null }
     dragging.current = false
     const next = valueAt(event.clientX); setLocal(next); onCommit(next)
   }

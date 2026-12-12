@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useExternalSync, type Cancel } from '../../framework'
 import DragSlider from './components/DragSlider'
 import ColorSwatch from './components/ColorSwatch'
 import useScrub from './components/useScrub'
@@ -47,12 +48,12 @@ function ShadowTextInput({ value, busy, ariaLabel, placeholder, className, prop,
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const timer = useRef<number | null>(null)
+  const timer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, value, setDraft)
-  const cancel = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null } }
-  useEffect(() => cancel, [])
+  const cancel = () => { if (timer.current != null) { timer.current(); timer.current = null } }
+  useExternalSync(() => cancel, [])
   const liveNow = (text: string) => { const t = text.trim(); if (t) onLive(t) }
-  const live = (text: string) => { cancel(); timer.current = window.setTimeout(() => liveNow(text), 100) }
+  const live = (text: string) => { cancel(); timer.current = delay(() => liveNow(text), 100) }
   const commit = (text = draft) => { const t = text.trim(); if (!t) { onClear(); return } onCommit(t) }
   const scrub = useScrub({
     value: draft,
@@ -116,7 +117,11 @@ export function ShadowNum({ label, value, busy, onCommit, onLive, range, default
   // `value` only catches up on commit). Cleared whenever `value` actually changes, so
   // after a commit the field falls back to the model with no flash.
   const [live, setLive] = useState<string | null>(null)
-  useEffect(() => { setLive(null) }, [value])
+  const [seenValue, setSeenValue] = useState(value)
+  if (seenValue !== value) {
+    setSeenValue(value)
+    setLive(null)
+  }
   // A bare typed number gets the current/default unit ("150" → "150%", "5" → "5px");
   // a value that already carries a unit (em/rem/%/var()/…) passes through untouched.
   const withUnit = (v: string): string => (/^-?[\d.]+$/.test(v.trim()) ? `${v.trim()}${unit}` : v)

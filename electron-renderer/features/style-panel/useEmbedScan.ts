@@ -2,7 +2,8 @@
 // selected element against them, and keeps that view fresh (selection changes,
 // stylesheet list changes, undo/redo, out-of-app edits). Module-scope caches let a
 // reopened panel paint from the last scan.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useExternalSync, useSubscription } from '../../framework'
 import { forgetComputedStyles } from './lib/computed-style'
 import { computeRuleModel, type RuleModel } from './lib/cascade'
 import { STATES } from './lib/resolved'
@@ -445,7 +446,7 @@ export function useEmbedScan({ reader, save, target, native }: {
   // long the well sat empty on a layout. Rescan as soon as the list changes
   // instead.
   const sheetSigRef = useRef(sheetSignature(reader.getState()))
-  useEffect(
+  useSubscription(
     () =>
       reader.subscribe(() => {
         const sig = sheetSignature(reader.getState())
@@ -455,12 +456,12 @@ export function useEmbedScan({ reader, save, target, native }: {
       }),
     [reader, refresh]
   )
-  useEffect(() => {
+  useSubscription(() => {
     const api = hostCanvasApi(reader)
     if (!api?.getSelectedElement) {
       setPhase('unsupported')
       setStatus('Canvas selection is unavailable — open a page to style elements.')
-      return
+      return () => {}
     }
     void api.getSelectedElement().then((el) => refresh(el))
     const unsubscribe = api.subscribe?.('selectedelement', (el) => void refresh(el))
@@ -473,7 +474,7 @@ export function useEmbedScan({ reader, save, target, native }: {
   // panel's cached docs are stale the moment they run. The app bumps a counter;
   // re-read as soon as it moves rather than on the next poll.
   const historyRef = useRef(reader.getState().historyTick)
-  useEffect(
+  useSubscription(
     () =>
       reader.subscribe(() => {
         const tick = reader.getState().historyTick
@@ -484,8 +485,8 @@ export function useEmbedScan({ reader, save, target, native }: {
     [reader, backgroundRefresh]
   )
   // While an element is shown, poll for out-of-app edits and keep the panel in sync.
-  useEffect(() => {
-    if (phase !== 'ready') return
+  useSubscription(() => {
+    if (phase !== 'ready') return () => {}
     const id = window.setInterval(() => {
       void syncFromDesigner() // classes / attributes / native styles
       void backgroundRefresh() // embed-code edits (self-throttled)
@@ -526,11 +527,11 @@ export function useEmbedScan({ reader, save, target, native }: {
   }, [])
   // An undo/redo rewrote a stylesheet and re-parsed its doc in place — re-resolve
   // so the fields show what the file now says.
-  useEffect(() => onDocsReloaded(() => { void refreshDerived() }), [refreshDerived])
+  useSubscription(() => onDocsReloaded(() => { void refreshDerived() }), [refreshDerived])
   // Keep the resolved view at module scope so the next mount starts from it (see
   // persistedView). Written as it changes rather than on unmount, which React skips
   // when the whole tree goes.
-  useEffect(() => {
+  useExternalSync(() => {
     const host = reader.getState()
     if (!host.selectedId || !scan) return
     persistedView = {

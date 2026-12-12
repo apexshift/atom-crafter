@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { nextFrame, useDomListener, useExternalSync, type Cancel } from '../../framework'
 import { createPortal } from 'react-dom'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { easingToBezier, bezierToEasing, isEasing } from './lib/transition'
@@ -175,13 +176,10 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
   const [draft, setDraft] = useState<string | null>(null)
   const [playT, setPlayT] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
-  const playRaf = useRef<number | null>(null)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey) // widget-local: Escape closes the easing editor.
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-  useEffect(() => () => { if (playRaf.current != null) cancelAnimationFrame(playRaf.current) }, [])
+  const playRaf = useRef<Cancel | null>(null)
+  // widget-local: Escape closes the easing editor.
+  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
+  useExternalSync(() => () => playRaf.current?.(), [])
   const apply = (b: Bezier) => { setDraft(null); setBezier(b); onChange(bezierToEasing(b)) }
   /** Take what was typed, if it is a curve this editor can show. */
   const commitText = () => {
@@ -193,7 +191,7 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
   // Preview: the playhead + dot trace the easing. It LOOPS — play → brief hold → restart
   // — until paused (matching classic panels); the button toggles play/pause.
   const stopPlay = () => {
-    if (playRaf.current != null) { cancelAnimationFrame(playRaf.current); playRaf.current = null }
+    if (playRaf.current != null) { playRaf.current(); playRaf.current = null }
     setPlaying(false); setPlayT(null)
   }
   const startPlay = () => {
@@ -205,9 +203,9 @@ export default function EasingEditor({ value, onClose, onChange, frame }: {
       if (e < DUR) setPlayT(e / DUR)
       else if (e < DUR + HOLD) setPlayT(1)
       else { start = now; setPlayT(0) }
-      playRaf.current = requestAnimationFrame(step)
+      playRaf.current = nextFrame(step)
     }
-    playRaf.current = requestAnimationFrame(step)
+    playRaf.current = nextFrame(step)
   }
   const togglePlay = () => { if (playing) stopPlay(); else startPlay() }
 
