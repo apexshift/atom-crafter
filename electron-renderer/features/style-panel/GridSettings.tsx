@@ -195,7 +195,7 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
     if (!ref.current?.contains(t) && !anchorEl.contains(t)) onClose()
   })
   // widget-local: Escape closes the track popover.
-  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
+  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') { e.preventDefault(); onClose() } })
   useDomListener(() => window, 'scroll', () => onClose(), { capture: true })
   return createPortal(
     <div

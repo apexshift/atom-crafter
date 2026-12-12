@@ -243,7 +243,7 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
   const openDocument = () => (open ? document : null)
   useDomListener(openDocument, 'mousedown', (e) => { if (!(e.target instanceof Node && rootRef.current?.contains(e.target))) setOpen(false) }, { deps: [open] })
   // widget-local: Escape closes the grid-flow menu.
-  useDomListener(openDocument, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') setOpen(false) }, { deps: [open] })
+  useDomListener(openDocument, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') { e.preventDefault(); setOpen(false) } }, { deps: [open] })
 
   // Focus the field after switching to Custom, once its `unset` write settles.
   useExternalSync(() => {

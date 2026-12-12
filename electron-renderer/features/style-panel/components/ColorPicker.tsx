@@ -198,7 +198,7 @@ export default function ColorPicker({ value, anchor, trigger, onChange, onClose 
     if (!rootRef.current?.contains(t) && !trigger?.contains(t)) onClose()
   }, { capture: true })
   // widget-local: Escape closes the colour picker.
-  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() }, { capture: true })
+  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') { e.preventDefault(); onClose() } }, { capture: true })
 
   const dragSB = useDrag((fx, fy, live) => emit(withAlpha({ ...hsva, s: Math.round(fx * 100), v: Math.round((1 - fy) * 100) }), live), true)
   const dragHue = useDrag((fx, _fy, live) => emit(withAlpha({ ...hsva, h: Math.round(fx * 360) }), live))

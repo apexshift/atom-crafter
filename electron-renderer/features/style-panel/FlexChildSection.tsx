@@ -265,7 +265,10 @@ function SizingControl(props: Props) {
     openDocument,
     "keydown",
     (event) => {
-      if (event instanceof KeyboardEvent && event.key === "Escape") setMenuOpen(false);
+      if (event instanceof KeyboardEvent && event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+      }
     },
     { deps: [menuOpen] },
   );

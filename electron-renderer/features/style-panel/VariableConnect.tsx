@@ -277,7 +277,7 @@ export function VariablePicker({ anchor, vars, loading, prop, selectedBinding, o
   // widget-local: Arrow keys, Enter, and Escape move inside the open variable chooser.
   useDomListener(() => document, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return
-    if (e.key === 'Escape') { onClose(); return }
+    if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
     const list = visibleRef.current
     if (e.key === 'Enter') {
       const row = highlightRef.current == null ? undefined : list[highlightRef.current]

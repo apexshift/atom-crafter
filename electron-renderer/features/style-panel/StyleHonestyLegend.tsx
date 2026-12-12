@@ -101,7 +101,7 @@ export function StyleHonestyLegend({ open, onToggle }: { open: boolean; onToggle
   }, { capture: true, deps: [open] })
   // widget-local: Escape closes the Style Signals honesty drop-down.
   useDomListener(openWindow, 'keydown', (event) => {
-    if (event instanceof KeyboardEvent && event.key === 'Escape') onToggle()
+    if (event instanceof KeyboardEvent && event.key === 'Escape') { event.preventDefault(); onToggle() }
   }, { capture: true, deps: [open] })
 
   return (
