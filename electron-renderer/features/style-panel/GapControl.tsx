@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { delay, useExternalSync, type Cancel } from '../../framework'
 import { LockedIcon, UnlockedIcon } from '../../primitives/icons/index.ts'
 import { displayOf, GroupLabel, PropLabel } from './TypographySection'
 import useScrub from './components/useScrub'
@@ -112,13 +113,13 @@ function GapInput({ prop, value, busy, ariaLabel, axes, onLive, onCommit }: {
 }) {
   const [draft, setDraft] = useState(value)
   const focused = useRef(false)
-  const liveTimer = useRef<number | null>(null)
+  const liveTimer = useRef<Cancel | null>(null)
   useStyleFieldDraft(focused, value, setDraft)
-  const cancelLive = () => { if (liveTimer.current != null) { window.clearTimeout(liveTimer.current); liveTimer.current = null } }
-  useEffect(() => cancelLive, [])
+  const cancelLive = () => { if (liveTimer.current != null) { liveTimer.current(); liveTimer.current = null } }
+  useExternalSync(() => cancelLive, [])
   const scheduleLive = (text: string) => {
     cancelLive()
-    liveTimer.current = window.setTimeout(() => { liveTimer.current = null; onLive(text) }, 100)
+    liveTimer.current = delay(() => { liveTimer.current = null; onLive(text) }, 100)
   }
   const gapHover = useGapHover(axes, draft || value)
 

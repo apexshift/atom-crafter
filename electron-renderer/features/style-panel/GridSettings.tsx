@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useBeforePaint, useDomListener } from '../../framework'
 import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import SegmentedControl, { type SegmentedOption } from '../../primitives/ui/SegmentedControl'
@@ -176,7 +177,7 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
   // popover's height) already has the right width. The anchor lives inside the
   // grid modal — itself portaled — so this falls back to the published box.
   const [span] = useState(() => panelSpan(anchorEl))
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current
     if (!el) return
     const anchor = anchorEl.getBoundingClientRect()
@@ -189,21 +190,13 @@ function TrackPopover({ anchorEl, onClose, children }: { anchorEl: HTMLElement; 
     const caretLeft = Math.min(Math.max(anchor.left + anchor.width / 2 - span.left, 16), span.width - 16)
     setPos({ top, caretLeft, below })
   }, [anchorEl])
-  useEffect(() => {
-    // Ignore clicks on the trigger row — its own onClick toggles the popover closed;
-    // if this handler closed it first, that same click would immediately re-open it.
-    const onDown = (e: MouseEvent) => {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const t = e.target as Node
-      if (!ref.current?.contains(t) && !anchorEl.contains(t)) onClose()
-    }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    const onScroll = () => onClose()
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the track popover.
-    window.addEventListener('scroll', onScroll, true)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('scroll', onScroll, true) }
-  }, [onClose, anchorEl])
+  useDomListener(() => document, 'mousedown', (e) => {
+    const t = e.target instanceof Node ? e.target : null
+    if (!ref.current?.contains(t) && !anchorEl.contains(t)) onClose()
+  })
+  // widget-local: Escape closes the track popover.
+  useDomListener(() => document, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
+  useDomListener(() => window, 'scroll', () => onClose(), { capture: true })
   return createPortal(
     <div
       ref={ref}
@@ -317,13 +310,11 @@ function TrackSection({ title, prop, axis, setProp, labels }: {
   // repeat(), which is what the count stepper writes, so that is the default.
   const form = trackForm(rawTemplate)
   const same = (list: string[]) => list.length > 1 && list.every((x) => x === list[0])
-  const [preferRepeat, setPreferRepeat] = useState(true)
   // A value that says which form it is IS the setting; remember it for the next
   // time the value can't say (emptied, down to one track).
-  useEffect(() => {
-    if (form === 'repeat') setPreferRepeat(true)
-    else if (form === 'list') setPreferRepeat(false)
-  }, [form])
+  const decisive = form === 'repeat' ? true : form === 'list' ? false : null
+  const [preferRepeat, setPreferRepeat] = useState(decisive ?? true)
+  if (decisive !== null && decisive !== preferRepeat) setPreferRepeat(decisive)
   // Under two tracks there is nothing a repeat() would say differently, so the
   // switch stays available and simply waits.
   const canRepeat = tracks.length < 2 || same(tracks)
@@ -684,11 +675,8 @@ function AreasSection({ setProp, labels }: { setProp: SetProp; labels: LabelProp
 }
 
 function Modal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey) // widget-local: Escape closes the grid editor modal.
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  // widget-local: Escape closes the grid editor modal.
+  useDomListener(() => window, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') onClose() })
   return createPortal(
     <div className="embed-editor_bg-modal-backdrop style-panel-surface" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="embed-editor_grid-modal u-surface-surface" role="dialog" aria-modal="true" aria-label="Grid settings">

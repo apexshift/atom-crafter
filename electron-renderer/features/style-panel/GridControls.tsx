@@ -1,5 +1,6 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useDomListener, useExternalSync } from '../../framework'
 import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { CSSProperties, ReactNode } from 'react'
 import {
@@ -239,18 +240,13 @@ function GridDirectionControl({ value, busy, onSet, onCommitCustom }: {
   const focused = useRef(false)
   useStyleFieldDraft(focused, value, setDraft)
 
-  useEffect(() => {
-    if (!open) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const onDown = (e: MouseEvent) => { if (!rootRef.current?.contains(e.target as Node)) setOpen(false) }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey) // widget-local: Escape closes the grid-flow menu.
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
-  }, [open])
+  const openDocument = () => (open ? document : null)
+  useDomListener(openDocument, 'mousedown', (e) => { if (!(e.target instanceof Node && rootRef.current?.contains(e.target))) setOpen(false) }, { deps: [open] })
+  // widget-local: Escape closes the grid-flow menu.
+  useDomListener(openDocument, 'keydown', (e) => { if (e instanceof KeyboardEvent && e.key === 'Escape') setOpen(false) }, { deps: [open] })
 
   // Focus the field after switching to Custom, once its `unset` write settles.
-  useEffect(() => {
+  useExternalSync(() => {
     if (customMode && wantFocus.current && !busy) {
       wantFocus.current = false
       inputRef.current?.focus()

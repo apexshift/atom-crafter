@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronRightIcon } from '../../primitives/icons/index.ts'
 import FieldLabel from './components/FieldLabel'
@@ -306,9 +306,11 @@ function LayoutModeSections() {
   const display = effectiveValue(read('display'))
   const mode = layoutMode(display)
   const [open, setOpen] = useState({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
-  useEffect(() => {
+  const [seenMode, setSeenMode] = useState(mode)
+  if (seenMode !== mode) {
+    setSeenMode(mode)
     setOpen({ flex: mode === 'flex', grid: mode === 'grid', inline: mode === 'inline' })
-  }, [mode])
+  }
   const toggle = (key: 'flex' | 'grid' | 'inline') => setOpen((o) => ({ ...o, [key]: !o[key] }))
   const hasGridGap = ['row-gap', 'column-gap', 'grid-row-gap', 'grid-column-gap', 'gap']
     .some((prop) => read(prop) != null)
