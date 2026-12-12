@@ -151,3 +151,34 @@ describe('renderedTagsOf — wrappers (#772)', () => {
     expect(acceptsPastedNode(heading, heads, [])).toBe(false);
   });
 });
+
+describe('insert-target — the document root', () => {
+  const doc: { nodes: Node[] } = {
+    nodes: [
+      {
+        id: 'html',
+        kind: 'element',
+        name: 'html',
+        props: {},
+        children: [
+          { id: 'head', kind: 'element', name: 'head', props: {}, children: [] },
+          {
+            id: 'body',
+            kind: 'element',
+            name: 'body',
+            props: {},
+            children: [{ id: 'h1', kind: 'element', name: 'h1', props: {}, children: [] }],
+          },
+        ],
+      },
+    ],
+  };
+
+  test('a component inserted with <html> selected lands at the end of <body>', () => {
+    expect(insertTargetFor(doc, 'html', { type: 'component', name: 'AbCard' }, [])).toEqual({ parentId: 'body', index: 1 });
+  });
+
+  test('so does an element', () => {
+    expect(insertTargetFor(doc, 'html', { type: 'element', tag: 'div' }, [])).toEqual({ parentId: 'body', index: 1 });
+  });
+});
