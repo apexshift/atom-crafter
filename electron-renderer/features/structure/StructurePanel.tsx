@@ -1,5 +1,6 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { nextFrame, useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { isDataBound } from '../../app/structureDataBound.ts';
@@ -175,56 +176,52 @@ export default function StructurePanel({
   // Arrow-key navigation from the selected node: ←/→ between siblings,
   // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
   // the child is visible).
-  useEffect(() => {
+  // widget-local: arrow keys walk the structure tree, a convention of the tree and not a command.
+  useDomListener(() => window, 'keydown', (e) => {
+    if (!(e instanceof KeyboardEvent)) return;
     if (!pageState?.editable || !pageState.model || !selectedId) return;
     const nodes = pageState.model.nodes;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-      if (isInTextField(e.target)) return;
-      const found = findWithParent(nodes, selectedId, null);
-      if (!found) return;
-      e.preventDefault(); // keep arrows from scrolling the panel
-      const { node, parent } = found;
-      const go = (stop: LayerStop | null) => {
-        if (stop) onSelect(stop.id, stop.pseudo);
-      };
-      if (pseudoScope) {
-        const stops = childStops(node, beforeIds, afterIds);
-        const at = stops.findIndex((s) => s.pseudo === pseudoScope);
-        if (e.key === 'ArrowUp') go({ id: node.id, pseudo: null });
-        else if (e.key === 'ArrowLeft') go(stops[at - 1] ?? null);
-        else if (e.key === 'ArrowRight') go(stops[at + 1] ?? null);
-        return;
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const list = parent
-          ? childStops(parent, beforeIds, afterIds)
-          : nodes.map((n) => ({ id: n.id, pseudo: null as PseudoElementScope }));
-        const at = list.findIndex((s) => s.id === node.id && s.pseudo == null);
-        go(e.key === 'ArrowLeft' ? list[at - 1] ?? null : list[at + 1] ?? null);
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        if (parent) go({ id: parent.id, pseudo: null });
-        return;
-      }
-      const stops = childStops(node, beforeIds, afterIds);
-      if (e.key === 'ArrowDown' && stops.length > 0) {
-        const collapsed = toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
-        if (collapsed) setToggled((prev) => new Map(prev).set(node.id, false));
-        go(stops[0] ?? null);
-      }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    if (isInTextField(e.target)) return;
+    const found = findWithParent(nodes, selectedId, null);
+    if (!found) return;
+    e.preventDefault();
+    const { node, parent } = found;
+    const go = (stop: LayerStop | null) => {
+      if (stop) onSelect(stop.id, stop.pseudo);
     };
-    // widget-local: arrow-key navigation within the structure tree — an ambient
-    // convention of the tree, not a command anyone would look up.
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [pageState, selectedId, pseudoScope, beforeIds, afterIds, toggled, onSelect]);
+    if (pseudoScope) {
+      const stops = childStops(node, beforeIds, afterIds);
+      const at = stops.findIndex((s) => s.pseudo === pseudoScope);
+      if (e.key === 'ArrowUp') go({ id: node.id, pseudo: null });
+      else if (e.key === 'ArrowLeft') go(stops[at - 1] ?? null);
+      else if (e.key === 'ArrowRight') go(stops[at + 1] ?? null);
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const list = parent
+        ? childStops(parent, beforeIds, afterIds)
+        : nodes.map((n) => ({ id: n.id, pseudo: null as PseudoElementScope }));
+      const at = list.findIndex((s) => s.id === node.id && s.pseudo == null);
+      go(e.key === 'ArrowLeft' ? list[at - 1] ?? null : list[at + 1] ?? null);
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      if (parent) go({ id: parent.id, pseudo: null });
+      return;
+    }
+    const stops = childStops(node, beforeIds, afterIds);
+    if (e.key === 'ArrowDown' && stops.length > 0) {
+      const collapsed = toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
+      if (collapsed) setToggled((prev) => new Map(prev).set(node.id, false));
+      go(stops[0] ?? null);
+    }
+  });
 
   // The row is gone when the preview stops generating that box. The page node stays.
   const boxedLayer = useRef<string | null>(null);
-  useEffect(() => {
+  useExternalSync(() => {
     if (!selectedId || !pseudoScope) {
       boxedLayer.current = null;
       return;
@@ -243,46 +240,22 @@ export default function StructurePanel({
 
   // Reveal the selection: with everything collapsed by default, selecting a
   // node from the canvas or breadcrumbs must expand its ancestors.
-  useEffect(() => {
-    if (!pageState?.editable || !pageState.model || !selectedId || selectedId === 'frontmatter') return;
-    const chain: Node[] = [];
-    const walk = (list: Node[], trail: Node[]): boolean => {
-      for (const n of list) {
-        if (n.id === selectedId) {
-          chain.push(...trail);
-          return true;
-        }
-        if (walk(rowChildren(n), [...trail, n])) return true;
-      }
-      return false;
-    };
-    walk(pageState.model.nodes, []);
-    if (!chain.length) return;
-    setToggled((prev) => {
-      let changed = false;
-      const next = new Map(prev);
-      for (const a of chain) {
-        const collapsed = next.has(a.id) ? next.get(a.id) === true : defaultCollapsed(a);
-        if (collapsed) {
-          next.set(a.id, false);
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [pageState, selectedId]);
+  const [revealed, setRevealed] = useState<{ pageState: typeof pageState; selectedId: typeof selectedId } | null>(null);
+  if (revealed === null || revealed.pageState !== pageState || revealed.selectedId !== selectedId) {
+    setRevealed({ pageState, selectedId });
+    if (pageState?.editable && pageState.model && selectedId && selectedId !== 'frontmatter') {
+      const nodes = pageState.model.nodes;
+      setToggled((prev) => expandAncestors(prev, nodes, selectedId));
+    }
+  }
 
-  // Clicking an element on the page scrolls its row into view here — with no
-  // animation, and only when the row is off screen, so selecting something
-  // already visible leaves the list where it is. Waits a frame: the effect
-  // above may still need to expand the ancestors that mount the row.
   const bodyRef = useRef<HTMLDivElement>(null);
   const lastReveal = useRef(revealTick);
-  useEffect(() => {
+  useExternalSync(() => {
     if (revealTick === lastReveal.current) return; // a plain selection change
     lastReveal.current = revealTick;
     if (!selectedId) return;
-    const frame = requestAnimationFrame(() => {
+    return nextFrame(() => {
       const body = bodyRef.current;
       if (!body) return;
       const row = body.querySelector(`[data-node-id="${CSS.escape(selectedId)}"]`);
@@ -292,7 +265,6 @@ export default function StructurePanel({
       if (r.top >= b.top && r.bottom <= b.bottom) return;
       body.scrollTop += r.top - b.top - (b.height - r.height) / 2;
     });
-    return () => cancelAnimationFrame(frame);
   }, [revealTick, selectedId]);
 
   const editableModel = pageState?.editable ? pageState.model ?? null : null;
@@ -503,32 +475,22 @@ interface ContextMenuProps {
 function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose, onAction }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const onScroll = (e: Event) => {
-      if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
-      onClose();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey); // widget-local: Escape closes the node context menu.
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('resize', onClose);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('resize', onClose);
-    };
-  }, [onClose]);
+  useDomListener(() => document, 'mousedown', (e) => {
+    if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
+  });
+  // widget-local: Escape closes the node context menu.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
+  useDomListener(() => window, 'scroll', (e) => {
+    if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+    onClose();
+  }, { capture: true });
+  useDomListener(() => window, 'resize', onClose);
 
   // Keep the menu on-screen. It sizes to its content, so it is measured after
   // it renders and pulled back inside the window if it would overflow.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
@@ -789,7 +751,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
 
   // Keep the selected row visible while navigating with the arrow keys.
   const rowRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useExternalSync(() => {
     if (isSelected && node.id === selectedId) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [isSelected, selectedId, node.id]);
 
@@ -1047,6 +1009,29 @@ function findWithParent(nodes: Node[], id: string, parent: Node | null): FoundWi
 // (chevron, expand-all, arrow-down navigation, or selection reveal).
 function defaultCollapsed(node: Node): boolean {
   return rowChildren(node).length > 0;
+}
+
+function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedId: string): Map<string, boolean> {
+  const chain: Node[] = [];
+  const walk = (list: Node[], trail: Node[]): boolean => {
+    for (const n of list) {
+      if (n.id === selectedId) {
+        chain.push(...trail);
+        return true;
+      }
+      if (walk(rowChildren(n), [...trail, n])) return true;
+    }
+    return false;
+  };
+  walk(nodes, []);
+  let next = toggled;
+  for (const a of chain) {
+    const collapsed = next.has(a.id) ? next.get(a.id) === true : defaultCollapsed(a);
+    if (!collapsed) continue;
+    if (next === toggled) next = new Map(toggled);
+    next.set(a.id, false);
+  }
+  return next;
 }
 
 type NodeDescription = { icon: React.ReactNode; label: string };

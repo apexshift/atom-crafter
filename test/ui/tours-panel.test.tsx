@@ -108,6 +108,16 @@ describe('Tours manager view', () => {
     expect(screen.getByRole('tab', { name: 'Tours' }).classList.contains('is-active')).toBe(true);
   });
 
+  test('opening Tours shows a tour completed since the view was last open as complete', () => {
+    render(<Manager />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Tours' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tours' }));
+    _tourCompletionStore.markComplete('gettingStarted');
+    fireEvent.click(screen.getByRole('tab', { name: 'Tours' }));
+    expect(useTourStore.getState().completedTourIds.has('gettingStarted')).toBe(true);
+    expect(screen.getByRole('button', { name: /Getting Started/ }).classList.contains('is-complete')).toBe(true);
+  });
+
   test('the compass is lit only while Tours is the open view, including while a tour is running', () => {
     render(<Manager />);
     const compass = screen.getByRole('tab', { name: 'Tours' });

@@ -1,7 +1,6 @@
 // consumer: tour DOM resolution and IPC/keyboard effects, mounted once by App.tsx.
-// useLayoutEffect lives here — not in useTourStore — because DOM queries must run
-// after React commits, and Zustand store actions cannot call React hooks.
-import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useBeforePaint, useExternalSync, useSubscription } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc.ts';
 import { BY_ID as TOUR_BY_ID } from '../../../shared/tours/tours.ts';
 import { BY_ID as SHORTCUTS_BY_ID } from '../../../shared/shortcuts/registry.ts';
@@ -21,7 +20,6 @@ export function useTourSync({ insertOpen }: TourSyncDeps) {
     activeTourId,
     tourStepIndex,
     tourDomTick,
-    startTour,
     setTourResolved,
     bumpTourDomTick,
   } = useTourStore();
@@ -36,23 +34,28 @@ export function useTourSync({ insertOpen }: TourSyncDeps) {
 
   // Menu item. The key (⇧⌘T) is owned by Panel.Rail, like the other manager
   // tabs, so it toggles while typing and while a dialog is open.
-  useEffect(() => {
-    return ipc.menu.on('showTours', () => {
-      useWorkspaceStore.getState().toggleView('manager', TOURS_TAB);
+  useSubscription(
+    () =>
+      ipc.menu.on('showTours', () => {
+        useWorkspaceStore.getState().toggleView('manager', TOURS_TAB);
+      }),
+    [],
+  );
+
+  // Auto-start Getting Started tour on first launch.
+  useSubscription(() => {
+    const startOnFirstLaunch = () => {
+      if (isFirstLaunch(_tourCompletionStore)) useTourStore.getState().startTour('gettingStarted');
+    };
+    if (usePageStore.getState().currentPage !== null) startOnFirstLaunch();
+    return usePageStore.subscribe((s, prev) => {
+      if (s.currentPage !== null && prev.currentPage === null) startOnFirstLaunch();
     });
   }, []);
 
-  // Auto-start Getting Started tour on first launch.
-  const pageOpen = usePageStore((s) => s.currentPage !== null);
-  useEffect(() => {
-    if (pageOpen && isFirstLaunch(_tourCompletionStore)) {
-      startTour('gettingStarted');
-    }
-  }, [pageOpen, startTour]);
-
   // When a step resolves to its altTarget (panel is closed), fire the step's
   // shortcut so the panel opens and the card can re-anchor on the next render.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!tourRunning || !activeTourId) return;
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) return;
@@ -78,14 +81,13 @@ export function useTourSync({ insertOpen }: TourSyncDeps) {
       shiftKey: mods.includes('Shift'),
       altKey: mods.includes('Alt'),
     }));
-    // Bump so the resolution useLayoutEffect re-runs once the panel is committed.
     bumpTourDomTick();
   }, [tourRunning, activeTourId, tourStepIndex, tourQueryFn, bumpTourDomTick]);
 
   // Resolve the active tour step post-commit so DOM queries see dynamically-
   // mounted elements (e.g. the insert palette). insertOpen in deps ensures we
   // re-resolve once the palette is in the DOM.
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     if (!tourRunning || !activeTourId) { setTourResolved(null); return; }
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) { setTourResolved(null); return; }

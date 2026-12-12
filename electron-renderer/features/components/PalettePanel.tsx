@@ -1,5 +1,6 @@
 import { DND, ROUTE } from '../../../shared/canvasProtocol.ts';
-import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import React, { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { delay, useBeforePaint, useExternalSync, useFocusOnMount, type Cancel } from '../../framework/index.ts';
 import type { PaletteComponent } from '../../client/page/usePageStore.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { CloseIcon, ChevronDownIcon, ChevronRightIcon, ComponentPlusIcon, ElementComponentIcon, FileIcon, FolderIcon, FolderOpenIcon, FolderPlusIcon, LayoutIcon, SearchIcon, TrashIcon } from '../../primitives/icons/index.ts';
@@ -226,17 +227,14 @@ export default function PalettePanel({
   );
   // The shortcut arrives as a bumped number rather than a flag, so pressing it
   // again after cancelling opens the dialog again.
-  const firstRequest = useRef(createRequest);
-  useEffect(() => {
-    if (createRequest === firstRequest.current) return;
-    firstRequest.current = createRequest;
+  const [handledRequest, setHandledRequest] = useState(createRequest);
+  if (createRequest !== handledRequest) {
+    setHandledRequest(createRequest);
     if (canCreate) setCreating(true);
-  }, [createRequest]);
+  }
   const [preview, setPreview] = useState<PreviewState | null>(null); // {name, left, top}
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
-  }, []);
+  const cancelHover = useRef<Cancel | null>(null);
+  useExternalSync(() => () => cancelHover.current?.(), []);
 
   // The same rule the insert palette searches by (src/insertRank.js): words,
   // each landing on a name or on a folder, so `form input` is the Input in the
@@ -249,7 +247,7 @@ export default function PalettePanel({
   );
 
   const schedulePreview = (comp: PaletteComponent) => (e: MouseEvent<HTMLDivElement>) => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    cancelHover.current?.();
     const rect = e.currentTarget.getBoundingClientRect();
     // Beside the row, on whichever side has room: the panel can sit on either
     // edge of the window, and a preview that opens off-screen shows nothing.
@@ -258,11 +256,11 @@ export default function PalettePanel({
       ? rect.right + PREVIEW_GAP
       : Math.max(PREVIEW_GAP, rect.left - PREVIEW_GAP - PREVIEW_WIDTH);
     const top = Math.max(8, Math.min(rect.top, window.innerHeight - 260));
-    hoverTimer.current = setTimeout(() => setPreview({ name: comp.name, left, top }), 450);
+    cancelHover.current = delay(() => setPreview({ name: comp.name, left, top }), 450);
   };
 
   const cancelPreview = () => {
-    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    cancelHover.current?.();
     setPreview(null);
   };
 
@@ -572,10 +570,7 @@ function CreateComponentModal({ suggested, taken, folders = [], from, props = []
   const [folder, setFolder] = useState('');
   const [withProps, setWithProps] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
+  useFocusOnMount(inputRef, { select: true });
 
   const name = toComponentName(text);
   const error = componentNameError(text, taken);
@@ -697,7 +692,7 @@ const InstancesPopup = React.forwardRef<HTMLDivElement, InstancesPopupProps>(fun
   // when it doesn't, and only then clamped to the window.
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null);
-  useLayoutEffect(() => {
+  useBeforePaint(() => {
     const el = boxRef.current;
     if (!el || !anchor) return;
     const margin = 8;

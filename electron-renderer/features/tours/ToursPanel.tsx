@@ -1,5 +1,5 @@
 // consumer: manager Tours view — tour list in the body, reset in the panel footer
-import { useEffect } from 'react';
+import { useSubscription } from '../../framework/index.ts';
 import { TOURS } from '../../../shared/tours/tours.ts';
 import Button from '../../primitives/ui/Button.tsx';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
@@ -9,13 +9,15 @@ import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 
 export function ToursPanel() {
   const completedIds = useTourStore((s) => s.completedTourIds);
-  const view = useWorkspaceStore((s) => s.manager.view);
   const startTour = useTourStore((s) => s.startTour);
   const resetTours = useTourStore((s) => s.resetTours);
 
-  useEffect(() => {
-    if (view === TOURS_TAB) useTourStore.getState().reloadCompleted();
-  }, [view]);
+  useSubscription(() => {
+    if (useWorkspaceStore.getState().manager.view === TOURS_TAB) useTourStore.getState().reloadCompleted();
+    return useWorkspaceStore.subscribe((s, prev) => {
+      if (s.manager.view === TOURS_TAB && prev.manager.view !== TOURS_TAB) useTourStore.getState().reloadCompleted();
+    });
+  }, []);
 
   usePanelViewHead(
     undefined,

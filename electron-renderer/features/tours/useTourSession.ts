@@ -4,7 +4,7 @@
 // that teaches Insert or the code dock opens it, and leaving the tour closes
 // whatever the steps opened.
 
-import { useEffect } from "react";
+import { useExternalSync, useSubscription } from "../../framework/index.ts";
 import { BY_ID as TOUR_BY_ID } from "../../../shared/tours/tours.ts";
 import { resolveStep } from "./tourEngine.ts";
 import { useTourStore, _tourCompletionStore } from "../../client/tours/useTourStore.ts";
@@ -19,13 +19,18 @@ export function useTourSession() {
     insertOpen: useWorkspaceStore.getState().insertOpen,
   });
 
-  useEffect(() => {
-    if (tourRunning) return;
-    useWorkspaceStore.getState().setInsertOpen(false);
-    useWorkspaceStore.getState().closeCode();
-  }, [tourRunning]);
+  useSubscription(() => {
+    const closeTourChrome = () => {
+      useWorkspaceStore.getState().setInsertOpen(false);
+      useWorkspaceStore.getState().closeCode();
+    };
+    if (!useTourStore.getState().tourRunning) closeTourChrome();
+    return useTourStore.subscribe((s, prev) => {
+      if (prev.tourRunning && !s.tourRunning) closeTourChrome();
+    });
+  }, []);
 
-  useEffect(() => {
+  useExternalSync(() => {
     if (!tourRunning || !activeTourId) return;
     const tour = TOUR_BY_ID[activeTourId];
     if (!tour || tourStepIndex >= tour.steps.length) return;
