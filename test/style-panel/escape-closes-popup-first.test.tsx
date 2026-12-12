@@ -21,9 +21,9 @@ function bridge() {
   });
 }
 
-function Shortcuts() {
+function Shortcuts({ drilledIn = false, closeComponent = async () => {} }: { drilledIn?: boolean; closeComponent?: () => Promise<void> }) {
   useEditorShortcuts({
-    appModeRef: useRef(appMode),
+    appModeRef: useRef({ ...appMode, drilledIn }),
     pageStateRef: useRef({ pageState: null }),
     ideController: { getMode: () => 'visual', getPanelOpen: () => false, setPanelOpen: () => {} },
     toggleIdeMode: async () => {},
@@ -32,7 +32,7 @@ function Shortcuts() {
     exitPreview: () => {},
     exitCommitPreview: () => {},
     liveUrlRef: useRef(null),
-    closeComponent: async () => {},
+    closeComponent,
   });
   return null;
 }
@@ -49,11 +49,16 @@ const POPUPS: Record<string, Popup> = {
   ),
 };
 
-function Editor({ anchor, popup: Popup }: { anchor: HTMLElement; popup: Popup }) {
+function Editor({ anchor, popup: Popup, drilledIn = false, closeComponent = async () => {} }: {
+  anchor: HTMLElement;
+  popup: Popup;
+  drilledIn?: boolean;
+  closeComponent?: () => Promise<void>;
+}) {
   const [open, setOpen] = useState(true);
   return (
     <>
-      <Shortcuts />
+      <Shortcuts drilledIn={drilledIn} closeComponent={closeComponent} />
       {open ? <Popup anchor={anchor} onClose={() => setOpen(false)} /> : null}
     </>
   );
@@ -100,6 +105,20 @@ describe('Escape with a Style panel popup open', () => {
 
     pressEscape();
     expect(selected()).toEqual([]);
+  });
+
+  test.each(Object.keys(POPUPS))('inside a component, closes %s first and steps out on the next press', (name) => {
+    const popup = POPUPS[name];
+    if (!popup) throw new Error(name);
+    const closeComponent = vi.fn(async () => {});
+    act(() => root.render(<Editor anchor={anchor} popup={popup} drilledIn closeComponent={closeComponent} />));
+
+    pressEscape();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(closeComponent).not.toHaveBeenCalled();
+
+    pressEscape();
+    expect(closeComponent).toHaveBeenCalledTimes(1);
   });
 
   test('a modal that leaves the page during the same press still keeps the selection', () => {

@@ -212,31 +212,26 @@ export function useEditorShortcuts({
     useWorkspaceStore.setState({ codeFullscreen: false });
   }, { capture: true });
 
-  // global-shortcut: backOutOfComponent.
-  useDomListener(() => document, "keydown", (event) => {
+  const escapePress = useRef<{ event: KeyboardEvent; id: "clearSelection" | "backOutOfComponent" } | null>(null);
+  // global-shortcut: clearSelection + backOutOfComponent — scope is read as the key arrives, before a popup closes on it.
+  useDomListener(() => window, "keydown", (event) => {
     const e = keydown(event);
-    if (!e || matchEvent(e, appModeRef.current) !== "backOutOfComponent") return;
-    e.preventDefault();
-    if (useWorkspaceStore.getState().interaction) {
-      useWorkspaceStore.getState().setInteraction(false);
+    const id = e ? matchEvent(e, appModeRef.current) : null;
+    escapePress.current = e && (id === "clearSelection" || id === "backOutOfComponent") ? { event: e, id } : null;
+  }, { capture: true });
+  // global-shortcut: clearSelection + backOutOfComponent — act last, unless a popup marked the Escape handled by closing.
+  useDomListener(() => window, "keydown", (event) => {
+    const press = escapePress.current;
+    if (!press || event !== press.event || press.event.defaultPrevented) return;
+    escapePress.current = null;
+    if (press.id === "backOutOfComponent") {
+      press.event.preventDefault();
+      if (useWorkspaceStore.getState().interaction) useWorkspaceStore.getState().setInteraction(false);
+      else void closeComponent();
       return;
     }
-    void closeComponent();
-  });
-
-  const deselectPress = useRef<KeyboardEvent | null>(null);
-  // global-shortcut: clearSelection — scope is read as the key arrives, before a popup closes on it.
-  useDomListener(() => window, "keydown", (event) => {
-    const e = keydown(event);
-    deselectPress.current = e && matchEvent(e, appModeRef.current) === "clearSelection" ? e : null;
-  }, { capture: true });
-  // global-shortcut: clearSelection — acts last, unless a popup marked the Escape handled by closing.
-  useDomListener(() => window, "keydown", (event) => {
-    const e = keydown(event);
-    if (!e || e !== deselectPress.current || e.defaultPrevented) return;
-    deselectPress.current = null;
     if (useSelectionStore.getState().selectedIds.length === 0) return;
-    e.preventDefault();
+    press.event.preventDefault();
     useSelectionStore.getState().setSelectedId(null);
   });
 }
