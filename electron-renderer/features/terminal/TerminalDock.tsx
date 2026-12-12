@@ -1,5 +1,6 @@
 import './TerminalDock.css';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import React, { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { nextFrame, useExternalSync, useSubscription } from '../../framework/index.ts';
 import TerminalPane from './TerminalPane.jsx';
 import type { TerminalPaneHandle } from './TerminalPane.jsx';
 import Select from '../../primitives/ui/Select.jsx';
@@ -176,7 +177,7 @@ export default function TerminalDock({
   // A project switch retires every pty: the ids are keyed to the old path, and
   // the shells sit in a directory the app no longer has open.
   const seeded = useRef(false);
-  useEffect(() => {
+  useExternalSync(() => {
     return () => {
       for (const tab of tabsRef.current) ipc.terminal.close({ id: tab.id });
       paneRefs.current.clear();
@@ -190,7 +191,7 @@ export default function TerminalDock({
   // Open with one terminal ready. The `seeded` guard rather than `tabs.length`
   // alone: React 18's StrictMode remounts effects before the first setState has
   // flushed, so a length check on its own opens a second, redundant shell.
-  useEffect(() => {
+  useExternalSync(() => {
     if (!open || seeded.current) return;
     seeded.current = true;
     createTab();
@@ -198,7 +199,7 @@ export default function TerminalDock({
 
   // Foreground process name for every pty, pushed by main only when it changes
   // — one listener for the whole dock rather than one per pane.
-  useEffect(() => {
+  useSubscription(() => {
     return ipc.terminal.onProcess((raw) => {
       const event = asTerminalProcessEvent(raw);
       if (!event) return;
@@ -245,15 +246,13 @@ export default function TerminalDock({
   // Re-fit the visible terminal whenever the space it has changes. Each pane
   // carries its own ResizeObserver, but a tab switch reveals one that was
   // display:none and so never saw the resize — this covers that.
-  useLayoutEffect(() => {
+  useExternalSync(() => {
     if (!open || !activeId) return;
     const pane = paneRefs.current.get(activeId);
-    // A frame's grace, so the pane has its final size before it measures.
-    const raf = requestAnimationFrame(() => {
+    return nextFrame(() => {
       pane?.fit();
       pane?.focus();
     });
-    return () => cancelAnimationFrame(raf);
   }, [open, activeId, height]);
 
   const setPaneRef = useCallback((id: string, ref: TerminalPaneHandle | null) => {

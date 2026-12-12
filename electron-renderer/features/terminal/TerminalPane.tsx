@@ -1,4 +1,5 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { useExternalSync } from '../../framework/index.ts';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -133,10 +134,8 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
   // and respawn the user's shell on every parent re-render.
   const onTitleChangeRef = useRef(onTitleChange);
   const autoLaunchRef = useRef(autoLaunch);
-  useEffect(() => {
-    onTitleChangeRef.current = onTitleChange;
-    autoLaunchRef.current = autoLaunch;
-  });
+  onTitleChangeRef.current = onTitleChange;
+  autoLaunchRef.current = autoLaunch;
 
   const [scrolledUp, setScrolledUp] = useState(false);
 
@@ -162,7 +161,7 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
     focus: () => termRef.current?.focus(),
   }));
 
-  useEffect(() => {
+  useExternalSync(() => {
     if (!hostRef.current) return;
     const host = hostRef.current;
 

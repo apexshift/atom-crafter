@@ -1,6 +1,7 @@
 // consumer: IDE File tree name prompt for New file / folder / Rename (#594).
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useDomListener, useFocusOnMount } from '../../framework/index.ts';
 
 export type IdeNameDialogProps = {
   title: string;
@@ -20,23 +21,21 @@ export default function IdeNameDialog({
   const [value, setValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
+  useFocusOnMount(inputRef, { select: true });
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+  // widget-local: Enter / Escape answer the name dialog — its own keys.
+  useDomListener(
+    () => document,
+    'keydown',
+    (e) => {
+      if (e instanceof KeyboardEvent && e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         onCancel();
       }
-    };
-    // widget-local: Enter / Escape answer the name dialog — its own keys.
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [onCancel]);
+    },
+    { capture: true },
+  );
 
   const submit = () => {
     onSubmit(value);
