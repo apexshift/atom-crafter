@@ -768,7 +768,7 @@ function rowInSelection(
 function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps) {
   const proto = useRowPrototype();
   const v = proto.variant;
-  const zoned = v === 'A' || v === 'D';
+  const zoned = v === 'A' || v === 'D' || v === 'E';
   const {
     selectedId,
     selectedIds,
@@ -868,6 +868,9 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
     v === 'B' && isDropInto ? 'proto-into-b' : '',
     v === 'C' && proto.dropParentId === node.id ? 'proto-drop-parent' : '',
     v === 'C' && isHiddenBare ? 'is-hidden-node' : '',
+    v === 'E' && showChildren ? 'proto-e-container' : '',
+    v === 'E' && dn.cls ? 'proto-e-shared' : '',
+    v === 'E' && isHiddenBare ? 'proto-e-hidden' : '',
   ].join(' ');
 
   return (
@@ -882,7 +885,9 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         aria-level={depth + 1}
         tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
-          paddingLeft: 6 + depth * 16,
+          ...(v === 'E'
+            ? { marginLeft: 22 + depth * 18, paddingLeft: 8, ['--proto-depth' as string]: depth }
+            : { paddingLeft: 6 + depth * 16 }),
           ...(isDropInto && !zoned ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
         // A branch is part of its condition's shape, not a node you can move
@@ -957,7 +962,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         }}
       >
         {zoned && zoneHere && zoneHere.zone !== 'inside' ? (
-          <span className={`proto-zone-line is-${zoneHere.zone} ${zoneHere.valid ? '' : 'is-invalid'}`} style={{ left: 6 + depth * 16 }} />
+          <span className={`proto-zone-line is-${zoneHere.zone} ${zoneHere.valid ? '' : 'is-invalid'}`} style={{ left: v === 'E' ? 0 : 6 + depth * 16 }} />
         ) : null}
         {nameable ? <LeadingGutter variant={v} h={h} /> : null}
         {showChildren ? (
@@ -983,6 +988,11 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         <span className="icon" aria-hidden="true">{icon}</span>
         {nameable && proto.renamingId === node.id ? (
           <RenameField id={node.id} initial={protoLabel ?? ''} />
+        ) : nameable && v === 'E' ? (
+          <span className="label proto-e-label">
+            <span className="proto-e-chip">{dn.tag}</span>
+            <span className="proto-e-name">{protoLabel ?? (dn.cls ? `.${dn.cls}` : '')}</span>
+          </span>
         ) : nameable && v === 'B' ? (
           <span className="label proto-two-line">
             <span>{protoLabel ?? dn.tag}</span>

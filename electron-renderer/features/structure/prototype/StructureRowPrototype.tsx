@@ -58,10 +58,10 @@ function Btn({ label, onPress, children }: { label: string; onPress: () => void;
 }
 
 export function TrailingActions({ variant, h }: { variant: RowVariant; h: RowActionHandlers }) {
-  if (variant === 'A' || variant === 'D') {
+  if (variant === 'A' || variant === 'D' || variant === 'E') {
     return (
       <span className="proto-actions proto-actions-a">
-        {variant === 'D' && h.hasBranch ? (
+        {(variant === 'D' || variant === 'E') && h.hasBranch ? (
           <Btn label={h.branchExpanded ? 'Collapse this and everything inside' : 'Expand this and everything inside'} onPress={h.onToggleBranch}>
             {h.branchExpanded ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
           </Btn>
