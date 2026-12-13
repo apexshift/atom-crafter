@@ -39,6 +39,8 @@ import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
 import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
+import { clearDropFeedback, defaultName, setDropParent, setZone, startRename, toast, useRowPrototype, zoneFromPointer } from './prototype/structureRowPrototype.ts';
+import { AddAfterPill, LeadingGutter, PrototypeSwitcher, RenameField, TrailingActions, type RowActionHandlers } from './prototype/StructureRowPrototype.tsx';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -121,6 +123,8 @@ interface TreeCtx {
   nodeById: (id: string) => Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onRemoveNode?: (nodeId: string) => void;
+  onDuplicateNode?: (nodeId: string) => void;
+  onSetHidden?: (nodeId: string, hidden: boolean) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
 }
@@ -167,6 +171,7 @@ export default function StructurePanel({
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const proto = useRowPrototype();
   // Manual expand/collapse overrides by node id; nodes not in the map use
   // their default (text-only children start collapsed).
   const [toggled, setToggled] = useState(() => new Map<string, boolean>());
@@ -343,7 +348,10 @@ export default function StructurePanel({
   }
   const importCount = frontmatterImportCount(model);
 
-  const clearDrop = () => setDropTarget(null);
+  const clearDrop = () => {
+    setDropTarget(null);
+    clearDropFeedback();
+  };
 
   const isDndPayload = (e: React.DragEvent) =>
     e.dataTransfer.types.includes(DND.component) || e.dataTransfer.types.includes(DND.node);
@@ -366,7 +374,8 @@ export default function StructurePanel({
 
   return (
     <>
-      <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
+      <PrototypeSwitcher />
+      <div className={`panel__body__view proto-variant-${proto.variant.toLowerCase()}-gaps`} role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
           role="treeitem"
@@ -414,6 +423,8 @@ export default function StructurePanel({
           nodeById={(id) => findNodeIn(model.nodes, id)}
           onSelect={onSelect}
           onRemoveNode={onRemoveNode}
+          onDuplicateNode={onDuplicateNode}
+          onSetHidden={onSetHidden}
           toggleCollapse={toggleCollapse}
           openContextMenu={(x: number, y: number, nodeId: string) => {
             onSelect(nodeId);
@@ -634,6 +645,7 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
   const active =
     dropTarget && dropTarget.parentId === parentId && dropTarget.index === index && !dropTarget.intoId;
   const ok = acceptsDrag(parentId ? nodeById(parentId) : null);
+  const { variant } = useRowPrototype();
   return (
     <div
       className="nav-gap"
@@ -643,11 +655,12 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
           e.preventDefault();
           e.stopPropagation();
           setDropTarget({ parentId, index });
+          if (variant === 'C') setDropParent(parentId);
         }
       }}
       onDrop={(e) => ok && performDrop(e, { parentId, index })}
     >
-      {active && <div className="drop-indicator" />}
+      {active && variant === 'B' ? <div className="proto-gap-ghost">Drop here</div> : active && <div className="drop-indicator" />}
     </div>
   );
 }
@@ -729,7 +742,9 @@ function rowInSelection(
   return pseudoScope == null || id !== anchor;
 }
 
-function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ctx }: TreeNodeProps) {
+function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps) {
+  const proto = useRowPrototype();
+  const v = proto.variant;
   const {
     selectedId,
     selectedIds,
@@ -801,13 +816,38 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
     label = nameOf(node) || currentLayoutName || '';
     if (currentLayoutName && currentLayoutName !== label) hint = currentLayoutName;
   }
+  const nameable = !isLayoutNode && (node.kind === 'element' || node.kind === 'component');
+  const protoLabel = proto.labels[node.id] ?? (note ? noteText(note.value).replace(/\s+/g, ' ') : null);
+  const dn = defaultName(node);
+  const isHiddenBare = bareHidden(node);
+  const zoneHere = proto.zone && proto.zone.nodeId === node.id ? proto.zone : null;
+  const parentNode = parentId ? ctx.nodeById(parentId) : null;
+  const beforeIndex = note ? index - 1 : index;
+  const h: RowActionHandlers = {
+    hidden: isHiddenBare,
+    isComponent: node.kind === 'component' && !node.dynamicTag && !node.astroAsset,
+    onToggleHidden: () => ctx.onSetHidden?.(node.id, !isHiddenBare),
+    onDuplicate: () => ctx.onDuplicateNode?.(node.id),
+    onDelete: () => ctx.onRemoveNode?.(node.id),
+    onAddChild: () => toast(`Add child to ${protoLabel ?? dn.tag}: opens the Add panel, inserts as last child`),
+    onAddAfter: () => toast(`Add after ${protoLabel ?? dn.tag}: opens the Add panel, inserts as next sibling`),
+    onOpenComponent: () => { const n = nameOf(node); if (n) onOpenComponent?.(n, node.id); },
+    onMore: (x, y) => openContextMenu(x, y, node.id),
+  };
+  const protoClasses = [
+    `proto-variant-${v.toLowerCase()}`,
+    v === 'A' && zoneHere?.zone === 'inside' ? (zoneHere.valid ? 'proto-zone-inside' : 'proto-zone-inside-invalid') : '',
+    v === 'B' && isDropInto ? 'proto-into-b' : '',
+    v === 'C' && proto.dropParentId === node.id ? 'proto-drop-parent' : '',
+    v === 'C' && isHiddenBare ? 'is-hidden-node' : '',
+  ].join(' ');
 
   return (
     <>
       <div
         ref={rowRef}
         data-node-id={node.id}
-        className={`structure-node ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
+        className={`structure-node ${protoClasses} ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
         role="treeitem"
         aria-selected={isSelected}
         aria-expanded={showChildren ? !nodeCollapsed : undefined}
@@ -815,7 +855,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
         tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           paddingLeft: 6 + depth * 16,
-          ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
+          ...(isDropInto && v !== 'A' ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
         // A branch is part of its condition's shape, not a node you can move
         // or drop somewhere else.
@@ -826,15 +866,37 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           e.dataTransfer.effectAllowed = 'move';
           setDrag({ kind: 'node', id: node.id, nodeKind: node.kind, tag: nameOf(node) });
         }}
-        onDragEnd={clearDrag}
+        onDragEnd={() => { clearDrag(); clearDropFeedback(); }}
         onDragOver={(e) => {
-          if (canHostChildren && acceptsDrag(node) && isDndPayload(e)) {
+          if (!isDndPayload(e)) return;
+          if (v === 'A') {
+            e.preventDefault();
+            e.stopPropagation();
+            const zone = zoneFromPointer(e, canHostChildren && node.kind !== 'branch');
+            const valid = zone === 'inside' ? acceptsDrag(node) : acceptsDrag(parentNode);
+            setZone({ nodeId: node.id, zone, valid });
+            if (!valid) {
+              e.dataTransfer.dropEffect = 'none';
+              setDropTarget(null);
+            } else if (zone === 'inside') setDropTarget({ intoId: node.id });
+            else setDropTarget({ parentId, index: zone === 'before' ? beforeIndex : index + 1 });
+            return;
+          }
+          if (canHostChildren && acceptsDrag(node)) {
             e.preventDefault();
             e.stopPropagation();
             setDropTarget({ intoId: node.id });
+            if (v === 'C') setDropParent(node.id);
           }
         }}
         onDrop={(e) => {
+          if (v === 'A') {
+            const z = proto.zone && proto.zone.nodeId === node.id ? proto.zone : null;
+            if (!z || !z.valid) { e.preventDefault(); clearDropFeedback(); return; }
+            if (z.zone === 'inside') performDrop(e, { parentId: host.id, index: kids.length });
+            else performDrop(e, { parentId, index: z.zone === 'before' ? beforeIndex : index + 1 });
+            return;
+          }
           if (canHostChildren && acceptsDrag(node)) {
             performDrop(e, { parentId: host.id, index: kids.length });
           }
@@ -844,6 +906,11 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           onSelect(node.id, null, e.shiftKey);
         }}
         onDoubleClick={(e) => {
+          if (nameable) {
+            e.stopPropagation();
+            startRename(node.id);
+            return;
+          }
           // Drill into a component's own file, the way classic panels opens one.
           // astro:assets components live in Astro, not the project — there is
           // no file to open, so a double-click does nothing rather than
@@ -861,12 +928,16 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           openContextMenu(e.clientX, e.clientY, node.id);
         }}
       >
+        {v === 'A' && zoneHere && zoneHere.zone !== 'inside' ? (
+          <span className={`proto-zone-line is-${zoneHere.zone} ${zoneHere.valid ? '' : 'is-invalid'}`} style={{ left: 6 + depth * 16 }} />
+        ) : null}
+        {nameable ? <LeadingGutter variant={v} h={h} /> : null}
         {showChildren ? (
           <span
             className="drag-handle"
             role="button"
             tabIndex={-1}
-            aria-label={nodeCollapsed ? `Expand ${label}` : `Collapse ${label}`}
+            aria-label={nodeCollapsed ? `Expand ${nameable ? protoLabel ?? dn.tag : label}` : `Collapse ${nameable ? protoLabel ?? dn.tag : label}`}
             style={{ cursor: 'pointer', opacity: 1 }}
             onClick={(e) => {
               e.stopPropagation();
@@ -882,6 +953,20 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
           </span>
         )}
         <span className="icon" aria-hidden="true">{icon}</span>
+        {nameable && proto.renamingId === node.id ? (
+          <RenameField id={node.id} initial={protoLabel ?? ''} />
+        ) : nameable && v === 'B' ? (
+          <span className="label proto-two-line">
+            <span>{protoLabel ?? dn.tag}</span>
+            {protoLabel || dn.cls ? <span className="proto-sub">{dn.cls ? `${dn.tag}.${dn.cls}` : dn.tag}</span> : null}
+          </span>
+        ) : nameable ? (
+          <span className="label">
+            {protoLabel ?? (
+              <span className="proto-label-default">{dn.tag}{dn.cls ? <span className="proto-cls">.{dn.cls}</span> : null}</span>
+            )}
+          </span>
+        ) : (
         <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
           {label}
           {note && (
@@ -891,6 +976,7 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
             </span>
           )}
         </span>
+        )}
         {hint && (
           <span className="prop-preview" title={`Imported from ${hint}.astro`}>
             {hint}
@@ -942,7 +1028,9 @@ function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ct
             ) : null}
           </span>
         )}
+        {nameable ? <TrailingActions variant={v} h={h} /> : null}
       </div>
+      {nameable && v === 'B' ? <AddAfterPill depth={depth} onAdd={h.onAddAfter} /> : null}
 
       {showChildren && !nodeCollapsed && (
         <>
