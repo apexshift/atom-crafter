@@ -28,6 +28,10 @@ _Avoid_: style-panel control dot, responsive badge
 Where ordinary Styles Panel edits are written — a project stylesheet or `<style>` block. Full definition in CONTEXT.md. Prefer in user-facing copy. Hot-path code uses `StyleDoc` / `StyleSource` / `writeStyleDoc` (#799); some file/hook names still say Embed.
 _Avoid_: HTML embed (product voice), third-party designer class style
 
+**Element class**:
+The `atom-xxxxxx` class an element gets when it is inserted. It is that element's own handle and the default target of its style edits, and its rules win over a shared class's. Full definition in CONTEXT.md.
+_Avoid_: atom-uuid, element ID, default class
+
 **Embed**:
 Legacy name for a style-surface region (stylesheet file or `<style>` node). Hot-path types are `StyleDoc` / `StyleSource` (#799); residual Embed* filenames and comments are cleaned under #802. Authors should hear **Style surface**.
 _Avoid_: HTML embed (product voice)

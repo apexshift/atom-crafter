@@ -367,6 +367,10 @@ The default editor surface: canvas, manager rail, and visual panels against the 
 preview. One of two top-level modes; the other is **IDE mode**.
 _Avoid_: Design mode, canvas mode, builder mode
 
+**Element class**:
+A class of the form `atom-` plus six random lowercase letters or digits, unique in the project. Every element inserted into the **page model** gets one at insertion, and keeps it. An element that predates this gets one on its first committed style edit, never on selection or when a page opens. It is the element's own handle and the default target of its style edits, even when the element also has shared classes. When its rules and a shared class's rules set the same property, the element class wins, in every state: its plain value beats a shared class's hover. CSS the app did not write can still beat it. An element class with no rules still ships in the source and the built site.
+_Avoid_: atom-uuid (it is not a UUID), element ID, default class
+
 **Structure**:
 The tree of the open page on the manager rail. A row is a page-model node, or a
 **pseudo layer**, and it is named the way **Undo history** names that element
