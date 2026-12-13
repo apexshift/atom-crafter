@@ -437,7 +437,7 @@ describe('Interaction on the editing canvas', () => {
 
 describe('the previewed page receives the pointer', () => {
   test('a link click and a form submit are left to the page', async () => {
-    document.body.innerHTML = '<!--atom-s:0--><a id="next" data-box="next" href="#next">Next</a><form id="join"></form><!--atom-e:0-->';
+    document.body.innerHTML = '<!--atom-start:0--><a id="next" data-box="next" href="#next">Next</a><form id="join"></form><!--atom-end:0-->';
     stubRects(window, { next: [0, 0, 80, 24] });
     designHash();
     const loaded = loadPreload();

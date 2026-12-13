@@ -62,7 +62,7 @@ describe('markers — compile gate for the marked source the dev server serves',
     if (!parsed.editable) throw new Error('page did not parse');
     const marked = serializePageMarked(parsed.model);
     for (const path of ['0.0', '0.2', '0.4']) {
-      expect(marked.includes(`data-atom-p="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(marked.includes(`data-atom-path="${path}"`), [`inline run tags for ${path}`, indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
     expect(/>Docs<\/a> <span[^>]*>\/<\/span> <span/.test(marked), ['the run keeps its spacing', indented(marked)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });

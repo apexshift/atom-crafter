@@ -119,12 +119,6 @@ export const elementsForPath = (p: string): Element[] => {
   for (const run of runsOf(p) || []) {
     for (const n of run) {
       if (!isElement(n)) continue;
-      // A run holds everything between the marker pair, which includes the
-      // markers of anything nested — a component instance starts with its
-      // own <template data-atom-s="…">. Those are detached once collected,
-      // and they never describe the element: reporting one as the node's
-      // identity tells the style panel the tag is `template` and there are
-      // no classes. Same rule the rect measuring uses.
       if (!n.isConnected || n.tagName === 'TEMPLATE') continue;
       out.push(n);
     }

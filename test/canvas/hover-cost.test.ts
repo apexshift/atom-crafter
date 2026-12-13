@@ -9,7 +9,7 @@ describe('hover-cost — the pointer does not pay for the page', () => {
   let post: (data: CanvasCommand) => void;
 
   beforeAll(async () => {
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     document.body.innerHTML = `
         ${marked('0', '<section class="hero" data-box="hero"><h1 data-box="head">Hi</h1></section>')}

@@ -78,7 +78,7 @@ describe('variable chooser preview', () => {
   function probe(): HTMLElement {
     const el = document.createElement('div');
     el.id = 'probe';
-    el.setAttribute('data-atom-p', '0');
+    el.setAttribute('data-atom-path', '0');
     el.style.setProperty('color', 'blue');
     document.body.appendChild(el);
     return el;

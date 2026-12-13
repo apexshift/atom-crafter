@@ -8,9 +8,9 @@ import { designHash, iframeWindow, loadPreload, canvasEngineSource, type CanvasC
 const settle = (ms = 40) => new Promise((r) => setTimeout(r, ms));
 
 const PAGE = `
-      <!--atom-s:0--><section data-box="hero">
+      <!--atom-start:0--><section data-box="hero">
         <a href="#care" class="clickable_link" data-box="link">A card</a>
-      </section><!--atom-e:0-->
+      </section><!--atom-end:0-->
     `;
 
 function fakeDOMRect(x: number, y: number, width: number, height: number): DOMRect {

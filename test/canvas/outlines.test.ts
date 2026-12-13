@@ -132,28 +132,28 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
   });
 
   test('what the page reports', async () => {
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     document.body.innerHTML = `
       ${marked('0.1', '<section data-box="section"><h1 data-box="heading">Hi</h1></section>')}
       ${marked('0.2', '<article data-box="one">one</article>')}
       ${marked('0.2', '<article data-box="two">two</article>')}
       <h2 data-box="head">
-        <div class="split-line"><strong data-atom-p="0.3" data-box="hollow"></strong> Human-centric</div>
-        <div class="split-line"><strong data-atom-p="0.3" data-box="word">strategies</strong> to cut</div>
+        <div class="split-line"><strong data-atom-path="0.3" data-box="hollow"></strong> Human-centric</div>
+        <div class="split-line"><strong data-atom-path="0.3" data-box="word">strategies</strong> to cut</div>
       </h2>
       <div>
-        <article data-atom-p="src/components/Card.astro|0.0.0 0.6.0" data-box="card-one">
-          <span data-atom-p="src/components/Card.astro|0.0.0.1" data-box="card-one-text">a</span>
+        <article data-atom-path="src/components/Card.astro|0.0.0 0.6.0" data-box="card-one">
+          <span data-atom-path="src/components/Card.astro|0.0.0.1" data-box="card-one-text">a</span>
         </article>
-        <article data-atom-p="src/components/Card.astro|0.0.0 0.6.1" data-box="card-two">
-          <span data-atom-p="src/components/Card.astro|0.0.0.1" data-box="card-two-text">b</span>
+        <article data-atom-path="src/components/Card.astro|0.0.0 0.6.1" data-box="card-two">
+          <span data-atom-path="src/components/Card.astro|0.0.0.1" data-box="card-two-text">b</span>
         </article>
       </div>
       <ul data-box="links">
-        ${marked('0.4.0', '<li data-box="li-one"><a data-atom-p="0.4.0.0" data-box="link-one">Instagram</a></li>')}
-        ${marked('0.4.0', '<li data-box="li-two"><a data-atom-p="0.4.0.0" data-box="link-two">YouTube</a></li>')}
-        ${marked('0.4.0', '<li data-box="li-three"><a data-atom-p="0.4.0.0" data-box="link-three">LinkedIn</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-one"><a data-atom-path="0.4.0.0" data-box="link-one">Instagram</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-two"><a data-atom-path="0.4.0.0" data-box="link-two">YouTube</a></li>')}
+        ${marked('0.4.0', '<li data-box="li-three"><a data-atom-path="0.4.0.0" data-box="link-three">LinkedIn</a></li>')}
       </ul>
     `;
     const boxes: Record<string, [number, number, number, number]> = {
@@ -215,8 +215,8 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
 
     const patch = (p: string) => {
       const el = document.querySelector(p === '0.1' ? 'section' : 'article')!;
-      el.parentNode!.insertBefore(document.createComment(`atom-s:${p}`), el);
-      el.parentNode!.insertBefore(document.createComment(`atom-e:${p}`), el.nextSibling);
+      el.parentNode!.insertBefore(document.createComment(`atom-start:${p}`), el);
+      el.parentNode!.insertBefore(document.createComment(`atom-end:${p}`), el.nextSibling);
       document.dispatchEvent(new Event('atom:morphed'));
     };
 
@@ -237,9 +237,9 @@ describe('outlines — the boxes a hovered node draws on the canvas', () => {
       const fresh = document.createElement('section');
       boxes.moved = [0, 300, 1200, 500];
       fresh.setAttribute('data-box', 'moved');
-      old.parentNode!.insertBefore(document.createComment('atom-s:0.1'), old);
+      old.parentNode!.insertBefore(document.createComment('atom-start:0.1'), old);
       old.parentNode!.insertBefore(fresh, old);
-      old.parentNode!.insertBefore(document.createComment('atom-e:0.1'), fresh.nextSibling);
+      old.parentNode!.insertBefore(document.createComment('atom-end:0.1'), fresh.nextSibling);
       old.remove();
       document.dispatchEvent(new Event('atom:morphed'));
       const drawn = boxesFor('0.1');

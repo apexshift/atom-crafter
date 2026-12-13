@@ -250,12 +250,6 @@ export function injectedRoutes() {
   return readInjectedRoutes(requireRoot());
 }
 
-// Wraps the project's Astro config (dev preview only) with a Vite plugin
-// that swaps each page's source for a marker-annotated equivalent — every
-// model node is wrapped in <template data-atom-s/e="path"> pairs so the
-// preview can outline the node selected/hovered in the app. Written into
-// node_modules/.atom so it never shows up in the user's git status; the file
-// on disk is untouched.
 // Renders one component in isolation for the palette hover preview (served
 // at /__atom/preview?c=Name by the injected route below). Project styles are
 // eagerly imported so components look like they do on the site, and
