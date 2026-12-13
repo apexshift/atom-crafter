@@ -89,9 +89,14 @@ app's runtime.
   is an ESLint error (`no-restricted-imports` and `no-restricted-syntax`) with
   no entry in **check-ratchet.baseline.json**, so its cap is 0.
 - [effect-classifier.mjs](./effect-classifier.mjs) (run by hand) prints one
-  line per effect call that the check finds: `file:line`, the hook, a
-  likely intent bucket, and the deps. It ends with a count per bucket. The
-  bucket is the first match in an ordered rule table, or `unclassified`.
+  line per effect call that the check finds, and one per `useExternalSync`
+  call: `file:line`, the hook, a likely intent bucket, the suggested hook,
+  and the deps. It ends with a count per bucket. The bucket is the first
+  match in an ordered rule table, or `unclassified`. For a `useExternalSync`
+  call the suggestion is a narrower framework hook, or `delete` for a state
+  copy, and it appears only when the call matches one rule, constructs
+  nothing but an observer, and passes that rule's `fits` check. Otherwise
+  it prints `-`.
 - [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
   timer ratchet) counts `electron-main/` files outside `electron-main/documents/` that call
   `writeFile`, `writeFileSync`, `rename`, `renameSync`, `unlink`,
