@@ -6,11 +6,13 @@ const CSS_IMPORT_RE = /^\s*import\s+(?:[\s\S]*?\sfrom\s+)?['"][^'"]+\.css['"]/m
 
 export function pageHasStyleSurface(model: {
   nodes?: Node[]
+  frontmatterLead?: string | undefined
   extraFrontmatter?: string | undefined
   imports?: Array<{ path?: string }>
 } | null | undefined): boolean {
   if (!model) return false
   if ((model.imports ?? []).some((item) => /\.css$/i.test(item.path ?? ''))) return true
+  if (CSS_IMPORT_RE.test(model.frontmatterLead ?? '')) return true
   if (CSS_IMPORT_RE.test(model.extraFrontmatter ?? '')) return true
   return hasStyleBlock(model.nodes ?? [])
 }
