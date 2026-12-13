@@ -3706,7 +3706,6 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_selector-chip.is-active.is-pending:hover:not(:disabled) {
   background: transparent;
 }
-/* Picked but no rule for it yet (freshly added/typed) — dashed outline, no fill. */
 .embed-editor_selector-badge {
   display: inline-block;
   padding: 0 var(--space-1);
@@ -3715,6 +3714,7 @@ textarea.embed-editor_value-input.is-expanded {
   font-family: var(--font-family-sans);
   font-size: var(--font-size-2xs);
 }
+/* Picked but no rule for it yet (freshly added/typed) — dashed outline, no fill. */
 .embed-editor_selector-chip.is-pending {
   border-style: dashed;
   border-color: var(--color-border-default);
@@ -5403,6 +5403,7 @@ textarea.embed-editor_value-input.is-expanded {
    this element. Sits under the well, not in it: it isn't a selector to pick. */
 .embed-editor_selector-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -5410,6 +5411,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_globals-check {
   user-select: none;
+  white-space: nowrap;
 }
 .embed-editor_element-only {
   flex: none;
