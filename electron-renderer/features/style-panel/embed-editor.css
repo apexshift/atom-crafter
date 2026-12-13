@@ -3709,7 +3709,6 @@ textarea.embed-editor_value-input.is-expanded {
 /* Picked but no rule for it yet (freshly added/typed) — dashed outline, no fill. */
 .embed-editor_selector-badge {
   display: inline-block;
-  margin-left: 2px;
   padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   background: color-mix(in srgb, currentColor 20%, transparent);
@@ -5414,7 +5413,7 @@ textarea.embed-editor_value-input.is-expanded {
 }
 .embed-editor_element-only {
   flex: none;
-  padding: 2px var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border: var(--border-width-thin) solid var(--color-border-default);
   border-radius: var(--radius-sm);
   background: transparent;
