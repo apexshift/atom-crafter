@@ -276,3 +276,5 @@
 .proto-e-slot.is-unknown .proto-e-slot-meta, .proto-e-slot.is-unknown .proto-e-group-kind { color: #f59e0b; }
 .proto-e-group.is-layout > .structure-node.proto-variant-e { width: auto !important; }
 .proto-e-group.is-layout > .structure-node.proto-variant-e .proto-e-group-head { flex: 1 1 auto; }
+.proto-e-group.is-slot { margin: var(--space-2) 0 0; }
+.proto-e-group .structure-node.proto-variant-e { margin-top: var(--space-2); margin-bottom: 0; }
