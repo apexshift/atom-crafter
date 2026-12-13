@@ -1012,7 +1012,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
     v === 'E' && isHiddenBare ? 'proto-e-hidden' : '',
   ].join(' ');
 
-  return (
+  const body = (
     <>
       <div
         ref={rowRef}
@@ -1130,9 +1130,9 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         {nameable && proto.renamingId === node.id ? (
           <RenameField id={node.id} initial={protoLabel ?? ''} {...(ctx.onSetLabel ? { onCommit: ctx.onSetLabel } : {})} />
         ) : isE && isLayoutNode ? (
-          <span className="label proto-e-label">
-            <span className="proto-e-chip is-layout">layout</span>
-            <span className="proto-e-name">{label}</span>
+          <span className="label proto-e-label proto-e-group-head">
+            <span className="proto-e-group-kind">Layout</span>
+            <span className="proto-e-group-name">{label}</span>
           </span>
         ) : nameable && v === 'E' ? (
           <span className="label proto-e-label">
@@ -1255,10 +1255,12 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           {showModelChildren && (
             ctx.slotsOf?.(host)?.length
               ? slotLanes(ctx.slotsOf(host) ?? [], kids).map((lane) => (
-                  <React.Fragment key={lane.slot}>
+                  <div key={lane.slot} className={`proto-e-group is-slot ${lane.known ? '' : 'is-unknown'}`} style={{ marginLeft: 22 + depth * 9 }}>
                     <SlotRow hostId={host.id} slot={lane.slot} known={lane.known} count={lane.nodes.filter((n) => n.kind !== 'comment').length} index={lane.endIndex} depth={depth + 1} ctx={ctx} />
-                    <NodeList nodes={lane.nodes} parentId={host.id} depth={depth + 2} {...ctx} />
-                  </React.Fragment>
+                    <div className="proto-e-slot-kids" style={{ marginLeft: -(23 + depth * 9) }}>
+                      <NodeList nodes={lane.nodes} parentId={host.id} depth={depth + 2} {...ctx} />
+                    </div>
+                  </div>
                 ))
               : node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
               ? slotGroupsOf(kids).map((group) => (
@@ -1278,6 +1280,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       )}
     </>
   );
+  return isE && isLayoutNode ? <div className="proto-e-group is-layout">{body}</div> : body;
 }
 
 function slotNameOf(node: Node): string {
@@ -1308,7 +1311,7 @@ function SlotRow({ hostId, slot, known, count, index, depth, ctx }: { hostId: st
       className={`proto-e-slot ${over ? 'is-over' : ''} ${known ? '' : 'is-unknown'}`}
       role="group"
       aria-label={`Slot ${slot}`}
-      style={{ marginLeft: indent, minWidth: `calc(100% - ${indent}px)`, ['--proto-indent' as string]: `${indent}px` }}
+      data-indent={indent}
       onDragOver={(e) => {
         if (!ctx.isDndPayload(e)) return;
         e.preventDefault();
@@ -1321,7 +1324,7 @@ function SlotRow({ hostId, slot, known, count, index, depth, ctx }: { hostId: st
         ctx.performDrop(e, { parentId: hostId, index }, slot);
       }}
     >
-      <span className="proto-e-slot-name">{slot === 'default' ? 'Default slot' : slot}</span>
+      <span className="proto-e-slot-name"><span className="proto-e-group-kind">Slot</span> / {slot}</span>
       <span className="proto-e-slot-meta">{known ? (count === 0 ? 'Empty, drop here' : `${count}`) : 'not in layout'}</span>
     </div>
   );
