@@ -946,6 +946,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
   // the node those children really belong to, which is what a drop has to name.
   const kids = rowChildren(node);
   const host = rowHost(node) ?? node;
+  const isSlotHost = isE && node.id !== 'layout' && node.kind === 'component' && (ctx.slotsOf?.(host)?.length ?? 0) >= 2;
   const hasChildren = kids.length > 0;
   // Pure text (plus simple {expr} interpolations) is edited via the Content
   // field — showing those as rows is noise until real tags are involved. Only
@@ -1129,9 +1130,9 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         <span className="icon" aria-hidden="true">{icon}</span>
         {nameable && proto.renamingId === node.id ? (
           <RenameField id={node.id} initial={protoLabel ?? ''} {...(ctx.onSetLabel ? { onCommit: ctx.onSetLabel } : {})} />
-        ) : isE && isLayoutNode ? (
+        ) : isE && (isLayoutNode || isSlotHost) ? (
           <span className="label proto-e-label proto-e-group-head">
-            <span className="proto-e-group-kind">Layout</span>
+            <span className="proto-e-group-kind">{isLayoutNode ? 'Layout' : 'Component'}</span>
             <span className="proto-e-group-name">{label}</span>
           </span>
         ) : nameable && v === 'E' ? (
@@ -1286,7 +1287,12 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       )}
     </>
   );
-  return isE && isLayoutNode ? <div className="proto-e-group is-layout">{body}</div> : body;
+  if (isE && isLayoutNode) return <div className="proto-e-group is-layout">{body}</div>;
+  if (isSlotHost) {
+    const rowIndent = depth === 0 ? 0 : 22 + (depth - 1) * 9;
+    return <div className="proto-e-group is-layout is-component-host" style={{ marginLeft: rowIndent, ['--proto-indent' as string]: `${rowIndent}px` }}>{body}</div>;
+  }
+  return body;
 }
 
 function slotNameOf(node: Node): string {

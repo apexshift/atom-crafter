@@ -278,3 +278,18 @@
 .proto-e-group.is-layout > .structure-node.proto-variant-e .proto-e-group-head { flex: 1 1 auto; }
 .proto-e-group.is-slot { margin: var(--space-2) 0 0; }
 .proto-e-group .structure-node.proto-variant-e { margin-top: var(--space-2); margin-bottom: 0; }
+
+.proto-e-slot-kids { position: relative; }
+.proto-e-slot-kids::before {
+  content: ''; position: absolute; left: 9px; top: 0; bottom: 18px; width: 0; pointer-events: none;
+  border-left: 1px dashed var(--color-border-strong);
+}
+.proto-e-group .proto-e-slot-kids .structure-node.proto-variant-e::before { display: block; }
+.proto-e-group.is-layout > .structure-node.proto-variant-e::before { display: none !important; }
+.proto-e-slot-kids .proto-e-group.is-component-host::before {
+  content: ''; position: absolute; top: 17px; height: 0; pointer-events: none;
+  left: calc(9px - var(--proto-indent, 0px)); width: calc(var(--proto-indent, 0px) - 10px);
+  border-top: 1px dotted var(--color-border-strong);
+}
+.proto-e-group.is-layout > .structure-node.proto-variant-e .drag-handle[role="button"] { position: static; width: 16px; margin-right: 2px; }
+.proto-e-group.is-component-host .proto-e-group-kind { color: #c4b5fd; }
