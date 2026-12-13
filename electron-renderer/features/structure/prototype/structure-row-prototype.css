@@ -101,3 +101,4 @@
 .proto-actions-c .proto-row-btn { opacity: 0.25; }
 .proto-actions-c.is-hidden .proto-row-btn { opacity: 1; color: var(--color-text-secondary); }
 .structure-node:hover .proto-actions-c .proto-row-btn { opacity: 1; }
+.structure-node.proto-variant-d.selected:not(:hover) .proto-actions-a { opacity: 0; }
