@@ -1231,7 +1231,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       ) : null}
 
       {showChildren && !nodeCollapsed && (
-        <div className={isE ? 'proto-e-children' : undefined} style={isE ? { ['--guide-x' as string]: `${22 + depth * 9 - 13}px` } : undefined}>
+        <div className={isE && depth === 0 ? 'proto-e-children' : undefined}>
           {hasBefore && (
             <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
