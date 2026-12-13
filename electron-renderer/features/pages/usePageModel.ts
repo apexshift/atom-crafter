@@ -151,8 +151,9 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const previewRef = useRef<{ base: PageSnapshot; at: PageModel } | null>(null);
   useExternalSync(() => () => cancelSave.current?.(), []);
 
-  const flushSave = useCallback(async () => {
-    cancelSave.current?.();
+  const saving = useRef<Promise<void> | null>(null);
+
+  const saveNow = useCallback(async () => {
     const state = pageStateRef.current;
     if (!state?.dirty) return;
     const persistSource = persistSourceRef.current;
@@ -165,14 +166,28 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       currentModel: () => pageStateRef.current?.model,
       showSource: (source) => setPageState((s) => (!s || s.path !== state.path ? s : { ...s, source })),
     });
-    if (outcome.kind === 'page') {
-      const { path, source, digest, model } = outcome;
-      setPageState((s) => (!s || s.path !== path ? s : { ...s, source, digest, dirty: s.model !== model }));
-    } else if (outcome.kind === 'source') {
-      const { path, digest } = outcome;
-      setPageState((s) => (!s || s.path !== path ? s : { ...s, digest, dirty: false }));
-    }
+    const saved =
+      outcome.kind === 'page'
+        ? (s: EditorPageState): EditorPageState =>
+            !s || s.path !== outcome.path ? s : { ...s, source: outcome.source, digest: outcome.digest, dirty: s.model !== outcome.model }
+        : outcome.kind === 'source'
+          ? (s: EditorPageState): EditorPageState => (!s || s.path !== outcome.path ? s : { ...s, digest: outcome.digest, dirty: false })
+          : null;
+    if (!saved) return;
+    pageStateRef.current = saved(pageStateRef.current);
+    setPageState(saved);
   }, [setPageState]);
+
+  const flushSave = useCallback(() => {
+    cancelSave.current?.();
+    const run = saving.current ? saving.current.then(saveNow) : saveNow();
+    const settled = run.then(() => {}, () => {});
+    saving.current = settled;
+    void settled.then(() => {
+      if (saving.current === settled) saving.current = null;
+    });
+    return run;
+  }, [saveNow]);
 
   // Drops a scheduled save without running it. Code-dock Apply calls this
   // before its raw write so a debounced tree save can't land on top (#723).
