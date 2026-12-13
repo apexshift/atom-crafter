@@ -11,11 +11,9 @@
 .proto-actions-a { opacity: 0; padding-left: 10px; border-radius: 4px;
   background: linear-gradient(to right, transparent, var(--color-bg-hover) 10px); }
 .structure-node.selected .proto-actions-a { background: linear-gradient(to right, transparent, var(--nav-node-bg-selected) 10px); }
-.structure-node:hover .proto-actions-a,
-.structure-node.selected .proto-actions-a { opacity: 1; }
+.structure-node:hover .proto-actions-a { opacity: 1; }
 .proto-actions-b .proto-row-btn { opacity: 0; }
-.structure-node:hover .proto-actions-b .proto-row-btn,
-.structure-node.selected .proto-actions-b .proto-row-btn { opacity: 1; }
+.structure-node:hover .proto-actions-b .proto-row-btn { opacity: 1; }
 .proto-hidden-flag { display: inline-flex; color: var(--color-text-tertiary); padding: 0 4px; }
 
 .proto-variant-b.structure-node { height: 40px; align-items: center; }
@@ -101,4 +99,3 @@
 .proto-actions-c .proto-row-btn { opacity: 0.25; }
 .proto-actions-c.is-hidden .proto-row-btn { opacity: 1; color: var(--color-text-secondary); }
 .structure-node:hover .proto-actions-c .proto-row-btn { opacity: 1; }
-.structure-node.proto-variant-d.selected:not(:hover) .proto-actions-a { opacity: 0; }
