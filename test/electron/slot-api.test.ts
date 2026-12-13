@@ -31,7 +31,7 @@ describe('slot-api — slots a component takes without ever writing <slot />', (
   test('the old way, unchanged', () => {
     expect(slots('', '<div><slot /></div>') === '["default"]', 'a plain <slot /> is the default slot').toBe(true);
     expect(slots('', '<div><slot name="footer" /></div>') === '["footer"]', ['a named slot is named', slots('', '<div><slot name="footer" /></div>')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(slots('', '<div><slot name="footer" /><slot /></div>') === '["default","footer"]', ['and both together put the default first', slots('', '<div><slot name="footer" /><slot /></div>')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(slots('', '<div><slot name="footer" /><slot /></div>') === '["footer","default"]', ['and both together keep source order', slots('', '<div><slot name="footer" /><slot /></div>')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(slots('', '<hr />') === '[]', 'a component with no slot at all takes none').toBe(true);
   });
 

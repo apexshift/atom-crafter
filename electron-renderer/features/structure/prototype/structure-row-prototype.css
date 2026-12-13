@@ -233,3 +233,22 @@
 .structure-node.proto-variant-e.layout-node .proto-e-name { color: #a78bfa; }
 .structure-node.proto-variant-e.selected.layout-node .proto-e-name { color: #79E09C; }
 .structure-node.proto-variant-e.selected .proto-e-chip.is-layout { color: #10291a; background: #79E09C; }
+
+.proto-e-slot {
+  position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  height: 24px; margin: 3px 0; padding: 0 8px; width: fit-content;
+  border: 1px dashed var(--color-border-strong); border-radius: 4px;
+  font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; color: var(--color-text-tertiary);
+}
+.proto-e-slot::before {
+  content: ''; position: absolute; top: 50%; height: 0; pointer-events: none;
+  left: calc(10px - var(--proto-indent, 0px)); width: calc(var(--proto-indent, 0px) - 11px);
+  border-top: 1px dotted var(--color-border-strong);
+}
+.proto-e-slot-name { color: #c4b5fd; letter-spacing: 0.02em; }
+.proto-e-slot-name::before { content: '⧉ '; opacity: 0.7; }
+.proto-e-slot-meta { font-size: 10.5px; }
+.proto-e-slot.is-over { border-style: solid; border-color: #79E09C; background: rgba(121, 224, 156, 0.1); }
+.proto-e-slot.is-over .proto-e-slot-meta { color: #79E09C; }
+.proto-e-slot.is-unknown { border-color: #f59e0b; }
+.proto-e-slot.is-unknown .proto-e-slot-meta { color: #f59e0b; }

@@ -66,8 +66,7 @@ export function parseSlots(source: string): string[] {
     found.add(nameMatch ? nameMatch[1] ?? nameMatch[2] ?? 'default' : 'default');
   }
   for (const use of slotApiUses(source)) found.add(use.slot);
-  const named = [...found].filter((s) => s !== 'default');
-  return found.has('default') ? ['default', ...named] : named;
+  return [...found];
 }
 
 const TEXT_TAGS = new Set([

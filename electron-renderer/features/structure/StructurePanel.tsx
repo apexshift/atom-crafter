@@ -38,7 +38,7 @@ import {
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
-import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
+import { hasProps, isParent, nameOf, propsOf, type CommentNode } from '../../../engine/page/node.js';
 import { openTagPicker, clearDropFeedback, defaultName, setDropParent, setZone, startRename, toast, useRowPrototype, zoneFromPointer } from './prototype/structureRowPrototype.ts';
 import { ElementMenu, SearchBar, TagPicker, relatedTags, type MenuItem } from './prototype/StructureMenusPrototype.tsx';
 import { isElementClass } from '../../../shared/elementClass.ts';
@@ -101,6 +101,8 @@ interface StructurePanelProps {
   onSetLabel?: (text: string) => void;
   onChangeTag?: (tag: string) => Promise<boolean>;
   tagNames?: readonly string[];
+  slotsOf?: (node: Node) => readonly string[] | null;
+  onSetSlot?: (nodeId: string, slot: string) => void;
 }
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
@@ -124,7 +126,7 @@ interface TreeCtx {
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
-  performDrop: (e: React.DragEvent, target: MoveTarget) => void;
+  performDrop: (e: React.DragEvent, target: MoveTarget, slot?: string) => void;
   nodeById: (id: string) => Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onRemoveNode?: (nodeId: string) => void;
@@ -134,6 +136,8 @@ interface TreeCtx {
   onSetLabel?: (text: string) => void;
   onChangeTag?: (tag: string) => Promise<boolean>;
   tagNames?: readonly string[];
+  slotsOf?: (node: Node) => readonly string[] | null;
+  onSetSlot?: (nodeId: string, slot: string) => void;
   visibleIds?: ReadonlySet<string> | null;
   matchIds?: ReadonlySet<string> | null;
   setBranchCollapsed?: (node: Node, collapsed: boolean) => void;
@@ -183,6 +187,8 @@ export default function StructurePanel({
   onSetLabel,
   onChangeTag,
   tagNames,
+  slotsOf,
+  onSetSlot,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -371,14 +377,17 @@ export default function StructurePanel({
   const isDndPayload = (e: React.DragEvent) =>
     e.dataTransfer.types.includes(DND.component) || e.dataTransfer.types.includes(DND.node);
 
-  const performDrop = (e: React.DragEvent, target: MoveTarget) => {
+  const performDrop = (e: React.DragEvent, target: MoveTarget, slot?: string) => {
     e.preventDefault();
     e.stopPropagation();
     clearDrop();
     const compName = e.dataTransfer.getData(DND.component);
     const nodeId = e.dataTransfer.getData(DND.node);
     if (compName) onDropComponent(compName, target);
-    else if (nodeId) onMoveNode(nodeId, target);
+    else if (nodeId) {
+      onMoveNode(nodeId, target);
+      if (slot !== undefined && onSetSlot) onSetSlot(nodeId, slot);
+    }
   };
 
   const isCollapsed = (node: Node) =>
@@ -566,6 +575,7 @@ export default function StructurePanel({
           onSetLabel={onSetLabel}
           onChangeTag={onChangeTag}
           tagNames={tagNames}
+          slotsOf={proto.variant === 'E' ? slotsOf : undefined}
           visibleIds={search.visible}
           matchIds={search.matches}
           toggleCollapse={toggleCollapse}
@@ -1055,8 +1065,10 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           if (zoned) {
             const z = proto.zone && proto.zone.nodeId === node.id ? proto.zone : null;
             if (!z || !z.valid) { e.preventDefault(); clearDropFeedback(); return; }
-            if (z.zone === 'inside') performDrop(e, { parentId: host.id, index: kids.length });
-            else performDrop(e, { parentId, index: z.zone === 'before' ? beforeIndex : index + 1 });
+            const hostSlots = ctx.slotsOf?.(host);
+            const parentSlots = parentNode ? ctx.slotsOf?.(parentNode) : null;
+            if (z.zone === 'inside') performDrop(e, { parentId: host.id, index: kids.length }, hostSlots?.length ? 'default' : undefined);
+            else performDrop(e, { parentId, index: z.zone === 'before' ? beforeIndex : index + 1 }, parentSlots?.length ? slotNameOf(node) : undefined);
             return;
           }
           if (canHostChildren && acceptsDrag(node)) {
@@ -1241,7 +1253,14 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
             <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
           {showModelChildren && (
-            node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
+            ctx.slotsOf?.(host)?.length
+              ? slotLanes(ctx.slotsOf(host) ?? [], kids).map((lane) => (
+                  <React.Fragment key={lane.slot}>
+                    <SlotRow hostId={host.id} slot={lane.slot} known={lane.known} count={lane.nodes.filter((n) => n.kind !== 'comment').length} index={lane.endIndex} depth={depth + 1} ctx={ctx} />
+                    <NodeList nodes={lane.nodes} parentId={host.id} depth={depth + 2} {...ctx} />
+                  </React.Fragment>
+                ))
+              : node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
               ? slotGroupsOf(kids).map((group) => (
                   <React.Fragment key={group.slot ?? '__default__'}>
                     {group.slot !== null && (
@@ -1258,6 +1277,53 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         </div>
       )}
     </>
+  );
+}
+
+function slotNameOf(node: Node): string {
+  const slot = propsOf(node)?.['slot'];
+  return slot?.type === 'string' && typeof slot.value === 'string' ? slot.value : 'default';
+}
+
+type SlotLane = { slot: string; known: boolean; nodes: Node[]; endIndex: number };
+
+function slotLanes(slots: readonly string[], kids: Node[]): SlotLane[] {
+  const lanes = new Map<string, SlotLane>();
+  for (const slot of slots) lanes.set(slot, { slot, known: true, nodes: [], endIndex: kids.length });
+  kids.forEach((kid, i) => {
+    const slot = slotNameOf(kid);
+    const lane = lanes.get(slot) ?? { slot, known: false, nodes: [], endIndex: kids.length };
+    lane.nodes.push(kid);
+    lane.endIndex = i + 1;
+    lanes.set(slot, lane);
+  });
+  return [...lanes.values()];
+}
+
+function SlotRow({ hostId, slot, known, count, index, depth, ctx }: { hostId: string; slot: string; known: boolean; count: number; index: number; depth: number; ctx: TreeCtx }) {
+  const [over, setOver] = useState(false);
+  const indent = 22 + (depth - 1) * 9;
+  return (
+    <div
+      className={`proto-e-slot ${over ? 'is-over' : ''} ${known ? '' : 'is-unknown'}`}
+      role="group"
+      aria-label={`Slot ${slot}`}
+      style={{ marginLeft: indent, minWidth: `calc(100% - ${indent}px)`, ['--proto-indent' as string]: `${indent}px` }}
+      onDragOver={(e) => {
+        if (!ctx.isDndPayload(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        setOver(false);
+        ctx.performDrop(e, { parentId: hostId, index }, slot);
+      }}
+    >
+      <span className="proto-e-slot-name">{slot === 'default' ? 'Default slot' : slot}</span>
+      <span className="proto-e-slot-meta">{known ? (count === 0 ? 'Empty, drop here' : `${count}`) : 'not in layout'}</span>
+    </div>
   );
 }
 

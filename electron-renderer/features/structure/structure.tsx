@@ -38,6 +38,8 @@ function StructureBody() {
     hasClipboard,
     setRawSource,
     setComment,
+    setProps,
+    insertables,
     changeTag,
     tagOptions,
   } = useEditorPanel();
@@ -47,6 +49,13 @@ function StructureBody() {
   return (
     <StructurePanel
       onSetLabel={setComment}
+      slotsOf={(node) => {
+        if (node.id === 'layout') return scan.layouts.find((l) => l.name === currentLayoutName)?.slots ?? null;
+        if (node.kind !== 'component') return null;
+        const slots = insertables.find((c) => c.name === node.name)?.slots;
+        return slots && slots.some((s) => s !== 'default') ? slots : null;
+      }}
+      onSetSlot={(nodeId, slot) => setProps(nodeId, { slot: slot === 'default' ? undefined : { type: 'string', value: slot } })}
       onChangeTag={changeTag}
       tagNames={tagOptions.filter((t) => !t.kind || t.kind === 'element').map((t) => t.name)}
       pageState={pageState}
