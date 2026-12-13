@@ -235,24 +235,27 @@
 .structure-node.proto-variant-e.selected .proto-e-chip.is-layout { color: #10291a; background: #79E09C; }
 
 
-.proto-e-group { position: relative; box-sizing: border-box; border-radius: 6px; margin: 3px 0; }
-.proto-e-group.is-layout { border: 1px solid rgba(121, 224, 156, 0.35); padding-bottom: 4px; }
-.proto-e-group.is-layout > .structure-node.proto-variant-e { border-color: transparent; background: transparent; margin-top: 0; }
+.proto-e-group {
+  position: relative; box-sizing: border-box; border: 1px solid; border-radius: 6px;
+  margin: var(--space-2) 0; padding: var(--space-2) var(--space-3);
+}
+.proto-e-group.is-layout { border-color: rgba(121, 224, 156, 0.35); }
+.proto-e-group.is-slot { border-color: rgba(196, 181, 253, 0.35); }
+.proto-e-group.is-slot.is-unknown { border-color: rgba(245, 158, 11, 0.5); }
+.proto-e-group.is-layout > .structure-node.proto-variant-e { border-color: transparent; background: transparent; margin: 0; padding-left: 0 !important; }
 .proto-e-group.is-layout > .structure-node.proto-variant-e.selected { border-color: #79E09C; }
 .proto-e-group-head { display: flex; flex: 1; justify-content: space-between; min-width: 0; }
 .proto-e-group-kind { color: #79E09C; font-weight: 500; }
 .proto-e-group-name { color: var(--color-text-tertiary); padding-right: 4px; }
 .structure-node.proto-variant-e.selected .proto-e-group-name { color: var(--color-text-secondary); }
-.proto-e-group.is-slot { border: 1px solid rgba(196, 181, 253, 0.35); padding: 0 6px 4px 0; }
-.proto-e-group.is-slot.is-unknown { border-color: rgba(245, 158, 11, 0.5); }
-.proto-e-group.is-slot .structure-node.proto-variant-e::before { display: none; }
-.proto-e-group.is-slot::before {
-  content: ''; position: absolute; top: 14px; height: 0; pointer-events: none;
-  left: -13px; width: 12px; border-top: 1px dotted var(--color-border-strong);
-}
+.proto-e-group .structure-node.proto-variant-e::before { display: none; }
+.proto-e-group .structure-node.proto-variant-e { margin-top: var(--space-2); margin-bottom: var(--space-2); }
+.proto-e-slot-kids { overflow-x: auto; overflow-y: hidden; }
+.proto-e-slot-kids:empty { display: none; }
+.proto-e-slot-kids .proto-tag-picker { position: relative; }
 .proto-e-slot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  height: 28px; padding: 0 8px; border-radius: 5px;
+  height: 24px; padding: 0; border-radius: 5px;
   font: 500 11.5px/1 ui-sans-serif, system-ui, sans-serif; color: var(--color-text-tertiary);
 }
 .proto-e-slot-name { color: var(--color-text-secondary); }

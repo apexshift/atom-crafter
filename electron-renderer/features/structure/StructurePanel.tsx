@@ -1248,17 +1248,17 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       ) : null}
 
       {showChildren && !nodeCollapsed && (
-        <div className={isE && depth === 0 ? 'proto-e-children' : undefined}>
+        <div className={isE && depth === 0 && !ctx.slotsOf?.(host)?.length ? 'proto-e-children' : undefined}>
           {hasBefore && (
             <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
           {showModelChildren && (
             ctx.slotsOf?.(host)?.length
               ? slotLanes(ctx.slotsOf(host) ?? [], kids).map((lane) => (
-                  <div key={lane.slot} className={`proto-e-group is-slot ${lane.known ? '' : 'is-unknown'}`} style={{ marginLeft: 22 + depth * 9 }}>
+                  <div key={lane.slot} className={`proto-e-group is-slot ${lane.known ? '' : 'is-unknown'}`}>
                     <SlotRow hostId={host.id} slot={lane.slot} known={lane.known} count={lane.nodes.filter((n) => n.kind !== 'comment').length} index={lane.endIndex} depth={depth + 1} ctx={ctx} />
-                    <div className="proto-e-slot-kids" style={{ marginLeft: -(23 + depth * 9) }}>
-                      <NodeList nodes={lane.nodes} parentId={host.id} depth={depth + 2} {...ctx} />
+                    <div className="proto-e-slot-kids">
+                      <NodeList nodes={lane.nodes} parentId={host.id} depth={1} {...ctx} />
                     </div>
                   </div>
                 ))
