@@ -33,8 +33,8 @@ Where ordinary Styles Panel edits are written — a project stylesheet or `<styl
 _Avoid_: HTML embed (product voice), third-party designer class style
 
 **Element class**:
-The `atom-xxxxxx` class an element gets when it is inserted. It is that element's own handle and the default target of its style edits, and its rules win over a shared class's. Full definition in CONTEXT.md.
-_Avoid_: atom-uuid, element ID, default class
+The `ace-xxxxxxxx` class the app gives an element when it is inserted; its last two characters are a check, so a hand-written class is never one. It is that element's own handle and the default target of its style edits, and its rules win over a shared class's. Full definition in CONTEXT.md.
+_Avoid_: atom-uuid, atom class, element ID, default class
 
 **Embed**:
 Legacy name for a style-surface region (stylesheet file or `<style>` node). Hot-path types are `StyleDoc` / `StyleSource` (#799); residual Embed* filenames and comments are cleaned under #802. Authors should hear **Style surface**.
