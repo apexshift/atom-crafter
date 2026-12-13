@@ -19,6 +19,7 @@ import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
 import { copyClassSheets as copyClassSheetsUseCase } from "./use-cases/elementClassSheets.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
+import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
   addClassToNodes as addClassToNodesUseCase,
@@ -415,6 +416,28 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const renameClass = useCallback(
+    async (from: string, to: string): Promise<boolean> => {
+      const state = pageStateRef.current.pageState;
+      const projectPath = projectRef.current?.path;
+      if (!state?.editable || !state.model || !projectPath) return false;
+      const { editStack, currentPage } = usePageStore.getState();
+      const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+      const renameOnDisk = async (a: string, b: string) => {
+        const r = await ipc.css.renameClass({ from: a, to: b, skip: openPath ? [openPath] : [] });
+        const error = !r.ok ? r.error.message : !r.value.ok ? r.value.error : null;
+        if (error !== null) showToast(error, "error");
+        return error === null;
+      };
+      const refresh = async () => {
+        await openFileDepsRef.current.flushSave();
+        await usePageStore.getState().rescan(projectPath);
+      };
+      return renameClassUseCase({ applyMutation, renameOnDisk, refresh }, { from, to });
+    },
+    [applyMutation, openFileDepsRef, pageStateRef, projectRef, showToast],
+  );
+
   const setAssetProp = useCallback(
     async (nodeId: string, propName: string, picked: unknown) => {
       const { pageState: state, currentPage: page } = pageStateRef.current;
@@ -472,6 +495,7 @@ export function usePageEditActions({
     pasteNode,
     addClassToNode,
     addClassToNodes,
+    renameClass,
     setNodesHidden,
     setAssetProp,
     changeNodeKind,

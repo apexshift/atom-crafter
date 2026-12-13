@@ -322,6 +322,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     openSymbolFile: (name) => void deps.openSymbolFile(name, view.frontmatterCode),
     addClassToNode: edits.addClassToNode,
     addClassToNodes: edits.addClassToNodes,
+    renameClass: edits.renameClass,
     setNodesHidden: edits.setNodesHidden,
     writeStyleNode: (nodeId, css, immediate) => {
       const m = pageStateRef.current.pageState?.model;

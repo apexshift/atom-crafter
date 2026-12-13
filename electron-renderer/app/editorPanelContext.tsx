@@ -122,6 +122,7 @@ export type EditorPanelContextValue = {
   openSymbolFile: (name: string) => void;
   addClassToNode: (nodeId: string, className: string) => void;
   addClassToNodes: (nodeIds: readonly string[], className: string) => void;
+  renameClass: (from: string, to: string) => Promise<boolean>;
   setNodesHidden: (nodeIds: readonly string[], hidden: boolean) => void;
   writeStyleNode: (nodeId: string, css: string, immediate?: boolean) => boolean;
 };

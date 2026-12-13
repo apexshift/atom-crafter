@@ -1,5 +1,7 @@
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import { copyClassRules } from '../css/copyClassRules.ts';
+import { renameClassInCss } from '../css/renameClass.ts';
+import { renameClassInExpression, renameClassWords } from '../class/classUses.ts';
 import { childrenOf, propsOf, type Node } from './node.ts';
 import { producePageModel } from './pageModelProduce.ts';
 import type { PageModel } from '../../shared/domain/pageModel.ts';
@@ -55,6 +57,24 @@ export function withElementClassRules(model: PageModel, renames: ElementClassRen
       if (node.kind !== 'raw' || node.name !== 'style' || !node.inner) return;
       const next = copyClassRules(node.inner, renames);
       if (next !== node.inner) node.inner = next;
+    });
+  });
+}
+
+export function renameClassInPage(model: PageModel, from: string, to: string): PageModel {
+  return producePageModel(model, (draft) => {
+    walk(draft.nodes, (node) => {
+      if (node.kind === 'raw' && node.name === 'style' && node.inner) {
+        const css = renameClassInCss(node.inner, from, to).css;
+        if (css !== node.inner) node.inner = css;
+      }
+      if (node.kind === 'raw') return;
+      for (const key of ['class', 'className']) {
+        const prop = propsOf(node)?.[key];
+        if (prop?.type !== 'string' && prop?.type !== 'expr') continue;
+        const value = prop.type === 'string' ? renameClassWords(prop.value, from, to) : renameClassInExpression(prop.value, from, to);
+        if (value !== prop.value) prop.value = value;
+      }
     });
   });
 }
