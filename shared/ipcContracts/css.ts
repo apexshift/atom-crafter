@@ -2,6 +2,8 @@
 // the css:* mutation handlers accept. Re-exported from ../ipcContracts.ts —
 // import from there.
 
+import type { ClassRenamePreview } from '../classRename.ts';
+
 export type CssProjectPath = { projectPath: string };
 
 export type CssVariablesResult = {
@@ -97,6 +99,9 @@ export type CssRenameVariablesPair = { from: string; to: string };
 export type CssMoveVariablesRequest = CssProjectPath & { moves: Array<CssMoveVariableEdit | CssMoveSectionEdit> };
 export type CssAddVariablesRequest = CssProjectPath & { adds: CssAddVariableEdit[] };
 export type CssRenameVariablesRequest = CssProjectPath & { renames?: CssRenameVariablesPair[] | null };
+export type CssClassRenameRequest = { from: string; to: string };
+export type CssRenameClassRequest = CssClassRenameRequest & { skip?: string[] };
+export type CssClassRenamePreviewResult = { ok: true; preview: ClassRenamePreview } | { ok: false; error: string };
 
 export type CssChannels = {
   'css:variables':       { req: CssVariablesRequest;       res: CssVariablesResult };
@@ -108,4 +113,6 @@ export type CssChannels = {
   'css:removeSection':   { req: CssRemoveSectionEdit;      res: CssMutationResult };
   'css:addSection':      { req: CssAddSectionEdit;         res: CssMutationResult };
   'css:moveHeading':     { req: CssMoveHeadingEdit;        res: CssMutationResult };
+  'css:previewClassRename': { req: CssClassRenameRequest;  res: CssClassRenamePreviewResult };
+  'css:renameClass':     { req: CssRenameClassRequest;     res: CssMutationResult };
 };

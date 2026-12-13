@@ -21,6 +21,7 @@ import { MODULE_EXT } from '../app/appPaths.ts';
 import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
 import { readMarkupClasses } from './markupClasses.ts';
+import { readProjectClasses } from './projectClasses.ts';
 import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
@@ -918,59 +919,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   // Every CSS class name used anywhere under src/ — class attributes in markup
   // plus selectors in stylesheets and <style> blocks — for the class-prop
   // autocomplete in the props panel.
-  handle('project:classes', parseOptionalProjectPath, async () => {
-    const projectPath = requireRoot();
-    const out = new Set<string>();
-    const exts = /\.(astro|css|scss|less|html|jsx|tsx|js|ts|vue|svelte)$/i;
-    const files: string[] = [];
-    const walk = (d: string): void => {
-      let entries: fs.Dirent[];
-      try {
-        entries = fs.readdirSync(d, { withFileTypes: true });
-      } catch {
-        return;
-      }
-      for (const e of entries) {
-        const full = path.join(d, e.name);
-        if (e.isDirectory()) walk(full);
-        else if (exts.test(e.name)) files.push(full);
-      }
-    };
-    walk(path.join(projectPath, 'src'));
-
-    const addCssClasses = (css: string): void => {
-      const re = /(?:^|[\s,{>~+()])\.(-?[A-Za-z_][A-Za-z0-9_-]*)/g;
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(css)) !== null) {
-        const cls = m[1];
-        if (cls !== undefined) out.add(cls);
-      }
-    };
-    for (const f of files) {
-      let content: string;
-      try {
-        content = fs.readFileSync(f, 'utf8');
-      } catch {
-        continue;
-      }
-      if (/\.(css|scss|less)$/i.test(f)) {
-        addCssClasses(content);
-        continue;
-      }
-      const attrRe = /class(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-      let m: RegExpExecArray | null;
-      while ((m = attrRe.exec(content)) !== null) {
-        for (const t of (m[1] ?? m[2] ?? '').split(/\s+/)) if (t) out.add(t);
-      }
-      const styleRe = /<style[^>]*>([\s\S]*?)<\/style>/gi;
-      let sm: RegExpExecArray | null;
-      while ((sm = styleRe.exec(content)) !== null) {
-        const css = sm[1];
-        if (css !== undefined) addCssClasses(css);
-      }
-    }
-    return [...out].sort();
-  });
+  handle('project:classes', parseOptionalProjectPath, async () => readProjectClasses(requireRoot()));
 
   // Class names Add class suggests. Markup and scripts under src/ and public/.
   // Stylesheet-only names stay on project:classes for the selector and Settings.

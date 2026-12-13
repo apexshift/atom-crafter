@@ -17,7 +17,8 @@ import * as cssVars from './cssVars.ts';
 import { handle } from '../ipcHandle.ts';
 import { parseCssAddSection, parseCssAddVariables, parseCssMoveHeading, parseCssMoveVariables, parseCssRemoveSection, parseCssRenameVariables, parseCssSectionTitle, parseCssSetVariable } from '../ipcRequests.ts';
 import { parseOptionalProjectPath } from '../ipcParse.ts';
-import { parseStyleReadFile, parseStyleWriteFile } from './stylesRequests.ts';
+import { parseCssClassRename, parseCssRenameClass, parseStyleReadFile, parseStyleWriteFile } from './stylesRequests.ts';
+import { previewClassRename, renameClass } from './classRename.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
 import type { CssMutationResult } from '../../shared/ipcContracts.ts';
 
@@ -238,6 +239,14 @@ export function registerStyles({ send: s, projectRoot: pr, getWindow: _getWindow
       return result;
     }
   );
+
+  handle('css:previewClassRename', parseCssClassRename, async (req) => previewClassRename(requireRoot(), req));
+
+  handle('css:renameClass', parseCssRenameClass, async (req) => {
+    const result = renameClass(requireRoot(), req);
+    if (result.ok) send('css:changed', {});
+    return result;
+  });
 
   // One value, replaced where it sits. The old value is sent back with the new
   // one: if the file no longer says what the panel was showing, somebody else has

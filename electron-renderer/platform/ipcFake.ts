@@ -123,7 +123,7 @@ export function makePreviewFakes(overrides: Partial<PreviewChannels> = {}): Prev
 type CssChannels = Pick<BridgeApi,
   | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
   | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
-  | 'addCssSection' | 'moveCssHeading' | 'onCssChanged'
+  | 'addCssSection' | 'moveCssHeading' | 'previewClassRename' | 'renameClass' | 'onCssChanged'
 >;
 
 export function makeCssFakes(overrides: Partial<CssChannels> = {}): CssChannels {
@@ -131,6 +131,7 @@ export function makeCssFakes(overrides: Partial<CssChannels> = {}): CssChannels 
     cssVariables: resolve, setCssVariable: resolve, moveCssVariables: resolve,
     addCssVariables: resolve, renameCssVariables: resolve, setCssSectionTitle: resolve,
     removeCssSection: resolve, addCssSection: resolve, moveCssHeading: resolve,
+    previewClassRename: resolve, renameClass: resolve,
     onCssChanged: unsub,
     ...overrides,
   };
@@ -354,6 +355,8 @@ export const ipcFake: BridgeApi = {
   removeCssSection: resolve,
   addCssSection: resolve,
   moveCssHeading: resolve,
+  previewClassRename: resolve,
+  renameClass: resolve,
   onCssChanged: unsub,
 
   contentCollections: resolve,

@@ -21,6 +21,11 @@ export function fileKind(fileName: string): FileKind | null {
   return null;
 }
 
+export function lineExcerpt(text: string, line: number): string {
+  const row = (text.split('\n')[line - 1] ?? '').trim();
+  return row.length > EXCERPT_MAX ? `${row.slice(0, EXCERPT_MAX - 1)}…` : row;
+}
+
 function escapeRe(name: string): string {
   return name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -208,21 +213,17 @@ class Scan {
     return line;
   }
 
-  excerpt(line: number): string {
-    const row = (this.text.split('\n')[line - 1] ?? '').trim();
-    return row.length > EXCERPT_MAX ? `${row.slice(0, EXCERPT_MAX - 1)}…` : row;
-  }
 
   result(): ClassUses {
     let text = this.text;
     for (const edit of [...this.edits].sort((a, b) => b.start - a.start)) {
       text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
     }
-    const rewrites = [...this.rewrites].sort((a, b) => a - b).map((line) => ({ line, excerpt: this.excerpt(line) }));
+    const rewrites = [...this.rewrites].sort((a, b) => a - b).map((line) => ({ line, excerpt: lineExcerpt(this.text, line) }));
     const blocked = [...this.blocked]
       .map(([key, reason]) => ({ line: Number(key.split(':')[0]), reason }))
       .sort((a, b) => a.line - b.line)
-      .map(({ line, reason }) => ({ line, excerpt: this.excerpt(line), reason }));
+      .map(({ line, reason }) => ({ line, excerpt: lineExcerpt(this.text, line), reason }));
     return { text, rewrites, blocked };
   }
 }
