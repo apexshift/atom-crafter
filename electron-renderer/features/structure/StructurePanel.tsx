@@ -510,8 +510,8 @@ export default function StructurePanel({
   return (
     <>
       <PrototypeSwitcher />
-      {proto.variant === 'E' ? <SearchBar /> : null}
       <div className={`panel__body__view proto-variant-${proto.variant.toLowerCase()}-gaps`} role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
+        {proto.variant === 'E' ? <SearchBar /> : null}
         <div
           className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
           role="treeitem"
@@ -1117,6 +1117,11 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         <span className="icon" aria-hidden="true">{icon}</span>
         {nameable && proto.renamingId === node.id ? (
           <RenameField id={node.id} initial={protoLabel ?? ''} {...(ctx.onSetLabel ? { onCommit: ctx.onSetLabel } : {})} />
+        ) : isE && isLayoutNode ? (
+          <span className="label proto-e-label">
+            <span className="proto-e-chip is-layout">layout</span>
+            <span className="proto-e-name">{label}</span>
+          </span>
         ) : nameable && v === 'E' ? (
           <span className="label proto-e-label">
             {node.kind === 'element' && ctx.onChangeTag && relatedTags(dn.tag).length === 0 ? (
