@@ -3718,7 +3718,7 @@ textarea.embed-editor_value-input.is-expanded {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-1);
   max-width: 100%;
 }
 .embed-editor_selector-rename-button {
@@ -3761,7 +3761,7 @@ textarea.embed-editor_value-input.is-expanded {
   list-style: none;
 }
 .class-rename-preview li {
-  padding: 2px 0;
+  padding: var(--space-1) 0;
   overflow-wrap: anywhere;
 }
 .class-rename-preview span {

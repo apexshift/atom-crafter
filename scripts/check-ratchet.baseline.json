@@ -2,7 +2,7 @@
   "lint": {
     "local/no-raw-timer": 28,
     "local/no-unvalidated-assertion": 20,
-    "max-lines": 8
+    "max-lines": 7
   },
   "typecheck": {
     "TS18047": 4,

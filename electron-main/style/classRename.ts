@@ -3,7 +3,7 @@ import path from 'node:path';
 import { CACHE_DIR } from '../../shared/canvasProtocol.ts';
 import { classNameMessage, classNameProblem, isClassIdentifier, type BlockedSite, type ClassRenamePreview, type ClassSite } from '../../shared/classRename.ts';
 import type { CssClassRenamePreviewResult, CssClassRenameRequest, CssMutationResult, CssRenameClassRequest } from '../../shared/ipcContracts.ts';
-import { fileKind, lineExcerpt, renameClassInFile } from '../../engine/class/classUses.ts';
+import { fileKind, lineExcerpt, renameClassInFile, type FileKind } from '../../engine/class/classUses.ts';
 import { renameClassInCss } from '../../engine/css/renameClass.ts';
 import { replaceProjectText } from '../documents/projectText.ts';
 import { readMarkupClasses } from '../project/markupClasses.ts';
@@ -14,7 +14,7 @@ const MAX_BYTES = 1024 * 1024;
 const MAX_DEPTH = 10;
 const SHEET_IMPORT = /(?:\bimport\s*(?:[\w*{}\s,]+?\s*from\s*)?|@import\s+(?:url\(\s*)?)(["'])([^"'\n]+\.css)\1/g;
 
-type ProjectFile = { abs: string; rel: string; text: string };
+type ProjectFile = { abs: string; rel: string; kind: FileKind; text: string };
 type Plan = { preview: ClassRenamePreview; writes: Array<{ abs: string; text: string }> };
 
 const toPosix = (p: string): string => p.split(path.sep).join('/');
@@ -35,10 +35,11 @@ function projectFiles(root: string): ProjectFile[] {
         if (!entry.name.startsWith('.') && !SKIP_DIRS.has(entry.name)) walk(abs, depth + 1);
         continue;
       }
-      if (!entry.isFile() || !fileKind(entry.name)) continue;
+      const kind = entry.isFile() ? fileKind(entry.name) : null;
+      if (!kind) continue;
       try {
         if (fs.statSync(abs).size > MAX_BYTES) continue;
-        out.push({ abs, rel: toPosix(path.relative(root, abs)), text: fs.readFileSync(abs, 'utf8') });
+        out.push({ abs, rel: toPosix(path.relative(root, abs)), kind, text: fs.readFileSync(abs, 'utf8') });
       } catch {
         continue;
       }
@@ -75,9 +76,7 @@ function plan(root: string, from: string, to: string, skip: ReadonlySet<string>)
   const blocked: BlockedSite[] = [];
   const writes: Plan['writes'] = [];
   for (const file of files) {
-    const kind = fileKind(file.rel);
-    if (!kind) continue;
-    const uses = renameClassInFile(file.text, kind, from, to);
+    const uses = renameClassInFile(file.text, file.kind, from, to);
     rewrites.push(...uses.rewrites.map((site) => ({ file: file.rel, ...site })));
     blocked.push(...uses.blocked.map((site) => ({ file: file.rel, ...site })));
     if (uses.text !== file.text && !skip.has(file.abs)) writes.push({ abs: file.abs, text: uses.text });
