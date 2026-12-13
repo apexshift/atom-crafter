@@ -205,7 +205,8 @@ import {
 
 export type UseClipPathEditorArgs = {
   value?: string | null
-  onApply: (value: string) => void
+  onPreview: (value: string) => void
+  onCommit: (value: string) => void
   onClear: () => void
 }
 
@@ -227,7 +228,7 @@ function loadedShapeOptions(shape: ClipShape) {
   }
 }
 
-export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditorArgs) {
+export function useClipPathEditor({ value, onPreview, onCommit, onClear }: UseClipPathEditorArgs) {
   const [initialShape] = useState<ClipShape>(() => (value ? normalizeClipPathValue(value).shape : NONE_SHAPE))
   const [loaded] = useState(() => loadedShapeOptions(initialShape))
   const [shape, setShape] = useState<ClipShape>(initialShape)
@@ -287,16 +288,17 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
   const shapeOffsetLeftVariableNameRef = useRef(loaded.offsetLeftVariableName)
   const shapeOffsetTopVariableNameRef = useRef(loaded.offsetTopVariableName)
   const pastedShapeSvgCacheRef = useRef<PastedShapeSvgCache | null>(null)
-  // The write sink: throttles shape edits into the panel's apply/clear. Seeded
-  // with the opening value so merely opening the editor writes nothing.
-  const onApplyRef = useRef(onApply)
+  const onPreviewRef = useRef(onPreview)
+  const onCommitRef = useRef(onCommit)
   const onClearRef = useRef(onClear)
-  onApplyRef.current = onApply
+  onPreviewRef.current = onPreview
+  onCommitRef.current = onCommit
   onClearRef.current = onClear
   const writerRef = useRef<ClipPathWriter | null>(null)
   if (!writerRef.current) {
     writerRef.current = createClipPathWriter({
-      apply: (next) => onApplyRef.current(next),
+      preview: (next) => onPreviewRef.current(next),
+      commit: (next) => onCommitRef.current(next),
       clear: () => onClearRef.current(),
       onWritten: (written) => setClipPathStyleOrigin(isNoneClipPathValue(written) ? 'none' : 'current'),
       initial: formatClipPath(initialShape),
@@ -1665,7 +1667,7 @@ export function useClipPathEditor({ value, onApply, onClear }: UseClipPathEditor
 
   useExternalSync(() => {
     return () => {
-      writerRef.current?.dispose()
+      writerRef.current?.flush()
       if (codeTransitionTimerRef.current !== null) {
         window.clearTimeout(codeTransitionTimerRef.current)
         codeTransitionTimerRef.current = null
