@@ -58,7 +58,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
   const { typedPathRef } = target
   const { onSetProp, onClearProp, onPatchProps, onRevertProp, onLiveSetProp, liveOriginRef } = edits
-  const { model, activeSelector, editSelector, selectActiveSelector } = choice
+  const { model, activeSelector, editSelector, selectActiveSelector, mintForEdit } = choice
   const { currentContext } = contexts
   const { resolved } = style
   const { selectedEmbedKey } = source
@@ -258,7 +258,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // First edit with no chip selected: pick a default CSS selector — the element's
   // first class, else its tag — so the Style surface write has a target (#797).
   const autoSelectForEdit = (): { embedSelector: string } | null => {
-    if (!editSelector) return null
+    if (!editSelector) {
+      const minted = mintForEdit()
+      return minted ? { embedSelector: minted } : null
+    }
     selectActiveSelector(editSelector)
     return { embedSelector: editSelector }
   }
@@ -341,7 +344,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     if (!activeSelector) {
       // Select the default target so the blur commit + later edits land on it.
       // Live preview needs an existing rule; first create happens on commit.
-      autoSelectForEdit()
+      if (editSelector) autoSelectForEdit()
       return
     }
     // Don't live-mutate a Base rule while editing at Tablet — the blur commit

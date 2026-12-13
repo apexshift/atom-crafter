@@ -12,6 +12,10 @@ _Avoid_: page tree, AST, DOM
 The manager-rail tree of the open page. Each row is a page-model node or a pseudo layer, named the way undo history names that element.
 _Avoid_: Navigator
 
+**Label**:
+The name a user gives an element in Structure, kept as the comment above it and never output to the built site. Full definition in CONTEXT.md.
+_Avoid_: note, custom name
+
 **Viewing · Editing**:
 Canvas honesty chrome when the highlighted width band and the **editing breakpoint** diverge (All / custom view-modes, or drag/squeeze). Full definition in CONTEXT.md.
 _Avoid_: current breakpoint, device mode
@@ -27,6 +31,14 @@ _Avoid_: style-panel control dot, responsive badge
 **Style surface**:
 Where ordinary Styles Panel edits are written — a project stylesheet or `<style>` block. Full definition in CONTEXT.md. Prefer in user-facing copy. Hot-path code uses `StyleDoc` / `StyleSource` / `writeStyleDoc` (#799); some file/hook names still say Embed.
 _Avoid_: HTML embed (product voice), third-party designer class style
+
+**Hidden element**:
+An element with `hidden` in its source, hidden on the site and the canvas. Hiding on the canvas only is a separate, temporary editing aid. Full definition in CONTEXT.md.
+_Avoid_: invisible element, display none
+
+**Element class**:
+The `ace-xxxxxxxx` class the app gives an element when it is inserted; its last two characters are a check, so a hand-written class is never one. It is that element's own handle and the default target of its style edits, and its rules win over a shared class's. Full definition in CONTEXT.md.
+_Avoid_: atom-uuid, atom class, element ID, default class
 
 **Embed**:
 Legacy name for a style-surface region (stylesheet file or `<style>` node). Hot-path types are `StyleDoc` / `StyleSource` (#799); residual Embed* filenames and comments are cleaned under #802. Authors should hear **Style surface**.

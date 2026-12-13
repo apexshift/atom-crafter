@@ -35,7 +35,11 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 - [`useRuleEdits.ts`](./useRuleEdits.ts) — writes to an existing embed rule.
 - [`useSelectorChoice.ts`](./useSelectorChoice.ts) and
   [`useSelectorChips.ts`](./useSelectorChips.ts) — choosing the active selector,
-  the chip list, and the styled default for a new element.
+  the chip list, and the styled default for a new element. The default is the
+  element's element class, else its first class. A plain element with no class
+  starts with nothing picked, and its first committed edit adds a new element
+  class and writes there, the same as Style this element only. A live scrub
+  never adds the class.
 - [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
   and which layer an edit lands in.

@@ -12,3 +12,7 @@ export function elementOnlyAction(nodeKind: string | undefined, ownClasses: read
   const className = ownClasses.find(isElementClass)
   return className ? { kind: 'select', className } : { kind: 'mint' }
 }
+
+export function mintsOnFirstEdit(nodeKind: string | undefined, classes: readonly string[]): boolean {
+  return nodeKind === 'element' && classes.length === 0
+}
