@@ -38,7 +38,9 @@ function serializeAttrs(props: Props | null | undefined): string {
   return parts.length ? ' ' + parts.join(' ') : '';
 }
 
-function serializeImports(model: PageModel, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
+type FrontmatterParts = Pick<PageModel, 'imports' | 'frontmatterLead' | 'extraFrontmatter' | 'extraFrontmatterSpaced'>;
+
+function serializeImports(model: FrontmatterParts, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
   const done = new Set();
   for (const imp of model.imports) {
     if (done.has(imp)) continue;
@@ -58,7 +60,7 @@ function serializeImports(model: PageModel, lines: string[], specFor?: ((imp: Pa
   }
 }
 
-function serializeFrontmatter(model: PageModel, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
+function serializeFrontmatter(model: FrontmatterParts, lines: string[], specFor?: ((imp: PageImport) => string) | null): void {
   const start = lines.length;
   if (model.frontmatterLead) lines.push(model.frontmatterLead);
   serializeImports(model, lines, specFor);
@@ -67,6 +69,16 @@ function serializeFrontmatter(model: PageModel, lines: string[], specFor?: ((imp
     if (lines.length > start && model.extraFrontmatterSpaced !== false) lines.push('');
     lines.push(model.extraFrontmatter);
   }
+}
+
+export function frontmatterText(model: FrontmatterParts): string {
+  const lines: string[] = [];
+  serializeFrontmatter(model, lines);
+  return lines.join('\n');
+}
+
+export function frontmatterImportCount(model: FrontmatterParts): number {
+  return frontmatterText(model).match(/^[ \t]*import(?=[\s{'"*])/gm)?.length ?? 0;
 }
 
 export function serializePage(model: PageModel): string {

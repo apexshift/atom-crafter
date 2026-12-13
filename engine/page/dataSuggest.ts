@@ -179,7 +179,7 @@ export function findDeclaration(code: unknown, name: unknown): DeclarationLocati
 export function findImportOf(code: unknown, name: unknown): ImportOf | null {
   const ident = String(name || '');
   if (!/^[A-Za-z_$][\w$]*$/.test(ident)) return null;
-  const re = /import\s+(?:type\s+)?([\s\S]*?)\s+from\s*['"]([^'"]+)['"]/g;
+  const re = /import\s+(?:type\s+)?([^'";]*?)\s+from\s*['"]([^'"]+)['"]/g;
   let m;
   while ((m = re.exec(String(code || ''))) !== null) {
     const clause = m[1];

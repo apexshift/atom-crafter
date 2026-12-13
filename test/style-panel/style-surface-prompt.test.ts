@@ -65,10 +65,7 @@ describe('style surface prompt', () => {
   });
 
   test('a css import or a style block is a surface, and a new sheet is imported from the page', () => {
-    const page = (extra: string, nodes: Node[] = []): { extraFrontmatter: string; nodes: Node[] } => ({
-      extraFrontmatter: extra,
-      nodes,
-    });
+    const page = (extra: string, nodes: Node[] = []) => ({ imports: [], extraFrontmatter: extra, nodes });
     expect(pageHasStyleSurface(page('')), 'a bare page has no surface').toBe(false);
     expect(pageHasStyleSurface(page("import '../styles/styles.css';")), 'a css import is a surface').toBe(true);
     expect(pageHasStyleSurface(page('', [
