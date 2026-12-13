@@ -50,6 +50,7 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 StyleCard lays out the panel and renders every section below, using:
 
 - [`SelectorPicker.tsx`](./SelectorPicker.tsx) — the selector chip well and input.
+- [`ClassRename.tsx`](./ClassRename.tsx) — the Rename button on the active class chip, and the name field with its live check. [`classRenamePreview.tsx`](./classRenamePreview.tsx) asks main for the preview and shows it in a confirm dialog before the rename runs. [`useHostClassList.ts`](./useHostClassList.ts) keeps a project class list in step with the host.
 - [`QueryForms.tsx`](./QueryForms.tsx) — the add-query and rename-query forms, and
   the query suggestions they offer.
 - [`DeclarationRows.tsx`](./DeclarationRows.tsx) — the value field, property

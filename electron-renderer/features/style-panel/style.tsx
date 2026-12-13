@@ -21,6 +21,7 @@ import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
 import SegmentedControl from '../../primitives/ui/SegmentedControl.tsx';
 import { ListIcon, CodeIcon } from '../../primitives/icons/index.ts';
 import { useStyleViewStore, type StyleView } from './useStyleViewStore.ts';
+import { renameClassWithPreview } from './classRenamePreview.tsx';
 
 const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [
   { value: 'tokens', label: <ListIcon size={12} />, ariaLabel: 'Tokens', tooltip: 'Tokens' },
@@ -46,6 +47,8 @@ function StyleBody() {
     pushCommand,
     addClassToNode,
     addClassToNodes,
+    renameClass,
+    flushSave,
     setNodesHidden,
     historyTick,
     setExtraFrontmatter,
@@ -127,6 +130,7 @@ function StyleBody() {
         if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else if (selectedId) addClassToNode(selectedId, name);
       }}
+      onRenameClass={(from, to) => renameClassWithPreview({ flushSave, renameClass, showToast }, from, to)}
       onSpacingHover={setSpacingHover}
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}

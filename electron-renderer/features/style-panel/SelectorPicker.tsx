@@ -1,7 +1,7 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
 import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { useExternalSync, useSubscription } from '../../framework'
+import { useExternalSync } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { formatNestSource } from './lib/nest-identity'
@@ -13,27 +13,13 @@ import { useSelectionStore, selectSelectorFocus, selectSelectedIds } from '../..
 import { findNode, propText } from './lib/host'
 import { elementOnlyAction } from './lib/element-only'
 import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
+import { useHostClassList } from './useHostClassList.ts'
+import { ClassRename, renamableClass } from './ClassRename.tsx'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo
 // class chains.
 export type SelectorSuggestion = { selector: string; kind: 'tag' | 'class' | 'attribute' | 'attribute-value' | 'combo' }
-
-// Every class in the project, kept in step with the app (the same list the Settings
-// panel's class field autocompletes from).
-function useHostClassList(key: 'projectClasses' | 'markupClasses'): string[] {
-  const reader = useHostReader()
-  const [list, setList] = useState<string[]>(() => reader.getState()[key] ?? [])
-  useSubscription(() => {
-    const sync = () => setList((prev) => {
-      const next = reader.getState()[key] ?? []
-      return next.length === prev.length && next.every((c, i) => c === prev[i]) ? prev : next
-    })
-    sync()
-    return reader.subscribe(sync)
-  }, [reader, key])
-  return list
-}
 
 // How many project-wide classes the suggestion list will show for one query — enough
 // to pick from, few enough that the list stays a list.
@@ -213,6 +199,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     // previously-active selector over that choice.
     if (target.closest('.embed-editor_selector-chip')) { restoreRef.current = null; return }
     if (target.closest('.embed-editor_selector-presets')) return
+    if (target.closest('.embed-editor_selector-rename')) return
     if (target.closest('.embed-editor_selector-suggest')) return
     if (inputRef.current && target === inputRef.current) return
     event.preventDefault() // keep focus on the input rather than blurring it
@@ -279,7 +266,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               // A nested chip's label and click identity are the nest source.
               const label = nestIdentity ?? sel.display ?? sel.text
               const elementChip = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
-              return (
+              const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
+              const chip = (
                 <button
                   key={sel.key}
                   type="button"
@@ -293,6 +281,9 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   {elementChip ? <> <span className="embed-editor_selector-badge">element</span></> : null}
                 </button>
               )
+              return renamable ? (
+                <ClassRename key={sel.key} name={renamable} busy={busy} onRenamed={(to) => onSelect(`.${to}`)}>{chip}</ClassRename>
+              ) : chip
             })}
           </div>
         ) : null}

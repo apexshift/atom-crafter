@@ -69,6 +69,7 @@ export type HostCallbacks = {
   selectNode: ((nodeId: string) => void) | null
   /** Put a class on the selected element. */
   addClass: ((className: string) => void) | null
+  renameClass: ((from: string, to: string) => Promise<boolean>) | null
   /** What the spacing box is pointing at, for the canvas overlay. Null when the
    *  pointer leaves the spacing control. */
   onSpacingHover: ((hover: SpacingHover | null) => void) | null
@@ -82,6 +83,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   writeStyleNode: null,
   selectNode: null,
   addClass: null,
+  renameClass: null,
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
@@ -91,6 +93,7 @@ export const HOST_CALLBACK_KEYS = [
   'writeStyleNode',
   'selectNode',
   'addClass',
+  'renameClass',
   'onSpacingHover',
   'pathOf',
   'recordUndo',

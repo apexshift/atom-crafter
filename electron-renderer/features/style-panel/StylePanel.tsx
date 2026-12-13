@@ -69,6 +69,7 @@ export interface StylePanelProps {
   onSelectNode?: ((nodeId: string) => void) | null;
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
   onAddClass?: ((className: string) => void) | null;
+  onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
   renderedClasses?: string[];
   projectClasses?: string[];
@@ -95,6 +96,7 @@ export default function StylePanel({
   onSelectNode,
   onRecordUndo,
   onAddClass,
+  onRenameClass,
   onSpacingHover,
   renderedClasses,
   projectClasses,
@@ -146,6 +148,7 @@ export default function StylePanel({
       selectNode: onSelectNode || null,
       recordUndo: onRecordUndo || null,
       addClass: onAddClass || null,
+      renameClass: onRenameClass || null,
       onSpacingHover: onSpacingHover || null,
     });
   }, [
@@ -166,6 +169,7 @@ export default function StylePanel({
     onSelectNode,
     onRecordUndo,
     onAddClass,
+    onRenameClass,
     onSpacingHover,
   ]);
 
