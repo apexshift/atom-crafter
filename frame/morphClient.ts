@@ -610,6 +610,7 @@ async function update(): Promise<void> {
     }
     patchAttrs(document.documentElement, prevDoc.documentElement, next.clean.documentElement);
     patchChildren(document.head, prevDoc.head, next.clean.head);
+    patchAttrs(document.body, prevDoc.body, next.clean.body);
     patchChildren(document.body, prevDoc.body, next.clean.body);
     prevDoc = next.clean;
     // After the patch, so a component that has just appeared is styled by the
