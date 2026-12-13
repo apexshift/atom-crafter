@@ -1130,6 +1130,9 @@ function PropsPanelHostFields({
           if (button && !button.disabled) clickNote();
         }}
       >
+        {onSetComment && (node.kind === 'element' || node.kind === 'component') && (
+          <CommentField key="comment" value={comment} onCommit={onSetComment} />
+        )}
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}
 
@@ -1326,9 +1329,6 @@ function PropsPanelHostFields({
             onRenameProp={onRenameProp}
           />
         )}
-        {onSetComment && (node.kind === 'element' || node.kind === 'component') && (
-          <CommentField key="comment" value={comment} onCommit={onSetComment} />
-        )}
         {/* `slot` is not a prop of this component — it tells the PARENT where to
             put it — so it sits apart from the component's own props, last of
             all, below even the comment. */}
@@ -1392,12 +1392,12 @@ function CommentField({
       <label onClick={noLabelActivation}>
         <span className="prop-label">
           <CommentIcon size={12} className="prop-label-icon" />
-          Comment
+          Layer label
         </span>
       </label>
       <AutoTextarea
         minRows={1}
-        placeholder="Note above this element…"
+        placeholder="Name this layer in Structure"
         value={draft}
         onChange={(e) => {
           setDraft(e.target.value);

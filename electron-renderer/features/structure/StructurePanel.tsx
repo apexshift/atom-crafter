@@ -39,7 +39,9 @@ import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
 import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
-import { clearDropFeedback, defaultName, setDropParent, setZone, startRename, toast, useRowPrototype, zoneFromPointer } from './prototype/structureRowPrototype.ts';
+import { openTagPicker, clearDropFeedback, defaultName, setDropParent, setZone, startRename, toast, useRowPrototype, zoneFromPointer } from './prototype/structureRowPrototype.ts';
+import { ElementMenu, SearchBar, TagPicker, type MenuItem } from './prototype/StructureMenusPrototype.tsx';
+import { isElementClass } from '../../../shared/elementClass.ts';
 import { AddAfterPill, LeadingGutter, PrototypeSwitcher, RenameField, TrailingActions, type RowActionHandlers } from './prototype/StructureRowPrototype.tsx';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
@@ -96,6 +98,9 @@ interface StructurePanelProps {
   onPasteNode: () => void;
   hasClipboard?: () => boolean;
   onRawChange: (source: string) => void;
+  onSetLabel?: (text: string) => void;
+  onChangeTag?: (tag: string) => Promise<boolean>;
+  tagNames?: readonly string[];
 }
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
@@ -126,6 +131,11 @@ interface TreeCtx {
   onDuplicateNode?: (nodeId: string) => void;
   onSetHidden?: (nodeId: string, hidden: boolean) => void;
   branchOf?: (node: Node) => Node[];
+  onSetLabel?: (text: string) => void;
+  onChangeTag?: (tag: string) => Promise<boolean>;
+  tagNames?: readonly string[];
+  visibleIds?: ReadonlySet<string> | null;
+  matchIds?: ReadonlySet<string> | null;
   setBranchCollapsed?: (node: Node, collapsed: boolean) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
@@ -170,6 +180,9 @@ export default function StructurePanel({
   onPasteNode,
   hasClipboard,
   onRawChange,
+  onSetLabel,
+  onChangeTag,
+  tagNames,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -386,6 +399,107 @@ export default function StructurePanel({
     return out;
   };
 
+  const search = (() => {
+    const q = proto.variant === 'E' ? proto.search.trim().toLowerCase() : '';
+    const f = proto.variant === 'E' ? proto.filter : 'all';
+    if (!q && f === 'all') return { visible: null, matches: null };
+    const visible = new Set<string>();
+    const matches = new Set<string>();
+    const walk = (list: Node[], ancestors: string[], noteText_: string | null) => {
+      list.forEach((n, i) => {
+        if (n.kind === 'comment') return;
+        const prev = list[i - 1];
+        const note = prev?.kind === 'comment' ? noteText(prev.value).toLowerCase() : '';
+        const d = defaultName(n);
+        const raw = hasProps(n) ? n.props?.['class'] : undefined;
+        const classes = raw?.type === 'string' ? raw.value.toLowerCase() : '';
+        const hay = `${note} ${d.tag.toLowerCase()} ${classes}`;
+        const passes =
+          f === 'all' ||
+          (f === 'elements' && n.kind === 'element') ||
+          (f === 'components' && n.kind === 'component') ||
+          (f === 'text' && n.kind === 'text') ||
+          (f === 'hidden' && bareHidden(n)) ||
+          (f === 'labelled' && !!note);
+        if (passes && (!q || hay.includes(q))) {
+          matches.add(n.id);
+          visible.add(n.id);
+          ancestors.forEach((a) => visible.add(a));
+        }
+        const kids = rowChildren(n);
+        if (kids.length) walk(kids, [...ancestors, n.id], noteText_);
+      });
+    };
+    walk(model.nodes, [], null);
+    return { visible, matches };
+  })();
+
+  const menuFor = (nodeId: string): { title: string; items: MenuItem[] } => {
+    const found = findWithParent(model.nodes, nodeId, null);
+    const node = found?.node ?? null;
+    if (!found || !node) return { title: '', items: [] };
+    const { parent, siblings, index } = found;
+    const parentId = parent ? parent.id : null;
+    const isEl = node.kind === 'element';
+    const isComp = node.kind === 'component' && !node.dynamicTag && !node.astroAsset;
+    const d = defaultName(node);
+    const prev = siblings[index - 1];
+    const note = prev?.kind === 'comment' ? noteText(prev.value) : null;
+    const rowSibs = siblings.map((n, i) => ({ n, i })).filter(({ n }) => n.kind !== 'comment');
+    const at = rowSibs.findIndex(({ n }) => n.id === nodeId);
+    const before = rowSibs[at - 1];
+    const after = rowSibs[at + 1];
+    const startOf = (i: number) => (siblings[i - 1]?.kind === 'comment' ? i - 1 : i);
+    const prevHost = before && rowChildren(before.n) !== undefined && (before.n.kind === 'element' || before.n.kind === 'component') ? before.n : null;
+    const grand = parent ? findWithParent(model.nodes, parent.id, null) : null;
+    const hasKids = rowChildren(node).length > 0;
+    const hasElementClass = (() => {
+      const raw = hasProps(node) ? node.props?.['class'] : undefined;
+      return raw?.type === 'string' && raw.value.split(/\s+/).some((c) => isElementClass(c));
+    })();
+    const branch = branchOf(node);
+    const branchOpen = branch.length > 0 && branch.every((n) => !isCollapsed(n));
+    const items: MenuItem[] = [
+      {
+        kind: 'move',
+        ...(grand ? { left: () => onMoveNode(nodeId, { parentId: grand.parent ? grand.parent.id : null, index: grand.index + 1 }) } : {}),
+        ...(prevHost ? { right: () => onMoveNode(nodeId, { parentId: prevHost.id, index: rowChildren(prevHost).length }) } : {}),
+        ...(before ? { up: () => onMoveNode(nodeId, { parentId, index: startOf(before.i) }) } : {}),
+        ...(after ? { down: () => onMoveNode(nodeId, { parentId, index: after.i + 1 }) } : {}),
+      },
+      { kind: 'divider' },
+    ];
+    if (isEl || isComp) items.push({ kind: 'item', label: note ? 'Rename label…' : 'Add label…', run: () => { onSelect(nodeId); startRename(nodeId); } });
+    if (isEl) items.push({ kind: 'item', label: 'Change tag…', run: () => { onSelect(nodeId); openTagPicker(nodeId); } });
+    if (isEl && hasElementClass) items.push({ kind: 'item', label: 'Move styles to a class…', run: () => toast('Move to a class: picks or names a shared class, moves this element\'s rules into it') });
+    items.push(
+      { kind: 'divider' },
+      { kind: 'item', label: 'Copy', shortcut: '⌘C', run: () => onCopyNode(nodeId) },
+      { kind: 'item', label: 'Paste', shortcut: '⌘V', disabled: !(hasClipboard && hasClipboard()), run: () => onPasteNode() },
+      { kind: 'item', label: 'Duplicate', shortcut: '⌘D', run: () => onDuplicateNode(nodeId) },
+      { kind: 'item', label: 'Delete', shortcut: '⌫', danger: true, run: () => onRemoveNode(nodeId) },
+    );
+    if (isEl || isComp) {
+      items.push({ kind: 'divider' }, { kind: 'item', label: bareHidden(node) ? 'Show element' : 'Hide element', run: () => onSetHidden?.(nodeId, !bareHidden(node)) });
+    }
+    if (isEl || isComp) {
+      items.push({ kind: 'divider' });
+      if (isEl) items.push({ kind: 'item', label: 'Add child (Div)', run: () => toast('Add child: inserts a div as the last child') });
+      items.push({ kind: 'item', label: 'Insert after (Div)', run: () => toast('Insert after: inserts a div as the next sibling') });
+      items.push({ kind: 'item', label: 'Wrap in Div', run: () => toast('Wrap: puts this element inside a new div') });
+      if (isEl && hasKids) items.push({ kind: 'item', label: 'Unwrap', run: () => toast('Unwrap: replaces this element with its children') });
+    }
+    if (branch.length) items.push({ kind: 'divider' }, { kind: 'item', label: branchOpen ? 'Collapse everything inside' : 'Expand everything inside', run: () => setBranchCollapsed(node, branchOpen) });
+    if (isComp) {
+      items.push({ kind: 'divider' }, { kind: 'item', label: 'Open component', run: () => { const n = nameOf(node); if (n && onOpenComponent) onOpenComponent(n, nodeId); } });
+      if (canUnlinkNode?.(nodeId)) items.push({ kind: 'item', label: 'Unlink component', shortcut: '⇧⌘U', run: () => onUnlinkNode(nodeId) });
+    } else if (isEl && canConvertNode?.(nodeId)) {
+      items.push({ kind: 'divider' }, { kind: 'item', label: 'Convert to component…', shortcut: '⇧⌘A', run: () => onConvertNode(nodeId) });
+    }
+    const title = `${((isComp ? nameOf(node) : d.tag) ?? "").toUpperCase()}${note ? ` · ${note}` : d.cls ? ` · .${d.cls}` : ''}`;
+    return { title, items };
+  };
+
   const setBranchCollapsed = (node: Node, collapsed: boolean) =>
     setToggled((prev) => {
       const next = new Map(prev);
@@ -396,6 +510,7 @@ export default function StructurePanel({
   return (
     <>
       <PrototypeSwitcher />
+      {proto.variant === 'E' ? <SearchBar /> : null}
       <div className={`panel__body__view proto-variant-${proto.variant.toLowerCase()}-gaps`} role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
@@ -448,6 +563,11 @@ export default function StructurePanel({
           onSetHidden={onSetHidden}
           branchOf={branchOf}
           setBranchCollapsed={setBranchCollapsed}
+          onSetLabel={onSetLabel}
+          onChangeTag={onChangeTag}
+          tagNames={tagNames}
+          visibleIds={search.visible}
+          matchIds={search.matches}
           toggleCollapse={toggleCollapse}
           openContextMenu={(x: number, y: number, nodeId: string) => {
             onSelect(nodeId);
@@ -471,7 +591,11 @@ export default function StructurePanel({
         )}
       </div>
 
-      {ctxMenu && (
+      {ctxMenu && proto.variant === 'E' && (() => {
+        const m = menuFor(ctxMenu.nodeId);
+        return <ElementMenu x={ctxMenu.x} y={ctxMenu.y} title={m.title} items={m.items} onClose={() => setCtxMenu(null)} />;
+      })()}
+      {ctxMenu && proto.variant !== 'E' && (
         <ContextMenu
           pos={ctxMenu}
           canPaste={hasClipboard ? hasClipboard() : false}
@@ -769,6 +893,8 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
   const proto = useRowPrototype();
   const v = proto.variant;
   const zoned = v === 'A' || v === 'D' || v === 'E';
+  const isE = v === 'E';
+  const searching = !!ctx.visibleIds;
   const {
     selectedId,
     selectedIds,
@@ -795,6 +921,8 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
   useExternalSync(() => {
     if (isSelected && node.id === selectedId) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [isSelected, selectedId, node.id]);
+
+  if (ctx.visibleIds && !ctx.visibleIds.has(node.id)) return null;
 
   // Reported by the page: this node's markers wrap nothing.
   const rendersNothing = !!ctx.emptyNodeIds?.has(node.id);
@@ -825,7 +953,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
     // `if` row stands in for the then, whose row is never drawn.
     node.kind === 'branch' ||
     !!thenBranch(node);
-  const nodeCollapsed = isCollapsed(node);
+  const nodeCollapsed = isE && (depth === 0 || searching) ? false : isCollapsed(node);
   const isDropInto = dropTarget?.intoId === node.id;
 
   let { icon, label } = describeNode(node, ctx.liveClassesById?.get(node.id));
@@ -868,8 +996,9 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
     v === 'B' && isDropInto ? 'proto-into-b' : '',
     v === 'C' && proto.dropParentId === node.id ? 'proto-drop-parent' : '',
     v === 'C' && isHiddenBare ? 'is-hidden-node' : '',
-    v === 'E' && showChildren ? 'proto-e-container' : '',
-    v === 'E' && dn.cls ? 'proto-e-shared' : '',
+    isE && depth === 0 ? 'proto-e-root' : '',
+    isE && ctx.matchIds && !ctx.matchIds.has(node.id) ? 'proto-e-context' : '',
+    isE && ctx.matchIds?.has(node.id) ? 'proto-e-match' : '',
     v === 'E' && isHiddenBare ? 'proto-e-hidden' : '',
   ].join(' ');
 
@@ -886,13 +1015,13 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           ...(v === 'E'
-            ? { marginLeft: 22 + depth * 18, paddingLeft: 8, ['--proto-depth' as string]: depth }
+            ? { marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 18, paddingLeft: 8, minWidth: `calc(100% - ${depth === 0 ? 0 : 22 + (depth - 1) * 18}px)`, ['--proto-indent' as string]: `${depth === 0 ? 0 : 22 + (depth - 1) * 18}px` }
             : { paddingLeft: 6 + depth * 16 }),
           ...(isDropInto && !zoned ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
         // A branch is part of its condition's shape, not a node you can move
         // or drop somewhere else.
-        draggable={node.kind !== 'chunk-group' && node.kind !== 'branch'}
+        draggable={!searching && node.kind !== 'chunk-group' && node.kind !== 'branch'}
         onDragStart={(e) => {
           e.stopPropagation();
           e.dataTransfer.setData(DND.node, node.id);
@@ -987,10 +1116,27 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         )}
         <span className="icon" aria-hidden="true">{icon}</span>
         {nameable && proto.renamingId === node.id ? (
-          <RenameField id={node.id} initial={protoLabel ?? ''} />
+          <RenameField id={node.id} initial={protoLabel ?? ''} {...(ctx.onSetLabel ? { onCommit: ctx.onSetLabel } : {})} />
         ) : nameable && v === 'E' ? (
           <span className="label proto-e-label">
-            <span className="proto-e-chip">{dn.tag}</span>
+            {node.kind === 'element' && ctx.onChangeTag ? (
+              <button
+                type="button"
+                className="proto-e-chip is-button"
+                aria-label={`Change tag ${dn.tag}`}
+                onMouseDown={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect(node.id);
+                  openTagPicker(proto.tagPickerId === node.id ? null : node.id);
+                }}
+              >
+                {dn.tag}
+              </button>
+            ) : (
+              <span className="proto-e-chip">{dn.tag}</span>
+            )}
             <span className="proto-e-name">{protoLabel ?? (dn.cls ? `.${dn.cls}` : '')}</span>
           </span>
         ) : nameable && v === 'B' ? (
@@ -1069,6 +1215,16 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         {nameable ? <TrailingActions variant={v} h={h} /> : null}
       </div>
       {nameable && v === 'B' ? <AddAfterPill depth={depth} onAdd={h.onAddAfter} /> : null}
+      {isE && proto.tagPickerId === node.id && ctx.onChangeTag ? (
+        <div className="proto-tag-anchor" style={{ marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 18 }}>
+          <TagPicker
+            current={dn.tag}
+            options={ctx.tagNames ?? []}
+            onClose={() => openTagPicker(null)}
+            onPick={(t) => { openTagPicker(null); void ctx.onChangeTag?.(t); }}
+          />
+        </div>
+      ) : null}
 
       {showChildren && !nodeCollapsed && (
         <>

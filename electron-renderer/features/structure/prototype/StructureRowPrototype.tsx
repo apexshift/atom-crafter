@@ -58,10 +58,30 @@ function Btn({ label, onPress, children }: { label: string; onPress: () => void;
 }
 
 export function TrailingActions({ variant, h }: { variant: RowVariant; h: RowActionHandlers }) {
-  if (variant === 'A' || variant === 'D' || variant === 'E') {
+  if (variant === 'E') {
+    return (
+      <span className="proto-actions proto-actions-a proto-kebab">
+        <button
+          type="button"
+          className="proto-row-btn"
+          aria-label="Element actions"
+          title="Element actions"
+          {...act(() => undefined)}
+          onClick={(e) => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            h.onMore(r.left, r.bottom + 2);
+          }}
+        >
+          ⠇
+        </button>
+      </span>
+    );
+  }
+  if (variant === 'A' || variant === 'D') {
     return (
       <span className="proto-actions proto-actions-a">
-        {(variant === 'D' || variant === 'E') && h.hasBranch ? (
+        {variant === 'D' && h.hasBranch ? (
           <Btn label={h.branchExpanded ? 'Collapse this and everything inside' : 'Expand this and everything inside'} onPress={h.onToggleBranch}>
             {h.branchExpanded ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
           </Btn>
@@ -126,7 +146,13 @@ export function AddAfterPill({ depth, onAdd }: { depth: number; onAdd: () => voi
   );
 }
 
-export function RenameField({ id, initial }: { id: string; initial: string }) {
+export function RenameField({ id, initial, onCommit }: { id: string; initial: string; onCommit?: (text: string) => void }) {
+  const done = (t: string) => {
+    if (onCommit) {
+      if (t.trim() !== initial.trim()) onCommit(t.trim());
+      cancelRename();
+    } else commitRename(id, t);
+  };
   const [text, setText] = useState(initial);
   return (
     <input
@@ -140,10 +166,10 @@ export function RenameField({ id, initial }: { id: string; initial: string }) {
       onMouseDown={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === 'Enter') commitRename(id, text);
+        if (e.key === 'Enter') done(text);
         if (e.key === 'Escape') cancelRename();
       }}
-      onBlur={() => commitRename(id, text)}
+      onBlur={() => done(text)}
     />
   );
 }

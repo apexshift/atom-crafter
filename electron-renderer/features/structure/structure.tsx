@@ -37,12 +37,18 @@ function StructureBody() {
     pasteNode,
     hasClipboard,
     setRawSource,
+    setComment,
+    changeTag,
+    tagOptions,
   } = useEditorPanel();
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
   const setPseudoScope = useSelectionStore((s) => s.setPseudoScope);
   const setHoverNodeId = useSelectionStore((s) => s.setHoverNodeId);
   return (
     <StructurePanel
+      onSetLabel={setComment}
+      onChangeTag={changeTag}
+      tagNames={tagOptions.filter((t) => !t.kind || t.kind === 'element').map((t) => t.name)}
       pageState={pageState}
       currentPage={currentPage}
       layouts={scan.layouts}

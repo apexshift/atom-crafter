@@ -24,14 +24,19 @@ type State = {
   renamingId: string | null;
   labels: Record<string, string>;
   toast: string | null;
+  search: string;
+  filter: StructureFilter;
+  tagPickerId: string | null;
 };
+
+export type StructureFilter = 'all' | 'elements' | 'components' | 'text' | 'hidden' | 'labelled';
 
 function readVariant(): RowVariant {
   const v = globalThis.localStorage?.getItem(KEY);
   return v === 'B' || v === 'C' || v === 'D' || v === 'E' ? v : 'A';
 }
 
-let state: State = { variant: readVariant(), zone: null, dropParentId: undefined, renamingId: null, labels: {}, toast: null };
+let state: State = { variant: readVariant(), zone: null, dropParentId: undefined, renamingId: null, labels: {}, toast: null, search: '', filter: 'all', tagPickerId: null };
 const listeners = new Set<() => void>();
 
 function set(patch: Partial<State>): void {
@@ -111,4 +116,16 @@ export function defaultName(node: Node): { tag: string; cls: string | null } {
   const classes = raw?.type === 'string' ? raw.value.trim().split(/\s+/).filter(Boolean) : [];
   const shared = classes.find((c) => !isElementClass(c)) ?? null;
   return { tag, cls: shared };
+}
+
+export function setSearch(search: string): void {
+  set({ search });
+}
+
+export function setFilter(filter: StructureFilter): void {
+  set({ filter });
+}
+
+export function openTagPicker(id: string | null): void {
+  set({ tagPickerId: id });
 }
