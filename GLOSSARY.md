@@ -12,6 +12,10 @@ _Avoid_: page tree, AST, DOM
 The manager-rail tree of the open page. Each row is a page-model node or a pseudo layer, named the way undo history names that element.
 _Avoid_: Navigator
 
+**Label**:
+The name a user gives an element in Structure, kept as the comment above it and never output to the built site. Full definition in CONTEXT.md.
+_Avoid_: note, custom name
+
 **Viewing · Editing**:
 Canvas honesty chrome when the highlighted width band and the **editing breakpoint** diverge (All / custom view-modes, or drag/squeeze). Full definition in CONTEXT.md.
 _Avoid_: current breakpoint, device mode
