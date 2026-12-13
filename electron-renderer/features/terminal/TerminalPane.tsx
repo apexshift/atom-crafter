@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
-import { useExternalSync } from '../../framework/index.ts';
+import { nextFrame, useExternalSync } from '../../framework/index.ts';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -298,8 +298,8 @@ const TerminalPane = forwardRef<TerminalPaneHandle, TerminalPaneProps>(function 
         // xterm's render service finishes initializing after a paint frame;
         // fitting before that throws from Viewport._innerRefresh. The double
         // RAF waits it out, then unlocks fits.
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
+        nextFrame(() =>
+          nextFrame(() => {
             if (runDisposed) return;
             ready.current = true;
             safeFit();
