@@ -17,6 +17,10 @@ import { standaloneNativeClass } from './useNativeModel'
 import type { StyleScanState } from './useEmbedScan'
 import { withoutClasses, addLoneClass, typedClassSelector } from './useClassSync'
 import type { RefObject } from 'react'
+import { findNode } from './lib/host'
+import { mintsOnFirstEdit } from './lib/element-only'
+import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
+import { useHostClassList } from './useHostClassList.ts'
 
 export function useSelectorChoice({ reader, rootRef, save, scan, target, removedClasses }: {
   reader: HostReader
@@ -43,6 +47,10 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   )
   const model = scanState?.model
   const tokens = useMemo(() => snapshotTokens(snapshot), [snapshot])
+  const projectClasses = useHostClassList('projectClasses')
+  const markupClasses = useHostClassList('markupClasses')
+  const { nodes, selectedId } = reader.getState()
+  const mintsOnEdit = mintsOnFirstEdit(selectedId ? findNode(nodes, selectedId)?.kind : undefined, snapshot?.classes ?? [])
   // Autocomplete suggestions for the add-selector input: the element's tag, each
   // class, each data attribute (presence, then valued), then its combo class chains
   // (cumulative in applied order, like a classic panel combos).
@@ -91,13 +99,13 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
       setSelectedTokens(keptTokens)
       return
     }
-    const next = defaultSelectorTokens(tokens)
+    const next = mintsOnEdit ? [] : defaultSelectorTokens(tokens)
     setSelectedTokens(next)
     setSelectedSelectorText(null)
     setActiveNest(null)
     typedPathRef.current = null
     defaultTokensRef.current = next
-    pendingDefaultRef.current = true
+    pendingDefaultRef.current = !mintsOnEdit
     // Keep the current query (context) — switching elements stays on the same
     // breakpoint/query so you can style a different element within it. It only
     // changes when you pick a different query yourself.
@@ -124,8 +132,8 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // appended here, so the first edit writes that layer.
   const activeSelector = selectorForScope(selectedSelectorText ?? selectedSelector, pseudoScope)
   activeSelectorRef.current = activeSelector
-  const firstClass = snapshot?.classes?.[0]
-  const editSelector = activeSelector || (firstClass ? `.${firstClass}` : snapshot?.tag ?? '')
+  const firstClass = snapshot?.classes?.find(isElementClass) ?? snapshot?.classes?.[0]
+  const editSelector = activeSelector || (firstClass ? `.${firstClass}` : mintsOnEdit ? '' : snapshot?.tag ?? '')
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
     pendingDefaultRef.current = false
@@ -225,9 +233,16 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     })
   }, [focusProp])
 
+  const mintForEdit = (): string | null => {
+    if (!mintsOnEdit) return null
+    const selector = `.${mintElementClass(new Set([...projectClasses, ...markupClasses]))}`
+    addTypedSelector(selector)
+    return selector
+  }
+
   return {
     snapshot, model, tokens, selectorSuggestions, elementIdentity, activeSelector, editSelector,
-    selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector,
+    selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector, mintForEdit,
   }
 }
 

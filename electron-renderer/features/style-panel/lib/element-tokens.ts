@@ -3,6 +3,7 @@
 // selector can target. Used by the header ClassPicker.
 
 import type { ClassToken } from '../components/ClassPicker'
+import { isElementClass } from '../../../../shared/elementClass.ts'
 import type { ElementSnapshot } from './types'
 import { hostClassToCss } from './embed-sources'
 
@@ -79,7 +80,8 @@ export function selectorToClassTokens(selectorText: string, tokens: ClassToken[]
  */
 export function defaultSelectorTokens(tokens: ClassToken[]): string[] {
   const classes = tokens.filter((token) => token.kind === 'class')
-  if (classes.length) return [classes[0].name]
+  const first = classes.find((token) => isElementClass(token.label ?? '')) ?? classes[0]
+  if (first) return [first.name]
   const attrs = tokens.filter((token) => token.kind === 'attribute')
   if (attrs.length) return [attrs[attrs.length - 1].name]
   return tokens.length ? [tokens[0].name] : []
