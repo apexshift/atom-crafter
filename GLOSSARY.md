@@ -32,6 +32,10 @@ _Avoid_: style-panel control dot, responsive badge
 Where ordinary Styles Panel edits are written — a project stylesheet or `<style>` block. Full definition in CONTEXT.md. Prefer in user-facing copy. Hot-path code uses `StyleDoc` / `StyleSource` / `writeStyleDoc` (#799); some file/hook names still say Embed.
 _Avoid_: HTML embed (product voice), third-party designer class style
 
+**Hidden element**:
+An element with `hidden` in its source, hidden on the site and the canvas. Hiding on the canvas only is a separate, temporary editing aid. Full definition in CONTEXT.md.
+_Avoid_: invisible element, display none
+
 **Element class**:
 The `ace-xxxxxxxx` class the app gives an element when it is inserted; its last two characters are a check, so a hand-written class is never one. It is that element's own handle and the default target of its style edits, and its rules win over a shared class's. Full definition in CONTEXT.md.
 _Avoid_: atom-uuid, atom class, element ID, default class
