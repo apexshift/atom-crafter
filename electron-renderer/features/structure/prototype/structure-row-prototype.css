@@ -130,12 +130,12 @@
 .structure-node.proto-variant-e.is-component .proto-e-chip { color: #c4b5fd; background: rgba(139, 92, 246, 0.16); }
 .structure-node.proto-variant-e.is-component .proto-e-name { color: #a78bfa; }
 
-.structure-node.proto-variant-e.selected { background: rgba(202, 138, 4, 0.32); border-color: #ca8a04; }
-.structure-node.proto-variant-e.selected .proto-e-chip { color: #1c1917; background: #fcd34d; }
-.structure-node.proto-variant-e.selected .proto-e-name { color: #fcd34d; }
-.structure-node.proto-variant-e.selected .icon { color: #fcd34d; }
+.structure-node.proto-variant-e.selected { background: rgba(121, 224, 156, 0.16); border-color: #79E09C; }
+.structure-node.proto-variant-e.selected .proto-e-chip { color: #10291a; background: #79E09C; }
+.structure-node.proto-variant-e.selected .proto-e-name { color: #79E09C; }
+.structure-node.proto-variant-e.selected .icon { color: #79E09C; }
 .structure-node.proto-variant-e .proto-actions-a { background: linear-gradient(to right, transparent, var(--color-bg-hover) 10px); }
-.structure-node.proto-variant-e.selected .proto-actions-a { background: linear-gradient(to right, transparent, #4a3a12 10px); }
+.structure-node.proto-variant-e.selected .proto-actions-a { background: linear-gradient(to right, transparent, #20382a 10px); }
 .structure-node.proto-variant-e.proto-zone-inside { outline-offset: 1px; }
 .structure-node.proto-variant-e .proto-actions-a { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin: 0; }
 .structure-node.proto-variant-e .label { flex: 1 1 auto; }
@@ -163,7 +163,7 @@
 }
 .proto-tag-input {
   width: 100%; box-sizing: border-box; height: 30px; padding: 0 8px; border-radius: 4px;
-  border: 2px solid #fcd34d !important; outline: none; background: transparent; color: var(--color-text-primary); font: inherit;
+  border: 2px solid #79E09C !important; outline: none; background: transparent; color: var(--color-text-primary); font: inherit;
 }
 .proto-tag-list { max-height: 260px; overflow-y: auto; margin-top: 6px; }
 .proto-tag-option {
@@ -187,7 +187,7 @@
 .proto-menu-item:hover:not(:disabled) { background: var(--color-bg-hover); }
 .proto-menu-item:disabled { opacity: .4; cursor: default; }
 .proto-menu-item.is-danger:hover { color: var(--color-danger); }
-.proto-menu-item.is-checked { color: #fcd34d; }
+.proto-menu-item.is-checked { color: #79E09C; }
 .proto-menu-divider { height: 1px; margin: 4px 0; background: var(--color-border-subtle); }
 .proto-move { display: inline-flex; gap: 4px; }
 .proto-move-btn {
@@ -195,7 +195,7 @@
 }
 .proto-move-btn:disabled { opacity: .3; cursor: default; }
 
-.proto-search { position: relative; display: flex; gap: 6px; padding: 8px 8px 6px; border-bottom: 1px solid var(--color-border-subtle); }
+.proto-search { position: relative; display: flex; gap: 6px; padding: 8px 8px 10px; border-bottom: 1px solid var(--color-border-default); }
 .proto-search-field {
   flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 5px;
   background: var(--color-bg-hover); color: var(--color-text-tertiary);
@@ -205,8 +205,17 @@
   width: 30px; height: 28px; border-radius: 5px; border: 1px solid var(--color-border-default); background: transparent;
   color: var(--color-text-secondary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
-.proto-filter-btn.is-on { color: #fcd34d; border-color: #ca8a04; }
+.proto-filter-btn.is-on { color: #79E09C; border-color: #79E09C; }
 .proto-filter-menu {
   position: absolute; right: 8px; top: 40px; z-index: 50; min-width: 160px; padding: 4px 0;
   background: var(--color-bg-surface); border: 1px solid var(--color-border-default); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
 }
+
+.proto-search-field input, .proto-search-field input:focus, .proto-search-field input:hover {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none !important; padding: 0; height: auto;
+}
+.proto-search-field:focus-within { box-shadow: 0 0 0 1px var(--color-border-default); }
+.proto-tag-empty { padding: 8px 4px 2px; font-size: 11px; color: var(--color-text-tertiary); }
+.proto-variant-e-gaps { padding-top: 8px !important; }
+.proto-variant-e-gaps > .frontmatter-node { margin: 0 0 8px !important; }
+.structure-node.proto-variant-e.proto-e-root { margin-top: 0; }

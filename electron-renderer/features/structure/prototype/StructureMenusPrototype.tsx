@@ -3,7 +3,18 @@ import { useBeforePaint, useDomListener } from '../../../framework/index.ts';
 import { SearchIcon, FilterIcon } from '../../../primitives/icons/index.ts';
 import { setFilter, setSearch, useRowPrototype, type StructureFilter } from './structureRowPrototype.ts';
 
-const COMMON_TAGS = ['div', 'section', 'a', 'article', 'nav', 'header', 'footer', 'main', 'aside', 'ol', 'ul', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'figure', 'img', 'button', 'form'];
+const TAG_FAMILIES: readonly (readonly string[])[] = [
+  ['p', 'span', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'label', 'strong', 'em', 'small', 'figcaption'],
+  ['div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'nav', 'figure', 'address'],
+  ['ul', 'ol'],
+  ['li', 'dt', 'dd'],
+  ['a', 'button'],
+];
+
+export function relatedTags(tag: string): readonly string[] {
+  const t = tag.toLowerCase();
+  return TAG_FAMILIES.find((f) => f.includes(t)) ?? [];
+}
 
 function useDismiss(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   useDomListener(() => document, 'mousedown', (e) => {
@@ -23,22 +34,24 @@ export function TagPicker({ current, options, onPick, onClose }: {
   const ref = useRef<HTMLDivElement>(null);
   const [q, setQ] = useState('');
   useDismiss(ref, onClose);
-  const pool = Array.from(new Set([...COMMON_TAGS, ...options]));
-  const shown = pool.filter((t) => t !== current && t.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 40);
+  void options;
+  const pool = relatedTags(current);
+  const shown = pool.filter((t) => t !== current && t.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <div ref={ref} className="proto-tag-picker" role="dialog" aria-label="Change tag" onClick={(e) => e.stopPropagation()}>
       <input
         autoFocus
         className="proto-tag-input"
-        placeholder="Type an HTML tag and hit Enter"
+        placeholder={`Change <${current}> to…`}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
           e.stopPropagation();
-          if (e.key === 'Enter' && q.trim()) onPick(q.trim().toLowerCase());
+          if (e.key === 'Enter' && shown[0]) onPick(shown[0]);
           if (e.key === 'Escape') onClose();
         }}
       />
+      {shown.length === 0 ? <div className="proto-tag-empty">{pool.length ? 'No related tag matches' : `<${current}> has no related tags`}</div> : null}
       <div className="proto-tag-list" role="listbox">
         {shown.map((t) => (
           <button key={t} type="button" role="option" aria-selected={false} className="proto-tag-option" onClick={() => onPick(t)}>

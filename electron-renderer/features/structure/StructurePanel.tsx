@@ -1015,7 +1015,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           ...(v === 'E'
-            ? { marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 18, paddingLeft: 8, minWidth: `calc(100% - ${depth === 0 ? 0 : 22 + (depth - 1) * 18}px)`, ['--proto-indent' as string]: `${depth === 0 ? 0 : 22 + (depth - 1) * 18}px` }
+            ? { marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 9, paddingLeft: 8, minWidth: `calc(100% - ${depth === 0 ? 0 : 22 + (depth - 1) * 9}px)`, ['--proto-indent' as string]: `${depth === 0 ? 0 : 22 + (depth - 1) * 9}px` }
             : { paddingLeft: 6 + depth * 16 }),
           ...(isDropInto && !zoned ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
@@ -1216,7 +1216,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       </div>
       {nameable && v === 'B' ? <AddAfterPill depth={depth} onAdd={h.onAddAfter} /> : null}
       {isE && proto.tagPickerId === node.id && ctx.onChangeTag ? (
-        <div className="proto-tag-anchor" style={{ marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 18 }}>
+        <div className="proto-tag-anchor" style={{ marginLeft: depth === 0 ? 0 : 22 + (depth - 1) * 9 }}>
           <TagPicker
             current={dn.tag}
             options={ctx.tagNames ?? []}
