@@ -1,18 +1,14 @@
 // consumer: Style inspector empty state, when the open page has no stylesheet and no style block
 import { relativeAssetPath } from '../../../client/workspace/useWorkspaceStore.ts'
 import { childrenOf, nameOf, type Node } from '../../../../engine/page/node.ts'
+import { frontmatterText } from '../../../../engine/astro/print.ts'
+import type { PageModel } from '../../../../shared/domain/pageModel.ts'
 
 const CSS_IMPORT_RE = /^\s*import\s+(?:[\s\S]*?\sfrom\s+)?['"][^'"]+\.css['"]/m
 
-export function pageHasStyleSurface(model: {
-  nodes?: Node[]
-  extraFrontmatter?: string | undefined
-  imports?: Array<{ path?: string }>
-} | null | undefined): boolean {
+export function pageHasStyleSurface(model: PageModel | null | undefined): boolean {
   if (!model) return false
-  if ((model.imports ?? []).some((item) => /\.css$/i.test(item.path ?? ''))) return true
-  if (CSS_IMPORT_RE.test(model.extraFrontmatter ?? '')) return true
-  return hasStyleBlock(model.nodes ?? [])
+  return CSS_IMPORT_RE.test(frontmatterText(model)) || hasStyleBlock(model.nodes)
 }
 
 function hasStyleBlock(nodes: Node[]): boolean {

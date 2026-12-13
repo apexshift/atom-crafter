@@ -31,12 +31,12 @@ import {
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery,
-  serializeImportLines,
   type PageModel,
   type Node,
 } from '../../engine/page/pageModel';
 import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../engine/asset/astroAssets.js';
 import { QUERY_MARK } from '../../engine/page/dataSuggest.js';
+import { frontmatterText } from '../../engine/astro/print.ts';
 import { childrenOf, nameOf, propsOf, type Props } from '../../engine/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
@@ -270,7 +270,7 @@ describe('pageModel — setFrontmatter', () => {
     expect(next.extraFrontmatter).toBe(`import type { BreadcrumbItem } from '../lib/breadcrumbs.ts';`);
   });
 
-  test('round-trips: serializeImportLines → setFrontmatter preserves named:true', () => {
+  test('round-trips: frontmatterText → setFrontmatter preserves named:true', () => {
     const original = [{
       name: 'buildBreadcrumbs',
       imported: 'buildBreadcrumbs',
@@ -278,8 +278,8 @@ describe('pageModel — setFrontmatter', () => {
       quote: "'",
       named: true as const,
     }];
-    const source = serializeImportLines(original).join('\n');
     const model = page([], { extraFrontmatter: '' });
+    const source = frontmatterText({ ...model, imports: original });
     const { model: next } = setFrontmatter(model, source);
     expect(next.imports).toEqual(original);
   });

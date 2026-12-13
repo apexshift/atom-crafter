@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { nextFrame, useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
+import { frontmatterImportCount } from '../../../engine/astro/print.ts';
 import { isDataBound } from '../../app/structureDataBound.ts';
 import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
 import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
@@ -340,6 +341,7 @@ export default function StructurePanel({
       <div className="props-empty">Select a page to edit.</div>
     );
   }
+  const importCount = frontmatterImportCount(model);
 
   const clearDrop = () => setDropTarget(null);
 
@@ -381,7 +383,7 @@ export default function StructurePanel({
           </span>
           <span className="label">Frontmatter</span>
           <span className="prop-preview">
-            {(model.imports || []).length} import{(model.imports || []).length === 1 ? '' : 's'}
+            {importCount} import{importCount === 1 ? '' : 's'}
           </span>
         </div>
 

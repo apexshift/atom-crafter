@@ -476,29 +476,6 @@ export function setComment(model: PageModel, nodeId: string, text: string): SetC
 const DEFAULT_IMPORT_RE = /import\s+(\w+)\s+from\s+(['"])([^'"]+)\2;?/g;
 const NAMED_IMPORT_RE = /import\s*\{([^}]*)\}\s*from\s*(['"])([^'"]+)\2;?/g;
 
-/** Serialize a list of PageImports to import statement strings.
- *  Groups named specifiers that share a path onto one line; preserves quote style. */
-export function serializeImportLines(imports: PageImport[]): string[] {
-  const lines: string[] = [];
-  const done = new Set<PageImport>();
-  for (const imp of imports) {
-    if (done.has(imp)) continue;
-    const q = imp.quote === '"' ? '"' : "'";
-    if (!imp.named) {
-      lines.push(`import ${imp.name} from ${q}${imp.path}${q};`);
-      continue;
-    }
-    const group = imports.filter((i) => i.named && i.path === imp.path);
-    for (const g of group) done.add(g);
-    const specs = group.map((g) => {
-      const base = g.imported && g.imported !== g.name ? `${g.imported} as ${g.name}` : g.name;
-      return g.typeOnly ? `type ${base}` : base;
-    });
-    lines.push(`import { ${specs.join(', ')} } from ${q}${imp.path}${q};`);
-  }
-  return lines;
-}
-
 export function setFrontmatter(model: PageModel, code: string): SetFrontmatterResult {
   return {
     model: producePageModel(model, (draft) => {

@@ -65,10 +65,7 @@ describe('style surface prompt', () => {
   });
 
   test('a css import or a style block is a surface, and a new sheet is imported from the page', () => {
-    const page = (extra: string, nodes: Node[] = []): { extraFrontmatter: string; nodes: Node[] } => ({
-      extraFrontmatter: extra,
-      nodes,
-    });
+    const page = (extra: string, nodes: Node[] = []) => ({ imports: [], extraFrontmatter: extra, nodes });
     expect(pageHasStyleSurface(page('')), 'a bare page has no surface').toBe(false);
     expect(pageHasStyleSurface(page("import '../styles/styles.css';")), 'a css import is a surface').toBe(true);
     expect(pageHasStyleSurface(page('', [
@@ -93,6 +90,20 @@ describe('style surface prompt', () => {
       ] },
     ];
     expect(styleBlockTarget(nodes)).toEqual({ parentId: 'head', index: 0 });
+  });
+
+  test('a css import above a component import is a surface', () => {
+    const parsed = parsePage(`---
+import '../styles/verify.css';
+import Card from '../components/Card.astro';
+---
+<html lang="en">
+  <head><title>Verify</title></head>
+  <body><Card>Verify</Card></body>
+</html>
+`);
+    if (!parsed.editable || !parsed.model) throw new Error('page did not parse');
+    expect(pageHasStyleSurface(parsed.model)).toBe(true);
   });
 
   test('inserting a style block lands in head and leaves one document', () => {
