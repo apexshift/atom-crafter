@@ -1253,8 +1253,8 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
             <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
           {showModelChildren && (
-            ctx.slotsOf?.(host)?.length
-              ? slotLanes(ctx.slotsOf(host) ?? [], kids).map((lane) => (
+            (ctx.slotsOf?.(host)?.length ?? 0) >= 2
+              ? slotLanes(ctx.slotsOf?.(host) ?? [], kids).map((lane) => (
                   <div key={lane.slot} className={`proto-e-group is-slot ${lane.known ? '' : 'is-unknown'}`}>
                     <SlotRow hostId={host.id} slot={lane.slot} known={lane.known} count={lane.nodes.filter((n) => n.kind !== 'comment').length} index={lane.endIndex} depth={depth + 1} ctx={ctx} />
                     <div className="proto-e-slot-kids">
@@ -1262,6 +1262,12 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
                     </div>
                   </div>
                 ))
+              : isE && isLayoutNode
+              ? (
+                  <div className="proto-e-slot-kids">
+                    <NodeList nodes={kids} parentId={host.id} depth={1} {...ctx} />
+                  </div>
+                )
               : node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
               ? slotGroupsOf(kids).map((group) => (
                   <React.Fragment key={group.slot ?? '__default__'}>
