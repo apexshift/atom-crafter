@@ -2,8 +2,8 @@ import postcss, { Rule, type Container, type Document } from 'postcss';
 
 export type ClassRenames = ReadonlyMap<string, string>;
 
-function classPattern(name: string): RegExp {
-  return new RegExp(`\\.${name.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`, 'g');
+export function classPattern(name: string): RegExp {
+  return new RegExp(`\\.${name.replace(/[^\w-]/g, '\\$&')}(?![\\w\\\\-])`, 'g');
 }
 
 function names(selector: string, name: string): boolean {
