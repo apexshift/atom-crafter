@@ -11,13 +11,12 @@ import { cornerLabel, formatCssCoordinateValueForPreview } from './preview'
 import { rawEditableHandleCssPoint } from './canvas-units'
 import { useClipPathEditor } from './useClipPathEditor'
 
-export default function ClipPath({ value, onApply, onClear }: {
+export default function ClipPath({ value, onPreview, onCommit, onClear }: {
   /** The clip-path currently on the target (as the style panel reads it for the
       active selector + breakpoint); the editor opens on it. */
   value?: string | null
-  /** The style panel's writers for the selected selector + breakpoint; they own
-      the target and undo. onApply gets a ready-to-use `clip-path` value. */
-  onApply: (value: string) => void
+  onPreview: (value: string) => void
+  onCommit: (value: string) => void
   onClear: () => void
 }) {
   const {
@@ -60,7 +59,7 @@ export default function ClipPath({ value, onApply, onClear }: {
     shortcutHelpControl,
     shortcutHelpPortalTarget,
     snapGuides,
-  } = useClipPathEditor({ value, onApply, onClear })
+  } = useClipPathEditor({ value, onPreview, onCommit, onClear })
 
   return (
     <div className="clip-path_component">

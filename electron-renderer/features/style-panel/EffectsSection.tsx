@@ -1024,28 +1024,6 @@ function clipPathType(value: string): string {
 // setProp/clearProp, and it opens on the value the panel reads for that selector.
 function ClipPathModal({ props, value, onClose }: { props: Props; value: string; onClose: () => void }) {
   const { setProp, liveSetProp, clearProp } = props
-  const pending = useRef<string | null>(null)
-  const timer = useRef<Cancel | null>(null)
-  const commit = () => {
-    if (timer.current != null) { timer.current(); timer.current = null }
-    if (pending.current != null) { setProp('clip-path', pending.current, false); pending.current = null }
-  }
-  // Flush any un-committed edit if the popup closes before it settles.
-  useExternalSync(() => commit, [])
-  // Stream fast previews as the shape is dragged; commit authoritatively (with the
-  // panel's native→embed fallback) once edits settle, so a drag doesn't fire a
-  // read-back per frame.
-  const onApply = (value: string) => {
-    liveSetProp('clip-path', value, false)
-    pending.current = value
-    timer.current?.()
-    timer.current = delay(commit, 350)
-  }
-  const onClear = () => {
-    if (timer.current != null) { timer.current(); timer.current = null }
-    pending.current = null
-    clearProp('clip-path')
-  }
   // Escape closes the sheet, unless something inside it (the preset list) already
   // took that Escape to close itself. With the shortcut help open, one Escape
   // closes both; pending edits are still flushed on unmount.
@@ -1069,7 +1047,12 @@ function ClipPathModal({ props, value, onClose }: { props: Props; value: string;
         </div>
         <div className="embed-editor_clip-modal-body">
           <Suspense fallback={<div className="embed-editor_clip-loading">Loading editor…</div>}>
-            <ClipPathEditor value={value} onApply={onApply} onClear={onClear} />
+            <ClipPathEditor
+              value={value}
+              onPreview={(next) => liveSetProp('clip-path', next, false)}
+              onCommit={(next) => setProp('clip-path', next, false)}
+              onClear={() => clearProp('clip-path')}
+            />
           </Suspense>
         </div>
       </div>

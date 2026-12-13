@@ -1,6 +1,6 @@
 {
   "lint": {
-    "local/no-raw-timer": 32,
+    "local/no-raw-timer": 30,
     "local/no-unvalidated-assertion": 20,
     "max-lines": 8
   },
