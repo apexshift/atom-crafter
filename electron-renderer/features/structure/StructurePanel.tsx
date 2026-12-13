@@ -40,7 +40,7 @@ import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
 import { hasProps, isParent, nameOf, type CommentNode } from '../../../engine/page/node.js';
 import { openTagPicker, clearDropFeedback, defaultName, setDropParent, setZone, startRename, toast, useRowPrototype, zoneFromPointer } from './prototype/structureRowPrototype.ts';
-import { ElementMenu, SearchBar, TagPicker, type MenuItem } from './prototype/StructureMenusPrototype.tsx';
+import { ElementMenu, SearchBar, TagPicker, relatedTags, type MenuItem } from './prototype/StructureMenusPrototype.tsx';
 import { isElementClass } from '../../../shared/elementClass.ts';
 import { AddAfterPill, LeadingGutter, PrototypeSwitcher, RenameField, TrailingActions, type RowActionHandlers } from './prototype/StructureRowPrototype.tsx';
 
@@ -470,7 +470,7 @@ export default function StructurePanel({
       { kind: 'divider' },
     ];
     if (isEl || isComp) items.push({ kind: 'item', label: note ? 'Rename label…' : 'Add label…', run: () => { onSelect(nodeId); startRename(nodeId); } });
-    if (isEl) items.push({ kind: 'item', label: 'Change tag…', run: () => { onSelect(nodeId); openTagPicker(nodeId); } });
+    if (isEl) items.push({ kind: 'item', label: 'Change tag…', disabled: relatedTags(d.tag).length === 0, run: () => { onSelect(nodeId); openTagPicker(nodeId); } });
     if (isEl && hasElementClass) items.push({ kind: 'item', label: 'Move styles to a class…', run: () => toast('Move to a class: picks or names a shared class, moves this element\'s rules into it') });
     items.push(
       { kind: 'divider' },
@@ -1119,7 +1119,11 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           <RenameField id={node.id} initial={protoLabel ?? ''} {...(ctx.onSetLabel ? { onCommit: ctx.onSetLabel } : {})} />
         ) : nameable && v === 'E' ? (
           <span className="label proto-e-label">
-            {node.kind === 'element' && ctx.onChangeTag ? (
+            {node.kind === 'element' && ctx.onChangeTag && relatedTags(dn.tag).length === 0 ? (
+              <button type="button" className="proto-e-chip is-button is-disabled" disabled aria-label={`${dn.tag} has no related tags`} title={`<${dn.tag}> has no related tags to change to`}>
+                {dn.tag}
+              </button>
+            ) : node.kind === 'element' && ctx.onChangeTag ? (
               <button
                 type="button"
                 className="proto-e-chip is-button"
@@ -1227,7 +1231,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
       ) : null}
 
       {showChildren && !nodeCollapsed && (
-        <>
+        <div className={isE ? 'proto-e-children' : undefined} style={isE ? { ['--guide-x' as string]: `${22 + depth * 9 - 13}px` } : undefined}>
           {hasBefore && (
             <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
@@ -1246,7 +1250,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           {hasAfter && (
             <PseudoLayer nodeId={node.id} pseudo="after" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'after'} onSelect={onSelect} onHoverNode={onHoverNode} />
           )}
-        </>
+        </div>
       )}
     </>
   );

@@ -102,7 +102,6 @@
 
 .proto-variant-e-gaps .nav-gap { height: 0 !important; min-height: 0 !important; pointer-events: none; }
 .proto-variant-e-gaps .nav-gap .drop-indicator { display: none; }
-.proto-variant-e-gaps { background-image: repeating-linear-gradient(to bottom, var(--color-border-strong) 0 2px, transparent 2px 5px); background-size: 1px 100%; background-repeat: no-repeat; background-position: 12px 0; }
 
 .structure-node.proto-variant-e {
   box-sizing: border-box; width: auto; min-width: 0; height: 30px; margin-top: 3px; margin-bottom: 3px; gap: 8px;
@@ -146,7 +145,6 @@
 }
 .structure-node.proto-variant-e.proto-e-root::before { display: none; }
 .structure-node.proto-variant-e.proto-e-root .drag-handle { display: none; }
-.proto-variant-e-gaps { background-position: 10px 0; }
 .proto-e-label { overflow: visible; }
 .proto-e-name { overflow: visible; white-space: nowrap; }
 .proto-e-chip.is-button { border: 0; cursor: pointer; }
@@ -195,7 +193,7 @@
 }
 .proto-move-btn:disabled { opacity: .3; cursor: default; }
 
-.proto-search { position: relative; display: flex; gap: 6px; padding: 8px 8px 10px; border-bottom: 1px solid var(--color-border-default); }
+.proto-search { position: relative; display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--color-border-default); }
 .proto-search-field {
   flex: 1; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 5px;
   background: var(--color-bg-hover); color: var(--color-text-tertiary);
@@ -219,3 +217,14 @@
 .proto-variant-e-gaps { padding-top: 8px !important; }
 .proto-variant-e-gaps > .frontmatter-node { margin: 0 0 8px !important; }
 .structure-node.proto-variant-e.proto-e-root { margin-top: 0; }
+
+.proto-e-children { position: relative; }
+.proto-e-children::before {
+  content: ''; position: absolute; left: var(--guide-x); top: 0; bottom: 18px; width: 0; pointer-events: none;
+  border-left: 1px dashed var(--color-border-strong);
+}
+.structure-node.proto-variant-e::before { left: -13px !important; width: 12px !important; }
+.structure-node.proto-variant-e.proto-e-root::before { display: none; }
+.proto-e-chip.is-disabled { color: var(--color-text-tertiary); background: transparent; box-shadow: inset 0 0 0 1px var(--color-border-default); cursor: default; filter: none; }
+.proto-e-chip.is-disabled:hover { filter: none; box-shadow: inset 0 0 0 1px var(--color-border-default); }
+.structure-node.proto-variant-e.selected .proto-e-chip.is-disabled { color: #79E09C; background: transparent; box-shadow: inset 0 0 0 1px #79E09C; }

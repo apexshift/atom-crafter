@@ -61,6 +61,11 @@ export function TrailingActions({ variant, h }: { variant: RowVariant; h: RowAct
   if (variant === 'E') {
     return (
       <span className="proto-actions proto-actions-a proto-kebab">
+        {h.hasBranch ? (
+          <Btn label={h.branchExpanded ? 'Collapse this and everything inside' : 'Expand this and everything inside'} onPress={h.onToggleBranch}>
+            {h.branchExpanded ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
+          </Btn>
+        ) : null}
         <button
           type="button"
           className="proto-row-btn"
