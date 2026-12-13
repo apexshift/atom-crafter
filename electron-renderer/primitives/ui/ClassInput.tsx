@@ -3,6 +3,7 @@ import React, { useRef, useState, type KeyboardEvent, type MouseEvent, type Reac
 import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
 import { useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
+import { isElementClass } from '../../../shared/elementClass.ts';
 
 const collator = new Intl.Collator(undefined, { numeric: true });
 
@@ -31,7 +32,10 @@ type PopupPos = { left: number; top: number; width: number };
 // it, Backspace removes the tag before the caret), and typing filters a
 // suggestion list of every class used across the project.
 export default function ClassInput({ value, suggestions = [], onChange }: ClassInputProps): ReactElement {
-  const tokens = String(value || '').trim().split(/\s+/).filter(Boolean);
+  const all = String(value || '').trim().split(/\s+/).filter(Boolean);
+  const slots = all.flatMap((t, i) => (isElementClass(t) ? [] : [i]));
+  const tokens = all.filter((t) => !isElementClass(t));
+  const offered = suggestions.filter((s) => !isElementClass(s));
   const [caret, setCaret] = useState(tokens.length);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -51,19 +55,19 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
     const t = text.trim();
     setDraft('');
     if (!t) return;
-    if (tokens.includes(t)) {
-      setCaret(tokens.indexOf(t) + 1);
+    if (all.includes(t)) {
+      if (tokens.includes(t)) setCaret(tokens.indexOf(t) + 1);
       return;
     }
-    const next = [...tokens];
-    next.splice(at, 0, t); // insert at the caret
+    const next = [...all];
+    next.splice(slots[at] ?? all.length, 0, t);
     setCaret(at + 1);
     commit(next);
   };
 
   const removeAt = (i: number) => {
     if (i < 0 || i >= tokens.length) return;
-    const next = tokens.filter((_, j) => j !== i);
+    const next = all.filter((_, j) => j !== slots[i]);
     setCaret(Math.max(0, i));
     commit(next);
   };
@@ -82,8 +86,8 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
   // de-duplication: a transient repeat is invisible and never saved, while
   // collapsing the list mid-preview would shift every index under it.
   const writeAt = (i: number, cls: string, { immediate, dedupe }: { immediate: boolean; dedupe: boolean }) => {
-    let next = tokens.map((t, j) => (j === i ? cls : t));
-    if (dedupe) next = next.filter((t, j, all) => all.indexOf(t) === j);
+    let next = all.map((t, j) => (j === slots[i] ? cls : t));
+    if (dedupe) next = next.filter((t, j, list) => list.indexOf(t) === j);
     onChange(next.join(' '), immediate);
   };
 
@@ -150,13 +154,13 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
   const familyOf = (cls: string): string[] => {
     const prefix = familyPrefix(cls);
     if (!prefix) return [];
-    const pool = new Set([...suggestions, ...tokens]);
+    const pool = new Set([...offered, ...tokens]);
     return [...pool].filter((s) => s.startsWith(prefix)).sort(collator.compare);
   };
 
   const query = draft.trim().toLowerCase();
   const matches = query
-    ? suggestions
+    ? offered
         .filter((s) => s.toLowerCase().includes(query) && !tokens.includes(s))
         .sort((a, b) => {
           // Prefix matches first, then shortest.

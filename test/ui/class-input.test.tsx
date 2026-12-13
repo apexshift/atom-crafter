@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import ClassInput from '../../electron-renderer/primitives/ui/ClassInput.tsx';
+
+const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+
+describe('ClassInput and element classes', () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  let writes: string[];
+
+  beforeEach(() => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    writes = [];
+  });
+
+  afterEach(async () => {
+    await act(async () => { root.unmount(); });
+    host.remove();
+  });
+
+  async function show(value: string, suggestions: string[] = []) {
+    await act(async () => {
+      root.render(<ClassInput value={value} suggestions={suggestions} onChange={(v) => writes.push(v)} />);
+    });
+  }
+
+  const field = () => {
+    const input = host.querySelector<HTMLInputElement>('.class-input-field');
+    if (!input) throw new Error('class field missing');
+    return input;
+  };
+  const tags = () => [...host.querySelectorAll('.class-tag')].map((el) => el.textContent);
+  const offered = () => [...document.querySelectorAll('.class-suggest .dd-option-label')].map((el) => el.textContent);
+
+  async function type(value: string) {
+    if (!valueSetter) throw new Error('input value setter missing');
+    await act(async () => {
+      field().focus();
+      valueSetter.call(field(), value);
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async function press(key: string) {
+    await act(async () => {
+      field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+  }
+
+  test('an element class is not shown as a tag', async () => {
+    await show('card atom-k3f9q2');
+    expect(tags()).toEqual(['card']);
+  });
+
+  test('adding a class keeps the element class in its place', async () => {
+    await show('card atom-k3f9q2');
+    await type('big');
+    await press('Enter');
+    expect(writes).toEqual(['card atom-k3f9q2 big']);
+  });
+
+  test('adding before a shown class inserts ahead of it', async () => {
+    await show('atom-k3f9q2 card');
+    await press('ArrowLeft');
+    await type('big');
+    await press('Enter');
+    expect(writes).toEqual(['atom-k3f9q2 big card']);
+  });
+
+  test('removing the last shown class leaves the element class', async () => {
+    await show('card atom-k3f9q2');
+    await press('Backspace');
+    expect(writes).toEqual(['atom-k3f9q2']);
+  });
+
+  test('switching a class within its family keeps the element class', async () => {
+    await show('atom-k3f9q2 btn-sm', ['btn-lg']);
+    const tag = host.querySelector('.class-tag');
+    if (!tag) throw new Error('tag missing');
+    await act(async () => {
+      tag.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    });
+    const option = [...document.querySelectorAll('.class-family .dd-option')].find((el) => el.textContent === 'btn-lg');
+    if (!(option instanceof HTMLElement)) throw new Error('family menu did not offer btn-lg');
+    await act(async () => { option.click(); });
+    expect(writes.at(-1)).toBe('atom-k3f9q2 btn-lg');
+  });
+
+  test('autocomplete does not offer an element class', async () => {
+    await show('card atom-k3f9q2', ['atom-k3f9q2', 'atom-hero']);
+    await type('atom');
+    expect(offered()).toEqual(['atom-hero']);
+  });
+});
