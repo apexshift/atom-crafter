@@ -107,6 +107,7 @@ describe('Style view toggle', () => {
       selectors: [],
       suggestions: [],
       activeSelector: '.card',
+      editSelector: '.card',
       onSelectActive: () => {},
       onDeselect: () => {},
       onAddSelector: () => {},

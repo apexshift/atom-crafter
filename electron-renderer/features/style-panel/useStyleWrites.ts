@@ -58,7 +58,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
   const { typedPathRef } = target
   const { onSetProp, onClearProp, onPatchProps, onRevertProp, onLiveSetProp, liveOriginRef } = edits
-  const { model, activeSelector, selectActiveSelector, snapshot } = choice
+  const { model, activeSelector, editSelector, selectActiveSelector } = choice
   const { currentContext } = contexts
   const { resolved } = style
   const { selectedEmbedKey } = source
@@ -258,18 +258,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // First edit with no chip selected: pick a default CSS selector — the element's
   // first class, else its tag — so the Style surface write has a target (#797).
   const autoSelectForEdit = (): { embedSelector: string } | null => {
-    const className = snapshot?.classes?.[0]
-    if (className) {
-      const sel = `.${className}`
-      selectActiveSelector(sel)
-      return { embedSelector: sel }
-    }
-    const tag = snapshot?.tag
-    if (tag) {
-      selectActiveSelector(tag)
-      return { embedSelector: tag }
-    }
-    return null
+    if (!editSelector) return null
+    selectActiveSelector(editSelector)
+    return { embedSelector: editSelector }
   }
   // `prop` may be a list (linked spacing sides) — one write so concurrent saves
   // cannot race and keep only the last property.

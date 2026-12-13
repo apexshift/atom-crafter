@@ -124,6 +124,8 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // appended here, so the first edit writes that layer.
   const activeSelector = selectorForScope(selectedSelectorText ?? selectedSelector, pseudoScope)
   activeSelectorRef.current = activeSelector
+  const firstClass = snapshot?.classes?.[0]
+  const editSelector = activeSelector || (firstClass ? `.${firstClass}` : snapshot?.tag ?? '')
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
     pendingDefaultRef.current = false
@@ -224,7 +226,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   }, [focusProp])
 
   return {
-    snapshot, model, tokens, selectorSuggestions, elementIdentity, activeSelector,
+    snapshot, model, tokens, selectorSuggestions, elementIdentity, activeSelector, editSelector,
     selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector,
   }
 }
