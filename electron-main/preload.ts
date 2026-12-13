@@ -72,11 +72,13 @@ if (process.isMainFrame) {
     removeCssSection: relay('css:removeSection'),
     addCssSection: relay('css:addSection'),
     moveCssHeading: relay('css:moveHeading'),
+    previewClassRename: relay('css:previewClassRename'),
+    renameClass: relay('css:renameClass'),
   } satisfies Pick<
     BridgeApi,
     | 'cssVariables' | 'setCssVariable' | 'moveCssVariables' | 'addCssVariables'
     | 'renameCssVariables' | 'setCssSectionTitle' | 'removeCssSection'
-    | 'addCssSection' | 'moveCssHeading'
+    | 'addCssSection' | 'moveCssHeading' | 'previewClassRename' | 'renameClass'
   >;
 
   contextBridge.exposeInMainWorld('bridge', {

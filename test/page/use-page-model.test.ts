@@ -580,6 +580,42 @@ describe('usePageModel — an edit made while a save is in flight (#758)', () =>
   });
 });
 
+describe('usePageModel — two flushes at once', () => {
+  test('the second waits for the first and saves against the digest it wrote', async () => {
+    const { result, persistPage, unmount } = mount();
+    let finish: (src: { ok: true; source: string; digest: string }) => void = () => {};
+    persistPage.mockImplementationOnce(() => new Promise((res) => { finish = res; }));
+    persistPage.mockImplementationOnce(async () => ({ ok: true, source: '<h1 id="b"></h1>\n', digest: 'f'.repeat(64) }));
+    act(() => {
+      result.current.setPageState({ ...editable(page([element('h', 'h1')])), source: '<h1></h1>\n' });
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('a'));
+    });
+    let first: Promise<void> = Promise.resolve();
+    let second: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.flushSave();
+    });
+    act(() => {
+      result.current.setProp('h', 'id', str('b'));
+    });
+    act(() => {
+      second = result.current.flushSave();
+    });
+    expect(persistPage).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      finish({ ok: true, source: '<h1 id="a"></h1>\n', digest: 'e'.repeat(64) });
+      await first;
+      await second;
+    });
+    expect(persistPage).toHaveBeenCalledTimes(2);
+    expect(persistPage.mock.calls[1]?.[2]).toBe('e'.repeat(64));
+    expect(result.current.pageState?.dirty).toBe(false);
+    unmount();
+  });
+});
+
 describe('usePageModel — dropPageHistory', () => {
   test('drops model snapshots and keeps command entries', async () => {
     const { result, unmount } = mount();

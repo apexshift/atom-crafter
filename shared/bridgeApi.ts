@@ -180,6 +180,8 @@ export interface BridgeApi {
   removeCssSection: Invoke<'css:removeSection'>;
   addCssSection: Invoke<'css:addSection'>;
   moveCssHeading: Invoke<'css:moveHeading'>;
+  previewClassRename: Invoke<'css:previewClassRename'>;
+  renameClass: Invoke<'css:renameClass'>;
   onCssChanged: (cb: () => void) => () => void;
 
   contentCollections: (projectPath?: string) => Promise<ContentCollectionsResult>;

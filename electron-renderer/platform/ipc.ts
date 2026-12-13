@@ -92,6 +92,9 @@ import type {
   CssMoveVariablesRequest,
   CssAddVariablesRequest,
   CssRenameVariablesRequest,
+  CssClassRenameRequest,
+  CssClassRenamePreviewResult,
+  CssRenameClassRequest,
   CssSectionTitleEdit,
   CssRemoveSectionEdit,
   CssMoveHeadingEdit,
@@ -343,6 +346,8 @@ export const ipc = {
     removeSection:   (edit: CssRemoveSectionEdit) => invoke<CssMutationResult>(() => window.bridge.removeCssSection(edit), 'css/unknown'),
     addSection:      (edit: CssAddSectionEdit) => invoke<CssMutationResult>(() => window.bridge.addCssSection(edit), 'css/unknown'),
     moveHeading:     (edit: CssMoveHeadingEdit) => invoke<CssMutationResult>(() => window.bridge.moveCssHeading(edit), 'css/unknown'),
+    previewClassRename: (payload: CssClassRenameRequest) => invoke<CssClassRenamePreviewResult>(() => window.bridge.previewClassRename(payload), 'css/unknown'),
+    renameClass:     (payload: CssRenameClassRequest) => invoke<CssMutationResult>(() => window.bridge.renameClass(payload), 'css/unknown'),
     onChanged:       (cb: () => void) => window.bridge.onCssChanged(cb),
   },
   content: {
