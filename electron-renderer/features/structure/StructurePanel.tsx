@@ -125,6 +125,8 @@ interface TreeCtx {
   onRemoveNode?: (nodeId: string) => void;
   onDuplicateNode?: (nodeId: string) => void;
   onSetHidden?: (nodeId: string, hidden: boolean) => void;
+  branchOf?: (node: Node) => Node[];
+  setBranchCollapsed?: (node: Node, collapsed: boolean) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
 }
@@ -372,6 +374,25 @@ export default function StructurePanel({
   const toggleCollapse = (node: Node) =>
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
 
+  const branchOf = (node: Node): Node[] => {
+    const out: Node[] = [];
+    const walk = (n: Node) => {
+      const kids = rowChildren(n);
+      if (!kids.length || hidesChildRows(n, kids)) return;
+      out.push(n);
+      kids.forEach(walk);
+    };
+    walk(node);
+    return out;
+  };
+
+  const setBranchCollapsed = (node: Node, collapsed: boolean) =>
+    setToggled((prev) => {
+      const next = new Map(prev);
+      branchOf(node).forEach((n) => next.set(n.id, collapsed));
+      return next;
+    });
+
   return (
     <>
       <PrototypeSwitcher />
@@ -425,6 +446,8 @@ export default function StructurePanel({
           onRemoveNode={onRemoveNode}
           onDuplicateNode={onDuplicateNode}
           onSetHidden={onSetHidden}
+          branchOf={branchOf}
+          setBranchCollapsed={setBranchCollapsed}
           toggleCollapse={toggleCollapse}
           openContextMenu={(x: number, y: number, nodeId: string) => {
             onSelect(nodeId);
@@ -745,6 +768,7 @@ function rowInSelection(
 function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps) {
   const proto = useRowPrototype();
   const v = proto.variant;
+  const zoned = v === 'A' || v === 'D';
   const {
     selectedId,
     selectedIds,
@@ -823,6 +847,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
   const zoneHere = proto.zone && proto.zone.nodeId === node.id ? proto.zone : null;
   const parentNode = parentId ? ctx.nodeById(parentId) : null;
   const beforeIndex = note ? index - 1 : index;
+  const branch = ctx.branchOf ? ctx.branchOf(node) : [];
   const h: RowActionHandlers = {
     hidden: isHiddenBare,
     isComponent: node.kind === 'component' && !node.dynamicTag && !node.astroAsset,
@@ -833,10 +858,13 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
     onAddAfter: () => toast(`Add after ${protoLabel ?? dn.tag}: opens the Add panel, inserts as next sibling`),
     onOpenComponent: () => { const n = nameOf(node); if (n) onOpenComponent?.(n, node.id); },
     onMore: (x, y) => openContextMenu(x, y, node.id),
+    hasBranch: branch.length > 0,
+    branchExpanded: branch.length > 0 && branch.every((n) => !isCollapsed(n)),
+    onToggleBranch: () => ctx.setBranchCollapsed?.(node, branch.length > 0 && branch.every((n) => !isCollapsed(n))),
   };
   const protoClasses = [
     `proto-variant-${v.toLowerCase()}`,
-    v === 'A' && zoneHere?.zone === 'inside' ? (zoneHere.valid ? 'proto-zone-inside' : 'proto-zone-inside-invalid') : '',
+    zoned && zoneHere?.zone === 'inside' ? (zoneHere.valid ? 'proto-zone-inside' : 'proto-zone-inside-invalid') : '',
     v === 'B' && isDropInto ? 'proto-into-b' : '',
     v === 'C' && proto.dropParentId === node.id ? 'proto-drop-parent' : '',
     v === 'C' && isHiddenBare ? 'is-hidden-node' : '',
@@ -855,7 +883,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         tabIndex={isSelected && node.id === selectedId ? 0 : -1}
         style={{
           paddingLeft: 6 + depth * 16,
-          ...(isDropInto && v !== 'A' ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
+          ...(isDropInto && !zoned ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
         }}
         // A branch is part of its condition's shape, not a node you can move
         // or drop somewhere else.
@@ -869,7 +897,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
         onDragEnd={() => { clearDrag(); clearDropFeedback(); }}
         onDragOver={(e) => {
           if (!isDndPayload(e)) return;
-          if (v === 'A') {
+          if (zoned) {
             e.preventDefault();
             e.stopPropagation();
             const zone = zoneFromPointer(e, canHostChildren && node.kind !== 'branch');
@@ -890,7 +918,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           }
         }}
         onDrop={(e) => {
-          if (v === 'A') {
+          if (zoned) {
             const z = proto.zone && proto.zone.nodeId === node.id ? proto.zone : null;
             if (!z || !z.valid) { e.preventDefault(); clearDropFeedback(); return; }
             if (z.zone === 'inside') performDrop(e, { parentId: host.id, index: kids.length });
@@ -928,7 +956,7 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
           openContextMenu(e.clientX, e.clientY, node.id);
         }}
       >
-        {v === 'A' && zoneHere && zoneHere.zone !== 'inside' ? (
+        {zoned && zoneHere && zoneHere.zone !== 'inside' ? (
           <span className={`proto-zone-line is-${zoneHere.zone} ${zoneHere.valid ? '' : 'is-invalid'}`} style={{ left: 6 + depth * 16 }} />
         ) : null}
         {nameable ? <LeadingGutter variant={v} h={h} /> : null}

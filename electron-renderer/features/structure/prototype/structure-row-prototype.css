@@ -59,8 +59,8 @@
 .structure-node.proto-zone-inside-invalid {
   outline: 2px dashed var(--color-danger); outline-offset: -2px; background: var(--color-danger-bg); cursor: not-allowed;
 }
-.proto-variant-a-gaps .nav-gap { height: 0 !important; min-height: 0 !important; pointer-events: none; }
-.proto-variant-a-gaps .nav-gap .drop-indicator { display: none; }
+.proto-variant-a-gaps .nav-gap, .proto-variant-d-gaps .nav-gap { height: 0 !important; min-height: 0 !important; pointer-events: none; }
+.proto-variant-a-gaps .nav-gap .drop-indicator, .proto-variant-d-gaps .nav-gap .drop-indicator { display: none; }
 
 .proto-variant-b-gaps .nav-gap { transition: height 120ms ease; }
 .proto-gap-ghost {

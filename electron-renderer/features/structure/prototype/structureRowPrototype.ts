@@ -2,12 +2,13 @@ import { useSyncExternalStore } from 'react';
 import { isElementClass } from '../../../../shared/elementClass.ts';
 import { hasProps, nameOf, type Node } from '../../../../engine/page/node.js';
 
-export type RowVariant = 'A' | 'B' | 'C';
-export const VARIANTS: readonly RowVariant[] = ['A', 'B', 'C'];
+export type RowVariant = 'A' | 'B' | 'C' | 'D';
+export const VARIANTS: readonly RowVariant[] = ['A', 'B', 'C', 'D'];
 export const VARIANT_NAMES: Record<RowVariant, string> = {
   A: 'Bricks: inline hover actions, row-zone drop',
   B: 'Two-line: overflow menu, opening gap drop',
   C: 'Minimal: visibility column only, menu for the rest, parent-highlight drop',
+  D: 'Bricks + expand/collapse this branch',
 };
 
 export type RowZone = 'before' | 'inside' | 'after';
@@ -26,7 +27,7 @@ type State = {
 
 function readVariant(): RowVariant {
   const v = globalThis.localStorage?.getItem(KEY);
-  return v === 'B' || v === 'C' ? v : 'A';
+  return v === 'B' || v === 'C' || v === 'D' ? v : 'A';
 }
 
 let state: State = { variant: readVariant(), zone: null, dropParentId: undefined, renamingId: null, labels: {}, toast: null };

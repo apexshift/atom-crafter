@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useDomListener } from '../../../framework/index.ts';
 import { isInTextField } from '../../../app/shortcutHost.ts';
 import {
+  CollapseVerticalIcon,
   CopyIcon,
+  ExpandVerticalIcon,
   EyeIcon,
   EyeOffIcon,
   ExternalIcon,
@@ -30,6 +32,9 @@ export type RowActionHandlers = {
   onAddAfter: () => void;
   onOpenComponent: () => void;
   onMore: (x: number, y: number) => void;
+  hasBranch: boolean;
+  branchExpanded: boolean;
+  onToggleBranch: () => void;
 };
 
 function act(fn: () => void) {
@@ -53,9 +58,14 @@ function Btn({ label, onPress, children }: { label: string; onPress: () => void;
 }
 
 export function TrailingActions({ variant, h }: { variant: RowVariant; h: RowActionHandlers }) {
-  if (variant === 'A') {
+  if (variant === 'A' || variant === 'D') {
     return (
       <span className="proto-actions proto-actions-a">
+        {variant === 'D' && h.hasBranch ? (
+          <Btn label={h.branchExpanded ? 'Collapse this and everything inside' : 'Expand this and everything inside'} onPress={h.onToggleBranch}>
+            {h.branchExpanded ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
+          </Btn>
+        ) : null}
         {h.isComponent ? <Btn label="Open component" onPress={h.onOpenComponent}><ExternalIcon size={12} /></Btn> : null}
         <Btn label={h.hidden ? 'Show' : 'Hide'} onPress={h.onToggleHidden}>{h.hidden ? <EyeOffIcon size={12} /> : <EyeIcon size={12} />}</Btn>
         <Btn label="Duplicate" onPress={h.onDuplicate}><CopyIcon size={12} /></Btn>
