@@ -63,6 +63,7 @@ import {
   parseSrcRename,
   parseSrcResolve,
   parseSrcWriteText,
+  parseClassesUsedElsewhere,
 } from './projectRequests.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
@@ -924,6 +925,11 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   // Class names Add class suggests. Markup and scripts under src/ and public/.
   // Stylesheet-only names stay on project:classes for the selector and Settings.
   handle('project:markupClasses', parseOptionalProjectPath, async () => readMarkupClasses(requireRoot()));
+
+  handle('project:classesUsedElsewhere', parseClassesUsedElsewhere, async ({ names, except }) => {
+    const used = new Set(readMarkupClasses(requireRoot(), except));
+    return names.filter((name) => used.has(name));
+  });
 
   // Where an import in a page actually points. The tag name is only a local
   // binding — `import Layout from '@/layouts/BaseLayout.astro'` renders as

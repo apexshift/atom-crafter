@@ -11,7 +11,7 @@ This directory owns the open project as a folder. It creates a site, installs de
 - `starter.ts` runs `npm create` for the Lumos starter with `--no-install`, and runs `git init` only when the new folder has no `.git`.
 - `githubOpen.ts` lists and clones repositories with the `gh` CLI.
 - `nodeBin.ts` finds a Node binary and runs a `node_modules` CLI entry with it, so a Dock launch does not depend on the shim looking up `node` on `PATH`.
-- `markupClasses.ts` collects class names from markup and `classList.add` under `src` and `public`, and leaves stylesheet class names out of this list.
+- `markupClasses.ts` collects class names from markup and `classList.add` under `src` and `public`, and leaves stylesheet class names out of this list. It can leave out one file. `project:classesUsedElsewhere` uses that to tell a delete which element classes a file other than the open page still uses.
 - `injectedRoutes.ts` reads integration routes from `node_modules/.atom/routes.json` and skips routes whose origin is `project` or `internal`.
 
 ## How it relates to neighbors

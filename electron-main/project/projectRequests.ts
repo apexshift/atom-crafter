@@ -9,6 +9,7 @@ import type {
   ProjectCreateAstroRequest,
   ProjectCreateAtomDesignSystemRequest,
   ProjectCreateStarterRequest,
+  ProjectClassesUsedElsewhereRequest,
   ProjectResolveImportRequest,
   ProjectScaffoldRequest,
   SrcReadSymbolRequest,
@@ -19,7 +20,7 @@ import type {
 } from '../../shared/ipcContracts.ts';
 import type { PageImport } from '../../shared/domain/pageModel.ts';
 import type { Node } from '../../shared/domain/pageNode.ts';
-import { fields, isFields, text, type Fields } from '../ipcParse.ts';
+import { fields, isFields, list, text, type Fields } from '../ipcParse.ts';
 
 function looseFields(raw: unknown): Fields {
   return isFields(raw) ? raw : {};
@@ -148,4 +149,9 @@ export function parseSrcWriteText(raw: unknown): SrcWriteTextRequest {
 export function parseSrcRename(raw: unknown): SrcRenameRequest {
   const f = fields(raw);
   return { fromRel: text(f['fromRel'], 'fromRel'), toRel: text(f['toRel'], 'toRel') };
+}
+
+export function parseClassesUsedElsewhere(raw: unknown): ProjectClassesUsedElsewhereRequest {
+  const f = fields(raw);
+  return { names: list(text)(f['names'], 'names'), except: text(f['except'], 'except') };
 }

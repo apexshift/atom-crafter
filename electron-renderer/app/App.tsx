@@ -29,6 +29,7 @@ import {
   selectCurrentPage,
   selectDynamicPaths,
   selectDynamicIndex,
+  filePathOf,
   type ProjectRef,
   type CurrentPage,
   type PageStore,
@@ -39,12 +40,14 @@ import {
   leaveProject as leaveProjectUseCase,
 } from '../features/pages/use-cases/projectLifecycle.ts';
 import { applyDockSource } from '../features/pages/use-cases/applyDockSource.ts';
+import { classesUsedElsewhere, dropClassRules } from '../features/pages/use-cases/elementClassSheets.ts';
 import { parseLocalImports } from '../features/code/codeDockBinding.ts';
 import { registerDockDraftGate, releaseDockDraft, setDockDraft } from '../features/code/dockDraft.ts';
 import { registerLocalImportParser } from '../primitives/ui/localImports.ts';
 import { confirmDialog } from '../primitives/ui/ConfirmDialog.tsx';
 import { tellCanvas } from './canvas/canvasQuery.js';
 import { pageRepo } from '../platform/pageRepo';
+import { styleRepo } from '../platform/styleRepo';
 import { ipc } from "../platform/ipc";
 import { registerWaveOneHandlers } from "./shortcuts/waveOneHandlers.ts";
 import { invoke } from "./shortcuts/commandRegistry.ts";
@@ -178,6 +181,8 @@ export default function App() {
     persistSource,
     reloadFromDisk: () => reloadFromDiskRef.current(),
     setSelectedId: useSelectionStore.getState().setSelectedId,
+    dropClassRules: (gone) =>
+      dropClassRules(styleRepo, classesUsedElsewhere(filePathOf(pageStateRef.current.currentPage)), projectRef.current?.path, gone),
   });
 
   pageStateRef.current = { currentPage, pageState };

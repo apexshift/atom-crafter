@@ -20,11 +20,12 @@ function walk(dir: string, onFile: (file: string) => void): void {
   }
 }
 
-/** Class names written in markup and scripts under `src/` and `public/`. */
-export function readMarkupClasses(root: string): string[] {
+export function readMarkupClasses(root: string, except?: string): string[] {
   const out = new Set<string>();
+  const skip = except === undefined ? null : path.resolve(root, except);
   for (const dir of ['src', 'public']) {
     walk(path.join(root, dir), (file) => {
+      if (file === skip) return;
       const ext = path.extname(file).toLowerCase();
       if (!MARKUP_EXTENSIONS.has(ext) && !SCRIPT_EXTENSIONS.has(ext)) return;
       let text: string;
