@@ -47,7 +47,6 @@ export type EditorSessionDeps = {
   setProps: (nodeId: string, patch: Record<string, PropValue | undefined>, immediate?: Immediate) => void;
   moveNode: (nodeId: string, target: MoveTarget) => void;
   removeNode: (nodeId: string) => void;
-  duplicateNode: (nodeId: string) => void;
   setNodeText: (nodeId: string, value: string, renames?: { from: string; to: string }[], immediate?: Immediate) => void;
   renameProp: (nodeId: string, oldName: string, newName: string) => void;
   changeElementTag: (nodeId: string, newTag: string) => void;
@@ -234,7 +233,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     moveNode: deps.moveNode,
     removeNode: deps.removeNode,
     copyNode: edits.copyNode,
-    duplicateNode: deps.duplicateNode,
+    duplicateNode: edits.duplicateNode,
     convertNode: edits.convertNode,
     unlinkNode: edits.unlinkNode,
     canConvertNode: edits.canConvertNode,
@@ -346,6 +345,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     nodeClipboardRef: edits.nodeClipboardRef,
     requestConvertRef: edits.requestConvertRef,
     copyNode: edits.copyNode,
+    duplicateNode: edits.duplicateNode,
     pasteNode: edits.pasteNode,
     canUnlinkNode: edits.canUnlinkNode,
     unlinkNode: edits.unlinkNode,

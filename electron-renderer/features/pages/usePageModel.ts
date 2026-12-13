@@ -14,7 +14,6 @@ import {
   moveNode as moveNodeModel,
   removeNode as removeNodeModel,
   removeNodes as removeNodesModel,
-  duplicateNode as duplicateNodeModel,
   changeElementTag as changeElementTagModel,
   changeNodeKind as changeNodeKindModel,
   toggleElseBranch as toggleElseBranchModel,
@@ -466,19 +465,6 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [applyMutation],
   );
 
-  const duplicateNode = useCallback(
-    (nodeId: string) => {
-      applyMutation(
-        (model: PageModel) => {
-          const result = duplicateNodeModel(model, nodeId);
-          return { model: result.model, toast: result.toast, suggestedNextId: result.newNodeId };
-        },
-        { label: `Duplicate ${noun(nodeId)}`, immediate: true }
-      );
-    },
-    [applyMutation]
-  );
-
   const changeElementTag = useCallback(
     (nodeId: string, newTag: string) => {
       applyMutation((model: PageModel) => changeElementTagModel(model, nodeId, newTag), {
@@ -555,7 +541,6 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     moveNode,
     removeNode,
     removeNodes,
-    duplicateNode,
     setNodeText,
     renameProp,
     changeNodeKind,

@@ -13,7 +13,8 @@ import {
   changeNodeKind as changeNodeKindModel,
   changeLayout as changeLayoutModel,
   stripBindingsAt,
-  newId,
+  cloneWithNewIds,
+  duplicateNode as duplicateNodeModel,
   type Node,
   type PageModel,
   type Toast,
@@ -25,6 +26,8 @@ import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueri
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
+import { classesIn, elementClassRenames, withElementClassRules, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import type { UndoExtender } from '../../../../engine/page/history.ts';
 
 // ----------------------------------------------------------------
 // Shared types (mirror unlinkComponent.ts pattern)
@@ -33,6 +36,8 @@ import { isParent, nameOf } from '../../../../engine/page/node';
 import type { ApplyMutation } from '../usePageModel.ts';
 
 export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;
+
+export type CopyClassSheets = (renames: ElementClassRenames) => Promise<UndoExtender | undefined>;
 
 export type NodeClipboard = {
   node: Node;
@@ -268,6 +273,7 @@ export type PasteNodeDeps = {
   resolveImportPath: ResolveImportPath;
   showToast: (msg: string, kind: Toast['kind']) => void;
   setSelectedId: (id: string) => void;
+  copyClassSheets: CopyClassSheets;
 };
 
 export type PasteNodeContext = {
@@ -277,16 +283,6 @@ export type PasteNodeContext = {
   currentPagePath: string | null;
   insertables: ReadonlyArray<InsertableInfo>;
 };
-
-function cloneWithNewIds(node: Node): Node {
-  const clone = structuredClone(node);
-  const walk = (n: Node) => {
-    n.id = newId();
-    if (isParent(n) && Array.isArray(n.children)) n.children.forEach(walk);
-  };
-  walk(clone);
-  return clone;
-}
 
 export async function pasteNode(
   deps: PasteNodeDeps,
@@ -328,11 +324,13 @@ export async function pasteNode(
     }
     carriedImports.push({ name: imp.name, path: nextPath || imp.path || '' });
   }
-  const clone = cloneWithNewIds(clip.node);
+  const renames = elementClassRenames(clip.node, classesIn(model.nodes));
+  const clone = cloneWithNewIds(clip.node, renames);
+  const extendUndo = renames.size ? await deps.copyClassSheets(renames) : undefined;
   // One mutation, so the paste and the bindings it lost undo as one step (#759).
   deps.applyMutation(
     (m) => {
-      const pasted = pasteSubtree(m, {
+      const pasted = pasteSubtree(withElementClassRules(m, renames), {
         node: clone,
         selectedId,
         resolvedImports: resolved,
@@ -344,7 +342,7 @@ export async function pasteNode(
       const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
       return stripBindingsAt(pasted, clone.id, lost);
     },
-    { label: `Paste ${nameOf(clip.node) || 'text'}`, immediate: true },
+    { label: `Paste ${nameOf(clip.node) || 'text'}`, immediate: true, extendUndo },
   );
   deps.setSelectedId(clone.id);
   const brought = [
@@ -357,6 +355,29 @@ export async function pasteNode(
       'info',
     );
   }
+}
+
+export type DuplicateNodeDeps = {
+  applyMutation: ApplyMutation;
+  copyClassSheets: CopyClassSheets;
+};
+
+export async function duplicateNode(
+  deps: DuplicateNodeDeps,
+  ctx: { model: PageModel; nodeId: string },
+): Promise<void> {
+  const src = findNodeById(ctx.model.nodes, ctx.nodeId);
+  if (!src) return;
+  const renames = elementClassRenames(src, classesIn(ctx.model.nodes));
+  const refused = duplicateNodeModel(ctx.model, ctx.nodeId).toast?.kind === 'error';
+  const extendUndo = renames.size && !refused ? await deps.copyClassSheets(renames) : undefined;
+  deps.applyMutation(
+    (m) => {
+      const result = duplicateNodeModel(m, ctx.nodeId, renames);
+      return { model: result.model, suggestedNextId: result.newNodeId, ...(result.toast ? { toast: result.toast } : {}) };
+    },
+    { label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`, immediate: true, extendUndo },
+  );
 }
 
 // ----------------------------------------------------------------
