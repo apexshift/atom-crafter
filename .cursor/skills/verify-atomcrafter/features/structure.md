@@ -27,7 +27,7 @@ Preconditions:
 - **Hide.** Choose the Structure tab. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role tab --name "Structure"`. Snapshot `artifacts/structure/hidden.aria.txt`. `tab "Structure"` is not selected. The heading `Structure` is gone.
 - **Show.** Choose the Structure tab again. Run the same click. Snapshot `artifacts/structure/shown.aria.txt`. `tab "Structure"` has `selected=true`, and `heading "Structure"` and `tree "Page structure"` are back.
 - **Arrows.** After `open`, the `html` row is selected. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key ArrowDown`. `html` expands and `head` is selected. `ArrowRight` selects `body`. `ArrowDown` expands `body` and selects `h1`. `ArrowUp` selects `body` again. Snapshot `artifacts/structure/arrow-up.aria.txt` after each press and read which `treeitem` has `selected=true`.
-- **Reveal.** With `h1` selected, run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Collapse html"`. Only Frontmatter and `html` remain. Press `ArrowUp`. Snapshot `artifacts/structure/reveal-expanded.aria.txt`. `html` is expanded again and `body` is selected.
+- **Reveal.** Arrows ends with `body` selected. Press `ArrowDown` and confirm in a snapshot that `h1` has `selected=true`. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Collapse html"`. Only Frontmatter and `html` remain. Press `ArrowUp`. Snapshot `artifacts/structure/reveal-expanded.aria.txt`. `html` is expanded again and `body` is selected.
 
 ## Gotchas
 
