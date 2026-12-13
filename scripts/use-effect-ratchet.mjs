@@ -78,29 +78,23 @@ export function findUseEffectFiles(rootDir, scanDirs = ['electron-renderer']) {
     .sort();
 }
 
-function main() {
-  const rootDir = fileURLToPath(new URL('..', import.meta.url));
-  const baselinePath = fileURLToPath(new URL('./use-effect-ratchet.baseline.json', import.meta.url));
-  const { maxCount } = JSON.parse(readFileSync(baselinePath, 'utf8'));
+export function checkUseEffects(rootDir) {
   const offenders = findUseEffectFiles(rootDir);
-  const count = offenders.length;
-
-  if (count > maxCount) {
-    console.error(
-      `useEffect ratchet: found ${count} files, baseline is ${maxCount}.\n` +
-        `${useEffectBanMessage()}\n` +
-        `Files:\n${offenders.map((file) => `  - ${file}`).join('\n')}`,
-    );
-    process.exit(1);
+  if (offenders.length === 0) {
+    return { ok: true, message: 'useEffect check: no effect hook outside electron-renderer/framework/.' };
   }
+  return {
+    ok: false,
+    message: `${useEffectBanMessage()}\nFiles:\n${offenders.map((file) => `  - ${file}`).join('\n')}`,
+  };
+}
 
-  if (count < maxCount) {
-    console.log(
-      `useEffect ratchet: ${count} files found, baseline is ${maxCount}. ` +
-        `Lower "maxCount" in scripts/use-effect-ratchet.baseline.json to ${count} to lock in the improvement.`,
-    );
-  } else {
-    console.log(`useEffect ratchet: ${count} files found, matching baseline.`);
+function main() {
+  const { ok, message } = checkUseEffects(fileURLToPath(new URL('..', import.meta.url)));
+  if (ok) console.log(message);
+  else {
+    console.error(message);
+    process.exit(1);
   }
 }
 

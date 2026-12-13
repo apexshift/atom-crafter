@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { APPROVED_EFFECT_HOOKS } from '../../scripts/use-effect-hooks.mjs';
-import { fileHasUseEffectCall, findUseEffectFiles } from '../../scripts/use-effect-ratchet.mjs';
+import { checkUseEffects, fileHasUseEffectCall, findUseEffectFiles } from '../../scripts/use-effect-ratchet.mjs';
 import * as framework from '../../electron-renderer/framework';
 
 let dir: string;
@@ -110,5 +110,30 @@ describe('findUseEffectFiles', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
 
     expect(findUseEffectFiles(dir, ['src'])).toEqual([]);
+  });
+});
+
+describe('checkUseEffects', () => {
+  it('passes when no file outside framework calls an effect hook', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
+    makeFile('electron-renderer/framework/effects.ts', 'useEffect(() => {}, []);\n');
+    makeFile('electron-renderer/features/a/Panel.tsx', 'useSubscription(() => () => {}, []);\n');
+
+    expect(checkUseEffects(dir).ok).toBe(true);
+  });
+
+  it('fails on one file outside framework and names it with the hooks to use', () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'use-effect-ratchet-'));
+    makeFile('electron-renderer/features/a/Panel.tsx', 'useLayoutEffect(() => {}, []);\n');
+
+    const result = checkUseEffects(dir);
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('electron-renderer/features/a/Panel.tsx');
+    expect(result.message).toContain('useBeforePaint');
+  });
+
+  it('passes on this repo', () => {
+    const result = checkUseEffects(path.resolve(import.meta.dirname, '../..'));
+    expect(result.ok, result.message).toBe(true);
   });
 });

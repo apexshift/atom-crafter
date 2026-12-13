@@ -84,15 +84,12 @@ app's runtime.
   real call expressions, so a comment or a string does not count, and a call
   after a template literal still does. `electron-renderer/framework/` is the only place a
   call is allowed. The message names the nine hooks in
-  [use-effect-hooks.mjs](./use-effect-hooks.mjs). The locked file count is
-  **use-effect-ratchet.baseline.json**. A rise fails. A fall passes and names
-  the new `maxCount`. The same ban is an ESLint error (`no-restricted-imports`
-  and `no-restricted-syntax`) whose per-rule counts live in
-  **check-ratchet.baseline.json**.
-- **use-effect-ratchet.baseline.json** — the locked file count (`maxCount`).
-  Lower it when the script says the count fell. Raise it only with a reason.
+  [use-effect-hooks.mjs](./use-effect-hooks.mjs). It has no baseline. One
+  file outside `electron-renderer/framework/` fails and is named. The same ban
+  is an ESLint error (`no-restricted-imports` and `no-restricted-syntax`) with
+  no entry in **check-ratchet.baseline.json**, so its cap is 0.
 - [effect-classifier.mjs](./effect-classifier.mjs) (run by hand) prints one
-  line per effect call that the ratchet counts: `file:line`, the hook, a
+  line per effect call that the check finds: `file:line`, the hook, a
   likely intent bucket, and the deps. It ends with a count per bucket. The
   bucket is the first match in an ordered rule table, or `unclassified`.
 - [fs-write-ratchet.mjs](./fs-write-ratchet.mjs) (`pnpm lint`, after the
