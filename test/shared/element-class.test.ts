@@ -6,10 +6,9 @@ const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
 function draws(text: string): () => number {
   const values = [...text].map((ch) => (ALPHABET.indexOf(ch) + 0.5) / ALPHABET.length);
-  let i = 0;
   return () => {
-    const value = values[i % values.length];
-    i += 1;
+    const value = values.shift();
+    if (value === undefined) throw new Error('random was drawn more times than seeded');
     return value;
   };
 }
