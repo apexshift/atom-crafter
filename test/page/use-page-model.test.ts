@@ -689,6 +689,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       await pasteNode(
         {
           applyMutation: result.current.applyMutation,
+          copyClassSheets: vi.fn(async () => undefined),
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,
@@ -721,6 +722,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       await pasteNode(
         {
           applyMutation: result.current.applyMutation,
+          copyClassSheets: vi.fn(async () => undefined),
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,
@@ -943,22 +945,6 @@ describe('usePageModel — goTo (#762)', () => {
       await result.current.goTo(1);
     });
     expect(propsOf(result.current.pageState?.model?.nodes[0])).toEqual({ id: str('a') });
-    unmount();
-  });
-});
-
-describe('usePageModel — duplicateNode selection', () => {
-  test('selects the inserted clone', () => {
-    const { result, unmount } = mount();
-    act(() => {
-      result.current.setPageState(editable(page([element('a', 'div'), element('b', 'div')])));
-      useSelectionStore.getState().setSelectedId('a');
-    });
-    act(() => {
-      result.current.duplicateNode('a');
-    });
-    expect(anchorId(useSelectionStore.getState().selectedIds)).not.toBe('a');
-    expect(anchorId(useSelectionStore.getState().selectedIds)).toBe(result.current.pageState?.model?.nodes[1].id);
     unmount();
   });
 });

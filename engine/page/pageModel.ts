@@ -27,6 +27,7 @@ import type { PropValue } from '../../shared/domain/pageNode.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
+import { renameElementClasses, withElementClassRules, type ElementClassRenames } from './elementClasses.ts';
 
 declare function structuredClone<T>(value: T): T;
 
@@ -903,17 +904,22 @@ export function removeNodes(
   return { model: next, ...(toast ? { toast } : {}) };
 }
 
-function cloneWithNewIds(node: Node): Node {
+export function cloneWithNewIds(node: Node, renames: ElementClassRenames = new Map()): Node {
   const clone = structuredClone(node);
   const walk = (n: Node) => {
     n.id = newId();
+    renameElementClasses(n, renames);
     childrenOf(n)?.forEach(walk);
   };
   walk(clone);
   return clone;
 }
 
-export function duplicateNode(model: PageModel, nodeId: string): DuplicateNodeResult {
+export function duplicateNode(
+  model: PageModel,
+  nodeId: string,
+  renames: ElementClassRenames = new Map(),
+): DuplicateNodeResult {
   const src = findNodeById(model.nodes, nodeId);
   if (!src) return { model, newNodeId: nodeId };
   if (src.kind === 'chunk-group' || (isTag(src) && src.chunkFile)) {
@@ -927,13 +933,13 @@ export function duplicateNode(model: PageModel, nodeId: string): DuplicateNodeRe
     };
   }
   // Deliberate detach: duplicate must not share identity with the source.
-  const clone = cloneWithNewIds(src);
+  const clone = cloneWithNewIds(src, renames);
   const next = producePageModel(model, (draft) => {
     const found = findParentList(draft, nodeId);
     if (!found) return;
     found.list.splice(found.index + 1, 0, clone);
   });
-  return { model: next, newNodeId: clone.id };
+  return { model: withElementClassRules(next, renames), newNodeId: clone.id };
 }
 
 

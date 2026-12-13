@@ -1,10 +1,11 @@
 # engine/css/
 
-Reads custom properties out of CSS text. It does not write CSS. A rule that contains no custom property is omitted, even when that rule has comments.
+Reads custom properties out of CSS text, and copies a class's rules to a new class name. A rule that contains no custom property is omitted from the read, even when that rule has comments.
 
 ## Files
 
 - `readDeclarations.ts` parses with postcss and returns a `RuleModel` for each rule that contains at least one `--` declaration. Comments in that rule are kept. Other declarations are dropped. `valueStart` and `valueEnd` are offsets into the original text. `leadingWs` returns the leading whitespace of a string.
+- `copyClassRules.ts` copies every rule whose selector names an old class, with the new class in its place, directly after the original. The copy stays inside the same `@media` or `@container` block, and nested rules come with it. Duplicate and paste use it for element classes.
 
 ## How it relates to neighbors
 

@@ -7,6 +7,7 @@
 import React, { useCallback, useRef, type RefObject } from "react";
 import { ipc } from "../../platform/ipc";
 import { pageRepo } from "../../platform/pageRepo";
+import { styleRepo } from "../../platform/styleRepo";
 import { usePageStore, filePathOf, type CurrentPage, type OpenFileDeps, type PaletteComponent } from "../../client/page/usePageStore";
 import { useSelectionStore } from "../../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../../client/workspace/useWorkspaceStore.ts";
@@ -16,6 +17,7 @@ import { namesInScope } from "../../../engine/page/dataSuggest.js";
 import { loopVarsAt } from "../../../engine/page/pageModelQueries.js";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
+import { copyClassSheets as copyClassSheetsUseCase } from "./use-cases/elementClassSheets.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
@@ -25,6 +27,7 @@ import {
   insertComponent as insertComponentUseCase,
   copyNode as copyNodeUseCase,
   pasteNode as pasteNodeUseCase,
+  duplicateNode as duplicateNodeUseCase,
   changeNodeKind as changeNodeKindUseCase,
   changeLayout as changeLayoutUseCase,
   type NodeClipboard,
@@ -32,6 +35,7 @@ import {
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
 import { isParent } from '../../../engine/page/node';
+import type { ElementClassRenames } from '../../../engine/page/elementClasses.ts';
 
 type ComponentUsageResult = {
   files?: { rel: string; path: string; kind: string; count: number }[];
@@ -353,6 +357,20 @@ export function usePageEditActions({
     [showToast, pageStateRef],
   );
 
+  const copyClassSheets = useCallback(
+    (renames: ElementClassRenames) => copyClassSheetsUseCase(styleRepo, projectRef.current?.path, renames),
+    [projectRef],
+  );
+
+  const duplicateNode = useCallback(
+    (nodeId: string) => {
+      const state = pageStateRef.current.pageState;
+      if (!state?.editable || !state.model) return;
+      void duplicateNodeUseCase({ applyMutation, copyClassSheets }, { model: state.model, nodeId });
+    },
+    [applyMutation, copyClassSheets, pageStateRef],
+  );
+
   const pasteNode = useCallback(async () => {
     const clip = nodeClipboardRef.current;
     const state = pageStateRef.current.pageState;
@@ -364,6 +382,7 @@ export function usePageEditActions({
         resolveImportPath,
         showToast,
         setSelectedId: useSelectionStore.getState().setSelectedId,
+        copyClassSheets,
       },
       {
         clipboard: clip,
@@ -373,7 +392,7 @@ export function usePageEditActions({
         insertables,
       },
     );
-  }, [applyMutation, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
+  }, [applyMutation, copyClassSheets, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
 
   const addClassToNode = useCallback(
     (nodeId: string, className: string) => {
@@ -449,6 +468,7 @@ export function usePageEditActions({
     deleteComponentFolder,
     pageInstancesOf,
     copyNode,
+    duplicateNode,
     pasteNode,
     addClassToNode,
     addClassToNodes,

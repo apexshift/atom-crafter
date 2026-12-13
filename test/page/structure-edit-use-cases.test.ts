@@ -263,6 +263,7 @@ describe('pasteNode', () => {
       resolveImportPath: vi.fn(async () => ({ relative: './Card.astro' })),
       showToast: vi.fn(),
       setSelectedId: vi.fn(),
+      copyClassSheets: vi.fn(async () => undefined),
       ...overrides,
     };
   }
