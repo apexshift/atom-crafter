@@ -99,6 +99,7 @@ if (process.isMainFrame) {
     scanProject: invoke('project:scan'),
     listProjectClasses: invoke('project:classes'),
     listMarkupClasses: invoke('project:markupClasses'),
+    classesUsedElsewhere: invoke('project:classesUsedElsewhere'),
     watchProject: invoke('watch:start'),
 
     // Assets (public/)

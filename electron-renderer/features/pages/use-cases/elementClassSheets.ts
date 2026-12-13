@@ -1,11 +1,18 @@
 import { copyClassRules } from '../../../../engine/css/copyClassRules.ts';
-import type { ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import { removeClassRules } from '../../../../engine/css/removeClassRules.ts';
+import { goneElementClasses, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import type { PageModel } from '../../../../engine/page/pageModel.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
+import type { ElementClass } from '../../../../shared/elementClass.ts';
+import { ipc } from '../../../platform/ipc.ts';
 import type { StyleRepo } from '../../../platform/styleRepo.ts';
 
 type SheetRepo = Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'>;
 
-type SheetCopy = { path: string; before: string; after: string };
+type SheetChange = { path: string; before: string; after: string };
+
+export type ClassRuleDrop = { names: ReadonlySet<string>; extendUndo?: UndoExtender | undefined };
+export type DropClassRules = (gone: readonly ElementClass[]) => Promise<ClassRuleDrop>;
 
 async function replaceSheet(repo: SheetRepo, path: string, expected: string, next: string): Promise<boolean> {
   const read = await repo.readFile(path);
@@ -14,31 +21,73 @@ async function replaceSheet(repo: SheetRepo, path: string, expected: string, nex
   return wrote.ok && wrote.value.ok;
 }
 
-export async function copyClassSheets(
+async function rewriteSheets(
   repo: SheetRepo,
   projectPath: string | undefined,
-  renames: ElementClassRenames,
+  rewrite: (css: string) => string,
 ): Promise<UndoExtender | undefined> {
   const listed = await repo.listFiles(projectPath);
   if (!listed.ok) return undefined;
-  const copies: SheetCopy[] = [];
+  const changes: SheetChange[] = [];
   for (const { path } of listed.value.files) {
     const read = await repo.readFile(path);
     if (!read.ok) continue;
     const before = read.value.css;
-    const after = copyClassRules(before, renames);
-    if (after !== before && (await replaceSheet(repo, path, before, after))) copies.push({ path, before, after });
+    const after = rewrite(before);
+    if (after !== before && (await replaceSheet(repo, path, before, after))) changes.push({ path, before, after });
   }
-  if (copies.length === 0) return undefined;
+  if (changes.length === 0) return undefined;
   return (edit) => ({
     ...edit,
     undo: async () => {
       await edit.undo();
-      for (const c of copies) await replaceSheet(repo, c.path, c.after, c.before);
+      for (const c of changes) await replaceSheet(repo, c.path, c.after, c.before);
     },
     redo: async () => {
       await edit.redo();
-      for (const c of copies) await replaceSheet(repo, c.path, c.before, c.after);
+      for (const c of changes) await replaceSheet(repo, c.path, c.before, c.after);
     },
   });
+}
+
+export function copyClassSheets(
+  repo: SheetRepo,
+  projectPath: string | undefined,
+  renames: ElementClassRenames,
+): Promise<UndoExtender | undefined> {
+  return rewriteSheets(repo, projectPath, (css) => copyClassRules(css, renames));
+}
+
+export type ClassesUsedElsewhere = (names: readonly ElementClass[]) => Promise<readonly string[]>;
+
+export function classesUsedElsewhere(pagePath: string | null): ClassesUsedElsewhere {
+  return async (names) => {
+    if (!pagePath) throw new Error('No page open');
+    const used = await ipc.project.classesUsedElsewhere({ names: [...names], except: pagePath });
+    if (!used.ok) throw new Error(used.error.message);
+    return used.value;
+  };
+}
+
+export async function dropClassRules(
+  repo: SheetRepo,
+  usedElsewhere: ClassesUsedElsewhere,
+  projectPath: string | undefined,
+  gone: readonly ElementClass[],
+): Promise<ClassRuleDrop> {
+  const kept = new Set(await usedElsewhere(gone));
+  const names = new Set(gone.filter((name) => !kept.has(name)));
+  if (names.size === 0) return { names };
+  return { names, extendUndo: await rewriteSheets(repo, projectPath, (css) => removeClassRules(css, names)) };
+}
+
+export function afterClassRuleDrop(
+  drop: DropClassRules | undefined,
+  model: PageModel | null | undefined,
+  remove: (model: PageModel) => PageModel,
+  apply: (drop?: ClassRuleDrop) => void,
+): void {
+  const gone = drop && model ? goneElementClasses(model, remove(model)) : [];
+  if (!drop || gone.length === 0) return apply();
+  void drop(gone).then(apply, () => apply());
 }

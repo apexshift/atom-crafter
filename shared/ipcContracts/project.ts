@@ -71,6 +71,7 @@ export type ProjectScanResult = {
 };
 
 export type ProjectResolveImportRequest = { projectPath?: string; fromFile: string; spec: string };
+export type ProjectClassesUsedElsewhereRequest = { names: string[]; except: string };
 
 export type ProjectResolveImportResult = { path: string | null };
 
@@ -173,6 +174,7 @@ export type ProjectChannels = {
   'project:scan':                   { req: string | undefined;                   res: ProjectScanResult };
   'project:classes':                { req: string | undefined;                   res: string[] };
   'project:markupClasses':          { req: string | undefined;                   res: string[] };
+  'project:classesUsedElsewhere':   { req: ProjectClassesUsedElsewhereRequest;   res: string[] };
   'project:resolveImport':          { req: ProjectResolveImportRequest;          res: ProjectResolveImportResult };
 
   'cms:list':    { req: string | undefined; res: CmsListResult };
