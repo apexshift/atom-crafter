@@ -12,6 +12,7 @@ The skills you may use are listed in `CLAUDE.md`.
 | Do not add a `Co-authored-by` trailer. Cursor still appends one unless Commit Attribution is off. That switch is Cursor Settings, Git & PRs, Attribution. A rule in this file does not stop it. | judgement |
 | Close a ticket only after the pull request that carries it has merged to `main`. A push to the shared feature branch is not enough. Close it with `pnpm close-ticket <issue> <pull-request>`. Do not put `Fixes`, `Closes`, or `Resolves` in a commit message or a pull request. The steps are in `docs/agents/issue-tracker.md`. | `pnpm close-ticket` refuses unless the pull request merged into `main` and its merge commit is on `origin/main`. |
 | Issues live in GitHub Issues for apexshift/atom-crafter. An external pull request is not a triage surface. See `docs/agents/issue-tracker.md`. | judgement |
+| Research results go in a comment on the ticket that asked for the research, with the full findings and their sources. Do not push a `research/*` branch, and do not commit a `docs/research/` file. This holds when a research skill says to write a file in the repo. A decision that has to last goes in an ADR, on the branch that implements it. | judgement |
 | Triage labels are `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`. | judgement |
 | This repo has one `CONTEXT.md` and one `docs/adr/` directory. See `docs/agents/domain.md`. | judgement |
 | Do not write `any`. | `pnpm lint`, ESLint rule `@typescript-eslint/no-explicit-any` |
