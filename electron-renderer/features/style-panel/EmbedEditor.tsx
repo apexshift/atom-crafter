@@ -80,7 +80,7 @@ export default function EmbedEditor({
   const { selectedTokens, selectedSelectorText, context } = target
   const { nativeModel } = native
   const { phase, scan: scanState, scanningMore, resolving } = scan
-  const { snapshot, model, selectorSuggestions, activeSelector, selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector } = choice
+  const { snapshot, model, selectorSuggestions, activeSelector, editSelector, selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector } = choice
   const { styleContexts, contextInfos, onContextChange } = contexts
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
@@ -208,6 +208,7 @@ export default function EmbedEditor({
               selectors={selectorChips}
               suggestions={selectorSuggestions}
               activeSelector={activeSelector}
+              editSelector={editSelector}
               activeNestKey={nestSelected && activeNest ? nestKey(activeNest) : null}
               onSelectActive={selectActiveSelector}
               onDeselect={deselect}

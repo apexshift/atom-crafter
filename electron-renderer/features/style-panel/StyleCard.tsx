@@ -79,6 +79,7 @@ export function StyleCard({
   selectors,
   suggestions,
   activeSelector,
+  editSelector,
   activeNestKey = null,
   onSelectActive,
   onDeselect,
@@ -126,6 +127,7 @@ export function StyleCard({
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
+  editSelector: string
   /** nestKey of the selected nested selector, or null for a flat selector. */
   activeNestKey?: string | null
   onSelectActive: (selector: string) => void
@@ -573,7 +575,7 @@ export function StyleCard({
               ? 'own'
               : (group.props.length ? 'other' : null)
             const { component: Comp, headerAction, keyBySelector, controlledProps } = entry
-            const compKey = keyBySelector ? `${entry.id}-${activeSelector}` : entry.id
+            const compKey = keyBySelector ? `${entry.id}-${editSelector}` : entry.id
             const fallthrough = controlledProps
               ? group.props.filter((prop) => !controlledProps.has(prop))
               : []
