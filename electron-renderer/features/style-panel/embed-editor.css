@@ -3765,6 +3765,7 @@ textarea.embed-editor_value-input.is-expanded {
   overflow-wrap: anywhere;
 }
 .class-rename-preview span {
+  display: block;
   color: var(--color-text-secondary);
   font-family: var(--font-family-mono);
 }
