@@ -133,6 +133,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     // Markup and script names first. `btnprim` reaches `button-primary`.
     // A stylesheet-only name is not in this set, so it waits for the substring pass.
     for (const cls of suggestMarkupClasses(bare, markupClasses)) {
+      if (isElementClass(cls)) continue
       const selector = `.${cls}`
       if (taken.has(selector) || chipKeys.has(selectorKey(selector))) continue
       taken.add(selector)
@@ -141,6 +142,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     }
     for (const cls of projectClasses) {
       if (extra.length >= PROJECT_CLASS_LIMIT) break
+      if (isElementClass(cls)) continue
       const selector = `.${cls}`
       if (taken.has(selector) || chipKeys.has(selectorKey(selector))) continue
       if (!cls.toLowerCase().includes(bare)) continue
