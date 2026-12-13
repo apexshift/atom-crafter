@@ -12,18 +12,18 @@ describe('hover-within — what lights up contains the pointer', () => {
   beforeAll(async () => {
     designHash();
     document.body.innerHTML = `
-        <!--atom-s:0-->
-        <section data-atom-p="0" data-box="section">
-          <!--atom-s:0.0-->
-          <p data-atom-p="0.0" data-box="eyebrow">Beginnings</p>
-          <!--atom-e:0.0-->
-          <!--atom-s:0.1-->
-          <div data-atom-p="0.1" data-box="wrap">
+        <!--atom-start:0-->
+        <section data-atom-path="0" data-box="section">
+          <!--atom-start:0.0-->
+          <p data-atom-path="0.0" data-box="eyebrow">Beginnings</p>
+          <!--atom-end:0.0-->
+          <!--atom-start:0.1-->
+          <div data-atom-path="0.1" data-box="wrap">
             <h2 data-box="text"><span class="word" data-box="word">Every</span></h2>
           </div>
-          <!--atom-e:0.1-->
+          <!--atom-end:0.1-->
         </section>
-        <!--atom-e:0-->
+        <!--atom-end:0-->
       `;
     stubRects(window, {
       section: [0, 0, 1000, 800],

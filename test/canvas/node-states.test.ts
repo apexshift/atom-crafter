@@ -23,7 +23,7 @@ function asLoose(C: unknown): LooseComponent { if (typeof C !== 'function') thro
 
 describe('node-states — hidden and inert on the page and in the tree', () => {
   test('the page reports what it computed', async () => {
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     const sheet = document.createElement('style');
     sheet.textContent = `
@@ -91,7 +91,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
       return { content, getPropertyValue: (prop: string) => (prop === 'content' ? content : '') } as CSSStyleDeclaration;
     }) as typeof window.getComputedStyle;
 
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     const sheet = document.createElement('style');
     sheet.textContent = `
@@ -147,7 +147,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
       return { content, getPropertyValue: (prop: string) => (prop === 'content' ? content : '') } as CSSStyleDeclaration;
     }) as typeof window.getComputedStyle;
 
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     const sheet = document.createElement('style');
     sheet.textContent = `
@@ -163,9 +163,9 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
       marked('one', '<div id="one"></div>'),
       marked('two', '<div id="two-a"></div><div id="two-b"></div>'),
       marked('empty', ''),
-      '<div id="stand-in" data-atom-p="empty.0"></div>',
-      '<div id="slotted" data-atom-p="slotted"></div>',
-      '<div id="slotted-copy" data-atom-p="slotted"></div>',
+      '<div id="stand-in" data-atom-path="empty.0"></div>',
+      '<div id="slotted" data-atom-path="slotted"></div>',
+      '<div id="slotted-copy" data-atom-path="slotted"></div>',
       marked('open', `${marked('open.0', '<div id="inner"></div>')}<span id="sib"></span>`),
     ].join('');
     const loaded = loadPreload(window);
@@ -190,7 +190,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
     // The document under test is the base-width frame. The design iframe that
     // was open before All, and a sibling All frame, are other windows — this
     // case does not mount them.
-    const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+    const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
     designHash();
     document.body.innerHTML = marked('0', '<div id="base-only"></div>');
     const loaded = loadPreload(window);

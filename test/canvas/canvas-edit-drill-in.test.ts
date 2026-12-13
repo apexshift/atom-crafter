@@ -7,7 +7,7 @@
 import { designHash, loadPreload, stubRects, type CanvasCommand, type CanvasMessage } from '../loadPreload.ts';
 
 const settle = (ms = 60) => new Promise((r) => setTimeout(r, ms));
-const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
 
 describe('canvas — double-click on non-editable text drills in', () => {
   let post: (data: CanvasCommand) => void;

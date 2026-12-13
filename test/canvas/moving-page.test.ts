@@ -14,8 +14,8 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 describe('moving-page — an outline on a page that moves', () => {
   const panel = (which: string) => `
     <div data-box="panel-${which}"${which === 'two' ? ' aria-hidden="true" inert' : ''}>
-      <p data-atom-p="src/components/Typography/Paragraph.astro|0.0.0 0.1.0" data-box="text-${which}">Design</p>
-      <svg data-atom-p="src/components/Media/Icon.astro|0.0.0 0.1.1" data-box="icon-${which}"></svg>
+      <p data-atom-path="src/components/Typography/Paragraph.astro|0.0.0 0.1.0" data-box="text-${which}">Design</p>
+      <svg data-atom-path="src/components/Media/Icon.astro|0.0.0 0.1.1" data-box="icon-${which}"></svg>
     </div>`;
 
   const boxes: Record<string, [number, number, number, number]> = {
@@ -43,7 +43,7 @@ describe('moving-page — an outline on a page that moves', () => {
   beforeAll(async () => {
     designHash();
     document.body.innerHTML = `
-      <!--atom-s:0.1--><div data-box="wrap"><div data-box="track">${panel('one')}${panel('two')}</div></div><!--atom-e:0.1-->
+      <!--atom-start:0.1--><div data-box="wrap"><div data-box="track">${panel('one')}${panel('two')}</div></div><!--atom-end:0.1-->
     `;
     Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', {
       configurable: true,

@@ -6,10 +6,10 @@ import { canvasClickAction, type CanvasClickResult } from '../../electron-render
 import { designHash, loadPreload, type CanvasMessage, type CanvasCommand } from '../loadPreload.ts';
 const SCOPE = 'src/components/Button.astro|';
 const ROOT_PATH = `${SCOPE}0.0.0`;
-const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
 
 const instance = (page: string, label: string) =>
-  `<button data-atom-p="${ROOT_PATH} ${page}" class="button">${label}</button>`;
+  `<button data-atom-path="${ROOT_PATH} ${page}" class="button">${label}</button>`;
 
 describe('opened-click — the tag the markup came with', () => {
   let sent: CanvasMessage[];
@@ -88,15 +88,15 @@ describe('opened-click — the tag the markup came with', () => {
   });
 
   test('every instance still carries the component path', () => {
-    expect(buttons.every((b) => (b.getAttribute('data-atom-p') || '').split(' ').includes(ROOT_PATH)), ['every instance still carries the component\'s own path', buttons.map((b) => b.getAttribute('data-atom-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(buttons.every((b) => (b.getAttribute('data-atom-path') || '').split(' ').includes(ROOT_PATH)), ['every instance still carries the component\'s own path', buttons.map((b) => b.getAttribute('data-atom-path')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('collector tags are withdrawn when the region moves', () => {
     const row = document.querySelector('.row');
     const OTHER = `${SCOPE}9`;
     const wrap = (el: Element) => {
-      el.parentNode!.insertBefore(document.createComment(`atom-s:${OTHER}`), el);
-      el.parentNode!.insertBefore(document.createComment(`atom-e:${OTHER}`), el.nextSibling);
+      el.parentNode!.insertBefore(document.createComment(`atom-start:${OTHER}`), el);
+      el.parentNode!.insertBefore(document.createComment(`atom-end:${OTHER}`), el.nextSibling);
       document.dispatchEvent(new CustomEvent('atom:morphed'));
     };
     const first = document.createElement('span');
@@ -106,11 +106,11 @@ describe('opened-click — the tag the markup came with', () => {
     row!.append(first, second);
 
     wrap(first);
-    expect((first.getAttribute('data-atom-p') || '').includes(OTHER), ['a node inside a region is tagged for it', String(first.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((first.getAttribute('data-atom-path') || '').includes(OTHER), ['a node inside a region is tagged for it', String(first.getAttribute('data-atom-path'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     wrap(second);
-    expect(!(first.getAttribute('data-atom-p') || '').includes(OTHER), ['and loses the tag once the region holds something else', String(first.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect((second.getAttribute('data-atom-p') || '').includes(OTHER), ['which the node it moved to now carries', String(second.getAttribute('data-atom-p'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(buttons.every((b) => (b.getAttribute('data-atom-p') || '').split(' ').includes(ROOT_PATH)), ['while the markup\'s own tags are left alone', buttons.map((b) => b.getAttribute('data-atom-p')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!(first.getAttribute('data-atom-path') || '').includes(OTHER), ['and loses the tag once the region holds something else', String(first.getAttribute('data-atom-path'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect((second.getAttribute('data-atom-path') || '').includes(OTHER), ['which the node it moved to now carries', String(second.getAttribute('data-atom-path'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(buttons.every((b) => (b.getAttribute('data-atom-path') || '').split(' ').includes(ROOT_PATH)), ['while the markup\'s own tags are left alone', buttons.map((b) => b.getAttribute('data-atom-path')).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 });

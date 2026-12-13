@@ -31,10 +31,10 @@ describe('canvas protocol', () => {
   });
 
   test('markers, hash, CSS hooks, and routes use atom', () => {
-    expect(ATTR.path).toBe('data-atom-p');
-    expect(ATTR.marker('s')).toBe('data-atom-s');
-    expect(COMMENT.htmlStart('0.1')).toBe('<!--atom-s:0.1-->');
-    expect(COMMENT.isAnchorData('atom-s:0')).toBe(true);
+    expect(ATTR.path).toBe('data-atom-path');
+    expect(ATTR.marker('s')).toBe('data-atom-start');
+    expect(COMMENT.htmlStart('0.1')).toBe('<!--atom-start:0.1-->');
+    expect(COMMENT.isAnchorData('atom-start:0')).toBe(true);
     expect(COMMENT.isAnchorData('legacy-s:0')).toBe(false);
     expect(HASH.design).toBe('atom-design');
     expect(CSS.vhVar).toBe('--atom-vh');
@@ -45,6 +45,6 @@ describe('canvas protocol', () => {
     expect(RELOAD_QUERY).toBe('atomReload');
     expect(ROUTE.preview).toBe('/__atom/preview');
     expect(DND.component).toBe('atom/component');
-    expect(TEMPLATE_MARKERS_SELECTOR).toBe('template[data-atom-s],template[data-atom-e]');
+    expect(TEMPLATE_MARKERS_SELECTOR).toBe('template[data-atom-start],template[data-atom-end]');
   });
 });

@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { designHash, iframeWindow, loadPreload, canvasEngineSource, CANVAS_DIR, type CanvasMessage } from '../loadPreload.ts';
-const marked = (p: string, html: string) => `<!--atom-s:${p}-->${html}<!--atom-e:${p}-->`;
+const marked = (p: string, html: string) => `<!--atom-start:${p}-->${html}<!--atom-end:${p}-->`;
 
 const BODY = `
   <ul>
@@ -17,13 +17,13 @@ const BODY = `
   ${marked('0.3', '<h2 class="pair-head">head</h2><p class="pair-body">body</p>')}
   ${marked('0.4', '<div class="widget">widget</div><script>var x = 1</script>')}
   <section>
-    <details data-atom-p="src/components/AccordionItem.astro|0.0.0 0.5.0" class="accordion_item">first</details>
-    <details data-atom-p="src/components/AccordionItem.astro|0.0.0 0.5.1" class="accordion_item">second</details>
+    <details data-atom-path="src/components/AccordionItem.astro|0.0.0 0.5.0" class="accordion_item">first</details>
+    <details data-atom-path="src/components/AccordionItem.astro|0.0.0 0.5.1" class="accordion_item">second</details>
   </section>
   <ul>
-    <li data-atom-p="src/components/Row.astro|0.0.0 0.6.0" class="row">a</li>
-    <li data-atom-p="src/components/Row.astro|0.0.0 0.6.0" class="row">b</li>
-    <li data-atom-p="src/components/Row.astro|0.0.0 0.6.0" class="row">c</li>
+    <li data-atom-path="src/components/Row.astro|0.0.0 0.6.0" class="row">a</li>
+    <li data-atom-path="src/components/Row.astro|0.0.0 0.6.0" class="row">b</li>
+    <li data-atom-path="src/components/Row.astro|0.0.0 0.6.0" class="row">c</li>
   </ul>
 `;
 

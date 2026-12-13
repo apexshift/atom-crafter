@@ -48,24 +48,23 @@ export const EVENT = {
 
 /** DOM attributes written into the preview markup (not project source on disk). */
 export const ATTR = {
-  path: 'data-atom-p',
-  markerStart: 'data-atom-s',
-  markerEnd: 'data-atom-e',
+  path: 'data-atom-path',
+  markerStart: 'data-atom-start',
+  markerEnd: 'data-atom-end',
   marker: (kind: 's' | 'e'): string => (kind === 's' ? ATTR.markerStart : ATTR.markerEnd),
 } as const;
 
-/** HTML comment marker prefixes: `atom-s:path` / `atom-e:path`. */
 export const COMMENT = {
-  startPrefix: 'atom-s:',
-  endPrefix: 'atom-e:',
+  startPrefix: 'atom-start:',
+  endPrefix: 'atom-end:',
   /** True when a Comment's data is a start/end path marker. */
-  isAnchorData: (data: string): boolean => /^atom-[se]:/.test(data),
-  prefix: (kind: 's' | 'e'): string => `atom-${kind}:`,
-  start: (path: string): string => `atom-s:${path}`,
-  end: (path: string): string => `atom-e:${path}`,
-  htmlStart: (path: string): string => `<!--atom-s:${path}-->`,
-  htmlEnd: (path: string): string => `<!--atom-e:${path}-->`,
-  html: (kind: 's' | 'e', path: string): string => `<!--atom-${kind}:${path}-->`,
+  isAnchorData: (data: string): boolean => /^atom-(start|end):/.test(data),
+  prefix: (kind: 's' | 'e'): string => (kind === 's' ? COMMENT.startPrefix : COMMENT.endPrefix),
+  start: (path: string): string => `${COMMENT.startPrefix}${path}`,
+  end: (path: string): string => `${COMMENT.endPrefix}${path}`,
+  htmlStart: (path: string): string => `<!--${COMMENT.start(path)}-->`,
+  htmlEnd: (path: string): string => `<!--${COMMENT.end(path)}-->`,
+  html: (kind: 's' | 'e', path: string): string => `<!--${COMMENT.prefix(kind)}${path}-->`,
 } as const;
 
 /** Location hash that marks a design-mode / editor preview frame. */

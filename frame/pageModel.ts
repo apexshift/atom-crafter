@@ -5,10 +5,6 @@
 import { ATTR, COMMENT, MSG } from '../shared/canvasProtocol.js';
 import { addNode, isComment, isElement, toRect, type Rect, type Run } from './nodeBoxes.js';
 
-// Pages served through the app's marker plugin wrap every model node in
-// <!--atom-s:path--> / <!--atom-e:path--> comment pairs. Record each pair's
-// run of sibling DOM nodes, then take the markers out.
-//
 // Comments, not elements: a <template> counts for :nth-child, :first-child,
 // + and ~ like anything else, so the markers this replaced shifted the
 // page's own structural selectors for as long as they were in the DOM —

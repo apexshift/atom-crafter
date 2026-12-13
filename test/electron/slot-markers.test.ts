@@ -32,7 +32,7 @@ describe('slot-markers — markers that survive a component reading its own slot
     const marked = serializePageMarked(parsed.model);
 
     const tagged = (tag: string, p: string) =>
-      new RegExp(`<${tag}\\b[^>]*\\bdata-atom-p="${p.replace(/\./g, '\\.')}"`).test(marked);
+      new RegExp(`<${tag}\\b[^>]*\\bdata-atom-path="${p.replace(/\./g, '\\.')}"`).test(marked);
 
     expect(tagged('Wrap', '0.0'), ['a component in slot content carries its path', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(tagged('Eyebrow', '0.0.0'), ['and so does one nested deeper', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -41,19 +41,19 @@ describe('slot-markers — markers that survive a component reading its own slot
     expect(tagged('Img', '0.0.2'), ['a slotted node still carries its own', marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     for (const p of ['0.0', '0.0.0', '0.0.1', '0.0.1.0']) {
-      expect(marked.includes(`atom-s:${p}--`) && marked.includes(`atom-e:${p}--`), [`the marker pair for ${p} is still written`, marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(marked.includes(`atom-start:${p}--`) && marked.includes(`atom-end:${p}--`), [`the marker pair for ${p} is still written`, marked].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const plain = serializePageMarked(pageModel('---\n---\n<section>\n  <p>hi</p>\n</section>\n'));
-    expect(/<section data-atom-p=\{\["0", /.test(plain), ['the top level of a file carries it too', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(/<p data-atom-p="0\.0">/.test(plain), ['and so does what is inside it', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/<section data-atom-path=\{\["0", /.test(plain), ['the top level of a file carries it too', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/<p data-atom-path="0\.0">/.test(plain), ['and so does what is inside it', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
       const noSpread = serializePageMarked(
         pageModel('---\nconst { slides } = Astro.props;\n---\n<div class="slider">{slides.length}</div>\n'),
         'src/components/Slider.astro|'
       );
-      expect(/data-atom-p=\{\["src\/components\/Slider\.astro\|0", Astro\.props\["data-atom-p"\]\]/.test(noSpread), ['a root that never asked for rest props still carries the caller’s name', noSpread].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/data-atom-path=\{\["src\/components\/Slider\.astro\|0", Astro\.props\["data-atom-path"\]\]/.test(noSpread), ['a root that never asked for rest props still carries the caller’s name', noSpread].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
       const conditional = serializePageMarked(
         pageModel(
@@ -61,16 +61,16 @@ describe('slot-markers — markers that survive a component reading its own slot
         ),
         'src/components/Slider.astro|'
       );
-      expect(/<div class="slider" data-atom-p=\{\["src\/components\/Slider\.astro\|0\.0\.0", Astro\.props\["data-atom-p"\]\]/.test(conditional), ['a root written as a condition carries it too', conditional].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/<div class="slider" data-atom-path=\{\["src\/components\/Slider\.astro\|0\.0\.0", Astro\.props\["data-atom-path"\]\]/.test(conditional), ['a root written as a condition carries it too', conditional].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-      expect(!/<p data-atom-p=\{/.test(plain), ['nothing deeper in the file does', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(!/<p data-atom-path=\{/.test(plain), ['nothing deeper in the file does', plain].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
 
     const passthrough = serializePageMarked(
       pageModel('---\n---\n<div>\n  <Fragment>\n    <slot />\n  </Fragment>\n</div>\n')
     );
-    expect(!/<Fragment data-atom-p/.test(passthrough), ['a <Fragment> is left alone', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!/<slot data-atom-p/.test(passthrough), ['and so is a <slot />', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/<Fragment data-atom-path/.test(passthrough), ['a <Fragment> is left alone', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!/<slot data-atom-path/.test(passthrough), ['and so is a <slot />', passthrough].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const el = serializePageMarked(
       pageModel('---\nconst { ...rest } = Astro.props;\n---\n<span {...rest}>x</span>\n'),
@@ -81,25 +81,25 @@ describe('slot-markers — markers that survive a component reading its own slot
       'src/components/Icon.astro|'
     );
     for (const [what, out] of [['an element', el], ['a component', comp]] as const) {
-      expect(/data-atom-p=\{\["src\/components\/Icon\.astro\|0", Astro\.props\["data-atom-p"\]\]\.filter\(Boolean\)\.join\(" "\)\}/.test(out), [`${what} that forwards rest props keeps the path that arrived`, out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(/data-atom-path=\{\["src\/components\/Icon\.astro\|0", Astro\.props\["data-atom-path"\]\]\.filter\(Boolean\)\.join\(" "\)\}/.test(out), [`${what} that forwards rest props keeps the path that arrived`, out].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     }
-    expect(el.indexOf('data-atom-p') < el.indexOf('{...rest}'), ['an element writes it before the spread', el].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(comp.indexOf('{...rest}') < comp.indexOf('data-atom-p'), ['a component writes it after', comp].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(el.indexOf('data-atom-path') < el.indexOf('{...rest}'), ['an element writes it before the spread', el].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(comp.indexOf('{...rest}') < comp.indexOf('data-atom-path'), ['a component writes it after', comp].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     const nested = serializePageMarked(pageModel('---\n---\n<div><span>x</span></div>\n'));
-    expect(/<span data-atom-p="0\.0">/.test(nested), ['a node that is neither a root nor a spread gets the plain attribute', nested].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(/<span data-atom-path="0\.0">/.test(nested), ['a node that is neither a root nor a spread gets the plain attribute', nested].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
   });
 
   test('what the page reports when only the tags survive', async () => {
     designHash();
     document.body.innerHTML = `
-        <!--atom-s:0-->
+        <!--atom-start:0-->
         <div class="layout">
-          <div class="eyebrow" data-atom-p="0.0">stack</div>
-          <div class="a" data-atom-p="0.1"><p class="b" data-atom-p="0.1.0">deep</p></div>
-          <div class="c" data-atom-p="0.2"><span data-atom-p="0.2">spread onto an inner element</span></div>
-          <em data-atom-p="src/components/Icon.astro|0.0 0.3">two files, one element</em>
+          <div class="eyebrow" data-atom-path="0.0">stack</div>
+          <div class="a" data-atom-path="0.1"><p class="b" data-atom-path="0.1.0">deep</p></div>
+          <div class="c" data-atom-path="0.2"><span data-atom-path="0.2">spread onto an inner element</span></div>
+          <em data-atom-path="src/components/Icon.astro|0.0 0.3">two files, one element</em>
         </div>
-        <!--atom-e:0-->
+        <!--atom-end:0-->
       `;
     const NO_BOX = { x: 0, y: 0, width: 0, height: 0, left: 0, top: 0, right: 0, bottom: 0 };
     Object.defineProperty(window.Element.prototype, 'getBoundingClientRect', { configurable: true, value: function () {
