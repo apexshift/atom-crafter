@@ -12,10 +12,12 @@
     "allowImportingTsExtensions": true,
     "esModuleInterop": true
   },
-  "include": ["electron-main/**/*.ts"],
+  "include": ["electron-main/**/*.ts", "engine/**/*.ts", "shared/**/*.ts"],
   "exclude": [
     "electron-main/content/content-config-stubs/**",
     "electron-main/preload.ts",
+    "engine/drag/**",
+    "engine/page/**",
     "node_modules",
     "dist",
     "release"
