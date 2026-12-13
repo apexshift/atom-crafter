@@ -261,7 +261,7 @@
 .proto-e-group .structure-node.proto-variant-e::before { display: none; }
 .proto-e-group .structure-node.proto-variant-e { margin-top: var(--space-2); margin-bottom: var(--space-2); }
 .proto-e-slot-kids { overflow-x: auto; overflow-y: hidden; }
-.proto-e-slot-kids:empty { display: none; }
+.proto-e-slot-kids:not(:has(.structure-node, .proto-e-group)) { display: none; }
 .proto-e-slot-kids .proto-tag-picker { position: relative; }
 .proto-e-slot {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -293,3 +293,9 @@
 }
 .proto-e-group.is-layout > .structure-node.proto-variant-e .drag-handle[role="button"] { position: static; width: 16px; margin-right: 2px; }
 .proto-e-group.is-component-host .proto-e-group-kind { color: #c4b5fd; }
+.proto-e-slot-kids { scrollbar-width: thin; padding-bottom: 2px; }
+.proto-e-slot-kids .structure-node.proto-variant-e { min-width: max(calc(100% - var(--proto-indent, 0px)), 180px) !important; }
+.proto-e-slot-kids .proto-e-group.is-component-host { min-width: 260px; }
+.proto-e-group.is-component-host .proto-e-group.is-slot { min-width: 240px; }
+.proto-e-group.is-component-host > .structure-node.proto-variant-e { min-width: 0 !important; }
+.proto-e-slot-track { width: max-content; min-width: 100%; }

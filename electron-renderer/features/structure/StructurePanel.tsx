@@ -1259,14 +1259,18 @@ function TreeNode({ node, note, parentId, index, depth, ...ctx }: TreeNodeProps)
                   <div key={lane.slot} className={`proto-e-group is-slot ${lane.known ? '' : 'is-unknown'}`}>
                     <SlotRow hostId={host.id} slot={lane.slot} known={lane.known} count={lane.nodes.filter((n) => n.kind !== 'comment').length} index={lane.endIndex} depth={depth + 1} ctx={ctx} />
                     <div className="proto-e-slot-kids">
-                      <NodeList nodes={lane.nodes} parentId={host.id} depth={1} {...ctx} />
+                      <div className="proto-e-slot-track">
+                        <NodeList nodes={lane.nodes} parentId={host.id} depth={1} {...ctx} />
+                      </div>
                     </div>
                   </div>
                 ))
               : isE && isLayoutNode
               ? (
                   <div className="proto-e-slot-kids">
-                    <NodeList nodes={kids} parentId={host.id} depth={1} {...ctx} />
+                    <div className="proto-e-slot-track">
+                      <NodeList nodes={kids} parentId={host.id} depth={1} {...ctx} />
+                    </div>
                   </div>
                 )
               : node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
