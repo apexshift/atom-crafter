@@ -56,6 +56,15 @@ describe('outside-edit — an edit the app did not make', () => {
       await say({ type: 'something-else' });
       expect(document.getElementById('probe')?.textContent === 'probe two', ['and a message that is not this one is not this one', document.getElementById('probe')?.textContent].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
+
+    test('a class the file adds to body reaches the live body', async () => {
+      document.body.classList.add('client-added');
+      served = PAGE('three').replace('<body>', '<body class="verify">');
+      window.dispatchEvent(new MessageEvent('message', { data: { type: 'atom:patch-now' } }));
+      await settle(40);
+      expect(document.body.classList.contains('verify')).toBe(true);
+      expect(document.body.classList.contains('client-added')).toBe(true);
+    });
   });
 
   test('a word to the canvas that needs no answer', () => {
