@@ -3706,6 +3706,14 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_selector-chip.is-active.is-pending:hover:not(:disabled) {
   background: transparent;
 }
+.embed-editor_selector-badge {
+  display: inline-block;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-2xs);
+}
 /* Picked but no rule for it yet (freshly added/typed) — dashed outline, no fill. */
 .embed-editor_selector-chip.is-pending {
   border-style: dashed;
@@ -5393,9 +5401,40 @@ textarea.embed-editor_value-input.is-expanded {
 /* Reveals the selectors that match nearly every element (:target,
    :focus-visible, *) — off by default so the list reads as what's actually on
    this element. Sits under the well, not in it: it isn't a selector to pick. */
-.embed-editor_globals-check {
+.embed-editor_selector-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   margin-top: calc(var(--space-1) * -1);
+}
+.embed-editor_globals-check {
   user-select: none;
+  white-space: nowrap;
+}
+.embed-editor_element-only {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+.embed-editor_element-only:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+.embed-editor_element-only:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.embed-editor_element-only-reason {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
 }
 
 /* ── Transform settings (the ⋯ beside the transform list's +) ────────────────

@@ -1,6 +1,6 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useExternalSync, useSubscription } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
@@ -9,7 +9,10 @@ import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../../primitives/icons/index.ts'
 import { useHostReader } from './styleStoreReader'
 import { suggestMarkupClasses } from './lib/class-suggest'
-import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'
+import { useSelectionStore, selectSelectorFocus, selectSelectedIds } from '../../client/selection/useSelectionStore'
+import { findNode, propText } from './lib/host'
+import { elementOnlyAction } from './lib/element-only'
+import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo
@@ -89,6 +92,13 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   const restoreRef = useRef<string | null>(null)
   // ⌘Enter bumps this; open + focus the add input (same as clicking the well).
   const selectorFocus = useSelectionStore(selectSelectorFocus)
+  const singleSelection = useSelectionStore(selectSelectedIds).length === 1
+  const reader = useHostReader()
+  const node = useSyncExternalStore(reader.subscribe, () => {
+    const { nodes, selectedId } = reader.getState()
+    return selectedId ? findNode(nodes, selectedId) : null
+  })
+  const reasonId = useId()
 
   // The add input stays hidden until you click into the well (like the editor's Style
   // selector) — including while selectors are still loading, so the empty box shows
@@ -155,6 +165,18 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   }, [suggestions, projectClasses, markupClasses, q, chipKeys])
   const showList = open && filtered.length > 0
 
+  const ownClasses = useMemo(
+    () => [
+      ...propText(node, 'class').split(/\s+/).filter(Boolean),
+      ...suggestions.filter((s) => s.kind === 'class').map((s) => s.selector.slice(1)),
+    ],
+    [node, suggestions],
+  )
+  const elementOnly = elementOnlyAction(node?.kind, ownClasses)
+  const styleElementOnly = () => {
+    if (elementOnly.kind === 'select') onSelect(`.${elementOnly.className}`)
+    else if (elementOnly.kind === 'mint') onAdd(`.${mintElementClass(new Set([...projectClasses, ...markupClasses, ...ownClasses]))}`)
+  }
 
   // Keep the highlighted row visible while arrowing through a long list.
   useExternalSync(() => {
@@ -256,6 +278,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               const dimmed = sel.inContext === false
               // A nested chip's label and click identity are the nest source.
               const label = nestIdentity ?? sel.display ?? sel.text
+              const elementChip = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
               return (
                 <button
                   key={sel.key}
@@ -267,6 +290,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   title={active ? `${label} — click to deselect` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
                 >
                   {label}
+                  {elementChip ? <> <span className="embed-editor_selector-badge">element</span></> : null}
                 </button>
               )
             })}
@@ -332,6 +356,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
         here, even with none to show: appearing when the scan lands moved everything
         under it down a row, so the panel rearranged itself under the pointer just as
         it became usable. With nothing to reveal it sits inert instead. */}
+    <div className="embed-editor_selector-options">
     <label
       className={`embed-editor_check embed-editor_globals-check ${globals.length ? '' : 'is-empty'}`}
       title="Selectors like :target, :focus-visible and * match nearly every element on the page"
@@ -344,6 +369,22 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
       />
       <span>Show global selectors ({globals.length})</span>
     </label>
+    {singleSelection ? (
+      <button
+        type="button"
+        className="embed-editor_element-only"
+        disabled={busy || elementOnly.kind === 'disabled'}
+        title={elementOnly.kind === 'disabled' ? elementOnly.reason : undefined}
+        aria-describedby={elementOnly.kind === 'disabled' ? reasonId : undefined}
+        onClick={styleElementOnly}
+      >
+        Style this element only
+      </button>
+    ) : null}
+    </div>
+    {singleSelection && elementOnly.kind === 'disabled' ? (
+      <p id={reasonId} className="embed-editor_element-only-reason">{elementOnly.reason}</p>
+    ) : null}
     </>
   )
 }
