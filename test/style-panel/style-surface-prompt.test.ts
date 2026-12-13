@@ -95,6 +95,20 @@ describe('style surface prompt', () => {
     expect(styleBlockTarget(nodes)).toEqual({ parentId: 'head', index: 0 });
   });
 
+  test('a css import above a component import is a surface', () => {
+    const parsed = parsePage(`---
+import '../styles/verify.css';
+import Card from '../components/Card.astro';
+---
+<html lang="en">
+  <head><title>Verify</title></head>
+  <body><Card>Verify</Card></body>
+</html>
+`);
+    if (!parsed.editable || !parsed.model) throw new Error('page did not parse');
+    expect(pageHasStyleSurface(parsed.model)).toBe(true);
+  });
+
   test('inserting a style block lands in head and leaves one document', () => {
     const parsed = parsePage(`---
 ---
