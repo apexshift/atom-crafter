@@ -10,6 +10,9 @@ import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Digest } from '../../shared/domain/paths.ts';
+import { writeAtomDesignSystemProject } from '../../electron-main/design-system/designSystemProject.ts';
+import { isLayered } from '../../electron-renderer/features/style-panel/lib/css-layers.ts';
+import { globalStyle } from '../helpers/layoutStyle.ts';
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -324,6 +327,27 @@ describe('design-system:remove', () => {
     expect(await callHandle('design-system:entitled')).toBe(true);
     expect(await callHandle('design-system:entitled', path.join(projectDir, 'missing'))).toBe(false);
     expect(await callHandle('design-system:entitled', ''), 'an empty path reads the open project').toBe(true);
+  });
+
+  test('a new project loses its layered import on remove and gets it back in ac.framework on the next write', async () => {
+    writeAtomDesignSystemProject(projectDir, 'site', { settings: { colors: [] }, css: ':root {}\n' });
+    const layoutPath = path.join(projectDir, 'src', 'layouts', 'BaseLayout.astro');
+    const imports = () =>
+      globalStyle(fs.readFileSync(layoutPath, 'utf8')).nodes.filter((node) => node.type === 'atrule' && node.name === 'import');
+
+    await callHandle('design-system:remove');
+    expect(imports()).toEqual([]);
+    expect(isLayered(globalStyle(fs.readFileSync(layoutPath, 'utf8')))).toBe(true);
+
+    await callHandle('design-system:write', { settings: { colors: [] }, css: ':root {}\n' });
+    const style = globalStyle(fs.readFileSync(layoutPath, 'utf8'));
+    expect(isLayered(style)).toBe(true);
+    expect(style.nodes[1]).toMatchObject({
+      type: 'atrule',
+      name: 'import',
+      params: "'../styles/design-system.css' layer(ac.framework)",
+    });
+    expect(imports()).toHaveLength(1);
   });
 
   test('succeeds when the files are already gone', async () => {

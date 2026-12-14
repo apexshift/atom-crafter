@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest';
+import { isLayered } from '../../electron-renderer/features/style-panel/lib/css-layers.ts';
+import { globalStyle } from '../helpers/layoutStyle.ts';
 
 const require = createRequire(import.meta.url);
 type NodeModule = typeof import('module') & { prototype: { require: (id: string) => unknown } };
@@ -144,5 +146,17 @@ describe('wp IPC channels parse their payloads', () => {
     await expect(call('wordpress:scaffoldProject', { ...base, name: '   ' })).rejects.toThrow(/^Give the site a name\.$/);
     await expect(call('wordpress:scaffoldProject', { ...base, name: 'site', parentPath: path.join(base.parentPath, 'nope') }))
       .rejects.toThrow(/^Choose where the site should go first\.$/);
+  });
+
+  test('a WordPress project starts with cascade layers', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    register(null);
+    const parentPath = makeRoot();
+    const dir = path.join(parentPath, 'site');
+    const result = await call('wordpress:scaffoldProject', { name: 'site', parentPath, url: 'https://example.com', contentTypes: [] });
+    expect(result).toEqual({ ok: true, projectPath: dir });
+    expect(isLayered(globalStyle(fs.readFileSync(path.join(dir, 'src/layouts/BaseLayout.astro'), 'utf8')))).toBe(true);
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, '.atomcrafter/project.json'), 'utf8'));
+    expect(meta).toEqual({ version: 1, starter: 'wordpress-headless', designSystem: false, cssLayers: 1 });
   });
 });
