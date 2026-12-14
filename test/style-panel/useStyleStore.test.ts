@@ -32,7 +32,7 @@ const INITIAL_CALLBACKS: HostCallbacks = {
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
-  importStylesheet: null,
+  commitElementSheet: null,
 }
 
 function resetStore() {

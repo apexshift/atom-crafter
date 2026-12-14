@@ -8,8 +8,9 @@ import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
-import { elementSheetDoc, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
-import { ELEMENT_SHEET } from '../../../shared/elementClass.ts'
+import { elementSheetDoc, extendWithStyleWrite, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
+import { elementSheetPath } from '../../../shared/elementClass.ts'
+import { findNode, propText } from './lib/host'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
 import { inWriteScope } from './lib/css-layers'
 import {
@@ -86,8 +87,8 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // rule's block when it lives in the target doc, else that doc's first block.
     const fullSelector = selectorOverride ?? activeSelector
     const projectPath = reader.getState().projectPath
-    const sheetProject = projectPath && elementClassTarget(fullSelector) ? projectPath : null
-    const toElementSheet = sheetProject !== null
+    const sheetClass = elementClassTarget(fullSelector)
+    const sheetProject = projectPath && sheetClass ? projectPath : null
     let doc: StyleDoc | undefined
     let region: StyleRegion | undefined
     if (sheetProject) {
@@ -170,7 +171,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus('Cancelled — selection changed.')
         return
       }
-      const res = await writeStyleDoc(reader, doc)
+      const commitSheet = sheetProject ? reader.getState().commitElementSheet : null
+      const before = doc.code
+      const res = await writeStyleDoc(reader, doc, false, !commitSheet)
       await refreshDerived()
       if (!res.ok) {
         if (inComponentRef.current && !doc.source.fromComponent) {
@@ -182,7 +185,14 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       clearPending(doc.source.key)
-      if (toElementSheet) reader.getState().importStylesheet?.(ELEMENT_SHEET)
+      if (commitSheet && sheetProject && sheetClass) {
+        const host = reader.getState()
+        const authored = propText(host.selectedId ? findNode(host.nodes, host.selectedId) : null, 'class').split(/\s+/)
+        commitSheet({
+          className: authored.includes(sheetClass) ? null : sheetClass,
+          extendUndo: extendWithStyleWrite(doc, elementSheetPath(sheetProject), before, res.code),
+        })
+      }
       setStatus(`Added ${fullSelector}.`)
       } finally {
         setBusyBoth(false)

@@ -43,6 +43,7 @@ function StyleBody() {
     pushCommand,
     addClassToNode,
     addClassToNodes,
+    commitElementSheet,
     renameClass,
     flushSave,
     setNodesHidden,
@@ -55,14 +56,6 @@ function StyleBody() {
   const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
   const creatingSheet = useRef(false);
   const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
-
-  const importStylesheet = useCallback((cssRel: string) => {
-    const root = project?.path;
-    if (!root || !model || !openPath?.startsWith(root)) return;
-    const fromRel = openPath.slice(root.length).replace(/^[/\\]/, '');
-    const next = appendCssImport(model.extraFrontmatter ?? '', cssImportStatement(fromRel, cssRel));
-    if (next !== (model.extraFrontmatter ?? '')) setExtraFrontmatter(next);
-  }, [model, openPath, project?.path, setExtraFrontmatter]);
 
   const createStylesheet = useCallback(async () => {
     const root = project?.path;
@@ -130,7 +123,7 @@ function StyleBody() {
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
-      onImportStylesheet={importStylesheet}
+      onCommitElementSheet={(commit) => { if (selectedId) commitElementSheet(selectedId, commit); }}
       onAddClass={(name) => {
         if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else if (selectedId) addClassToNode(selectedId, name);

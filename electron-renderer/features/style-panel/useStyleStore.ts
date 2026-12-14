@@ -7,6 +7,7 @@
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
+import type { ElementSheetCommit } from '../../../engine/page/elementClasses.ts'
 import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts'
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../../shared/breakpoints.ts'
 
@@ -77,7 +78,7 @@ export type HostCallbacks = {
   pathOf: ((nodeId: string) => string | null) | null
   /** Record an already-applied change on the app's undo stack. */
   recordUndo: ((cmd: UndoCommand) => void) | null
-  importStylesheet: ((cssRel: string) => void) | null
+  commitElementSheet: ((commit: ElementSheetCommit) => void) | null
 }
 
 const NULL_HOST_CALLBACKS: HostCallbacks = {
@@ -88,7 +89,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
-  importStylesheet: null,
+  commitElementSheet: null,
 }
 
 export const HOST_CALLBACK_KEYS = [
@@ -99,7 +100,7 @@ export const HOST_CALLBACK_KEYS = [
   'onSpacingHover',
   'pathOf',
   'recordUndo',
-  'importStylesheet',
+  'commitElementSheet',
 ] as const satisfies readonly (keyof HostCallbacks)[]
 // Fails to compile if HostCallbacks gains a key this list doesn't name.
 const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never

@@ -311,8 +311,12 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       // root. An extended edit still records: its undo covers more than the page.
       // Picking the option already previewed changes nothing now, but is the
       // edit the previews led up to.
-      if (result.model === state.model && !opts.extendUndo && !preview) {
+      if (result.model === state.model && !preview) {
         if (result.toast) showToastRef.current(result.toast.msg, result.toast.kind);
+        if (opts.extendUndo) {
+          const unchanged: UndoCommand = { label: opts.label, coalesceKey: opts.coalesceKey ?? null, undo: () => {}, redo: () => {} };
+          record(opts.extendUndo(unchanged), true);
+        }
         return;
       }
       const next = { ...state, model: result.model, dirty: true };
@@ -332,7 +336,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
       }
       scheduleSave(opts.immediate ?? false);
     },
-    [pushPageEdit, scheduleSave, setPageState]
+    [pushPageEdit, record, scheduleSave, setPageState]
   );
 
   const setSource = useCallback(

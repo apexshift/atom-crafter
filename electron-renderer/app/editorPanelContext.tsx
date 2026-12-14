@@ -5,6 +5,7 @@ import type { EditorPageState } from '../features/pages/usePageModel.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../../engine/page/pageModel.ts';
 import type { SelectedNode } from '../../engine/page/node.ts';
+import type { ElementSheetCommit } from '../../engine/page/elementClasses.ts';
 import type { CreateFromSelection, PaletteComponent } from '../features/components/PalettePanel.tsx';
 import type PalettePanel from '../features/components/PalettePanel.tsx';
 import type { ScanPage, InjectedRoute } from '../features/pages/PagesPanel.tsx';
@@ -122,6 +123,7 @@ export type EditorPanelContextValue = {
   openSymbolFile: (name: string) => void;
   addClassToNode: (nodeId: string, className: string) => void;
   addClassToNodes: (nodeIds: readonly string[], className: string) => void;
+  commitElementSheet: (nodeId: string, commit: ElementSheetCommit) => void;
   renameClass: (from: string, to: string) => Promise<boolean>;
   setNodesHidden: (nodeIds: readonly string[], hidden: boolean) => void;
   writeStyleNode: (nodeId: string, css: string, immediate?: boolean) => boolean;

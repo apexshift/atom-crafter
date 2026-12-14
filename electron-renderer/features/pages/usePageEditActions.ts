@@ -22,6 +22,7 @@ import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
+  commitElementSheet as commitElementSheetUseCase,
   addClassToNodes as addClassToNodesUseCase,
   setNodesHidden as setNodesHiddenUseCase,
   setAssetProp as setAssetPropUseCase,
@@ -36,7 +37,7 @@ import {
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
 import { isParent } from '../../../engine/page/node';
-import type { ElementClassRenames } from '../../../engine/page/elementClasses.ts';
+import type { ElementClassRenames, ElementSheetCommit } from '../../../engine/page/elementClasses.ts';
 
 type ComponentUsageResult = {
   files?: { rel: string; path: string; kind: string; count: number }[];
@@ -412,6 +413,13 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const commitElementSheet = useCallback(
+    (nodeId: string, commit: ElementSheetCommit) => {
+      commitElementSheetUseCase({ applyMutation, importElementSheet }, { ...commit, nodeId });
+    },
+    [applyMutation, importElementSheet],
+  );
+
   const setNodesHidden = useCallback(
     (nodeIds: readonly string[], hidden: boolean) => {
       setNodesHiddenUseCase({ applyMutation }, { nodeIds, hidden });
@@ -505,6 +513,7 @@ export function usePageEditActions({
     pasteNode,
     addClassToNode,
     addClassToNodes,
+    commitElementSheet,
     renameClass,
     setNodesHidden,
     setAssetProp,

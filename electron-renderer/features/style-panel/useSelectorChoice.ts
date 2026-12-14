@@ -236,7 +236,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const mintForEdit = (): string | null => {
     if (!mintsOnEdit) return null
     const selector = `.${mintElementClass(new Set([...projectClasses, ...markupClasses]))}`
-    addTypedSelector(selector)
+    selectActiveSelector(selector)
     return selector
   }
 

@@ -26,7 +26,7 @@ const EMPTY: HostSnapshot = {
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
-  importStylesheet: null,
+  commitElementSheet: null,
 }
 
 export type FakeHostReader = HostReader & {

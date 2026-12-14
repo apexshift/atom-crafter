@@ -28,6 +28,7 @@ import { putStyleFile } from './putStyleFile.ts'
 import { assetRepo } from '../../../platform/assetRepo'
 import { UNTYPED_VARIABLE_TYPE } from './variable-type'
 import { ELEMENT_SHEET, elementSheetPath } from '../../../../shared/elementClass.ts'
+import type { UndoExtender } from '../../../../engine/page/history.ts'
 
 type AnyEl = unknown
 
@@ -545,6 +546,20 @@ async function writeStyleFileAndReload(doc: StyleDoc, path: string, text: string
   doc.regions = fresh.regions
   doc.code = text
   for (const fn of docsReloaded) fn()
+}
+
+export function extendWithStyleWrite(doc: StyleDoc, path: string, before: string, after: string): UndoExtender {
+  return (edit) => ({
+    ...edit,
+    undo: async () => {
+      await edit.undo()
+      await writeStyleFileAndReload(doc, path, before)
+    },
+    redo: async () => {
+      await edit.redo()
+      await writeStyleFileAndReload(doc, path, after)
+    },
+  })
 }
 
 export function rebuildRules(docs: StyleDoc[]): ParsedRule[] {

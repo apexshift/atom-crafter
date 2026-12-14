@@ -4,8 +4,11 @@ import { renameClassInExpression, renameClassWords } from '../class/classUses.ts
 import { childrenOf, propsOf, type Node } from './node.ts';
 import { producePageModel } from './pageModelProduce.ts';
 import type { PageModel } from '../../shared/domain/pageModel.ts';
+import type { UndoExtender } from './history.ts';
 
 export type ElementClassRenames = ReadonlyMap<ElementClass, ElementClass>;
+
+export type ElementSheetCommit = { className: ElementClass | null; extendUndo: UndoExtender };
 
 function classTokens(node: Node): string[] {
   const prop = propsOf(node)?.['class'];

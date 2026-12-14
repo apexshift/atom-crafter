@@ -26,7 +26,8 @@ import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueri
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
-import { classesIn, elementClassRenames, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import { classesIn, elementClassRenames, type ElementClassRenames, type ElementSheetCommit } from '../../../../engine/page/elementClasses.ts';
+import { ELEMENT_SHEET } from '../../../../shared/elementClass.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 
 // ----------------------------------------------------------------
@@ -65,6 +66,25 @@ export function addClassToNode(
   deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), {
     label: `Add class ${clean}`,
     immediate: true,
+  });
+}
+
+export type CommitElementSheetDeps = AddClassDeps & {
+  importElementSheet: ImportElementSheet;
+};
+
+export function commitElementSheet(
+  deps: CommitElementSheetDeps,
+  ctx: ElementSheetCommit & { nodeId: string },
+): void {
+  const { nodeId, className, extendUndo } = ctx;
+  deps.applyMutation((model) => {
+    const classed = className ? addClass(model, nodeId, className) : { model };
+    return { ...classed, model: deps.importElementSheet(classed.model) };
+  }, {
+    label: className ? `Add class ${className}` : `Edit styles (${ELEMENT_SHEET})`,
+    immediate: true,
+    extendUndo,
   });
 }
 
