@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEBUG_PORT = 9223;
 const VITE_PORT = 5174;
@@ -500,9 +500,17 @@ async function waitForButton(name, timeoutMs) {
   return false;
 }
 
-async function openSite() {
+async function writeScaffoldedSite() {
+  fs.rmSync(siteDir, { recursive: true, force: true });
+  fs.mkdirSync(siteDir, { recursive: true });
+  const scaffold = await import(pathToFileURL(path.join(repoRoot, 'electron-main', 'project', 'scaffold.ts')).href);
+  scaffold.scaffoldProject(siteDir, 'verify-site');
+}
+
+async function openSite(argv) {
   requireOwnInstance();
-  writeSite();
+  if (argv.includes('--scaffold')) await writeScaffoldedSite();
+  else writeSite();
   fs.writeFileSync(path.join(userData, 'dev-reopen.json'), `${JSON.stringify({ path: siteDir })}\n`);
   try {
     await withPage(async (cdp) => {
@@ -697,7 +705,7 @@ const [command, sub, ...rest] = process.argv.slice(2);
 const usage = `Usage:
   control-atomcrafter launch
   control-atomcrafter doctor
-  control-atomcrafter open
+  control-atomcrafter open [--scaffold]
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file>
@@ -709,7 +717,7 @@ const usage = `Usage:
 
 if (command === 'launch') await launch();
 else if (command === 'doctor') await doctor();
-else if (command === 'open') await openSite();
+else if (command === 'open') await openSite([sub, ...rest]);
 else if (command === 'cleanup') await cleanup();
 else if (command === 'browser' && sub === 'snapshot') await snapshot(rest);
 else if (command === 'browser' && sub === 'screenshot') await screenshot(rest);
