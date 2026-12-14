@@ -130,6 +130,28 @@ describe('an edit on several elements', () => {
     expect(disk[ELEMENTS.path]).toBe(before)
   })
 
+  test('committing the same value again records no second step', async () => {
+    disk[ELEMENTS.path] = `.${C} {\n  color: blue;\n}\n`
+    await show([paragraph('n1', A), paragraph('n2', B), paragraph('n3', C)], [ELEMENTS, MAIN])
+    await until(() => labels().includes(`.${C} element`), () => `chips: ${JSON.stringify(labels())}`)
+    await setFontSize('20px')
+    await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
+    const sheet = disk[ELEMENTS.path]
+    await until(() => fontSizeEditor() != null, () => 'font-size field closed')
+    const editor = fontSizeEditor()
+    editor?.focus()
+    if (editor) editor.textContent = '20px'
+    await act(async () => {
+      editor?.dispatchEvent(new Event('input', { bubbles: true }))
+      await wait(180)
+    })
+    await act(async () => { editor?.blur() })
+    await act(async () => { await wait(300) })
+    expect(disk[ELEMENTS.path]).toBe(sheet)
+    expect(commits).toHaveLength(1)
+    expect(rows).toEqual([])
+  })
+
   test('mints a class for each classless element in the same step', async () => {
     await show([paragraph('n1', A), paragraph('n2', 'card'), paragraph('n3', '')])
     await until(() => labels().includes('element'), () => `chips: ${JSON.stringify(labels())}`)
