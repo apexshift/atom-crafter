@@ -9,7 +9,7 @@ import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { rowChildren } from './branches.js';
-import { branchIds, buildRowList, defaultCollapsed, drawsIcon, expandAncestors, moveFromKey, noteLabel, type DropSpot, type Fold, type NodeLine, type StructureLine } from './rowList.ts';
+import { branchIds, buildRowList, defaultCollapsed, drawsIcon, expandAncestors, guideEnd, moveFromKey, noteLabel, type DropSpot, type Fold, type NodeLine, type StructureLine } from './rowList.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
@@ -450,6 +450,21 @@ export default function StructurePanel({
     }
   };
 
+  const drawn: React.ReactNode[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    drawn.push(renderLine(line, i));
+    const end = guideEnd(lines, i);
+    if (end === i || line.kind !== 'node') continue;
+    drawn.push(
+      <div key={`guide:${line.key.id}`} className="structure-guide">
+        {lines.slice(i + 1, end + 1).map((under, k) => renderLine(under, i + 1 + k))}
+      </div>,
+    );
+    i = end;
+  }
+
   return (
     <>
       <div
@@ -462,7 +477,7 @@ export default function StructurePanel({
         onFocus={() => { treeHeldFocus.current = true; }}
         onBlur={(e) => { treeHeldFocus.current = e.relatedTarget instanceof Element && e.currentTarget.contains(e.relatedTarget); }}
       >
-        {lines.map(renderLine)}
+        {drawn}
 
         {model.nodes.length === 0 && (
           <div

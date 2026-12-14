@@ -252,6 +252,18 @@ export function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], se
   return next;
 }
 
+export function guideEnd(lines: readonly StructureLine[], at: number): number {
+  const root = lines[at];
+  if (root?.kind !== 'node' || root.fold !== 'root') return at;
+  let end = at;
+  for (let i = at + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line || line.indent === 0) break;
+    if (line.kind === 'node' || line.kind === 'pseudo') end = i;
+  }
+  return end;
+}
+
 function isSelectable(line: StructureLine): line is SelectableLine {
   return line.kind === 'frontmatter' || line.kind === 'node' || line.kind === 'pseudo';
 }

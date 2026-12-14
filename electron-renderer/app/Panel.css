@@ -412,6 +412,8 @@
 
 .structure-tree .structure-node.structure-card {
   --row-fill: var(--color-bg-hover);
+  position: relative;
+  width: max-content;
   margin-left: var(--row-indent);
   min-width: calc(100% - var(--row-indent));
   border-color: var(--color-border-default);
@@ -428,6 +430,31 @@
   --row-fill: var(--color-row-selected-bg);
   border-color: var(--color-row-selected);
   background: var(--color-row-selected-bg);
+}
+
+.structure-guide {
+  --guide-x: var(--space-2);
+  position: relative;
+}
+
+.structure-guide::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 14px;
+  left: var(--guide-x);
+  border-left: 1px dashed var(--color-border-strong);
+  pointer-events: none;
+}
+
+.structure-guide .structure-node.structure-card::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(var(--guide-x) - var(--row-indent) - 1px);
+  width: calc(var(--row-indent) - var(--guide-x));
+  border-top: 1px dotted var(--color-border-strong);
+  pointer-events: none;
 }
 
 .structure-tree .structure-card .row-actions {
