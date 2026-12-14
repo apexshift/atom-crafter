@@ -993,6 +993,32 @@ describe('usePageModel — historySteps (#761, #762)', () => {
   });
 });
 
+describe('usePageModel — label edits (#1375)', () => {
+  test('a label edit names the element by its tag and first shared class, and a burst is one row', () => {
+    vi.useFakeTimers();
+    const { result, unmount } = mount();
+    const card = { ...element('c', 'div'), props: { class: str('ace-t3h83t4f card') } };
+    act(() => {
+      result.current.setPageState(editable(page([card])));
+    });
+    act(() => {
+      result.current.setComment('c', 'He');
+    });
+    act(() => {
+      vi.advanceTimersByTime(100);
+      result.current.setComment('c', 'Hero');
+    });
+    expect(result.current.historySteps.past).toEqual(['Rename label on div.card']);
+    act(() => {
+      vi.advanceTimersByTime(2000);
+      result.current.setProp('c', 'id', str('top'));
+    });
+    expect(result.current.historySteps.past).toEqual(['Rename label on div.card', 'Edit id on div / Hero']);
+    unmount();
+    vi.useRealTimers();
+  });
+});
+
 describe('usePageModel — goTo (#762)', () => {
   function seeded() {
     const view = mount();

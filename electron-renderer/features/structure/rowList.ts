@@ -2,8 +2,7 @@ import type { Node } from '../../../engine/page/pageModel.js';
 import { isTag, nameOf, propsOf, type CommentNode, type TagNode } from '../../../engine/page/node.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import { slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
-import { elementClasses } from '../../app/structureClassLabels.ts';
-import { isElementClass } from '../../../shared/elementClass.ts';
+import { sharedClass } from '../../../engine/page/pageModelQueries.ts';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 
@@ -169,17 +168,6 @@ function chipLabel(node: TagNode, note: CommentNode | null, live: string[] | und
   if (shared) return truncate(`.${shared}`, 40);
   const slotName = node.name === 'slot' ? propsOf(node)?.['name'] : undefined;
   return slotName?.type === 'string' ? truncate(slotName.value.trim(), 40) : '';
-}
-
-function sharedClass(node: TagNode, live: string[] | undefined): string | undefined {
-  const own = elementClasses(node).find((c) => !isElementClass(c));
-  if (own || !classIsExpression(node)) return own;
-  return live?.find((c) => !isElementClass(c));
-}
-
-function classIsExpression(node: TagNode): boolean {
-  const props = propsOf(node);
-  return props?.['class']?.type === 'expr' || props?.['class:list']?.type === 'expr';
 }
 
 function nodeLabel(node: Node): string {

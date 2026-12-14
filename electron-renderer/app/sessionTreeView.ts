@@ -6,11 +6,10 @@
 
 import { isInlineRun } from "../../engine/drag/treeSelection.js";
 import { rendersOwnElement } from "../features/style-panel/class/liveClasses.js";
-import { renderedClassLabel } from "../features/style-panel/class/classNames.js";
 import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../features/props/component-model/bindings.js";
 import { clientDirectiveOf } from "../../engine/page/astroMeta.ts";
-import { nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
+import { describeNode, nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
 import type { Node, PageModel } from "../../engine/page/pageModel";
 import { isParent, isTag, nameOf } from '../../engine/page/node';
 
@@ -75,11 +74,11 @@ export function canvasPathOf(
 
 /** Label a node as the breadcrumbs and canvas overlay name it. */
 export function crumbLabelOf(
+  model: PageModel | null | undefined,
   n: Node,
   currentLayoutName: string,
   liveClassesById: Map<string, string[]> | null,
 ): string {
-  const liveLabel = () => renderedClassLabel(n, liveClassesById?.get(n.id));
   if (n.id === "layout") return currentLayoutName || nameOf(n) || "";
   switch (n.kind) {
     case "text": return "text";
@@ -94,9 +93,9 @@ export function crumbLabelOf(
     case "branch": return n.name === "else" ? "else" : "then";
     case "element":
     case "raw":
-      return liveLabel();
+    case "component":
+      return describeNode(model, n.id, [], liveClassesById?.get(n.id));
     default:
-      if (n.kind === "component" && n.dynamicTag) return liveLabel();
       return nameOf(n) ?? "";
   }
 }
@@ -272,7 +271,7 @@ export function overlayInfoOf(
   return {
     label: n.id === "layout" ? currentLayoutName || nameOf(n) : label(n),
     kind,
-    tag: n.kind === "element" || n.kind === "raw" ? n.name : null,
+    tag: n.kind === "element" || n.kind === "raw" || (isTag(n) && n.astroAsset) ? n.name : null,
     astroAsset: isTag(n) && !!n.astroAsset,
     dynamicTag: isTag(n) && !!n.dynamicTag,
     nodeKind: n.kind,

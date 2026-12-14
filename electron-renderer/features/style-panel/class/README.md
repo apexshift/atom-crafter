@@ -1,9 +1,9 @@
-# Class labels
+# Live classes
 
-This directory owns the class names read from a page node and the labels the structure tree shows.
+This directory maps the classes the preview reports onto node ids.
 
-The files are `classNames.ts` and `liveClasses.ts`. `classNames.ts` reads the static class names and picks a label. `liveClasses.ts` maps the classes the preview reports onto node ids. A `Fragment` or `slot` does not render its own element, so that map skips it.
+`liveClasses.ts` does the mapping. A `Fragment` or `slot` does not render its own element, so that map skips it. The static class names on a node come from `engine/class/classNames.ts`.
 
 A file here does not import another feature, `electron`, or `electron-main`.
 
-Primitives, stores, and other features do not import this directory. `electron-renderer/app` passes `elementLabel` and `renderedClassLabel` into the structure panel. `engine/class/classAttr.ts` writes a class onto a node. The page model imports it.
+Primitives, stores, and other features do not import this directory.

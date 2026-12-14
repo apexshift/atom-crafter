@@ -5,7 +5,9 @@
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { isInlineOnly } from './inlineContent.ts';
 import type { Node, PageModel } from './pageModel.js';
-import { childrenOf, isParent, isTag, nodeNoun, propsOf } from './node.js';
+import { childrenOf, hasProps, isParent, isTag, nodeNoun, propsOf } from './node.js';
+import { elementClasses } from '../class/classNames.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 import { noteText } from '../drag/treeSelection.js';
 
 // ---------------------------------------------------------------------------
@@ -80,34 +82,37 @@ export function findParentList(model: PageModel, id: string): ParentList | null 
 
 const NOTE_MAX = 32;
 
-/**
- * How the Undo history names a node (#762): its tag, plus what tells it apart
- * from its siblings. The note written above it first, read the way the
- * Structure reads it ("Section / hero"); else its id ("div#main"); else its
- * first class ("div.card"). `editing` names props the edit itself is changing,
- * so a half-typed id or class never names the row.
- */
 export function describeNode(
   model: PageModel | null | undefined,
   id: string,
   editing: readonly string[] = [],
+  live?: readonly string[],
 ): string {
   const found = model ? findParentList(model, id) : null;
   if (!found) return 'node';
   const node = found.list[found.index];
   if (!node) return 'node';
   const noun = nodeNoun(node);
-  const above = found.list[found.index - 1];
-  if (isTag(node) && above?.kind === 'comment') {
-    const note = noteText(above.value).replace(/\s+/g, ' ');
-    if (note) return `${noun} / ${note.length > NOTE_MAX ? note.slice(0, NOTE_MAX - 1) + '…' : note}`;
-  }
+  const label = editing.includes('label') ? '' : labelAbove(found.list, found.index);
+  if (label) return `${noun} / ${label.length > NOTE_MAX ? label.slice(0, NOTE_MAX - 1) + '…' : label}`;
+  const shared = editing.includes('class') ? undefined : sharedClass(node, live);
+  return shared ? `${noun}.${shared}` : noun;
+}
+
+export function labelAbove(list: readonly Node[], index: number): string {
+  const node = list[index];
+  const above = list[index - 1];
+  if (!node || !isTag(node) || above?.kind !== 'comment') return '';
+  return noteText(above.value).replace(/\s+/g, ' ');
+}
+
+export function sharedClass(node: Node, live?: readonly string[]): string | undefined {
+  if (!hasProps(node)) return undefined;
+  const own = elementClasses(node).find((c) => !isElementClass(c));
+  if (own) return own;
   const props = propsOf(node);
-  const idProp = props?.['id'];
-  if (!editing.includes('id') && idProp?.type === 'string' && idProp.value.trim()) return `${noun}#${idProp.value.trim()}`;
-  const cls = props?.['class'];
-  const first = !editing.includes('class') && cls?.type === 'string' ? cls.value.trim().split(/\s+/)[0] : '';
-  return first ? `${noun}.${first}` : noun;
+  const computed = props?.['class']?.type === 'expr' || props?.['class:list']?.type === 'expr';
+  return computed ? live?.find((c) => !isElementClass(c)) : undefined;
 }
 
 export function isDescendantOf(candidateParent: Node, id: string): boolean {

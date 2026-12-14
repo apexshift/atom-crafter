@@ -69,7 +69,7 @@ describe('tree lookups', () => {
 });
 
 describe('breadcrumbs and labels', () => {
-  const label = (n: Node) => crumbLabelOf(n, 'Base', null);
+  const label = (n: Node) => crumbLabelOf(page, n, 'Base', null);
 
   test('the page, then each ancestor of the selection', () => {
     expect(crumbsOf('index.astro', page, 'h1', label)).toEqual([
@@ -91,18 +91,27 @@ describe('breadcrumbs and labels', () => {
     expect(label({ id: 'c', kind: 'cond', op: '&&', test: 'open', children: [] })).toBe('if open');
   });
 
-  test('an element with no class of its own takes the class the canvas reports', () => {
-    const live = new Map([['hero', ['hero_wrap']]]);
-    expect(crumbLabelOf(el('hero', { name: 'section' }), '', live)).toBe('hero_wrap');
+  test('an element is named by its label, else its tag and first shared class', () => {
+    const labelled = el('lab', { name: 'section', props: { class: str('ace-t3h83t4f hero') } });
+    const minted = el('min', { name: 'p', props: { class: str('ace-t3h83t4f lead') } });
+    const bare = el('bare', { name: 'p', props: { class: str('ace-t3h83t4f') } });
+    const m = model([{ id: 'note', kind: 'comment', value: ' Hero ', jsx: true }, labelled, minted, bare]);
+    const name = (n: Node) => crumbLabelOf(m, n, '', null);
+    expect(name(labelled)).toBe('section / Hero');
+    expect(name(minted)).toBe('p.lead');
+    expect(name(bare)).toBe('p');
+    expect(crumbsOf(null, m, 'min', name)).toEqual([{ id: 'min', label: 'p.lead' }]);
+    expect(overlayInfoOf(m, '1', '', name)).toMatchObject({ label: 'section / Hero', tag: 'section' });
   });
 
-  test('a calculated class with no preview answer is unknown, and the last answer stays', () => {
+  test('a calculated class takes the class the canvas reports, and is the tag until it does', () => {
     const node = el('hero', {
       name: 'div',
       props: { 'class:list': { type: 'expr', value: 'cls' } },
     });
-    expect(crumbLabelOf(node, '', null)).toBe('unknown');
-    expect(crumbLabelOf(node, '', new Map([['hero', ['button_wrap']]]))).toBe('button_wrap');
+    const m = model([node]);
+    expect(crumbLabelOf(m, node, '', null)).toBe('div');
+    expect(crumbLabelOf(m, node, '', new Map([['hero', ['ace-t3h83t4f', 'button_wrap']]]))).toBe('div.button_wrap');
   });
 });
 
@@ -140,7 +149,7 @@ describe('what the canvas reports', () => {
   });
 
   test('the hover overlay names a component as a component and an element by its tag', () => {
-    const label = (n: Node) => crumbLabelOf(n, 'Base', null);
+    const label = (n: Node) => crumbLabelOf(page, n, 'Base', null);
     expect(overlayInfoOf(page, '0.1', 'Base', label)).toMatchObject({ kind: 'component', label: 'Card', isLayout: false });
     expect(overlayInfoOf(page, '0.0.0', 'Base', label)).toMatchObject({ kind: 'element', tag: 'h1' });
     expect(overlayInfoOf(page, '0', 'Base', label)).toMatchObject({ isLayout: true, label: 'Base' });

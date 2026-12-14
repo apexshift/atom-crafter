@@ -330,19 +330,29 @@ describe('describeNode', () => {
     expect(describeNode(m, s.id)).toBe(`Section / ${'a'.repeat(31)}…`);
   });
 
-  test('without a note: its id, else its first class', () => {
+  test('without a note: its tag and first shared class, never its element class', () => {
     const withId = el('div', [], { props: { id: str('main'), class: str('wrap x') } });
-    const withClass = el('div', [], { props: { class: str('  card  big') } });
-    const m = model([withId, withClass]);
-    expect(describeNode(m, withId.id)).toBe('div#main');
-    expect(describeNode(m, withClass.id)).toBe('div.card');
+    const minted = el('div', [], { props: { class: str('ace-t3h83t4f card big') } });
+    const onlyMinted = el('p', [], { props: { class: str('ace-t3h83t4f') } });
+    const m = model([withId, minted, onlyMinted]);
+    expect(describeNode(m, withId.id)).toBe('div.wrap');
+    expect(describeNode(m, minted.id)).toBe('div.card');
+    expect(describeNode(m, onlyMinted.id)).toBe('p');
   });
 
-  test('skips the props the edit is changing', () => {
-    const n = el('div', [], { props: { id: str('ma'), class: str('card') } });
+  test('a calculated class names the node by the class the preview reported', () => {
+    const n = el('div', [], { props: { 'class:list': { type: 'expr', value: 'cls' } } });
     const m = model([n]);
-    expect(describeNode(m, n.id, ['id'])).toBe('div.card');
-    expect(describeNode(m, n.id, ['id', 'class'])).toBe('div');
+    expect(describeNode(m, n.id)).toBe('div');
+    expect(describeNode(m, n.id, [], ['ace-t3h83t4f', 'button_wrap'])).toBe('div.button_wrap');
+  });
+
+  test('skips what the edit is changing', () => {
+    const n = el('div', [], { props: { class: str('card') } });
+    const m = model([{ id: id(), kind: 'comment', value: ' hero ' }, n]);
+    expect(describeNode(m, n.id)).toBe('div / hero');
+    expect(describeNode(m, n.id, ['label'])).toBe('div.card');
+    expect(describeNode(m, n.id, ['label', 'class'])).toBe('div');
   });
 
   test('nested nodes are found, and a bare node is just its name', () => {

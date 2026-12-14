@@ -132,7 +132,7 @@ export function useSessionView({
   const renderedTagsById = useRetainedPerPage(freshTags, pageKey);
   const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || filePathOf(currentPage), project?.path);
 
-  const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);
+  const crumbLabel = (n: Node) => crumbLabelOf(model, n, currentLayoutName, liveClassesById);
   const crumbs = crumbsOf(currentPage ? currentPage.name : null, model, selectedId, crumbLabel);
   const emptyNodeIds = useMemo(
     () => emptyNodeIdsOf(renderedPaths, model, editedRel),

@@ -189,7 +189,7 @@ function outlineIcon(info: OverlayInfo): React.ReactNode {
     // element with no file behind it, then astro:assets, then real components.
     if (info.dynamicTag) return <CustomIcon size={size} />;
     return info.astroAsset
-      ? astroAssetIcon(info.label ?? '', size)
+      ? astroAssetIcon(info.tag ?? '', size)
       : <ElementComponentIcon size={size} />;
   }
   switch (info.nodeKind) {

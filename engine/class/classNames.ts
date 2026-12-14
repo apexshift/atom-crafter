@@ -12,7 +12,7 @@
 // the tree, most of which were never rendered as the selection, so it has no
 // DOM to ask and stays with what the source guarantees.)
 
-import type { PropValue } from '../../../../engine/page/pageModel.js';
+import type { PropValue } from '../../shared/domain/pageNode.ts';
 
 const QUOTED = /^(['"])(.*)\1$/s;
 
@@ -68,7 +68,7 @@ function fromExpression(expr: unknown): string[] {
     const m = QUOTED.exec(part.trim());
     // Unescape: the capture is the raw source between the quotes, so `\"` in
     // the literal would otherwise reach the label with its backslash.
-    if (m) out.push(...m[2].replace(/\\(.)/g, '$1').split(/\s+/).filter(Boolean));
+    if (m?.[2] != null) out.push(...m[2].replace(/\\(.)/g, '$1').split(/\s+/).filter(Boolean));
   }
   return out;
 }
@@ -81,7 +81,7 @@ type ClassNode = {
 /** Static class names on a node, in source order. Empty when it has none. */
 export function elementClasses(node: ClassNode | null | undefined): string[] {
   const props = node?.props || {};
-  const cls = props.class;
+  const cls = props['class'];
   if (cls && cls.type === 'string') {
     return String(cls.value ?? '').trim().split(/\s+/).filter(Boolean);
   }
@@ -89,41 +89,4 @@ export function elementClasses(node: ClassNode | null | undefined): string[] {
   if (list && list.type === 'expr') return fromExpression(list.value);
   if (cls && cls.type === 'expr') return fromExpression(cls.value);
   return [];
-}
-
-/**
- * The name to label an element with: a named slot's name, then its first
- * class, then its tag. Every slot is spelled `slot`, so the name is the only
- * thing that tells one from another.
- */
-export function elementLabel(node: ClassNode | null | undefined): string {
-  if (node?.name === 'slot') {
-    const named = node.props?.name;
-    if (named && named.type === 'string' && String(named.value ?? '').trim()) {
-      return String(named.value).trim();
-    }
-  }
-  return elementClasses(node)[0] || node?.name || '';
-}
-
-/** A class expression with no literal name. The preview is the only reader. */
-export function classNeedsPreview(node: ClassNode | null | undefined): boolean {
-  const props = node?.props || {};
-  const list = props['class:list'];
-  const cls = props.class;
-  const expr = (list != null && list.type === 'expr') || (cls != null && cls.type === 'expr');
-  return expr && elementClasses(node).length === 0;
-}
-
-/**
- * The label for an element whose class is calculated.
- * A preview answer wins. With none yet, the label is `unknown` rather than the tag.
- * Pass the last answer as `live` when a later read fails, and the class stays.
- */
-export function renderedClassLabel(node: ClassNode | null | undefined, live: string[] | undefined): string {
-  const source = elementLabel(node);
-  const tag = node?.name || '';
-  if (live?.[0] && source === tag) return live[0];
-  if (classNeedsPreview(node)) return 'unknown';
-  return source;
 }
