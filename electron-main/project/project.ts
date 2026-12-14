@@ -68,6 +68,7 @@ import {
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
+import { acceptsClass, spreadsRest } from '../../engine/astro/classProp.ts';
 
 const isWin = process.platform === 'win32';
 
@@ -364,6 +365,7 @@ interface SafeSchema {
   slotText: boolean;
   renderTag: RootTagResult;
   hasRest: boolean;
+  acceptsClass: boolean;
 }
 
 function safeSchema(filePath: string, projectPath: string): SafeSchema {
@@ -383,14 +385,11 @@ function safeSchema(filePath: string, projectPath: string): SafeSchema {
       renderTag: rootTag(source),
       // A `...rest` spread on Astro.props means the component forwards
       // arbitrary attributes — the UI offers a free-form Attributes section.
-      // Anchored to the end of the destructure rather than scanning forward
-      // from its `{`: a rest element is always last, and looking forward
-      // tripped over any `}` in front of it (`containerAttrs = {}, ...rest`).
-      // The optional `: Type` covers an annotated destructure.
-      hasRest: /\.\.\.\s*\w+\s*\}\s*(?::[^=]+)?=\s*Astro\.props/.test(source),
+      hasRest: spreadsRest(source),
+      acceptsClass: acceptsClass(source),
     };
   } catch {
-    return { schema: [], extendsTag: null, slots: [], slotText: false, renderTag: null, hasRest: false };
+    return { schema: [], extendsTag: null, slots: [], slotText: false, renderTag: null, hasRest: false, acceptsClass: false };
   }
 }
 
