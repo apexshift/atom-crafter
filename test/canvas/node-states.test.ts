@@ -272,7 +272,6 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
           onCopyNode: () => {},
           onDuplicateNode: () => {},
           onPasteNode: () => {},
-          onChangeLayout: () => {},
           onRawChange: () => {},
           onHoverNode: () => {},
           onOpenComponent: () => {},
@@ -300,7 +299,7 @@ describe('node-states — hidden and inert on the page and in the tree', () => {
           hiddenNodeIds: new Set(['plain']),
           inertNodeIds: new Set(),
           onSelect: () => {}, onDropComponent: () => {}, onMoveNode: () => {}, onRemoveNode: () => {},
-          onCopyNode: () => {}, onDuplicateNode: () => {}, onPasteNode: () => {}, onChangeLayout: () => {},
+          onCopyNode: () => {}, onDuplicateNode: () => {}, onPasteNode: () => {},
           onRawChange: () => {}, onHoverNode: () => {}, onOpenComponent: () => {}, hasClipboard: false,
         })
       );

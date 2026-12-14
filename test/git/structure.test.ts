@@ -78,7 +78,6 @@ const panelProps = (nodes: Node[], extra: Record<string, unknown> = {}) => ({
   onCopyNode: () => {},
   onDuplicateNode: () => {},
   onPasteNode: () => {},
-  onChangeLayout: () => {},
   onRawChange: () => {},
   onHoverNode: () => {},
   onOpenComponent: () => {},

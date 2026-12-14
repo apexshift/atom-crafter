@@ -91,7 +91,6 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
             onConvertNode: () => {},
             onUnlinkNode: () => {},
             onPasteNode: () => {},
-            onChangeLayout: () => {},
             onRawChange: () => {},
             onHoverNode: () => {},
             onOpenComponent: () => {},

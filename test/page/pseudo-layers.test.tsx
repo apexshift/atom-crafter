@@ -67,7 +67,6 @@ function harness() {
           onCopyNode: () => {},
           onDuplicateNode: () => {},
           onPasteNode: () => {},
-          onChangeLayout: () => {},
           onRawChange: () => {},
           onHoverNode: (id: string | null) => hovers.push(id),
           onOpenComponent: () => {},
