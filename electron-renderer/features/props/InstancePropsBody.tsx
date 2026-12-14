@@ -39,8 +39,8 @@ export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props'
     bindContext,
     linkContext,
     allowAttrs,
-    comment,
-    setComment,
+    label,
+    setLabel,
     setProp,
     setProps,
     setAssetProp,
@@ -75,7 +75,7 @@ export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props'
       projectClasses={projectClasses}
       allowAttrs={allowAttrs}
       onSetComment={(text) => {
-        if (selectedId) setComment(text);
+        if (selectedId) setLabel(selectedId, text);
       }}
       onSetProp={(propName, value, immediate) => {
         if (selectedId) setProp(propName, value, immediate);
@@ -101,7 +101,7 @@ export function InstancePropsBody({ mode }: { mode: 'all' | 'settings' | 'props'
       {...(slotOptions ? { slotOptions } : {})}
       {...(loopBind ? { loopContext: loopBind } : {})}
       {...(bind ? { bindContext: bind } : {})}
-      {...(comment !== undefined ? { comment } : {})}
+      {...(label !== undefined ? { comment: label } : {})}
       {...(project?.path ? { projectPath: project.path } : {})}
       {...(filePath ? { filePath } : {})}
     />

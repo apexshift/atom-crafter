@@ -24,6 +24,7 @@ function StructureBody() {
     liveClassesById,
     renderedTagsById,
     openComponentAtNode,
+    setLabel,
     addComponent,
     moveNode,
     removeNode,
@@ -68,6 +69,7 @@ function StructureBody() {
       }}
       onHoverNode={setHoverNodeId}
       onOpenComponent={openComponentAtNode}
+      onSetLabel={setLabel}
       onDropComponent={addComponent}
       onMoveNode={moveNode}
       onRemoveNode={removeNode}

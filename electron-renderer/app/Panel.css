@@ -482,6 +482,13 @@
   color: var(--color-row-component-name);
 }
 
+.structure-node .row-label-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-3);
+  font-weight: 600;
+}
+
 .row-chip {
   flex-shrink: 0;
   padding: calc(var(--space-1) + 1px) calc(var(--space-3) + 1px);

@@ -105,7 +105,7 @@ export type EditorPanelContextValue = {
   tagOptions: TagOption[];
   insertables: ReadonlyArray<{ name: string; slots?: string[]; hasRest?: boolean; acceptsClass?: boolean }>;
   frontmatterCode: string;
-  comment: string | undefined;
+  label: string | undefined;
   takesSlotText: boolean;
   allowAttrs: boolean;
   setProp: (propName: string, value: PropValue | undefined, immediate?: boolean) => void;
@@ -113,7 +113,7 @@ export type EditorPanelContextValue = {
   setAssetProp: (nodeId: string, propName: string, picked: unknown) => void;
   renameProp: (oldName: string, newName: string) => void;
   changeTag: (tag: string) => Promise<boolean>;
-  setComment: (text: string) => void;
+  setLabel: (nodeId: string, text: string) => void;
   setNodeText: (value: string, renames?: { from: string; to: string }[]) => void;
   setNodeContent: (value: string) => void;
   setNodeInline: (kids: unknown[]) => void;

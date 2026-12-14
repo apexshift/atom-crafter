@@ -271,7 +271,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     tagOptions: view.tagOptions,
     insertables,
     frontmatterCode: view.frontmatterCode,
-    comment: model && selectedId ? noteText(commentAbove(model, selectedId)?.value) : undefined,
+    label: model && selectedId ? noteText(commentAbove(model, selectedId)?.value) : undefined,
     takesSlotText:
       selectedNode?.kind === "component" && (componentDef(selectedNode.name)?.slots || []).includes("default"),
     allowAttrs:
@@ -290,7 +290,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
       await deps.changeElementTag(selectedId, tag);
       return true;
     },
-    setComment: (text) => { if (selectedId) deps.setComment(selectedId, text); },
+    setLabel: deps.setComment,
     setNodeText: (value, renames) => {
       if (selectedId === "frontmatter") deps.setFrontmatter(value);
       else if (selectedId) deps.setNodeText(selectedId, value, renames);

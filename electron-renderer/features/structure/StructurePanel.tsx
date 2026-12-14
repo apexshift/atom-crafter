@@ -34,7 +34,9 @@ import {
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { clientDirectiveOf } from '../../../engine/page/astroMeta.ts';
-import { hasProps, isParent, nameOf } from '../../../engine/page/node.js';
+import { hasProps, isParent, isTag, nameOf } from '../../../engine/page/node.js';
+import { noteText } from '../../../engine/drag/treeSelection.js';
+import LabelInput from './LabelInput.tsx';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -51,7 +53,7 @@ type CurrentPageInfo = {
   path?: string;
 };
 
-type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'hide' | 'delete';
+type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'open' | 'hide' | 'delete';
 
 const ROW_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
 
@@ -79,6 +81,7 @@ interface StructurePanelProps {
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
   onOpenComponent?: (name: string, id: string) => void;
+  onSetLabel?: (nodeId: string, text: string) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
   onRemoveNode: (nodeId: string) => void;
@@ -102,7 +105,9 @@ interface TreeCtx {
   inertNodeIds?: ReadonlySet<string> | null | undefined;
   pseudoScope?: PseudoElementScope | undefined;
   onHoverNode?: ((id: string | null) => void) | undefined;
-  onOpenComponent?: ((name: string, id: string) => void) | undefined;
+  onSetLabel?: ((nodeId: string, text: string) => void) | undefined;
+  renamingId: string | null;
+  setRenamingId: (id: string | null) => void;
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -141,6 +146,7 @@ export default function StructurePanel({
   onSelect,
   onHoverNode,
   onOpenComponent,
+  onSetLabel,
   onDropComponent,
   onMoveNode,
   onRemoveNode,
@@ -161,6 +167,7 @@ export default function StructurePanel({
   // their default (text-only children start collapsed).
   const [toggled, setToggled] = useState(() => new Map<string, boolean>());
   const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null); // {x, y, nodeId}
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   // Expand-all / collapse-all toggle in the header.
   const [allExpanded, setAllExpanded] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -380,7 +387,9 @@ export default function StructurePanel({
     inertNodeIds,
     pseudoScope,
     onHoverNode,
-    onOpenComponent,
+    onSetLabel,
+    renamingId,
+    setRenamingId,
     dropTarget,
     setDropTarget,
     isDndPayload,
@@ -501,6 +510,7 @@ export default function StructurePanel({
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
+          canOpen={!!onOpenComponent && !!openableName(findNodeIn(model.nodes, ctxMenu.nodeId))}
           hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show' : 'Hide'}
           onClose={() => setCtxMenu(null)}
           onAction={(action) => {
@@ -509,6 +519,10 @@ export default function StructurePanel({
             else if (action === 'duplicate') onDuplicateNode(ctxMenu.nodeId);
             else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
             else if (action === 'unlink') onUnlinkNode(ctxMenu.nodeId);
+            else if (action === 'open') {
+              const name = openableName(findNodeIn(model.nodes, ctxMenu.nodeId));
+              if (name) onOpenComponent?.(name, ctxMenu.nodeId);
+            }
             else if (action === 'paste') onPasteNode();
             else if (action === 'hide') {
               onSetHidden?.(ctxMenu.nodeId, !bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)));
@@ -526,13 +540,14 @@ interface ContextMenuProps {
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
+  canOpen: boolean;
   hideLabel: string;
   onClose: () => void;
   onAction: (action: CtxAction) => void;
 }
 
 // Right-click menu for structure nodes.
-function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose, onAction }: ContextMenuProps) {
+function ContextMenu({ pos, canPaste, canConvert, canUnlink, canOpen, hideLabel, onClose, onAction }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useDomListener(() => document, 'mousedown', (e) => {
@@ -590,11 +605,16 @@ function ContextMenu({ pos, canPaste, canConvert, canUnlink, hideLabel, onClose,
       <div className="ctx-divider" role="separator" />
       <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
       <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
+      <Item action="open" label="Open component" disabled={!canOpen} />
       <div className="ctx-divider" role="separator" />
       <Item action="hide" label={hideLabel} />
       <Item action="delete" label="Delete" shortcut="⌫" />
     </div>
   );
+}
+
+function openableName(node: Node | null): string | null {
+  return node?.kind === 'component' && !node.dynamicTag && !node.astroAsset && node.name ? node.name : null;
 }
 
 function bareHidden(node: Node | null): boolean {
@@ -741,7 +761,9 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
     performDrop,
     onSelect,
     onHoverNode,
-    onOpenComponent,
+    onSetLabel,
+    renamingId,
+    setRenamingId,
     toggleCollapse,
     folds,
     setBranchCollapsed,
@@ -750,6 +772,19 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
 
   const isLayoutNode = node.id === 'layout';
   const isSelected = rowInSelection(node.id, selectedIds, selectedId, ctx.pseudoScope);
+  const canRename = !!onSetLabel && isTag(node) && !isLayoutNode;
+  const renaming = canRename && renamingId === node.id;
+  const current = note ? noteText(note.value) : '';
+  const labelInput = renaming ? (
+    <LabelInput
+      value={current}
+      onDone={(text, refocus) => {
+        setRenamingId(null);
+        if (text !== null && text.trim() !== current) onSetLabel?.(node.id, text);
+        if (refocus) rowRef.current?.focus();
+      }}
+    />
+  ) : null;
 
   // Keep the selected row visible while navigating with the arrow keys.
   const rowRef = useRef<HTMLDivElement>(null);
@@ -785,7 +820,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
       aria-level={line.level}
       tabIndex={isSelected && node.id === selectedId ? 0 : -1}
       style={style}
-      draggable={node.kind !== 'chunk-group' && node.kind !== 'branch'}
+      draggable={!renaming && node.kind !== 'chunk-group' && node.kind !== 'branch'}
       onDragStart={(e) => {
         e.stopPropagation();
         e.dataTransfer.setData(DND.node, node.id);
@@ -810,10 +845,14 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
         onSelect(node.id, null, e.shiftKey);
       }}
       onDoubleClick={(e) => {
-        if (node.kind !== 'component' || node.dynamicTag || node.astroAsset) return;
-        if (!onOpenComponent || !node.name) return;
+        if (!canRename) return;
         e.stopPropagation();
-        onOpenComponent(node.name, node.id);
+        setRenamingId(node.id);
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'F2' || e.target !== e.currentTarget || !canRename) return;
+        e.preventDefault();
+        setRenamingId(node.id);
       }}
       onMouseEnter={() => onHoverNode && onHoverNode(node.id)}
       onMouseLeave={() => onHoverNode && onHoverNode(null)}
@@ -849,16 +888,17 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           <span className={`row-chip is-${chip.tone}${chip.tone === 'element' && chip.unknown ? ' is-unknown' : ''}`} title={chip.title ?? undefined}>
             {chip.text}
           </span>
-          {label && (
+          {labelInput ?? (label && (
             <span className="row-name" title={note ? (note.value ?? '').trim() : undefined}>
               {label}
             </span>
-          )}
+          ))}
         </span>
       ) : (
         <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
           {label}
-          {note && (
+          {labelInput}
+          {note && !labelInput && (
             <span className="node-note" title={(note.value ?? '').trim()}>
               {' / '}
               {noteLabel(note)}
