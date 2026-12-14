@@ -6,7 +6,7 @@ import { atomicWrite, WriteCrashed } from './atomicWrite.ts';
 import { confine } from './confine.ts';
 import { parseDigest, type Digest, type HostRoot, type ProjectRoot } from '../../shared/domain/paths.ts';
 import { err, ok, type Result } from '../../shared/result.ts';
-import { forgetOwnWrite, noteGoneSeen, noteOwnWrite, recordBytes, recordDirectory, recordGone } from './ownWrite.ts';
+import { forgetOwnWrite, mkdirRecorded, noteGoneSeen, noteOwnWrite, recordBytes, recordDirectory, recordGone } from './ownWrite.ts';
 
 export type WriteError = {
   code: 'conflict' | 'outside-project' | 'too-large' | 'io';
@@ -155,6 +155,7 @@ function write(
   };
   let recorded = false;
   try {
+    mkdirRecorded(parent);
     atomicWrite(absolute, bytes, undefined, () => {
       assertInside();
       const again = readDigest(absolute);
