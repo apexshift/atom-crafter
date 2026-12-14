@@ -136,7 +136,7 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
     });
 
     test('the class report names the tag each node rendered, classes or not', () => {
-      canvas.track('0.1', 0);
+      canvas.track('', 0);
       const report = canvas.sent.filter((m: CanvasMessage) => m.type === 'atom:node-classes').pop();
       expect(report?.tags).toMatchObject({ '0.1': 'article', '0.2': 'div', '0.3': 'h2', '0.4': 'div', '0.7': 'span' });
       expect(report?.classes?.['0.7']).toBeUndefined();

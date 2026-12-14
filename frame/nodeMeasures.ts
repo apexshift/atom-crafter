@@ -91,18 +91,15 @@ export const ownClasses = (el: Element): string[] => [...el.classList].filter((c
 // `class:list={[...]}` and `class={expr}` are expressions, so the authored
 // source has no class text to read — only the rendered element knows what
 // the expression evaluated to for THIS instance.
-export const classesForPath = (p: string): string[][] => {
-  const out: string[][] = [];
+export const classesForPath = (p: string): string[][] => occurrencesOf(p).map(ownClasses);
+
+export const occurrencesOf = (p: string): Element[] => {
+  const out: Element[] = [];
   for (const run of runsOf(p) || []) {
     const el = run.find((n): n is Element => isElement(n) && n.tagName !== 'TEMPLATE');
-    if (el) out.push(ownClasses(el));
+    if (el) out.push(el);
   }
-  if (!out.length) {
-    for (const el of elementsWithPath(p)) {
-      out.push(ownClasses(el));
-    }
-  }
-  return out;
+  return out.length ? out : elementsWithPath(p);
 };
 
 // The elements a node is on the page — what the style panel's questions and

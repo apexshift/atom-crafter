@@ -4,7 +4,7 @@
 import { MSG } from '../shared/canvasProtocol.js';
 import { forgetThinTargets } from './hitTest.js';
 import { isElement, isText, type Rect } from './nodeBoxes.js';
-import { classesForPath, firstElementFor, ownClasses, rectsForPath } from './nodeMeasures.js';
+import { classesForPath, firstElementFor, occurrencesOf, ownClasses, rectsForPath } from './nodeMeasures.js';
 import { elementsWithPath, focusRoots, forgetFocus, inFocus, inScope, PATH_ATTR, pathsOf, regions, runsOf, tracked } from './pageModel.js';
 import { spacingForPath, type Spacing } from './spacing.js';
 
@@ -221,23 +221,29 @@ const sendStates = (rendered: string[]) => {
 let lastClassKey = '';
 export const sendClasses = () => {
   const out: Record<string, string[]> = {};
+  const tags: Record<string, string> = {};
   for (const p of regions.keys()) {
     if (!inScope(p)) continue;
-    const list = classesForPath(p)[0];
-    if (list && list.length) out[p] = list;
+    const el = occurrencesOf(p)[0];
+    if (!el) continue;
+    tags[p] = el.tagName.toLowerCase();
+    const list = ownClasses(el);
+    if (list.length) out[p] = list;
   }
   // Slotted nodes have no marker pair, so they never appear above.
   for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
+    if (!inFocus(el)) continue;
     const own = ownClasses(el);
-    if (!own.length || !inFocus(el)) continue;
     for (const p of pathsOf(el)) {
-      if (inScope(p) && !out[p]) out[p] = own;
+      if (!inScope(p)) continue;
+      tags[p] ??= el.tagName.toLowerCase();
+      if (own.length && !out[p]) out[p] = own;
     }
   }
-  const key = JSON.stringify(out);
+  const key = JSON.stringify([out, tags]);
   if (key === lastClassKey) return;
   lastClassKey = key;
-  window.parent.postMessage({ type: MSG.nodeClasses, classes: out }, '*');
+  window.parent.postMessage({ type: MSG.nodeClasses, classes: out, tags }, '*');
 };
 
 // `atomcrafter-opened` on the instance being edited — the one that was actually
