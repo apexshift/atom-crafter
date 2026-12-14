@@ -2,9 +2,8 @@
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx'
-import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts'
-import { useStyleViewStore } from '../../electron-renderer/features/style-panel/useStyleViewStore.ts'
+import type EmbedEditorType from '../../electron-renderer/features/style-panel/EmbedEditor.tsx'
+import type { useStyleStore as UseStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts'
 import type { HostNode, UndoCommand } from '../../electron-renderer/features/style-panel/lib/host.ts'
 import type { ElementSheetCommit } from '../../engine/page/elementClasses.ts'
 import { isElementClass, mintElementClass } from '../../shared/elementClass.ts'
@@ -16,6 +15,8 @@ const A = mintElementClass(new Set())
 const B = mintElementClass(new Set([A]))
 const C = mintElementClass(new Set([A, B]))
 
+let EmbedEditor: typeof EmbedEditorType
+let useStyleStore: typeof UseStyleStore
 let disk: Record<string, string>
 let commits: ElementSheetCommit[]
 let rows: UndoCommand[]
@@ -72,11 +73,14 @@ async function show(nodes: HostNode[], files = [MAIN]) {
 
 const pageEdit: UndoCommand = { label: 'page', undo: () => {}, redo: () => {} }
 
-beforeEach(() => {
+beforeEach(async () => {
   disk = { [MAIN.path]: MAIN_CSS }
   commits = []
   rows = []
-  useStyleViewStore.getState()._setView('tokens')
+  vi.resetModules()
+  EmbedEditor = (await import('../../electron-renderer/features/style-panel/EmbedEditor.tsx')).default
+  useStyleStore = (await import('../../electron-renderer/features/style-panel/useStyleStore.ts')).useStyleStore
+  ;(await import('../../electron-renderer/features/style-panel/useStyleViewStore.ts')).useStyleViewStore.getState()._setView('tokens')
   vi.stubGlobal('bridge', {
     platform: 'darwin',
     onMenu: () => () => {},
@@ -145,6 +149,23 @@ describe('an edit on several elements', () => {
     const step = commits[0]!.extendUndo(pageEdit)
     await act(async () => { await step.undo() })
     expect(disk[ELEMENTS.path]).toBe('')
+  })
+
+  test('a clear takes the property off each element class in one undo step', async () => {
+    const before = [A, B, C].map((name) => `.${name} {\n  font-size: 20px;\n  color: blue;\n}\n`).join('\n')
+    disk[ELEMENTS.path] = before
+    await show([paragraph('n1', A), paragraph('n2', B), paragraph('n3', C)], [ELEMENTS, MAIN])
+    await until(() => labels().includes(`.${C} element`), () => `chips: ${JSON.stringify(labels())}`)
+    await setFontSize('')
+    await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
+    const sheet = disk[ELEMENTS.path] ?? ''
+    expect(sheet).not.toContain('font-size')
+    for (const name of [A, B, C]) expect(sheet).toMatch(new RegExp(`\\.${name} \\{[^}]*color: blue;`))
+    expect(commits[0]?.adds).toEqual([])
+    expect(rows).toEqual([])
+    const step = commits[0]!.extendUndo(pageEdit)
+    await act(async () => { await step.undo() })
+    expect(disk[ELEMENTS.path]).toBe(before)
   })
 })
 

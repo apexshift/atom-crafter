@@ -64,7 +64,7 @@ function Fields({
         project={{ path: '/tmp/demo' }}
         model={{ nodes: [{ id: 'n1', kind: 'element', name: 'div' }] }}
         node={node}
-        selectedCount={selectedCount}
+        selectedIds={selectedCount > 1 ? ['n1', 'n2'] : ['n1']}
         activeBreakpoint={baseBreakpoint(DEFAULT_BREAKPOINTS).id}
         breakpoints={DEFAULT_BREAKPOINTS}
         onAddClass={onAdd}

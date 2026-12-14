@@ -26,7 +26,7 @@ import type { Node, PageModel } from '../../engine/page/pageModel.ts';
 import type { UndoExtender } from '../../engine/page/history.ts';
 import { importElementSheet } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
 import { classesIn } from '../../engine/page/elementClasses.ts';
-import { isElementClass, type ElementClass } from '../../shared/elementClass.ts';
+import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import type { ComponentNode, ElementNode } from '../../engine/page/node';
 
 // ----------------------------------------------------------------
@@ -124,8 +124,7 @@ describe('commitElementSheet', () => {
   });
 
   test('one mutation adds a class to each of several nodes', () => {
-    const other = 'ace-8oo2erj2';
-    if (!isElementClass(other)) throw new Error(`${other} is not an element class`);
+    const other = mintElementClass(new Set([ACE]));
     const page = model([element('h', { name: 'h1' }), element('p', { name: 'p' }), element('q', { name: 'p' })]);
     const runs = commitOn(page, [{ nodeId: 'h', className: ACE }, { nodeId: 'p', className: other }]);
     expect(runs).toHaveLength(1);

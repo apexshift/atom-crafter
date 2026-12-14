@@ -18,6 +18,7 @@ import {
   type Node,
   type PageModel,
   type Toast,
+  type AddClassResult,
   type ImportPaths,
   type MoveTarget,
   type LayoutChoice,
@@ -76,14 +77,17 @@ export type CommitElementSheetDeps = AddClassDeps & {
 
 export function commitElementSheet(
   deps: CommitElementSheetDeps,
-  ctx: ElementSheetCommit & { nodeId: string },
+  { adds, extendUndo }: ElementSheetCommit,
 ): void {
-  const { nodeId, className, extendUndo } = ctx;
   deps.applyMutation((model) => {
-    const classed = className ? addClass(model, nodeId, className) : { model };
+    let classed: AddClassResult = { model };
+    for (const add of adds) {
+      const next = addClass(classed.model, add.nodeId, add.className);
+      classed = next.toast ? next : { ...classed, model: next.model };
+    }
     return { ...classed, model: deps.importElementSheet(classed.model) };
   }, {
-    label: className ? `Add class ${className}` : `Edit styles (${ELEMENT_SHEET})`,
+    label: adds.length === 0 ? `Edit styles (${ELEMENT_SHEET})` : adds.length === 1 ? `Add class ${adds[0]?.className}` : `Add ${adds.length} element classes`,
     immediate: true,
     extendUndo,
   });

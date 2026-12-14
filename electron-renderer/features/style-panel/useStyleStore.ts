@@ -23,6 +23,7 @@ export type HostData = {
   /** The page (or open component) being edited. */
   nodes: HostNode[]
   selectedId: string | null
+  selectedIds: readonly string[]
   /** The canvas's active breakpoint: a project breakpoint id, or a
    *  canvas-only breakpoint view-mode (see canvas/activeBreakpoint.ts). */
   activeBreakpoint: ActiveBreakpoint
@@ -148,6 +149,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   projectPath: null,
   nodes: [],
   selectedId: null,
+  selectedIds: [],
   activeBreakpoint: baseBreakpoint(DEFAULT_BREAKPOINTS).id,
   breakpoints: DEFAULT_BREAKPOINTS,
   files: [],

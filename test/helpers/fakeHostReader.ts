@@ -8,6 +8,7 @@ const EMPTY: HostSnapshot = {
   projectPath: null,
   nodes: [],
   selectedId: null,
+  selectedIds: [],
   activeBreakpoint: bp('desktop'),
   breakpoints: DEFAULT_BREAKPOINTS,
   files: [],

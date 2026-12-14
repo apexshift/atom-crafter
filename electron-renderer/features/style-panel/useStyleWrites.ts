@@ -3,6 +3,7 @@
 // setProp / clearProp / liveSetProp are what every style section calls through
 // StylePanelContext. There is no native class-style write path.
 import postcss from 'postcss'
+import { useRef } from 'react'
 import { clampNonNegative } from './lib/css-properties'
 import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
@@ -10,8 +11,8 @@ import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { elementSheetDoc, extendWithStyleWrite, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
 import { elementSheetPath } from '../../../shared/elementClass.ts'
-import { findNode, propText } from './lib/host'
-import { writeModelValue, writeNestModelValue } from './lib/style-model'
+import { elementTargets, type ElementTarget } from './lib/element-chip'
+import { clearProps, writeModelValue, writeNestModelValue } from './lib/style-model'
 import { inWriteScope } from './lib/css-layers'
 import { brokenElementRules, moveBrokenElementRules, sharedStyleTarget } from './lib/broken-element-classes'
 import {
@@ -74,6 +75,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // Writes target the picked selector's rule in the current context/state, and
   // create that rule on the first edit when it doesn't exist yet.
   const selectedRule = resolved?.selectedRule ?? null
+  const preLiveSheetRef = useRef<{ key: string; code: string } | null>(null)
   const sweepBrokenElementRules = (): Promise<((rule: ParsedRule) => ParsedRule) | null> | null => {
     const projectPath = reader.getState().projectPath
     if (!projectPath) return null
@@ -134,8 +136,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     entries: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
     matched: readonly ParsedRule[],
     selectorOverride?: string,
+    clear: readonly string[] = [],
   ) => {
-    if (!entries.length) return
+    if (!entries.length && !clear.length) return
     // A project-breakpoint context with no equivalent media query yet writes into a
     // synthesized @media block; otherwise the Style surface base or existing query.
     const embedCtx = currentContext.embedAtContext
@@ -146,9 +149,16 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // matching rule in this context (or the first embed). The region is the anchor
     // rule's block when it lives in the target doc, else that doc's first block.
     const fullSelector = selectorOverride ?? activeSelector
-    const projectPath = reader.getState().projectPath
+    const host = reader.getState()
     const sheetClass = elementClassTarget(fullSelector)
-    const sheetProject = projectPath && sheetClass ? projectPath : null
+    const sheetProject = host.projectPath && sheetClass ? host.projectPath : null
+    const targets: ElementTarget[] = sheetClass && host.selectedId
+      ? elementTargets(host.nodes, host.selectedIds, { nodeId: host.selectedId, className: sheetClass }, new Set([...host.projectClasses, ...host.markupClasses]), host.acceptsClass)
+          .filter((t) => entries.length > 0 || !t.minted)
+      : []
+    const selectors = sheetClass && targets.length
+      ? targets.map((t) => fullSelector.replace(`.${sheetClass}`, `.${t.className}`))
+      : [fullSelector]
     let doc: StyleDoc | undefined
     let region: StyleRegion | undefined
     if (sheetProject) {
@@ -186,43 +196,48 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
       // In-scope ordinary create (simple selector at a project breakpoint, including
       // base) goes through the compiled style model so the first override is not a
       // long-lived hand-authored twin the engine ignores (#794).
-      const createRoute = routeCreateWrite({
-        selector: fullSelector,
-        breakpoint: currentContext.breakpoint,
-        typedNested,
-      })
-      for (const entry of entries) {
-        const { prop, important } = entry
-        const value = clampNonNegative(prop, entry.value)
-        let oneOk: boolean
-        if (createRoute.path === 'model' && region.root) {
-          writeModelValue(
-            region.root,
-            createRoute.selector,
-            createRoute.breakpoint,
-            createRoute.state,
-            prop,
-            { value, important },
-            defs(),
-          )
-          oneOk = true
-        } else if (typedNested && typed && region.root && currentContext.breakpoint) {
-          writeNestModelValue(region.root, typed.path, currentContext.breakpoint, prop, { value, important }, defs())
-          oneOk = true
-        } else if (typedNested && typed) {
-          // A nest under a custom query stays on the AST path. It is not a flat rule.
-          oneOk = createNestedRule(region, typed.path, prop, value, important)
-        } else if (bpMedia) {
-          oneOk = createRuleInMedia(region, bpMedia, fullSelector, prop, value, important)
-        } else if (!embedCtx) {
-          oneOk = createRuleAtRoot(region, fullSelector, prop, value, important)
-        } else {
-          const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx && inWriteScope(b.node))
-          oneOk = block
-            ? createRuleInAtRule(block.node, fullSelector, prop, value, important)
-            : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)
+      for (const selector of selectors) {
+        const createRoute = routeCreateWrite({
+          selector,
+          breakpoint: currentContext.breakpoint,
+          typedNested,
+        })
+        for (const entry of entries) {
+          const { prop, important } = entry
+          const value = clampNonNegative(prop, entry.value)
+          let oneOk: boolean
+          if (createRoute.path === 'model' && region.root) {
+            writeModelValue(
+              region.root,
+              createRoute.selector,
+              createRoute.breakpoint,
+              createRoute.state,
+              prop,
+              { value, important },
+              defs(),
+            )
+            oneOk = true
+          } else if (typedNested && typed && region.root && currentContext.breakpoint) {
+            writeNestModelValue(region.root, typed.path, currentContext.breakpoint, prop, { value, important }, defs())
+            oneOk = true
+          } else if (typedNested && typed) {
+            oneOk = createNestedRule(region, typed.path, prop, value, important)
+          } else if (bpMedia) {
+            oneOk = createRuleInMedia(region, bpMedia, selector, prop, value, important)
+          } else if (!embedCtx) {
+            oneOk = createRuleAtRoot(region, selector, prop, value, important)
+          } else {
+            const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx && inWriteScope(b.node))
+            oneOk = block
+              ? createRuleInAtRule(block.node, selector, prop, value, important)
+              : createRuleInQuery(region, embedCtx, selector, prop, value, important)
+          }
+          if (oneOk) ok = true
         }
-        if (oneOk) ok = true
+        if (clear.length && region.root && currentContext.breakpoint) {
+          const at = createRoute.path === 'model' ? createRoute : { selector, breakpoint: currentContext.breakpoint, state: '' as const }
+          if (clearProps(region.root, at.selector, at.breakpoint, at.state, [...clear], defs())) ok = true
+        }
       }
       if (!ok) { setStatus('Nothing to save.'); return }
       if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
@@ -231,7 +246,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       const commitSheet = sheetProject ? reader.getState().commitElementSheet : null
-      const before = doc.code
+      const preLive = preLiveSheetRef.current
+      preLiveSheetRef.current = null
+      const before = preLive && preLive.key === doc.source.key && targets.length > 1 ? preLive.code : doc.code
       const res = await writeStyleDoc(reader, doc, false, !commitSheet)
       await refreshDerived()
       if (!res.ok) {
@@ -244,11 +261,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       clearPending(doc.source.key)
-      if (commitSheet && sheetProject && sheetClass) {
-        const host = reader.getState()
-        const authored = propText(host.selectedId ? findNode(host.nodes, host.selectedId) : null, 'class').split(/\s+/)
+      if (commitSheet && sheetProject) {
         commitSheet({
-          className: authored.includes(sheetClass) ? null : sheetClass,
+          adds: targets.filter((t) => t.minted).map(({ nodeId, className }) => ({ nodeId, className })),
           extendUndo: extendWithStyleWrite(doc, elementSheetPath(sheetProject), before, res.code),
         })
       }
@@ -348,6 +363,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     selectActiveSelector(editSelector)
     return { embedSelector: editSelector }
   }
+  const fansOut = () => reader.getState().selectedIds.length > 1 && elementClassTarget(activeSelector) != null
   // `prop` may be a list (linked spacing sides) — one write so concurrent saves
   // cannot race and keep only the last property.
   const setProp = (prop: string | string[], value: string, important: boolean) => {
@@ -367,13 +383,17 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus('Nothing to style here — select an element with a class or tag.')
         return
       }
+      if (fansOut()) { createSelectedRule(at.matched, props, value, important); return }
       writeEmbedProp(at, props, value, important)
     })
   }
   const clearProp = (prop: string | string[]) => {
     const props = Array.isArray(prop) ? prop : [prop]
     props.forEach((p) => liveOriginRef.current.delete(p)) // clearing is a commit too
-    committed(({ rule }) => { if (rule) onClearProp(rule, props) })
+    committed(({ rule }) => {
+      if (fansOut()) createSelectedRuleEntries([], [], undefined, props)
+      else if (rule) onClearProp(rule, props)
+    })
   }
   // Mixed set + clear in one save (physical ↔ logical spacing migrate).
   const patchProps = (
@@ -394,6 +414,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus('Nothing to style here — select an element with a class or tag.')
         return
       }
+      if (fansOut()) { createSelectedRuleEntries(writes, matched, undefined, clear); return }
       if (rule) {
         const ruleBp = ruleBreakpoint(rule)
         if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
@@ -411,7 +432,8 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   const revertProp = (prop: string | string[]) => {
     if (!selectedRule) return
     const props = Array.isArray(prop) ? prop : [prop]
-    props.forEach((p) => onRevertProp(selectedRule, p))
+    const fanned = fansOut()
+    props.forEach((p) => onRevertProp(selectedRule, p, !fanned))
   }
   const liveSetProp = (
     prop: string | string[],
@@ -449,7 +471,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus(liveSuppressMessage(liveRoute.reason))
         return
       }
-      const result = onLiveSetProp(selectedRule, props, value, important, clear)
+      const fanned = fansOut()
+      const sheet = docByKey.get(selectedRule.embedKey)
+      if (fanned && sheet && !preLiveSheetRef.current) preLiveSheetRef.current = { key: sheet.source.key, code: sheet.code }
+      const result = onLiveSetProp(selectedRule, props, value, important, clear, !fanned)
       if (result === 'suppress-grouped') setStatus(liveSuppressMessage('grouped-selector'))
     }
   }

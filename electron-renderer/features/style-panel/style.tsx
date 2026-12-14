@@ -112,8 +112,8 @@ function StyleBody() {
       data-tour="style-panel"
       project={project}
       model={asHostModel(model) ?? null}
-      node={selectedIds.length === 1 ? selectedNode : null}
-      selectedCount={selectedIds.length}
+      node={selectedNode}
+      selectedIds={selectedIds}
       selectionHidden={selectedIds.length > 1 && (() => {
         const capable = selectedIds.flatMap((id) => {
           const node = model ? findNodeById(model.nodes, id) : null;
@@ -127,7 +127,7 @@ function StyleBody() {
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
-      onCommitElementSheet={(commit) => { if (selectedId) commitElementSheet(selectedId, commit); }}
+      onCommitElementSheet={commitElementSheet}
       onNotify={(message) => showToast(message, 'info')}
       onOpenComponent={openComponentAtNode}
       acceptsClass={acceptsClass}

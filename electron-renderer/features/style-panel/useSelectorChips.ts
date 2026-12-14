@@ -18,7 +18,8 @@ import type { NativeModelState } from './useNativeModel'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 import { isElementClass } from '../../../shared/elementClass.ts'
-import { hasElementChip } from './lib/element-chip'
+import { hasElementChip, sharedClasses } from './lib/element-chip'
+import { elementClassTarget } from './lib/style-write'
 
 // The selectors that carry styles for the element in a given context: embed
 // selectors matching it there, plus native class-style selectors with values at
@@ -95,6 +96,13 @@ export function styledSelectorsFor(
   )
 }
 
+function sharedChip(text: string, shared: ReadonlySet<string>): boolean {
+  if (elementClassTarget(text)) return true
+  const canon = canonicalCompound(text)
+  return canon.splittable && canon.tokens.length > 0 &&
+    canon.tokens.every((tok) => tok.startsWith('class:') && shared.has(tok.slice('class:'.length)))
+}
+
 export function useSelectorChips({ choice, target, native, contexts, removedClasses }: {
   choice: SelectorChoice
   target: EditTarget
@@ -109,6 +117,9 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   const { currentContext } = contexts
   const breakpoints = useStyleStore((s) => s.breakpoints)
   const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
+  const nodes = useStyleStore((s) => s.nodes)
+  const selectedIds = useStyleStore((s) => s.selectedIds)
+  const shared = useMemo(() => sharedClasses(nodes, selectedIds), [nodes, selectedIds])
   // Every selector (with styles) that targets this element in the current context —
   // the element's own classes, stateful, and complex/ancestor selectors — for the
   // chip picker. Include the active selector even when it has no rule yet (a fresh
@@ -125,6 +136,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // the class may be an ancestor's, which this can't tell apart.
     const list = styledSelectorsFor(model, nativeModel, currentContext, defs).filter((sel) => {
       if (!chipInLayerView(activeSelector, sel.text)) return false
+      if (shared && !sharedChip(sel.text, shared)) return false
       if (!removedClasses.size) return true
       const canon = canonicalCompound(sel.text)
       return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)))
@@ -169,7 +181,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, activePicked, tokens, snapshot, removedClasses, elementText])
+  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, activePicked, tokens, snapshot, removedClasses, elementText, shared])
   return selectorChips
 }
 

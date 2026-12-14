@@ -50,9 +50,10 @@ async function show(node: HostNode, acceptsClass: (name: string) => boolean = ()
       commits.push(commit)
       const { nodes } = useStyleStore.getState()
       const [current] = nodes
-      if (!commit.className || !current) return
+      const [add] = commit.adds
+      if (!add || !current) return
       const before = current.props?.['class']
-      const value = before?.type === 'string' && before.value ? `${before.value} ${commit.className}` : commit.className
+      const value = before?.type === 'string' && before.value ? `${before.value} ${add.className}` : add.className
       useStyleStore.getState().setHostData({ nodes: [{ ...current, props: { ...current.props, class: { type: 'string', value } } }] })
     },
     recordUndo: () => {},
@@ -147,7 +148,7 @@ describe('the element chip', () => {
     expect(chip('.card').classList.contains('is-active')).toBe(false)
     await setFontSize('20px')
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
-    const minted = commits[0]?.className ?? ''
+    const minted = commits[0]?.adds[0]?.className ?? ''
     expect(isElementClass(minted)).toBe(true)
     expect(disk[MAIN.path]).toBe(MAIN_CSS)
     await until(() => first()?.textContent === `.${minted} element`, () => `chips: ${JSON.stringify(labels())}`)

@@ -11,7 +11,9 @@ import { astroAsset } from '../asset/astroAssets.ts';
 
 export type ElementClassRenames = ReadonlyMap<ElementClass, ElementClass>;
 
-export type ElementSheetCommit = { className: ElementClass | null; extendUndo: UndoExtender };
+export type ElementClassAdd = { nodeId: string; className: ElementClass };
+
+export type ElementSheetCommit = { adds: ReadonlyArray<ElementClassAdd>; extendUndo: UndoExtender };
 
 export type AcceptsClass = (componentName: string) => boolean;
 

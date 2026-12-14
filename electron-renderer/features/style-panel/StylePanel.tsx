@@ -28,6 +28,7 @@ type StyleHostFile = HostData['files'][number];
 /** Stable empties so `|| []` does not invent a new identity every render. */
 const EMPTY_NODES: HostNode[] = [];
 const EMPTY_CLASSES: string[] = [];
+const EMPTY_IDS: readonly string[] = [];
 const EMPTY_FILES: StyleHostFile[] = [];
 
 function toHostFiles(files: Array<{ path: string; rel?: string; name?: string; size?: number }> | undefined): StyleHostFile[] {
@@ -60,7 +61,7 @@ export interface StylePanelProps {
   project: { path: string } | null;
   model?: { nodes?: HostNode[] } | null;
   node?: { id: string } | null;
-  selectedCount?: number;
+  selectedIds?: readonly string[];
   selectionHidden?: boolean;
   onSetHidden?: (hidden: boolean) => void;
   activeBreakpoint: ActiveBreakpoint;
@@ -91,7 +92,7 @@ export default function StylePanel({
   project,
   model,
   node,
-  selectedCount = 0,
+  selectedIds = EMPTY_IDS,
   selectionHidden = false,
   onSetHidden,
   activeBreakpoint,
@@ -140,6 +141,7 @@ export default function StylePanel({
       projectPath: project?.path || null,
       nodes: model?.nodes?.length ? model.nodes : EMPTY_NODES,
       selectedId: node?.id || null,
+      selectedIds,
       activeBreakpoint,
       // Single host bind for panel/model breakpoint math (#791).
       breakpoints: breakpoints?.length ? breakpoints : DEFAULT_BREAKPOINTS,
@@ -168,6 +170,7 @@ export default function StylePanel({
     project?.path,
     model?.nodes,
     node?.id,
+    selectedIds,
     activeBreakpoint,
     breakpoints,
     files,
@@ -235,28 +238,25 @@ export default function StylePanel({
             if (button && !button.disabled) clickNote();
           }}
         >
-          {selectedCount > 1 ? (
-            <div className="props-empty">
-              <div>Multi-select mode</div>
+          {selectedIds.length > 1 ? (
+            <div className="style-panel-multi">
+              <span>{selectedIds.length} elements selected</span>
               <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass} />
               <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
                 {selectionHidden ? 'Show' : 'Hide'}
               </button>
             </div>
+          ) : null}
+          {hasStyleSurface === false ? (
+            <EmbedEditor
+              hasStyleSurface={false}
+              onCreateStylesheet={onCreateStylesheet}
+              onCreateStyleBlock={onCreateStyleBlock}
+            />
+          ) : !node ? (
+            <div className="props-empty">Select an element to style it.</div>
           ) : (
-            <>
-              {hasStyleSurface === false ? (
-                <EmbedEditor
-                  hasStyleSurface={false}
-                  onCreateStylesheet={onCreateStylesheet}
-                  onCreateStyleBlock={onCreateStyleBlock}
-                />
-              ) : !node ? (
-                <div className="props-empty">Select an element to style it.</div>
-              ) : (
-                <EmbedEditor />
-              )}
-            </>
+            <EmbedEditor />
           )}
         </div>
       </SoundHere>

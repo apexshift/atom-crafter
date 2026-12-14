@@ -44,7 +44,10 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   an active shared chip returns to the element chip. A state or pseudo-element
   preset attaches to the active chip, so `:hover` on the element chip edits the
   element class's `:hover`. On the pending chip the preset is recorded, the panel
-  shows that state, and the first edit mints the class with the state attached. A component instance whose
+  shows that state, and the first edit mints the class with the state attached. With several
+  elements selected, the only other chips are the classes every selected element
+  has (`lib/element-chip.ts` `sharedClasses`). Tag, attribute and complex chips are
+  hidden. A component instance whose
   component does not accept `class` shows a notice with Open component.
 - [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker, for shared classes.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
@@ -62,6 +65,12 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   because someone edited it by hand, moves into `ac.shared` of a project
   stylesheet ([`lib/broken-element-classes.ts`](./lib/broken-element-classes.ts)).
   The move is its own undo step, and a notice names the class.
+  With several elements selected, the panel edits the anchor, the last one
+  selected. A committed edit on the element chip writes the same declaration to
+  each selected element's own element class, in one write and one undo step. A
+  selected box element with no element class gets a new one in that step. Live
+  preview while typing touches only the anchor and records no undo step of its
+  own.
 - [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
 
 StyleCard lays out the panel and renders every section below, using:

@@ -418,8 +418,8 @@ export function usePageEditActions({
   );
 
   const commitElementSheet = useCallback(
-    (nodeId: string, commit: ElementSheetCommit) => {
-      commitElementSheetUseCase({ applyMutation, importElementSheet }, { ...commit, nodeId });
+    (commit: ElementSheetCommit) => {
+      commitElementSheetUseCase({ applyMutation, importElementSheet }, commit);
     },
     [applyMutation, importElementSheet],
   );

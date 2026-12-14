@@ -244,7 +244,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // `prop` may be a list (linked sides) — mutate all, then one writeStyleDoc.
   // `clear` drops conflicting longhands/shorthands in the same tick (linked
   // spacing → `padding-inline` must not leave `padding-left` winning the cascade).
-  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean, clear: readonly string[] = []): 'applied' | 'suppress-grouped' => {
+  const onLiveSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean, clear: readonly string[] = [], recordHistory = true): 'applied' | 'suppress-grouped' => {
     const props = Array.isArray(prop) ? prop : [prop]
     const defs = hostBreakpointDefs(reader.getState())
     const doc = docByKey.get(rule.embedKey)
@@ -290,7 +290,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       else if (target) { target.value = value; target.important = important }
       else appendDecl(liveRule.node, one, value, important)
     }
-    void writeStyleDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true, recordHistory).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
     return 'applied'
@@ -298,7 +298,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
   // Undo the live writes for `prop` — restore the value they overwrote, or remove the
   // declaration again if there wasn't one. The rule itself is left alone even if that
   // empties it: an abandoned preview must not delete anything the user had.
-  const onRevertProp = useCallback((rule: ParsedRule, prop: string) => {
+  const onRevertProp = useCallback((rule: ParsedRule, prop: string, recordHistory = true) => {
     if (!liveOriginRef.current.has(prop)) return
     const origin = liveOriginRef.current.get(prop) ?? null
     liveOriginRef.current.delete(prop)
@@ -313,7 +313,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
       if (ctx) {
         if (origin) writeModelEdit(ctx, prop, origin, defs)
         else clearModelEdit(ctx, [prop], defs)
-        void writeStyleDoc(reader, doc, true).then((res) => {
+        void writeStyleDoc(reader, doc, true, recordHistory).then((res) => {
           if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
         })
         return
@@ -328,7 +328,7 @@ export function useRuleEdits({ reader, save, scan, target }: {
     } else if (target) {
       target.remove()
     }
-    void writeStyleDoc(reader, doc, true).then((res) => {
+    void writeStyleDoc(reader, doc, true, recordHistory).then((res) => {
       if (!res.ok && inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
     })
   }, [docByKey, markPending, reader])
