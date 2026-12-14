@@ -46,6 +46,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [New project](./new-project.md) covers a project made by `open --scaffold`: its layered layout, `cssLayers` meta, Create a stylesheet without a styles folder, and a hidden element whose element class sets `display: flex`.
+- [Layer upgrade](./layer-upgrade.md) covers the cascade layer upgrade for an unlayered project: the banner, the ticked file checklist, apply with a file unticked, one-step Undo, and Never ask.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.
 - [Structure](./structure.md) covers the page tree that is already open after `open`.
 - [Style](./style.md) covers the inspector that is already open after `open`, on the right of the canvas, including a class, flex sizing, position, display, padding, width, background color, border radius, opacity, a property, a deselected class chip, `:hover`, `::before`, `::after`, a custom property, a tablet color written into `src/styles/verify.css`, markup class suggestions in Add a selector, a nested selector, renaming a class from its chip with a preview, one Undo history row for a value burst, and the variable chooser.
