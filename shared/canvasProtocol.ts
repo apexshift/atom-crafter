@@ -16,6 +16,8 @@ export const MSG = {
   interaction: 'atom:interaction',
   columnGuides: 'atom:column-guides',
   keydown: 'atom:keydown',
+  layerPreview: 'atom:layer-preview',
+  layerPreviewReport: 'atom:layer-preview-report',
   modifiers: 'atom:modifiers',
   navigated: 'atom:navigated',
   nodeClasses: 'atom:node-classes',
@@ -88,6 +90,8 @@ export const DOM_ID = {
   columnGuides: 'atom-column-guides',
   columnGuidesStyle: 'atom-column-guides-style',
   vhOverride: 'atom-vh-override',
+  layerPreviewOutlines: 'atom-layer-preview-outlines',
+  layerPreviewFreeze: 'atom-layer-preview-freeze',
 } as const;
 
 export const VIRTUAL = {

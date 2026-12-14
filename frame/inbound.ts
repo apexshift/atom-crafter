@@ -4,6 +4,7 @@ import { freezeVh } from './frameHeight.js';
 import { forgetThinTargets } from './hitTest.js';
 import { ensureDesignStyle } from './frameMode.js';
 import { answerEditCheck } from './inlineEdit.js';
+import { applyLayerPreview } from './layerPreview.js';
 import { addressFrame, setInteractionOn } from './pageModel.js';
 import { paintColumnGuides } from './columnGuidesOverlay.js';
 import { answerQuery } from './pageQuery.js';
@@ -35,6 +36,8 @@ interface CanvasInboundMessage {
   on?: boolean;
   settings?: unknown;
   documentProperty?: string;
+  plan?: unknown;
+  mode?: string;
 }
 
 export const listenForApp = () => {
@@ -49,6 +52,10 @@ export const listenForApp = () => {
         typeof d.prop === 'string' ? d.prop : '',
         typeof d.value === 'string' ? d.value : '',
       );
+      return;
+    }
+    if (d.type === MSG.layerPreview) {
+      void applyLayerPreview(d.plan ?? null, d.mode === 'before' ? 'before' : 'after');
       return;
     }
     if (d.type === MSG.columnGuides) {

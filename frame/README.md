@@ -23,6 +23,7 @@ Scripts that run in a preview iframe. They read the live DOM and answer the app 
 - `frameMode.ts` adds `atomcrafter-designer` or `atomcrafter-preview` from the URL hash. In design mode it blocks navigation and relays keys.
 - `inbound.ts` handles a message only when `event.source` is `window.parent`, then dispatches it.
 - `stylePreview.ts` sets one inline property with `important` and restores the previous inline value when the preview clears. It does not write a stylesheet.
+- `layerPreview.ts` shows the layer upgrade plan on the page without writing a file. It rewrites the text of each matching `style[data-vite-dev-id]` tag, compares the computed style of every element in `body` before and after, and outlines each element whose own styles changed. It posts the changed elements once per plan. A null plan restores every tag the dev server has not rewritten since. A ticked file's inlined local `@import`, other than the design system, is previewed in the importing file's layer.
 - `columnGuidesOverlay.ts` paints column guides when the document element has `atomcrafter-designer` and the settings are visible.
 - `morphClient.ts` is a separate bundle from the preload. It fetches `location.href` for the server HTML it diffs.
 

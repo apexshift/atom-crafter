@@ -13,6 +13,8 @@ import { matchEvent } from "./shortcuts/matcher";
 import { inspectorRailGroups } from "../primitives/ui/inspectorGroups.ts";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
 import { useGitStore } from "../client/git/useGitStore.ts";
+import { usePageStore } from "../client/page/usePageStore.ts";
+import { onLayerPreviewReport, tellLayerPreview } from "./canvas/canvasQuery.ts";
 import { EditorTitlebar } from "./EditorTitlebar.tsx";
 import { ManagerRail } from "./ManagerRail.tsx";
 import { EditorCanvas } from "./EditorCanvas.tsx";
@@ -70,6 +72,8 @@ export function EditorLayout(props: EditorLayoutProps) {
   const codeOpen = useWorkspaceStore((s) => s.codeOpen);
   const codeFullscreen = useWorkspaceStore((s) => s.codeFullscreen);
   const previewRef = useGitStore((s) => s.previewRef);
+  const pages = usePageStore((s) => s.scan.pages);
+  const currentPage = usePageStore((s) => s.currentPage);
 
   return (
     <AppModeContext.Provider value={session.appMode}>
@@ -100,6 +104,15 @@ export function EditorLayout(props: EditorLayoutProps) {
           afterWrite={async () => {
             await reloadFromDisk();
             props.bumpHistoryTick();
+          }}
+          showPreview={(plan, mode) => tellLayerPreview({ plan, mode })}
+          clearPreview={() => tellLayerPreview(null)}
+          onPreviewReport={onLayerPreviewReport}
+          pages={pages}
+          pagePath={currentPage?.kind === "page" ? currentPage.path : null}
+          selectPage={(path) => {
+            const page = pages.find((p) => p.path === path);
+            if (page) void props.selectPage(page);
           }}
         />
 

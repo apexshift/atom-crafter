@@ -13,6 +13,12 @@
 
 /** What the page said about one element: what it renders as. */
 import { ATTR, MSG } from '../../../shared/canvasProtocol.ts';;
+import {
+  parseLayerPreviewReport,
+  type LayerPreviewMode,
+  type LayerPreviewPlan,
+  type LayerPreviewReport,
+} from '../../../shared/layerPreview.ts';
 export interface CanvasIdentity {
   tag: string;
   id?: string | null;
@@ -112,6 +118,30 @@ export function tellFrameworkPreview(css: string): boolean {
   return tellCanvas({ type: MSG.frameworkPreview, css });
 }
 
+let layerPreview: { plan: LayerPreviewPlan; mode: LayerPreviewMode } | null = null;
+const layerPreviewListeners = new Set<(report: LayerPreviewReport) => void>();
+
+function sendLayerPreview(): boolean {
+  return tellCanvas({ type: MSG.layerPreview, plan: layerPreview?.plan ?? null, mode: layerPreview?.mode ?? 'before' });
+}
+
+export function tellLayerPreview(state: { plan: LayerPreviewPlan; mode: LayerPreviewMode } | null): boolean {
+  layerPreview = state;
+  return sendLayerPreview();
+}
+
+export function onLayerPreviewReport(listener: (report: LayerPreviewReport) => void): () => void {
+  layerPreviewListeners.add(listener);
+  return () => {
+    layerPreviewListeners.delete(listener);
+  };
+}
+
+export function receiveLayerPreviewReport(data: unknown): void {
+  const report = parseLayerPreviewReport(data);
+  if (report) for (const listener of layerPreviewListeners) listener(report);
+}
+
 /** One canvas preview of a property. `null` drops it. Does not write a stylesheet. */
 export function tellStylePreview(patch: { path: string; prop: string; value: string } | null): boolean {
   if (!patch) return tellCanvas({ type: MSG.stylePreview, path: '', prop: '', value: '' });
@@ -180,6 +210,7 @@ export function queryCanvas(
 export function noteCanvasReady(): void {
   for (const entry of pending.values()) send(entry);
   if (frameworkPreviewCss != null) tellCanvas({ type: MSG.frameworkPreview, css: frameworkPreviewCss });
+  if (layerPreview) sendLayerPreview();
 }
 
 // PreviewPane hands replies over; it already owns the message listener and

@@ -1,5 +1,6 @@
 import type { UndoCommand } from '../../../engine/page/history.ts';
 import type { LayerUpgradePreview, LayerUpgradeReceipt, PlannedWrite } from '../../../shared/ipcContracts.ts';
+import type { LayerPreviewMode, LayerPreviewPlan, LayerPreviewReport } from '../../../shared/layerPreview.ts';
 import { ipc } from '../../platform/ipc.ts';
 
 export const LAYER_UPGRADE_LABEL = 'Upgrade styles to cascade layers';
@@ -9,6 +10,15 @@ export type LayerUpgradeDeps = {
   flushSave: () => Promise<void>;
   afterWrite: () => Promise<void>;
   pushCommand: (cmd: UndoCommand) => void;
+};
+
+export type LayerPreviewDeps = {
+  showPreview: (plan: LayerPreviewPlan, mode: LayerPreviewMode) => void;
+  clearPreview: () => void;
+  onPreviewReport: (listener: (report: LayerPreviewReport) => void) => () => void;
+  pages: readonly { path: string; name: string }[];
+  pagePath: string | null;
+  selectPage: (path: string) => void;
 };
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; error: { message: string } };

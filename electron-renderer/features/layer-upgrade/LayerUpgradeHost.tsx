@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useExternalSync, useLoad } from '../../framework/index.ts';
 import { LayerUpgradeDialog, type DialogOutcome } from './LayerUpgradeDialog.tsx';
-import { declineUpgrade, planUpgrade, type LayerUpgradeDeps } from './layerUpgradeSteps.ts';
+import { declineUpgrade, planUpgrade, type LayerPreviewDeps, type LayerUpgradeDeps } from './layerUpgradeSteps.ts';
 import './layer-upgrade.css';
 
 let openDialog: (() => void) | null = null;
@@ -37,7 +37,7 @@ function LayerUpgradeBanner({ onReview, onDismiss, onDecline }: { onReview: () =
   );
 }
 
-export type LayerUpgradeHostProps = LayerUpgradeDeps & { projectPath: string };
+export type LayerUpgradeHostProps = LayerUpgradeDeps & LayerPreviewDeps & { projectPath: string };
 
 export function LayerUpgradeHost(props: LayerUpgradeHostProps) {
   const { projectPath, showToast } = props;

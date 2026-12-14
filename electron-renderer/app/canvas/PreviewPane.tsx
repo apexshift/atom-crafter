@@ -3,7 +3,7 @@ import './PreviewPane.css';
 import React from 'react';
 import { debounce, useBeforePaint, useCanvasMessage, useDelay, useDomListener, useExternalSync, useLoad, useObserver } from '../../framework';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from './canvasQuery.js';
+import { setCanvasFrame, receiveCanvasReply, receiveLayerPreviewReport, noteCanvasReady, queryDocumentProperty } from './canvasQuery.js';
 import { forgetComputedColors } from '../../features/style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../../features/style-panel/lib/computed-style';
 import { inlineEditLabel } from './checkEditable.js';
@@ -688,6 +688,8 @@ export default function PreviewPane({
       } else if (d?.type === MSG.renderedNodes) {
         // Which nodes actually reached the page — the structure marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);
+      } else if (d?.type === MSG.layerPreviewReport) {
+        receiveLayerPreviewReport(d);
       } else if (d?.type === MSG.modifiers) {
         // Keys pressed while the canvas has focus never reach the app's own
         // listeners — the frame forwards them so the panels can still read
