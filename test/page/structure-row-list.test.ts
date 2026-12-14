@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildRowList, drawsIcon, moveFromKey, type NodeLine, type RowKey, type RowListInput, type StructureLine } from '../../electron-renderer/features/structure/rowList.ts';
+import { branchIds, buildRowList, drawsIcon, moveFromKey, type NodeLine, type RowKey, type RowListInput, type StructureLine } from '../../electron-renderer/features/structure/rowList.ts';
 import type { Node } from '../../engine/page/pageModel.ts';
 
 const el = (id: string, name: string, children: Node[] = [], slot?: string): Node => ({
@@ -24,7 +24,7 @@ const page = (): Node[] => [
     ],
   },
   { id: 'card', kind: 'component', name: 'Card', props: {}, children: [el('media', 'img', [], 'media'), el('body', 'p')] },
-  el('aside', 'aside', [el('hidden-kid', 'span')]),
+  el('aside', 'aside', [el('list', 'ul', [el('item', 'li')])]),
 ];
 
 const allOpen = new Map([
@@ -33,7 +33,7 @@ const allOpen = new Map([
   ['cond', false],
   ['else', false],
   ['card', false],
-  ['aside', true],
+  ['list', true],
 ]);
 
 const drawn = (lines: StructureLine[]) =>
@@ -43,7 +43,8 @@ const drawn = (lines: StructureLine[]) =>
     if (line.kind === 'frontmatter') return [`1 Frontmatter`];
     if (line.kind === 'pseudo') return [`${line.level} ::${line.pseudo}`];
     const name = [line.chip?.text, line.label].filter(Boolean).join(' ');
-    return [`${line.level} ${name}${line.note ? ' +note' : ''}${line.expandable ? (line.collapsed ? ' [+]' : ' [-]') : ''}`];
+    const fold = { leaf: '', open: ' [-]', closed: ' [+]', root: ' [root]' }[line.fold];
+    return [`${line.level} ${name}${line.note ? ' +note' : ''}${fold}`];
   });
 
 const rows = () =>
@@ -53,26 +54,53 @@ describe('the Structure row list', () => {
   test('matches the drawn tree: nesting, a collapsed row, a note, a cond/else, named slots and a pseudo row', () => {
     expect(drawn(rows())).toEqual([
       '1 Frontmatter',
-      '1 section Hero banner +note [-]',
+      '1 section Hero banner +note [root]',
       '2 ::before',
       '2 h1 .title',
       '2 div .wrap [-]',
       '3 p .copy',
-      '1 if open [-]',
+      '1 if open [root]',
       '2 span .yes',
       '2 else [-]',
       '3 em .no',
-      '1 Card [-]',
+      '1 Card [root]',
       'slot media',
       '2 img .media',
       '2 p .body',
-      '1 aside .aside [+]',
+      '1 aside .aside [root]',
+      '2 ul .list [+]',
     ]);
   });
 
-  test('children of a collapsed row are not listed, and rows start collapsed', () => {
+  test('children of a collapsed row are not listed, and rows below a root start collapsed', () => {
     const lines = buildRowList({ nodes: page(), collapseOverrides: new Map() });
-    expect(drawn(lines)).toEqual(['1 Frontmatter', '1 section Hero banner +note [+]', '1 if open [+]', '1 Card [+]', '1 aside .aside [+]']);
+    expect(drawn(lines)).toEqual([
+      '1 Frontmatter',
+      '1 section Hero banner +note [root]',
+      '2 h1 .title',
+      '2 div .wrap [+]',
+      '1 if open [root]',
+      '2 span .yes',
+      '2 else [+]',
+      '1 Card [root]',
+      'slot media',
+      '2 img .media',
+      '2 p .body',
+      '1 aside .aside [root]',
+      '2 ul .list [+]',
+    ]);
+  });
+
+  test('a top-level row is a root: always open whatever the overrides say, so it has no collapse state', () => {
+    const lines = buildRowList({ nodes: page(), collapseOverrides: new Map([['hero', true], ['aside', true]]) });
+    expect(drawn(lines)).toContain('1 section Hero banner +note [root]');
+    expect(drawn(lines)).toContain('2 div .wrap [+]');
+    expect(drawn(lines)).toContain('2 ul .list [+]');
+  });
+
+  test('a top-level row with nothing under it is a leaf, not a root', () => {
+    const lines = buildRowList({ nodes: [el('solo', 'hr')], collapseOverrides: new Map() });
+    expect(drawn(lines)).toEqual(['1 Frontmatter', '1 hr .solo']);
   });
 
   test('gaps sit above each row, above a note rather than between it and its row, and after each list', () => {
@@ -239,23 +267,24 @@ describe('keys over the row list', () => {
     expect(moveFromKey(lines, at('copy'), 'ArrowDown')).toEqual({ select: at('cond') });
     expect(moveFromKey(lines, at('cond'), 'ArrowUp')).toEqual({ select: at('copy') });
     expect(moveFromKey(lines, at('media'), 'ArrowUp')).toEqual({ select: at('card') });
-    expect(moveFromKey(lines, at('aside'), 'ArrowDown')).toBeNull();
+    expect(moveFromKey(lines, at('list'), 'ArrowDown')).toBeNull();
     expect(moveFromKey(lines, at('frontmatter'), 'ArrowUp')).toBeNull();
   });
 
   test('with no current row, ↓ takes the first and ↑ the last', () => {
     expect(moveFromKey(lines, null, 'ArrowDown')).toEqual({ select: at('frontmatter') });
-    expect(moveFromKey(lines, null, 'ArrowUp')).toEqual({ select: at('aside') });
+    expect(moveFromKey(lines, null, 'ArrowUp')).toEqual({ select: at('list') });
     expect(moveFromKey(lines, null, 'ArrowLeft')).toBeNull();
   });
 
   test('Home and End jump to the first and last row', () => {
     expect(moveFromKey(lines, at('copy'), 'Home')).toEqual({ select: at('frontmatter') });
-    expect(moveFromKey(lines, at('copy'), 'End')).toEqual({ select: at('aside') });
+    expect(moveFromKey(lines, at('copy'), 'End')).toEqual({ select: at('list') });
   });
 
-  test('→ opens a collapsed row, enters an open one, and does nothing on a leaf', () => {
-    expect(moveFromKey(lines, at('aside'), 'ArrowRight')).toEqual({ expand: 'aside' });
+  test('→ opens a collapsed row, enters an open one or a root, and does nothing on a leaf', () => {
+    expect(moveFromKey(lines, at('list'), 'ArrowRight')).toEqual({ expand: 'list' });
+    expect(moveFromKey(lines, at('wrap'), 'ArrowRight')).toEqual({ select: at('copy') });
     expect(moveFromKey(lines, at('hero'), 'ArrowRight')).toEqual({ select: at('hero', 'before') });
     expect(moveFromKey(lines, at('card'), 'ArrowRight')).toEqual({ select: at('media') });
     expect(moveFromKey(lines, at('title'), 'ArrowRight')).toBeNull();
@@ -267,10 +296,53 @@ describe('keys over the row list', () => {
     expect(moveFromKey(lines, at('hero', 'before'), 'ArrowLeft')).toEqual({ select: at('hero') });
     expect(moveFromKey(lines, at('no'), 'ArrowLeft')).toEqual({ select: at('else') });
     expect(moveFromKey(lines, at('body'), 'ArrowLeft')).toEqual({ select: at('card') });
+    expect(moveFromKey(lines, at('list'), 'ArrowLeft')).toEqual({ select: at('aside') });
+  });
+
+  test('← never closes a root, and there is no row above it to go to', () => {
+    expect(moveFromKey(lines, at('hero'), 'ArrowLeft')).toBeNull();
     expect(moveFromKey(lines, at('aside'), 'ArrowLeft')).toBeNull();
   });
 
   test('letters do nothing', () => {
     expect(moveFromKey(lines, at('hero'), 'a')).toBeNull();
+  });
+});
+
+describe('the branch a row expands or collapses at once', () => {
+  const find = (nodes: Node[], id: string): Node | null => {
+    for (const n of nodes) {
+      if (n.id === id) return n;
+      const found = 'children' in n && Array.isArray(n.children) ? find(n.children, id) : null;
+      if (found) return found;
+    }
+    return null;
+  };
+  const nodeIn = (nodes: Node[], id: string): Node => {
+    const found = find(nodes, id);
+    if (!found) throw new Error(`no node ${id}`);
+    return found;
+  };
+  const branch = (id: string) => new Set(branchIds(nodeIn(page(), id)));
+
+  test('holds the row and every row inside it that has rows of its own', () => {
+    expect(branch('hero')).toEqual(new Set(['hero', 'wrap']));
+    expect(branch('aside')).toEqual(new Set(['aside', 'list']));
+    expect(branch('card')).toEqual(new Set(['card']));
+  });
+
+  test('follows the drawn tree: the then is skipped, the else is a row', () => {
+    expect(branch('cond')).toEqual(new Set(['cond', 'else']));
+  });
+
+  test('is empty for a leaf and for an element whose only children are its words', () => {
+    expect(branch('copy')).toEqual(new Set());
+    expect(branch('title')).toEqual(new Set());
+  });
+
+  test('collapsing a whole branch keeps a root open and closes everything under it', () => {
+    const collapseOverrides = new Map(branchIds(nodeIn(page(), 'hero')).map((id) => [id, true]));
+    const lines = buildRowList({ nodes: page(), collapseOverrides });
+    expect(drawn(lines).slice(1, 4)).toEqual(['1 section Hero banner +note [root]', '2 h1 .title', '2 div .wrap [+]']);
   });
 });

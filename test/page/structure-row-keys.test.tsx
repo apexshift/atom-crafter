@@ -142,14 +142,21 @@ describe('keys while a Structure row has focus', () => {
     await ui.press(ui.row('copy'), 'End');
     expect(ui.picks.at(-1)).toEqual({ id: 'foot', scope: null });
 
-    await ui.render('sec');
-    expect(document.activeElement).toBe(ui.row('sec'));
+    await ui.render('wrap');
+    expect(document.activeElement).toBe(ui.row('wrap'));
     const picked = ui.picks.length;
-    await ui.press(ui.row('sec'), 'ArrowLeft');
-    expect(ui.row('sec').getAttribute('aria-expanded')).toBe('false');
+    await ui.press(ui.row('wrap'), 'ArrowLeft');
+    expect(ui.row('wrap').getAttribute('aria-expanded')).toBe('false');
     expect(ui.row('copy')).toBeNull();
-    await ui.press(ui.row('sec'), 'ArrowRight');
+    await ui.press(ui.row('wrap'), 'ArrowRight');
+    expect(ui.row('wrap').getAttribute('aria-expanded')).toBe('true');
+    expect(ui.picks.length).toBe(picked);
+
+    await ui.render('sec');
+    await ui.press(ui.row('sec'), 'ArrowLeft');
     expect(ui.row('sec').getAttribute('aria-expanded')).toBe('true');
+    expect(ui.row('sec').querySelector('[aria-label="Collapse .sec"]')).toBeNull();
+    expect(ui.row('title')).not.toBeNull();
     expect(ui.picks.length).toBe(picked);
 
     await ui.unmount();
