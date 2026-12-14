@@ -217,6 +217,17 @@ describe('styles — css:* and style:* handles, as a capability', () => {
     expect(fs.readFileSync(file, 'utf8')).toBe('b {}\n');
   });
 
+  test('style:writeFile creates a stylesheet in a project with no styles folder', async () => {
+    const dir = project();
+    registerStyles(bag({ projectRoot: () => dir }));
+    const file = path.join(dir, 'src', 'styles', 'elements.css');
+    const write = invokeHandlers['style:writeFile'];
+    if (write === undefined) throw new Error('style:writeFile is not registered');
+    const saved: unknown = await write(null, { filePath: file, css: '', baseDigest: null });
+    expect(saved).toMatchObject({ ok: true });
+    expect(fs.readFileSync(file, 'utf8')).toBe('');
+  });
+
   test('style:writeFile rejects a payload without css text before touching disk', async () => {
     const dir = project();
     registerStyles(bag({ projectRoot: () => dir }));
