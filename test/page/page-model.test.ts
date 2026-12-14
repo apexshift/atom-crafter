@@ -422,7 +422,7 @@ describe('pageModel — duplicateNode', () => {
     expect(newNodeId).toBeTruthy();
     expect(newNodeId).not.toBe('a');
     expect(next.nodes.map((n) => n.id)).toEqual(['a', newNodeId, 'b']);
-    expect(propsOf(next.nodes[1])).toEqual({ class: str('x') });
+    expect(propsOf(next.nodes[1])).toEqual({ class: str(expect.stringMatching(/^x ace-[a-z0-9]{8}$/)) });
     expect(propsOf(next.nodes[1])).not.toBe(propsOf(model.nodes[0]));
   });
 

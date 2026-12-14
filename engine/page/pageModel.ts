@@ -27,7 +27,7 @@ import type { PropValue } from '../../shared/domain/pageNode.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
-import { acceptsClassIn, classesIn, dropElementClasses, renameElementClasses, withElementClasses, type ElementClassRenames } from './elementClasses.ts';
+import { acceptsClassIn, classesIn, dropElementClasses, renameElementClasses, withElementClasses, type AcceptsClass, type ElementClassRenames } from './elementClasses.ts';
 
 declare function structuredClone<T>(value: T): T;
 
@@ -905,21 +905,24 @@ export function removeNodes(
   return { model: next, ...(toast ? { toast } : {}) };
 }
 
-export function cloneWithNewIds(node: Node, renames: ElementClassRenames = new Map()): Node {
+export type CopyClasses = { renames: ElementClassRenames; taken: ReadonlySet<string>; acceptsClass: AcceptsClass };
+
+export function cloneWithNewIds(node: Node, classes: CopyClasses): Node {
   const clone = structuredClone(node);
   const walk = (n: Node) => {
     n.id = newId();
-    renameElementClasses(n, renames);
+    renameElementClasses(n, classes.renames);
     childrenOf(n)?.forEach(walk);
   };
   walk(clone);
-  return clone;
+  return withElementClasses(clone, new Set([...classes.taken, ...classesIn([clone])]), classes.acceptsClass);
 }
 
 export function duplicateNode(
   model: PageModel,
   nodeId: string,
   renames: ElementClassRenames = new Map(),
+  acceptsClass: AcceptsClass = acceptsClassIn([]),
 ): DuplicateNodeResult {
   const src = findNodeById(model.nodes, nodeId);
   if (!src) return { model, newNodeId: nodeId };
@@ -934,7 +937,7 @@ export function duplicateNode(
     };
   }
   // Deliberate detach: duplicate must not share identity with the source.
-  const clone = cloneWithNewIds(src, renames);
+  const clone = cloneWithNewIds(src, { renames, taken: classesIn(model.nodes), acceptsClass });
   const next = producePageModel(model, (draft) => {
     const found = findParentList(draft, nodeId);
     if (!found) return;

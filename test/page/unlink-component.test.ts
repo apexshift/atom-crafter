@@ -63,7 +63,7 @@ describe('unlink component', () => {
 
   test('the markup takes the place of the instance', () => {
     expect(r.error).toBeUndefined();
-    expect(r.text).toMatch(/<a class="btn"/);
+    expect(r.text).toMatch(/<a class="btn ace-[a-z0-9]{8}"/);
     expect(r.text).not.toMatch(/<Button/);
   });
 
@@ -110,7 +110,7 @@ describe('unlink component', () => {
     );
     expect(clash.text).toMatch(/const label = 'mine';/);
     expect(clash.text).toMatch(/const label2 = "Go"\.toUpperCase\(\);/);
-    expect(clash.text).toMatch(/<span>\{label2\}<\/span>/);
+    expect(clash.text).toMatch(/<span class="ace-[a-z0-9]{8}">\{label2\}<\/span>/);
   });
 
   test('a default fills in for a prop the instance did not pass', () => {
@@ -149,8 +149,8 @@ import Layout from '../layouts/Base.astro';
 <Layout title="Home"><h1>Hi</h1></Layout>
 `;
     const out = run(page, layout, 'Layout', []);
-    expect(out.text).toMatch(/<html>[\s\S]*<title>Home<\/title>|<title>"Home"<\/title>|<title>\{"Home"\}<\/title>/);
-    expect(out.text).toMatch(/<body><h1>Hi<\/h1><\/body>|<body>[\s\S]*<h1>Hi<\/h1>[\s\S]*<\/body>/);
+    expect(out.text).toMatch(/<html class="ace-[a-z0-9]{8}">[\s\S]*<title>Home<\/title>|<title>"Home"<\/title>|<title>\{"Home"\}<\/title>/);
+    expect(out.text).toMatch(/<body class="ace-[a-z0-9]{8}">\s*<h1>Hi<\/h1>\s*<\/body>/);
     expect(out.text).not.toMatch(/import Layout/);
   });
 });

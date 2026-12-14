@@ -38,6 +38,8 @@ function asCollaborators(d: UnlinkHarness): UnlinkCollaborators {
     showToast: (msg, kind) => d.showToast(msg, kind),
     setSelectedId: (id) => d.setSelectedId(id),
     confirm: (opts) => d.confirm(opts),
+    copyClassSheets: async () => undefined,
+    importElementSheet: (m) => m,
   };
 }
 
@@ -204,6 +206,7 @@ describe('unlinkComponentInstance', () => {
       projectPath: '/proj',
       scanComponents: [{ name: 'Button', path: componentPath }],
       scanLayouts: [],
+      insertables: [],
       ...extra,
     };
   }

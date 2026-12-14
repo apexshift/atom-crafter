@@ -18,7 +18,8 @@
 // its imports already re-aimed from the page's folder.
 
 import { producePageModel } from './pageModelProduce';
-import { newId, type Node, type PageImport, type PageModel, type PropValue } from './pageModel';
+import { cloneWithNewIds, newId, type Node, type PageImport, type PageModel, type PropValue } from './pageModel';
+import { acceptsClassIn, classesIn, type AcceptsClass, type ElementClassRenames } from './elementClasses';
 import { childrenOf, hasProps, isParent, propsOf, type Props, type RawNode } from './node';
 
 declare function structuredClone<T>(value: T): T;
@@ -29,6 +30,8 @@ export type UnlinkOptions = {
   component: PageModel;
   /** The component's imports, with paths already valid from the page's folder. */
   imports?: PageImport[] | undefined;
+  renames?: ElementClassRenames | undefined;
+  acceptsClass?: AcceptsClass | undefined;
 };
 
 export type UnlinkResult = {
@@ -434,7 +437,14 @@ export function unlinkComponent(model: PageModel, options: UnlinkOptions): Unlin
     (n): n is RawNode => n.kind === 'raw' && (n.name === 'style' || n.name === 'script')
   );
   const blockSet = new Set<Node>(blocks);
-  const body = comp.nodes.filter((n) => !blockSet.has(n));
+  const used = classesIn([...model.nodes, ...comp.nodes]);
+  const classRenames = options.renames ?? new Map();
+  const acceptsClass = options.acceptsClass ?? acceptsClassIn([]);
+  const body = comp.nodes.filter((n) => !blockSet.has(n)).map((n) => {
+    const copy = cloneWithNewIds(n, { renames: classRenames, taken: used, acceptsClass });
+    classesIn([copy]).forEach((c) => used.add(c));
+    return copy;
+  });
   if (!body.length) return fail(`${instance.name} has no markup to put on the page.`);
 
   const warnings: string[] = [];

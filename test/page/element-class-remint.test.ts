@@ -132,7 +132,7 @@ describe('paste mints for a classless box element', () => {
       {
         clipboard: { node: el('a', 'div', null, [comp('c', 'Card')]), vars: [], frontmatter: '', pagePath: null },
         model,
-        selectedId: 'a',
+        selectedId: null,
         currentPagePath: null,
         insertables: [{ name: 'Card', acceptsClass: true }],
       },

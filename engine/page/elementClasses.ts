@@ -52,13 +52,13 @@ export function classesIn(nodes: readonly Node[]): Set<string> {
 }
 
 export function elementClassRenames(
-  node: Node,
+  nodes: readonly Node[],
   taken: ReadonlySet<string>,
   random: () => number = Math.random,
 ): ElementClassRenames {
   const used = new Set(taken);
   const renames = new Map<ElementClass, ElementClass>();
-  walk([node], (n) => {
+  walk(nodes, (n) => {
     for (const c of classTokens(n)) {
       if (!isElementClass(c) || renames.has(c)) continue;
       const next = mintElementClass(used, random);

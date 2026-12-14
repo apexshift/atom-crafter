@@ -150,6 +150,20 @@ export function usePageEditActions({
     [requestConvert, pageNodeContext],
   );
 
+  const copyClassSheets = useCallback(
+    (renames: ElementClassRenames) => copyClassSheetsUseCase(styleRepo, projectRef.current?.path, renames),
+    [projectRef],
+  );
+
+  const importElementSheet = useCallback(
+    (model: PageModel) => {
+      const { editStack, currentPage } = usePageStore.getState();
+      const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+      return importElementSheetUseCase(projectRef.current?.path, openPath)(model);
+    },
+    [projectRef],
+  );
+
   const canUnlinkNode = useCallback((nodeId: string) => nodeCanUnlink(pageNodeContext(nodeId)), [pageNodeContext]);
   const unlinkNode = useCallback(
     async (nodeId: string) => {
@@ -162,6 +176,8 @@ export function usePageEditActions({
           showToast,
           setSelectedId: useSelectionStore.getState().setSelectedId,
           confirm: confirmDialog,
+          copyClassSheets,
+          importElementSheet,
         },
         {
           ...pageNodeContext(nodeId),
@@ -169,10 +185,11 @@ export function usePageEditActions({
           projectPath: projectRef.current?.path ?? null,
           scanComponents: components,
           scanLayouts: layouts,
+          insertables,
         },
       );
     },
-    [applyMutation, components, layouts, showToast, pageStateRef, projectRef, pageNodeContext],
+    [applyMutation, components, copyClassSheets, importElementSheet, insertables, layouts, showToast, pageStateRef, projectRef, pageNodeContext],
   );
 
   const deleteComponent = useCallback(
@@ -360,27 +377,13 @@ export function usePageEditActions({
     [showToast, pageStateRef],
   );
 
-  const copyClassSheets = useCallback(
-    (renames: ElementClassRenames) => copyClassSheetsUseCase(styleRepo, projectRef.current?.path, renames),
-    [projectRef],
-  );
-
-  const importElementSheet = useCallback(
-    (model: PageModel) => {
-      const { editStack, currentPage } = usePageStore.getState();
-      const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
-      return importElementSheetUseCase(projectRef.current?.path, openPath)(model);
-    },
-    [projectRef],
-  );
-
   const duplicateNode = useCallback(
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      void duplicateNodeUseCase({ applyMutation, copyClassSheets, importElementSheet }, { model: state.model, nodeId });
+      void duplicateNodeUseCase({ applyMutation, copyClassSheets, importElementSheet }, { model: state.model, nodeId, insertables });
     },
-    [applyMutation, copyClassSheets, importElementSheet, pageStateRef],
+    [applyMutation, copyClassSheets, importElementSheet, insertables, pageStateRef],
   );
 
   const pasteNode = useCallback(async () => {

@@ -864,7 +864,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       );
     });
     const pasted = result.current.pageState?.model?.nodes[1];
-    expect(propsOf(pasted)).toEqual({});
+    expect(propsOf(pasted)?.['href']).toBeUndefined();
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Removed 1 binding'), 'info');
     await act(async () => {
       await result.current.undo();

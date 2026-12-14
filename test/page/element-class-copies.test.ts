@@ -51,7 +51,7 @@ function classOf(node: Node | undefined): string {
 describe('duplicateNode with an element class', () => {
   test('the copy gets a fresh element class and keeps its other classes in place', () => {
     const model = page([h1('a', 'card ace-aaaaa1rt big')]);
-    const renames = elementClassRenames(first(model), classesIn(model.nodes));
+    const renames = elementClassRenames([first(model)], classesIn(model.nodes));
     const next = duplicateNodeModel(model, 'a', renames).model;
     const [, copied] = classOf(next.nodes[1]).split(' ');
     expect(classOf(next.nodes[0])).toBe('card ace-aaaaa1rt big');
@@ -60,16 +60,16 @@ describe('duplicateNode with an element class', () => {
     expect(classOf(next.nodes[1])).toBe(`card ${copied} big`);
   });
 
-  test('a node with no element class is copied unchanged', () => {
+  test('a box node with no element class renames nothing and the copy gets a fresh one', () => {
     const model = page([h1('a', 'card')]);
-    const renames = elementClassRenames(first(model), classesIn(model.nodes));
+    const renames = elementClassRenames([first(model)], classesIn(model.nodes));
     expect(renames.size).toBe(0);
-    expect(classOf(duplicateNodeModel(model, 'a', renames).model.nodes[1])).toBe('card');
+    expect(classOf(duplicateNodeModel(model, 'a', renames).model.nodes[1])).toMatch(/^card ace-[a-z0-9]{8}$/);
   });
 
   test('a page <style> block that names the class is left alone', () => {
     const model = page([h1('a', 'ace-aaaaa1rt'), style('.ace-aaaaa1rt { color: red; }')]);
-    const renames = elementClassRenames(first(model), classesIn(model.nodes));
+    const renames = elementClassRenames([first(model)], classesIn(model.nodes));
     const next = duplicateNodeModel(model, 'a', renames).model;
     expect(next.nodes.find((n) => n.kind === 'raw')?.inner).toBe('.ace-aaaaa1rt { color: red; }');
   });
@@ -77,7 +77,7 @@ describe('duplicateNode with an element class', () => {
   test('a minted class never matches a class already on the page', () => {
     const model = page([h1('a', 'ace-aaaaa1rt'), h1('b', 'ace-bbbbb2i2')]);
     const draws = [...'bbbbb2ccccc3'].map((ch) => ('abcdefghijklmnopqrstuvwxyz0123456789'.indexOf(ch) + 0.5) / 36);
-    const renames = elementClassRenames(first(model), classesIn(model.nodes), () => draws.shift() ?? 0);
+    const renames = elementClassRenames([first(model)], classesIn(model.nodes), () => draws.shift() ?? 0);
     expect([...renames.values()]).toEqual(['ace-ccccc39a']);
   });
 });
@@ -99,7 +99,7 @@ describe('duplicate and paste use cases', () => {
     const extender = (edit: UndoCommand) => edit;
     const model = page([h1('a', 'ace-aaaaa1rt')]);
     const h = harness(model, extender);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a' });
+    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a', insertables: [] });
     const renames = h.copySheets.mock.calls[0]?.[0];
     const copied = classOf(h.runs[0]?.result.model.nodes[1]);
     expect(renames?.get(cls('ace-aaaaa1rt'))).toBe(copied);
@@ -111,7 +111,7 @@ describe('duplicate and paste use cases', () => {
   test('duplicate of a node with no element class touches no stylesheet', async () => {
     const model = page([h1('a', 'card')]);
     const h = harness(model);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a' });
+    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a', insertables: [] });
     expect(h.copySheets).not.toHaveBeenCalled();
     expect(h.runs).toHaveLength(1);
     expect(h.runs[0]?.result.model.extraFrontmatter).not.toBe(IMPORT);

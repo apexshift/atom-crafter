@@ -26,7 +26,7 @@ import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueri
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
-import { classesIn, elementClassRenames, type ElementClassRenames, type ElementSheetCommit } from '../../../../engine/page/elementClasses.ts';
+import { acceptsClassIn, classesIn, elementClassRenames, type ElementClassRenames, type ElementSheetCommit } from '../../../../engine/page/elementClasses.ts';
 import { ELEMENT_SHEET } from '../../../../shared/elementClass.ts';
 import { afterClassRuleDrop, type DropClassRules } from './elementClassSheets.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
@@ -349,8 +349,9 @@ export async function pasteNode(
     }
     carriedImports.push({ name: imp.name, path: nextPath || imp.path || '' });
   }
-  const renames = elementClassRenames(clip.node, classesIn(model.nodes));
-  const clone = cloneWithNewIds(clip.node, renames);
+  const taken = classesIn(model.nodes);
+  const renames = elementClassRenames([clip.node], taken);
+  const clone = cloneWithNewIds(clip.node, { renames, taken, acceptsClass: acceptsClassIn(insertables) });
   const extendUndo = renames.size ? await deps.copyClassSheets(renames) : undefined;
   // One mutation, so the paste and the bindings it lost undo as one step (#759).
   deps.applyMutation(
@@ -390,16 +391,16 @@ export type DuplicateNodeDeps = {
 
 export async function duplicateNode(
   deps: DuplicateNodeDeps,
-  ctx: { model: PageModel; nodeId: string },
+  ctx: { model: PageModel; nodeId: string; insertables: ReadonlyArray<InsertableInfo> },
 ): Promise<void> {
   const src = findNodeById(ctx.model.nodes, ctx.nodeId);
   if (!src) return;
-  const renames = elementClassRenames(src, classesIn(ctx.model.nodes));
+  const renames = elementClassRenames([src], classesIn(ctx.model.nodes));
   const refused = duplicateNodeModel(ctx.model, ctx.nodeId).toast?.kind === 'error';
   const extendUndo = renames.size && !refused ? await deps.copyClassSheets(renames) : undefined;
   deps.applyMutation(
     (m) => {
-      const result = duplicateNodeModel(m, ctx.nodeId, renames);
+      const result = duplicateNodeModel(m, ctx.nodeId, renames, acceptsClassIn(ctx.insertables));
       return { model: extendUndo ? deps.importElementSheet(result.model) : result.model, suggestedNextId: result.newNodeId, ...(result.toast ? { toast: result.toast } : {}) };
     },
     { label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`, immediate: true, extendUndo },

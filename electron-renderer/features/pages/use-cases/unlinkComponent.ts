@@ -10,6 +10,8 @@ import {
 } from './eligibility.ts';
 
 import type { ApplyMutation } from '../usePageModel.ts';
+import { acceptsClassIn, classesIn, elementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import type { CopyClassSheets, ImportElementSheet, InsertableInfo } from './structureEdits.ts';
 
 export type UnlinkConfirm = (opts: {
   title: string;
@@ -31,6 +33,8 @@ export type UnlinkCollaborators = {
   showToast: (msg: string, kind: Toast['kind']) => void;
   setSelectedId: (id: string) => void;
   confirm: UnlinkConfirm;
+  copyClassSheets: CopyClassSheets;
+  importElementSheet: ImportElementSheet;
 };
 
 export type UnlinkContext = PageNodeContext & {
@@ -38,6 +42,7 @@ export type UnlinkContext = PageNodeContext & {
   projectPath: string | null;
   scanComponents: ReadonlyArray<{ name?: string; path?: string }>;
   scanLayouts: ReadonlyArray<{ name?: string; path?: string }>;
+  insertables: ReadonlyArray<InsertableInfo>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -120,20 +125,24 @@ export async function unlinkComponentInstance(
     return;
   }
 
+  const options = {
+    instanceId: ctx.nodeId,
+    component: cm,
+    imports,
+    renames: elementClassRenames(cm.nodes, classesIn([...ctx.model.nodes, ...cm.nodes])),
+    acceptsClass: acceptsClassIn(ctx.insertables),
+  };
+  const refused = unlinkComponent(ctx.model, options).error !== undefined;
+  const extendUndo = options.renames.size && !refused ? await deps.copyClassSheets(options.renames) : undefined;
   const unlinkBox: { outcome: UnlinkResult | null } = { outcome: null };
   deps.applyMutation(
     (m) => {
-      const result = unlinkComponent(m, {
-        instanceId: ctx.nodeId,
-        component: cm,
-        imports,
-      });
+      const result = unlinkComponent(m, options);
       unlinkBox.outcome = result;
-      return result.error
-        ? { model: result.model, toast: { msg: result.error, kind: 'error' } }
-        : { model: result.model };
+      if (result.error) return { model: result.model, toast: { msg: result.error, kind: 'error' } };
+      return { model: extendUndo ? deps.importElementSheet(result.model) : result.model };
     },
-    { label: `Unlink ${node.name}`, immediate: true },
+    { label: `Unlink ${node.name}`, immediate: true, extendUndo },
   );
   const outcome = unlinkBox.outcome;
   if (!outcome || outcome.error) return;
