@@ -10,6 +10,10 @@ import { matchEvent, type AppMode } from '../../electron-renderer/app/shortcuts/
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import { serializePage } from '../../engine/astro/print.ts';
 import { setComment } from '../../engine/page/pageModel.ts';
+import PropsPanel from '../../electron-renderer/features/props/PropsPanel.tsx';
+import { commentAbove } from '../../electron-renderer/app/sessionInspectorView.ts';
+import { noteText } from '../../engine/drag/treeSelection.ts';
+import { findNodeById } from '../../engine/page/pageModelQueries.ts';
 import type { PageModel } from '../../engine/page/pageModel.ts';
 
 const settle = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,7 +27,7 @@ import Card from '../components/Card.astro';
 <Card />
 `;
 
-function harness() {
+function harness(withSettings = false) {
   usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
   const host = document.createElement('div');
   document.body.appendChild(host);
@@ -67,6 +71,25 @@ function harness() {
             onRawChange={() => {}}
           />
         </Panel.View>
+        {withSettings && (
+          <PropsPanel
+            node={findNodeById(model.nodes, selectedId)}
+            schema={[]}
+            mode="settings"
+            projectPath="/p"
+            label={noteText(commentAbove(model, selectedId)?.value)}
+            onSetLabel={(text) => setModel((m) => setComment(m, selectedId, text).model)}
+            onChangeTag={async () => true}
+            tagOptions={[]}
+            onSetProp={() => {}}
+            onSetProps={() => {}}
+            onRenameProp={() => {}}
+            onOpenCode={() => {}}
+            onSetText={() => {}}
+            onSetContent={() => {}}
+            onSetInline={() => {}}
+          />
+        )}
       </Panel>
     );
   }
@@ -104,11 +127,22 @@ function harness() {
     await press(row(id), 'F2');
   };
   const source = () => serializePage(state.model);
+  const layerLabel = () => host.querySelector<HTMLInputElement>('input[aria-label="Layer label"]');
+  const fillLayerLabel = async (value: string) => {
+    const field = layerLabel();
+    if (!field) throw new Error('no Layer label field');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      setter?.call(field, value);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle(0);
+    });
+  };
   const unmount = async () => {
     await act(async () => root.unmount());
     host.remove();
   };
-  return { host, state, ids, render, row, input, press, type, rename, source, unmount };
+  return { host, state, ids, render, row, input, press, type, rename, source, layerLabel, fillLayerLabel, unmount };
 }
 
 describe('renaming a Structure row', () => {
@@ -207,6 +241,39 @@ describe('renaming a Structure row', () => {
     expect(heard).toEqual([]);
     expect(ui.state.picks).toEqual([]);
     expect(ui.input()).not.toBeNull();
+    await ui.unmount();
+  });
+});
+
+describe('the Layer label in Settings', () => {
+  test('sits first in Settings and shows the label above the element', async () => {
+    const ui = harness(true);
+    await ui.render(ui.ids.section);
+    const fields = [...ui.host.querySelectorAll('.props-field .prop-label')].map((l) => l.textContent?.trim());
+    expect(fields.slice(fields.indexOf('Layer label'))).toEqual(['Layer label', 'Tag', 'class']);
+    expect(ui.layerLabel()?.value).toBe('Hero');
+    await ui.unmount();
+  });
+
+  test('Settings and Structure label edits round-trip', async () => {
+    const ui = harness(true);
+    await ui.render(ui.ids.p);
+    expect(ui.layerLabel()?.value).toBe('');
+
+    await ui.fillLayerLabel('Lead');
+    expect(ui.row(ui.ids.p).querySelector('.row-name')?.textContent).toBe('Lead');
+    expect(ui.source()).toContain('{/* Lead */}\n<p class="ace-t3h83t4f lead"></p>');
+
+    await ui.rename(ui.ids.p);
+    expect(ui.input()?.value).toBe('Lead');
+    await ui.type('Intro copy');
+    await ui.press(ui.input()!, 'Enter');
+    expect(ui.layerLabel()?.value).toBe('Intro copy');
+    expect(ui.source()).toContain('{/* Intro copy */}\n<p');
+
+    await ui.fillLayerLabel('');
+    expect(ui.row(ui.ids.p).querySelector('.row-name')?.textContent).toBe('.lead');
+    expect(ui.source()).not.toContain('Intro copy');
     await ui.unmount();
   });
 });

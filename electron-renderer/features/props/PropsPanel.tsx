@@ -164,8 +164,8 @@ export default function PropsPanel({
   tagOptions,
   projectClasses,
   allowAttrs,
-  comment,
-  onSetComment,
+  label,
+  onSetLabel,
   loopContext,
   /** loopContext plus what the app can see of the data itself — the entry on
       the canvas, this file's declared props. Feeds the binding picker. */
@@ -203,8 +203,8 @@ export default function PropsPanel({
   tagOptions?: TagOption[];
   projectClasses?: string[];
   allowAttrs?: boolean;
-  comment?: string;
-  onSetComment?: (text: string) => void;
+  label?: string;
+  onSetLabel?: (text: string) => void;
   loopContext?: BindCtx;
   bindContext?: BindCtx;
   linkContext?: LinkFieldContext;
@@ -528,8 +528,8 @@ export default function PropsPanel({
         tagOptions={tagOptions}
         projectClasses={projectClasses}
         allowAttrs={allowAttrs}
-        comment={comment}
-        onSetComment={onSetComment}
+        label={label}
+        onSetLabel={onSetLabel}
         loopContext={loopContext}
         bindContext={bindContext}
         linkContext={linkContext}
@@ -570,8 +570,8 @@ function PropsPanelHostFields({
   tagOptions,
   projectClasses,
   allowAttrs,
-  comment,
-  onSetComment,
+  label,
+  onSetLabel,
   loopContext,
   bindContext,
   linkContext,
@@ -604,8 +604,8 @@ function PropsPanelHostFields({
   tagOptions?: TagOption[];
   projectClasses?: string[];
   allowAttrs?: boolean;
-  comment?: string;
-  onSetComment?: (text: string) => void;
+  label?: string;
+  onSetLabel?: (text: string) => void;
   loopContext?: BindCtx;
   bindContext?: BindCtx;
   linkContext?: LinkFieldContext;
@@ -1093,13 +1093,13 @@ function PropsPanelHostFields({
     !!styleField ||
     allowAttrs ||
     showSlotField ||
-    !!(onSetComment && (node.kind === 'element' || node.kind === 'component'));
+    !!(onSetLabel && (node.kind === 'element' || node.kind === 'component'));
   // How many of them actually carry something, shown on the closed header.
   const settingsCount =
     (props.class !== undefined ? 1 : 0) +
     (props.style !== undefined ? 1 : 0) +
     attrNames.length +
-    (comment ? 1 : 0) +
+    (label ? 1 : 0) +
     (props.slot !== undefined ? 1 : 0);
 
   const onPickDimensions = (fieldName: string, dims: { w?: number; h?: number } | undefined) => {
@@ -1264,6 +1264,9 @@ function PropsPanelHostFields({
         )}
         {hasSettings && !hideSettings && (mode === 'settings' || settingsOpen) && (
         <>
+        {onSetLabel && (node.kind === 'element' || node.kind === 'component') && (
+          <LayerLabelField key={`label:${node.id}`} value={label} onCommit={onSetLabel} />
+        )}
         {/* First in Settings, and on every node: the tag is what the node IS,
             and it's how a <div> becomes a component (or a component becomes a
             <div>) without going to the code. */}
@@ -1326,9 +1329,6 @@ function PropsPanelHostFields({
             onRenameProp={onRenameProp}
           />
         )}
-        {onSetComment && (node.kind === 'element' || node.kind === 'component') && (
-          <CommentField key="comment" value={comment} onCommit={onSetComment} />
-        )}
         {/* `slot` is not a prop of this component — it tells the PARENT where to
             put it — so it sits apart from the component's own props, last of
             all, below even the comment. */}
@@ -1362,12 +1362,7 @@ function PropsPanelHostFields({
 }
 
 
-// The HTML comment directly above this node — the note the structure shows
-// beside its name. Written as you type, so that label keeps up with the field:
-// the write is coalesced and the save debounced (see setComment), so a burst of
-// typing is still one save and one undo step. Clearing the field removes the
-// comment node.
-function CommentField({
+function LayerLabelField({
   value,
   onCommit,
 }: {
@@ -1388,16 +1383,15 @@ function CommentField({
     if (next !== (value ?? '').trim()) onCommit(next);
   };
   return (
-    <div className="props-field props-comment">
+    <div className="props-field props-layer-label">
       <label onClick={noLabelActivation}>
-        <span className="prop-label">
-          <CommentIcon size={12} className="prop-label-icon" />
-          Comment
-        </span>
+        <span className="prop-label">Layer label</span>
       </label>
-      <AutoTextarea
-        minRows={1}
-        placeholder="Note above this element…"
+      <input
+        type="text"
+        aria-label="Layer label"
+        placeholder="Name this layer"
+        spellCheck={false}
         value={draft}
         onChange={(e) => {
           setDraft(e.target.value);
