@@ -1,6 +1,6 @@
 # shared/ipcContracts/
 
-This directory owns the IPC payload types that outgrew `shared/ipcContracts.ts`. Each file exports one channels map, and the prefixes in that map can differ from the file name. `app.ts`, `content.ts`, `css.ts`, `git.ts`, `project.ts`, and `styles.ts` still give some types an index signature, so a value may carry fields the named keys do not list. This directory does not register handlers and does not declare `BridgeApi` methods. `shared/ipcContracts.ts` re-exports every type here and intersects the 14 maps into `IpcChannels`.
+This directory owns the IPC payload types that outgrew `shared/ipcContracts.ts`. Each file exports one channels map, and the prefixes in that map can differ from the file name. `app.ts`, `content.ts`, `css.ts`, `git.ts`, `project.ts`, and `styles.ts` still give some types an index signature, so a value may carry fields the named keys do not list. This directory does not register handlers and does not declare `BridgeApi` methods. `shared/ipcContracts.ts` re-exports every type here and intersects the 15 maps into `IpcChannels`.
 
 ## Files
 
@@ -14,6 +14,7 @@ This directory owns the IPC payload types that outgrew `shared/ipcContracts.ts`.
 - `designSystem.ts` types `design-system` entitlement, read, write, and remove, and exports `FrameworkWriteRequest` with `settings` typed as `FrameworkSettings` from `shared/frameworkSettings.ts`.
 - `devServer.ts` types `dev:start`, `dev:stop`, `dev:probe`, `dev:diagnose`, `preview:atCommit`, `preview:stop`, and `project:injectedRoutes`.
 - `git.ts` types git info, GitHub status, init, checkout, log, file lists, merge, park, commit, restore, push, and publish.
+- `layerUpgrade.ts` types `layer-upgrade:plan`, `apply`, `restore`, and `decline`, and re-exports the plan types from `engine/css/layerUpgrade.ts`. A plan answer carries the `cssLayers` marker. Apply answers a receipt with the writes and the previous project meta text, and restore takes that receipt.
 - `project.ts` types project create, clone, scan, and class lists, plus `cms`, `component:create`, `component:usage`, and `src` text channels, using `Node` and `PageImport` from `shared/domain/pageNode.ts` and `shared/domain/pageModel.ts`.
 - `styles.ts` types style file lists and CSS read and write, and types a digest mismatch as `WriteConflict` with `Digest` from `shared/domain/paths.ts`.
 - `terminal.ts` types terminal start, resize, close, and clipboard image save.

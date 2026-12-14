@@ -48,6 +48,10 @@ _Avoid_: element sheet, ID stylesheet
 A stylesheet or `<style>` block whose first rule is the order line `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. Style panel writes go inside its one `@layer ac.shared` block. Full definition in CONTEXT.md.
 _Avoid_: layered file
 
+**Layer upgrade**:
+The previewed, ticked rewrite of an existing project's styles into layered stylesheets, applied as one undo step. Declining records `cssLayers: "declined"` in project meta. Full definition in CONTEXT.md.
+_Avoid_: layer migration, auto-upgrade
+
 **Embed**:
 Legacy name for a style-surface region (stylesheet file or `<style>` node). Hot-path types are `StyleDoc` / `StyleSource` (#799); residual Embed* filenames and comments are cleaned under #802. Authors should hear **Style surface**.
 _Avoid_: HTML embed (product voice)

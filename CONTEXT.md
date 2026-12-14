@@ -379,6 +379,10 @@ _Avoid_: elements.css (in prose), element sheet, ID stylesheet
 A project stylesheet or `<style>` block whose first rule is the order line `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. Every rule the Style panel writes in it, with its states, breakpoints, queries and nesting, goes inside its one `@layer ac.shared { … }` block, which the first write creates right after the order line. A rule outside that block stays where it is: an edit changes it in place, and the style model never claims it. The Style panel never writes the order line. A stylesheet without it is unlayered and keeps getting unlayered rules. The **element stylesheet** never carries the order line, so **element class** rules stay unlayered and win over shared classes. A new project's layout `<style is:global>` block is layered. It holds the order line, then the **Design System** import into `ac.framework` when the project has one, then an `ac.reset` block with the one rule `[hidden] { display: none !important; }`, then the starter rules inside `ac.shared`. `ac.theme` is reserved and empty.
 _Avoid_: layered file, cascade-layer stylesheet
 
+**Layer upgrade**:
+Turns an existing project's styles into **layered stylesheets**. It never runs on its own. A banner offers it when a project with no `cssLayers` in **project meta** opens. Not now hides the banner until the app quits, and Don't upgrade records `cssLayers: "declined"` so the banner stops asking. The Data Sources panel offers it at any time. The preview lists every file it will change, each with a checkbox, all ticked. A ticked stylesheet or `<style>` block, scoped or global, gets the order line, and its rules move into `ac.shared`. The **Design System** stylesheet is imported into `ac.framework`. CSS imported from a package or a URL moves into `src/styles/third-party.css`, an app-owned stylesheet that imports it into `ac.framework`. An unticked file stays unlayered. Applying is one undo step and sets `cssLayers: 1`.
+_Avoid_: layer migration, auto-upgrade
+
 **Hidden element**:
 An element with the `hidden` attribute in the source, so it is hidden on the built site and on the canvas. **Hide element** sets it, and it holds even when the element's own styles set a `display`. Distinct from an element hidden on the canvas only, which is a temporary editing aid that is never written to the source.
 _Avoid_: invisible element, display none
@@ -677,8 +681,10 @@ created the site, whether it has **Design System entitlement**, and which
 cascade layers version it started with (`version`, `starter`, `designSystem`,
 `cssLayers`). Every in-app scaffold writes it. Its `starter` is `empty-astro`,
 `wordpress-headless` or `atom-design-system`, and a new project has
-`cssLayers: 1`. Lumos projects have none. Separate from Design System settings
-so resetting tokens does not erase provenance.
+`cssLayers: 1`. Lumos projects have none. The **layer upgrade** sets
+`cssLayers: 1` when applied and `cssLayers: "declined"` when declined, and
+creates the file with `starter: "existing"` when there is none. Separate from
+Design System settings so resetting tokens does not erase provenance.
 _Avoid_: project config, starter marker, root `atomcrafter.project.json`
 
 **Design System settings**:
