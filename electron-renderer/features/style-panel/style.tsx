@@ -1,5 +1,5 @@
 // consumer: Inspector body for the Style view
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import StylePanel from './StylePanel.tsx';
 import { InspectorBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
@@ -12,6 +12,7 @@ import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../..
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
 import { findNodeById } from '../../../engine/page/pageModelQueries.ts';
 import { hasProps } from '../../../engine/page/node.js';
+import { acceptsClassIn } from '../../../engine/page/elementClasses.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
 import SegmentedControl from '../../primitives/ui/SegmentedControl.tsx';
@@ -51,7 +52,10 @@ function StyleBody() {
     setExtraFrontmatter,
     insertStyleBlock,
     showToast,
+    openComponentAtNode,
+    insertables,
   } = useEditorPanel();
+  const acceptsClass = useMemo(() => acceptsClassIn(insertables), [insertables]);
   const setSpacingHover = useCanvasStore((s) => s.setSpacingHover);
   const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
   const creatingSheet = useRef(false);
@@ -125,6 +129,8 @@ function StyleBody() {
       onRecordUndo={pushCommand}
       onCommitElementSheet={(commit) => { if (selectedId) commitElementSheet(selectedId, commit); }}
       onNotify={(message) => showToast(message, 'info')}
+      onOpenComponent={openComponentAtNode}
+      acceptsClass={acceptsClass}
       onAddClass={(name) => {
         if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else if (selectedId) addClassToNode(selectedId, name);

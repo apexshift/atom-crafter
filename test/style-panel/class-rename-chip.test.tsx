@@ -64,6 +64,9 @@ describe('Rename a class from its chip', () => {
             loading={false}
             onSelect={(s) => selected.push(s)}
             onDeselect={() => {}}
+            elementChip={{ kind: 'none' }}
+            winnersOpen={false}
+            onSelectElement={() => {}}
             onAdd={() => {}}
           />
         </HostReaderContext.Provider>,

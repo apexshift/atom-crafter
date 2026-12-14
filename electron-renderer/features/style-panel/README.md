@@ -35,11 +35,14 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 - [`useRuleEdits.ts`](./useRuleEdits.ts) — writes to an existing embed rule.
 - [`useSelectorChoice.ts`](./useSelectorChoice.ts) and
   [`useSelectorChips.ts`](./useSelectorChips.ts) — choosing the active selector,
-  the chip list, and the styled default for a new element. The default is the
-  element's element class, else its first class. A plain element with no class
-  starts with nothing picked, and its first committed edit adds a new element
-  class and writes there, the same as Style this element only. A live scrub
-  never adds the class.
+  the chip list, and the styled default for a new element. `lib/element-chip.ts`
+  says which element chip the element gets. The element chip is always first and
+  every new selection starts on it. An element that should have an element class
+  but has none shows a dashed pending chip, and its first committed edit adds a
+  new element class and writes there. A live scrub never adds the class.
+  Clicking the active element chip shows the winning values read-only. Clicking
+  an active shared chip returns to the element chip. A component instance whose
+  component does not accept `class` shows a notice with Open component.
 - [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker, for shared classes.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
   and which layer an edit lands in.

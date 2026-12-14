@@ -19,6 +19,7 @@ const EMPTY: HostSnapshot = {
   markupClasses: [],
   differingBreakpoints: [],
   differingProperties: [],
+  acceptsClass: () => false,
   writeStyleNode: null,
   selectNode: null,
   addClass: null,
@@ -28,6 +29,7 @@ const EMPTY: HostSnapshot = {
   recordUndo: null,
   commitElementSheet: null,
   notify: null,
+  openComponent: null,
 }
 
 export type FakeHostReader = HostReader & {

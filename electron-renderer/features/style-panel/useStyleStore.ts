@@ -7,7 +7,7 @@
 
 import { create } from 'zustand'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
-import type { ElementSheetCommit } from '../../../engine/page/elementClasses.ts'
+import type { AcceptsClass, ElementSheetCommit } from '../../../engine/page/elementClasses.ts'
 import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts'
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../../shared/breakpoints.ts'
 
@@ -58,6 +58,7 @@ export type HostData = {
   /** CSS properties whose displayed value differs at another authored
    *  breakpoint — drives magenta dots on Styles Panel property labels (#801). */
   differingProperties: string[]
+  acceptsClass: AcceptsClass
 }
 
 /** Host functions stored beside data; a new identity is not a data change. */
@@ -80,7 +81,10 @@ export type HostCallbacks = {
   recordUndo: ((cmd: UndoCommand) => void) | null
   commitElementSheet: ((commit: ElementSheetCommit) => void) | null
   notify: ((message: string) => void) | null
+  openComponent: ((componentName: string, nodeId: string) => void) | null
 }
+
+export const NO_COMPONENT_ACCEPTS_CLASS: AcceptsClass = () => false
 
 const NULL_HOST_CALLBACKS: HostCallbacks = {
   writeStyleNode: null,
@@ -92,6 +96,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   recordUndo: null,
   commitElementSheet: null,
   notify: null,
+  openComponent: null,
 }
 
 export const HOST_CALLBACK_KEYS = [
@@ -104,6 +109,7 @@ export const HOST_CALLBACK_KEYS = [
   'recordUndo',
   'commitElementSheet',
   'notify',
+  'openComponent',
 ] as const satisfies readonly (keyof HostCallbacks)[]
 // Fails to compile if HostCallbacks gains a key this list doesn't name.
 const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never
@@ -153,6 +159,7 @@ export const useStyleStore = create<StyleStoreState>((set, get) => ({
   markupClasses: [],
   differingBreakpoints: [],
   differingProperties: [],
+  acceptsClass: NO_COMPONENT_ACCEPTS_CLASS,
   ...NULL_HOST_CALLBACKS,
 
   setHostData: (patch) =>

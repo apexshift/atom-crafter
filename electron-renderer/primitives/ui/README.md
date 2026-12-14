@@ -112,7 +112,8 @@ diagnostic source. There is no third engine.
   tag, typing filters a project-wide suggestion list, and clicking a tag with
   siblings in the same naming "family" (`gap-2`, `gap-4`, ... — same prefix up
   to the last `-`/`_`) opens a small live-preview picker to swap within that
-  family.
+  family. An element class is the first tag and is locked: it cannot be removed
+  or edited, and clicking it copies its name.
 - [RichContent.tsx](./RichContent.tsx) (26K, largest file here) — classic rich inline
   editor for a node's text children (`<strong>`/`<em>`/etc.), with a floating
   bubble toolbar on selection and the same data-binding chip machinery as

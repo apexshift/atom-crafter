@@ -39,6 +39,12 @@ async function alignCenter() {
   await act(async () => { center()?.click() })
 }
 
+async function pick(label: string) {
+  const chip = () => [...host.querySelectorAll<HTMLButtonElement>('.embed-editor_selector-chip')].find((el) => el.textContent === label)
+  await until(() => chip() != null, () => `no ${label} chip`)
+  await act(async () => { chip()?.click() })
+}
+
 async function show(classes: string) {
   const nodes: HostNode[] = [{ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: classes } } }]
   useStyleStore.getState().setHostData({ projectPath: '/p', nodes, selectedId: 'n1', files: [MAIN, ELEMENTS], astroFiles: [], renderedClasses: [], historyTick: 0 })
@@ -95,6 +101,7 @@ const KEPT_ELEMENTS_CSS = '.ace-k3f9q28b {\n  color: blue;\n}\n'
 describe('a hand-broken element class', () => {
   test('moves into ac.shared on the next style write as one undo step, with a notice', async () => {
     await show('card')
+    await pick('.card')
     await alignCenter()
     await until(() => rows.length === 2, () => `rows: ${rows.map((row) => row.label).join(', ')}`)
     expect(rows.map((row) => row.label)).toEqual(['Move .ace-8oo2erj2 to shared styles', 'Edit styles (src/styles/main.css)'])
@@ -116,6 +123,7 @@ describe('a hand-broken element class', () => {
   test('a write with no broken class in the element stylesheet moves nothing', async () => {
     disk[ELEMENTS.path] = KEPT_ELEMENTS_CSS
     await show('card')
+    await pick('.card')
     await alignCenter()
     await until(() => rows.length > 0, () => 'no undo row')
     expect(rows.map((row) => row.label)).toEqual(['Edit styles (src/styles/main.css)'])
@@ -126,6 +134,7 @@ describe('a hand-broken element class', () => {
 
   test('an edit on the element that carries it writes the shared stylesheet', async () => {
     await show('ace-8oo2erj2')
+    await pick('.ace-8oo2erj2')
     await alignCenter()
     await until(() => rows.length === 2, () => `rows: ${rows.map((row) => row.label).join(', ')}`)
     expect(rows.map((row) => row.label)).toEqual(['Move .ace-8oo2erj2 to shared styles', 'Edit styles (src/styles/main.css)'])

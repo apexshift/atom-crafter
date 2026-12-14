@@ -2,7 +2,7 @@ import './ClassInput.css';
 import React, { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
-import { useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
+import { useBeforePaint, useDelay, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 
 const collator = new Intl.Collator(undefined, { numeric: true });
@@ -36,6 +36,9 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
   const slots = all.flatMap((t, i) => (isElementClass(t) ? [] : [i]));
   const tokens = all.filter((t) => !isElementClass(t));
   const offered = suggestions.filter((s) => !isElementClass(s));
+  const elementClass = all.find(isElementClass);
+  const [copied, setCopied] = useState(false);
+  useDelay(() => setCopied(false), 1200, [copied]);
   const [caret, setCaret] = useState(tokens.length);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -303,6 +306,25 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
     );
   });
   if (at >= tokens.length) items.push(inputEl);
+  if (elementClass) {
+    items.unshift(
+      <button
+        key="element-class"
+        type="button"
+        className={`class-tag is-locked${copied ? ' is-copied' : ''}`}
+        title={copied ? 'Copied' : 'Element class. Click to copy'}
+        aria-label={copied ? `Copied ${elementClass}` : `Copy ${elementClass}`}
+        onMouseDown={(e: MouseEvent<HTMLButtonElement>) => e.preventDefault()}
+        onClick={() => {
+          void navigator.clipboard.writeText(elementClass);
+          setCopied(true);
+        }}
+      >
+        {copied ? <CheckIcon size={10} /> : null}
+        {elementClass}
+      </button>
+    );
+  }
 
   return (
     <>

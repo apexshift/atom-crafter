@@ -5,6 +5,13 @@ import { useCallback, useRef, useState } from 'react'
 import type { ContextKey, StateKey, StyleContext } from './lib/resolved'
 import type { NestStep } from './lib/css'
 
+export type SelectorPick =
+  | { kind: 'tokens' }
+  | { kind: 'selector'; text: string }
+  | { kind: 'winners' }
+
+const TOKENS_PICK: SelectorPick = { kind: 'tokens' }
+
 export function useEditTarget() {
   // The tokens (tag / classes / attrs) chosen in the header ClassPicker, defaulted
   // to the element's classes and re-defaulted when the selected element changes.
@@ -18,11 +25,7 @@ export function useEditTarget() {
   // smart-default effect to check if that default is styled (can't read state there:
   // it hasn't re-rendered yet in the same commit).
   const defaultTokensRef = useRef<string[]>([])
-  // The full selector currently being edited when it's picked from the matched-
-  // selector chip list (or typed in) rather than composed from the token chips —
-  // e.g. `.test:hover`, `.parent.is-active .test`, `:first-child`. Null → the
-  // active selector is the token-composed one. `activeSelector` folds the two.
-  const [selectedSelectorText, setSelectedSelectorText] = useState<string | null>(null)
+  const [pick, setPick] = useState<SelectorPick>(TOKENS_PICK)
   // The chosen style context (Base / a query) and interaction state (:hover, …).
   // stateKey follows the active selector's own pseudo-classes (see the selection
   // handlers) so native reads/writes target the right (breakpoint, pseudo).
@@ -50,7 +53,7 @@ export function useEditTarget() {
   // can collide across elements); the tokens effect then re-defaults it, even if the
   // new element shares the old one's token signature (both classless divs, …).
   const resetEditTarget = useCallback(() => {
-    setSelectedSelectorText(null)
+    setPick(TOKENS_PICK)
     setSelectedTokens([])
     setStateKey('')
     setActiveNest(null)
@@ -61,7 +64,7 @@ export function useEditTarget() {
 
   return {
     selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
-    selectedSelectorText, setSelectedSelectorText, context, setContext, stickyContextRef,
+    pick, setPick, context, setContext, stickyContextRef,
     stateKey, setStateKey, activeSelectorRef, typedContexts, setTypedContexts, typedPathRef,
     activeNest, setActiveNest,
     resetEditTarget,

@@ -45,6 +45,9 @@ describe('Add a selector and element classes', () => {
             loading={false}
             onSelect={() => {}}
             onDeselect={() => {}}
+            elementChip={{ kind: 'none' }}
+            winnersOpen={false}
+            onSelectElement={() => {}}
             onAdd={() => {}}
           />
         </HostReaderContext.Provider>,

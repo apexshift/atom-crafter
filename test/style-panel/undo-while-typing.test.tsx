@@ -120,12 +120,12 @@ function fontSizeField() {
   return { input, editor }
 }
 
-function fieldText(editor: HTMLElement) {
-  return (editor.textContent ?? '').replace(/\u200B/g, '')
-}
+const fieldText = (editor: HTMLElement) => (editor.textContent ?? '').replace(/\u200B/g, '')
 
-async function openTypography() {
-  await until(() => [...host.querySelectorAll('.section-block-title')].some((el) => el.textContent === 'Typography'), 'typography section did not mount')
+async function openCardTypography() {
+  const card = () => [...host.querySelectorAll<HTMLButtonElement>('.embed-editor_selector-chip')].find((el) => el.textContent === '.card')
+  await until(() => card() != null && [...host.querySelectorAll('.section-block-title')].some((el) => el.textContent === 'Typography'), 'typography section did not mount')
+  await act(async () => { card()?.click() })
   const title = [...host.querySelectorAll('.section-block-title')].find((el) => el.textContent === 'Typography')
   await act(async () => { title?.closest('button')?.click() })
   await until(() => fontSizeField().editor != null, 'font-size field did not open')
@@ -226,7 +226,7 @@ describe('undo while typing in a token value field', () => {
     await act(async () => { menus.get('redo')?.() })
     expect(inserted).toBe(true)
 
-    await openTypography()
+    await openCardTypography()
     const { editor } = fontSizeField()
     if (!editor) throw new Error('font-size field missing')
     expect(fieldText(editor)).toContain('16px')
@@ -331,7 +331,7 @@ describe('undo while typing in the raw CSS view', () => {
         redo: () => { inserted = true },
       })
     })
-    await openTypography()
+    await openCardTypography()
     await until(() => {
       useStyleViewStore.getState().requestView?.('css')
       return fontSizeOf(rawCssText()) != null

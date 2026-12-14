@@ -38,7 +38,7 @@ const chip = (label: string) => {
 }
 const first = () => chips()[0]
 
-function classed(classes: string): HostNode['props'] {
+function classed(classes: string): NonNullable<HostNode['props']> {
   return classes ? { class: { type: 'string', value: classes } } : {}
 }
 

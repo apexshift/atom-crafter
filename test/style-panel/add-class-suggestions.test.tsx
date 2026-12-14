@@ -81,6 +81,9 @@ function Fields({
         loading={false}
         onSelect={() => {}}
         onDeselect={() => {}}
+        elementChip={{ kind: 'none' }}
+        winnersOpen={false}
+        onSelectElement={() => {}}
         onAdd={onAdd}
       />
       <label>

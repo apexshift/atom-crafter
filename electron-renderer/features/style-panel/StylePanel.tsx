@@ -1,8 +1,8 @@
 import React, { useRef, useState, type DependencyList } from 'react';
 import { useBeforePaint, useDomListener, useExternalSync, useLoad, useObserver, useSubscription } from '../../framework';
 import EmbedEditor from './EmbedEditor.tsx';
-import { useStyleStore, type HostData } from './useStyleStore';
-import type { ElementSheetCommit } from '../../../engine/page/elementClasses.ts';
+import { NO_COMPONENT_ACCEPTS_CLASS, useStyleStore, type HostData } from './useStyleStore';
+import type { AcceptsClass, ElementSheetCommit } from '../../../engine/page/elementClasses.ts';
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host.ts';
 import type { Breakpoint } from './breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.ts';
@@ -71,6 +71,8 @@ export interface StylePanelProps {
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
   onCommitElementSheet?: ((commit: ElementSheetCommit) => void) | null;
   onNotify?: ((message: string) => void) | null;
+  onOpenComponent?: ((componentName: string, nodeId: string) => void) | null;
+  acceptsClass?: AcceptsClass;
   onAddClass?: ((className: string) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
@@ -100,6 +102,8 @@ export default function StylePanel({
   onRecordUndo,
   onCommitElementSheet,
   onNotify,
+  onOpenComponent,
+  acceptsClass,
   onAddClass,
   onRenameClass,
   onSpacingHover,
@@ -146,6 +150,7 @@ export default function StylePanel({
       projectClasses: projectClasses?.length ? projectClasses : EMPTY_CLASSES,
       markupClasses: markupClasses?.length ? markupClasses : EMPTY_CLASSES,
       historyTick: historyTick || 0,
+      acceptsClass: acceptsClass ?? NO_COMPONENT_ACCEPTS_CLASS,
     });
     useStyleStore.getState().setHostCallbacks({
       pathOf: pathOf || null,
@@ -154,6 +159,7 @@ export default function StylePanel({
       recordUndo: onRecordUndo || null,
       commitElementSheet: onCommitElementSheet || null,
       notify: onNotify || null,
+      openComponent: onOpenComponent || null,
       addClass: onAddClass || null,
       renameClass: onRenameClass || null,
       onSpacingHover: onSpacingHover || null,
@@ -171,12 +177,14 @@ export default function StylePanel({
     projectClasses,
     markupClasses,
     historyTick,
+    acceptsClass,
     pathOf,
     onWriteStyleNode,
     onSelectNode,
     onRecordUndo,
     onCommitElementSheet,
     onNotify,
+    onOpenComponent,
     onAddClass,
     onRenameClass,
     onSpacingHover,

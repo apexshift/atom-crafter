@@ -72,3 +72,16 @@
   max-height: 300px;
   overflow-y: auto;
 }
+.class-tag.is-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--class-input-locked-gap);
+  border: none;
+  font-family: inherit;
+  background: var(--class-input-bg-hover);
+  color: var(--class-input-locked-color);
+  cursor: copy;
+}
+.class-tag.is-locked.is-copied {
+  color: var(--class-input-locked-color-copied);
+}

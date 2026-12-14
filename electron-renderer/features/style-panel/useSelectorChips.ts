@@ -17,6 +17,8 @@ import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
+import { isElementClass } from '../../../shared/elementClass.ts'
+import { hasElementChip } from './lib/element-chip'
 
 // The selectors that carry styles for the element in a given context: embed
 // selectors matching it there, plus native class-style selectors with values at
@@ -35,21 +37,19 @@ function chainPrefixDepth(classes: string[], classList: string[]): number {
   return k
 }
 
-// The chip display order: tag → base class (`.test`) → its pseudos (`.test:hover`,
-// `.test:is(:hover,:focus)`) → the applied combo chain (`.test.is-2` → `.test.is-2.ready`
-// + pseudos) → the element's remaining classes IN THE ORDER THEY'RE APPLIED →
-// data attributes → complex/nested selectors (`body > .test`). Returns a
-// comparable [category, depth, pseudo] tuple.
+const RANK = { element: 0, chain: 1, class: 2, tag: 3, attribute: 4, complex: 5 } as const
+
 function selectorOrder(text: string, classList: string[]): [number, number, number] {
   const canon = canonicalCompound(text)
   const classes = canon.tokens.filter((t) => t.startsWith('class:')).map((t) => t.slice('class:'.length))
   const hasTag = canon.tokens.some((t) => t.startsWith('tag:'))
   const hasAttr = canon.tokens.some((t) => t.startsWith('attr:'))
   const pseudo = text.includes(':') ? 1 : 0 // a pseudo variant sorts after its plain selector
-  if (!canon.oneCompound) return [4, 0, 0] // complex / nested — last
+  if (!canon.oneCompound) return [RANK.complex, 0, 0]
+  if (classes.length === 1 && !hasTag && !hasAttr && isElementClass(classes[0] ?? '')) return [RANK.element, 0, pseudo]
   if (classes.length) {
     const depth = chainPrefixDepth(classes, classList)
-    if (depth > 0) return [1, depth, pseudo] // element's own chain: base(1) → combos
+    if (depth > 0) return [RANK.chain, depth, pseudo]
     // Not a prefix chain of the applied classes. These all used to tie at 0 and
     // fall through to specificity, then alphabetical — so the chips came out in
     // an order the element knows nothing about. Rank them by where the class
@@ -60,11 +60,11 @@ function selectorOrder(text: string, classList: string[]): [number, number, numb
       const at = classList.indexOf(cls)
       if (at > applied) applied = at
     }
-    return [2, applied === -1 ? classList.length : applied, pseudo]
+    return [RANK.class, applied === -1 ? classList.length : applied, pseudo]
   }
-  if (hasAttr) return [3, 0, pseudo] // data attributes
-  if (hasTag) return [0, 0, 0] // a tag that has styles — first
-  return [4, 0, 0]
+  if (hasAttr) return [RANK.attribute, 0, pseudo]
+  if (hasTag) return [RANK.tag, 0, 0]
+  return [RANK.complex, 0, 0]
 }
 
 export function styledSelectorsFor(
@@ -102,8 +102,9 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   contexts: StyleContexts
   removedClasses: ReadonlySet<string>
 }): MatchedSelector[] {
-  const { model, activeSelector, tokens, snapshot } = choice
-  const { selectedSelectorText, activeNest } = target
+  const { model, activeSelector, activePicked, tokens, snapshot, elementChip } = choice
+  const { activeNest } = target
+  const elementText = elementChip.kind === 'class' ? `.${elementChip.className}` : ''
   const { nativeModel } = native
   const { currentContext } = contexts
   const breakpoints = useStyleStore((s) => s.breakpoints)
@@ -128,14 +129,9 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
       const canon = canonicalCompound(sel.text)
       return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)))
     })
-    // Show the active selector as a pending (dashed/outlined) chip while it has no rule
-    // yet, so a freshly typed/picked selector stays visible until its first property
-    // lands (then it becomes a solid styled chip). We show it for a complex/typed
-    // selector always, and for the element's OWN classes only when the user explicitly
-    // typed or picked one (`selectedSelectorText` set) — the AUTO-composed default
-    // (`.card`, `div`) stays hidden since its token chip already indicates the pick.
-    // Switching elements/selectors clears `selectedSelectorText` + the active selector,
-    // so the pending chip disappears on its own when you move on without adding styles.
+    if (elementText && chipInLayerView(activeSelector, elementText) && !list.some((s) => selectorsMatch(s.text, elementText))) {
+      list.push({ text: elementText, specificity: [0, 1, 0], state: '', simple: true, key: `element:${elementText}`, inContext: true })
+    }
     if (activeNest && activeNest.length >= 2) {
       const key = nestKey(activeNest)
       if (!list.some((s) => s.key === key)) {
@@ -154,12 +150,10 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     } else if (activeSelector && !list.some((s) => selectorsMatch(s.text, activeSelector))) {
       const canon = canonicalCompound(activeSelector)
       const own = canon.simple && canon.tokens.every((tok) => ownTokens.has(tok))
-      if (!own || selectedSelectorText != null) {
+      if (!own || activePicked) {
         list.push({ text: activeSelector, specificity: [0, 0, 0], state: stateForSelector(activeSelector), simple: canon.simple, key: `active:${activeSelector}`, pending: true, inContext: true })
       }
     }
-    // Order for readability: tag → base class + pseudos → applied combo chain + pseudos
-    // → standalone/global classes → data attributes → complex selectors.
     const classList = snapshot?.classList ?? []
     return list
       .map((s) => ({ s, rank: selectorOrder(s.text, classList) }))
@@ -175,7 +169,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses])
+  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, activePicked, tokens, snapshot, removedClasses, elementText])
   return selectorChips
 }
 
@@ -185,7 +179,8 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
   native: NativeModelState
   contexts: StyleContexts
 }) {
-  const { model, tokens, elementIdentity, snapshot, selectActiveSelector } = choice
+  const { model, tokens, elementIdentity, snapshot, selectActiveSelector, elementChip } = choice
+  const ownsElementChip = hasElementChip(elementChip)
   const { pendingDefaultRef, defaultTokensRef, context } = target
   const { nativeModel, nativeIdentityRef } = native
   const { styleContexts } = contexts
@@ -196,7 +191,7 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
   // styled in `@container (…)` but the full combo isn't, we land on `.media_card_title`.
   // Runs once the model is ready for the new element; skips if you already picked.
   useExternalSync(() => {
-    if (!pendingDefaultRef.current || !model) return
+    if (!pendingDefaultRef.current || !model || ownsElementChip) return
     // Wait until nativeModel is the CURRENT element's — it loads via a separate async
     // effect and lags the embed model on a switch. Defaulting off a stale nativeModel
     // would pick the previous element's native selectors (and clobber pendingDefaultRef),
@@ -244,7 +239,7 @@ export function useStyledDefaultSelector({ choice, target, native, contexts }: {
         a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] ||
         compareSpecificity(a.s.specificity, b.s.specificity) || a.s.text.localeCompare(b.s.text))
       .map((e) => e.s)
-    const firstAfterTag = inChipOrder.find((s) => selectorOrder(s.text, classList)[0] > 0)
+    const firstAfterTag = inChipOrder.find((s) => selectorOrder(s.text, classList)[0] !== RANK.tag)
     selectActiveSelector((primaryStyled ?? firstAfterTag ?? inChipOrder[0] ?? local[local.length - 1]).text)
-  }, [defs, model, nativeModel, context, styleContexts, tokens, elementIdentity, snapshot, selectActiveSelector])
+  }, [defs, model, nativeModel, context, styleContexts, tokens, elementIdentity, snapshot, selectActiveSelector, ownsElementChip])
 }

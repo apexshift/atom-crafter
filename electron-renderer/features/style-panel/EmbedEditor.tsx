@@ -77,10 +77,10 @@ export default function EmbedEditor({
   const { sourceOptions, embedLabelByKey, embedNav } = useSourceOptions({ source, choice, contexts, edits })
 
   const { busy, saveError, nativeFallback, setNativeFallback, pendingKeys } = save
-  const { selectedTokens, selectedSelectorText, context } = target
+  const { selectedTokens, context } = target
   const { nativeModel } = native
   const { phase, scan: scanState, scanningMore, resolving } = scan
-  const { snapshot, model, selectorSuggestions, activeSelector, editSelector, selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector } = choice
+  const { snapshot, model, selectorSuggestions, activeSelector, activePicked, editSelector, elementChip, winnersOpen, selectTokens, selectActiveSelector, selectElement, addTypedSelector, deselect, onSelectSelector } = choice
   const { styleContexts, contextInfos, onContextChange } = contexts
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
@@ -191,7 +191,7 @@ export default function EmbedEditor({
               snapshot={snapshot}
               selectedNames={selectedTokens}
               selectedSelector={activeSelector}
-              activePicked={selectedSelectorText != null}
+              activePicked={activePicked}
               onSelectNames={selectTokens}
               resolved={resolved ?? EMPTY_RESOLVED}
               contexts={styleContexts}
@@ -212,6 +212,9 @@ export default function EmbedEditor({
               activeNestKey={nestSelected && activeNest ? nestKey(activeNest) : null}
               onSelectActive={selectActiveSelector}
               onDeselect={deselect}
+              elementChip={elementChip}
+              winnersOpen={winnersOpen}
+              onSelectElement={selectElement}
               onAddSelector={addTypedSelector}
               sourceValue={effectiveSourceSel}
               sourceOptions={sourceOptions}

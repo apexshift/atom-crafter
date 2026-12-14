@@ -1,20 +1,19 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useExternalSync } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { formatNestSource } from './lib/nest-identity'
-import { canonicalCompound } from './lib/selectors'
+import { canonicalCompound, chipInLayerView } from './lib/selectors'
 import { SpinnerIcon } from '../../primitives/icons/index.ts'
-import { useHostReader } from './styleStoreReader'
 import { suggestMarkupClasses } from './lib/class-suggest'
-import { useSelectionStore, selectSelectorFocus, selectSelectedIds } from '../../client/selection/useSelectionStore'
-import { findNode, propText } from './lib/host'
-import { elementOnlyAction } from './lib/element-only'
-import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
+import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'
+import { hasElementChip, type ElementChip } from './lib/element-chip'
+import { isElementClass } from '../../../shared/elementClass.ts'
 import { useHostClassList } from './useHostClassList.ts'
 import { ClassRename, renamableClass } from './ClassRename.tsx'
+import { ClasslessComponentNotice } from './ClasslessComponentNotice.tsx'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo
@@ -47,7 +46,7 @@ export function isGlobalSelector(text: string): boolean {
 // input offers an autocomplete list of the element's targetable selectors:
 // ↑/↓ move, Enter applies the highlighted one (or the typed text), Tab fills it
 // into the input to keep typing.
-export function SelectorPicker({ selectors, suggestions, activeSelector, activeNestKey = null, activePicked, busy, loading, onSelect, onDeselect, onAdd, presetsSlot }: {
+export function SelectorPicker({ selectors, suggestions, activeSelector, activeNestKey = null, activePicked, busy, loading, onSelect, onDeselect, elementChip, winnersOpen, onSelectElement, onAdd, presetsSlot }: {
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
@@ -61,6 +60,9 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   loading: boolean
   onSelect: (selector: string) => void
   onDeselect: () => void
+  elementChip: ElementChip
+  winnersOpen: boolean
+  onSelectElement: () => void
   onAdd: (selector: string) => void
   /** Optional slot rendered between the chip row and the add input. */
   presetsSlot?: ReactNode
@@ -75,16 +77,12 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   const wantFocus = useRef(false)
   // The selector that was active when the add input took focus — restored on blur
   // if no new selector was added (cleared once one is, or a chip is clicked instead).
-  const restoreRef = useRef<string | null>(null)
+  const restoreRef = useRef<(() => void) | null>(null)
   // ⌘Enter bumps this; open + focus the add input (same as clicking the well).
   const selectorFocus = useSelectionStore(selectSelectorFocus)
-  const singleSelection = useSelectionStore(selectSelectedIds).length === 1
-  const reader = useHostReader()
-  const node = useSyncExternalStore(reader.subscribe, () => {
-    const { nodes, selectedId } = reader.getState()
-    return selectedId ? findNode(nodes, selectedId) : null
-  })
-  const reasonId = useId()
+  const showPending = elementChip.kind === 'pending' && chipInLayerView(activeSelector, '')
+  const pendingActive = showPending && !winnersOpen && !activeSelector && !activeNestKey
+  const backToElement = hasElementChip(elementChip) ? onSelectElement : onDeselect
 
   // The add input stays hidden until you click into the well (like the editor's Style
   // selector) — including while selectors are still loading, so the empty box shows
@@ -152,19 +150,6 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     return [...own, ...extra]
   }, [suggestions, projectClasses, markupClasses, q, chipKeys])
   const showList = open && filtered.length > 0
-
-  const ownClasses = useMemo(
-    () => [
-      ...propText(node, 'class').split(/\s+/).filter(Boolean),
-      ...suggestions.filter((s) => s.kind === 'class').map((s) => s.selector.slice(1)),
-    ],
-    [node, suggestions],
-  )
-  const elementOnly = elementOnlyAction(node?.kind, ownClasses)
-  const styleElementOnly = () => {
-    if (elementOnly.kind === 'select') onSelect(`.${elementOnly.className}`)
-    else if (elementOnly.kind === 'mint') onAdd(`.${mintElementClass(new Set([...projectClasses, ...markupClasses, ...ownClasses]))}`)
-  }
 
   // Keep the highlighted row visible while arrowing through a long list.
   useExternalSync(() => {
@@ -257,8 +242,19 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
             <span className="u-sr-only">Finding the selectors that style this element…</span>
           </div>
         ) : null}
-        {shownSelectors.length ? (
+        {shownSelectors.length || showPending ? (
           <div className="embed-editor_selector-chips">
+            {showPending ? (
+              <button
+                type="button"
+                className={`embed-editor_selector-chip is-pending ${pendingActive ? 'is-active' : ''}`}
+                disabled={busy}
+                onClick={pendingActive ? onDeselect : onSelectElement}
+                title={pendingActive ? 'Element class, added on your first edit — click to see the winning values' : 'Element class, added on your first edit'}
+              >
+                <span className="embed-editor_selector-badge">element</span>
+              </button>
+            ) : null}
             {shownSelectors.map((sel) => {
               const nestIdentity = sel.nest && sel.nest.length >= 2 ? formatNestSource(sel.nest) : null
               const active = nestIdentity
@@ -267,7 +263,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               const dimmed = sel.inContext === false
               // A nested chip's label and click identity are the nest source.
               const label = nestIdentity ?? sel.display ?? sel.text
-              const elementChip = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
+              const isElement = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
               const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
               const chip = (
                 <button
@@ -275,12 +271,11 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   type="button"
                   className={`embed-editor_selector-chip ${active ? 'is-active' : ''} ${sel.pending ? 'is-pending' : ''} ${dimmed ? 'is-dimmed' : ''}`}
                   disabled={busy}
-                  // Click the active chip again to deselect (show all winners read-only).
-                  onClick={() => (active ? onDeselect() : onSelect(nestIdentity ?? sel.text))}
-                  title={active ? `${label} — click to deselect` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
+                  onClick={() => (!active ? onSelect(nestIdentity ?? sel.text) : isElement ? onDeselect() : backToElement())}
+                  title={active ? `${label} — click to ${isElement ? 'see the winning values' : 'return to the element'}` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
                 >
                   {label}
-                  {elementChip ? <> <span className="embed-editor_selector-badge">element</span></> : null}
+                  {isElement ? <> <span className="embed-editor_selector-badge">element</span></> : null}
                 </button>
               )
               return renamable ? (
@@ -305,7 +300,11 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               // Focusing the add field clears the active pick — you're composing a new
               // selector, so the panel drops back to showing all winners read-only. Stash
               // the previously-active selector to restore if you leave without adding one.
-              onFocus={() => { restoreRef.current = activeSelector || null; onDeselect(); setOpen(true) }}
+              onFocus={() => {
+                restoreRef.current = activeSelector ? () => onSelect(activeSelector) : pendingActive ? onSelectElement : null
+                onDeselect()
+                setOpen(true)
+              }}
               // On blur the half-typed selector is abandoned: clicking away from it is
               // not a way of adding one (Enter and the suggestion list are), and text
               // left sitting in a collapsed-looking field reads as applied. Clear it,
@@ -315,7 +314,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                 setDraft('')
                 setHighlight(-1)
                 setInputOpen(false)
-                if (restoreRef.current) { onSelect(restoreRef.current); restoreRef.current = null }
+                restoreRef.current?.()
+                restoreRef.current = null
               }}
               onChange={(event) => { setDraft(event.target.value); setOpen(true); setHighlight(-1) }}
               onKeyDown={onKeyDown}
@@ -362,22 +362,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
       />
       <span>Show global selectors ({globals.length})</span>
     </label>
-    {singleSelection ? (
-      <button
-        type="button"
-        className="embed-editor_element-only"
-        disabled={busy || elementOnly.kind === 'disabled'}
-        title={elementOnly.kind === 'disabled' ? elementOnly.reason : undefined}
-        aria-describedby={elementOnly.kind === 'disabled' ? reasonId : undefined}
-        onClick={styleElementOnly}
-      >
-        Style this element only
-      </button>
-    ) : null}
     </div>
-    {singleSelection && elementOnly.kind === 'disabled' ? (
-      <p id={reasonId} className="embed-editor_element-only-reason">{elementOnly.reason}</p>
-    ) : null}
+    {elementChip.kind === 'classless-component' ? <ClasslessComponentNotice componentName={elementChip.componentName} /> : null}
     </>
   )
 }

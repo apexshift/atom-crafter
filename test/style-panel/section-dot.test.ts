@@ -55,6 +55,11 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     };
 
     await select('n1');
+    const cardChip = [...panel.querySelectorAll<HTMLButtonElement>('.embed-editor_selector-chip')].find((el) => el.textContent === '.card');
+    await act(async () => {
+      cardChip?.click();
+      await wait(120);
+    });
     expect(!!sectionNamed('Flex/Grid Child'), ['the panel mounts with its sections', [...panel.querySelectorAll('.section-block-title')].map((t) => t.textContent).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(collapsed('Flex/Grid Child'), ['and Flex/Grid Child starts collapsed', 'it is open, so the collapsed case is not being tested'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 

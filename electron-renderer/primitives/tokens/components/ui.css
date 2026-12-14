@@ -170,6 +170,11 @@
   --class-input-border-color: var(--color-border-control);
   /* Accent for the focused well border, active tag, and open-tag ring. */
   --class-input-accent: var(--color-selection-bg);
+  /* Locked element-class tag text, and that text once it has been copied. */
+  --class-input-locked-color: var(--color-text-secondary);
+  --class-input-locked-color-copied: var(--color-text-primary);
+  /* Gap between the copied check and the class name. */
+  --class-input-locked-gap: var(--space-2);
 
   /* ── CodeWindow ─────────────────────────────────────────────────────────── */
 

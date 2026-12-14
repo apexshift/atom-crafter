@@ -102,7 +102,7 @@ export type EditorPanelContextValue = {
   bindContext: unknown;
   linkContext: LinkFieldContext;
   tagOptions: TagOption[];
-  insertables: ReadonlyArray<{ name: string; slots?: string[]; hasRest?: boolean }>;
+  insertables: ReadonlyArray<{ name: string; slots?: string[]; hasRest?: boolean; acceptsClass?: boolean }>;
   frontmatterCode: string;
   comment: string | undefined;
   takesSlotText: boolean;

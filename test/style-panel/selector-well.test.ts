@@ -39,6 +39,9 @@ describe('selector-well — spinner while the scan is running', () => {
             loading: false,
             onSelect: () => {},
             onDeselect: () => {},
+            elementChip: { kind: 'none' },
+            winnersOpen: false,
+            onSelectElement: () => {},
             onAdd: () => {},
             ...props,
           })
@@ -97,7 +100,7 @@ describe('selector-well — spinner while the scan is running', () => {
     const panelRoot = createRoot(panel);
     panelRoot.render(React.createElement(EmbedEditor));
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const panelChips = () => [...panel.querySelectorAll('.embed-editor_selector-chip')];
+    const panelChips = () => [...panel.querySelectorAll('.embed-editor_selector-chip:not(.is-pending)')];
     const panelSpinner = () => panel.querySelector('.embed-editor_selector-loading');
 
     await wait(200);

@@ -2,7 +2,7 @@
 // setHostCallbacks (no data notify), setDifferingBreakpoints.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore'
+import { NO_COMPONENT_ACCEPTS_CLASS, useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore'
 import type { HostCallbacks, HostData } from '../../electron-renderer/features/style-panel/useStyleStore'
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts'
 import { bp } from '../helpers/breakpoints'
@@ -22,6 +22,7 @@ const INITIAL_DATA: HostData = {
   markupClasses: [],
   differingBreakpoints: [],
   differingProperties: [],
+  acceptsClass: NO_COMPONENT_ACCEPTS_CLASS,
 }
 
 const INITIAL_CALLBACKS: HostCallbacks = {
@@ -34,6 +35,7 @@ const INITIAL_CALLBACKS: HostCallbacks = {
   recordUndo: null,
   commitElementSheet: null,
   notify: null,
+  openComponent: null,
 }
 
 function resetStore() {

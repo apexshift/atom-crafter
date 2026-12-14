@@ -28,6 +28,7 @@ import { StylePanelContext } from './StylePanelContext'
 import { styleRawCssMarker, styleTokenValueMarker } from './styleFieldUndo'
 import { ADD_QUERY, AddQueryForm, EditQueryForm, type QuerySuggestion } from './QueryForms'
 import { SelectorPicker, type SelectorSuggestion } from './SelectorPicker'
+import type { ElementChip } from './lib/element-chip'
 import { AddPropertyRow, ResolvedRow } from './DeclarationRows'
 import { ProvenancePopover } from './ProvenancePopover'
 
@@ -83,6 +84,9 @@ export function StyleCard({
   activeNestKey = null,
   onSelectActive,
   onDeselect,
+  elementChip,
+  winnersOpen,
+  onSelectElement,
   onAddSelector,
   sourceValue,
   sourceOptions,
@@ -132,6 +136,9 @@ export function StyleCard({
   activeNestKey?: string | null
   onSelectActive: (selector: string) => void
   onDeselect: () => void
+  elementChip: ElementChip
+  winnersOpen: boolean
+  onSelectElement: () => void
   onAddSelector: (selector: string) => void
   sourceValue: string
   sourceOptions: SourceOption[]
@@ -468,6 +475,9 @@ export function StyleCard({
         loading={resolving}
         onSelect={onSelectActive}
         onDeselect={onDeselect}
+        elementChip={elementChip}
+        winnersOpen={winnersOpen}
+        onSelectElement={onSelectElement}
         onAdd={onAddSelector}
         presetsSlot={presetsSlot}
       />
