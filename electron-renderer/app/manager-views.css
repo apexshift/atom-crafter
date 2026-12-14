@@ -1547,20 +1547,36 @@
   max-width: 90px;
   font-weight: 400;
 }
-.structure-node .row-action {
-  background: none;
-  border: none;
-  padding: 3px;
-  color: var(--color-text-tertiary);
+.structure-node .row-actions {
+  position: sticky;
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: var(--space-4);
   opacity: 0;
-  border-radius: 4px;
 }
-.structure-node:hover .row-action {
+.structure-node:hover .row-actions {
   opacity: 1;
 }
-.structure-node .row-action:hover {
-  color: var(--color-danger);
-  background: var(--color-bg-hover);
+.structure-node .row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-tertiary);
+}
+.structure-node .row-menu {
+  width: 18px;
+  font-size: 14px;
+  line-height: 1;
 }
 
 /* Map/loop layers — purple */
@@ -1713,12 +1729,6 @@
 .ctx-shortcut {
   color: var(--color-text-tertiary);
   font-size: 11px;
-}
-.structure-node .row-action {
-  margin-left: auto;
-  flex-shrink: 0;
-  padding: 3px;
-  color: var(--color-text-tertiary);
 }
 .structure-node .row-action:hover {
   color: var(--color-text-primary);

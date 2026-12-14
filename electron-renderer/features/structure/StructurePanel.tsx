@@ -9,9 +9,8 @@ import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { rowChildren } from './branches.js';
-import { buildRowList, defaultCollapsed, drawsIcon, expandAncestors, moveFromKey, noteLabel, type DropSpot, type NodeLine, type StructureLine } from './rowList.ts';
+import { branchIds, buildRowList, defaultCollapsed, drawsIcon, expandAncestors, moveFromKey, noteLabel, type DropSpot, type Fold, type NodeLine, type StructureLine } from './rowList.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
-import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
   LayoutIcon,
@@ -31,7 +30,6 @@ import {
   CornerIcon,
   ExpandVerticalIcon,
   CollapseVerticalIcon,
-  UnlinkIcon,
 } from '../../primitives/icons/index.ts';
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
@@ -105,8 +103,6 @@ interface TreeCtx {
   pseudoScope?: PseudoElementScope | undefined;
   onHoverNode?: ((id: string | null) => void) | undefined;
   onOpenComponent?: ((name: string, id: string) => void) | undefined;
-  onUnlinkNode?: ((nodeId: string) => void) | undefined;
-  canUnlinkNode?: ((nodeId: string) => boolean) | undefined;
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -114,6 +110,8 @@ interface TreeCtx {
   nodeById: (id: string) => Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   toggleCollapse: (line: NodeLine) => void;
+  folds: ReadonlyMap<string, Fold>;
+  setBranchCollapsed: (ids: readonly string[], collapsed: boolean) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
 }
 
@@ -373,6 +371,7 @@ export default function StructurePanel({
     else if (nodeId) onMoveNode(nodeId, target);
   };
 
+  const lines = buildRowList({ nodes: model.nodes, collapseOverrides: toggled, beforeIds, afterIds, liveClassesById, renderedTagsById, currentLayoutName });
   const ctx: TreeCtx = {
     selectedId,
     selectedIds,
@@ -382,8 +381,6 @@ export default function StructurePanel({
     pseudoScope,
     onHoverNode,
     onOpenComponent,
-    onUnlinkNode,
-    canUnlinkNode,
     dropTarget,
     setDropTarget,
     isDndPayload,
@@ -391,12 +388,18 @@ export default function StructurePanel({
     nodeById: (id) => findNodeIn(model.nodes, id),
     onSelect,
     toggleCollapse: (line) => setToggled((prev) => new Map(prev).set(line.key.id, line.fold === 'open')),
+    folds: new Map(lines.flatMap((l) => (l.kind === 'node' ? [[l.key.id, l.fold] as const] : []))),
+    setBranchCollapsed: (ids, collapsed) =>
+      setToggled((prev) => {
+        const next = new Map(prev);
+        for (const id of ids) next.set(id, collapsed);
+        return next;
+      }),
     openContextMenu: (x, y, nodeId) => {
       onSelect(nodeId);
       setCtxMenu({ x, y, nodeId });
     },
   };
-  const lines = buildRowList({ nodes: model.nodes, collapseOverrides: toggled, beforeIds, afterIds, liveClassesById, renderedTagsById, currentLayoutName });
   const frontmatterSelected = rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope);
 
   const renderLine = (line: StructureLine, i: number) => {
@@ -724,9 +727,9 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
     onSelect,
     onHoverNode,
     onOpenComponent,
-    onUnlinkNode,
-    canUnlinkNode,
     toggleCollapse,
+    folds,
+    setBranchCollapsed,
     openContextMenu,
   } = ctx;
 
@@ -749,6 +752,8 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
   const inert = !!ctx.inertNodeIds?.has(node.id);
   const isDropInto = dropTarget?.intoId === node.id;
   const icon = isLayoutNode ? <LayoutIcon size={13} /> : iconOf(node);
+  const branch = branchIds(node);
+  const branchToggle = branch.length > (line.fold === 'root' ? 1 : 0) ? branchState(branch, folds) : null;
   const style: CSSProperties = {
     ...cardIndent(line.indent),
     ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
@@ -863,21 +868,6 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           </span>
         ) : null;
       })()}
-      {selectedId === node.id && onUnlinkNode && canUnlinkNode?.(node.id) && (
-        <ShortcutTooltip commandId="unlinkComponent" side="bottom">
-          <button
-            type="button"
-            className="ghost row-action"
-            aria-label="Unlink component"
-            onClick={(e) => { e.stopPropagation(); onUnlinkNode(node.id); }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            draggable={false}
-          >
-            <UnlinkIcon size={13} />
-          </button>
-        </ShortcutTooltip>
-      )}
       {(rendersNothing || hidden || inert) && (
         <span className="node-empty">
           {rendersNothing ? (
@@ -897,6 +887,41 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           ) : null}
         </span>
       )}
+      <span className="row-actions">
+        {branchToggle && (
+          <Tooltip content={branchToggle.label} side="bottom" align="end">
+            <button
+              type="button"
+              className="ghost row-action"
+              aria-label={branchToggle.label}
+              tabIndex={-1}
+              draggable={false}
+              onClick={(e) => { e.stopPropagation(); setBranchCollapsed(branch, branchToggle.open); }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {branchToggle.open ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
+            </button>
+          </Tooltip>
+        )}
+        <button
+          type="button"
+          className="ghost row-action row-menu"
+          aria-label="Element actions"
+          aria-haspopup="menu"
+          tabIndex={-1}
+          draggable={false}
+          onClick={(e) => {
+            e.stopPropagation();
+            const r = e.currentTarget.getBoundingClientRect();
+            openContextMenu(r.left, r.bottom + 2, node.id);
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          ⠇
+        </button>
+      </span>
     </div>
   );
 }
@@ -937,6 +962,11 @@ function findWithParent(nodes: Node[], id: string, parent: Node | null): FoundWi
 }
 
 const ROW_INDENT = 9;
+
+function branchState(ids: readonly string[], folds: ReadonlyMap<string, Fold>): { open: boolean; label: string } {
+  const open = ids.every((id) => folds.get(id) === 'open' || folds.get(id) === 'root');
+  return { open, label: open ? 'Collapse this and everything inside' : 'Expand this and everything inside' };
+}
 
 function cardIndent(indent: number): CSSProperties & { '--row-indent': string } {
   return { '--row-indent': `${indent * ROW_INDENT}px` };

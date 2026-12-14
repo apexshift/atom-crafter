@@ -337,7 +337,7 @@ describe('structure — unlinking a component', () => {
     return { container, root };
   };
 
-  test('the selected component row has an unlink button that names the node', async () => {
+  test('the selected component row has no Unlink button, and its ⠇ menu unlinks it', async () => {
     const unlinked: string[] = [];
     const { container, root } = await setup({
       selectedId: 'btn',
@@ -345,27 +345,13 @@ describe('structure — unlinking a component', () => {
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      // The row is inside a collapsed parent until expanded.
-      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
-      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Unlink component"]')!;
-      expect(!!btn, 'the selected component has the button').toBe(true);
-      await act(async () => { btn.click(); await settle(5); });
-      expect(unlinked).toEqual(['btn']);
-    } finally {
-      root.unmount();
-      container.remove();
-    }
-  });
-
-  test('a row that is not selected, or not a component, has no button', async () => {
-    const { container, root } = await setup({
-      selectedId: 'wrap',
-      onUnlinkNode: () => {},
-      canUnlinkNode: (id: string) => id === 'btn',
-    });
-    try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
       expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
+      const more = container.querySelector<HTMLButtonElement>('.structure-node[data-node-id="btn"] button[aria-label="Element actions"]')!;
+      await act(async () => { more.click(); await settle(10); });
+      const item = [...document.querySelectorAll<HTMLElement>('.ctx-menu-item')].find((i) => /unlink component/i.test(i.textContent || ''))!;
+      expect(item.classList.contains('disabled')).toBe(false);
+      await act(async () => { item.click(); await settle(5); });
+      expect(unlinked).toEqual(['btn']);
     } finally {
       root.unmount();
       container.remove();
