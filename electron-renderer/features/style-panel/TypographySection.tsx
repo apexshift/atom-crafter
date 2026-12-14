@@ -26,6 +26,8 @@ import { splitTopLevelSpaces } from './lib/background'
 import { useComputedChoice, useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
 import { useHostReader } from './styleStoreReader'
+import { overrideOf, type Override } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 import {
   MoreIcon, CloseIcon, PlusIcon,
   TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, TextAlignJustifyIcon,
@@ -57,17 +59,16 @@ export type Props = {
   onSelectSelector: (selector: string, prop?: string) => void
 }
 
-type Display = { present: boolean; isSelected: boolean; overridden: boolean; winnerSelector: string; value: string; important: boolean }
+type Display = { present: boolean; isSelected: boolean; override: Override | null; value: string; important: boolean }
 
 export function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  if (!resolved) return { present: false, isSelected: false, override: null, value: '', important: false }
   const isSelected = resolved.source === 'selected'
   const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
   return {
     present: true,
     isSelected,
-    overridden: resolved.overridden,
-    winnerSelector: resolved.winner.selectorText,
+    override: overrideOf(resolved),
     value: source.value,
     important: source.important,
   }
@@ -106,15 +107,15 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label ${d.override ? 'is-overridden' : ''}`}
       active={d.isSelected}
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={tip} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={tip}
-      menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+      menuNote={(close) => <><OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
     >
       {label}
     </FieldLabel>
@@ -668,15 +669,15 @@ function PopLabel({ label, prop, read, busy, clearProp, onProvenance, onSelectSe
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label ${d.override ? 'is-overridden' : ''}`}
       active={active ?? d.isSelected}
       disabled={busy}
       onReset={onClear ?? (() => clearProp(prop))}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={[prop]}
-      menuNote={(close) => <ProvenanceList contributors={resolved?.contributors ?? []} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+      menuNote={(close) => <><OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={resolved?.contributors ?? []} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
     >
       {label}
     </FieldLabel>
@@ -1204,7 +1205,7 @@ function StrokeRow({ read, busy, setProp, clearProp, liveSetProp, onProvenance, 
   const cd = displayOf(read('-webkit-text-stroke-color'))
   // The "Stroke" title reflects either longhand being set and clears both; each cell's
   // caption (Width/Color) owns its own provenance/clear.
-  const combined: Display = { present: wd.present || cd.present, isSelected: wd.isSelected || cd.isSelected, overridden: false, winnerSelector: '', value: '', important: false }
+  const combined: Display = { present: wd.present || cd.present, isSelected: wd.isSelected || cd.isSelected, override: null, value: '', important: false }
   return (
     <div className="embed-editor_break-row">
       <PropLabel label="Stroke" prop="-webkit-text-stroke-width" d={combined} contributors={read('-webkit-text-stroke-width')?.contributors ?? []} busy={busy} onClear={() => clearProp(['-webkit-text-stroke-width', '-webkit-text-stroke-color'])} onProvenance={onProvenance} onSelectSelector={onSelectSelector} />

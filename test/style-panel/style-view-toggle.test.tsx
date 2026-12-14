@@ -33,6 +33,7 @@ function ruleWithRed(): ParsedRule {
     node,
     selectorText: '.card',
     atContext: [],
+    layer: null,
     selectors: [],
     declarations: [],
   }

@@ -9,6 +9,8 @@ import ProvenanceList from './ProvenanceList'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { Contributor, ResolvedProp } from './lib/resolved'
+import { overrideOf, type Override } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 import {
   axisMigration,
   inferSpacingAxisMode,
@@ -45,8 +47,7 @@ type Read = (prop: string) => ResolvedProp | undefined
 type Display = {
   present: boolean
   isSelected: boolean
-  overridden: boolean
-  winnerSelector: string
+  override: Override | null
   value: string
   important: boolean
 }
@@ -58,14 +59,13 @@ function parseImportant(input: string): { value: string; important: boolean } {
 }
 
 function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  if (!resolved) return { present: false, isSelected: false, override: null, value: '', important: false }
   const isSelected = resolved.source === 'selected'
   const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
   return {
     present: true,
     isSelected,
-    overridden: resolved.overridden,
-    winnerSelector: resolved.winner.selectorText,
+    override: overrideOf(resolved),
     value: source.value,
     important: source.important,
   }
@@ -94,15 +94,6 @@ function sideStrings(entries: Record<SpacingSide, SpacingSideValue>): Record<Spa
     bottom: entries.bottom.value,
     left: entries.left.value,
   }
-}
-
-function OverrideNote({ selector, onSelect }: { selector: string; onSelect: () => void }) {
-  return (
-    <div className="embed-editor_override-note">
-      <span>Overridden by a more specific selector:</span>
-      <button type="button" className="embed-editor_override-note-sel" title="Select this selector" onClick={onSelect}>{selector}</button>
-    </div>
-  )
 }
 
 function SideLabel({
@@ -141,22 +132,17 @@ function SideLabel({
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label embed-editor_spacing-side-label ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label embed-editor_spacing-side-label ${d.override ? 'is-overridden' : ''}`}
       active={d.isSelected}
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={clearProps} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={clearProps}
       menuNote={(close) => (
         <>
-          {d.overridden ? (
-            <OverrideNote
-              selector={d.winnerSelector}
-              onSelect={() => { onSelectSelector(d.winnerSelector, prop); close() }}
-            />
-          ) : null}
+          <OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} />
           <ProvenanceList
             contributors={contributors}
             prop={prop}

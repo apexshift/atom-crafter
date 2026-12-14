@@ -20,6 +20,7 @@ function selectedProp(prop: string, value: string, important = false): ResolvedP
       value,
       important,
       specificity: [0, 1, 0],
+      layer: null,
       order: 0,
       ruleId: 'n',
       origin: 'native',
@@ -47,6 +48,7 @@ describe('formatSelectionOutput', () => {
       node,
       selectorText: '.card',
       atContext: [],
+      layer: null,
       selectors: [],
       declarations: [],
     } as ParsedRule

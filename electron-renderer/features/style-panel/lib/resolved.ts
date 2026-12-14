@@ -83,6 +83,7 @@ export type Contributor = {
   value: string
   important: boolean
   specificity: Specificity
+  layer: string | null
   /** Document order of the owning rule (ascending = earlier in the cascade). */
   order: number
   ruleId: string
@@ -128,8 +129,6 @@ export type ResolvedProp = {
   selectedValue?: { value: string; important: boolean }
   /** The cascade winner across all contributors in this context/state. */
   winner: Contributor
-  /** True when the selected selector DOES set this prop but a more specific
-   *  selector wins — the value is struck through and the winner named. */
   overridden: boolean
   contributors: Contributor[]
 }
@@ -327,6 +326,7 @@ export function resolveStyle(
   activeSelector: string,
   native?: NativeResolveInput,
   activeNest?: NestStep[] | null,
+  viewSelector: string = activeSelector,
 ): ResolvedStyle {
   const all = [...model.base, ...model.conditional]
 
@@ -334,7 +334,7 @@ export function resolveStyle(
   // both derived from the active selector: `.a:hover` → hover state, `.a::before` →
   // the ::before box. Picking a `::before` chip shows only that box's styles (not the
   // element's); picking the element (no pseudo-element) hides `::before`/`::after`.
-  const activeCanon = canonicalCompound(activeSelector)
+  const activeCanon = canonicalCompound(viewSelector)
   const state = stateOf(activeCanon.pseudoClasses)
   const activePseudo = activeCanon.pseudoElement
 
@@ -428,6 +428,7 @@ export function resolveStyle(
         value: decl.value,
         important: decl.important,
         specificity: best!.specificity,
+        layer: matched.rule.layer,
         order: matched.rule.order,
         ruleId: matched.rule.ruleId,
         origin: 'embed',
@@ -459,6 +460,7 @@ export function resolveStyle(
       value: nc.value,
       important: false,
       specificity: [0, nc.classDepth, 0],
+      layer: null,
       // A narrower breakpoint's value (higher bpTier) wins the same-specificity
       // tie over the inherited base value; both stay below any embed rule.
       order: NATIVE_ORDER_BASE + nc.bpTier * 1_000 + nc.styleIndex,

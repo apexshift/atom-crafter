@@ -49,6 +49,7 @@ function makeParsedRule(rule: Rule): ParsedRule {
     selectorText: rule.selector,
     declarations: [],
     atContext: [],
+    layer: null,
     selectors: [],
   }
 }

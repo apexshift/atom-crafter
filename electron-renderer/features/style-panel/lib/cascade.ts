@@ -3,13 +3,10 @@
 // We surface each matching rule as its own card (selector + its declaration
 // list), because all the editing operations the panel offers — rename a
 // property, change a value, add, remove, reorder — are scoped to a single rule.
-// Cascade information is preserved as per-declaration status: among the matching
-// BASE rules (no pseudo-class / pseudo-element / @media), each property has one
-// winner (by !important, then specificity, then document order); losing
-// declarations are flagged `overriddenBy` so you still see what actually applies.
 
 import { canonicalCompound, compareSpecificity, matchSelectorList, type MatchTarget } from './selectors'
 import type { ParsedRule, SelectorInfo, Specificity } from './types'
+import { CSS_LAYERS } from '../../../../shared/cssLayers'
 
 export type RuleKind = 'base' | 'pseudo-class' | 'pseudo-element' | 'at-rule'
 
@@ -56,21 +53,23 @@ type Hit = {
   label: string
 }
 
-/**
- * Cascade tie-break for one property, winner-first: `!important`, then
- * specificity, then document order (later wins). Shared by computeRuleModel and
- * the resolved-style model (lib/resolved.ts) so both agree on who wins.
- */
-export function compareCascade(
-  a: { important: boolean; specificity: Specificity },
-  b: { important: boolean; specificity: Specificity },
-  aOrder: number,
-  bOrder: number,
-): number {
+type Cascaded = { important: boolean; specificity: Specificity; layer: string | null }
+
+const UNLAYERED = CSS_LAYERS.length + 1
+const LAYER_RANK = new Map<string, number>(CSS_LAYERS.map((name, index) => [name, index + 1]))
+
+function layerRank(layer: string | null): number {
+  return layer === null ? UNLAYERED : (LAYER_RANK.get(layer) ?? 0)
+}
+
+// see docs/adr/0020-element-class-wins-by-cascade-layer.md
+export function compareCascade(a: Cascaded, b: Cascaded, aOrder: number, bOrder: number): number {
   if (a.important !== b.important) return a.important ? -1 : 1
+  const layer = layerRank(b.layer) - layerRank(a.layer)
+  if (layer !== 0) return a.important ? -layer : layer
   const spec = compareSpecificity(b.specificity, a.specificity)
   if (spec !== 0) return spec
-  return bOrder - aOrder // later wins on a tie
+  return bOrder - aOrder
 }
 
 function strongestOf(selectors: SelectorInfo[]): { selector: SelectorInfo; specificity: Specificity } | null {
@@ -122,7 +121,7 @@ export async function computeRuleModel(rules: ParsedRule[], target: MatchTarget)
   }
 
   // Cascade winners among base hits, keyed by property.
-  type Contribution = { declId: string; prop: string; important: boolean; specificity: Specificity; seq: number; selectorText: string }
+  type Contribution = { declId: string; prop: string; important: boolean; specificity: Specificity; layer: string | null; seq: number; selectorText: string }
   const contributions: Contribution[] = []
   let seq = 0
   for (const hit of hits) {
@@ -133,6 +132,7 @@ export async function computeRuleModel(rules: ParsedRule[], target: MatchTarget)
         prop: decl.prop,
         important: decl.important,
         specificity: hit.strongestBase.specificity,
+        layer: hit.rule.layer,
         seq: seq++,
         selectorText: hit.strongestBase.selector.text,
       })

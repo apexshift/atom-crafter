@@ -34,7 +34,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const { scan: scanState, quickSnapshot, selectedRef, primedRef } = scan
   const {
     selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
-    pick, setPick, setStateKey, activeSelectorRef,
+    pick, setPick, stateKey, setStateKey, activeSelectorRef,
     setContext, setTypedContexts, typedPathRef, setActiveNest,
   } = target
   // Prefer the scan's full rootSnapshot; fall back to the fast quick snapshot so
@@ -249,13 +249,28 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
 
   const mintForEdit = (): string | null => {
     if (elementChip.kind !== 'pending') return null
-    const selector = `.${mintElementClass(new Set([...projectClasses, ...markupClasses]))}`
+    const selector = selectorForScope(`.${mintElementClass(new Set([...projectClasses, ...markupClasses]))}${stateKey}`, pseudoScope)
     selectActiveSelector(selector)
     return selector
   }
 
+  const pendingActive = elementChip.kind === 'pending' && pick.kind === 'tokens' && !activeSelector
+  const pendingView = `${stateKey}${pseudoScope ? `::${pseudoScope}` : ''}`
+  const pendingPresets = pendingActive
+    ? {
+        isActive: (suffix: string) => suffix === stateKey || suffix === `::${pseudoScope}`,
+        toggle: (suffix: string) => {
+          const scope = scopeForSelector(suffix, null)
+          if (scope) { setPseudoScope(pseudoScope === scope ? null : scope); return }
+          const state = stateForSelector(suffix)
+          setStateKey(stateKey === state ? '' : state)
+        },
+      }
+    : null
+
   return {
     snapshot, model, tokens, selectorSuggestions, elementIdentity, activeSelector, editSelector, elementChip,
+    viewSelector: pendingActive ? pendingView : activeSelector, pendingPresets,
     winnersOpen: pick.kind === 'winners', activePicked: pick.kind === 'selector',
     selectTokens, selectActiveSelector, selectElement, addTypedSelector, deselect, onSelectSelector, mintForEdit,
   }

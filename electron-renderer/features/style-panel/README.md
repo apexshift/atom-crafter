@@ -41,7 +41,10 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   but has none shows a dashed pending chip, and its first committed edit adds a
   new element class and writes there. A live scrub never adds the class.
   Clicking the active element chip shows the winning values read-only. Clicking
-  an active shared chip returns to the element chip. A component instance whose
+  an active shared chip returns to the element chip. A state or pseudo-element
+  preset attaches to the active chip, so `:hover` on the element chip edits the
+  element class's `:hover`. On the pending chip the preset is recorded, the panel
+  shows that state, and the first edit mints the class with the state attached. A component instance whose
   component does not accept `class` shows a notice with Open component.
 - [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker, for shared classes.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
@@ -70,6 +73,10 @@ StyleCard lays out the panel and renders every section below, using:
 - [`DeclarationRows.tsx`](./DeclarationRows.tsx) — the value field, property
   autocomplete, add-property row and resolved property row.
 - [`ProvenancePopover.tsx`](./ProvenancePopover.tsx) — which selectors set a property.
+- [`OverrideNote.tsx`](./OverrideNote.tsx) — the note in a property label's menu
+  when another selector wins. [`lib/overridden-by.ts`](./lib/overridden-by.ts)
+  names the winner. When it is this element's element class the note reads
+  Overridden by this element and jumps to the element class in the viewed state.
 
 EmbedEditor takes no props. What it needs from the app arrives through the
 three layers below.
@@ -134,7 +141,11 @@ written as before. See [ADR 0020](../../../docs/adr/0020-element-class-wins-by-c
 [`lib/cascade.ts`](./lib/cascade.ts) turns the raw matched rules into a
 rule-centric `RuleModel`: one card per matching rule, with per-declaration
 cascade status (`winning` / `overriddenBy`) computed via `!important` →
-specificity → document-order. [`lib/resolved.ts`](./lib/resolved.ts)
+cascade layer → specificity → document-order. Each `ParsedRule` carries the
+dotted `@layer` name it sits in (`layer`, null when unlayered). An unlayered
+rule, which is every element-class rule, beats every layer. The `ac.*` layers
+rank in `CSS_LAYERS` order, a later one winning, and any other layer ranks below
+`ac.reset`. `!important` reverses the layer order. [`lib/resolved.ts`](./lib/resolved.ts)
 re-projects that `RuleModel` for one context (base or a breakpoint query),
 one state, and the currently-picked selector, answering per property: does
 the *picked* selector set it (blue) or only some other selector (orange), and

@@ -26,6 +26,7 @@ export function makeTestResolvedProp(prop: string, value: string): ResolvedProp 
     value,
     important: false,
     specificity: [0, 1, 0] as const,
+    layer: null,
     order: 0,
     ruleId: 'test',
     origin: 'embed' as const,

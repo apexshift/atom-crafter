@@ -15,6 +15,7 @@ import { getModifiers, onModifiers, setModifiers } from './lib/modifiers'
 import { useHostReader } from './styleStoreReader'
 import { useComputedValue } from './lib/computed-style'
 import { dragSeedFromSide, pxPerUnit } from './lib/spacing-drag-seed'
+import { overrideOf, type Override } from './lib/overridden-by'
 
 // Shared "spacing box" primitives: the editor's masked-SVG frame with draggable side
 // handles, click-to-edit value labels, and a popover editor. Used by SpacingSection
@@ -35,13 +36,10 @@ type Display = {
   isSelected: boolean
   value: string
   important: boolean
-  /** The picked selector sets this side but a more specific selector wins. */
-  overridden: boolean
-  /** The selector that wins the cascade (for the override tooltip). */
-  winnerSelector: string
+  override: Override | null
 }
 function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, value: '', important: false, overridden: false, winnerSelector: '' }
+  if (!resolved) return { present: false, isSelected: false, value: '', important: false, override: null }
   const isSelected = resolved.source === 'selected'
   // A wrapped value that the host cannot round-trip is moved to the selected embed
   // rule, while its native class can still read back as the inner Variable object.
@@ -58,8 +56,7 @@ function displayOf(resolved: ResolvedProp | undefined): Display {
     isSelected,
     value: source.value,
     important: source.important,
-    overridden: resolved.overridden,
-    winnerSelector: resolved.winner.selectorText,
+    override: overrideOf(resolved),
   }
 }
 
@@ -617,13 +614,13 @@ export function SpacingLabel({
   // the cascade — struck-through when a more specific selector overrides this side.
   // The native-variable/expression pair is one authored value represented through two
   // bridge layers, not a meaningful visual override, so keep its property label blue.
-  const overridden = override == null && d.overridden && !hasWrappedValue
+  const overridden = override == null && !hasWrappedValue ? d.override : null
   const color = override != null || (d.present && d.isSelected) ? 'is-selected' : d.present ? 'is-other' : ''
   const variable = override == null && variableLabels && !hasWrappedValue ? variableFor(value, variables) : undefined
   const state = `${color}${variable ? ' is-variable' : ''}${overridden ? ' is-overridden' : ''}`
   const variableFullName = variable ? (variable.group ? `${variable.group}/${variable.name}` : variable.name) : ''
   const tooltipValue = variable ? variable.name : labelFor(value, emptyLabel)
-  const tooltipContent = variableFullName || (overridden ? `Overridden by ${d.winnerSelector}` : tooltipValue)
+  const tooltipContent = variableFullName || (overridden?.label ?? tooltipValue)
   // A side with nothing set already reads "Auto" / "0" on its face; a tooltip saying
   // the same thing is noise over every empty side of the box. Only a value worth
   // spelling out — one that's authored, a variable's full name, an override — gets one.

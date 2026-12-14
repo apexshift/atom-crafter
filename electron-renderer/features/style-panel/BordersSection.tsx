@@ -14,6 +14,8 @@ import type { ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import SharedLiveInput from './components/LiveInput'
 import { CornerTlIcon, CornerTrIcon, CornerBlIcon, CornerBrIcon } from '../../primitives/icons/index.ts'
+import { overrideOf, type Override } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 
 // The Borders section: a corner-radius control (linked / per-corner) and a border
 // control scoped to a side (all / top / right / bottom / left) with style, width,
@@ -35,13 +37,13 @@ type Props = {
   onSelectSelector: (selector: string, prop?: string) => void
 }
 
-type Display = { present: boolean; isSelected: boolean; overridden: boolean; winnerSelector: string; value: string; important: boolean }
+type Display = { present: boolean; isSelected: boolean; override: Override | null; value: string; important: boolean }
 
 function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  if (!resolved) return { present: false, isSelected: false, override: null, value: '', important: false }
   const isSelected = resolved.source === 'selected'
   const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
-  return { present: true, isSelected, overridden: resolved.overridden, winnerSelector: resolved.winner.selectorText, value: source.value, important: source.important }
+  return { present: true, isSelected, override: overrideOf(resolved), value: source.value, important: source.important }
 }
 
 function parseImportant(input: string): { value: string; important: boolean } {
@@ -54,15 +56,6 @@ const stripImportant = (value: string) => value.replace(/\s*!important\s*$/i, ''
 const joinImportant = (value: string, important: boolean) => (important ? `${value} !important` : value)
 
 // ─────────────────── Provenance-aware label (mirrors SizeLabel) ───────────────────
-
-function OverrideNote({ selector, onSelect }: { selector: string; onSelect: () => void }) {
-  return (
-    <div className="embed-editor_override-note">
-      <span>Overridden by a more specific selector:</span>
-      <button type="button" className="embed-editor_override-note-sel" title="Select this selector" onClick={onSelect}>{selector}</button>
-    </div>
-  )
-}
 
 function PropLabel({ label, prop, clearProps, className = '', read, busy, clearProp, onProvenance, onSelectSelector }: {
   label: ReactNode
@@ -82,17 +75,17 @@ function PropLabel({ label, prop, clearProps, className = '', read, busy, clearP
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label ${className} ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label ${className} ${d.override ? 'is-overridden' : ''}`}
       active={d.isSelected}
       disabled={busy}
       onReset={() => clearProp(clearProps ?? prop)}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={tip} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={tip}
       menuNote={(close) => (
         <>
-          {d.overridden ? <OverrideNote selector={d.winnerSelector} onSelect={() => { onSelectSelector(d.winnerSelector, prop); close() }} /> : null}
+          <OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} />
           <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />
         </>
       )}

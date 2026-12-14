@@ -80,7 +80,7 @@ export default function EmbedEditor({
   const { selectedTokens, context } = target
   const { nativeModel } = native
   const { phase, scan: scanState, scanningMore, resolving } = scan
-  const { snapshot, model, selectorSuggestions, activeSelector, activePicked, editSelector, elementChip, winnersOpen, selectTokens, selectActiveSelector, selectElement, addTypedSelector, deselect, onSelectSelector } = choice
+  const { snapshot, model, selectorSuggestions, activeSelector, activePicked, editSelector, elementChip, winnersOpen, pendingPresets, selectTokens, selectActiveSelector, selectElement, addTypedSelector, deselect, onSelectSelector } = choice
   const { styleContexts, contextInfos, onContextChange } = contexts
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
@@ -111,6 +111,7 @@ export default function EmbedEditor({
     ...STATE_PRESETS,
     ...(endsWithPseudo ? [] : PSEUDO_PRESETS),
   ].map((p) => {
+    if (pendingPresets) return { label: p.label, suffix: p.suffix, state: pendingPresets.isActive(p.suffix) ? 'active' : 'normal' }
     const chipTarget = presetsBase + p.suffix
     // A preset stays the flat chip. A selected nest does not light that preset.
     const isActive = !nestSelected && selectorsMatch(activeSelector, chipTarget)
@@ -132,7 +133,9 @@ export default function EmbedEditor({
   }, [activeSelector])
 
   const handlePreset = (suffix: string) => {
-    if (activeSelector.endsWith(suffix)) {
+    if (pendingPresets) {
+      pendingPresets.toggle(suffix)
+    } else if (activeSelector.endsWith(suffix)) {
       selectActiveSelector(presetsBase)
     } else {
       const chipTarget = presetsBase + suffix
@@ -143,7 +146,7 @@ export default function EmbedEditor({
       }
     }
   }
-  const presetsSlot = snapshot != null && presetsBase
+  const presetsSlot = snapshot != null && (presetsBase || pendingPresets)
     ? <SelectorPresets items={presetItems} onPreset={handlePreset} />
     : null
 

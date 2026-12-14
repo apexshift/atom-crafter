@@ -15,6 +15,7 @@ const contributor = (value: string, inherited = false): Contributor => ({
   value,
   important: false,
   specificity: [0, 1, 0],
+  layer: null,
   order: 0,
   ruleId: 'r',
   origin: 'embed',

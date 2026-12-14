@@ -26,6 +26,8 @@ import { useLiveColor } from './lib/live-color'
 import type { Contributor, ResolvedProp } from './lib/resolved'
 import { commitInPlace } from './lib/commit-in-place'
 import { PlusIcon, CloseIcon, BgImageIcon, BgLinearIcon, BgRadialIcon, BgColorIcon, TileAllIcon, TileXIcon, TileYIcon } from '../../primitives/icons/index.ts'
+import { overrideOf, type Override } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 
 // The Backgrounds section — classic panel. `background` is a stack of layers
 // (images + gradients) painted over a single background-color. The layer list
@@ -52,13 +54,13 @@ type Props = {
   onSelectSelector: (selector: string, prop?: string) => void
 }
 
-type Display = { present: boolean; isSelected: boolean; overridden: boolean; winnerSelector: string; value: string; important: boolean }
+type Display = { present: boolean; isSelected: boolean; override: Override | null; value: string; important: boolean }
 
 function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  if (!resolved) return { present: false, isSelected: false, override: null, value: '', important: false }
   const isSelected = resolved.source === 'selected'
   const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
-  return { present: true, isSelected, overridden: resolved.overridden, winnerSelector: resolved.winner.selectorText, value: source.value, important: source.important }
+  return { present: true, isSelected, override: overrideOf(resolved), value: source.value, important: source.important }
 }
 
 function parseImportant(input: string): { value: string; important: boolean } {
@@ -85,15 +87,15 @@ function BgLabel({ label, prop, d, contributors, busy, scrubProps, onClear, onPr
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label ${d.override ? 'is-overridden' : ''}`}
       active={d.isSelected}
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={[prop]}
-      menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+      menuNote={(close) => <><OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
       scrubProps={scrubProps}
     >
       {label}

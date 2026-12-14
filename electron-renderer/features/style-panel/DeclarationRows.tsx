@@ -16,6 +16,8 @@ import ProvenanceList from './ProvenanceList'
 import VariableConnect from './VariableConnect'
 import { useStyleFieldDraft } from './useStyleFieldDraft'
 import type { ResolvedProp } from './lib/resolved'
+import { overrideOf } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 
 function parseImportant(input: string): { value: string; important: boolean } {
   const match = input.match(/!\s*important\s*$/i)
@@ -320,6 +322,7 @@ export function ResolvedRow({ prop, resolved, busy, setProp, clearProp, liveSetP
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
   const isSelected = resolved.source === 'selected'
+  const override = overrideOf(resolved)
   const display = isSelected && resolved.selectedValue
     ? resolved.selectedValue
     : { value: resolved.winner.value, important: resolved.winner.important }
@@ -329,14 +332,14 @@ export function ResolvedRow({ prop, resolved, busy, setProp, clearProp, liveSetP
     <div className={`embed-editor_decl ${isDisplay ? 'is-control' : ''}`}>
       {isSelected ? (
         <FieldLabel
-          className={`embed-editor_prop-label is-blue ${resolved.overridden ? 'is-overridden' : ''}`}
+          className={`embed-editor_prop-label is-blue ${override ? 'is-overridden' : ''}`}
           active
           disabled={busy}
           onReset={() => clearProp(prop)}
           resetLabel="Remove property"
-          title={resolved.overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
+          title={override?.label}
           responsiveProps={[prop]}
-          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+          menuNote={(close) => <><OverrideNote override={override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
         >
           {prop}
         </FieldLabel>

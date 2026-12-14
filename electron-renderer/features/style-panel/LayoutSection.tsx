@@ -14,6 +14,8 @@ import { GroupLabel } from './TypographySection'
 import ProvenanceList from './ProvenanceList'
 import { useHighlight } from './lib/computed-style'
 import type { ResolvedProp } from './lib/resolved'
+import { overrideOf } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 
@@ -104,7 +106,7 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
   const src = resolved ? (isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner) : null
   const raw = src ? src.value.trim() : ''
   const matched = VALIGN_VALUES.has(raw.toLowerCase()) ? raw.toLowerCase() : undefined
-  const overridden = resolved?.overridden ?? false
+  const overridden = overrideOf(resolved)
 
   const options: SelectOption<string>[] = matched == null && raw
     ? [...VALIGN_OPTIONS, { value: raw, label: raw }]
@@ -125,9 +127,9 @@ function VerticalAlignRow({ resolved, dimmed, busy, setProp, clearProp, onProven
           onReset={() => clearProp(prop)}
           resetLabel="Remove property"
           tooltip={<PropertyLabelTip props={[prop]} />}
-          title={overridden ? `Overridden by ${resolved.winner.selectorText}` : undefined}
+          title={overridden?.label}
           responsiveProps={[prop]}
-          menuNote={(close) => <ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+          menuNote={(close) => <><OverrideNote override={overridden} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={resolved.contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
         >
           Align Y
         </FieldLabel>

@@ -20,6 +20,8 @@ import type { Contributor, ResolvedProp } from './lib/resolved'
 import { splitTopLevelSpaces } from './lib/background'
 import { commitInPlace } from './lib/commit-in-place'
 import Tooltip from '../../primitives/ui/Tooltip'
+import { overrideOf, type Override } from './lib/overridden-by'
+import { OverrideNote } from './OverrideNote'
 
 // The Size section of the style panel. Every control is always rendered (classic panels
 // parity), driven by the resolved model: a property is blue when the picked
@@ -44,17 +46,16 @@ type Props = {
   onSelectSelector: (selector: string, prop?: string) => void
 }
 
-type Display = { present: boolean; isSelected: boolean; overridden: boolean; winnerSelector: string; value: string; important: boolean }
+type Display = { present: boolean; isSelected: boolean; override: Override | null; value: string; important: boolean }
 
 function displayOf(resolved: ResolvedProp | undefined): Display {
-  if (!resolved) return { present: false, isSelected: false, overridden: false, winnerSelector: '', value: '', important: false }
+  if (!resolved) return { present: false, isSelected: false, override: null, value: '', important: false }
   const isSelected = resolved.source === 'selected'
   const source = isSelected && resolved.selectedValue ? resolved.selectedValue : resolved.winner
   return {
     present: true,
     isSelected,
-    overridden: resolved.overridden,
-    winnerSelector: resolved.winner.selectorText,
+    override: overrideOf(resolved),
     value: source.value,
     important: source.important,
   }
@@ -88,15 +89,15 @@ function SizeLabel({ label, prop, d, contributors, busy, scrubProps, onClear, on
   }
   return (
     <FieldLabel
-      className={`embed-editor_size-label ${d.overridden ? 'is-overridden' : ''}`}
+      className={`embed-editor_size-label ${d.override ? 'is-overridden' : ''}`}
       active={d.isSelected}
       disabled={busy}
       onReset={onClear}
       resetLabel="Clear"
       tooltip={<PropertyLabelTip props={[prop]} />}
-      title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
+      title={d.override?.label}
       responsiveProps={[prop]}
-      menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
+      menuNote={(close) => <><OverrideNote override={d.override} onSelect={(sel) => { onSelectSelector(sel, prop); close() }} /><ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} /></>}
       scrubProps={scrubProps}
     >
       {label}

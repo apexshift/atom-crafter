@@ -11,6 +11,7 @@ import { suggestMarkupClasses } from './lib/class-suggest'
 import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'
 import { hasElementChip, type ElementChip } from './lib/element-chip'
 import { isElementClass } from '../../../shared/elementClass.ts'
+import { elementClassTarget } from './lib/style-write'
 import { useHostClassList } from './useHostClassList.ts'
 import { ClassRename, renamableClass } from './ClassRename.tsx'
 import { ClasslessComponentNotice } from './ClasslessComponentNotice.tsx'
@@ -264,6 +265,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               // A nested chip's label and click identity are the nest source.
               const label = nestIdentity ?? sel.display ?? sel.text
               const isElement = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
+              const elementFamily = !nestIdentity && elementClassTarget(sel.text) != null
               const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
               const chip = (
                 <button
@@ -275,7 +277,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   title={active ? `${label} — click to ${isElement ? 'see the winning values' : 'return to the element'}` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
                 >
                   {label}
-                  {isElement ? <> <span className="embed-editor_selector-badge">element</span></> : null}
+                  {elementFamily ? <> <span className="embed-editor_selector-badge">element</span></> : null}
                 </button>
               )
               return renamable ? (
