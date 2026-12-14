@@ -161,7 +161,9 @@ function labelOf(node: Node, note: CommentNode | null, chip: RowChip | null, inp
 function chipLabel(node: TagNode, note: CommentNode | null, live: string[] | undefined): string {
   if (note) return noteLabel(note);
   const shared = sharedClass(node, live);
-  return shared ? truncate(`.${shared}`, 40) : '';
+  if (shared) return truncate(`.${shared}`, 40);
+  const slotName = node.name === 'slot' ? propsOf(node)?.['name'] : undefined;
+  return slotName?.type === 'string' ? truncate(slotName.value.trim(), 40) : '';
 }
 
 function sharedClass(node: TagNode, live: string[] | undefined): string | undefined {

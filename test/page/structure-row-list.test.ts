@@ -214,6 +214,15 @@ describe('chip row labels', () => {
     expect(rowOf(nodes, 'computed').label).toBe('');
   });
 
+  test('a named slot with no note or class is labelled by its name', () => {
+    const nodes: Node[] = [
+      tagged('named', 'slot', { name: { type: 'string', value: 'media' } }),
+      tagged('default', 'slot'),
+    ];
+    expect(rowOf(nodes, 'named').label).toBe('media');
+    expect(rowOf(nodes, 'default').label).toBe('');
+  });
+
   test('a plain class ignores what the canvas reported', () => {
     const nodes: Node[] = [tagged('plain', 'div', { class: { type: 'string', value: ace } })];
     expect(rowOf(nodes, 'plain', { liveClassesById: new Map([['plain', [ace, 'from-script']]]) }).label).toBe('');
