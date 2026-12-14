@@ -78,6 +78,18 @@ describe('Style this element only', () => {
     expect(added).toEqual([]);
   });
 
+  test('an element whose element class was broken by hand gets a fresh one', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'ace-8oo2erj2' } } }, [chip('.ace-8oo2erj2')]);
+    const chips = [...host.querySelectorAll('.embed-editor_selector-chip')].map((el) => el.textContent);
+    expect(chips).toEqual(['.ace-8oo2erj2']);
+    await act(async () => { button().click(); });
+    expect(selected).toEqual([]);
+    expect(added).toHaveLength(1);
+    const fresh = added[0]?.slice(1) ?? '';
+    expect(isElementClass(fresh)).toBe(true);
+    expect(fresh).not.toBe('ace-8oo2erj2');
+  });
+
   test('a component instance cannot use it and the panel says why', async () => {
     await show({ id: 'n1', kind: 'component', name: 'Card' });
     expect(button().disabled).toBe(true);
