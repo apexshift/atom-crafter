@@ -6,6 +6,8 @@ import { withClass } from '../class/classAttr.ts';
 import { producePageModel } from './pageModelProduce.ts';
 import type { PageModel } from '../../shared/domain/pageModel.ts';
 import type { UndoExtender } from './history.ts';
+import type { Insertable } from './insertable.ts';
+import { astroAsset } from '../asset/astroAssets.ts';
 
 export type ElementClassRenames = ReadonlyMap<ElementClass, ElementClass>;
 
@@ -25,6 +27,10 @@ const BOX_RULES: ReadonlyMap<string, (name: string, acceptsClass: AcceptsClass) 
 export function getsElementClass(node: BoxCandidate, acceptsClass: AcceptsClass): boolean {
   const rule = BOX_RULES.get(node.kind);
   return rule !== undefined && node.name !== undefined && rule(node.name, acceptsClass);
+}
+
+export function acceptsClassIn(insertables: readonly Insertable[]): AcceptsClass {
+  return (name) => insertables.find((c) => c.name === name)?.acceptsClass ?? astroAsset(name)?.acceptsClass ?? false;
 }
 
 function classTokens(node: Node): string[] {
@@ -81,6 +87,19 @@ export function withElementClasses(
     return isParent(own) && own.children ? { ...own, children: own.children.map(visit) } : own;
   };
   return visit(node);
+}
+
+export function dropElementClasses(node: Node): ElementClass[] {
+  const props = propsOf(node);
+  const prop = props?.['class'];
+  if (!props || prop?.type !== 'string') return [];
+  const words = prop.value.split(/\s+/).filter(Boolean);
+  const gone = words.filter(isElementClass);
+  if (gone.length === 0) return [];
+  const kept = words.filter((c) => !isElementClass(c));
+  if (kept.length === 0) delete props['class'];
+  else prop.value = kept.join(' ');
+  return gone;
 }
 
 export function renameElementClasses(node: Node, renames: ElementClassRenames): void {

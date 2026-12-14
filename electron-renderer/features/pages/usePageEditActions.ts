@@ -17,7 +17,7 @@ import { namesInScope } from "../../../engine/page/dataSuggest.js";
 import { loopVarsAt } from "../../../engine/page/pageModelQueries.js";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
-import { copyClassSheets as copyClassSheetsUseCase, importElementSheet as importElementSheetUseCase } from "./use-cases/elementClassSheets.ts";
+import { classesUsedElsewhere, copyClassSheets as copyClassSheetsUseCase, dropClassRules as dropClassRulesUseCase, importElementSheet as importElementSheetUseCase } from "./use-cases/elementClassSheets.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
@@ -38,6 +38,7 @@ import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
 import { isParent } from '../../../engine/page/node';
 import type { ElementClassRenames, ElementSheetCommit } from '../../../engine/page/elementClasses.ts';
+import type { ElementClass } from '../../../shared/elementClass.ts';
 
 type ComponentUsageResult = {
   files?: { rel: string; path: string; kind: string; count: number }[];
@@ -473,12 +474,14 @@ export function usePageEditActions({
     async (nodeId: string, newTag: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return false;
+      const dropClassRules = (gone: readonly ElementClass[]) =>
+        dropClassRulesUseCase(styleRepo, classesUsedElsewhere(filePathOf(pageStateRef.current.currentPage)), projectRef.current?.path, gone);
       return changeNodeKindUseCase(
-        { applyMutation, resolveImportPath },
+        { applyMutation, resolveImportPath, dropClassRules },
         { nodeId, newTag, model: state.model, insertables },
       );
     },
-    [insertables, resolveImportPath, applyMutation, pageStateRef],
+    [insertables, resolveImportPath, applyMutation, pageStateRef, projectRef],
   );
 
   const changeLayout = useCallback(

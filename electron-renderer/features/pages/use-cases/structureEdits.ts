@@ -28,6 +28,7 @@ import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
 import { classesIn, elementClassRenames, type ElementClassRenames, type ElementSheetCommit } from '../../../../engine/page/elementClasses.ts';
 import { ELEMENT_SHEET } from '../../../../shared/elementClass.ts';
+import { afterClassRuleDrop, type DropClassRules } from './elementClassSheets.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 
 // ----------------------------------------------------------------
@@ -412,6 +413,7 @@ export async function duplicateNode(
 export type ChangeNodeKindDeps = {
   applyMutation: ApplyMutation;
   resolveImportPath: ResolveImportPath;
+  dropClassRules?: DropClassRules;
 };
 
 export type ChangeNodeKindContext = {
@@ -451,10 +453,13 @@ export async function changeNodeKind(
     }
     importPath = importPath ?? paths.relative ?? '';
   }
-  deps.applyMutation(
-    (m) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined),
-    { label: `Change ${describeNode(model, nodeId)} to ${name}`, immediate: true },
-  );
+  const change = (m: PageModel) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined);
+  await new Promise<void>((applied) => {
+    afterClassRuleDrop(deps.dropClassRules, model, (m) => change(m).model, (extendUndo) => {
+      deps.applyMutation(change, { label: `Change ${describeNode(model, nodeId)} to ${name}`, immediate: true, extendUndo });
+      applied();
+    });
+  });
   return true;
 }
 

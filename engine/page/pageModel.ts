@@ -11,7 +11,7 @@ import { noteIndexAbove, noteValue, selectionAfterDelete } from '../drag/treeSel
 import { acceptsPastedNode, siblingSlotAfter } from '../drag/insertTarget.js';
 import { keepsSlot } from '../component-model/slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
-import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS, astroAsset } from '../asset/astroAssets.js';
+import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
 import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from '../schema/elementSchemas.js';
 import { hasClass, withClass } from '../class/classAttr.js';
 import {
@@ -27,7 +27,7 @@ import type { PropValue } from '../../shared/domain/pageNode.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
-import { classesIn, renameElementClasses, withElementClasses, type ElementClassRenames } from './elementClasses.ts';
+import { acceptsClassIn, classesIn, dropElementClasses, renameElementClasses, withElementClasses, type ElementClassRenames } from './elementClasses.ts';
 
 declare function structuredClone<T>(value: T): T;
 
@@ -69,7 +69,7 @@ export type SetExtraFrontmatterResult = { model: PageModel };
 export type MoveNodeResult = { model: PageModel; toast?: Toast };
 export type RemoveNodeResult = { model: PageModel; toast?: Toast; suggestedNextId?: string };
 export type DuplicateNodeResult = { model: PageModel; newNodeId: string; toast?: Toast };
-export type ChangeNodeKindResult = { model: PageModel };
+export type ChangeNodeKindResult = { model: PageModel; toast?: Toast };
 export type ChangeElementTagResult = { model: PageModel };
 export type ToggleElseBranchResult = { model: PageModel };
 export type SetNodeContentResult = { model: PageModel };
@@ -1005,35 +1005,37 @@ export function changeNodeKind(
   options?: { importPath?: string }
 ): ChangeNodeKindResult {
   const name = String(newTag || '').trim();
-  return {
-    model: producePageModel(model, (draft) => {
-      if (!/^[A-Z][\w$]*$/.test(name)) return;
-      const already = (draft.imports || []).some((i) => i.name === name);
-      const comp = insertables.find((c) => c.name === name);
-      const asset = ASTRO_ASSETS.some((a: { name: string }) => a.name === name);
-      if (!already && !comp && !asset) return;
-      const node = findNodeById(draft.nodes, nodeId);
-      if (!node || !isTag(node) || node.name === name) return;
-      if (!draft.imports.some((i) => i.name === name)) {
-        const importPath =
-          options?.importPath ?? chooseImportPath(draft, comp?.path ? { relative: comp.path } : {}) ?? comp?.path;
-        if (importPath) draft.imports.push({ name, path: importPath });
-        else if (asset) {
-          draft.imports.push({ name, imported: name, path: ASTRO_ASSETS_MODULE, named: true });
-        }
+  let toast: Toast | undefined;
+  const next = producePageModel(model, (draft) => {
+    if (!/^[A-Z][\w$]*$/.test(name)) return;
+    const already = (draft.imports || []).some((i) => i.name === name);
+    const comp = insertables.find((c) => c.name === name);
+    const asset = ASTRO_ASSETS.some((a: { name: string }) => a.name === name);
+    if (!already && !comp && !asset) return;
+    const node = findNodeById(draft.nodes, nodeId);
+    if (!node || !isTag(node) || node.name === name) return;
+    if (!draft.imports.some((i) => i.name === name)) {
+      const importPath =
+        options?.importPath ?? chooseImportPath(draft, comp?.path ? { relative: comp.path } : {}) ?? comp?.path;
+      if (importPath) draft.imports.push({ name, path: importPath });
+      else if (asset) {
+        draft.imports.push({ name, imported: name, path: ASTRO_ASSETS_MODULE, named: true });
       }
-      if (node.kind === 'element') {
-        dropInvalidAttrs(node, schemaNames(node.name), new Set());
-      }
-      setTagKind(node, 'component');
-      node.name = name;
-      delete node.dynamicTag;
-      if (asset) node.astroAsset = true;
-      else delete node.astroAsset;
-      if (node.children === null) node.children = [];
-      pruneImports(draft);
-    }),
-  };
+    }
+    if (node.kind === 'element') {
+      dropInvalidAttrs(node, schemaNames(node.name), new Set());
+    }
+    setTagKind(node, 'component');
+    node.name = name;
+    delete node.dynamicTag;
+    if (asset) node.astroAsset = true;
+    else delete node.astroAsset;
+    if (node.children === null) node.children = [];
+    const gone = acceptsClassIn(insertables)(name) ? [] : dropElementClasses(node);
+    if (gone.length) toast = { msg: `<${name}> does not accept a class, so ${gone.join(', ')} and its styles were removed.`, kind: 'info' };
+    pruneImports(draft);
+  });
+  return { model: next, ...(toast ? { toast } : {}) };
 }
 
 // Adds or removes a condition's else branch. Removing keeps the markup that
@@ -1219,8 +1221,7 @@ export function insertAstroAsset(
         });
       }
       const node: Node = { id, kind: 'component', name: options.name, props: { ...PLACEHOLDER_PROPS }, children: null };
-      const acceptsClass = () => astroAsset(options.name)?.acceptsClass === true;
-      insertIntoModel(draft, withElementClasses(node, classesIn(model.nodes), acceptsClass), options.target);
+      insertIntoModel(draft, withElementClasses(node, classesIn(model.nodes), acceptsClassIn([])), options.target);
     }),
     nodeId: id,
   };
