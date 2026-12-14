@@ -16,6 +16,7 @@ const FRAME_MODULES = [
   'hitTest.ts',
   'inbound.ts',
   'inlineEdit.ts',
+  'layerPreview.ts',
   'morphClient.ts',
   'nodeBoxes.ts',
   'nodeMeasures.ts',
@@ -99,7 +100,7 @@ function viteLib(configName: string): { entry: string; fileName: string; outDir:
 }
 
 describe('stage 5 layout', () => {
-  test('frame holds the sixteen canvas modules and morphClient, and the electron copies are gone', () => {
+  test('frame holds the seventeen canvas modules and morphClient, and the electron copies are gone', () => {
     expect(namesIn(path.join(ROOT, 'frame'))).toEqual([...FRAME_MODULES]);
     expect(fs.existsSync(path.join(ROOT, 'electron-main', 'canvas'))).toBe(false);
     expect(fs.existsSync(path.join(ROOT, 'electron-main', 'morphClient.ts'))).toBe(false);
