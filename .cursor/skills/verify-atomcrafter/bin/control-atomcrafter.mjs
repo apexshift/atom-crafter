@@ -197,7 +197,9 @@ async function setValue(cdp, node, value) {
       }
       const proto = this instanceof HTMLTextAreaElement
         ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
+        : this instanceof HTMLSelectElement
+          ? HTMLSelectElement.prototype
+          : HTMLInputElement.prototype;
       const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
       if (setter) setter.call(this, next);
       else this.value = next;
