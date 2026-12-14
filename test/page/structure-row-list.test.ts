@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { branchIds, buildRowList, drawsIcon, moveFromKey, type NodeLine, type RowKey, type RowListInput, type StructureLine } from '../../electron-renderer/features/structure/rowList.ts';
+import { branchIds, buildRowList, drawsIcon, guideEnd, moveFromKey, type NodeLine, type RowKey, type RowListInput, type StructureLine } from '../../electron-renderer/features/structure/rowList.ts';
 import type { Node } from '../../engine/page/pageModel.ts';
 
 const el = (id: string, name: string, children: Node[] = [], slot?: string): Node => ({
@@ -344,5 +344,32 @@ describe('the branch a row expands or collapses at once', () => {
     const collapseOverrides = new Map(branchIds(nodeIn(page(), 'hero')).map((id) => [id, true]));
     const lines = buildRowList({ nodes: page(), collapseOverrides });
     expect(drawn(lines).slice(1, 4)).toEqual(['1 section Hero banner +note [root]', '2 h1 .title', '2 div .wrap [+]']);
+  });
+});
+
+describe('the guide under a root', () => {
+  const lines = rows();
+  const reach = (id: string) => {
+    const at = lines.findIndex((l) => l.kind === 'node' && l.key.id === id);
+    const end = guideEnd(lines, at);
+    return drawn(lines.slice(at + 1, end + 1));
+  };
+
+  test('runs from below the root to its last card, at any depth', () => {
+    expect(reach('hero')).toEqual(['2 ::before', '2 h1 .title', '2 div .wrap [-]', '3 p .copy']);
+    expect(reach('cond')).toEqual(['2 span .yes', '2 else [-]', '3 em .no']);
+    expect(reach('card')).toEqual(['slot media', '2 img .media', '2 p .body']);
+  });
+
+  test('stops at that card, so the gaps after it sit outside', () => {
+    const at = lines.findIndex((l) => l.kind === 'node' && l.key.id === 'hero');
+    expect(lines[guideEnd(lines, at)]).toMatchObject({ kind: 'node', key: { id: 'copy' } });
+  });
+
+  test('is not drawn under a leaf or a row below the root', () => {
+    expect(reach('title')).toEqual([]);
+    expect(reach('wrap')).toEqual([]);
+    const solo = buildRowList({ nodes: [el('solo', 'hr')], collapseOverrides: new Map() });
+    expect(guideEnd(solo, 2)).toBe(2);
   });
 });
