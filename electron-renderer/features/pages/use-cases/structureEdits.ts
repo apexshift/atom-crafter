@@ -199,6 +199,7 @@ export type InsertableInfo = {
   path?: string;
   slots?: string[];
   slotText?: boolean;
+  acceptsClass?: boolean;
 };
 
 export type InsertComponentDeps = {
@@ -228,6 +229,7 @@ export async function insertComponent(
         importPaths: paths,
         slots: insertable.slots,
         slotText: !!insertable.slotText,
+        acceptsClass: !!insertable.acceptsClass,
       });
       nodeId = result.nodeId;
       return result;

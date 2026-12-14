@@ -50,7 +50,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const projectClasses = useHostClassList('projectClasses')
   const markupClasses = useHostClassList('markupClasses')
   const { nodes, selectedId } = reader.getState()
-  const mintsOnEdit = mintsOnFirstEdit(selectedId ? findNode(nodes, selectedId)?.kind : undefined, snapshot?.classes ?? [])
+  const mintsOnEdit = mintsOnFirstEdit(selectedId ? findNode(nodes, selectedId) : undefined, snapshot?.classes ?? [])
   // Autocomplete suggestions for the add-selector input: the element's tag, each
   // class, each data attribute (presence, then valued), then its combo class chains
   // (cumulative in applied order, like a classic panel combos).

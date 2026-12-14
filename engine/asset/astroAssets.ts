@@ -28,6 +28,7 @@ export interface AstroAssetDef {
   blurb: string;
   astroAsset: true;
   hasRest: boolean;
+  acceptsClass: boolean;
   slots: string[];
   schema: AstroAssetPropSchema[];
 }
@@ -57,6 +58,7 @@ export const ASTRO_ASSETS: AstroAssetDef[] = [
     blurb: 'Optimised <img> from astro:assets',
     astroAsset: true,
     hasRest: true,
+    acceptsClass: true,
     slots: [],
     schema: [...COMMON, { name: 'format', type: 'enum', options: ['webp', 'avif', 'png', 'jpeg', 'jpg', 'svg', 'gif'] }],
   },
@@ -66,6 +68,7 @@ export const ASTRO_ASSETS: AstroAssetDef[] = [
     blurb: 'Responsive <picture> from astro:assets',
     astroAsset: true,
     hasRest: true,
+    acceptsClass: true,
     slots: [],
     schema: [
       ...COMMON,

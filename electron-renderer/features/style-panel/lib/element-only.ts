@@ -1,4 +1,5 @@
 import { isElementClass, type ElementClass } from '../../../../shared/elementClass.ts'
+import { getsElementClass } from '../../../../engine/page/elementClasses.ts'
 
 export type ElementOnlyAction =
   | { kind: 'mint' }
@@ -13,6 +14,6 @@ export function elementOnlyAction(nodeKind: string | undefined, ownClasses: read
   return className ? { kind: 'select', className } : { kind: 'mint' }
 }
 
-export function mintsOnFirstEdit(nodeKind: string | undefined, classes: readonly string[]): boolean {
-  return nodeKind === 'element' && classes.length === 0
+export function mintsOnFirstEdit(node: { kind: string; name?: string | undefined } | null | undefined, classes: readonly string[]): boolean {
+  return !!node && getsElementClass(node, () => false) && classes.length === 0
 }

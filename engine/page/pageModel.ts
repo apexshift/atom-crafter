@@ -11,7 +11,7 @@ import { noteIndexAbove, noteValue, selectionAfterDelete } from '../drag/treeSel
 import { acceptsPastedNode, siblingSlotAfter } from '../drag/insertTarget.js';
 import { keepsSlot } from '../component-model/slotAttr.js';
 import { unusedDeclarations, withoutDeclarations, withStatements } from './frontmatterMove.js';
-import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../asset/astroAssets.js';
+import { ASTRO_ASSETS, ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS, astroAsset } from '../asset/astroAssets.js';
 import { getElementSchema, GLOBAL_ATTRS, VOID_TAGS } from '../schema/elementSchemas.js';
 import { hasClass, withClass } from '../class/classAttr.js';
 import {
@@ -27,7 +27,7 @@ import type { PropValue } from '../../shared/domain/pageNode.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
-import { renameElementClasses, type ElementClassRenames } from './elementClasses.ts';
+import { classesIn, renameElementClasses, withElementClasses, type ElementClassRenames } from './elementClasses.ts';
 
 declare function structuredClone<T>(value: T): T;
 
@@ -96,6 +96,7 @@ export type InsertComponentOptions = {
   slots?: string[];
   slotText?: boolean;
   nodeId?: string;
+  acceptsClass?: boolean;
 };
 
 export type InsertAstroAssetOptions = {
@@ -1168,7 +1169,7 @@ function pasteLandsInside(host: Node, pasted: Node, insertables: Insertable[]): 
 export function insertNode(model: PageModel, node: Node, target: MoveTarget): InsertNodeResult {
   return {
     model: producePageModel(model, (draft) => {
-      insertIntoModel(draft, node, target);
+      insertIntoModel(draft, withElementClasses(node, classesIn(model.nodes), () => false), target);
     }),
     nodeId: node.id,
   };
@@ -1196,7 +1197,7 @@ export function insertComponent(
         props: {},
         children: takesText ? [{ id: newId(), kind: 'text', value: 'Text' }] : null,
       };
-      insertIntoModel(draft, node, options.target);
+      insertIntoModel(draft, withElementClasses(node, classesIn(model.nodes), () => options.acceptsClass === true), options.target);
     }),
     nodeId: id,
   };
@@ -1217,17 +1218,9 @@ export function insertAstroAsset(
           named: true,
         });
       }
-      insertIntoModel(
-        draft,
-        {
-          id,
-          kind: 'component',
-          name: options.name,
-          props: { ...PLACEHOLDER_PROPS },
-          children: null,
-        },
-        options.target
-      );
+      const node: Node = { id, kind: 'component', name: options.name, props: { ...PLACEHOLDER_PROPS }, children: null };
+      const acceptsClass = () => astroAsset(options.name)?.acceptsClass === true;
+      insertIntoModel(draft, withElementClasses(node, classesIn(model.nodes), acceptsClass), options.target);
     }),
     nodeId: id,
   };

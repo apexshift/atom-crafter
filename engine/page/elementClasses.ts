@@ -1,7 +1,8 @@
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import { renameClassInCss } from '../css/renameClass.ts';
 import { renameClassInExpression, renameClassWords } from '../class/classUses.ts';
-import { childrenOf, propsOf, type Node } from './node.ts';
+import { childrenOf, hasProps, isParent, propsOf, type Node, type PropsNode } from './node.ts';
+import { withClass } from '../class/classAttr.ts';
 import { producePageModel } from './pageModelProduce.ts';
 import type { PageModel } from '../../shared/domain/pageModel.ts';
 import type { UndoExtender } from './history.ts';
@@ -9,6 +10,22 @@ import type { UndoExtender } from './history.ts';
 export type ElementClassRenames = ReadonlyMap<ElementClass, ElementClass>;
 
 export type ElementSheetCommit = { className: ElementClass | null; extendUndo: UndoExtender };
+
+export type AcceptsClass = (componentName: string) => boolean;
+
+type BoxCandidate = { readonly kind: string; readonly name?: string | undefined };
+
+const NON_BOX: ReadonlySet<string> = new Set(['head', 'title', 'meta', 'link', 'base', 'script', 'style', 'template', 'slot', 'br', 'wbr']);
+
+const BOX_RULES: ReadonlyMap<string, (name: string, acceptsClass: AcceptsClass) => boolean> = new Map([
+  ['element', (name: string) => !NON_BOX.has(name.toLowerCase())],
+  ['component', (name: string, acceptsClass: AcceptsClass) => acceptsClass(name)],
+]);
+
+export function getsElementClass(node: BoxCandidate, acceptsClass: AcceptsClass): boolean {
+  const rule = BOX_RULES.get(node.kind);
+  return rule !== undefined && node.name !== undefined && rule(node.name, acceptsClass);
+}
 
 function classTokens(node: Node): string[] {
   const prop = propsOf(node)?.['class'];
@@ -44,6 +61,26 @@ export function elementClassRenames(
     }
   });
   return renames;
+}
+
+export function withElementClasses(
+  node: Node,
+  taken: ReadonlySet<string>,
+  acceptsClass: AcceptsClass,
+  random: () => number = Math.random,
+): Node {
+  const used = new Set(taken);
+  const minted = (n: PropsNode): Node => {
+    const name = mintElementClass(used, random);
+    used.add(name);
+    const write = withClass(n.props, name);
+    return write ? { ...n, props: { ...n.props, [write.key]: write.value } } : n;
+  };
+  const visit = (n: Node): Node => {
+    const own = hasProps(n) && getsElementClass(n, acceptsClass) && !classTokens(n).some(isElementClass) ? minted(n) : n;
+    return isParent(own) && own.children ? { ...own, children: own.children.map(visit) } : own;
+  };
+  return visit(node);
 }
 
 export function renameElementClasses(node: Node, renames: ElementClassRenames): void {

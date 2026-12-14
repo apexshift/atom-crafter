@@ -265,6 +265,7 @@ export function useCanvasActionHandlers({
             importPaths: paths,
             slots: comp.slots,
             slotText: !!comp.slotText,
+            acceptsClass: !!comp.acceptsClass,
           });
           nodeId = result.nodeId ?? null;
           return result;
@@ -550,6 +551,7 @@ export function useCanvasActionHandlers({
               importPaths: paths,
               slots: comp.slots,
               slotText: false,
+              acceptsClass: !!comp.acceptsClass,
             });
             nodeId = result.nodeId ?? null;
             return result;
