@@ -27,6 +27,7 @@ const EMPTY: HostSnapshot = {
   pathOf: null,
   recordUndo: null,
   commitElementSheet: null,
+  notify: null,
 }
 
 export type FakeHostReader = HostReader & {

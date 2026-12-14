@@ -124,6 +124,7 @@ function StyleBody() {
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
       onCommitElementSheet={(commit) => { if (selectedId) commitElementSheet(selectedId, commit); }}
+      onNotify={(message) => showToast(message, 'info')}
       onAddClass={(name) => {
         if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else if (selectedId) addClassToNode(selectedId, name);

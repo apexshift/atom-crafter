@@ -79,6 +79,7 @@ export type HostCallbacks = {
   /** Record an already-applied change on the app's undo stack. */
   recordUndo: ((cmd: UndoCommand) => void) | null
   commitElementSheet: ((commit: ElementSheetCommit) => void) | null
+  notify: ((message: string) => void) | null
 }
 
 const NULL_HOST_CALLBACKS: HostCallbacks = {
@@ -90,6 +91,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   pathOf: null,
   recordUndo: null,
   commitElementSheet: null,
+  notify: null,
 }
 
 export const HOST_CALLBACK_KEYS = [
@@ -101,6 +103,7 @@ export const HOST_CALLBACK_KEYS = [
   'pathOf',
   'recordUndo',
   'commitElementSheet',
+  'notify',
 ] as const satisfies readonly (keyof HostCallbacks)[]
 // Fails to compile if HostCallbacks gains a key this list doesn't name.
 const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never

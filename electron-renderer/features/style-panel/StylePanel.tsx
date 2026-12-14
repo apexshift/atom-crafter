@@ -70,6 +70,7 @@ export interface StylePanelProps {
   onSelectNode?: ((nodeId: string) => void) | null;
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
   onCommitElementSheet?: ((commit: ElementSheetCommit) => void) | null;
+  onNotify?: ((message: string) => void) | null;
   onAddClass?: ((className: string) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
@@ -98,6 +99,7 @@ export default function StylePanel({
   onSelectNode,
   onRecordUndo,
   onCommitElementSheet,
+  onNotify,
   onAddClass,
   onRenameClass,
   onSpacingHover,
@@ -151,6 +153,7 @@ export default function StylePanel({
       selectNode: onSelectNode || null,
       recordUndo: onRecordUndo || null,
       commitElementSheet: onCommitElementSheet || null,
+      notify: onNotify || null,
       addClass: onAddClass || null,
       renameClass: onRenameClass || null,
       onSpacingHover: onSpacingHover || null,
@@ -173,6 +176,7 @@ export default function StylePanel({
     onSelectNode,
     onRecordUndo,
     onCommitElementSheet,
+    onNotify,
     onAddClass,
     onRenameClass,
     onSpacingHover,

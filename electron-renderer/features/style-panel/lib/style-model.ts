@@ -399,6 +399,15 @@ export function applyModelToRoot(root: Root, model: StyleModel, defs: readonly B
 }
 
 
+export function dropEmptyModelBlock(root: Root): void {
+  const nodes = readContainer(root)?.nodes ?? []
+  const start = nodes.find((node) => isMarker(node, MODEL_MARKER_START))
+  const end = start?.next()
+  if (!start || !end || !isMarker(end, MODEL_MARKER_END)) return
+  start.remove()
+  end.remove()
+}
+
 /** Read the model out of `root` and write it back — used after a base flip or
  *  pause toggle changes the list's media params, so cascade direction /
  *  paused encoding updates without touching hand-authored CSS (#214). */

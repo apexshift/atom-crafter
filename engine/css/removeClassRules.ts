@@ -8,7 +8,7 @@ function onlyClass(names: ReadonlySet<string>): (selector: string) => boolean {
   return (selector) => pattern.test(selector.trim());
 }
 
-function dropEmptyAtRules(from: Container | Document | undefined): void {
+export function dropEmptyAtRules(from: Container | Document | undefined): void {
   for (let node = from; node instanceof AtRule && (node.nodes?.length ?? 0) === 0; ) {
     const parent: Container | Document | undefined = node.parent;
     node.remove();

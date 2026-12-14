@@ -33,6 +33,7 @@ const INITIAL_CALLBACKS: HostCallbacks = {
   pathOf: null,
   recordUndo: null,
   commitElementSheet: null,
+  notify: null,
 }
 
 function resetStore() {

@@ -13,6 +13,7 @@ import { elementSheetPath } from '../../../shared/elementClass.ts'
 import { findNode, propText } from './lib/host'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
 import { inWriteScope } from './lib/css-layers'
+import { brokenElementRules, moveBrokenElementRules, sharedStyleTarget } from './lib/broken-element-classes'
 import {
   liveSuppressMessage,
   restoreRegionCss,
@@ -23,6 +24,7 @@ import {
   snapshotRegionCss,
 } from './lib/style-write'
 import type { BreakpointId, ParsedRule, StyleRegion } from './lib/types'
+import type { UndoCommand } from './lib/host'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
@@ -43,6 +45,8 @@ function isSupportedCssValue(prop: string, value: string): boolean {
   if (typeof CSS === 'undefined' || typeof CSS.supports !== 'function') return true
   try { return CSS.supports(prop, v) } catch { return false }
 }
+
+type WriteAt = { rule: ParsedRule | null; matched: ParsedRule[] }
 
 export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source }: {
   reader: HostReader
@@ -70,9 +74,65 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // Writes target the picked selector's rule in the current context/state, and
   // create that rule on the first edit when it doesn't exist yet.
   const selectedRule = resolved?.selectedRule ?? null
+  const sweepBrokenElementRules = (): Promise<((rule: ParsedRule) => ParsedRule) | null> | null => {
+    const projectPath = reader.getState().projectPath
+    if (!projectPath) return null
+    const sheetPath = elementSheetPath(projectPath)
+    const sheet = [...docByKey.values()].find((doc) => doc.source.origin.kind === 'file' && doc.source.origin.path === sheetPath)
+    const sheetRoot = sheet?.regions[0]?.root
+    if (!sheet || !sheetRoot || !brokenElementRules(sheetRoot).length) return null
+    const shared = sharedStyleTarget(docByKey.values(), projectPath, selectedEmbedKey)
+    const sharedRoot = shared?.regions[0]?.root
+    if (!shared || !sharedRoot || shared.source.origin.kind !== 'file') return null
+    const sharedPath = shared.source.origin.path
+    const sheetBefore = sheet.code
+    const sharedBefore = shared.code
+    const names = moveBrokenElementRules(sheetRoot, sharedRoot).map((name) => `.${name}`)
+    const persist = async (): Promise<string | null> => {
+      const wroteShared = await writeStyleDoc(reader, shared, false, false)
+      if (!wroteShared.ok) return wroteShared.error
+      const wroteSheet = await writeStyleDoc(reader, sheet, false, false)
+      if (wroteSheet.ok) return null
+      restoreRegionCss(sharedRoot, sharedBefore, postcss.parse)
+      await writeStyleDoc(reader, shared, false, false)
+      return wroteSheet.error
+    }
+    return (async () => {
+      setBusyBoth(true)
+      try {
+        const error = await persist()
+        if (error !== null) {
+          restoreRegionCss(sheetRoot, sheetBefore, postcss.parse)
+          restoreRegionCss(sharedRoot, sharedBefore, postcss.parse)
+          await refreshDerived()
+          setSaveError(error)
+          return null
+        }
+        const move: UndoCommand = { label: `Move ${names.join(', ')} to shared styles`, undo: () => {}, redo: () => {} }
+        const host = reader.getState()
+        host.recordUndo?.(extendWithStyleWrite(sheet, sheetPath, sheetBefore, sheet.code)(
+          extendWithStyleWrite(shared, sharedPath, sharedBefore, shared.code)(move),
+        ))
+        host.notify?.(`Moved ${names.join(', ')} to ${shared.source.label}. ${names.length === 1 ? 'It is now a shared class.' : 'They are now shared classes.'}`)
+        await refreshDerived()
+        return (rule) => (rule.node.root() === sharedRoot ? { ...rule, embedKey: shared.source.key, regionIndex: 0 } : rule)
+      } finally {
+        setBusyBoth(false)
+      }
+    })()
+  }
+  const committed = (write: (at: WriteAt) => void) => {
+    const at: WriteAt = { rule: selectedRule, matched: model ? [...model.base, ...model.conditional].map((entry) => entry.rule) : [] }
+    const swept = sweepBrokenElementRules()
+    if (!swept) { write(at); return }
+    void swept.then((relocate) => {
+      if (relocate) write({ rule: at.rule && relocate(at.rule), matched: at.matched.map(relocate) })
+    })
+  }
   // One create + one save for one or more declarations (linked sides, axis migrate).
   const createSelectedRuleEntries = (
     entries: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
+    matched: readonly ParsedRule[],
     selectorOverride?: string,
   ) => {
     if (!entries.length) return
@@ -95,7 +155,6 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
       doc = elementSheetDoc(docByKey.values(), sheetProject)
       region = doc.regions[0]
     } else {
-      const matched = model ? [...model.base, ...model.conditional].map((entry) => entry.rule) : []
       const inCtx = (rule: ParsedRule) => contextKeyOf(rule) === (embedCtx ?? '')
       const anchor = selectedEmbedKey
         ? (matched.find((rule) => rule.embedKey === selectedEmbedKey && inCtx(rule))
@@ -199,9 +258,9 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
       }
     })()
   }
-  const createSelectedRule = (props: string | string[], value: string, important: boolean, selectorOverride?: string) => {
+  const createSelectedRule = (matched: readonly ParsedRule[], props: string | string[], value: string, important: boolean, selectorOverride?: string) => {
     const propList = Array.isArray(props) ? props : [props]
-    createSelectedRuleEntries(propList.map((prop) => ({ prop, value, important })), selectorOverride)
+    createSelectedRuleEntries(propList.map((prop) => ({ prop, value, important })), matched, selectorOverride)
   }
   // Add a just-typed query to the embed IMMEDIATELY as an empty block, so it persists and
   // reads back as a real context without waiting for the first property. `ctxKey` (wrap)
@@ -267,16 +326,16 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // When the panel is on Tablet but the selected rule is still Base (inherited),
   // create/update the tablet override instead of mutating Base (which would change
   // every width).
-  const writeEmbedProp = (props: string | string[], value: string, important: boolean) => {
-    if (selectedRule) {
-      const ruleBp = ruleBreakpoint(selectedRule)
+  const writeEmbedProp = ({ rule, matched }: WriteAt, props: string | string[], value: string, important: boolean) => {
+    if (rule) {
+      const ruleBp = ruleBreakpoint(rule)
       if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
-        createSelectedRule(props, value, important)
+        createSelectedRule(matched, props, value, important)
         return
       }
-      onSetProp(selectedRule, props, value, important)
+      onSetProp(rule, props, value, important)
     } else {
-      createSelectedRule(props, value, important)
+      createSelectedRule(matched, props, value, important)
     }
   }
   // First edit with no chip selected: pick a default CSS selector — the element's
@@ -301,18 +360,20 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // A commit is the new baseline: whatever a live write overwrote on the way here is
     // no longer what "revert" should restore.
     props.forEach((p) => liveOriginRef.current.delete(p))
-    if (!activeSelector) {
-      const route = autoSelectForEdit()
-      if (route) { createSelectedRule(props, value, important, route.embedSelector); return }
-      setStatus('Nothing to style here — select an element with a class or tag.')
-      return
-    }
-    writeEmbedProp(props, value, important)
+    committed((at) => {
+      if (!activeSelector) {
+        const route = autoSelectForEdit()
+        if (route) { createSelectedRule(at.matched, props, value, important, route.embedSelector); return }
+        setStatus('Nothing to style here — select an element with a class or tag.')
+        return
+      }
+      writeEmbedProp(at, props, value, important)
+    })
   }
   const clearProp = (prop: string | string[]) => {
     const props = Array.isArray(prop) ? prop : [prop]
     props.forEach((p) => liveOriginRef.current.delete(p)) // clearing is a commit too
-    if (selectedRule) onClearProp(selectedRule, props)
+    committed(({ rule }) => { if (rule) onClearProp(rule, props) })
   }
   // Mixed set + clear in one save (physical ↔ logical spacing migrate).
   const patchProps = (
@@ -326,22 +387,24 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     for (const entry of writes) liveOriginRef.current.delete(entry.prop)
     for (const prop of clear) liveOriginRef.current.delete(prop)
     if (!writes.length && !clear.length) return
-    if (!activeSelector) {
-      const route = autoSelectForEdit()
-      if (route) { createSelectedRuleEntries(writes, route.embedSelector); return }
-      setStatus('Nothing to style here — select an element with a class or tag.')
-      return
-    }
-    if (selectedRule) {
-      const ruleBp = ruleBreakpoint(selectedRule)
-      if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
-        createSelectedRuleEntries(writes)
+    committed(({ rule, matched }) => {
+      if (!activeSelector) {
+        const route = autoSelectForEdit()
+        if (route) { createSelectedRuleEntries(writes, matched, route.embedSelector); return }
+        setStatus('Nothing to style here — select an element with a class or tag.')
         return
       }
-      onPatchProps(selectedRule, writes, clear)
-      return
-    }
-    createSelectedRuleEntries(writes)
+      if (rule) {
+        const ruleBp = ruleBreakpoint(rule)
+        if (currentContext.breakpoint && ruleBp && ruleBp !== currentContext.breakpoint) {
+          createSelectedRuleEntries(writes, matched)
+          return
+        }
+        onPatchProps(rule, writes, clear)
+        return
+      }
+      createSelectedRuleEntries(writes, matched)
+    })
   }
   // Abandon the live writes for `prop` and put back what they overwrote — the dropdown
   // hover-scrub's counterpart to liveSetProp (closing the list without picking).

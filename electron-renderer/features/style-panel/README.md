@@ -51,7 +51,11 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   sections must not invent a fourth write path. A new rule whose selector targets
   an element class goes to the element stylesheet, `src/styles/elements.css`,
   whatever the "create styles in" picker says. The file is created on that first
-  write, and the open file is made to import it.
+  write, and the open file is made to import it. Before a committed edit, a
+  rule in the element stylesheet whose class is no longer an element class,
+  because someone edited it by hand, moves into `ac.shared` of a project
+  stylesheet ([`lib/broken-element-classes.ts`](./lib/broken-element-classes.ts)).
+  The move is its own undo step, and a notice names the class.
 - [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
 
 StyleCard lays out the panel and renders every section below, using:
