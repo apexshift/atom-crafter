@@ -15,7 +15,6 @@ import {
   removeNode as removeNodeModel,
   removeNodes as removeNodesModel,
   changeElementTag as changeElementTagModel,
-  changeNodeKind as changeNodeKindModel,
   toggleElseBranch as toggleElseBranchModel,
   setNodeContent as setNodeContentModel,
   setNodeInline as setNodeInlineModel,
@@ -504,16 +503,6 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     [applyMutation]
   );
 
-  const changeNodeKind = useCallback(
-    (nodeId: string, newTag: string, options?: { importPath?: string }) => {
-      applyMutation((model: PageModel) => changeNodeKindModel(model, nodeId, newTag, insertablesRef.current, options), {
-        label: `Change ${noun(nodeId)} to ${newTag}`,
-        immediate: true,
-      });
-    },
-    [applyMutation]
-  );
-
   const toggleElseBranch = useCallback(
     (nodeId: string, want: boolean) => {
       applyMutation((model: PageModel) => toggleElseBranchModel(model, nodeId, want), {
@@ -572,7 +561,6 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     removeNodes,
     setNodeText,
     renameProp,
-    changeNodeKind,
     changeElementTag,
     setComment,
     toggleElseBranch,
