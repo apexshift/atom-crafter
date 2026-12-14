@@ -16,6 +16,7 @@ import { useWorkspaceStore } from '../../electron-renderer/client/workspace/useW
 import type { PageModel, Node } from '../../engine/page/pageModel';
 import { page } from '../helpers/pageModel.ts';
 import { kindOf } from '../helpers/nodes';
+import { isElementClass } from '../../shared/elementClass.ts';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -107,6 +108,27 @@ describe('useCanvasActionHandlers — insertItem element', () => {
     expect(applied.model.nodes[0].kind).toBe('element');
     expect(kindOf(applied.model.nodes[0], 'element').name).toBe('section');
 
+    unmount();
+  });
+});
+
+describe('useCanvasActionHandlers — insert search mints an element class', () => {
+  test('an inserted element and an inserted Image each carry one element class in the single mutation', () => {
+    const model = page([]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() => useCanvasActionHandlers(deps));
+    act(() => {
+      result.current.insertItem({ type: 'element', icon: null, tag: 'div', label: 'Div', cat: 'element' });
+    });
+    act(() => {
+      result.current.insertItem({ type: 'astroAsset', icon: null, name: 'Image', label: 'Image', cat: 'media' });
+    });
+    expect(deps.applyMutation).toHaveBeenCalledTimes(2);
+    for (const [run] of vi.mocked(deps.applyMutation).mock.calls) {
+      const [inserted] = run(model).model.nodes;
+      const cls = inserted && (inserted.kind === 'element' || inserted.kind === 'component') ? inserted.props?.['class'] : undefined;
+      expect(cls?.type === 'string' && isElementClass(cls.value)).toBe(true);
+    }
     unmount();
   });
 });

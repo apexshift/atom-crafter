@@ -236,6 +236,17 @@ describe('insertComponent', () => {
     expect(setSelectedId).toHaveBeenCalledOnce();
   });
 
+  test('a component that accepts class lands with one element class in the one mutation', async () => {
+    const results: PageModel[] = [];
+    const applyMutation = vi.fn<ApplyMutation>((run) => { results.push(run(model([])).model); });
+    await insertComponent(
+      { applyMutation, resolveImportPath: vi.fn(async () => ({ relative: '../components/Card.astro' })), setSelectedId: vi.fn() },
+      { insertable: { name: 'Card', path: '/proj/src/components/Card.astro', acceptsClass: true }, target: null },
+    );
+    expect(applyMutation).toHaveBeenCalledOnce();
+    expect([...classesIn(results[0]?.nodes ?? [])].filter(isElementClass)).toHaveLength(1);
+  });
+
   test('does nothing when the insertable has no path', async () => {
     const applyMutation = vi.fn();
     const resolveImportPath = vi.fn();

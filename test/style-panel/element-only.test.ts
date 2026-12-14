@@ -26,15 +26,15 @@ describe('the default edit target', () => {
   const target = (tokens: ClassToken[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
 
   test('a plain element with no class gets an element class on its first edit', () => {
-    expect(mintsOnFirstEdit('element', [])).toBe(true);
+    expect(mintsOnFirstEdit({ kind: 'element', name: 'h1' }, [])).toBe(true);
   });
 
   test('an element with any class is styled through a class, not a new one', () => {
-    expect(mintsOnFirstEdit('element', ['card'])).toBe(false);
+    expect(mintsOnFirstEdit({ kind: 'element', name: 'h1' }, ['card'])).toBe(false);
   });
 
   test('a component instance or an unknown node never mints', () => {
-    expect(mintsOnFirstEdit('component', [])).toBe(false);
+    expect(mintsOnFirstEdit({ kind: 'component', name: 'Card' }, [])).toBe(false);
     expect(mintsOnFirstEdit(undefined, [])).toBe(false);
   });
 
