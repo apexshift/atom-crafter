@@ -390,7 +390,7 @@ export default function StructurePanel({
     performDrop,
     nodeById: (id) => findNodeIn(model.nodes, id),
     onSelect,
-    toggleCollapse: (line) => setToggled((prev) => new Map(prev).set(line.key.id, !line.collapsed)),
+    toggleCollapse: (line) => setToggled((prev) => new Map(prev).set(line.key.id, line.fold === 'open')),
     openContextMenu: (x, y, nodeId) => {
       onSelect(nodeId);
       setCtxMenu({ x, y, nodeId });
@@ -761,7 +761,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
       className={`structure-node structure-card ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
       role="treeitem"
       aria-selected={isSelected}
-      aria-expanded={line.expandable ? !line.collapsed : undefined}
+      aria-expanded={line.fold === 'leaf' ? undefined : line.fold !== 'closed'}
       aria-level={line.level}
       tabIndex={isSelected && node.id === selectedId ? 0 : -1}
       style={style}
@@ -803,12 +803,12 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
         openContextMenu(e.clientX, e.clientY, node.id);
       }}
     >
-      {line.expandable ? (
+      {line.fold === 'open' || line.fold === 'closed' ? (
         <span
           className="drag-handle"
           role="button"
           tabIndex={-1}
-          aria-label={line.collapsed ? `Expand ${name}` : `Collapse ${name}`}
+          aria-label={line.fold === 'closed' ? `Expand ${name}` : `Collapse ${name}`}
           style={{ cursor: 'pointer', opacity: 1 }}
           onClick={(e) => {
             e.stopPropagation();
@@ -816,7 +816,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); toggleCollapse(line) } }}
         >
-          {line.collapsed ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
+          {line.fold === 'closed' ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
         </span>
       ) : (
         <span className="drag-handle" aria-hidden="true">

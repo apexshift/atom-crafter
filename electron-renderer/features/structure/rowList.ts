@@ -15,6 +15,8 @@ export type RowChip =
   | { tone: 'element'; text: string; title: string | null; unknown: boolean }
   | { tone: 'component'; text: string; title: string | null };
 
+export type Fold = 'leaf' | 'open' | 'closed' | 'root';
+
 export type NodeLine = {
   kind: 'node';
   key: RowKey;
@@ -25,8 +27,7 @@ export type NodeLine = {
   hint: string | null;
   indent: number;
   level: number;
-  expandable: boolean;
-  collapsed: boolean;
+  fold: Fold;
   dropInto: DropSpot | null;
 };
 
@@ -81,8 +82,7 @@ function pushNode(out: StructureLine[], input: RowListInput, node: Node, note: C
   const showModel = kids.length > 0 && !hidesChildRows(node, kids);
   const before = !!input.beforeIds?.has(node.id);
   const after = !!input.afterIds?.has(node.id);
-  const expandable = showModel || before || after;
-  const collapsed = expandable && (input.collapseOverrides.get(node.id) ?? defaultCollapsed(node));
+  const fold = foldOf(showModel || before || after, depth === 0, input.collapseOverrides.get(node.id) ?? defaultCollapsed(node));
   const host = rowHost(node) ?? node;
   const chip = chipOf(node, input.renderedTagsById?.get(node.id));
   out.push({
@@ -94,11 +94,10 @@ function pushNode(out: StructureLine[], input: RowListInput, node: Node, note: C
     ...labelOf(node, note, chip, input),
     indent: depth,
     level: depth + 1,
-    expandable,
-    collapsed,
+    fold,
     dropInto: hostsChildren(node) ? { parentId: host.id, index: kids.length } : null,
   });
-  if (!expandable || collapsed) return;
+  if (fold === 'leaf' || fold === 'closed') return;
   const inner = depth + 1;
   if (before) out.push(pseudoLine(node.id, 'before', inner));
   if (showModel) {
@@ -112,6 +111,12 @@ function pushNode(out: StructureLine[], input: RowListInput, node: Node, note: C
     }
   }
   if (after) out.push(pseudoLine(node.id, 'after', inner));
+}
+
+function foldOf(hasRows: boolean, topLevel: boolean, collapsed: boolean): Fold {
+  if (!hasRows) return 'leaf';
+  if (topLevel) return 'root';
+  return collapsed ? 'closed' : 'open';
 }
 
 function pseudoLine(nodeId: string, pseudo: 'before' | 'after', depth: number): StructureLine {
@@ -218,6 +223,12 @@ export function defaultCollapsed(node: Node): boolean {
   return rowChildren(node).length > 0;
 }
 
+export function branchIds(node: Node): string[] {
+  const kids = rowChildren(node);
+  if (kids.length === 0 || hidesChildRows(node, kids)) return [];
+  return [node.id, ...kids.flatMap(branchIds)];
+}
+
 export function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedId: string): Map<string, boolean> {
   const chain: Node[] = [];
   const walk = (list: Node[], trail: Node[]): boolean => {
@@ -265,13 +276,13 @@ export function moveFromKey(lines: readonly StructureLine[], current: RowKey | n
     case 'ArrowUp':
       return select(rows[at - 1]);
     case 'ArrowRight': {
-      if (row.kind !== 'node' || !row.expandable) return null;
-      if (row.collapsed) return { expand: row.key.id };
+      if (row.kind !== 'node' || row.fold === 'leaf') return null;
+      if (row.fold === 'closed') return { expand: row.key.id };
       const next = rows[at + 1];
       return next && next.level > row.level ? select(next) : null;
     }
     case 'ArrowLeft': {
-      if (row.kind === 'node' && row.expandable && !row.collapsed) return { collapse: row.key.id };
+      if (row.kind === 'node' && row.fold === 'open') return { collapse: row.key.id };
       for (let i = at - 1; i >= 0; i--) {
         const above = rows[i];
         if (above && above.level < row.level) return select(above);
