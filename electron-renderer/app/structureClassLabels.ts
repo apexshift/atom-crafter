@@ -1,1 +1,1 @@
-export { elementLabel, renderedClassLabel } from '../features/style-panel/class/classNames.js';
+export { elementClasses } from '../features/style-panel/class/classNames.js';

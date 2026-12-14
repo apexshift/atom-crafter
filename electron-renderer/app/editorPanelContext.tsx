@@ -50,6 +50,7 @@ export type EditorPanelContextValue = {
   pageState: EditorPageState;
   emptyNodeIds: ReadonlySet<string> | null;
   liveClassesById: ReadonlyMap<string, string[]> | null;
+  renderedTagsById: ReadonlyMap<string, string> | null;
   hiddenNodeIds: ReadonlySet<string>;
   inertNodeIds: ReadonlySet<string>;
   beforeIds: ReadonlySet<string> | null;

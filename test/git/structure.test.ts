@@ -115,7 +115,7 @@ describe('structure — the rows for a condition', () => {
         .filter((r) => !r.classList.contains('frontmatter-node'))
         .map((r) => ({
           label: r.querySelector('.label')?.textContent || '',
-          indent: parseInt(r.style.paddingLeft, 10) || 0,
+          indent: parseInt(r.style.getPropertyValue('--row-indent'), 10) || 0,
           node: r.getAttribute('data-node-id'),
         }));
     const rowFor = (id: string) => container.querySelector(`.structure-node[data-node-id="${id}"]`);
@@ -150,17 +150,17 @@ describe('structure — the rows for a condition', () => {
     expect(at('if-and')!.label === 'if command', ['it says what it tests', at('if-and')!.label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!at('hero-command'), ['what is inside it is a row', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('and-then'), ['the branch it holds is not', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('hero-command')!.indent - at('if-and')!.indent === 16, ['so what is inside sits one level in, not two', `${at('hero-command')!.indent - at('if-and')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at('hero-command')!.indent - at('if-and')!.indent === 9, ['so what is inside sits one level in, not two', `${at('hero-command')!.indent - at('if-and')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(!!at('t-else'), ['a condition with an else names that else', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('t-then'), ['and still nothing for the then', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('signed-in')!.indent - at('if-ternary')!.indent === 16, ['the markup it renders sits one level into the condition', `${at('signed-in')!.indent - at('if-ternary')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at('signed-in')!.indent - at('if-ternary')!.indent === 9, ['the markup it renders sits one level into the condition', `${at('signed-in')!.indent - at('if-ternary')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(at('t-else')!.indent === at('signed-in')!.indent, ['the else sits beside it, at the same level', `${at('t-else')!.indent} vs ${at('signed-in')!.indent}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('signed-out')!.indent - at('t-else')!.indent === 16, 'with its own markup under it').toBe(true);
+    expect(at('signed-out')!.indent - at('t-else')!.indent === 9, 'with its own markup under it').toBe(true);
     expect(labels.filter((l) => l === 'then').length === 0, ['and no row anywhere says "then"', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(!!at('v-heading'), ['an else holding a value is not empty', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!!(at('v-heading') && at('v-heading')!.indent - at('v-else')!.indent === 16), ['the value sits under the else', at('v-heading') ? `${at('v-heading')!.indent - at('v-else')!.indent}px` : 'no row for it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!(at('v-heading') && at('v-heading')!.indent - at('v-else')!.indent === 9), ['the value sits under the else', at('v-heading') ? `${at('v-heading')!.indent - at('v-else')!.indent}px` : 'no row for it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('w-text'), ['an element with words in it still leaves them to the panel', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {

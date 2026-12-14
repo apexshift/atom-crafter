@@ -57,7 +57,7 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       props: { slot: { type: 'string', value: 'column2' } },
       children: [image],
     };
-    const listed: Node = { id: 'listed', kind: 'element', name: 'div', props: {} };
+    const listed: Node = { id: 'listed', kind: 'element', name: 'div', props: { class: { type: 'expr', value: 'classes' } } };
     const wrapper: Node = { id: 'wrap', kind: 'component', name: 'ContentWrapper', props: {}, children: [fragment, listed] };
 
     const host = document.createElement('div');
@@ -109,7 +109,7 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       host.querySelector(`.structure-node[data-node-id="${id}"] .label`)?.textContent?.trim() || '';
     expect(labelOf('frag') === 'Fragment', ['the Fragment says what it is', labelOf('frag')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(labelOf('img') === 'FeatureImage', ['the component it holds says what IT is', labelOf('img')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(labelOf('listed') === 'card_wrap', ['and an element still wears the class the page says it rendered with', labelOf('listed')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(labelOf('listed') === 'div.card_wrap', ['and an element still wears the class the page says it rendered with', labelOf('listed')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
     host.remove();

@@ -22,6 +22,7 @@ function StructureBody() {
     beforeIds,
     afterIds,
     liveClassesById,
+    renderedTagsById,
     openComponentAtNode,
     addComponent,
     moveNode,
@@ -55,6 +56,7 @@ function StructureBody() {
       afterIds={afterIds}
       pseudoScope={pseudoScope}
       liveClassesById={liveClassesById}
+      renderedTagsById={renderedTagsById}
       revealTick={revealTick}
       onSelect={(id, pseudo, shiftKey) => {
         if (shiftKey) {

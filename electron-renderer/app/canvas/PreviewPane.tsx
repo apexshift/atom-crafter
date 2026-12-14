@@ -155,7 +155,7 @@ interface PreviewPaneProps {
   onSelectedClasses?: (classes: string[]) => void;
   onRenderedPaths?: (paths: unknown) => void;
   onNodeStates?: (states: unknown) => void;
-  onNodeClasses?: (classes: unknown) => void;
+  onNodeClasses?: (classes: unknown, tags: unknown) => void;
   focusPath?: string | null;
   focusOcc?: number | null;
   focusWhole?: boolean;
@@ -684,7 +684,7 @@ export default function PreviewPane({
       } else if (d?.type === MSG.nodeClasses) {
         // What each node's classes resolved to — the structure labels rows
         // with them when the source only has an expression.
-        onNodeClassesRef.current?.(d.classes || {});
+        onNodeClassesRef.current?.(d.classes || {}, d.tags || {});
       } else if (d?.type === MSG.renderedNodes) {
         // Which nodes actually reached the page — the structure marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);

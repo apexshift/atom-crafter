@@ -40,7 +40,8 @@ function receiveNodeStates(states: unknown) {
   canvas().setNodeStates(states == null || !isRecord(states) ? null : states);
 }
 
-function receiveNodeClasses(classes: unknown) {
+function receiveNodeClasses(classes: unknown, tags: unknown) {
+  canvas().setNodeTags(isRecord(tags) ? stringsOf(tags) : null);
   if (classes == null || !isRecord(classes)) {
     canvas().setNodeClasses(null);
     return;
@@ -51,6 +52,12 @@ function receiveNodeClasses(classes: unknown) {
     else if (v == null) next[k] = undefined;
   }
   canvas().setNodeClasses(next);
+}
+
+function stringsOf(record: Record<string, unknown>): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(record)) if (typeof v === "string") next[k] = v;
+  return next;
 }
 
 export type EditorCanvasProps = {

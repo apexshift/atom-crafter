@@ -221,6 +221,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     pageState,
     emptyNodeIds: view.emptyNodeIds,
     liveClassesById: view.liveClassesById,
+    renderedTagsById: view.renderedTagsById,
     hiddenNodeIds: view.stateIds.hidden,
     inertNodeIds: view.stateIds.inert,
     beforeIds: view.stateIds.before,

@@ -107,7 +107,7 @@ describe('pseudo layers on an element', () => {
     await ui.render([section], { beforeIds: new Set(['section']), afterIds: new Set(['section']) });
     await ui.expandAll();
 
-    expect(ui.labels().filter((label) => label !== 'Frontmatter')).toEqual(['section', '::before', 'title', '::after']);
+    expect(ui.labels().filter((label) => label !== 'Frontmatter')).toEqual(['section.section', '::before', 'h1.title', '::after']);
     expect(ui.layer('section', 'before')?.getAttribute('draggable')).toBe('false');
     expect(ui.layer('title', 'before')).toBeNull();
 

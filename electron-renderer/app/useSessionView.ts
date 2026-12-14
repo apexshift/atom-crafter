@@ -11,7 +11,7 @@ import { usePageStore, filePathOf, routeOf } from "../client/page/usePageStore";
 import { useCanvasStore } from "../client/canvas/useCanvasStore";
 import { selectAnchorId, useSelectionStore } from "../client/selection/useSelectionStore";
 import { useWorkspaceStore } from "../client/workspace/useWorkspaceStore.ts";
-import { liveClassesById as classesByNodeId } from "../features/style-panel/class/liveClasses.js";
+import { liveClassesById as classesByNodeId, reportsById } from "../features/style-panel/class/liveClasses.js";
 import type { Insertable, Node, PageModel } from "../../engine/page/pageModel";
 import { frontmatterText } from "../../engine/astro/print";
 import { nameOf, type SelectedNode } from "../../engine/page/node";
@@ -62,6 +62,7 @@ export function useSessionView({
   const currentPage = usePageStore((s) => s.currentPage);
   const editStack = usePageStore((s) => s.editStack);
   const nodeClasses = useCanvasStore((s) => s.nodeClasses);
+  const nodeTags = useCanvasStore((s) => s.nodeTags);
   const nodeStates = useCanvasStore((s) => s.nodeStates);
   const renderedPaths = useCanvasStore((s) => s.renderedPaths);
 
@@ -117,19 +118,18 @@ export function useSessionView({
   const tagOptions = useMemo(() => tagOptionsOf(insertables, model), [insertables, model]);
 
   const editedRel = editedRelOf(editStack, project?.path);
+  const scopePrefix = editedRel ? `${editedRel}|` : "";
   const freshLive = useMemo(
-    () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, editedRel ? `${editedRel}|` : "") : null),
-    [nodeClasses, model, editedRel],
+    () => (nodeClasses && model ? classesByNodeId(nodeClasses, model.nodes, scopePrefix) : null),
+    [nodeClasses, model, scopePrefix],
   );
-  const retainedLive = useRef<Map<string, string[]> | null>(null);
-  const retainedFor = useRef<string | null>(null);
+  const freshTags = useMemo(
+    () => (nodeTags && model ? reportsById(nodeTags, model.nodes, scopePrefix) : null),
+    [nodeTags, model, scopePrefix],
+  );
   const pageKey = pageState?.path ?? null;
-  if (retainedFor.current !== pageKey) {
-    retainedFor.current = pageKey;
-    retainedLive.current = null;
-  }
-  if (freshLive) retainedLive.current = freshLive;
-  const liveClassesById = freshLive ?? retainedLive.current;
+  const liveClassesById = useRetainedPerPage(freshLive, pageKey);
+  const renderedTagsById = useRetainedPerPage(freshTags, pageKey);
   const openFileSrcRel = openFileSrcRelOf(editStack[editStack.length - 1]?.path || filePathOf(currentPage), project?.path);
 
   const crumbLabel = (n: Node) => crumbLabelOf(n, currentLayoutName, liveClassesById);
@@ -193,6 +193,7 @@ export function useSessionView({
     tagOptions,
     editedRel,
     liveClassesById,
+    renderedTagsById,
     openFileSrcRel,
     crumbs,
     emptyNodeIds,
@@ -208,6 +209,17 @@ export function useSessionView({
     focusOcc: isComponent ? (currentPage.focusOcc ?? 0) : 0,
     focusWhole: isComponent && !!currentPage.focusWhole,
   };
+}
+
+function useRetainedPerPage<T>(fresh: T | null, pageKey: string | null): T | null {
+  const retained = useRef<T | null>(null);
+  const retainedFor = useRef<string | null>(null);
+  if (retainedFor.current !== pageKey) {
+    retainedFor.current = pageKey;
+    retained.current = null;
+  }
+  if (fresh) retained.current = fresh;
+  return fresh ?? retained.current;
 }
 
 export type SessionView = ReturnType<typeof useSessionView>;

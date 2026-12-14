@@ -101,6 +101,15 @@
   --color-component-tag-bg: var(--primitive-green-500-25);
   --color-component-tag-bg-hover: var(--primitive-green-500-40);
 
+  --color-row-chip-element: var(--primitive-green-400);
+  --color-row-chip-element-bg: color-mix(in srgb, var(--primitive-green-450) 13%, transparent);
+  --color-row-chip-component: var(--primitive-purple-280);
+  --color-row-chip-component-bg: color-mix(in srgb, var(--primitive-purple-500) 16%, transparent);
+  --color-row-component-name: var(--primitive-purple-350);
+  --color-row-selected: var(--primitive-green-300);
+  --color-row-selected-bg: color-mix(in srgb, var(--primitive-green-300) 16%, transparent);
+  --color-row-selected-chip-text: var(--primitive-green-950);
+
   /* Provenance label — a property set through another selector (Embed Editor). */
   --color-prop-orange: var(--primitive-orange-300);
   --color-prop-orange-bg: var(--primitive-orange-600-20);
@@ -407,6 +416,15 @@
       var(--primitive-green-620) 22%,
       transparent
     );
+
+    --color-row-chip-element: var(--primitive-green-620);
+    --color-row-chip-element-bg: var(--primitive-green-620-muted);
+    --color-row-chip-component: var(--primitive-purple-580);
+    --color-row-chip-component-bg: var(--primitive-purple-580-muted);
+    --color-row-component-name: var(--primitive-purple-580);
+    --color-row-selected: var(--primitive-green-620);
+    --color-row-selected-bg: color-mix(in srgb, var(--primitive-green-620) 12%, transparent);
+    --color-row-selected-chip-text: var(--primitive-gray-0);
 
     --color-prop-orange: var(--primitive-orange-580);
     --color-prop-orange-bg: var(--primitive-orange-580-muted);

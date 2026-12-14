@@ -37,14 +37,23 @@ export function liveClassesById(
   nodes: Node[] | null | undefined,
   prefix = '',
 ): Map<string, string[]> {
-  const byId = new Map<string, string[]>();
+  return reportsById(classesByPath, nodes, prefix, (list) => list.length > 0);
+}
+
+export function reportsById<T>(
+  byPath: Record<string, T | undefined> | null | undefined,
+  nodes: Node[] | null | undefined,
+  prefix = '',
+  kept: (value: T) => boolean = () => true,
+): Map<string, T> {
+  const byId = new Map<string, T>();
   const walk = (list: Node[] | null | undefined, trail: number[]) => {
     (list || []).forEach((node, i) => {
       const t = [...trail, i];
-      const hit = classesByPath?.[prefix + t.join('.')];
+      const hit = byPath?.[prefix + t.join('.')];
       // Only for a node that put an element of its own there: what the page
       // reports for a Fragment is whatever the Fragment holds.
-      if (hit && hit.length && rendersOwnElement(node)) byId.set(node.id, hit);
+      if (hit !== undefined && kept(hit) && rendersOwnElement(node)) byId.set(node.id, hit);
       if (isParent(node) && Array.isArray(node.children)) walk(node.children, t);
     });
   };

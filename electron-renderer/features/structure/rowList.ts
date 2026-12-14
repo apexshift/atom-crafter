@@ -1,8 +1,9 @@
 import type { Node } from '../../../engine/page/pageModel.js';
-import { nameOf, type CommentNode } from '../../../engine/page/node.js';
+import { isTag, nameOf, propsOf, type CommentNode, type TagNode } from '../../../engine/page/node.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import { slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
-import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
+import { elementClasses } from '../../app/structureClassLabels.ts';
+import { isElementClass } from '../../../shared/elementClass.ts';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 
@@ -10,11 +11,16 @@ export type RowKey = { id: string; pseudo: PseudoElementScope };
 
 export type DropSpot = { parentId: string | null; index: number };
 
+export type RowChip =
+  | { tone: 'element'; text: string; title: string | null; unknown: boolean }
+  | { tone: 'component'; text: string; title: string | null };
+
 export type NodeLine = {
   kind: 'node';
   key: RowKey;
   node: Node;
   note: CommentNode | null;
+  chip: RowChip | null;
   label: string;
   hint: string | null;
   indent: number;
@@ -39,12 +45,15 @@ export type RowListInput = {
   beforeIds?: ReadonlySet<string> | null | undefined;
   afterIds?: ReadonlySet<string> | null | undefined;
   liveClassesById?: ReadonlyMap<string, string[]> | null | undefined;
+  renderedTagsById?: ReadonlyMap<string, string> | null | undefined;
   currentLayoutName?: string | null | undefined;
 };
 
 export type RowMove = { select: RowKey } | { expand: string } | { collapse: string };
 
 const ANNOTATABLE = new Set(['element', 'component']);
+
+const CHIP_CHARS = 14;
 
 export function buildRowList(input: RowListInput): StructureLine[] {
   const lines: StructureLine[] = [{ kind: 'frontmatter', key: { id: 'frontmatter', pseudo: null }, level: 1, indent: 0 }];
@@ -75,12 +84,14 @@ function pushNode(out: StructureLine[], input: RowListInput, node: Node, note: C
   const expandable = showModel || before || after;
   const collapsed = expandable && (input.collapseOverrides.get(node.id) ?? defaultCollapsed(node));
   const host = rowHost(node) ?? node;
+  const chip = chipOf(node, input.renderedTagsById?.get(node.id));
   out.push({
     kind: 'node',
     key: { id: node.id, pseudo: null },
     node,
     note,
-    ...labelOf(node, input),
+    chip,
+    ...labelOf(node, note, chip, input),
     indent: depth,
     level: depth + 1,
     expandable,
@@ -118,16 +129,53 @@ function hostsChildren(node: Node): boolean {
   );
 }
 
-function labelOf(node: Node, input: RowListInput): { label: string; hint: string | null } {
+export function drawsIcon(line: NodeLine): boolean {
+  return line.chip?.tone !== 'element';
+}
+
+function chipOf(node: Node, rendered: string | undefined): RowChip | null {
+  if (node.id === 'layout') return null;
+  if (node.kind === 'element') return { tone: 'element', ...cut(node.name), unknown: false };
+  if (node.kind !== 'component' || node.astroAsset) return null;
+  if (!node.dynamicTag) return { tone: 'component', ...cut(node.name) };
+  if (!rendered) return { tone: 'element', text: 'TAG', title: null, unknown: true };
+  return { tone: 'element', ...cut(rendered), unknown: false };
+}
+
+function cut(tag: string): { text: string; title: string | null } {
+  return tag.length > CHIP_CHARS ? { text: `${tag.slice(0, CHIP_CHARS)}…`, title: tag } : { text: tag, title: null };
+}
+
+function labelOf(node: Node, note: CommentNode | null, chip: RowChip | null, input: RowListInput): { label: string; hint: string | null } {
   if (node.id === 'layout') {
     const layout = input.currentLayoutName;
     const label = nameOf(node) || layout || '';
     return { label, hint: layout && layout !== label ? layout : null };
   }
-  return { label: nodeLabel(node, input.liveClassesById?.get(node.id)), hint: null };
+  if (chip && isTag(node)) {
+    return { label: chipLabel(node, note, input.liveClassesById?.get(node.id)), hint: null };
+  }
+  return { label: nodeLabel(node), hint: null };
 }
 
-function nodeLabel(node: Node, live: string[] | undefined): string {
+function chipLabel(node: TagNode, note: CommentNode | null, live: string[] | undefined): string {
+  if (note) return noteLabel(note);
+  const shared = sharedClass(node, live);
+  return shared ? truncate(`.${shared}`, 40) : '';
+}
+
+function sharedClass(node: TagNode, live: string[] | undefined): string | undefined {
+  const own = elementClasses(node).find((c) => !isElementClass(c));
+  if (own || !classIsExpression(node)) return own;
+  return live?.find((c) => !isElementClass(c));
+}
+
+function classIsExpression(node: TagNode): boolean {
+  const props = propsOf(node);
+  return props?.['class']?.type === 'expr' || props?.['class:list']?.type === 'expr';
+}
+
+function nodeLabel(node: Node): string {
   switch (node.kind) {
     case 'text':
       return truncate(node.value, 34);
@@ -137,8 +185,6 @@ function nodeLabel(node: Node, live: string[] | undefined): string {
       return node.name ?? '';
     case 'raw-line':
       return truncate(node.value, 30);
-    case 'element':
-      return truncate(renderedClassLabel(node, live), 40);
     case 'chunk-group':
       return node.name ?? '';
     case 'expr':
@@ -153,10 +199,6 @@ function nodeLabel(node: Node, live: string[] | undefined): string {
     case 'branch':
       return node.name === 'else' ? 'else' : 'then';
     default:
-      if (node.dynamicTag) {
-        const named = elementLabel(node);
-        return truncate(named === node.name && live?.length ? live[0] : named, 40);
-      }
       return node.name ?? '';
   }
 }

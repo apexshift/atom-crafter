@@ -131,6 +131,7 @@
   --primitive-green-400:    #4ade80;
   --primitive-green-400-10: rgba(74, 222, 128, 0.10);
   --primitive-green-400-30: rgba(74, 222, 128, 0.30);
+  --primitive-green-450:    #22c55e;
   --primitive-green-500:    #259d4d;
   --primitive-green-500-25: rgba(37, 157, 77, 0.25);
   --primitive-green-500-40: rgba(37, 157, 77, 0.40);
@@ -144,6 +145,7 @@
   --primitive-green-800:    #166534;
   --primitive-green-800-15: rgba(22, 101, 52, 0.15);
   --primitive-green-800-25: rgba(22, 101, 52, 0.25);
+  --primitive-green-950:    #10291a;
 
   /* ── Amber — warning ────────────────────────────────────────────────────── */
   --primitive-amber-300:    #ffcb6b;   /* code dock tag/className color (dark) */
@@ -159,6 +161,7 @@
   /* ── Purple — collection routes, loop/map nodes, binding/varconnect ────── */
   --primitive-purple-200:    #ddd0ff;
   --primitive-purple-260:    #c792ea;   /* code dock keyword color (dark) */
+  --primitive-purple-280:    #c4b5fd;
   --primitive-purple-250:    #cbbcff;
   --primitive-purple-300:    #c4afff;
   --primitive-purple-320:    #9d7fd8;   /* code dock unit color (dark) */

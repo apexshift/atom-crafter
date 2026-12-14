@@ -1,5 +1,5 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, type CSSProperties } from 'react';
 import { nextFrame, useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
@@ -9,7 +9,7 @@ import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { rowChildren } from './branches.js';
-import { buildRowList, defaultCollapsed, expandAncestors, moveFromKey, noteLabel, type DropSpot, type NodeLine, type StructureLine } from './rowList.ts';
+import { buildRowList, defaultCollapsed, drawsIcon, expandAncestors, moveFromKey, noteLabel, type DropSpot, type NodeLine, type StructureLine } from './rowList.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
@@ -31,8 +31,6 @@ import {
   CornerIcon,
   ExpandVerticalIcon,
   CollapseVerticalIcon,
-  elementIcon,
-  CustomIcon,
   UnlinkIcon,
 } from '../../primitives/icons/index.ts';
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
@@ -78,6 +76,7 @@ interface StructurePanelProps {
   /** Which generated box of the selected page node is open. Null is the element. */
   pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
+  renderedTagsById?: ReadonlyMap<string, string> | null;
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
@@ -139,6 +138,7 @@ export default function StructurePanel({
   afterIds,
   pseudoScope = null,
   liveClassesById,
+  renderedTagsById,
   revealTick,
   onSelect,
   onHoverNode,
@@ -396,7 +396,7 @@ export default function StructurePanel({
       setCtxMenu({ x, y, nodeId });
     },
   };
-  const lines = buildRowList({ nodes: model.nodes, collapseOverrides: toggled, beforeIds, afterIds, liveClassesById, currentLayoutName });
+  const lines = buildRowList({ nodes: model.nodes, collapseOverrides: toggled, beforeIds, afterIds, liveClassesById, renderedTagsById, currentLayoutName });
   const frontmatterSelected = rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope);
 
   const renderLine = (line: StructureLine, i: number) => {
@@ -450,7 +450,7 @@ export default function StructurePanel({
   return (
     <>
       <div
-        className="panel__body__view"
+        className="panel__body__view structure-tree"
         role="tree"
         aria-label="Page structure"
         data-tour={dataTour}
@@ -622,7 +622,7 @@ function Gap({ target, indent, dropTarget, setDropTarget, isDndPayload, performD
   return (
     <div
       className="nav-gap"
-      style={{ marginLeft: indent * 16 }}
+      style={{ marginLeft: indent * ROW_INDENT }}
       onDragOver={(e) => {
         if (ok && isDndPayload(e)) {
           e.preventDefault();
@@ -671,13 +671,13 @@ function PseudoLayer({ nodeId, pseudo, level, indent, selected, onSelect, onHove
     <div
       data-pseudo={pseudo}
       data-pseudo-for={nodeId}
-      className={`structure-node${selected ? ' selected' : ''}`}
+      className={`structure-node structure-card${selected ? ' selected' : ''}`}
       role="treeitem"
       aria-selected={selected}
       aria-level={level}
       tabIndex={selected ? 0 : -1}
       draggable={false}
-      style={{ paddingLeft: 6 + indent * 16 }}
+      style={cardIndent(indent)}
       onDragOver={(e) => e.stopPropagation()}
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
       onClick={(e) => {
@@ -712,7 +712,8 @@ function rowInSelection(
 }
 
 function TreeRow({ line, ...ctx }: TreeRowProps) {
-  const { node, note, label, hint, dropInto } = line;
+  const { node, note, chip, label, hint, dropInto } = line;
+  const name = label || chip?.title || chip?.text || '';
   const {
     selectedId,
     selectedIds,
@@ -748,21 +749,22 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
   const inert = !!ctx.inertNodeIds?.has(node.id);
   const isDropInto = dropTarget?.intoId === node.id;
   const icon = isLayoutNode ? <LayoutIcon size={13} /> : iconOf(node);
+  const style: CSSProperties = {
+    ...cardIndent(line.indent),
+    ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
+  };
 
   return (
     <div
       ref={rowRef}
       data-node-id={node.id}
-      className={`structure-node ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
+      className={`structure-node structure-card ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
       role="treeitem"
       aria-selected={isSelected}
       aria-expanded={line.expandable ? !line.collapsed : undefined}
       aria-level={line.level}
       tabIndex={isSelected && node.id === selectedId ? 0 : -1}
-      style={{
-        paddingLeft: 6 + line.indent * 16,
-        ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
-      }}
+      style={style}
       draggable={node.kind !== 'chunk-group' && node.kind !== 'branch'}
       onDragStart={(e) => {
         e.stopPropagation();
@@ -806,7 +808,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           className="drag-handle"
           role="button"
           tabIndex={-1}
-          aria-label={line.collapsed ? `Expand ${label}` : `Collapse ${label}`}
+          aria-label={line.collapsed ? `Expand ${name}` : `Collapse ${name}`}
           style={{ cursor: 'pointer', opacity: 1 }}
           onClick={(e) => {
             e.stopPropagation();
@@ -821,16 +823,29 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
           <DragIcon size={11} />
         </span>
       )}
-      <span className="icon" aria-hidden="true">{icon}</span>
-      <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
-        {label}
-        {note && (
-          <span className="node-note" title={(note.value ?? '').trim()}>
-            {' / '}
-            {noteLabel(note)}
+      {drawsIcon(line) && <span className="icon" aria-hidden="true">{icon}</span>}
+      {chip ? (
+        <span className="label row-label">
+          <span className={`row-chip is-${chip.tone}${chip.tone === 'element' && chip.unknown ? ' is-unknown' : ''}`} title={chip.title ?? undefined}>
+            {chip.text}
           </span>
-        )}
-      </span>
+          {label && (
+            <span className="row-name" title={note ? (note.value ?? '').trim() : undefined}>
+              {label}
+            </span>
+          )}
+        </span>
+      ) : (
+        <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
+          {label}
+          {note && (
+            <span className="node-note" title={(note.value ?? '').trim()}>
+              {' / '}
+              {noteLabel(note)}
+            </span>
+          )}
+        </span>
+      )}
       {hint && (
         <span className="prop-preview" title={`Imported from ${hint}.astro`}>
           {hint}
@@ -892,7 +907,7 @@ function SlotDivider({ name, indent }: { name: string; indent: number }) {
       className="slot-divider"
       role="separator"
       aria-label={`Slot: ${name}`}
-      style={{ paddingLeft: 6 + indent * 16 }}
+      style={{ paddingLeft: 6 + indent * ROW_INDENT }}
     >
       <span className="slot-divider-name">{name}</span>
     </div>
@@ -921,6 +936,12 @@ function findWithParent(nodes: Node[], id: string, parent: Node | null): FoundWi
   return null;
 }
 
+const ROW_INDENT = 9;
+
+function cardIndent(indent: number): CSSProperties & { '--row-indent': string } {
+  return { '--row-indent': `${indent * ROW_INDENT}px` };
+}
+
 function iconOf(node: Node): React.ReactNode {
   switch (node.kind) {
     case 'text':
@@ -931,8 +952,6 @@ function iconOf(node: Node): React.ReactNode {
     case 'raw-line':
     case 'expr':
       return <CodeIcon size={12} />;
-    case 'element':
-      return elementIcon(node.name ?? '');
     case 'chunk-group':
       return <FileIcon size={12} />;
     case 'map':
@@ -942,7 +961,6 @@ function iconOf(node: Node): React.ReactNode {
     case 'branch':
       return <CornerIcon size={12} />;
     default:
-      if (node.dynamicTag) return <CustomIcon size={12} />;
       if (node.astroAsset) return astroAssetIcon(node.name ?? '', 14);
       return <ElementComponentIcon size={14} />;
   }
