@@ -42,6 +42,7 @@ function freshStore() {
     renderedPaths: null,
     nodeStates: null,
     nodeClasses: null,
+    nodeTags: null,
     spacingHover: null,
     refreshKey: 0,
     canvasSeq: 0,
@@ -109,15 +110,23 @@ describe('canvas reports', () => {
     expect(useCanvasStore.getState().nodeClasses).toBe(classes);
   });
 
-  test('clearReports nulls renderedPaths, nodeStates, nodeClasses', () => {
+  test('setNodeTags stores the value', () => {
+    const tags = { 'comp|0.1': 'h2' };
+    useCanvasStore.getState().setNodeTags(tags);
+    expect(useCanvasStore.getState().nodeTags).toBe(tags);
+  });
+
+  test('clearReports nulls renderedPaths, nodeStates, nodeClasses, nodeTags', () => {
     useCanvasStore.getState().setRenderedPaths(new Set(['0.1']));
     useCanvasStore.getState().setNodeStates({ hidden: ['0.1'] });
     useCanvasStore.getState().setNodeClasses({ 'p|0': ['foo'] });
+    useCanvasStore.getState().setNodeTags({ 'p|0': 'div' });
     useCanvasStore.getState().clearReports();
     const s = useCanvasStore.getState();
     expect(s.renderedPaths).toBeNull();
     expect(s.nodeStates).toBeNull();
     expect(s.nodeClasses).toBeNull();
+    expect(s.nodeTags).toBeNull();
   });
 });
 

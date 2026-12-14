@@ -25,6 +25,7 @@ const BODY = `
     <li data-atom-path="src/components/Row.astro|0.0.0 0.6.0" class="row">b</li>
     <li data-atom-path="src/components/Row.astro|0.0.0 0.6.0" class="row">c</li>
   </ul>
+  ${marked('0.7', '<span>bare</span>')}
 `;
 
 function stubSteppingRects(win: Window) {
@@ -132,6 +133,13 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
       expect(!classesFor('0.1').includes('atomcrafter-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const nodeClasses = canvas.sent.filter((m: CanvasMessage) => m.type === 'atom:node-classes').pop();
       expect(!JSON.stringify(nodeClasses?.classes || {}).includes('atomcrafter-'), ['nor in the classes the structure reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    });
+
+    test('the class report names the tag each node rendered, classes or not', () => {
+      canvas.track('0.1', 0);
+      const report = canvas.sent.filter((m: CanvasMessage) => m.type === 'atom:node-classes').pop();
+      expect(report?.tags).toMatchObject({ '0.1': 'article', '0.2': 'div', '0.3': 'h2', '0.4': 'div', '0.7': 'span' });
+      expect(report?.classes?.['0.7']).toBeUndefined();
     });
   });
 
