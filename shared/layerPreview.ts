@@ -102,6 +102,13 @@ function ownChanges(node: StyleNode): Map<string, PropertyChange> {
     const after = node.after[prop] ?? '';
     if (before !== after) changes.set(prop, { prop, before, after });
   }
+  const color = changes.get('color');
+  if (!color) return changes;
+  for (const [prop, change] of changes) {
+    if (prop !== 'color' && prop.endsWith('-color') && change.before === color.before && change.after === color.after) {
+      changes.delete(prop);
+    }
+  }
   return changes;
 }
 

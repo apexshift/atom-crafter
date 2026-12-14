@@ -43,6 +43,27 @@ describe('diffStyleTree', () => {
     expect(diff.map((d) => d.index)).toEqual([0, 2]);
   });
 
+  test('a colour that follows the element colour is listed as the colour change alone', () => {
+    const purple = 'rgb(102, 51, 153)';
+    const green = 'rgb(0, 128, 0)';
+    const diff = diffStyleTree([
+      {
+        parent: -1,
+        before: { color: purple, 'border-top-color': purple, 'caret-color': purple, 'outline-color': 'red' },
+        after: { color: green, 'border-top-color': green, 'caret-color': green, 'outline-color': 'blue' },
+      },
+    ]);
+    expect(diff).toEqual([
+      {
+        index: 0,
+        changes: [
+          { prop: 'color', before: purple, after: green },
+          { prop: 'outline-color', before: 'red', after: 'blue' },
+        ],
+      },
+    ]);
+  });
+
   test('layout geometry that follows another change is not listed', () => {
     const diff = diffStyleTree([
       {
