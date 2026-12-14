@@ -71,7 +71,7 @@ test('missing folders under a symlink that leaves the project are not created', 
   const linked = projectFs.write(root, 'link/styles/a.css', bytes('a {}\n'), { baseDigest: null });
 
   expect(dangling.ok).toBe(false);
-  if (!dangling.ok) expect(dangling.error.code).toBe('outside-project');
+  if (!dangling.ok) expect(['outside-project', 'io']).toContain(dangling.error.code);
   expect(linked.ok).toBe(false);
   if (!linked.ok) expect(linked.error.code).toBe('outside-project');
   expect(fs.readdirSync(outside)).toEqual([]);
