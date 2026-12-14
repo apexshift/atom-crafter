@@ -48,7 +48,7 @@ describe('Rename a class from its chip', () => {
     const reader = fakeHostReader({
       nodes: [{ id: 'n1', kind: 'element', name: 'h1' }],
       selectedId: 'n1',
-      projectClasses: ['atom-k3f9q2', 'card'],
+      projectClasses: ['ace-k3f9q28b', 'card'],
       markupClasses: ['button-primary'],
       renameClass: rename,
     });
@@ -79,20 +79,20 @@ describe('Rename a class from its chip', () => {
   };
 
   test('only the active plain class chip offers a rename', async () => {
-    await show('.atom-k3f9q2', [chip('.atom-k3f9q2'), chip('.card'), chip('.card:hover')]);
-    expect(renameButton('atom-k3f9q2')).not.toBeNull();
+    await show('.ace-k3f9q28b', [chip('.ace-k3f9q28b'), chip('.card'), chip('.card:hover')]);
+    expect(renameButton('ace-k3f9q28b')).not.toBeNull();
     expect(renameButton('card')).toBeNull();
     await show('.card:hover', [chip('.card:hover')]);
     expect(host.querySelector('button[aria-label^="Rename"]')).toBeNull();
   });
 
   test('renaming an element class picks the new chip', async () => {
-    await show('.atom-k3f9q2', [chip('.atom-k3f9q2')]);
-    await act(async () => { renameButton('atom-k3f9q2')?.click(); });
-    expect(field('atom-k3f9q2').value).toBe('atom-k3f9q2');
-    await act(async () => { typeInto(field('atom-k3f9q2'), 'hero-title'); });
-    await act(async () => { press(field('atom-k3f9q2'), 'Enter'); });
-    expect(rename).toHaveBeenCalledWith('atom-k3f9q2', 'hero-title');
+    await show('.ace-k3f9q28b', [chip('.ace-k3f9q28b')]);
+    await act(async () => { renameButton('ace-k3f9q28b')?.click(); });
+    expect(field('ace-k3f9q28b').value).toBe('ace-k3f9q28b');
+    await act(async () => { typeInto(field('ace-k3f9q28b'), 'hero-title'); });
+    await act(async () => { press(field('ace-k3f9q28b'), 'Enter'); });
+    expect(rename).toHaveBeenCalledWith('ace-k3f9q28b', 'hero-title');
     expect(selected).toEqual(['.hero-title']);
     expect(host.querySelector('input[aria-label^="New name"]')).toBeNull();
   });

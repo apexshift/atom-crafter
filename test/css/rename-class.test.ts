@@ -48,14 +48,14 @@ describe('renameClassInCss', () => {
   });
 
   test('leaves a class that only shares a prefix', () => {
-    const css = '.card-body { a: 1; }\n.cards { a: 2; }\n.atom-k3f9q2x { a: 3; }';
+    const css = '.card-body { a: 1; }\n.cards { a: 2; }\n.ace-k3f9q28bx { a: 3; }';
     expect(rename(css)).toEqual({ css, lines: [] });
-    expect(renameClassInCss(css, 'atom-k3f9q2', 'hero-title')).toEqual({ css, lines: [] });
+    expect(renameClassInCss(css, 'ace-k3f9q28b', 'hero-title')).toEqual({ css, lines: [] });
   });
 
   test('renames an element class and leaves its longer neighbour', () => {
-    const css = '.atom-k3f9q2 { a: 1; }\n.atom-k3f9q2x { a: 2; }';
-    expect(renameClassInCss(css, 'atom-k3f9q2', 'hero-title').css).toBe('.hero-title { a: 1; }\n.atom-k3f9q2x { a: 2; }');
+    const css = '.ace-k3f9q28b { a: 1; }\n.ace-k3f9q28bx { a: 2; }';
+    expect(renameClassInCss(css, 'ace-k3f9q28b', 'hero-title').css).toBe('.hero-title { a: 1; }\n.ace-k3f9q28bx { a: 2; }');
   });
 
   test('keeps formatting, comments and declarations untouched', () => {

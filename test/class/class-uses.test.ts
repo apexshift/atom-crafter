@@ -43,8 +43,8 @@ describe('renameClassInFile — markup it rewrites', () => {
   });
 
   test('an element class becomes an ordinary one and a longer neighbour stays', () => {
-    const out = renameClassInFile('<h1 class="atom-k3f9q2">a</h1><p class="atom-k3f9q2x">b</p>', 'markup', 'atom-k3f9q2', 'hero-title');
-    expect(out.text).toBe('<h1 class="hero-title">a</h1><p class="atom-k3f9q2x">b</p>');
+    const out = renameClassInFile('<h1 class="ace-k3f9q28b">a</h1><p class="ace-k3f9q28bx">b</p>', 'markup', 'ace-k3f9q28b', 'hero-title');
+    expect(out.text).toBe('<h1 class="hero-title">a</h1><p class="ace-k3f9q28bx">b</p>');
     expect(out.blocked).toEqual([]);
   });
 

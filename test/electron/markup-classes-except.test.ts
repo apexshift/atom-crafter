@@ -20,12 +20,12 @@ function write(files: Record<string, string>): void {
 describe('readMarkupClasses with except', () => {
   test('leaves out the classes of the excluded file only', () => {
     write({
-      'src/pages/index.astro': '<h1 class="atom-k3f9q2 shared"></h1>',
-      'src/components/Card.astro': '<div class="atom-bbbbbb shared"></div>',
-      'src/styles/site.css': '.atom-cccccc { a: 1; }',
+      'src/pages/index.astro': '<h1 class="ace-k3f9q28b shared"></h1>',
+      'src/components/Card.astro': '<div class="ace-bbbbb2i2 shared"></div>',
+      'src/styles/site.css': '.ace-ccccc39a { a: 1; }',
     });
-    expect(readMarkupClasses(root)).toEqual(['atom-bbbbbb', 'atom-k3f9q2', 'shared']);
-    expect(readMarkupClasses(root, 'src/pages/index.astro')).toEqual(['atom-bbbbbb', 'shared']);
-    expect(readMarkupClasses(root, path.join(root, 'src/pages/index.astro'))).toEqual(['atom-bbbbbb', 'shared']);
+    expect(readMarkupClasses(root)).toEqual(['ace-bbbbb2i2', 'ace-k3f9q28b', 'shared']);
+    expect(readMarkupClasses(root, 'src/pages/index.astro')).toEqual(['ace-bbbbb2i2', 'shared']);
+    expect(readMarkupClasses(root, path.join(root, 'src/pages/index.astro'))).toEqual(['ace-bbbbb2i2', 'shared']);
   });
 });

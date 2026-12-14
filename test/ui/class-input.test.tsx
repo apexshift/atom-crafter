@@ -53,33 +53,33 @@ describe('ClassInput and element classes', () => {
   }
 
   test('an element class is not shown as a tag', async () => {
-    await show('card atom-k3f9q2');
+    await show('card ace-k3f9q28b');
     expect(tags()).toEqual(['card']);
   });
 
   test('adding a class keeps the element class in its place', async () => {
-    await show('card atom-k3f9q2');
+    await show('card ace-k3f9q28b');
     await type('big');
     await press('Enter');
-    expect(writes).toEqual(['card atom-k3f9q2 big']);
+    expect(writes).toEqual(['card ace-k3f9q28b big']);
   });
 
   test('adding before a shown class inserts ahead of it', async () => {
-    await show('atom-k3f9q2 card');
+    await show('ace-k3f9q28b card');
     await press('ArrowLeft');
     await type('big');
     await press('Enter');
-    expect(writes).toEqual(['atom-k3f9q2 big card']);
+    expect(writes).toEqual(['ace-k3f9q28b big card']);
   });
 
   test('removing the last shown class leaves the element class', async () => {
-    await show('card atom-k3f9q2');
+    await show('card ace-k3f9q28b');
     await press('Backspace');
-    expect(writes).toEqual(['atom-k3f9q2']);
+    expect(writes).toEqual(['ace-k3f9q28b']);
   });
 
   test('switching a class within its family keeps the element class', async () => {
-    await show('atom-k3f9q2 btn-sm', ['btn-lg']);
+    await show('ace-k3f9q28b btn-sm', ['btn-lg']);
     const tag = host.querySelector('.class-tag');
     if (!tag) throw new Error('tag missing');
     await act(async () => {
@@ -88,12 +88,12 @@ describe('ClassInput and element classes', () => {
     const option = [...document.querySelectorAll('.class-family .dd-option')].find((el) => el.textContent === 'btn-lg');
     if (!(option instanceof HTMLElement)) throw new Error('family menu did not offer btn-lg');
     await act(async () => { option.click(); });
-    expect(writes.at(-1)).toBe('atom-k3f9q2 btn-lg');
+    expect(writes.at(-1)).toBe('ace-k3f9q28b btn-lg');
   });
 
   test('autocomplete does not offer an element class', async () => {
-    await show('card atom-k3f9q2', ['atom-k3f9q2', 'atom-hero']);
-    await type('atom');
-    expect(offered()).toEqual(['atom-hero']);
+    await show('card ace-k3f9q28b', ['ace-k3f9q28b', 'ace-hero']);
+    await type('ace');
+    expect(offered()).toEqual(['ace-hero']);
   });
 });

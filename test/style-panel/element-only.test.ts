@@ -5,12 +5,12 @@ import { defaultSelectorTokens, tokensToSelector } from '../../electron-renderer
 import type { ClassToken } from '../../electron-renderer/features/style-panel/components/ClassPicker.tsx';
 
 describe('Style this element only', () => {
-  test('an element with no atom class mints one', () => {
+  test('an element with no element class mints one', () => {
     expect(elementOnlyAction('element', ['card', 'card-title'])).toEqual({ kind: 'mint' });
   });
 
-  test('an element that already has an atom class selects it and mints nothing', () => {
-    expect(elementOnlyAction('element', ['card', 'atom-x1y2z3'])).toEqual({ kind: 'select', className: 'atom-x1y2z3' });
+  test('an element that already has an element class selects it and mints nothing', () => {
+    expect(elementOnlyAction('element', ['card', 'ace-x1y2z3j1'])).toEqual({ kind: 'select', className: 'ace-x1y2z3j1' });
   });
 
   test('a component instance is disabled and says why', () => {
@@ -39,7 +39,7 @@ describe('the default edit target', () => {
   });
 
   test('an element class wins the default over the first class', () => {
-    expect(target([tag, cls('card'), cls('atom-x1y2z3')])).toBe('.atom-x1y2z3');
+    expect(target([tag, cls('card'), cls('ace-x1y2z3j1')])).toBe('.ace-x1y2z3j1');
     expect(target([tag, cls('card'), cls('big')])).toBe('.card');
   });
 });

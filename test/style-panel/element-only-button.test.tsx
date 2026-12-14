@@ -8,6 +8,7 @@ import type { MatchedSelector } from '../../electron-renderer/features/style-pan
 import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts';
 import { HostReaderContext } from '../../electron-renderer/features/style-panel/styleStoreReader.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 
 function chip(text: string): MatchedSelector {
   return { text, key: text, specificity: [0, 1, 0], state: '', simple: true };
@@ -61,18 +62,19 @@ describe('Style this element only', () => {
     return found;
   };
 
-  test('an element with no atom class gets a new one and its chip is picked', async () => {
+  test('an element with no element class gets a new one and its chip is picked', async () => {
     await show({ id: 'n1', kind: 'element', name: 'h1' });
     await act(async () => { button().click(); });
     expect(added).toHaveLength(1);
-    expect(added[0]).toMatch(/^\.atom-[a-z0-9]{6}$/);
+    expect(added[0]?.startsWith('.')).toBe(true);
+    expect(isElementClass(added[0]?.slice(1) ?? '')).toBe(true);
     expect(selected).toEqual([]);
   });
 
-  test('an element that already has an atom class picks that chip and adds nothing', async () => {
-    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'title atom-k3m9p2' } } });
+  test('an element that already has an element class picks that chip and adds nothing', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'title ace-k3m9p22h' } } });
     await act(async () => { button().click(); });
-    expect(selected).toEqual(['.atom-k3m9p2']);
+    expect(selected).toEqual(['.ace-k3m9p22h']);
     expect(added).toEqual([]);
   });
 
@@ -89,9 +91,9 @@ describe('Style this element only', () => {
     expect(host.textContent).not.toContain('Style this element only');
   });
 
-  test('an atom class chip carries an element badge and other chips do not', async () => {
-    await show({ id: 'n1', kind: 'element', name: 'h1' }, [chip('.atom-k3m9p2'), chip('.card')]);
+  test('an element class chip carries an element badge and other chips do not', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1' }, [chip('.ace-k3m9p22h'), chip('.card')]);
     const chips = [...host.querySelectorAll('.embed-editor_selector-chip')].map((el) => el.textContent);
-    expect(chips).toEqual(['.atom-k3m9p2 element', '.card']);
+    expect(chips).toEqual(['.ace-k3m9p22h element', '.card']);
   });
 });

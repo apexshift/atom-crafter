@@ -30,8 +30,8 @@ describe('Add a selector and element classes', () => {
     const reader = fakeHostReader({
       nodes: [{ id: 'n2', kind: 'element', name: 'p' }],
       selectedId: 'n2',
-      projectClasses: ['atom-k3f9q2', 'atom-hero'],
-      markupClasses: ['atom-k3f9q2', 'atom-hero'],
+      projectClasses: ['ace-k3f9q28b', 'ace-hero'],
+      markupClasses: ['ace-k3f9q28b', 'ace-hero'],
     });
     await act(async () => {
       root.render(
@@ -71,15 +71,15 @@ describe('Add a selector and element classes', () => {
 
   test('another element is not offered an element class from the project or markup lists', async () => {
     await show([]);
-    await type('atom');
-    expect(offered()).toEqual(['.atom-hero']);
+    await type('ace');
+    expect(offered()).toEqual(['.ace-hero']);
     await type('k3f');
     expect(offered()).toEqual([]);
   });
 
   test('the element still sees its own element class', async () => {
-    await show([{ selector: '.atom-k3f9q2', kind: 'class' }]);
+    await show([{ selector: '.ace-k3f9q28b', kind: 'class' }]);
     await type('k3f');
-    expect(offered()).toEqual(['.atom-k3f9q2']);
+    expect(offered()).toEqual(['.ace-k3f9q28b']);
   });
 });

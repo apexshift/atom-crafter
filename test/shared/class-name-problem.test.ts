@@ -2,11 +2,11 @@
 import { describe, expect, test } from 'vitest';
 import { classNameMessage, classNameProblem } from '../../shared/classRename.ts';
 
-const taken = new Set(['card', 'button-primary', 'atom-k3f9q2']);
+const taken = new Set(['card', 'button-primary', 'ace-k3f9q28b']);
 
 describe('classNameProblem', () => {
   test('accepts a free, valid class name', () => {
-    expect(classNameProblem('hero-title', 'atom-k3f9q2', taken)).toBeNull();
+    expect(classNameProblem('hero-title', 'ace-k3f9q28b', taken)).toBeNull();
     expect(classNameProblem('_x', 'card', taken)).toBeNull();
     expect(classNameProblem('-x1', 'card', taken)).toBeNull();
   });
