@@ -36,7 +36,8 @@ import {
 } from '../../engine/page/pageModel';
 import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../engine/asset/astroAssets.js';
 import { QUERY_MARK } from '../../engine/page/dataSuggest.js';
-import { frontmatterText } from '../../engine/astro/print.ts';
+import { frontmatterText, serializePage } from '../../engine/astro/print.ts';
+import { parsePage } from '../../engine/astro/parsePage.ts';
 import { childrenOf, nameOf, propsOf, type Props } from '../../engine/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
@@ -194,30 +195,37 @@ describe('pageModel — setNodeText', () => {
 });
 
 describe('pageModel — setComment', () => {
-  test('inserts a comment node above the target', () => {
-    const model = page([element('h', 'h1')]);
-    const { model: next } = setComment(model, 'h', 'Hero');
-    expect(next.nodes[0].kind).toBe('comment');
-    expect(kindOf(next.nodes[0], 'comment').value).toBe(' Hero ');
-    expect(next.nodes[1].id).toBe('h');
+  const source = (body: string) => `---\n---\n${body}\n`;
+  const relabel = (body: string, text: string) => {
+    const parsed = parsePage(source(body));
+    if (!parsed.editable) throw new Error(parsed.reason);
+    const model = parsed.model;
+    const target = model.nodes.find((n) => n.kind === 'element');
+    if (!target) throw new Error('no element');
+    return serializePage(setComment(model, target.id, text).model);
+  };
+
+  test('a new label is written as a JSX comment above the element', () => {
+    expect(relabel('<section class="hero"></section>', 'Hero')).toBe(source('{/* Hero */}\n<section class="hero"></section>'));
   });
 
-  test('clears the comment node when the text is empty', () => {
-    const model = page([
-      { id: 'n', kind: 'comment', value: ' Hero ' },
-      element('h', 'h1'),
-    ]);
-    const { model: next } = setComment(model, 'h', '');
-    expect(next.nodes.map((n) => n.id)).toEqual(['h']);
+  test('renaming an HTML-comment label keeps it an HTML comment', () => {
+    expect(relabel('<!-- Hero -->\n<section></section>', 'Intro')).toBe(source('<!-- Intro -->\n<section></section>'));
+  });
+
+  test('renaming a JSX-comment label keeps it a JSX comment', () => {
+    expect(relabel('{/* Hero */}\n<section></section>', 'Intro')).toBe(source('{/* Intro */}\n<section></section>'));
+  });
+
+  test('an empty label removes the comment, in either form', () => {
+    expect(relabel('<!-- Hero -->\n<section></section>', '  ')).toBe(source('<section></section>'));
+    expect(relabel('{/* Hero */}\n<section></section>', '')).toBe(source('<section></section>'));
   });
 
   test('keeps a divider rule when rewriting the label', () => {
-    const model = page([
-      { id: 'n', kind: 'comment', value: ' --------------- CTA ' },
-      element('s', 'section'),
-    ]);
-    const { model: next } = setComment(model, 's', 'Call to action');
-    expect(kindOf(next.nodes[0], 'comment').value).toMatch(/-+ Call to action /);
+    expect(relabel('<!-- --------------- CTA -->\n<section></section>', 'Call to action')).toMatch(
+      /<!-- -+ Call to action -->\n<section><\/section>/,
+    );
   });
 });
 

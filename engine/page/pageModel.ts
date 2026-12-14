@@ -470,7 +470,7 @@ export function setComment(model: PageModel, nodeId: string, text: string): SetC
       const value = noteValue(existing?.value, body);
       if (value == null) return;
       if (existing) existing.value = value;
-      else list.splice(index, 0, { id: newId(), kind: 'comment', value });
+      else list.splice(index, 0, { id: newId(), kind: 'comment', value, jsx: true });
     }),
   };
 }
