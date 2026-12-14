@@ -18,6 +18,9 @@ import type {
   ProjectClassesUsedElsewhereRequest,
   ProjectCloneGithubRequest,
   ProjectCreateAtomDesignSystemRequest,
+  LayerUpgradeApplyRequest,
+  LayerUpgradePlanRequest,
+  LayerUpgradeReceipt,
   ProjectCreateStarterRequest,
   ProjectCreateStarterResult,
   RecentsRefreshResult,
@@ -411,6 +414,12 @@ export const ipc = {
     write: (payload: FrameworkWriteRequest) => invoke(() => window.bridge.designSystemWrite(payload), 'design-system/unknown'),
     remove: () => invoke(() => window.bridge.designSystemRemove(), 'design-system/unknown'),
     entitled: (projectPath?: string) => invoke(() => window.bridge.designSystemEntitled(projectPath), 'design-system/unknown'),
+  },
+  layerUpgrade: {
+    plan:    (payload: LayerUpgradePlanRequest) => invoke(() => window.bridge.layerUpgradePlan(payload)),
+    apply:   (payload: LayerUpgradeApplyRequest) => invoke(() => window.bridge.layerUpgradeApply(payload)),
+    restore: (payload: LayerUpgradeReceipt) => invoke(() => window.bridge.layerUpgradeRestore(payload)),
+    decline: () => invoke(() => window.bridge.layerUpgradeDecline()),
   },
   breakpoints: {
     read:  () => invoke(() => window.bridge.breakpointsRead(), 'breakpoints/unknown'),

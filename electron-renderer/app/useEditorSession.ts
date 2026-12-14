@@ -19,6 +19,7 @@ import { STRUCTURE_TAB } from "../primitives/ui/managerViewIds.ts";
 import { usePageEditActions } from "../features/pages/usePageEditActions.ts";
 import { usePageFileActions } from "../features/pages/usePageFileActions.ts";
 import { useHistoryActions } from "../features/git/useHistoryActions.ts";
+import { openLayerUpgrade } from "../features/layer-upgrade/LayerUpgradeHost.tsx";
 import { usePreviewMode } from "./usePreviewMode.ts";
 import { useEditorShortcuts } from "./useEditorShortcuts.ts";
 import { usePageData } from "./usePageData.ts";
@@ -195,6 +196,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
   const { openComponent } = drilling;
   const panelCtx: EditorPanelContextValue = {
     showToast,
+    openLayerUpgrade,
     flushSave,
     pathFor,
     setManagerView: (panel, v) => useWorkspaceStore.getState().setView(panel, v),

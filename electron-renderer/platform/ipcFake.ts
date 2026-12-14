@@ -452,6 +452,11 @@ export const ipcFake: BridgeApi = {
   designSystemRemove: resolve,
   designSystemEntitled: resolve,
 
+  layerUpgradePlan: resolve,
+  layerUpgradeApply: resolve,
+  layerUpgradeRestore: resolve,
+  layerUpgradeDecline: resolve,
+
   // Breakpoints
   breakpointsRead: resolve,
   breakpointsWrite: resolve,

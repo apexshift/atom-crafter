@@ -39,6 +39,7 @@ import { registerAssets, cleanupAssets } from '../assets/assets.ts';
 import { registerStyles, cleanupStyles } from '../style/styles.ts';
 import { registerContent, cleanupContent } from '../content/content.ts';
 import { registerProject, cleanupProject } from '../project/project.ts';
+import { registerLayerUpgrade } from '../project/layerUpgrade.ts';
 import { registerDev, cleanupDev } from '../preview/dev.ts';
 import { registerFramework, cleanupFramework } from '../design-system/framework.ts';
 import { migrateDesignSystemFiles } from '../design-system/designSystemMigrate.ts';
@@ -336,6 +337,7 @@ void app.whenReady().then(() => {
   registerColumnGuides({ send, projectRoot, getWindow });
   registerComponentProperties({ projectRoot });
   registerWp({ send, projectRoot });
+  registerLayerUpgrade({ projectRoot });
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

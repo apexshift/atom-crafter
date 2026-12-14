@@ -173,6 +173,11 @@ if (process.isMainFrame) {
     designSystemRemove: invoke('design-system:remove'),
     designSystemEntitled: invoke('design-system:entitled'),
 
+    layerUpgradePlan: relay('layer-upgrade:plan'),
+    layerUpgradeApply: relay('layer-upgrade:apply'),
+    layerUpgradeRestore: relay('layer-upgrade:restore'),
+    layerUpgradeDecline: invoke('layer-upgrade:decline'),
+
     // Breakpoints (canvas + style panel width bands)
     breakpointsRead: invoke('breakpoints:read'),
     breakpointsWrite: invoke('breakpoints:write'),

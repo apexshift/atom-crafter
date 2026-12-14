@@ -277,6 +277,11 @@ export interface BridgeApi {
   designSystemRemove: () => Promise<{ ok: true }>;
   designSystemEntitled: (projectPath?: string) => Promise<boolean>;
 
+  layerUpgradePlan: Invoke<'layer-upgrade:plan'>;
+  layerUpgradeApply: Invoke<'layer-upgrade:apply'>;
+  layerUpgradeRestore: Invoke<'layer-upgrade:restore'>;
+  layerUpgradeDecline: () => Promise<{ ok: true }>;
+
   // Breakpoints
   breakpointsRead: () => Promise<Breakpoint[]>;
   breakpointsWrite: (payload: BreakpointsWriteRequest) => Promise<{ ok: true }>;

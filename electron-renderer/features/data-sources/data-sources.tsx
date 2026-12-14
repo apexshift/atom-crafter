@@ -6,13 +6,14 @@ import { usePageStore, selectProject } from '../../client/page/usePageStore.ts';
 
 function DataSourcesBody() {
   const project = usePageStore(selectProject);
-  const { showToast, setManagerView } = useEditorPanel();
+  const { showToast, setManagerView, openLayerUpgrade } = useEditorPanel();
   if (!project) return null;
   return (
     <DataSourcesPanel
       project={project}
       showToast={showToast}
       onOpenCms={() => setManagerView('manager', 'cms')}
+      onUpgradeStyles={openLayerUpgrade}
     />
   );
 }

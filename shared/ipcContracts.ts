@@ -16,6 +16,7 @@ import type { TerminalChannels } from './ipcContracts/terminal.ts';
 import type { BreakpointsChannels } from './ipcContracts/breakpoints.ts';
 import type { StyleChannels, WriteConflict } from './ipcContracts/styles.ts';
 import type { DesignSystemChannels } from './ipcContracts/designSystem.ts';
+import type { LayerUpgradeChannels } from './ipcContracts/layerUpgrade.ts';
 import type { ComponentPropertiesChannels } from './ipcContracts/componentProperties.ts';
 import type { DevServerChannels } from './ipcContracts/devServer.ts';
 import type { AssetsChannels } from './ipcContracts/assets.ts';
@@ -34,6 +35,7 @@ export type * from './ipcContracts/terminal.ts';
 export type * from './ipcContracts/breakpoints.ts';
 export type * from './ipcContracts/styles.ts';
 export type * from './ipcContracts/designSystem.ts';
+export type * from './ipcContracts/layerUpgrade.ts';
 export type * from './ipcContracts/componentProperties.ts';
 export type * from './ipcContracts/devServer.ts';
 export type * from './ipcContracts/assets.ts';
@@ -171,6 +173,7 @@ export type IpcChannels = CoreChannels
   & DesignSystemChannels
   & DevServerChannels
   & GitChannels
+  & LayerUpgradeChannels
   & ProjectChannels
   & StyleChannels
   & TerminalChannels

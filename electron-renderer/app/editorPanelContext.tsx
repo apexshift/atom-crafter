@@ -127,6 +127,7 @@ export type EditorPanelContextValue = {
   renameClass: (from: string, to: string) => Promise<boolean>;
   setNodesHidden: (nodeIds: readonly string[], hidden: boolean) => void;
   writeStyleNode: (nodeId: string, css: string, immediate?: boolean) => boolean;
+  openLayerUpgrade: () => void;
 };
 
 const EditorPanelContext = createContext<EditorPanelContextValue | null>(null);

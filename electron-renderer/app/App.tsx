@@ -488,6 +488,7 @@ export default function App() {
       showToast={showToast}
       flushSave={flushSave}
       reloadFromDisk={reloadFromDisk}
+      bumpHistoryTick={bumpHistoryTick}
       refreshGit={refreshGit}
     />
   );

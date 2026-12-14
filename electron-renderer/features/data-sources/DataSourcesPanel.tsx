@@ -25,6 +25,17 @@ interface DataSourcesPanelProps {
   project: { path: string };
   showToast: ShowToast;
   onOpenCms?: () => void;
+  onUpgradeStyles?: () => void;
+}
+
+function ProjectStyles({ onUpgradeStyles }: { onUpgradeStyles: () => void }) {
+  return (
+    <section aria-label="Project styles" style={{ marginTop: 16 }}>
+      <button type="button" onClick={onUpgradeStyles}>
+        Upgrade styles to cascade layers…
+      </button>
+    </section>
+  );
 }
 
 // ── URL edit state ───────────────────────────────────────────────────────────
@@ -33,7 +44,7 @@ type UrlEditPhase = 'idle' | 'editing' | 'testing' | 'saving';
 
 // ── Main component ───────────────────────────────────────────────────────────
 
-export default function DataSourcesPanel({ project, showToast, onOpenCms }: DataSourcesPanelProps) {
+export default function DataSourcesPanel({ project, showToast, onOpenCms, onUpgradeStyles }: DataSourcesPanelProps) {
   const [sources, setSources] = useState<WpSourceEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -192,6 +203,7 @@ export default function DataSourcesPanel({ project, showToast, onOpenCms }: Data
             Add WordPress source
           </button>
         </div>
+        {onUpgradeStyles && <ProjectStyles onUpgradeStyles={onUpgradeStyles} />}
       </div>
     );
   }
@@ -328,6 +340,7 @@ export default function DataSourcesPanel({ project, showToast, onOpenCms }: Data
           </div>
         );
       })}
+      {onUpgradeStyles && <ProjectStyles onUpgradeStyles={onUpgradeStyles} />}
     </div>
   );
 }
