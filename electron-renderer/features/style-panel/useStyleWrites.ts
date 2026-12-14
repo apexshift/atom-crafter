@@ -261,9 +261,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       clearPending(doc.source.key)
-      if (commitSheet && sheetProject) {
+      const adds = targets.filter((t) => t.minted).map(({ nodeId, className }) => ({ nodeId, className }))
+      if (commitSheet && sheetProject && (adds.length || res.code !== before)) {
         commitSheet({
-          adds: targets.filter((t) => t.minted).map(({ nodeId, className }) => ({ nodeId, className })),
+          adds,
           extendUndo: extendWithStyleWrite(doc, elementSheetPath(sheetProject), before, res.code),
         })
       }
