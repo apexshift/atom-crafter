@@ -11,6 +11,7 @@ import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMed
 import { elementSheetDoc, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
 import { ELEMENT_SHEET } from '../../../shared/elementClass.ts'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
+import { inWriteScope } from './lib/css-layers'
 import {
   liveSuppressMessage,
   restoreRegionCss,
@@ -156,7 +157,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         } else if (!embedCtx) {
           oneOk = createRuleAtRoot(region, fullSelector, prop, value, important)
         } else {
-          const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx)
+          const block = listAtRuleBlocks(region).find((b) => b.atContext.join(' › ') === embedCtx && inWriteScope(b.node))
           oneOk = block
             ? createRuleInAtRule(block.node, fullSelector, prop, value, important)
             : createRuleInQuery(region, embedCtx, fullSelector, prop, value, important)

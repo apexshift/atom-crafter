@@ -115,6 +115,15 @@ and at most one state pseudo. Nested CSS, custom queries, grouped/complex
 selectors, and multi-pseudo selectors (`:active:hover`) fall back to the old
 direct AST-patch path (`lib/css.ts`'s declaration helpers), unaffected.
 
+In a layered stylesheet, one whose first rule is the order line
+`@layer ac.reset, ac.framework, ac.theme, ac.shared;`, the region root above
+means its one `@layer ac.shared { … }` block. Everything the panel writes goes
+in that block: the model block, a new rule, a new query and a new nest.
+[`lib/css-layers.ts`](./lib/css-layers.ts) finds the block, and the first write
+creates it right after the order line. A rule outside the block is edited
+where it is and is never claimed. A stylesheet without the order line is
+written as before. See [ADR 0020](../../../docs/adr/0020-element-class-wins-by-cascade-layer.md).
+
 [`lib/cascade.ts`](./lib/cascade.ts) turns the raw matched rules into a
 rule-centric `RuleModel`: one card per matching rule, with per-declaration
 cascade status (`winning` / `overriddenBy`) computed via `!important` →

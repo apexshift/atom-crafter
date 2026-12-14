@@ -11,6 +11,7 @@ import type { ParsedDeclaration, ParsedRule, StyleRegion } from './types'
 import { parseSelectorList } from './selectors'
 import { selectorKey } from './resolved'
 import { formatNestSource, type NestStep } from './nest-identity'
+import { writeContainer } from './css-layers'
 
 // A direct child rule of `container` whose selector is the SAME target as `selector`
 // (by selectorKey, so `.a.b` === `.b.a`) — used to merge into an existing rule rather
@@ -412,7 +413,7 @@ export function createNestedRule(
   const cleanValue = value.trim()
   if (!cleanProp || !cleanValue) return false
   const norm = (t: string) => t.replace(/\s+/g, '').toLowerCase()
-  let container: Root | Rule | AtRule = region.root
+  let container: Root | Rule | AtRule = writeContainer(region.root)
   for (const step of path) {
     if (step.kind === 'selector') {
       let found: Rule | null = null
@@ -512,9 +513,9 @@ export function listAtRuleBlocks(region: StyleRegion): AtRuleBlock[] {
 // (empty) region has no sibling for postcss to infer spacing from, so it renders the
 // first child flush against the `<style>` tag (`<style>@media …`); force a leading
 // newline in that case. Non-empty roots already infer a `\n` before from siblings.
-function appendTopLevel(root: Root, node: ChildNode): void {
-  const wasEmpty = !root.nodes || root.nodes.length === 0
-  root.append(node)
+function appendTopLevel(top: Root | AtRule, node: ChildNode): void {
+  const wasEmpty = !top.nodes || top.nodes.length === 0
+  top.append(node)
   if (wasEmpty) node.raws.before = '\n'
 }
 
@@ -555,13 +556,14 @@ export function createRuleInMedia(
   if (!region.root) return false
   const norm = (text: string) => text.replace(/\s+/g, '').toLowerCase()
   const want = norm(params)
+  const top = writeContainer(region.root)
   let target: AtRule | null = null
-  region.root.walkAtRules('media', (atRule) => {
+  top.walkAtRules('media', (atRule) => {
     if (!target && norm(atRule.params) === want) target = atRule
   })
   if (!target) {
     target = postcss.atRule({ name: 'media', params })
-    appendTopLevel(region.root, target)
+    appendTopLevel(top, target)
   }
   return createRuleInAtRule(target, selector, prop, value, important)
 }
@@ -581,33 +583,8 @@ export function createRuleInQuery(
   value: string,
   important: boolean,
 ): boolean {
-  if (!region.root) return false
-  const segments = atContextKey.split('›').map((seg) => seg.trim()).filter(Boolean)
-  const norm = (t: string) => t.replace(/\s+/g, '').toLowerCase()
-  let container: Root | AtRule = region.root
-  for (const seg of segments) {
-    const m = /^@(\w+)\s*([\s\S]*)$/.exec(seg)
-    if (!m) return false
-    const name = m[1].toLowerCase()
-    const params = m[2].trim()
-    let found: AtRule | null = null
-    container.each((n) => {
-      if (!found && n.type === 'atrule'
-        // eslint-disable-next-line local/no-unvalidated-assertion
-        && (n as AtRule).name.toLowerCase() === name
-        // eslint-disable-next-line local/no-unvalidated-assertion
-        && norm((n as AtRule).params) === norm(params)) found = n as AtRule
-    })
-    if (!found) {
-      found = postcss.atRule({ name, params })
-      if (container === region.root) appendTopLevel(region.root, found)
-      else container.append(found)
-    }
-    container = found
-  }
-  if (container === region.root) return false // no query segment
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  return createRuleInAtRule(container as AtRule, selector, prop, value, important)
+  const block = ensureQueryChain(region, atContextKey)
+  return block ? createRuleInAtRule(block, selector, prop, value, important) : false
 }
 
 
@@ -625,10 +602,11 @@ export function createRuleAtRoot(
   if (!cleanProp || !cleanValue) return false
   // Merge into an existing top-level rule for this selector, else append a new one — so
   // adding a selector that the embed already has extends that rule instead of duplicating it.
-  const existing = findChildRuleBySelector(region.root, selector)
+  const top = writeContainer(region.root)
+  const existing = findChildRuleBySelector(top, selector)
   const rule = existing ?? postcss.rule({ selector })
   setDeclOnRule(rule, cleanProp, cleanValue, important)
-  if (!existing) appendTopLevel(region.root, rule)
+  if (!existing) appendTopLevel(top, rule)
   return true
 }
 
@@ -640,15 +618,20 @@ export function createRuleAtRoot(
  * property is written into it. Returns false for an empty key or missing root.
  */
 export function ensureQueryBlock(region: StyleRegion, atContextKey: string): boolean {
-  const root = region.root
-  if (!root) return false
+  return ensureQueryChain(region, atContextKey) !== null
+}
+
+function ensureQueryChain(region: StyleRegion, atContextKey: string): AtRule | null {
+  if (!region.root) return null
   const segments = atContextKey.split('›').map((seg) => seg.trim()).filter(Boolean)
-  if (!segments.length) return false
+  if (!segments.length) return null
   const norm = (t: string) => t.replace(/\s+/g, '').toLowerCase()
-  let container: Root | AtRule = root
+  const top = writeContainer(region.root)
+  let block: AtRule | null = null
   for (const seg of segments) {
+    const container: Root | AtRule = block ?? top
     const m = /^@(\w+)\s*([\s\S]*)$/.exec(seg)
-    if (!m) return false
+    if (!m) return null
     const name = m[1].toLowerCase()
     const params = m[2].trim()
     let found: AtRule | null = null
@@ -661,12 +644,12 @@ export function ensureQueryBlock(region: StyleRegion, atContextKey: string): boo
     })
     if (!found) {
       found = postcss.atRule({ name, params })
-      if (container === root) appendTopLevel(root, found)
-      else container.append(found)
+      if (block) block.append(found)
+      else appendTopLevel(top, found)
     }
-    container = found
+    block = found
   }
-  return true
+  return block
 }
 
 /**
@@ -676,10 +659,10 @@ export function ensureQueryBlock(region: StyleRegion, atContextKey: string): boo
  * empty path or missing root.
  */
 export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
-  const root = region.root
-  if (!root || !path.length) return false
+  if (!region.root || !path.length) return false
   const norm = (t: string) => t.replace(/\s+/g, '').toLowerCase()
-  let container: Root | Rule | AtRule = root
+  const top = writeContainer(region.root)
+  let container: Root | Rule | AtRule = top
   for (const step of path) {
     if (step.kind === 'selector') {
       let found: Rule | null = null
@@ -689,7 +672,7 @@ export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
       })
       if (!found) {
         found = postcss.rule({ selector: step.selector })
-        if (container === root) appendTopLevel(root, found)
+        if (container === top) appendTopLevel(top, found)
         else container.append(found)
       }
       container = found
@@ -704,7 +687,7 @@ export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
       })
       if (!found) {
         found = postcss.atRule({ name: step.name, params: step.params })
-        if (container === root) appendTopLevel(root, found)
+        if (container === top) appendTopLevel(top, found)
         else container.append(found)
       }
       container = found

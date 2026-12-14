@@ -37,8 +37,9 @@
 // as a single StateKey) keep using the old AST-patch path. A nested selector
 // typed on Add a selector is stored here as its nest path and compiled as CSS nesting.
 
-import postcss, { type AtRule, type ChildNode, type Comment, type Declaration, type Rule, type Root } from 'postcss'
+import postcss, { type AtRule, type ChildNode, type Comment, type Container, type Declaration, type Rule, type Root } from 'postcss'
 import { directDecls, type NestStep } from './css'
+import { readContainer, writeContainer } from './css-layers'
 import { nestPathsEqual } from './nest-identity'
 import { canonicalCompound } from './selectors'
 import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved'
@@ -295,7 +296,7 @@ function isMarker(node: ChildNode, text: string): node is Comment {
  *  everything, if the marker isn't there yet). What claiming is allowed to touch. */
 function handAuthoredChildren(root: Root): ChildNode[] {
   const out: ChildNode[] = []
-  root.each((node) => {
+  readContainer(root)?.each((node) => {
     if (isMarker(node, MODEL_MARKER_START)) return false
     out.push(node)
   })
@@ -307,7 +308,7 @@ function handAuthoredChildren(root: Root): ChildNode[] {
 function removeModelNodes(root: Root): void {
   const toRemove: ChildNode[] = []
   let inModel = false
-  root.each((node) => {
+  readContainer(root)?.each((node) => {
     if (isMarker(node, MODEL_MARKER_START)) { inModel = true; toRemove.push(node); return }
     if (isMarker(node, MODEL_MARKER_END)) { inModel = false; toRemove.push(node); return }
     if (inModel) toRemove.push(node)
@@ -362,7 +363,7 @@ export function readModelFromRoot(root: Root, defs: readonly BreakpointDef[]): S
     }
     at.each((child) => ingestNode(child, breakpoint, next))
   }
-  root.each((node) => {
+  readContainer(root)?.each((node) => {
     if (isMarker(node, MODEL_MARKER_START)) { inModel = true; return }
     if (isMarker(node, MODEL_MARKER_END)) { inModel = false; return false }
     if (!inModel) return
@@ -389,9 +390,10 @@ export function applyModelToRoot(root: Root, model: StyleModel, defs: readonly B
   removeModelNodes(root)
   const built = buildModelRoot(model, defs)
   if (!built.nodes.length) return
-  root.append(postcss.comment({ text: MODEL_MARKER_START }))
-  built.each((node) => { root.append(node) })
-  root.append(postcss.comment({ text: MODEL_MARKER_END }))
+  const container = writeContainer(root)
+  container.append(postcss.comment({ text: MODEL_MARKER_START }))
+  built.each((node) => { container.append(node) })
+  container.append(postcss.comment({ text: MODEL_MARKER_END }))
 }
 
 
@@ -411,15 +413,19 @@ export function stripBreakpointFromRoot(root: Root, breakpoint: BreakpointId, de
 }
 
 
+function isTopLevel(container: Container): boolean {
+  return container.type === 'root' || container === readContainer(container.root())
+}
+
 /** True when `node` currently sits inside the compiled model block (vs. the
  *  hand-authored zone) — the read side of the claim boundary. */
 export function isModelOwned(root: Root, node: ChildNode): boolean {
   let top: ChildNode = node
   // eslint-disable-next-line local/no-unvalidated-assertion
-  while (top.parent && top.parent.type !== 'root') top = top.parent as ChildNode
+  while (top.parent && !isTopLevel(top.parent)) top = top.parent as ChildNode
   let inModel = false
   let owned = false
-  root.each((child) => {
+  readContainer(root)?.each((child) => {
     if (isMarker(child, MODEL_MARKER_START)) { inModel = true; return }
     if (isMarker(child, MODEL_MARKER_END)) { inModel = false; return }
     if (child === top) { owned = inModel; return false }
@@ -512,12 +518,12 @@ export function nestPathFromNode(node: Rule): NestStep[] | null {
       steps.unshift({ kind: 'selector', selector: current.selector.trim() })
     } else {
       const name = current.name.toLowerCase()
-      if (current.parent?.type === 'root' && name === 'media') break
+      if (current.parent && isTopLevel(current.parent) && name === 'media') break
       if (!NEST_QUERY.has(name)) return null
       steps.unshift({ kind: 'atrule', name, params: current.params.trim() })
     }
     const parent = current.parent
-    if (!parent || parent.type === 'root') break
+    if (!parent || isTopLevel(parent)) break
     if (parent.type !== 'rule' && parent.type !== 'atrule') return null
     current = parent
   }
@@ -527,7 +533,7 @@ export function nestPathFromNode(node: Rule): NestStep[] | null {
 function breakpointWrapping(node: Rule, defs: readonly BreakpointDef[]): BreakpointId | null {
   let top: ChildNode = node
   // eslint-disable-next-line local/no-unvalidated-assertion
-  while (top.parent && top.parent.type !== 'root') top = top.parent as ChildNode
+  while (top.parent && !isTopLevel(top.parent)) top = top.parent as ChildNode
   if (top.type === 'atrule' && (top as AtRule).name.toLowerCase() === 'media') {
     // eslint-disable-next-line local/no-unvalidated-assertion
     const params = (top as AtRule).params
@@ -551,12 +557,13 @@ export function modelEditContext(rule: ParsedRule, defs: readonly BreakpointDef[
     if (!breakpoint) return null
     return { root: node.root(), selector: rule.selectorText, breakpoint, state: '', nest }
   }
+  const top = readContainer(node.root())
   let breakpoint: BreakpointId
-  if (parent.type === 'root') {
+  if (parent === top) {
     breakpoint = baseBreakpoint(defs).id
   // eslint-disable-next-line local/no-unvalidated-assertion
   } else if (parent.type === 'atrule' && (parent as AtRule).name.toLowerCase() === 'media') {
-    if (parent.parent?.type !== 'root') return null
+    if (parent.parent !== top) return null
     // eslint-disable-next-line local/no-unvalidated-assertion
     const bp = breakpointForAtContext(`@media ${(parent as AtRule).params}`, defs)
     if (!bp) return null

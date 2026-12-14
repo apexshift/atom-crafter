@@ -375,6 +375,10 @@ _Avoid_: atom-uuid (it is not a UUID), atom class, element ID, default class
 `src/styles/elements.css`, the one project-wide stylesheet that holds every **element class** rule, outside any cascade layer. The app owns it. The app creates it the first time it writes an element-class rule, and a page imports it once one of its elements has such a rule. Copying an element copies its rules inside this file, so a paste on another page keeps the look. Deleting an element removes its rules from this file only and never touches the user's own stylesheets.
 _Avoid_: elements.css (in prose), element sheet, ID stylesheet
 
+**Layered stylesheet**:
+A project stylesheet or `<style>` block whose first rule is the order line `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. Every rule the Style panel writes in it, with its states, breakpoints, queries and nesting, goes inside its one `@layer ac.shared { … }` block, which the first write creates right after the order line. A rule outside that block stays where it is: an edit changes it in place, and the style model never claims it. The Style panel never writes the order line. A stylesheet without it is unlayered and keeps getting unlayered rules. The **element stylesheet** never carries the order line, so **element class** rules stay unlayered and win over shared classes.
+_Avoid_: layered file, cascade-layer stylesheet
+
 **Hidden element**:
 An element with the `hidden` attribute in the source, so it is hidden on the built site and on the canvas. **Hide element** sets it, and it holds even when the element's own styles set a `display`. Distinct from an element hidden on the canvas only, which is a temporary editing aid that is never written to the source.
 _Avoid_: invisible element, display none
