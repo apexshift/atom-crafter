@@ -40,6 +40,7 @@
 import postcss, { type AtRule, type ChildNode, type Comment, type Container, type Declaration, type Rule, type Root } from 'postcss'
 import { directDecls, type NestStep } from './css'
 import { readContainer, writeContainer } from './css-layers'
+import { spaceNewBlocks } from './brace-spacing'
 import { nestPathsEqual } from './nest-identity'
 import { canonicalCompound } from './selectors'
 import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved'
@@ -394,6 +395,7 @@ export function applyModelToRoot(root: Root, model: StyleModel, defs: readonly B
   container.append(postcss.comment({ text: MODEL_MARKER_START }))
   built.each((node) => { container.append(node) })
   container.append(postcss.comment({ text: MODEL_MARKER_END }))
+  spaceNewBlocks(root)
 }
 
 

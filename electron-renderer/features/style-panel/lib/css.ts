@@ -12,6 +12,7 @@ import { parseSelectorList } from './selectors'
 import { selectorKey } from './resolved'
 import { formatNestSource, type NestStep } from './nest-identity'
 import { writeContainer } from './css-layers'
+import { spaceNewBlocks } from './brace-spacing'
 
 // A direct child rule of `container` whose selector is the SAME target as `selector`
 // (by selectorKey, so `.a.b` === `.b.a`) — used to merge into an existing rule rather
@@ -448,12 +449,14 @@ export function createNestedRule(
     ;(container as Rule).append({ prop: cleanProp, value: cleanValue, important })
     // eslint-disable-next-line local/no-unvalidated-assertion
     ;(container as Rule).raws.semicolon = true
+    spaceNewBlocks(region.root)
     return true
   }
   // Leaf is a query → the property styles the enclosing selector as a BARE declaration
   // inside the query (no `& { }` wrapper), placed above any nested rules.
   // eslint-disable-next-line local/no-unvalidated-assertion
   setDeclDirect(container as AtRule, cleanProp, cleanValue, important)
+  spaceNewBlocks(region.root)
   return true
 }
 
@@ -516,7 +519,7 @@ export function listAtRuleBlocks(region: StyleRegion): AtRuleBlock[] {
 function appendTopLevel(top: Root | AtRule, node: ChildNode): void {
   const wasEmpty = !top.nodes || top.nodes.length === 0
   top.append(node)
-  if (wasEmpty) node.raws.before = '\n'
+  if (wasEmpty && top.type === 'root') node.raws.before = '\n'
 }
 
 
@@ -536,6 +539,7 @@ export function createRuleInAtRule(
   const rule = existing ?? postcss.rule({ selector })
   setDeclOnRule(rule, cleanProp, cleanValue, important)
   if (!existing) atRule.append(rule)
+  spaceNewBlocks(atRule.root())
   return true
 }
 
@@ -607,6 +611,7 @@ export function createRuleAtRoot(
   const rule = existing ?? postcss.rule({ selector })
   setDeclOnRule(rule, cleanProp, cleanValue, important)
   if (!existing) appendTopLevel(top, rule)
+  spaceNewBlocks(region.root)
   return true
 }
 
@@ -649,6 +654,7 @@ function ensureQueryChain(region: StyleRegion, atContextKey: string): AtRule | n
     }
     block = found
   }
+  spaceNewBlocks(region.root)
   return block
 }
 
@@ -693,6 +699,7 @@ export function ensureNestPath(region: StyleRegion, path: NestStep[]): boolean {
       container = found
     }
   }
+  spaceNewBlocks(region.root)
   return true
 }
 
