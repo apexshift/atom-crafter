@@ -186,6 +186,10 @@ describe('dependency cruise', () => {
       'electron-main/project/scaffold.ts',
       "import { meta } from '../documents/projectMeta.ts';\nexport const scaffold = meta;\n",
     );
+    writeFile(
+      'electron-main/project/layerUpgrade.ts',
+      "import { meta } from '../documents/projectMeta.ts';\nexport const upgrade = meta;\n",
+    );
     writeFile('electron-renderer/client/git/useGitStore.ts', 'export const git = true;\n');
     writeFile(
       'electron-renderer/page/usePageStore.ts',
@@ -206,6 +210,7 @@ describe('dependency cruise', () => {
     expect(result.output).not.toMatch(/electron-main\/app\/main\.ts → electron-main\/app\/settings\.ts/);
     expect(result.output).not.toMatch(/designSystemProject\.ts → electron-main\/documents\/projectMeta\.ts/);
     expect(result.output).not.toMatch(/scaffold\.ts → electron-main\/documents\/projectMeta\.ts/);
+    expect(result.output).not.toMatch(/layerUpgrade\.ts → electron-main\/documents\/projectMeta\.ts/);
   }, 20_000);
 
   it('keeps frame/ off electron, src, and Node, and keeps electron-main/ off frame/ except preload', () => {
