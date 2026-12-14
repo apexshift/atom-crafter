@@ -9,7 +9,11 @@ import { anchorId, useSelectionStore } from '../../electron-renderer/client/sele
 import type { PageModel, Node, PropValue, Insertable } from '../../engine/page/pageModel';
 import { propsOf, type Props } from '../../engine/page/node';
 import { page } from '../helpers/pageModel.ts';
-import { pasteNode } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
+import { commitElementSheet, pasteNode } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
+import { importElementSheet } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
+import { classesIn } from '../../engine/page/elementClasses.ts';
+import type { UndoExtender } from '../../engine/page/history.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 import { asPreview } from '../../engine/page/previewEdit.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';
 import type { ConfirmDialogResult } from '../../electron-renderer/primitives/ui/ConfirmDialog.tsx';
@@ -711,6 +715,87 @@ describe('usePageModel — applyMutation', () => {
       result.current.dropPageHistory();
     });
     expect(result.current.canUndo()).toBe(false);
+    unmount();
+  });
+});
+
+describe('usePageModel — the first element-class edit is one undo step (#1363)', () => {
+  const IMPORT = "import '../styles/elements.css';";
+  const RULE = '.ace-k3f9q28b {\n  color: red;\n}\n';
+  const importSheet = importElementSheet('/p', '/p/src/pages/index.astro');
+  const ACE = 'ace-k3f9q28b';
+  if (!isElementClass(ACE)) throw new Error(`${ACE} is not an element class`);
+
+  function sheetWrite(sheet: { css: string }, before: string, after: string): UndoExtender {
+    return (edit) => ({
+      ...edit,
+      undo: async () => {
+        await edit.undo();
+        sheet.css = before;
+      },
+      redo: async () => {
+        await edit.redo();
+        sheet.css = after;
+      },
+    });
+  }
+
+  test('one undo takes back the class, the import and the rule, and redo restores all three', async () => {
+    const { result, unmount } = mount();
+    const sheet = { css: RULE };
+    const current = () => result.current.pageState?.model ?? page();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    act(() => {
+      commitElementSheet(
+        { applyMutation: result.current.applyMutation, importElementSheet: importSheet },
+        { nodeId: 'h', className: ACE, extendUndo: sheetWrite(sheet, '', RULE) },
+      );
+    });
+    expect(result.current.historySteps).toEqual({ past: ['Add class ace-k3f9q28b'], future: [] });
+    expect([...classesIn(current().nodes)]).toEqual(['ace-k3f9q28b']);
+    expect(current().extraFrontmatter).toContain(IMPORT);
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect([...classesIn(current().nodes)]).toEqual([]);
+    expect(current().extraFrontmatter ?? '').not.toContain(IMPORT);
+    expect(sheet.css).toBe('');
+    expect(result.current.canUndo()).toBe(false);
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect([...classesIn(current().nodes)]).toEqual(['ace-k3f9q28b']);
+    expect(current().extraFrontmatter).toContain(IMPORT);
+    expect(sheet.css).toBe(RULE);
+    unmount();
+  });
+
+  test('a page that already has the class and the import keeps one sheet row and is not saved', async () => {
+    const { result, persistPage, unmount } = mount();
+    const sheet = { css: RULE };
+    const classed = page([element('h', 'h1', { class: str('ace-k3f9q28b') })], { extraFrontmatter: `${IMPORT}\n` });
+    act(() => {
+      result.current.setPageState(editable(classed));
+    });
+    act(() => {
+      commitElementSheet(
+        { applyMutation: result.current.applyMutation, importElementSheet: importSheet },
+        { nodeId: 'h', className: null, extendUndo: sheetWrite(sheet, '', RULE) },
+      );
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(result.current.historySteps).toEqual({ past: ['Edit styles (src/styles/elements.css)'], future: [] });
+    expect(result.current.pageState?.dirty).toBeFalsy();
+    expect(persistPage).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(sheet.css).toBe('');
+    expect(result.current.pageState?.model).toBe(classed);
     unmount();
   });
 });

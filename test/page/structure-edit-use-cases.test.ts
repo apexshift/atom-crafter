@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { ApplyMutation } from '../../electron-renderer/features/pages/usePageModel.ts';
 import {
   addClassToNode,
+  commitElementSheet,
   setAssetProp,
   insertComponent,
   copyNode,
@@ -22,6 +23,10 @@ import {
   type ChangeLayoutDeps,
 } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
 import type { Node, PageModel } from '../../engine/page/pageModel.ts';
+import type { UndoExtender } from '../../engine/page/history.ts';
+import { importElementSheet } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
+import { classesIn } from '../../engine/page/elementClasses.ts';
+import { isElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import type { ComponentNode, ElementNode } from '../../engine/page/node';
 
 // ----------------------------------------------------------------
@@ -84,6 +89,44 @@ describe('addClassToNode', () => {
     expect(heroNode).toBeDefined();
     // The result model is a new object (immer produces a new reference)
     expect(next?.model).not.toBe(page);
+  });
+});
+
+describe('commitElementSheet', () => {
+  const IMPORT = "import '../styles/elements.css';";
+  const extendUndo: UndoExtender = (edit) => edit;
+  const importSheet = importElementSheet('/p', '/p/src/pages/index.astro');
+  const ACE = 'ace-k3f9q28b';
+  if (!isElementClass(ACE)) throw new Error(`${ACE} is not an element class`);
+
+  function commitOn(page: PageModel, className: ElementClass | null) {
+    const runs: Array<{ result: PageModel; opts: Parameters<ApplyMutation>[1] }> = [];
+    const applyMutation = vi.fn<ApplyMutation>((run, opts) => { runs.push({ result: run(page).model, opts }); });
+    commitElementSheet({ applyMutation, importElementSheet: importSheet }, { nodeId: 'h', className, extendUndo });
+    return runs;
+  }
+
+  test('one mutation adds the minted class and the sheet import, carrying the sheet undo', () => {
+    const runs = commitOn(model([element('h', { name: 'h1' })]), ACE);
+    expect(runs).toHaveLength(1);
+    const [run] = runs;
+    expect([...classesIn(run?.result.nodes ?? [])]).toEqual(['ace-k3f9q28b']);
+    expect(run?.result.extraFrontmatter).toContain(IMPORT);
+    expect(run?.opts).toEqual({ label: 'Add class ace-k3f9q28b', immediate: true, extendUndo });
+  });
+
+  test('a node that has its class only gains the import, under the sheet edit label', () => {
+    const page = model([element('h', { name: 'h1', props: { class: { type: 'string', value: 'ace-k3f9q28b' } } })]);
+    const [run] = commitOn(page, null);
+    expect(run?.result.nodes).toBe(page.nodes);
+    expect(run?.result.extraFrontmatter).toContain(IMPORT);
+    expect(run?.opts.label).toBe('Edit styles (src/styles/elements.css)');
+  });
+
+  test('a page with the class and the import is left as it was', () => {
+    const page = model([element('h', { name: 'h1', props: { class: { type: 'string', value: 'ace-k3f9q28b' } } })], { extraFrontmatter: `${IMPORT}\n` });
+    const [run] = commitOn(page, null);
+    expect(run?.result).toBe(page);
   });
 });
 
