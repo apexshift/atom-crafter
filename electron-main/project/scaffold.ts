@@ -4,9 +4,27 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { CSS_LAYER_ORDER_LINE, CSS_LAYERS_VERSION, CSS_RESET_BLOCK } from '../../shared/cssLayers.ts';
+import { type ProjectMeta, writeProjectMeta } from '../documents/projectMeta.ts';
 import { replaceProjectText } from '../documents/projectText.ts';
 
 type FileGen = (name: string) => string;
+
+export type StarterIdentity = Pick<ProjectMeta, 'starter' | 'designSystem'>;
+
+const EMPTY_ASTRO: StarterIdentity = { starter: 'empty-astro', designSystem: false };
+
+const SHARED_RULES = `@layer ac.shared {
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    color: #1a1a2e;
+    background: #fdfdfd;
+    line-height: 1.6;
+  }
+}`;
+
+const GLOBAL_STYLE = [CSS_LAYER_ORDER_LINE, CSS_RESET_BLOCK, SHARED_RULES].join('\n').replace(/^/gm, '      ');
 
 const FILES: Record<string, FileGen> = {
   'package.json': (name) =>
@@ -76,13 +94,7 @@ const { title = 'My Site', description = 'Built with AtomCrafter' } = Astro.prop
     <meta name="description" content={description} />
     <title>{title}</title>
     <style is:global>
-      * { box-sizing: border-box; margin: 0; }
-      body {
-        font-family: system-ui, -apple-system, sans-serif;
-        color: #1a1a2e;
-        background: #fdfdfd;
-        line-height: 1.6;
-      }
+${GLOBAL_STYLE}
     </style>
   </head>
   <body>
@@ -186,7 +198,7 @@ import Footer from '../components/Footer.astro';
 `,
 };
 
-export function scaffoldProject(dir: string, name?: string | null): string {
+export function scaffoldProject(dir: string, name?: string | null, identity: StarterIdentity = EMPTY_ASTRO): string {
   const safeName =
     (name || path.basename(dir))
       .toLowerCase()
@@ -198,5 +210,6 @@ export function scaffoldProject(dir: string, name?: string | null): string {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     replaceProjectText(dir, filePath, gen(safeName));
   }
+  writeProjectMeta(dir, { version: 1, ...identity, cssLayers: CSS_LAYERS_VERSION });
   return dir;
 }

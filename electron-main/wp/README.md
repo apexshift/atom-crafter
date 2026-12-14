@@ -13,4 +13,4 @@ This directory connects an open project to a WordPress site over the REST API. I
 
 ## How it relates to neighbors
 
-`electron-main/app/main.ts` calls `registerWp`. `wordpress:scaffoldProject` calls `scaffoldProject` from `electron-main/project/scaffold.ts` for the base Astro files, then writes the map from `wpProjectScaffolder.ts`. The content config block assigns onto `collections` when that export already exists, because `introspect.mjs` reads `mod.collections` and ignores a bare re-export.
+`electron-main/app/main.ts` calls `registerWp`. `wordpress:scaffoldProject` calls `scaffoldProject` from `electron-main/project/scaffold.ts` for the base Astro files and the `wordpress-headless` project meta, then writes the map from `wpProjectScaffolder.ts`. The content config block assigns onto `collections` when that export already exists, because `introspect.mjs` reads `mod.collections` and ignores a bare re-export.

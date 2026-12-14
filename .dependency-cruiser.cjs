@@ -122,8 +122,8 @@ module.exports = {
       name: 'project-meta-setters-only-owner',
       severity: 'error',
       comment:
-        'Only electron-main/design-system/designSystemProject.ts may import electron-main/documents/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
-      from: { pathNot: '^electron-main/design-system/designSystemProject\\.ts$' },
+        'Only electron-main/project/scaffold.ts and electron-main/design-system/designSystemProject.ts may import electron-main/documents/projectMeta.ts. That module is the writer for .atomcrafter/project.json.',
+      from: { pathNot: '^electron-main/(project/scaffold|design-system/designSystemProject)\\.ts$' },
       to: { path: '^electron-main/documents/projectMeta\\.ts$' },
     },
     {

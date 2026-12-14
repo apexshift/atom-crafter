@@ -8,7 +8,7 @@ import type { DesignSystemJson, FrameworkWriteResult } from '../../shared/ipcCon
 import { removeProjectFile, replaceProjectText } from '../documents/projectText.ts';
 import { handle } from '../ipcHandle.ts';
 import { DESIGN_SYSTEM_CSS, DESIGN_SYSTEM_JSON, rewriteDesignSystemImports } from './designSystemMigrate.ts';
-import { readDesignSystemEntitled } from './designSystemProject.ts';
+import { designSystemImport, injectDesignSystemImport, readDesignSystemEntitled } from './designSystemProject.ts';
 import { parseDesignSystemWrite, parseEntitledProjectPath, parseNoPayload } from './designSystemRequests.ts';
 
 type ProjectRoot = () => string | null;
@@ -90,27 +90,10 @@ function walkAstro(dir: string): string[] {
   return out;
 }
 
-const GLOBAL_STYLE_OPEN = /<style\b[^>]*\bis:global\b[^>]*>/i;
-
 function posixRel(fromDir: string, toFile: string): string {
   let rel = path.relative(fromDir, toFile).split(path.sep).join('/');
   if (!rel.startsWith('.')) rel = './' + rel;
   return rel;
-}
-
-function importLineFor(layoutPath: string, cssPath: string): string {
-  return `@import '${posixRel(path.dirname(layoutPath), cssPath)}';`;
-}
-
-// Inject @import into the first <style is:global> block in the file.
-// If no such block exists, prepend one. Returns the modified source.
-function injectImport(source: string, importLine: string): string {
-  const openMatch = GLOBAL_STYLE_OPEN.exec(source);
-  if (openMatch) {
-    const insertAt = openMatch.index + openMatch[0].length;
-    return source.slice(0, insertAt) + '\n  ' + importLine + source.slice(insertAt);
-  }
-  return `<style is:global>\n  ${importLine}\n</style>\n` + source;
 }
 
 function errorMessage(err: unknown): string {
@@ -182,14 +165,14 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
       return isFirstWrite ? { ok: true, needsManualImport: true } : { ok: true };
     }
 
-    const importLine = importLineFor(layoutPath, cssPath);
-    if (source.includes(importLine)) return { ok: true };
+    const href = posixRel(path.dirname(layoutPath), cssPath);
+    if (source.includes(`@import '${href}'`)) return { ok: true };
 
     const rewritten = rewriteDesignSystemImports(source);
     const next = rewritten !== source
       ? rewritten
       : isFirstWrite
-        ? injectImport(source, importLine)
+        ? injectDesignSystemImport(source, href)
         : source;
     if (next === source) return { ok: true };
 
@@ -223,8 +206,9 @@ export function registerFramework({ projectRoot: pr }: RegisterDeps): void {
       return { ok: true };
     }
 
-    const importLine = importLineFor(layoutPath, cssPath);
-    let next = rewriteDesignSystemImports(source).split(importLine).join('');
+    const href = posixRel(path.dirname(layoutPath), cssPath);
+    let next = rewriteDesignSystemImports(source);
+    for (const layered of [false, true]) next = next.split(designSystemImport(href, layered)).join('');
     next = next.split("@import '../styles/design-system.css';").join('');
     next = next.split('@import "../styles/design-system.css";').join('');
     next = next.replace(/<style is:global>\s*<\/style>\s*/i, '');

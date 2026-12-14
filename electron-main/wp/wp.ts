@@ -304,7 +304,7 @@ export function registerWp({
     fs.mkdirSync(dir, { recursive: true });
 
     // Write the base Astro scaffold (package.json, layouts, components, etc.)
-    scaffoldProject(dir, folder);
+    scaffoldProject(dir, folder, { starter: 'wordpress-headless', designSystem: false });
 
     // Best-effort: fetch published WP pages for individual stubs.
     // A failure here does not abort the project creation.

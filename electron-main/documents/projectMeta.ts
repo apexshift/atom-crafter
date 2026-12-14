@@ -8,6 +8,7 @@ export type ProjectMeta = {
   version: number;
   starter: string;
   designSystem: boolean;
+  cssLayers: number;
 };
 
 export function readProjectMeta(root: string): unknown {

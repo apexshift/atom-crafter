@@ -376,7 +376,7 @@ _Avoid_: atom-uuid (it is not a UUID), atom class, element ID, default class
 _Avoid_: elements.css (in prose), element sheet, ID stylesheet
 
 **Layered stylesheet**:
-A project stylesheet or `<style>` block whose first rule is the order line `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. Every rule the Style panel writes in it, with its states, breakpoints, queries and nesting, goes inside its one `@layer ac.shared { … }` block, which the first write creates right after the order line. A rule outside that block stays where it is: an edit changes it in place, and the style model never claims it. The Style panel never writes the order line. A stylesheet without it is unlayered and keeps getting unlayered rules. The **element stylesheet** never carries the order line, so **element class** rules stay unlayered and win over shared classes.
+A project stylesheet or `<style>` block whose first rule is the order line `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. Every rule the Style panel writes in it, with its states, breakpoints, queries and nesting, goes inside its one `@layer ac.shared { … }` block, which the first write creates right after the order line. A rule outside that block stays where it is: an edit changes it in place, and the style model never claims it. The Style panel never writes the order line. A stylesheet without it is unlayered and keeps getting unlayered rules. The **element stylesheet** never carries the order line, so **element class** rules stay unlayered and win over shared classes. A new project's layout `<style is:global>` block is layered. It holds the order line, then the **Design System** import into `ac.framework` when the project has one, then an `ac.reset` block with the one rule `[hidden] { display: none !important; }`, then the starter rules inside `ac.shared`. `ac.theme` is reserved and empty.
 _Avoid_: layered file, cascade-layer stylesheet
 
 **Hidden element**:
@@ -673,15 +673,19 @@ _Avoid_: framework starter, atom starter
 
 **Project meta**:
 `.atomcrafter/project.json` — durable project provenance such as which starter
-created the site and whether it has **Design System entitlement**
-(`version`, `starter`, `designSystem`). Separate from Design System settings so
-resetting tokens does not erase provenance.
+created the site, whether it has **Design System entitlement**, and which
+cascade layers version it started with (`version`, `starter`, `designSystem`,
+`cssLayers`). Every in-app scaffold writes it. Its `starter` is `empty-astro`,
+`wordpress-headless` or `atom-design-system`, and a new project has
+`cssLayers: 1`. Lumos projects have none. Separate from Design System settings
+so resetting tokens does not erase provenance.
 _Avoid_: project config, starter marker, root `atomcrafter.project.json`
 
 **Design System settings**:
 `.atomcrafter/design-system.json` — the editable Design System token document.
 Emitted CSS lives at `src/styles/design-system.css` (layout `@import`), not under
-`.atomcrafter/`. Formerly `atomcrafter.framework.json` / `src/styles/framework.css`.
+`.atomcrafter/`. In a **layered stylesheet** the import goes into `ac.framework`,
+right after the order line. Formerly `atomcrafter.framework.json` / `src/styles/framework.css`.
 _Avoid_: framework.json, framework.css (product sense)
 
 **Design System entitlement**:
