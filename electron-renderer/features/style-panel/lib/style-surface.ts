@@ -1,5 +1,4 @@
 // consumer: Style inspector empty state, when the open page has no stylesheet and no style block
-import { relativeAssetPath } from '../../../client/workspace/useWorkspaceStore.ts'
 import { childrenOf, nameOf, type Node } from '../../../../engine/page/node.ts'
 import { frontmatterText } from '../../../../engine/astro/print.ts'
 import type { PageModel } from '../../../../shared/domain/pageModel.ts'
@@ -26,17 +25,6 @@ export function stylesheetRel(existingRels: readonly string[]): string {
   let n = 2
   while (used.has(`src/styles/styles-${n}.css`)) n += 1
   return `src/styles/styles-${n}.css`
-}
-
-export function cssImportStatement(fromFileRel: string, cssRel: string): string {
-  const fromDir = fromFileRel.split(/[/\\]/).slice(0, -1).join('/')
-  return `import '${relativeAssetPath(fromDir, cssRel)}';`
-}
-
-export function appendCssImport(frontmatter: string, statement: string): string {
-  if (frontmatter.includes(statement)) return frontmatter
-  const trimmed = frontmatter.replace(/\s+$/, '')
-  return trimmed ? `${trimmed}\n${statement}\n` : `${statement}\n`
 }
 
 export function styleBlockTarget(nodes: Node[]): { parentId: string | null; index: number } {

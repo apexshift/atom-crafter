@@ -27,6 +27,7 @@ import { styleRepo } from '../../../platform/styleRepo'
 import { putStyleFile } from './putStyleFile.ts'
 import { assetRepo } from '../../../platform/assetRepo'
 import { UNTYPED_VARIABLE_TYPE } from './variable-type'
+import { ELEMENT_SHEET, elementSheetPath } from '../../../../shared/elementClass.ts'
 
 type AnyEl = unknown
 
@@ -376,6 +377,23 @@ function docForSource(source: StyleSource, code: string): StyleDoc {
     region.parseError = String((err as Error)?.message || err)
   }
   return { source, code, segments: ['', ''], regions: [region] }
+}
+
+export function elementSheetDoc(docs: Iterable<StyleDoc>, projectPath: string): StyleDoc {
+  const path = elementSheetPath(projectPath)
+  for (const doc of docs) {
+    if (doc.source.origin.kind === 'file' && doc.source.origin.path === path) return doc
+  }
+  return docForSource({
+    key: `file:${path}`,
+    label: ELEMENT_SHEET,
+    classNames: [],
+    fromComponent: false,
+    componentName: null,
+    order: 0,
+    element: path,
+    origin: { kind: 'file', path },
+  }, '')
 }
 
 async function readSource(reader: HostReader, source: StyleSource): Promise<{ code: string; digest?: string }> {

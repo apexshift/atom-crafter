@@ -68,6 +68,7 @@ export interface StylePanelProps {
   onWriteStyleNode?: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null;
   onSelectNode?: ((nodeId: string) => void) | null;
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
+  onImportStylesheet?: ((cssRel: string) => void) | null;
   onAddClass?: ((className: string) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
@@ -95,6 +96,7 @@ export default function StylePanel({
   onWriteStyleNode,
   onSelectNode,
   onRecordUndo,
+  onImportStylesheet,
   onAddClass,
   onRenameClass,
   onSpacingHover,
@@ -147,6 +149,7 @@ export default function StylePanel({
       writeStyleNode: onWriteStyleNode || null,
       selectNode: onSelectNode || null,
       recordUndo: onRecordUndo || null,
+      importStylesheet: onImportStylesheet || null,
       addClass: onAddClass || null,
       renameClass: onRenameClass || null,
       onSpacingHover: onSpacingHover || null,
@@ -168,6 +171,7 @@ export default function StylePanel({
     onWriteStyleNode,
     onSelectNode,
     onRecordUndo,
+    onImportStylesheet,
     onAddClass,
     onRenameClass,
     onSpacingHover,

@@ -8,17 +8,19 @@ import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
-import { writeStyleDoc } from './lib/embed-sources'
+import { elementSheetDoc, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
+import { ELEMENT_SHEET } from '../../../shared/elementClass.ts'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
 import {
   liveSuppressMessage,
   restoreRegionCss,
   routeCreateWrite,
+  elementClassTarget,
   routeLiveWrite,
   shouldCancelStaleWrite,
   snapshotRegionCss,
 } from './lib/style-write'
-import type { BreakpointId, ParsedRule } from './lib/types'
+import type { BreakpointId, ParsedRule, StyleRegion } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
 import type { EditTarget } from './useEditTarget'
@@ -81,20 +83,30 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // Write into the chosen embed when one is selected; otherwise the embed of a
     // matching rule in this context (or the first embed). The region is the anchor
     // rule's block when it lives in the target doc, else that doc's first block.
-    const matched = model ? [...model.base, ...model.conditional].map((entry) => entry.rule) : []
-    const inCtx = (rule: ParsedRule) => contextKeyOf(rule) === (embedCtx ?? '')
-    const anchor = selectedEmbedKey
-      ? (matched.find((rule) => rule.embedKey === selectedEmbedKey && inCtx(rule))
-          ?? matched.find((rule) => rule.embedKey === selectedEmbedKey))
-      : (matched.find(inCtx) ?? matched[0])
-    const doc = selectedEmbedKey
-      ? docByKey.get(selectedEmbedKey)
-      : (anchor ? docByKey.get(anchor.embedKey) : [...docByKey.values()][0])
-    const region = anchor && doc && anchor.embedKey === doc.source.key
-      ? doc.regions[anchor.regionIndex]
-      : doc?.regions[0]
-    if (!doc || !region) { setStatus('No Style surface here to write to — add a stylesheet or style block first.'); return }
     const fullSelector = selectorOverride ?? activeSelector
+    const projectPath = reader.getState().projectPath
+    const sheetProject = projectPath && elementClassTarget(fullSelector) ? projectPath : null
+    const toElementSheet = sheetProject !== null
+    let doc: StyleDoc | undefined
+    let region: StyleRegion | undefined
+    if (sheetProject) {
+      doc = elementSheetDoc(docByKey.values(), sheetProject)
+      region = doc.regions[0]
+    } else {
+      const matched = model ? [...model.base, ...model.conditional].map((entry) => entry.rule) : []
+      const inCtx = (rule: ParsedRule) => contextKeyOf(rule) === (embedCtx ?? '')
+      const anchor = selectedEmbedKey
+        ? (matched.find((rule) => rule.embedKey === selectedEmbedKey && inCtx(rule))
+            ?? matched.find((rule) => rule.embedKey === selectedEmbedKey))
+        : (matched.find(inCtx) ?? matched[0])
+      doc = selectedEmbedKey
+        ? docByKey.get(selectedEmbedKey)
+        : (anchor ? docByKey.get(anchor.embedKey) : [...docByKey.values()][0])
+      region = anchor && doc && anchor.embedKey === doc.source.key
+        ? doc.regions[anchor.regionIndex]
+        : doc?.regions[0]
+    }
+    if (!doc || !region) { setStatus('No Style surface here to write to — add a stylesheet or style block first.'); return }
     const startedSelection = selectedRef.current
     void (async () => {
       setBusyBoth(true)
@@ -169,6 +181,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         return
       }
       clearPending(doc.source.key)
+      if (toElementSheet) reader.getState().importStylesheet?.(ELEMENT_SHEET)
       setStatus(`Added ${fullSelector}.`)
       } finally {
         setBusyBoth(false)

@@ -40,7 +40,7 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   starts with nothing picked, and its first committed edit adds a new element
   class and writes there, the same as Style this element only. A live scrub
   never adds the class.
-- [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker.
+- [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker, for shared classes.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
   and which layer an edit lands in.
 - [`useBreakpointDots.ts`](./useBreakpointDots.ts) — writes the breakpoints that
@@ -48,7 +48,10 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
 - [`useStyleWrites.ts`](./useStyleWrites.ts) — where `setProp` / `clearProp` /
   `liveSetProp` send an edit. Routing for create / commit / clear / live is
   documented in [`lib/style-write.ts`](./lib/style-write.ts) (style-write façade);
-  sections must not invent a fourth write path.
+  sections must not invent a fourth write path. A new rule whose selector targets
+  an element class goes to the element stylesheet, `src/styles/elements.css`,
+  whatever the "create styles in" picker says. The file is created on that first
+  write, and the open file is made to import it.
 - [`useQueryEdits.ts`](./useQueryEdits.ts) — adding and renaming queries.
 
 StyleCard lays out the panel and renders every section below, using:

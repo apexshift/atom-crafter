@@ -27,6 +27,7 @@ import type { Root } from 'postcss'
 import { canonicalCompound } from './selectors'
 import { stateForSelector, type StateKey } from './resolved'
 import type { BreakpointId } from './types'
+import { isElementClass, type ElementClass } from '../../../../shared/elementClass.ts'
 
 export type CreateWriteRoute =
   | { path: 'model'; selector: string; breakpoint: BreakpointId; state: StateKey }
@@ -125,4 +126,12 @@ export function restoreRegionCss(
   const nodes = [...parse(priorCss).nodes]
   root.removeAll()
   for (const node of nodes) root.append(node)
+}
+
+export function elementClassTarget(selector: string): ElementClass | null {
+  const canon = canonicalCompound(selector)
+  const [token] = canon.tokens
+  if (!canon.splittable || canon.tokens.length !== 1 || !token?.startsWith('class:')) return null
+  const name = token.slice('class:'.length)
+  return isElementClass(name) ? name : null
 }

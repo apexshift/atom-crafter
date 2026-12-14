@@ -26,7 +26,7 @@ import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueri
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
-import { classesIn, elementClassRenames, withElementClassRules, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import { classesIn, elementClassRenames, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 
 // ----------------------------------------------------------------
@@ -38,6 +38,7 @@ import type { ApplyMutation } from '../usePageModel.ts';
 export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;
 
 export type CopyClassSheets = (renames: ElementClassRenames) => Promise<UndoExtender | undefined>;
+export type ImportElementSheet = (model: PageModel) => PageModel;
 
 export type NodeClipboard = {
   node: Node;
@@ -274,6 +275,7 @@ export type PasteNodeDeps = {
   showToast: (msg: string, kind: Toast['kind']) => void;
   setSelectedId: (id: string) => void;
   copyClassSheets: CopyClassSheets;
+  importElementSheet: ImportElementSheet;
 };
 
 export type PasteNodeContext = {
@@ -330,7 +332,7 @@ export async function pasteNode(
   // One mutation, so the paste and the bindings it lost undo as one step (#759).
   deps.applyMutation(
     (m) => {
-      const pasted = pasteSubtree(withElementClassRules(m, renames), {
+      const pasted = pasteSubtree(extendUndo ? deps.importElementSheet(m) : m, {
         node: clone,
         selectedId,
         resolvedImports: resolved,
@@ -360,6 +362,7 @@ export async function pasteNode(
 export type DuplicateNodeDeps = {
   applyMutation: ApplyMutation;
   copyClassSheets: CopyClassSheets;
+  importElementSheet: ImportElementSheet;
 };
 
 export async function duplicateNode(
@@ -374,7 +377,7 @@ export async function duplicateNode(
   deps.applyMutation(
     (m) => {
       const result = duplicateNodeModel(m, ctx.nodeId, renames);
-      return { model: result.model, suggestedNextId: result.newNodeId, ...(result.toast ? { toast: result.toast } : {}) };
+      return { model: extendUndo ? deps.importElementSheet(result.model) : result.model, suggestedNextId: result.newNodeId, ...(result.toast ? { toast: result.toast } : {}) };
     },
     { label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`, immediate: true, extendUndo },
   );

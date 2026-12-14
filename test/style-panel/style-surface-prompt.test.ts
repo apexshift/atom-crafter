@@ -5,12 +5,11 @@ import { vi } from 'vitest';
 import EmbedEditor from '../../electron-renderer/features/style-panel/EmbedEditor.tsx';
 import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore.ts';
 import {
-  appendCssImport,
-  cssImportStatement,
   pageHasStyleSurface,
   styleBlockTarget,
   stylesheetRel,
 } from '../../electron-renderer/features/style-panel/lib/style-surface.ts';
+import { appendCssImport, cssImportStatement } from '../../electron-renderer/client/page/cssImport.ts';
 import type { Node } from '../../engine/page/node.ts';
 import { insertNode, newId } from '../../engine/page/pageModel.ts';
 import { parsePage } from '../../engine/astro/parsePage.ts';

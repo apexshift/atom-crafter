@@ -17,7 +17,7 @@ import { namesInScope } from "../../../engine/page/dataSuggest.js";
 import { loopVarsAt } from "../../../engine/page/pageModelQueries.js";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
-import { copyClassSheets as copyClassSheetsUseCase } from "./use-cases/elementClassSheets.ts";
+import { copyClassSheets as copyClassSheetsUseCase, importElementSheet as importElementSheetUseCase } from "./use-cases/elementClassSheets.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
@@ -363,13 +363,22 @@ export function usePageEditActions({
     [projectRef],
   );
 
+  const importElementSheet = useCallback(
+    (model: PageModel) => {
+      const { editStack, currentPage } = usePageStore.getState();
+      const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+      return importElementSheetUseCase(projectRef.current?.path, openPath)(model);
+    },
+    [projectRef],
+  );
+
   const duplicateNode = useCallback(
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      void duplicateNodeUseCase({ applyMutation, copyClassSheets }, { model: state.model, nodeId });
+      void duplicateNodeUseCase({ applyMutation, copyClassSheets, importElementSheet }, { model: state.model, nodeId });
     },
-    [applyMutation, copyClassSheets, pageStateRef],
+    [applyMutation, copyClassSheets, importElementSheet, pageStateRef],
   );
 
   const pasteNode = useCallback(async () => {
@@ -384,6 +393,7 @@ export function usePageEditActions({
         showToast,
         setSelectedId: useSelectionStore.getState().setSelectedId,
         copyClassSheets,
+        importElementSheet,
       },
       {
         clipboard: clip,
@@ -393,7 +403,7 @@ export function usePageEditActions({
         insertables,
       },
     );
-  }, [applyMutation, copyClassSheets, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
+  }, [applyMutation, copyClassSheets, importElementSheet, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
 
   const addClassToNode = useCallback(
     (nodeId: string, className: string) => {

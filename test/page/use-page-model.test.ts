@@ -726,6 +726,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
         {
           applyMutation: result.current.applyMutation,
           copyClassSheets: vi.fn(async () => undefined),
+          importElementSheet: (m) => m,
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,
@@ -759,6 +760,7 @@ describe('usePageModel — paste is one undo step (#759)', () => {
         {
           applyMutation: result.current.applyMutation,
           copyClassSheets: vi.fn(async () => undefined),
+          importElementSheet: (m) => m,
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,

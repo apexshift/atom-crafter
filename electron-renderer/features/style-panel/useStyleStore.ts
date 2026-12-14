@@ -77,6 +77,7 @@ export type HostCallbacks = {
   pathOf: ((nodeId: string) => string | null) | null
   /** Record an already-applied change on the app's undo stack. */
   recordUndo: ((cmd: UndoCommand) => void) | null
+  importStylesheet: ((cssRel: string) => void) | null
 }
 
 const NULL_HOST_CALLBACKS: HostCallbacks = {
@@ -87,6 +88,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
+  importStylesheet: null,
 }
 
 export const HOST_CALLBACK_KEYS = [
@@ -97,6 +99,7 @@ export const HOST_CALLBACK_KEYS = [
   'onSpacingHover',
   'pathOf',
   'recordUndo',
+  'importStylesheet',
 ] as const satisfies readonly (keyof HostCallbacks)[]
 // Fails to compile if HostCallbacks gains a key this list doesn't name.
 const allCallbackKeysListed: Exclude<keyof HostCallbacks, (typeof HOST_CALLBACK_KEYS)[number]> extends never

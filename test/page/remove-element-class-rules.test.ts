@@ -17,6 +17,10 @@ const SHEET = [
   '@media (min-width: 40rem) { .ace-k3f9q28b { color: pink; } }',
 ].join('\n');
 
+const SHEET_PATH = '/p/src/styles/elements.css';
+const USER_PATH = '/p/src/styles/verify.css';
+const USER_SHEET = '.ace-k3f9q28b { outline: 1px solid; }';
+
 const BLOCK = '.ace-k3f9q28b::before { content: ""; }\np { a: 1; }';
 
 function digest(): Digest {
@@ -34,9 +38,8 @@ function styleOf(model: PageModel | null | undefined): string | undefined {
 }
 
 function mount(model: PageModel, usedElsewhere: readonly string[] = []) {
-  const files: Record<string, string> = { '/p/src/styles/verify.css': SHEET };
-  const repo: Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'> = {
-    listFiles: async () => ({ ok: true, value: { files: Object.keys(files).map((path) => ({ path })) } }),
+  const files: Record<string, string> = { [SHEET_PATH]: SHEET, [USER_PATH]: USER_SHEET };
+  const repo: Pick<StyleRepo, 'readFile' | 'writeFile'> = {
     readFile: async (path) => ({ ok: true, value: { css: files[path] ?? '' } }),
     writeFile: async ({ filePath, css }) => {
       files[filePath] = css;
@@ -68,20 +71,20 @@ function mount(model: PageModel, usedElsewhere: readonly string[] = []) {
   return { hook, files, settle, unmount: () => act(() => root.unmount()) };
 }
 
-const SHEET_PATH = '/p/src/styles/verify.css';
 const style = (inner: string): Node => ({ id: 's', kind: 'raw', name: 'style', inner });
 
 describe('deleting an element removes its element class rules', () => {
   test.each([
     ['removeNodes', (h: ReturnType<typeof usePageModel>) => h.removeNodes(['a'])],
     ['removeNode', (h: ReturnType<typeof usePageModel>) => h.removeNode('a')],
-  ])('%s drops plain, state and @media rules and the page <style> rule, and one undo brings them back', async (_, remove) => {
+  ])('%s drops plain, state and @media rules from the element stylesheet only, and one undo brings them back', async (_, remove) => {
     const model = page([h1('a', 'title ace-k3f9q28b'), style(BLOCK)]);
     const { hook, files, settle, unmount } = mount(model);
     act(() => remove(hook()));
     await settle();
     expect(files[SHEET_PATH]).toBe('h1 { margin: 0; }');
-    expect(styleOf(hook().pageState?.model)).toBe('p { a: 1; }');
+    expect(files[USER_PATH]).toBe(USER_SHEET);
+    expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
     expect(hook().historySteps.past).toHaveLength(1);
 
     await act(async () => {

@@ -27,7 +27,7 @@ import type { PropValue } from '../../shared/domain/pageNode.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, isParent, isTag, nameOf, propsOf, setTagKind, type Node } from './node';
-import { renameElementClasses, withElementClassRules, type ElementClassRenames } from './elementClasses.ts';
+import { renameElementClasses, type ElementClassRenames } from './elementClasses.ts';
 
 declare function structuredClone<T>(value: T): T;
 
@@ -939,7 +939,7 @@ export function duplicateNode(
     if (!found) return;
     found.list.splice(found.index + 1, 0, clone);
   });
-  return { model: withElementClassRules(next, renames), newNodeId: clone.id };
+  return { model: next, newNodeId: clone.id };
 }
 
 

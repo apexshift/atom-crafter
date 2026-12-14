@@ -264,6 +264,7 @@ describe('pasteNode', () => {
       showToast: vi.fn(),
       setSelectedId: vi.fn(),
       copyClassSheets: vi.fn(async () => undefined),
+      importElementSheet: (m) => m,
       ...overrides,
     };
   }

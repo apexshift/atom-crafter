@@ -5,12 +5,8 @@ import { InspectorBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { asHostModel } from '../../app/panelAdapters.ts';
 import { styleRepo } from '../../platform/styleRepo.ts';
-import {
-  appendCssImport,
-  cssImportStatement,
-  pageHasStyleSurface,
-  stylesheetRel,
-} from './lib/style-surface.ts';
+import { pageHasStyleSurface, stylesheetRel } from './lib/style-surface.ts';
+import { appendCssImport, cssImportStatement } from '../../client/page/cssImport.ts';
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../client/page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../client/canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
@@ -59,6 +55,14 @@ function StyleBody() {
   const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
   const creatingSheet = useRef(false);
   const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+
+  const importStylesheet = useCallback((cssRel: string) => {
+    const root = project?.path;
+    if (!root || !model || !openPath?.startsWith(root)) return;
+    const fromRel = openPath.slice(root.length).replace(/^[/\\]/, '');
+    const next = appendCssImport(model.extraFrontmatter ?? '', cssImportStatement(fromRel, cssRel));
+    if (next !== (model.extraFrontmatter ?? '')) setExtraFrontmatter(next);
+  }, [model, openPath, project?.path, setExtraFrontmatter]);
 
   const createStylesheet = useCallback(async () => {
     const root = project?.path;
@@ -126,6 +130,7 @@ function StyleBody() {
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
+      onImportStylesheet={importStylesheet}
       onAddClass={(name) => {
         if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else if (selectedId) addClassToNode(selectedId, name);

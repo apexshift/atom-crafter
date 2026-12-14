@@ -37,3 +37,9 @@ export function mintElementClass(taken: ReadonlySet<string>, random: () => numbe
     if (isElementClass(candidate) && !taken.has(candidate)) return candidate
   }
 }
+
+export const ELEMENT_SHEET = 'src/styles/elements.css'
+
+export function elementSheetPath(projectPath: string): string {
+  return `${projectPath.replace(/[/\\]+$/, '')}/${ELEMENT_SHEET}`
+}

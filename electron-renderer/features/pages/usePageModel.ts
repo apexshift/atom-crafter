@@ -39,7 +39,6 @@ import { isPreviewing } from '../../../engine/page/previewEdit.ts';
 import { anchorId, useSelectionStore } from '../../client/selection/useSelectionStore';
 import { selectionAfterDelete } from '../../../engine/drag/treeSelection.js';
 import { saveOpenPage, type PageSaveResult, type SourceSaveResult } from './pageSave.ts';
-import { withoutClassRules } from '../../../engine/page/elementClasses.ts';
 import { afterClassRuleDrop, type DropClassRules } from './use-cases/elementClassSheets.ts';
 
 export type { ShowToast, EditorPageState };
@@ -448,15 +447,12 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
 
   const removeNode = useCallback(
     (nodeId: string) => {
-      afterClassRuleDrop(dropClassRulesRef.current, pageStateRef.current?.model, (model) => removeNodeModel(model, nodeId).model, (drop) => {
-        applyMutation((model: PageModel) => {
-          const result = removeNodeModel(model, nodeId);
-          return drop ? { ...result, model: withoutClassRules(result.model, drop.names) } : result;
-        }, {
+      afterClassRuleDrop(dropClassRulesRef.current, pageStateRef.current?.model, (model) => removeNodeModel(model, nodeId).model, (extendUndo) => {
+        applyMutation((model: PageModel) => removeNodeModel(model, nodeId), {
           label: `Delete ${noun(nodeId)}`,
           immediate: true,
           nodeId,
-          extendUndo: drop?.extendUndo,
+          extendUndo,
         });
       });
     },
@@ -467,7 +463,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
     (nodeIds: readonly string[]) => {
       const ids = nodeIds.filter((id) => id !== '' && id !== 'frontmatter');
       if (ids.length === 0) return;
-      afterClassRuleDrop(dropClassRulesRef.current, pageStateRef.current?.model, (model) => removeNodesModel(model, ids).model, (drop) => {
+      afterClassRuleDrop(dropClassRulesRef.current, pageStateRef.current?.model, (model) => removeNodesModel(model, ids).model, (extendUndo) => {
         let nextIds: readonly string[] | null = null;
         applyMutation((model: PageModel) => {
           const result = removeNodesModel(model, ids);
@@ -482,11 +478,11 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
             const suggested = anchor ? selectionAfterDelete(model, anchor) : null;
             nextIds = suggested && findNodeById(result.model.nodes, suggested) ? [suggested] : [];
           }
-          return { model: drop ? withoutClassRules(result.model, drop.names) : result.model, toast: result.toast };
+          return { model: result.model, toast: result.toast };
         }, {
           label: ids.length === 1 ? `Delete ${noun(ids[0] ?? '')}` : 'Delete',
           immediate: true,
-          extendUndo: drop?.extendUndo,
+          extendUndo,
         });
         if (nextIds) useSelectionStore.getState().setSelectedIds(nextIds);
       });

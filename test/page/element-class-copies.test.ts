@@ -10,7 +10,7 @@ import {
   pasteNode,
   type CopyClassSheets,
 } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
-import { copyClassSheets } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
+import { copyClassSheets, importElementSheet } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
 import type { StyleRepo } from '../../electron-renderer/platform/styleRepo.ts';
 import type { MutationOpts, MutationResult } from '../../electron-renderer/features/pages/usePageModel.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
@@ -67,13 +67,11 @@ describe('duplicateNode with an element class', () => {
     expect(classOf(duplicateNodeModel(model, 'a', renames).model.nodes[1])).toBe('card');
   });
 
-  test('rules in the page <style> block are copied to the new class', () => {
+  test('a page <style> block that names the class is left alone', () => {
     const model = page([h1('a', 'ace-aaaaa1rt'), style('.ace-aaaaa1rt { color: red; }')]);
     const renames = elementClassRenames(first(model), classesIn(model.nodes));
     const next = duplicateNodeModel(model, 'a', renames).model;
-    const copied = classOf(next.nodes[1]);
-    const inner = next.nodes.find((n) => n.kind === 'raw')?.inner;
-    expect(inner).toBe(`.ace-aaaaa1rt { color: red; }\n.${copied} { color: red; }`);
+    expect(next.nodes.find((n) => n.kind === 'raw')?.inner).toBe('.ace-aaaaa1rt { color: red; }');
   });
 
   test('a minted class never matches a class already on the page', () => {
@@ -90,28 +88,33 @@ function harness(model: PageModel, extender?: (edit: UndoCommand) => UndoCommand
   const applyMutation = vi.fn((run: (m: PageModel) => MutationResult, opts: MutationOpts) => {
     runs.push({ result: run(model), opts });
   });
-  return { runs, copySheets, applyMutation };
+  const importElementSheet = vi.fn((m: PageModel) => ({ ...m, extraFrontmatter: IMPORT }));
+  return { runs, copySheets, applyMutation, importElementSheet };
 }
+
+const IMPORT = "import '../styles/elements.css';";
 
 describe('duplicate and paste use cases', () => {
   test('duplicate copies the stylesheet rules under one undo step', async () => {
     const extender = (edit: UndoCommand) => edit;
     const model = page([h1('a', 'ace-aaaaa1rt')]);
     const h = harness(model, extender);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets }, { model, nodeId: 'a' });
+    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a' });
     const renames = h.copySheets.mock.calls[0]?.[0];
     const copied = classOf(h.runs[0]?.result.model.nodes[1]);
     expect(renames?.get(cls('ace-aaaaa1rt'))).toBe(copied);
     expect(h.runs[0]?.opts.extendUndo).toBe(extender);
+    expect(h.runs[0]?.result.model.extraFrontmatter).toBe(IMPORT);
     expect(h.runs[0]?.result.suggestedNextId).toBe(h.runs[0]?.result.model.nodes[1]?.id);
   });
 
   test('duplicate of a node with no element class touches no stylesheet', async () => {
     const model = page([h1('a', 'card')]);
     const h = harness(model);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets }, { model, nodeId: 'a' });
+    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets, importElementSheet: h.importElementSheet }, { model, nodeId: 'a' });
     expect(h.copySheets).not.toHaveBeenCalled();
     expect(h.runs).toHaveLength(1);
+    expect(h.runs[0]?.result.model.extraFrontmatter).not.toBe(IMPORT);
   });
 
   test('paste gives the pasted node a fresh element class', async () => {
@@ -121,6 +124,7 @@ describe('duplicate and paste use cases', () => {
       {
         applyMutation: h.applyMutation,
         copyClassSheets: h.copySheets,
+        importElementSheet: h.importElementSheet,
         pageRepo: { rebaseImport: vi.fn() },
         resolveImportPath: vi.fn(),
         showToast: vi.fn(),
@@ -142,10 +146,12 @@ describe('duplicate and paste use cases', () => {
   });
 });
 
+const ELEMENTS = '/p/src/styles/elements.css';
+
 function fakeRepo(files: Record<string, string>) {
-  const repo: Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'> = {
-    listFiles: async () => ({ ok: true, value: { files: Object.keys(files).map((path) => ({ path })) } }),
-    readFile: async (path) => ({ ok: true, value: { css: files[path] ?? '' } }),
+  const repo: Pick<StyleRepo, 'readFile' | 'writeFile'> = {
+    readFile: async (path) =>
+      path in files ? { ok: true, value: { css: files[path] ?? '' } } : { ok: false, error: { code: 'style/unknown', message: 'missing' } },
     writeFile: async ({ filePath, css }) => {
       files[filePath] = css;
       return { ok: true, value: { ok: true, digest: digest() } };
@@ -158,28 +164,75 @@ describe('copyClassSheets', () => {
   const renames = new Map([[cls('ace-aaaaa1rt'), cls('ace-bbbbb2i2')]]);
   const page = { label: 'Duplicate h1', undo: vi.fn(), redo: vi.fn() };
 
-  test('writes the copied rule and undo and redo swap the sheet back and forth', async () => {
-    const files = { '/p/site.css': '.ace-aaaaa1rt { color: red; }', '/p/other.css': '.x { color: blue; }' };
+  test('copies the rule in the element stylesheet only, and undo and redo swap it back and forth', async () => {
+    const files = { [ELEMENTS]: '.ace-aaaaa1rt { color: red; }', '/p/src/styles/site.css': '.ace-aaaaa1rt { color: blue; }' };
     const extend = await copyClassSheets(fakeRepo(files), '/p', renames);
-    expect(files['/p/site.css']).toBe('.ace-aaaaa1rt { color: red; }\n.ace-bbbbb2i2 { color: red; }');
-    expect(files['/p/other.css']).toBe('.x { color: blue; }');
+    expect(files[ELEMENTS]).toBe('.ace-aaaaa1rt { color: red; }\n.ace-bbbbb2i2 { color: red; }');
+    expect(files['/p/src/styles/site.css']).toBe('.ace-aaaaa1rt { color: blue; }');
     const step = extend?.(page);
     await step?.undo();
     expect(page.undo).toHaveBeenCalledOnce();
-    expect(files['/p/site.css']).toBe('.ace-aaaaa1rt { color: red; }');
+    expect(files[ELEMENTS]).toBe('.ace-aaaaa1rt { color: red; }');
     await step?.redo();
-    expect(files['/p/site.css']).toBe('.ace-aaaaa1rt { color: red; }\n.ace-bbbbb2i2 { color: red; }');
+    expect(files[ELEMENTS]).toBe('.ace-aaaaa1rt { color: red; }\n.ace-bbbbb2i2 { color: red; }');
   });
 
-  test('undo leaves a sheet alone that was edited after the copy', async () => {
-    const files = { '/p/site.css': '.ace-aaaaa1rt { color: red; }' };
+  test('undo leaves the sheet alone when it was edited after the copy', async () => {
+    const files = { [ELEMENTS]: '.ace-aaaaa1rt { color: red; }' };
     const step = (await copyClassSheets(fakeRepo(files), '/p', renames))?.(page);
-    files['/p/site.css'] = 'edited';
+    files[ELEMENTS] = 'edited';
     await step?.undo();
-    expect(files['/p/site.css']).toBe('edited');
+    expect(files[ELEMENTS]).toBe('edited');
   });
 
-  test('returns no extender when no sheet names the class', async () => {
-    expect(await copyClassSheets(fakeRepo({ '/p/site.css': '.x {}' }), '/p', renames)).toBeUndefined();
+  test('returns no extender when the element stylesheet does not name the class or does not exist', async () => {
+    expect(await copyClassSheets(fakeRepo({ [ELEMENTS]: '.x {}' }), '/p', renames)).toBeUndefined();
+    expect(await copyClassSheets(fakeRepo({ '/p/src/styles/site.css': '.ace-aaaaa1rt { color: red; }' }), '/p', renames)).toBeUndefined();
+  });
+});
+
+describe('copy on one page and paste on another', () => {
+  test('the pasted element gets a copy of every rule and page B imports the element stylesheet, in one undo step', async () => {
+    const sheet = [
+      '.ace-aaaaa1rt { color: red; }',
+      '.ace-aaaaa1rt:hover { color: blue; }',
+      '@media (min-width: 40rem) { .ace-aaaaa1rt { color: pink; } }',
+    ].join('\n');
+    const files: Record<string, string> = { [ELEMENTS]: sheet };
+    const repo = fakeRepo(files);
+    const pageA = page([h1('a', 'ace-aaaaa1rt')]);
+    const pageB = page([h1('b', 'card')]);
+    const runs: { result: MutationResult; opts: MutationOpts }[] = [];
+    await pasteNode(
+      {
+        applyMutation: (run, opts) => { runs.push({ result: run(pageB), opts }); },
+        copyClassSheets: (renames) => copyClassSheets(repo, '/p', renames),
+        importElementSheet: importElementSheet('/p', '/p/src/pages/about/b.astro'),
+        pageRepo: { rebaseImport: vi.fn() },
+        resolveImportPath: vi.fn(),
+        showToast: vi.fn(),
+        setSelectedId: vi.fn(),
+      },
+      {
+        clipboard: { node: structuredClone(first(pageA)), vars: [], frontmatter: '', pagePath: '/p/src/pages/a.astro' },
+        model: pageB,
+        selectedId: 'b',
+        currentPagePath: '/p/src/pages/about/b.astro',
+        insertables: [],
+      },
+    );
+    expect(runs).toHaveLength(1);
+    const pasted = classOf(runs[0]?.result.model.nodes[1]);
+    expect(isElementClass(pasted)).toBe(true);
+    expect(files[ELEMENTS]).toBe([
+      '.ace-aaaaa1rt { color: red; }',
+      `.${pasted} { color: red; }`,
+      '.ace-aaaaa1rt:hover { color: blue; }',
+      `.${pasted}:hover { color: blue; }`,
+      `@media (min-width: 40rem) { .ace-aaaaa1rt { color: pink; } .${pasted} { color: pink; } }`,
+    ].join('\n'));
+    expect(runs[0]?.result.model.extraFrontmatter).toBe("import '../../styles/elements.css';\n");
+    await runs[0]?.opts.extendUndo?.({ label: 'Paste', undo: async () => {}, redo: async () => {} }).undo();
+    expect(files[ELEMENTS]).toBe(sheet);
   });
 });
