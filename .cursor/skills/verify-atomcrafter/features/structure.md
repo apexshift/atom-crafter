@@ -29,6 +29,8 @@ Preconditions:
 - **Arrows.** After `open`, the `html` row is selected. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key ArrowDown`. `html` expands and `head` is selected. `ArrowRight` selects `body`. `ArrowDown` expands `body` and selects `h1`. `ArrowUp` selects `body` again. Snapshot `artifacts/structure/arrow-up.aria.txt` after each press and read which `treeitem` has `selected=true`.
 - **Reveal.** Arrows ends with `body` selected. Press `ArrowDown` and confirm in a snapshot that `h1` has `selected=true`. Then run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Collapse html"`. Only Frontmatter and `html` remain. Press `ArrowUp`. Snapshot `artifacts/structure/reveal-expanded.aria.txt`. `html` is expanded again and `body` is selected.
 
+- **Insert mints an element class.** On a fresh `open`, wait for the tree, click `Dismiss tour`, then `Expand html html` and `Expand body body` so `body` is selected. Press `Meta+e`, fill `Search components, elements…` with `div`, and press Enter. Snapshot `artifacts/insert-mint/3-inserted.aria.txt` and screenshot `artifacts/insert-mint/3-inserted.png`. The page file has `<div class="ace-xxxxxxxx"></div>` after the `h1`, and the `h1` has no class. Insert `br` the same way: the page has `<br />` with no class. Click `Undo history`: the rows are `Insert br` and `Insert div`, newest first. Press Escape and click `Undo` twice. The page has no `br`, no `div`, and no `ace-` name. `Redo` brings the `div` back with the same class.
+
 ## Gotchas
 
 - The tab's accessible name is `Structure` (the shortcut registry label). The heading inside the panel is `Structure`. `click` targets `role tab --name "Structure"`.
