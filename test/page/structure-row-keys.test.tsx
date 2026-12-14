@@ -284,4 +284,15 @@ describe('the buttons on a hovered row', () => {
 
     await ui.unmount();
   });
+
+  test('pressing a hover button leaves focus on the row', async () => {
+    const ui = harness();
+    await ui.render(null);
+    for (const label of ['Expand this and everything inside', 'Element actions']) {
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      button(ui.row('sec'), label)?.dispatchEvent(down);
+      expect(down.defaultPrevented).toBe(true);
+    }
+    await ui.unmount();
+  });
 });

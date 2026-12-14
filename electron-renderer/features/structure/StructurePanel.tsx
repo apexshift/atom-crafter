@@ -913,7 +913,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
               draggable={false}
               onClick={(e) => { e.stopPropagation(); setBranchCollapsed(branch, branchToggle.open); }}
               onDoubleClick={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
+              onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
             >
               {branchToggle.open ? <CollapseVerticalIcon size={12} /> : <ExpandVerticalIcon size={12} />}
             </button>
@@ -932,7 +932,7 @@ function TreeRow({ line, ...ctx }: TreeRowProps) {
             openContextMenu(r.left, r.bottom + 2, node.id);
           }}
           onDoubleClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => { e.stopPropagation(); e.preventDefault(); }}
         >
           ⠇
         </button>
