@@ -428,6 +428,41 @@ describe('changeNodeKind', () => {
   });
 });
 
+describe('changeNodeKind and the element class', () => {
+  const styled = model([element('e', { props: { class: { type: 'string', value: 'ace-k3f9q28b card' } } })]);
+  const extendUndo: UndoExtender = (edit) => edit;
+
+  async function change(acceptsClass: boolean) {
+    const runs: Array<{ result: ReturnType<Parameters<ApplyMutation>[0]>; opts: Parameters<ApplyMutation>[1] }> = [];
+    const applyMutation = vi.fn<ApplyMutation>((run, opts) => { runs.push({ result: run(styled), opts }); });
+    const dropClassRules = vi.fn(async () => extendUndo);
+    await changeNodeKind(
+      { applyMutation, resolveImportPath: vi.fn(async () => ({ relative: '../components/Badge.astro' })), dropClassRules },
+      { nodeId: 'e', newTag: 'Badge', model: styled, insertables: [{ name: 'Badge', path: '/p/src/components/Badge.astro', acceptsClass }] },
+    );
+    return { runs, dropClassRules };
+  }
+
+  test('a component without class takes the class and its rules away in one undo step, with a notice', async () => {
+    const { runs, dropClassRules } = await change(false);
+    expect(dropClassRules).toHaveBeenCalledWith(['ace-k3f9q28b']);
+    expect(runs).toHaveLength(1);
+    const [run] = runs;
+    expect([...classesIn(run?.result.model.nodes ?? [])]).toEqual(['card']);
+    expect(run?.opts.extendUndo).toBe(extendUndo);
+    expect(run?.result.toast?.kind).toBe('info');
+  });
+
+  test('a component that accepts class keeps the class and its rules', async () => {
+    const { runs, dropClassRules } = await change(true);
+    expect(dropClassRules).not.toHaveBeenCalled();
+    expect(runs).toHaveLength(1);
+    expect([...classesIn(runs[0]?.result.model.nodes ?? [])]).toEqual(['ace-k3f9q28b', 'card']);
+    expect(runs[0]?.opts.extendUndo).toBeUndefined();
+    expect(runs[0]?.result.toast).toBeUndefined();
+  });
+});
+
 // ----------------------------------------------------------------
 // changeLayout
 // ----------------------------------------------------------------

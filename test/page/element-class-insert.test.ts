@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { insertAstroAsset, insertComponent, insertNode, moveNode, type Node, type PageModel } from '../../engine/page/pageModel.ts';
+import { changeElementTag, changeNodeKind, insertAstroAsset, insertComponent, insertNode, moveNode, type Node, type PageModel } from '../../engine/page/pageModel.ts';
 import { findNodeById } from '../../engine/page/pageModelQueries.ts';
 import { classesIn, getsElementClass } from '../../engine/page/elementClasses.ts';
 import { isElementClass } from '../../shared/elementClass.ts';
@@ -126,5 +126,37 @@ describe('inserting mints the element class in the same model', () => {
     const { model } = moveNode(before, 'a', { parentId: 'b', index: 0 }, []);
     expect(findNodeById(model.nodes, 'b')).toMatchObject({ children: [{ id: 'a' }, { id: 'c' }] });
     expect(classesIn(model.nodes).size).toBe(0);
+  });
+});
+
+describe('changing what an element is', () => {
+  const styled = page([el('e', 'div', [], 'ace-k3f9q28b card')]);
+  const card = { name: 'Card', path: '/p/src/components/Card.astro', acceptsClass: true };
+  const badge = { name: 'Badge', path: '/p/src/components/Badge.astro', acceptsClass: false };
+
+  test('change tag keeps the element class', () => {
+    const { model } = changeElementTag(styled, 'e', 'section');
+    expect(findNodeById(model.nodes, 'e')).toMatchObject({ kind: 'element', name: 'section' });
+    expect(classesOn(model, 'e')).toEqual(['ace-k3f9q28b', 'card']);
+  });
+
+  test('element to a component that accepts class keeps the class and raises nothing', () => {
+    const result = changeNodeKind(styled, 'e', 'Card', [card], { importPath: '../components/Card.astro' });
+    expect(findNodeById(result.model.nodes, 'e')).toMatchObject({ kind: 'component', name: 'Card' });
+    expect(classesOn(result.model, 'e')).toEqual(['ace-k3f9q28b', 'card']);
+    expect(result.toast).toBeUndefined();
+  });
+
+  test('element to a component that does not accept class drops the element class with a notice', () => {
+    const result = changeNodeKind(styled, 'e', 'Badge', [badge], { importPath: '../components/Badge.astro' });
+    expect(findNodeById(result.model.nodes, 'e')).toMatchObject({ kind: 'component', name: 'Badge' });
+    expect(classesOn(result.model, 'e')).toEqual(['card']);
+    expect(result.toast?.kind).toBe('info');
+    expect(result.toast?.msg).toContain('ace-k3f9q28b');
+  });
+
+  test('element to Image keeps the class, since Image accepts class', () => {
+    const { model } = changeNodeKind(styled, 'e', 'Image', []);
+    expect(classesOn(model, 'e')).toEqual(['ace-k3f9q28b', 'card']);
   });
 });
