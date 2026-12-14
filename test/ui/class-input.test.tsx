@@ -52,9 +52,34 @@ describe('ClassInput and element classes', () => {
     });
   }
 
-  test('an element class is not shown as a tag', async () => {
+  const locked = () => host.querySelector<HTMLElement>('.class-tag.is-locked');
+
+  test('an element class is the first tag, locked', async () => {
     await show('card ace-k3f9q28b');
-    expect(tags()).toEqual(['card']);
+    expect(tags()).toEqual(['ace-k3f9q28b', 'card']);
+    expect(locked()?.textContent).toBe('ace-k3f9q28b');
+  });
+
+  test('Backspace at the start never removes the element class', async () => {
+    await show('ace-k3f9q28b card');
+    await press('ArrowLeft');
+    await press('Backspace');
+    await press('Backspace');
+    expect(writes).toEqual([]);
+    expect(tags()).toEqual(['ace-k3f9q28b', 'card']);
+  });
+
+  test('clicking the element class copies it and says so', async () => {
+    const copied: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (text: string) => { copied.push(text); } },
+    });
+    await show('card ace-k3f9q28b');
+    await act(async () => { locked()?.click(); });
+    expect(copied).toEqual(['ace-k3f9q28b']);
+    expect(writes).toEqual([]);
+    expect(locked()?.getAttribute('aria-label')).toBe('Copied ace-k3f9q28b');
   });
 
   test('adding a class keeps the element class in its place', async () => {
@@ -80,7 +105,7 @@ describe('ClassInput and element classes', () => {
 
   test('switching a class within its family keeps the element class', async () => {
     await show('ace-k3f9q28b btn-sm', ['btn-lg']);
-    const tag = host.querySelector('.class-tag');
+    const tag = host.querySelector('.class-tag:not(.is-locked)');
     if (!tag) throw new Error('tag missing');
     await act(async () => {
       tag.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));

@@ -4,7 +4,7 @@ import { changeElementTag, changeNodeKind, insertAstroAsset, insertComponent, in
 import { findNodeById } from '../../engine/page/pageModelQueries.ts';
 import { classesIn, getsElementClass } from '../../engine/page/elementClasses.ts';
 import { isElementClass } from '../../shared/elementClass.ts';
-import { mintsOnFirstEdit } from '../../electron-renderer/features/style-panel/lib/element-only.ts';
+import { elementChipFor } from '../../electron-renderer/features/style-panel/lib/element-chip.ts';
 
 const NON_BOX = ['head', 'title', 'meta', 'link', 'base', 'script', 'style', 'template', 'slot', 'br', 'wbr'];
 const noComponent = () => false;
@@ -50,12 +50,12 @@ describe('the box rule', () => {
     expect(getsElementClass({ kind: 'component', name: 'Badge' }, accepts)).toBe(false);
   });
 
-  test('a classless meta never mints on its first style edit, a classless div does', () => {
-    expect(mintsOnFirstEdit({ kind: 'element', name: 'meta' }, [])).toBe(false);
-    expect(mintsOnFirstEdit({ kind: 'element', name: 'div' }, [])).toBe(true);
-    expect(mintsOnFirstEdit({ kind: 'element', name: 'div' }, ['card'])).toBe(false);
-    expect(mintsOnFirstEdit({ kind: 'component', name: 'Card' }, [])).toBe(false);
-    expect(mintsOnFirstEdit(undefined, [])).toBe(false);
+  test('a classless meta has no element chip, a classless div has a pending one', () => {
+    expect(elementChipFor({ kind: 'element', name: 'meta' }, [], noComponent)).toEqual({ kind: 'none' });
+    expect(elementChipFor({ kind: 'element', name: 'div' }, [], noComponent)).toEqual({ kind: 'pending' });
+    expect(elementChipFor({ kind: 'element', name: 'div' }, ['card'], noComponent)).toEqual({ kind: 'pending' });
+    expect(elementChipFor({ kind: 'component', name: 'Card' }, [], noComponent)).toEqual({ kind: 'classless-component', componentName: 'Card' });
+    expect(elementChipFor(undefined, [], noComponent)).toEqual({ kind: 'none' });
   });
 });
 

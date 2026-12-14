@@ -150,6 +150,9 @@ describe('an element-class edit', () => {
   test('a shared-class edit leaves the element stylesheet alone', async () => {
     show('card')
     await act(async () => { root.render(<EmbedEditor />) })
+    const card = () => [...host.querySelectorAll<HTMLButtonElement>('.embed-editor_selector-chip')].find((el) => el.textContent === '.card')
+    await until(() => card() != null, () => 'no .card chip')
+    await act(async () => { card()?.click() })
     await setFontSize('20px')
     await until(() => disk[MAIN.path]?.includes('20px') ?? false, () => `shared class not written: ${JSON.stringify(disk)}`)
     expect(disk[ELEMENTS]).toBeUndefined()
