@@ -77,9 +77,10 @@ async function show(classes: string, files = [MAIN]) {
     commitElementSheet: (commit) => {
       commits.push(commit)
       const [current] = useStyleStore.getState().nodes
-      if (!commit.className || !current) return
+      const [add] = commit.adds
+      if (!add || !current) return
       const before = current.props?.['class']
-      const value = before?.type === 'string' && before.value ? `${before.value} ${commit.className}` : commit.className
+      const value = before?.type === 'string' && before.value ? `${before.value} ${add.className}` : add.className
       useStyleStore.getState().setHostData({ nodes: [{ ...current, props: { ...current.props, class: { type: 'string', value } } }] })
     },
     recordUndo: () => {},
@@ -147,7 +148,7 @@ describe('a state preset follows the active chip', () => {
     expect(activePresets()).toEqual([':hover'])
     await setFontSize('20px')
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
-    const minted = commits[0]?.className ?? ''
+    const minted = commits[0]?.adds[0]?.className ?? ''
     expect(commits).toHaveLength(1)
     expect(isElementClass(minted)).toBe(true)
     expect(disk[ELEMENTS.path]).toMatch(new RegExp(`\\.${minted}:hover \\{\\s*font-size: 20px;`))
@@ -174,7 +175,7 @@ describe('a state preset follows the active chip', () => {
     expect(activePresets()).toEqual(['::before'])
     await setFontSize('20px')
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
-    const minted = commits[0]?.className ?? ''
+    const minted = commits[0]?.adds[0]?.className ?? ''
     expect(disk[ELEMENTS.path]).toMatch(new RegExp(`\\.${minted}::before \\{[^}]*font-size: 20px;`))
   })
 
@@ -187,7 +188,7 @@ describe('a state preset follows the active chip', () => {
     expect(first()?.classList.contains('is-active')).toBe(true)
     await setFontSize('20px')
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
-    const minted = commits[0]?.className ?? ''
+    const minted = commits[0]?.adds[0]?.className ?? ''
     expect(disk[ELEMENTS.path]).toMatch(new RegExp(`\\.${minted} \\{\\s*font-size: 20px;`))
   })
 })

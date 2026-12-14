@@ -99,15 +99,15 @@ describe('commitElementSheet', () => {
   const ACE = 'ace-k3f9q28b';
   if (!isElementClass(ACE)) throw new Error(`${ACE} is not an element class`);
 
-  function commitOn(page: PageModel, className: ElementClass | null) {
+  function commitOn(page: PageModel, adds: ReadonlyArray<{ nodeId: string; className: ElementClass }>) {
     const runs: Array<{ result: PageModel; opts: Parameters<ApplyMutation>[1] }> = [];
     const applyMutation = vi.fn<ApplyMutation>((run, opts) => { runs.push({ result: run(page).model, opts }); });
-    commitElementSheet({ applyMutation, importElementSheet: importSheet }, { nodeId: 'h', className, extendUndo });
+    commitElementSheet({ applyMutation, importElementSheet: importSheet }, { adds, extendUndo });
     return runs;
   }
 
   test('one mutation adds the minted class and the sheet import, carrying the sheet undo', () => {
-    const runs = commitOn(model([element('h', { name: 'h1' })]), ACE);
+    const runs = commitOn(model([element('h', { name: 'h1' })]), [{ nodeId: 'h', className: ACE }]);
     expect(runs).toHaveLength(1);
     const [run] = runs;
     expect([...classesIn(run?.result.nodes ?? [])]).toEqual(['ace-k3f9q28b']);
@@ -117,15 +117,27 @@ describe('commitElementSheet', () => {
 
   test('a node that has its class only gains the import, under the sheet edit label', () => {
     const page = model([element('h', { name: 'h1', props: { class: { type: 'string', value: 'ace-k3f9q28b' } } })]);
-    const [run] = commitOn(page, null);
+    const [run] = commitOn(page, []);
     expect(run?.result.nodes).toBe(page.nodes);
     expect(run?.result.extraFrontmatter).toContain(IMPORT);
     expect(run?.opts.label).toBe('Edit styles (src/styles/elements.css)');
   });
 
+  test('one mutation adds a class to each of several nodes', () => {
+    const other = 'ace-8oo2erj2';
+    if (!isElementClass(other)) throw new Error(`${other} is not an element class`);
+    const page = model([element('h', { name: 'h1' }), element('p', { name: 'p' }), element('q', { name: 'p' })]);
+    const runs = commitOn(page, [{ nodeId: 'h', className: ACE }, { nodeId: 'p', className: other }]);
+    expect(runs).toHaveLength(1);
+    const [run] = runs;
+    expect([...classesIn(run?.result.nodes ?? [])].sort()).toEqual([ACE, other].sort());
+    expect(run?.result.extraFrontmatter).toContain(IMPORT);
+    expect(run?.opts.label).toBe('Add 2 element classes');
+  });
+
   test('a page with the class and the import is left as it was', () => {
     const page = model([element('h', { name: 'h1', props: { class: { type: 'string', value: 'ace-k3f9q28b' } } })], { extraFrontmatter: `${IMPORT}\n` });
-    const [run] = commitOn(page, null);
+    const [run] = commitOn(page, []);
     expect(run?.result).toBe(page);
   });
 });

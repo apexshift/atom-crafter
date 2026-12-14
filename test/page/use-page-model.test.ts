@@ -750,7 +750,7 @@ describe('usePageModel — the first element-class edit is one undo step (#1363)
     act(() => {
       commitElementSheet(
         { applyMutation: result.current.applyMutation, importElementSheet: importSheet },
-        { nodeId: 'h', className: ACE, extendUndo: sheetWrite(sheet, '', RULE) },
+        { adds: [{ nodeId: 'h', className: ACE }], extendUndo: sheetWrite(sheet, '', RULE) },
       );
     });
     expect(result.current.historySteps).toEqual({ past: ['Add class ace-k3f9q28b'], future: [] });
@@ -782,7 +782,7 @@ describe('usePageModel — the first element-class edit is one undo step (#1363)
     act(() => {
       commitElementSheet(
         { applyMutation: result.current.applyMutation, importElementSheet: importSheet },
-        { nodeId: 'h', className: null, extendUndo: sheetWrite(sheet, '', RULE) },
+        { adds: [], extendUndo: sheetWrite(sheet, '', RULE) },
       );
     });
     await act(async () => {

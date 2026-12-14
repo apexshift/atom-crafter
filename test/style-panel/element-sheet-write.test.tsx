@@ -112,7 +112,7 @@ describe('an element-class edit', () => {
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
     expect(disk[ELEMENTS]).toMatch(/\.ace-k3f9q28b \{\s*font-size: 20px;/)
     expect(disk[MAIN.path]).toBe(MAIN_CSS)
-    expect(commits.map((commit) => commit.className)).toEqual([null])
+    expect(commits.map((commit) => commit.adds)).toEqual([[]])
     expect(rows).toEqual([])
   })
 
@@ -122,7 +122,8 @@ describe('an element-class edit', () => {
     await setFontSize('20px')
     await until(() => commits.length > 0, () => `no commit: ${JSON.stringify(disk)}`)
     const [commit] = commits
-    const minted = commit?.className ?? ''
+    const minted = commit?.adds[0]?.className ?? ''
+    expect(commit?.adds.map((add) => add.nodeId)).toEqual(['n1'])
     expect(commits).toHaveLength(1)
     expect(minted).toMatch(/^ace-[a-z0-9]{8}$/)
     expect(disk[ELEMENTS]).toContain(`.${minted} {`)
