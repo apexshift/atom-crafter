@@ -244,3 +244,44 @@ describe('keys from outside Structure', () => {
     await ui.unmount();
   });
 });
+
+describe('the buttons on a hovered row', () => {
+  const press = async (button: HTMLElement | null) => {
+    if (!button) throw new Error('no button');
+    await act(async () => {
+      button.click();
+      await settle(0);
+    });
+  };
+  const button = (row: HTMLElement, label: string) => row.querySelector<HTMLElement>(`button[aria-label="${label}"]`);
+
+  test('the branch toggle opens and closes everything inside a row, and the root stays open', async () => {
+    const ui = harness();
+    await ui.render(null);
+    expect(ui.row('copy')).toBeNull();
+    expect(button(ui.row('title'), 'Expand this and everything inside')).toBeNull();
+
+    await press(button(ui.row('sec'), 'Expand this and everything inside'));
+    expect(ui.row('copy')).not.toBeNull();
+
+    await press(button(ui.row('sec'), 'Collapse this and everything inside'));
+    expect(ui.row('copy')).toBeNull();
+    expect(ui.row('wrap')).not.toBeNull();
+    expect(ui.row('sec').getAttribute('aria-expanded')).toBe('true');
+    expect(ui.picks).toEqual([]);
+
+    await ui.unmount();
+  });
+
+  test('⠇ opens the row menu, and Unlink lives there', async () => {
+    const ui = harness();
+    await ui.render(null);
+
+    await press(button(ui.row('sec'), 'Element actions'));
+    const items = [...ui.host.querySelectorAll('[role="menu"] [role="menuitem"]')].map((b) => b.textContent ?? '');
+    expect(items.some((text) => text.startsWith('Unlink component'))).toBe(true);
+    expect(ui.picks.at(-1)).toEqual({ id: 'sec', scope: null });
+
+    await ui.unmount();
+  });
+});
