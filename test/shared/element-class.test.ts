@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { ELEMENT_CLASS, isElementClass, mintElementClass } from '../../shared/elementClass.ts';
+import { isElementClass, mintElementClass } from '../../shared/elementClass.ts';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
@@ -14,27 +14,72 @@ function draws(text: string): () => number {
 }
 
 describe('mintElementClass', () => {
-  test('a minted name matches ELEMENT_CLASS', () => {
-    for (let i = 0; i < 200; i += 1) expect(mintElementClass(new Set())).toMatch(ELEMENT_CLASS);
+  test('a seeded body mints the same name twice', () => {
+    expect(mintElementClass(new Set(), draws('8oo2er'))).toBe('ace-8oo2erj1');
+    expect(mintElementClass(new Set(), draws('8oo2er'))).toBe('ace-8oo2erj1');
   });
 
-  test('a seeded random gives a fixed name', () => {
-    expect(mintElementClass(new Set(), draws('az09ak'))).toBe('atom-az09ak');
-    expect(mintElementClass(new Set(), draws('az09ak'))).toBe('atom-az09ak');
+  test('a minted name passes the check, carries a digit, and breaks on one wrong character or a neighbour swap', () => {
+    for (let n = 0; n < 200; n += 1) {
+      const name = mintElementClass(new Set());
+      expect(name, name).toMatch(/^ace-[a-z0-9]{8}$/);
+      expect(isElementClass(name), name).toBe(true);
+      expect(name, name).toMatch(/[0-9]/);
+      const payload = name.slice(4);
+      for (let pos = 0; pos < payload.length; pos += 1) {
+        const current = payload.charAt(pos);
+        for (const ch of ALPHABET) {
+          if (ch === current) continue;
+          const next = `ace-${payload.slice(0, pos)}${ch}${payload.slice(pos + 1)}`;
+          expect(isElementClass(next), next).toBe(false);
+        }
+      }
+      for (let pos = 0; pos < payload.length - 1; pos += 1) {
+        const left = payload.charAt(pos);
+        const right = payload.charAt(pos + 1);
+        if (left === right) continue;
+        const swapped = `ace-${payload.slice(0, pos)}${right}${left}${payload.slice(pos + 2)}`;
+        expect(isElementClass(swapped), swapped).toBe(false);
+      }
+    }
+  });
+
+  test('an all-letter draw is skipped, and a digit only in a check character still counts', () => {
+    expect(mintElementClass(new Set(), draws('aaaaaabbbbbb'))).toBe('ace-bbbbbb1i');
+    expect(isElementClass('ace-bbbbbczk')).toBe(false);
+    expect(isElementClass('ace-bbbbba3g')).toBe(true);
   });
 
   test('a name in taken is never returned', () => {
-    const random = draws('aaaaaabbbbbb');
-    expect(mintElementClass(new Set(['atom-aaaaaa']), random)).toBe('atom-bbbbbb');
+    expect(mintElementClass(new Set(['ace-bbbbbb1i']), draws('bbbbbbk3m7pq'))).toBe('ace-k3m7pqvo');
   });
 });
 
 describe('isElementClass', () => {
-  test('accepts atom- and six lowercase letters or digits, and nothing else', () => {
-    expect(isElementClass('atom-a1b2c3')).toBe(true);
-    expect(isElementClass('atom-A1B2C3')).toBe(false);
-    expect(isElementClass('atom-a1b2c')).toBe(false);
-    expect(isElementClass('atom-a1b2c3d')).toBe(false);
-    expect(isElementClass('card')).toBe(false);
+  test('dictionary words and old names are not element classes', () => {
+    for (const name of [
+      'atom-header',
+      'header',
+      'button',
+      'card',
+      'atom-button',
+      'atom-k3f9q2',
+      'atom-aaaaaa',
+      'ace-header',
+      'title',
+      'hero',
+      'nav',
+      'footer',
+      'container',
+    ]) {
+      expect(isElementClass(name), name).toBe(false);
+    }
+  });
+
+  test('the Luhn-invisible pair is not an element class, in the body or against the first check', () => {
+    expect(isElementClass('ace-a9mmmmb9')).toBe(false);
+    expect(isElementClass('ace-9ammmmb9')).toBe(false);
+    expect(isElementClass('ace-b3txt9aa')).toBe(false);
+    expect(isElementClass('ace-b3txta9a')).toBe(false);
   });
 });

@@ -32,6 +32,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Changed
 
+- **Element class names.** A newly minted element class is `ace-` plus six
+  random characters and two Luhn check characters, and it contains a digit.
+  The app recognises one from the name alone. A hand-written name, and an
+  `atom-` name the app already minted, is an ordinary shared class. Settings,
+  Add a selector, copy, and delete follow that. Deleting an element removes
+  rules for a passing name and leaves every other class's rules in place.
 - **Title bar and preview chrome.** Code and Terminal move onto the manager
   rail. Undo controls sit on the preview toolbar. Guides groups with
   Interaction. The Visual / Code toggle carries icons. Project name, page

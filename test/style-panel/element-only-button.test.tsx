@@ -7,6 +7,7 @@ import { SelectorPicker } from '../../electron-renderer/features/style-panel/Sel
 import type { MatchedSelector } from '../../electron-renderer/features/style-panel/lib/resolved.ts';
 import type { HostNode } from '../../electron-renderer/features/style-panel/lib/host.ts';
 import { HostReaderContext } from '../../electron-renderer/features/style-panel/styleStoreReader.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader.ts';
 
 function chip(text: string): MatchedSelector {
@@ -61,19 +62,31 @@ describe('Style this element only', () => {
     return found;
   };
 
-  test('an element with no atom class gets a new one and its chip is picked', async () => {
+  test('an element with no element class gets a new one and its chip is picked', async () => {
     await show({ id: 'n1', kind: 'element', name: 'h1' });
     await act(async () => { button().click(); });
+    const minted = added[0] ?? '';
     expect(added).toHaveLength(1);
-    expect(added[0]).toMatch(/^\.atom-[a-z0-9]{6}$/);
+    expect(minted).toMatch(/^\.ace-[a-z0-9]{8}$/);
+    expect(isElementClass(minted.slice(1))).toBe(true);
     expect(selected).toEqual([]);
   });
 
-  test('an element that already has an atom class picks that chip and adds nothing', async () => {
-    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'title atom-k3m9p2' } } });
+  test('an element that already has an element class picks that chip and adds nothing', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'title ace-8oo2erj1' } } });
     await act(async () => { button().click(); });
-    expect(selected).toEqual(['.atom-k3m9p2']);
+    expect(selected).toEqual(['.ace-8oo2erj1']);
     expect(added).toEqual([]);
+  });
+
+  test('an element whose only generated-looking class is an old atom- name mints instead of selecting', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1', props: { class: { type: 'string', value: 'atom-k3m9p2' } } });
+    await act(async () => { button().click(); });
+    const minted = added[0] ?? '';
+    expect(selected).toEqual([]);
+    expect(added).toHaveLength(1);
+    expect(minted).toMatch(/^\.ace-[a-z0-9]{8}$/);
+    expect(isElementClass(minted.slice(1))).toBe(true);
   });
 
   test('a component instance cannot use it and the panel says why', async () => {
@@ -89,9 +102,9 @@ describe('Style this element only', () => {
     expect(host.textContent).not.toContain('Style this element only');
   });
 
-  test('an atom class chip carries an element badge and other chips do not', async () => {
-    await show({ id: 'n1', kind: 'element', name: 'h1' }, [chip('.atom-k3m9p2'), chip('.card')]);
+  test('the element badge is on the passing chip only', async () => {
+    await show({ id: 'n1', kind: 'element', name: 'h1' }, [chip('.ace-8oo2erj1'), chip('.atom-k3m9p2'), chip('.card')]);
     const chips = [...host.querySelectorAll('.embed-editor_selector-chip')].map((el) => el.textContent);
-    expect(chips).toEqual(['.atom-k3m9p2 element', '.card']);
+    expect(chips).toEqual(['.ace-8oo2erj1 element', '.atom-k3m9p2', '.card']);
   });
 });
