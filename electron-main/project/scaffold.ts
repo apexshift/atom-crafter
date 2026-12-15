@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { replaceProjectText } from '../documents/projectText.ts';
+import { finishNewProject } from './layerNewProject.ts';
 
 type FileGen = (name: string) => string;
 
@@ -198,5 +199,6 @@ export function scaffoldProject(dir: string, name?: string | null): string {
     fs.mkdirSync(path.dirname(filePath), { recursive: true });
     replaceProjectText(dir, filePath, gen(safeName));
   }
+  finishNewProject(dir, 'astro', false);
   return dir;
 }
