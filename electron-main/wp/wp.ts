@@ -22,6 +22,8 @@ import {
 } from './wpRestClient.ts';
 import { generateWpProjectFiles } from './wpProjectScaffolder.ts';
 import { scaffoldProject } from '../project/scaffold.ts';
+import { recordNewProjectMeta } from '../design-system/designSystemProject.ts';
+import { layerNewProjectStyles } from '../project/layerNewProject.ts';
 import {
   parseNoPayload,
   parseWpEntries,
@@ -329,6 +331,9 @@ export function registerWp({
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       replaceProjectText(dir, abs, content);
     }
+
+    layerNewProjectStyles(dir);
+    recordNewProjectMeta(dir, 'wordpress-headless', false);
 
     // Initialise a git history if one doesn't exist yet.
     if (!fs.existsSync(path.join(dir, '.git'))) {

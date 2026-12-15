@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { recordNewProjectMeta } from '../design-system/designSystemProject.ts';
 import { removeProjectTree, replaceProjectText } from '../documents/projectText.ts';
+import { commitDirtyLayers, layerNewProjectStyles } from './layerNewProject.ts';
 
 // Starting a site from a starter.
 //
@@ -176,6 +178,9 @@ export async function createStarter({
 
   // A scaffolder that started a history of its own has already done this, and
   // its first commit is the one to keep.
+  layerNewProjectStyles(dir);
+  recordNewProjectMeta(dir, starter, false);
+
   if (!fs.existsSync(path.join(dir, '.git'))) {
     onLog?.('\n> starting a history for this site\n');
     const git = gitCmd || 'git';
@@ -208,6 +213,8 @@ export async function createStarter({
       // A site with no git still runs; say so rather than throwing it away.
       onLog?.(`\n(could not start a git history: ${errMessage(err)})\n`);
     }
+  } else {
+    await commitDirtyLayers(dir);
   }
 
   return { ok: true, projectPath: dir };

@@ -22,9 +22,10 @@ import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
 import { readMarkupClasses } from './markupClasses.ts';
 import { readProjectClasses } from './projectClasses.ts';
-import { atomDesignSystemDir, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
+import { atomDesignSystemDir, recordNewProjectMeta, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
+import { commitDirtyLayers, layerNewProjectStyles } from './layerNewProject.ts';
 import { assertInProject, MAX_EDITABLE_BYTES } from '../documents/inProject.ts';
 import { confine } from '../documents/confine.ts';
 import { parseProjectRoot } from '../../shared/domain/paths.ts';
@@ -754,16 +755,24 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
           );
         });
         proc.on('exit', (code) => {
-          if (code === 0) {
-            // Sanity-check that a project actually landed.
+          void (async () => {
+            if (code !== 0) {
+              reject(new Error(`create-astro exited with code ${code}.\n\n${tail}`));
+              return;
+            }
             if (!fs.existsSync(path.join(dir, 'package.json'))) {
               reject(new Error(`create-astro finished but no package.json appeared.\n\n${tail}`));
               return;
             }
-            resolve({ ok: true, installed: doInstall });
-          } else {
-            reject(new Error(`create-astro exited with code ${code}.\n\n${tail}`));
-          }
+            try {
+              layerNewProjectStyles(dir);
+              recordNewProjectMeta(dir, template, false);
+              await commitDirtyLayers(dir);
+              resolve({ ok: true, installed: doInstall });
+            } catch (err) {
+              reject(err instanceof Error ? err : new Error('Could not layer the new project.'));
+            }
+          })();
         });
       });
     })
@@ -808,6 +817,7 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   handle('project:scaffold', parseScaffold, async ({ dir, name }) =>
     withCreateGuard(async () => {
       scaffoldProject(dir, name);
+      recordNewProjectMeta(dir, 'astro', false);
       const { proc, promise } = spawnDependencyInstall(dir);
       createChild = proc;
       await promise;

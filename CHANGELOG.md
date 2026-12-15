@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Layered new projects.** A new project's stylesheets start with
+  `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. `ac.reset` holds
+  `[hidden] { display: none !important; }`. `ac.theme` is empty. The design
+  system stylesheet, and a legacy framework stylesheet, import into
+  `ac.framework`. Starter rules sit in `ac.shared`. Project meta records
+  `cssLayers: 1`.
 - **Canvas Interaction toggle.** Visual-mode toolbar control and `I` let the
   previewed page receive the pointer as a visitor would. Selection and hover
   rings hide while the selection stays. Escape turns it off. Followed links do

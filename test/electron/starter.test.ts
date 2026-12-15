@@ -115,7 +115,8 @@ describe('starter — starting a site from a starter', { timeout: 30000 }, () =>
     expect(pkg.dependencies?.astro === '^7.1.4', 'and keeps everything else').toBe(true);
 
     expect(fs.existsSync(path.join(dir, '.git')), 'it is a git repository').toBe(true);
-    expect(fs.existsSync(path.join(dir, '.atomcrafter/project.json'))).toBe(false);
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, '.atomcrafter/project.json'), 'utf8'));
+    expect(meta).toEqual({ version: 1, starter: 'lumos', designSystem: false, cssLayers: 1 });
     const commits = git(dir, ['rev-list', '--count', 'HEAD']).trim();
     expect(commits === '1', ['starting at one commit', `${commits} commits`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(/Start my-site from Lumos/.test(git(dir, ['log', '-1', '--pretty=%s'])), ['named after what it started from', git(dir, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -182,8 +183,9 @@ g('-c', 'user.email=t@t', '-c', 'user.name=T', 'commit', '-m', 'Initial commit f
 `
     );
     const own = await createStarter({ npm: withGit, parentPath: parent, name: 'has-history' });
-    expect(/Initial commit from the scaffolder/.test(git(own.projectPath, ['log', '-1', '--pretty=%s'])), ["the scaffolder's own first commit is left alone", git(own.projectPath, ['log', '-1', '--pretty=%s']).trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(git(own.projectPath, ['rev-list', '--count', 'HEAD']).trim() === '1', 'and is still the only one').toBe(true);
+    const subjects = git(own.projectPath, ['log', '--pretty=%s']);
+    expect(/Initial commit from the scaffolder/.test(subjects), ["the scaffolder's own first commit is left alone", subjects.trim()].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(git(own.projectPath, ['rev-list', '--count', 'HEAD']).trim() === '2', 'layering commits on top of that history').toBe(true);
   });
 
   test('a git failure leaves no .git directory behind', async () => {

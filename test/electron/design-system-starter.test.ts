@@ -33,7 +33,7 @@ describe('Atom Design System starter files', () => {
     writeAtomDesignSystemProject(dir, 'my-site', bundle);
 
     const meta = JSON.parse(fs.readFileSync(path.join(dir, '.atomcrafter/project.json'), 'utf8'));
-    expect(meta).toEqual({ version: 1, starter: 'atom-design-system', designSystem: true });
+    expect(meta).toEqual({ version: 1, starter: 'atom-design-system', designSystem: true, cssLayers: 1 });
     expect(designSystemEntitled(meta)).toBe(true);
     expect(readDesignSystemEntitled(dir)).toBe(true);
 
@@ -46,7 +46,7 @@ describe('Atom Design System starter files', () => {
     expect(css).toContain('--primary');
 
     const layout = fs.readFileSync(path.join(dir, 'src/layouts/BaseLayout.astro'), 'utf8');
-    expect(layout).toContain("@import '../styles/design-system.css';");
+    expect(layout).toContain("@import '../styles/design-system.css' layer(ac.framework)");
 
     const config = fs.readFileSync(path.join(dir, 'astro.config.mjs'), 'utf8');
     expect(config).toContain('find: /^@\\//');
