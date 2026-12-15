@@ -208,19 +208,29 @@ async function setValue(cdp, node, value) {
   });
 }
 
-async function clickNode(cdp, node, shift) {
+async function clickNode(cdp, node, shift, button) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: `function (shiftKey) {
+    functionDeclaration: `function (shiftKey, button) {
       if (typeof this.focus === "function") this.focus();
+      if (button === 'right') {
+        const rect = this.getBoundingClientRect();
+        this.dispatchEvent(new MouseEvent('contextmenu', {
+          bubbles: true,
+          cancelable: true,
+          clientX: rect.left + 12,
+          clientY: rect.top + 8,
+        }));
+        return;
+      }
       if (shiftKey) {
         this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
         return;
       }
       this.click();
     }`,
-    arguments: [{ value: shift === true }],
+    arguments: [{ value: shift === true }, { value: button ?? 'left' }],
   });
 }
 
@@ -635,10 +645,11 @@ async function click(argv) {
   const name = flag(argv, '--name');
   const indexFlag = optionalFlag(argv, '--index');
   const shift = argv.includes('--shift');
+  const button = argv.includes('--button') ? flag(argv, '--button') : 'left';
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
     const node = pickNode(matches, role, name, indexFlag);
-    await clickNode(cdp, node, shift);
+    await clickNode(cdp, node, shift, button);
     process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}\n`);
   });
 }
@@ -666,6 +677,27 @@ const KEY_EVENT = {
   '-': { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
   Minus: { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
 };
+
+async function wheel(argv) {
+  const x = Number(flag(argv, '--x'));
+  const y = Number(flag(argv, '--y'));
+  const delta = Number(flag(argv, '--delta'));
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(delta)) die('--x, --y, and --delta must be numbers.');
+  await withPage(async (cdp) => {
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: delta });
+    process.stdout.write(`wheeled ${x},${y} by ${delta}\n`);
+  });
+}
+
+async function move(argv) {
+  const x = Number(flag(argv, '--x'));
+  const y = Number(flag(argv, '--y'));
+  if (!Number.isFinite(x) || !Number.isFinite(y)) die('--x and --y must be numbers.');
+  await withPage(async (cdp) => {
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    process.stdout.write(`moved ${x},${y}\n`);
+  });
+}
 
 async function press(argv) {
   const combo = flag(argv, '--key');
@@ -713,6 +745,7 @@ const usage = `Usage:
   control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
+  control-atomcrafter browser move --x <px> --y <px>
   control-atomcrafter browser record start --path <file.mp4>
   control-atomcrafter browser record stop`;
 
@@ -725,6 +758,8 @@ else if (command === 'browser' && sub === 'screenshot') await screenshot(rest);
 else if (command === 'browser' && sub === 'click') await click(rest);
 else if (command === 'browser' && sub === 'fill') await fill(rest);
 else if (command === 'browser' && sub === 'press') await press(rest);
+else if (command === 'browser' && sub === 'move') await move(rest);
+else if (command === 'browser' && sub === 'wheel') await wheel(rest);
 else if (command === 'browser' && sub === 'record' && rest[0] === 'start') await startRecording(rest.slice(1));
 else if (command === 'browser' && sub === 'record' && rest[0] === 'stop') await stopRecording();
 else if (command === 'record-worker' && sub) await recordWorker(sub);

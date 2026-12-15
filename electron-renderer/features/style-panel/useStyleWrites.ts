@@ -46,17 +46,16 @@ function isSupportedCssValue(prop: string, value: string): boolean {
 
 export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source, onEnsureElementImport }: {
   reader: HostReader
-  save: SaveState
-  scan: StyleScanState
-  target: EditTarget
-  /** Unused — native class-style writes were retired (#797). Kept so EmbedEditor wiring stays stable; file/hook Embed* names deferred to #802. */
+  save: Pick<SaveState, 'setStatus' | 'setBusyBoth' | 'setSaveError' | 'markPending' | 'clearPending'>
+  scan: Pick<StyleScanState, 'docByKey' | 'refreshDerived' | 'inComponentRef' | 'selectedRef'>
+  target: Pick<EditTarget, 'typedPathRef'>
   native: NativeModelState
   nativeStyles: NativeStyles
-  edits: RuleEdits
-  choice: SelectorChoice
-  contexts: StyleContexts
-  style: ResolvedStyleState
-  source: StyleSourceState
+  edits: Pick<RuleEdits, 'onSetProp' | 'onClearProp' | 'onPatchProps' | 'onRevertProp' | 'onLiveSetProp' | 'liveOriginRef'>
+  choice: Pick<SelectorChoice, 'model' | 'activeSelector' | 'editSelector' | 'selectActiveSelector' | 'pendingElement' | 'elementState' | 'takenClasses' | 'snapshot' | 'chipHome'>
+  contexts: Pick<StyleContexts, 'currentContext'>
+  style: Pick<ResolvedStyleState, 'resolved'>
+  source: Pick<StyleSourceState, 'selectedEmbedKey'>
   onEnsureElementImport?: () => void
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
