@@ -27,7 +27,7 @@ export type { UndoCommand } from '../../../../engine/page/history.ts'
 
 // Depth-first walk of the page model.
 export function walkNodes(
-  nodes: HostNode[] | null | undefined,
+  nodes: readonly HostNode[] | null | undefined,
   visit: (node: HostNode, parent: HostNode | null) => void,
   parent: HostNode | null = null,
 ) {
@@ -37,7 +37,7 @@ export function walkNodes(
   }
 }
 
-export function findNode(nodes: HostNode[] | null | undefined, id: string): HostNode | null {
+export function findNode(nodes: readonly HostNode[] | null | undefined, id: string): HostNode | null {
   let found: HostNode | null = null
   walkNodes(nodes, (n) => {
     if (!found && n.id === id) found = n

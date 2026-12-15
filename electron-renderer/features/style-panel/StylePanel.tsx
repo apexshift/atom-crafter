@@ -79,6 +79,7 @@ export interface StylePanelProps {
   hasStyleSurface?: boolean;
   onCreateStylesheet?: () => void;
   onCreateStyleBlock?: () => void;
+  onEnsureElementImport?: () => void;
 }
 
 export default function StylePanel({
@@ -106,6 +107,7 @@ export default function StylePanel({
   hasStyleSurface,
   onCreateStylesheet,
   onCreateStyleBlock,
+  onEnsureElementImport,
 }: StylePanelProps) {
   const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
   const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
@@ -233,11 +235,12 @@ export default function StylePanel({
                   hasStyleSurface={false}
                   onCreateStylesheet={onCreateStylesheet}
                   onCreateStyleBlock={onCreateStyleBlock}
+                  {...(onEnsureElementImport ? { onEnsureElementImport } : {})}
                 />
               ) : !node ? (
                 <div className="props-empty">Select an element to style it.</div>
               ) : (
-                <EmbedEditor />
+                <EmbedEditor {...(onEnsureElementImport ? { onEnsureElementImport } : {})} />
               )}
             </>
           )}

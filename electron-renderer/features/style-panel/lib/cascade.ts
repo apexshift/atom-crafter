@@ -10,6 +10,7 @@
 
 import { canonicalCompound, compareSpecificity, matchSelectorList, type MatchTarget } from './selectors'
 import type { ParsedRule, SelectorInfo, Specificity } from './types'
+import { CASCADE_LAYERS } from '../../../../shared/cascadeLayers'
 
 export type RuleKind = 'base' | 'pseudo-class' | 'pseudo-element' | 'at-rule'
 
@@ -61,16 +62,32 @@ type Hit = {
  * specificity, then document order (later wins). Shared by computeRuleModel and
  * the resolved-style model (lib/resolved.ts) so both agree on who wins.
  */
+function knownLayerIndex(layer: string): number {
+  for (let i = 0; i < CASCADE_LAYERS.length; i += 1) {
+    if (CASCADE_LAYERS[i] === layer) return i
+  }
+  return -1
+}
+
+function layerStrength(layer: string | null | undefined, important: boolean): number {
+  if (layer == null) return important ? -1 : CASCADE_LAYERS.length + 1
+  const index = knownLayerIndex(layer)
+  if (!important) return index >= 0 ? index : CASCADE_LAYERS.length
+  return index >= 0 ? CASCADE_LAYERS.length - index : 0
+}
+
 export function compareCascade(
-  a: { important: boolean; specificity: Specificity },
-  b: { important: boolean; specificity: Specificity },
+  a: { important: boolean; specificity: Specificity; layer?: string | null },
+  b: { important: boolean; specificity: Specificity; layer?: string | null },
   aOrder: number,
   bOrder: number,
 ): number {
   if (a.important !== b.important) return a.important ? -1 : 1
+  const layer = layerStrength(b.layer, a.important) - layerStrength(a.layer, a.important)
+  if (layer !== 0) return layer
   const spec = compareSpecificity(b.specificity, a.specificity)
   if (spec !== 0) return spec
-  return bOrder - aOrder // later wins on a tie
+  return bOrder - aOrder
 }
 
 function strongestOf(selectors: SelectorInfo[]): { selector: SelectorInfo; specificity: Specificity } | null {
@@ -122,7 +139,7 @@ export async function computeRuleModel(rules: ParsedRule[], target: MatchTarget)
   }
 
   // Cascade winners among base hits, keyed by property.
-  type Contribution = { declId: string; prop: string; important: boolean; specificity: Specificity; seq: number; selectorText: string }
+  type Contribution = { declId: string; prop: string; important: boolean; specificity: Specificity; seq: number; selectorText: string; layer?: string | null }
   const contributions: Contribution[] = []
   let seq = 0
   for (const hit of hits) {
@@ -135,6 +152,7 @@ export async function computeRuleModel(rules: ParsedRule[], target: MatchTarget)
         specificity: hit.strongestBase.specificity,
         seq: seq++,
         selectorText: hit.strongestBase.selector.text,
+        layer: hit.rule.layer ?? null,
       })
     }
   }

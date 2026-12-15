@@ -38,6 +38,7 @@ type Props = {
   tooltip?: ReactNode
   /** CSS properties this label covers — magenta responsive dot when any differs (#801). */
   responsiveProps?: readonly string[]
+  note?: ReactNode | undefined
 }
 
 /**
@@ -46,7 +47,7 @@ type Props = {
  * to reset the field; Option/Alt-clicking it resets immediately. Reusable across
  * tools for any "clearable" input.
  */
-export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProps }: Props) {
+export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProps, note }: Props) {
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
@@ -159,6 +160,7 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
       >
         {labelBody}
       </button>
+      {note}
       {open ? (
         <div
           id={menuId}

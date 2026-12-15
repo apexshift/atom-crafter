@@ -45,6 +45,8 @@ import { selectorKey, stateForSelector, STATES, type StateKey } from './resolved
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint, nativeContextKey, normalizeMedia, type BreakpointDef } from './native-styles'
 import type { BreakpointId, ParsedRule } from './types'
 import { findBreakpointId } from '../../../../shared/breakpoints'
+import { isElementClass } from '../../../../shared/elementClass'
+import { CASCADE_LAYER_ORDER, SHARED_LAYER } from '../../../../shared/cascadeLayers'
 
 export type StyleValue = { value: string; important: boolean }
 
@@ -231,15 +233,21 @@ function breakpointIdFromPausedMedia(params: string, defs: readonly BreakpointDe
  * under a never-matching `(atomcrafter-paused: <id>)` query instead of their real
  * `@media`, so the browser never sees them.
  */
+function keepBraceSpace(node: Rule | AtRule): void {
+  node.raws.between = ' '
+}
+
 function emitNest(container: Root | AtRule, path: NestStep[], props: Map<string, StyleValue>): void {
   let cursor: Root | Rule | AtRule = container
   for (const step of path) {
     if (step.kind === 'selector') {
       const rule = postcss.rule({ selector: step.selector })
+      keepBraceSpace(rule)
       cursor.append(rule)
       cursor = rule
     } else {
       const at = postcss.atRule({ name: step.name, params: step.params })
+      keepBraceSpace(at)
       cursor.append(at)
       cursor = at
     }
@@ -248,32 +256,51 @@ function emitNest(container: Root | AtRule, path: NestStep[], props: Map<string,
   if (cursor !== container) cursor.raws.semicolon = true
 }
 
-function buildModelRoot(model: StyleModel, defs: readonly BreakpointDef[]): Root {
-  const root = postcss.root()
-  for (const bp of orderedBreakpoints(defs)) {
-    const media = bp.base ? null : bp.paused ? pausedMediaParams(bp.id) : bp.media
-    const container = bp.base ? root : media ? postcss.atRule({ name: 'media', params: media }) : null
-    if (!container) continue
-    let any = false
-    for (const [selector, byContext] of model) {
-      for (const state of STATES) {
-        const props = byContext.get(nativeContextKey(bp.id, state))
-        if (!props || !props.size) continue
-        const rule = postcss.rule({ selector: `${selector}${state}` })
-        for (const [prop, { value, important }] of props) rule.append({ prop, value, important })
-        rule.raws.semicolon = true
-        container.append(rule)
-        any = true
-      }
+function ruleWithProps(selector: string, props: Map<string, StyleValue>): Rule {
+  const rule = postcss.rule({ selector })
+  keepBraceSpace(rule)
+  for (const [prop, { value, important }] of props) rule.append({ prop, value, important })
+  rule.raws.semicolon = true
+  return rule
+}
+
+function emitFlat(container: Root | AtRule, model: StyleModel, bp: ReturnType<typeof orderedBreakpoints>[number], element: boolean): boolean {
+  const media = bp.base ? null : bp.paused ? pausedMediaParams(bp.id) : bp.media
+  const bucket: Root | AtRule | null = bp.base ? container : media ? postcss.atRule({ name: 'media', params: media }) : null
+  if (bucket && bucket !== container) keepBraceSpace(bucket)
+  if (!bucket) return false
+  let any = false
+  for (const [selector, byContext] of model) {
+    if (isElementClassSelector(selector) !== element) continue
+    for (const state of STATES) {
+      const props = byContext.get(nativeContextKey(bp.id, state))
+      if (!props?.size) continue
+      bucket.append(ruleWithProps(`${selector}${state}`, props))
+      any = true
     }
+  }
+  if (!element) {
     for (const nest of model.nests) {
       const props = nest.byContext.get(nativeContextKey(bp.id, ''))
       if (!props?.size) continue
-      emitNest(container, nest.path, props)
+      emitNest(bucket, nest.path, props)
       any = true
     }
-    if (!bp.base && any) root.append(container)
   }
+  if (!bp.base && any) container.append(bucket)
+  return any
+}
+
+function buildModelRoot(model: StyleModel, defs: readonly BreakpointDef[]): Root {
+  const root = postcss.root()
+  const shared = postcss.atRule({ name: 'layer', params: SHARED_LAYER })
+  keepBraceSpace(shared)
+  let sharedAny = false
+  for (const bp of orderedBreakpoints(defs)) {
+    emitFlat(root, model, bp, true)
+    if (emitFlat(shared, model, bp, false)) sharedAny = true
+  }
+  if (sharedAny) root.append(shared)
   return root
 }
 
@@ -322,6 +349,26 @@ function splitStateSuffix(selector: string): { selector: string; state: StateKey
   return { selector, state: '' }
 }
 
+function isElementClassSelector(selector: string): boolean {
+  const { selector: base } = splitStateSuffix(selector.trim())
+  if (!base.startsWith('.')) return false
+  return isElementClass(base.slice(1))
+}
+
+function layerParamsKey(params: string): string {
+  return params.replace(/\s+/g, '').toLowerCase()
+}
+
+function ensureCascadeLayerOrder(root: Root): void {
+  const want = layerParamsKey(CASCADE_LAYER_ORDER)
+  let found = false
+  root.each((node) => {
+    if (node.type !== 'atrule' || node.name.toLowerCase() !== 'layer' || node.nodes) return
+    if (layerParamsKey(node.params) === want) found = true
+  })
+  if (!found) root.prepend(postcss.atRule({ name: 'layer', params: CASCADE_LAYER_ORDER }))
+}
+
 /** Read the model currently compiled into `root` (empty if the marker isn't
  *  there yet — a file the engine has never written into). */
 const NEST_QUERY = new Set(['media', 'container', 'supports'])
@@ -362,22 +409,26 @@ export function readModelFromRoot(root: Root, defs: readonly BreakpointDef[]): S
     }
     at.each((child) => ingestNode(child, breakpoint, next))
   }
+  const ingestModelChild = (node: ChildNode): void => {
+    if (node.type === 'atrule' && node.name.toLowerCase() === 'layer') {
+      if (node.nodes) node.each((child) => ingestModelChild(child))
+      return
+    }
+    if (node.type === 'atrule' && node.name.toLowerCase() === 'media') {
+      const params = node.params
+      const pausedId = breakpointIdFromPausedMedia(params, defs)
+      const bp = pausedId ?? breakpointForAtContext(`@media ${params}`, defs)
+      if (!bp) return
+      node.each((child) => ingestNode(child, bp, []))
+      return
+    }
+    ingestNode(node, baseBreakpoint(defs).id, [])
+  }
   root.each((node) => {
     if (isMarker(node, MODEL_MARKER_START)) { inModel = true; return }
     if (isMarker(node, MODEL_MARKER_END)) { inModel = false; return false }
     if (!inModel) return
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    if (node.type === 'atrule' && (node as AtRule).name.toLowerCase() === 'media') {
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      const params = (node as AtRule).params
-      const pausedId = breakpointIdFromPausedMedia(params, defs)
-      const bp = pausedId ?? breakpointForAtContext(`@media ${params}`, defs)
-      if (!bp) return
-      // eslint-disable-next-line local/no-unvalidated-assertion
-      ;(node as AtRule).each((child) => ingestNode(child, bp, []))
-      return
-    }
-    ingestNode(node, baseBreakpoint(defs).id, [])
+    ingestModelChild(node)
   })
   return model
 }
@@ -504,34 +555,54 @@ export type ModelEdit = {
 
 /** Nest path of a rule that lives inside another rule. A root-level breakpoint
  *  `@media` is not part of the path. */
+function isRootLayer(node: AtRule): boolean {
+  return node.name.toLowerCase() === 'layer' && node.parent?.type === 'root'
+}
+
+function isBreakpointMedia(at: AtRule): boolean {
+  if (at.name.toLowerCase() !== 'media') return false
+  const parent = at.parent
+  if (!parent) return false
+  if (parent.type === 'root') return true
+  return parent.type === 'atrule' && isRootLayer(parent)
+}
+
+function ruleOrAtParent(node: Rule | AtRule): Rule | AtRule | 'stop' | 'invalid' {
+  const parent = node.parent
+  if (!parent || parent.type === 'root') return 'stop'
+  if (parent.type === 'rule' || parent.type === 'atrule') return parent
+  return 'invalid'
+}
+
 export function nestPathFromNode(node: Rule): NestStep[] | null {
   const steps: NestStep[] = []
   let current: Rule | AtRule = node
   for (;;) {
     if (current.type === 'rule') {
       steps.unshift({ kind: 'selector', selector: current.selector.trim() })
-    } else {
+    } else if (current.name.toLowerCase() !== 'layer') {
+      if (isBreakpointMedia(current)) break
+      if (!NEST_QUERY.has(current.name.toLowerCase())) return null
       const name = current.name.toLowerCase()
-      if (current.parent?.type === 'root' && name === 'media') break
-      if (!NEST_QUERY.has(name)) return null
       steps.unshift({ kind: 'atrule', name, params: current.params.trim() })
     }
-    const parent = current.parent
-    if (!parent || parent.type === 'root') break
-    if (parent.type !== 'rule' && parent.type !== 'atrule') return null
+    const parent = ruleOrAtParent(current)
+    if (parent === 'invalid') return null
+    if (parent === 'stop') break
     current = parent
   }
   return steps.length >= 2 ? steps : null
 }
 
 function breakpointWrapping(node: Rule, defs: readonly BreakpointDef[]): BreakpointId | null {
-  let top: ChildNode = node
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  while (top.parent && top.parent.type !== 'root') top = top.parent as ChildNode
-  if (top.type === 'atrule' && (top as AtRule).name.toLowerCase() === 'media') {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const params = (top as AtRule).params
-    return breakpointIdFromPausedMedia(params, defs) ?? breakpointForAtContext(`@media ${params}`, defs)
+  let current: Rule | AtRule = node
+  for (;;) {
+    const parent = ruleOrAtParent(current)
+    if (parent === 'stop' || parent === 'invalid') break
+    if (parent.type === 'atrule' && isBreakpointMedia(parent)) {
+      return breakpointIdFromPausedMedia(parent.params, defs) ?? breakpointForAtContext(`@media ${parent.params}`, defs)
+    }
+    current = parent
   }
   return baseBreakpoint(defs).id
 }
@@ -554,11 +625,11 @@ export function modelEditContext(rule: ParsedRule, defs: readonly BreakpointDef[
   let breakpoint: BreakpointId
   if (parent.type === 'root') {
     breakpoint = baseBreakpoint(defs).id
-  // eslint-disable-next-line local/no-unvalidated-assertion
-  } else if (parent.type === 'atrule' && (parent as AtRule).name.toLowerCase() === 'media') {
-    if (parent.parent?.type !== 'root') return null
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    const bp = breakpointForAtContext(`@media ${(parent as AtRule).params}`, defs)
+  } else if (parent.type === 'atrule' && isRootLayer(parent) && isModelOwned(node.root(), node)) {
+    breakpoint = baseBreakpoint(defs).id
+  } else if (parent.type === 'atrule' && isBreakpointMedia(parent)) {
+    if (parent.parent?.type === 'atrule' && !isModelOwned(node.root(), node)) return null
+    const bp = breakpointForAtContext(`@media ${parent.params}`, defs)
     if (!bp) return null
     breakpoint = bp
   } else {
@@ -584,6 +655,7 @@ export function writeModelValue(
   value: StyleValue,
   defs: readonly BreakpointDef[],
 ): void {
+  ensureCascadeLayerOrder(root)
   const model = readModelFromRoot(root, defs)
   const propKey = prop.trim().toLowerCase()
   if (getModelValue(model, selector, breakpoint, state, propKey) === undefined) {
@@ -602,6 +674,7 @@ export function writeNestModelValue(
   value: StyleValue,
   defs: readonly BreakpointDef[],
 ): void {
+  ensureCascadeLayerOrder(root)
   const model = readModelFromRoot(root, defs)
   setNestValue(model, path, breakpoint, prop, value)
   applyModelToRoot(root, model, defs)

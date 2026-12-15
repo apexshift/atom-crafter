@@ -17,6 +17,8 @@ const SHEET = [
   '@media (min-width: 40rem) { .ace-8oo2erj1 { color: pink; } }',
 ].join('\n');
 
+const ELEMENTS = SHEET;
+
 const BLOCK = '.ace-8oo2erj1::before { content: ""; }\np { a: 1; }';
 
 function digest(): Digest {
@@ -34,7 +36,10 @@ function styleOf(model: PageModel | null | undefined): string | undefined {
 }
 
 function mount(model: PageModel, usedElsewhere: readonly string[] = []) {
-  const files: Record<string, string> = { '/p/src/styles/verify.css': SHEET };
+  const files: Record<string, string> = {
+    '/p/src/styles/verify.css': SHEET,
+    '/p/src/styles/elements.css': ELEMENTS,
+  };
   const repo: Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'> = {
     listFiles: async () => ({ ok: true, value: { files: Object.keys(files).map((path) => ({ path })) } }),
     readFile: async (path) => ({ ok: true, value: { css: files[path] ?? '' } }),
@@ -69,31 +74,37 @@ function mount(model: PageModel, usedElsewhere: readonly string[] = []) {
 }
 
 const SHEET_PATH = '/p/src/styles/verify.css';
+const ELEMENTS_PATH = '/p/src/styles/elements.css';
 const style = (inner: string): Node => ({ id: 's', kind: 'raw', name: 'style', inner });
 
 describe('deleting an element removes its element class rules', () => {
   test.each([
     ['removeNodes', (h: ReturnType<typeof usePageModel>) => h.removeNodes(['a'])],
     ['removeNode', (h: ReturnType<typeof usePageModel>) => h.removeNode('a')],
-  ])('%s drops plain, state and @media rules and the page <style> rule, and one undo brings them back', async (_, remove) => {
+  ])('%s drops plain, state and @media rules from elements.css only, and one undo brings them back', async (_, remove) => {
     const model = page([h1('a', 'title ace-8oo2erj1'), style(BLOCK)]);
     const { hook, files, settle, unmount } = mount(model);
     act(() => remove(hook()));
     await settle();
-    expect(files[SHEET_PATH]).toBe('h1 { margin: 0; }');
-    expect(styleOf(hook().pageState?.model)).toBe('p { a: 1; }');
+    expect(files[ELEMENTS_PATH]).toBe('h1 { margin: 0; }');
+    expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
     expect(hook().historySteps.past).toHaveLength(1);
 
     await act(async () => {
       await hook().undo();
     });
     expect(hook().pageState?.model).toBe(model);
+    expect(files[ELEMENTS_PATH]).toBe(ELEMENTS);
     expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
 
     await act(async () => {
       await hook().redo();
     });
-    expect(files[SHEET_PATH]).toBe('h1 { margin: 0; }');
+    expect(files[ELEMENTS_PATH]).toBe('h1 { margin: 0; }');
+    expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
     unmount();
   });
 
@@ -103,6 +114,7 @@ describe('deleting an element removes its element class rules', () => {
     await settle();
     expect(hook().pageState?.model?.nodes.map((n) => n.id)).toEqual(['b', 's']);
     expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(files[ELEMENTS_PATH]).toBe(ELEMENTS);
     expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
     unmount();
   });
@@ -113,6 +125,7 @@ describe('deleting an element removes its element class rules', () => {
     await settle();
     expect(hook().pageState?.model?.nodes.map((n) => n.id)).toEqual(['s']);
     expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(files[ELEMENTS_PATH]).toBe(ELEMENTS);
     expect(styleOf(hook().pageState?.model)).toBe(BLOCK);
     unmount();
   });
@@ -122,6 +135,7 @@ describe('deleting an element removes its element class rules', () => {
     act(() => hook().removeNodes(['a']));
     await settle();
     expect(files[SHEET_PATH]).toBe(SHEET);
+    expect(files[ELEMENTS_PATH]).toBe(ELEMENTS);
     expect(styleOf(hook().pageState?.model)).toBe(`.${name} { a: 1; }`);
     unmount();
   });

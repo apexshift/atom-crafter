@@ -11,6 +11,7 @@ import {
   pageHasStyleSurface,
   stylesheetRel,
 } from './lib/style-surface.ts';
+import { ELEMENT_STYLESHEET_REL } from './lib/cascadeWrite.ts';
 import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../client/page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../client/canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
@@ -59,6 +60,17 @@ function StyleBody() {
   const hasStyleSurface = model ? pageHasStyleSurface(model) : true;
   const creatingSheet = useRef(false);
   const openPath = editStack[editStack.length - 1]?.path || filePathOf(currentPage);
+  const fromRel = project?.path && openPath?.startsWith(project.path)
+    ? openPath.slice(project.path.length).replace(/^[/\\]/, '')
+    : '';
+
+  const ensureElementImport = useCallback(() => {
+    if (!model) return;
+    const statement = cssImportStatement(fromRel, ELEMENT_STYLESHEET_REL);
+    const current = model.extraFrontmatter ?? '';
+    if (current.includes(statement)) return;
+    setExtraFrontmatter(appendCssImport(current, statement));
+  }, [fromRel, model, setExtraFrontmatter]);
 
   const createStylesheet = useCallback(async () => {
     const root = project?.path;
@@ -77,9 +89,6 @@ function StyleBody() {
         showToast('Could not create the stylesheet.', 'error');
         return;
       }
-      const fromRel = openPath.startsWith(root)
-        ? openPath.slice(root.length).replace(/^[/\\]/, '')
-        : '';
       setExtraFrontmatter(appendCssImport(
         model.extraFrontmatter ?? '',
         cssImportStatement(fromRel, cssRel),
@@ -87,7 +96,7 @@ function StyleBody() {
     } finally {
       creatingSheet.current = false;
     }
-  }, [model, openPath, project?.path, setExtraFrontmatter, showToast]);
+  }, [fromRel, model, openPath, project?.path, setExtraFrontmatter, showToast]);
 
   const [signalsOpen, setSignalsOpen] = useState(false);
   const toggleSignals = useCallback(() => setSignalsOpen((v) => !v), []);
@@ -140,6 +149,7 @@ function StyleBody() {
       hasStyleSurface={hasStyleSurface}
       onCreateStylesheet={() => { void createStylesheet(); }}
       onCreateStyleBlock={insertStyleBlock}
+      onEnsureElementImport={ensureElementImport}
     />
   );
 }
