@@ -2,10 +2,12 @@
 import { describe, expect, test } from 'vitest';
 import {
   PENDING_ELEMENT_TOKEN,
+  chipSharedWithSelection,
   clickChip,
   defaultSelectorTokens,
   elementPresetState,
   orderedChipTexts,
+  sharedClassNames,
   tokensToSelector,
 } from '../../electron-renderer/features/style-panel/lib/element-tokens.ts';
 import type { ClassToken } from '../../electron-renderer/features/style-panel/components/ClassPicker.tsx';
@@ -63,6 +65,21 @@ describe('the element chip', () => {
     expect(clickChip({ home: 'element', clickedRole: 'element', clickedIsActive: true })).toBe('winners');
     expect(clickChip({ home: 'winners', clickedRole: 'element', clickedIsActive: false })).toBe('element');
     expect(clickChip({ home: 'selector', clickedRole: 'element', clickedIsActive: false })).toBe('element');
+  });
+
+  test('shared chips keep only the classes every selected element has', () => {
+    const shared = sharedClassNames([
+      ['card', 'only-a', 'ace-8oo2erj1'],
+      ['card', 'only-b'],
+      ['card', 'only-a', 'theme'],
+    ]);
+    expect(shared).toEqual(['card']);
+    const names = new Set(shared);
+    expect(chipSharedWithSelection('.card', 'class', names)).toBe(true);
+    expect(chipSharedWithSelection('.only-a', 'class', names)).toBe(false);
+    expect(chipSharedWithSelection('.card.only-b', 'combined', names)).toBe(false);
+    expect(chipSharedWithSelection('.ace-8oo2erj1', 'element', names)).toBe(true);
+    expect(chipSharedWithSelection('h1', 'tag', names)).toBe(true);
   });
 
   test('a state preset on the pending element chip toggles that state and does not invent another', () => {

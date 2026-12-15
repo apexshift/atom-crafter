@@ -218,7 +218,7 @@ describe('Add class suggestions', () => {
     expect(settingsList?.textContent ?? '').toContain('only-in-sheet');
 
     await show(2);
-    expect(host.textContent ?? '').toContain('Multi-select mode');
+    expect(host.textContent ?? '').toContain('2 elements');
     const classInput = () => {
       const input = host.querySelector<HTMLInputElement>('input[aria-label="Class name"]');
       if (!input) throw new Error('Add class field missing');

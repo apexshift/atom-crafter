@@ -48,6 +48,7 @@ function StyleBody() {
     pushCommand,
     addClassToNode,
     addClassToNodes,
+    addOwnClasses,
     renameClass,
     flushSave,
     setNodesHidden,
@@ -120,8 +121,11 @@ function StyleBody() {
       data-tour="style-panel"
       project={project}
       model={asHostModel(model) ?? null}
-      node={selectedIds.length === 1 ? selectedNode : null}
-      selectedCount={selectedIds.length}
+      node={selectedNode}
+      selectedCount={selectedIds.filter((id) => {
+        const found = model ? findNodeById(model.nodes, id) : null
+        return found?.kind === 'element'
+      }).length}
       selectionHidden={selectedIds.length > 1 && (() => {
         const capable = selectedIds.flatMap((id) => {
           const node = model ? findNodeById(model.nodes, id) : null;
@@ -141,6 +145,7 @@ function StyleBody() {
         if (!undo?.nodeId && selectedIds.length > 1) addClassToNodes(selectedIds, name);
         else addClassToNode(id, name, undo);
       }}
+      onAddOwnClasses={addOwnClasses}
       onRenameClass={(from, to) => renameClassWithPreview({ flushSave, renameClass, showToast }, from, to)}
       onSpacingHover={setSpacingHover}
       pathOf={(id) => pathFor(id)}

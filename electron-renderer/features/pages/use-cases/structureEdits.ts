@@ -7,6 +7,7 @@ import {
   pasteSubtree,
   addClass,
   addClassToNodes as addClassToNodesModel,
+  addOwnClasses as addOwnClassesModel,
   setNodesHidden as setNodesHiddenModel,
   setSrcAssetProp,
   setProp as setPropModel,
@@ -76,6 +77,37 @@ export function setNodesHidden(
   deps.applyMutation((model) => setNodesHiddenModel(model, ctx.nodeIds, ctx.hidden), {
     label: ctx.hidden ? 'Hide' : 'Show',
     immediate: true,
+  });
+}
+
+export function addOwnClasses(
+  deps: AddClassDeps,
+  ctx: {
+    edits: readonly { nodeId: string; className: string }[];
+    label?: string;
+    extendUndo?: UndoExtender;
+  },
+): void {
+  const edits = ctx.edits.flatMap((edit) => {
+    const className = String(edit.className || '').trim();
+    return edit.nodeId && className ? [{ nodeId: edit.nodeId, className }] : [];
+  });
+  if (edits.length === 0) return;
+  deps.applyMutation((model) => {
+    const result = addOwnClassesModel(model, edits);
+    if (!result.skipped) return { model: result.model };
+    const count = result.skipped;
+    return {
+      model: result.model,
+      toast: {
+        msg: `Add the element class yourself on ${count} element${count === 1 ? '' : 's'} — their class comes from code AtomCrafter can't edit safely.`,
+        kind: 'info',
+      },
+    };
+  }, {
+    label: ctx.label ?? 'Edit styles',
+    immediate: true,
+    extendUndo: ctx.extendUndo,
   });
 }
 

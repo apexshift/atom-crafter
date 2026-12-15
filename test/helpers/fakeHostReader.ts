@@ -22,6 +22,7 @@ const EMPTY: HostSnapshot = {
   writeStyleNode: null,
   selectNode: null,
   addClass: null,
+  addOwnClasses: null,
   renameClass: null,
   onSpacingHover: null,
   pathOf: null,

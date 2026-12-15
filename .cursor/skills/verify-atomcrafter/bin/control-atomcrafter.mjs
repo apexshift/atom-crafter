@@ -208,11 +208,19 @@ async function setValue(cdp, node, value) {
   });
 }
 
-async function clickNode(cdp, node) {
+async function clickNode(cdp, node, shift) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: 'function () { if (typeof this.focus === "function") this.focus(); this.click(); }',
+    functionDeclaration: `function (shiftKey) {
+      if (typeof this.focus === "function") this.focus();
+      if (shiftKey) {
+        this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+        return;
+      }
+      this.click();
+    }`,
+    arguments: [{ value: shift === true }],
   });
 }
 
@@ -626,11 +634,12 @@ async function click(argv) {
   const role = flag(argv, '--role');
   const name = flag(argv, '--name');
   const indexFlag = optionalFlag(argv, '--index');
+  const shift = argv.includes('--shift');
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
     const node = pickNode(matches, role, name, indexFlag);
-    await clickNode(cdp, node);
-    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}\n`);
+    await clickNode(cdp, node, shift);
+    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}\n`);
   });
 }
 
@@ -701,7 +710,7 @@ const usage = `Usage:
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file>
-  control-atomcrafter browser click --role <role> --name <name> [--index <n>]
+  control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
   control-atomcrafter browser record start --path <file.mp4>

@@ -70,6 +70,10 @@ export interface StylePanelProps {
   onSelectNode?: ((nodeId: string) => void) | null;
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
   onAddClass?: ((className: string, undo?: { nodeId?: string; label?: string; extendUndo?: UndoExtender }) => void) | null;
+  onAddOwnClasses?: ((
+    edits: readonly { nodeId: string; className: string }[],
+    undo?: { label?: string; extendUndo?: UndoExtender },
+  ) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
   renderedClasses?: string[];
@@ -98,6 +102,7 @@ export default function StylePanel({
   onSelectNode,
   onRecordUndo,
   onAddClass,
+  onAddOwnClasses,
   onRenameClass,
   onSpacingHover,
   renderedClasses,
@@ -151,6 +156,7 @@ export default function StylePanel({
       selectNode: onSelectNode || null,
       recordUndo: onRecordUndo || null,
       addClass: onAddClass || null,
+      addOwnClasses: onAddOwnClasses || null,
       renameClass: onRenameClass || null,
       onSpacingHover: onSpacingHover || null,
     });
@@ -172,6 +178,7 @@ export default function StylePanel({
     onSelectNode,
     onRecordUndo,
     onAddClass,
+    onAddOwnClasses,
     onRenameClass,
     onSpacingHover,
   ]);
@@ -223,27 +230,24 @@ export default function StylePanel({
         >
           {selectedCount > 1 ? (
             <div className="props-empty">
-              <div>Multi-select mode</div>
+              <div>{selectedCount} elements</div>
               <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass ? (name) => { onAddClass(name) } : null} />
               <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
                 {selectionHidden ? 'Show' : 'Hide'}
               </button>
             </div>
+          ) : null}
+          {hasStyleSurface === false ? (
+            <EmbedEditor
+              hasStyleSurface={false}
+              onCreateStylesheet={onCreateStylesheet}
+              onCreateStyleBlock={onCreateStyleBlock}
+              {...(onEnsureElementImport ? { onEnsureElementImport } : {})}
+            />
+          ) : !node ? (
+            <div className="props-empty">Select an element to style it.</div>
           ) : (
-            <>
-              {hasStyleSurface === false ? (
-                <EmbedEditor
-                  hasStyleSurface={false}
-                  onCreateStylesheet={onCreateStylesheet}
-                  onCreateStyleBlock={onCreateStyleBlock}
-                  {...(onEnsureElementImport ? { onEnsureElementImport } : {})}
-                />
-              ) : !node ? (
-                <div className="props-empty">Select an element to style it.</div>
-              ) : (
-                <EmbedEditor {...(onEnsureElementImport ? { onEnsureElementImport } : {})} />
-              )}
-            </>
+            <EmbedEditor {...(onEnsureElementImport ? { onEnsureElementImport } : {})} />
           )}
         </div>
       </SoundHere>
