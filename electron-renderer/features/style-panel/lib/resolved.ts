@@ -234,6 +234,7 @@ export type MatchedSelector = {
   /** Nest path when this chip is a nested selector. The chip key is this path,
    *  not selectorKey of the flattened selector. */
   nest?: NestStep[]
+  role?: 'element' | 'class' | 'tag' | 'attribute' | 'combined'
 }
 
 const normalizeSelectorText = (text: string) =>

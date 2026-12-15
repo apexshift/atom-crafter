@@ -489,6 +489,12 @@ export async function writeStyleDoc(
   }
 }
 
+export async function replaceStyleDoc(doc: StyleDoc, text: string): Promise<void> {
+  const origin = doc.source.origin
+  if (origin.kind !== 'file' && origin.kind !== 'astro') return
+  await writeStyleFileAndReload(doc, origin.path, text)
+}
+
 // Undo/redo rewrites a stylesheet behind the panel's back, so the doc it will
 // write from next has to be brought back in step — otherwise the next edit
 // would serialize the stale AST and quietly resurrect what was just undone.

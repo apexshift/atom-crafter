@@ -6,6 +6,7 @@
 // takes that reader as an argument.
 
 import { create } from 'zustand'
+import type { UndoExtender } from '../../../engine/page/history'
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host'
 import type { ActiveBreakpoint } from '../../app/styleCanvasHost.ts'
 import { DEFAULT_BREAKPOINTS, baseBreakpoint, type Breakpoint } from '../../../shared/breakpoints.ts'
@@ -68,7 +69,7 @@ export type HostCallbacks = {
   /** Select a node in the app (used when navigating from a provenance chip). */
   selectNode: ((nodeId: string) => void) | null
   /** Put a class on the selected element. */
-  addClass: ((className: string) => void) | null
+  addClass: ((className: string, undo?: { nodeId?: string; label?: string; extendUndo?: UndoExtender }) => void) | null
   renameClass: ((from: string, to: string) => Promise<boolean>) | null
   /** What the spacing box is pointing at, for the canvas overlay. Null when the
    *  pointer leaves the spacing control. */

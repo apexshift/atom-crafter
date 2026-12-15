@@ -1,6 +1,7 @@
 import postcss from 'postcss'
-import { isElementClass } from '../../../../shared/elementClass'
+import { isElementClass, mintElementClass } from '../../../../shared/elementClass'
 import { ELEMENT_STYLESHEET_REL } from '../../../../shared/cascadeLayers'
+import type { UndoCommand } from '../../../../engine/page/history'
 import type { NestStep } from './css'
 import { stateForSelector, type StateKey } from './resolved'
 import { writeModelValue, writeNestModelValue, type StyleValue } from './style-model'
@@ -53,4 +54,59 @@ export function commitStyleText(input: {
     writeModelValue(root, input.selector, input.breakpoint, input.state, input.prop, input.value, input.defs)
   }
   return root.toString()
+}
+
+export function planElementClassWrite(input: {
+  classes: readonly string[]
+  taken: ReadonlySet<string>
+  state: StateKey
+  live: boolean
+}): { action: 'skip' } | { action: 'write'; minted: string | null; selector: string; state: StateKey } {
+  if (input.live) return { action: 'skip' }
+  const existing = input.classes.find((name) => isElementClass(name)) ?? null
+  if (existing) return { action: 'write', minted: null, selector: `.${existing}`, state: input.state }
+  const minted = mintElementClass(input.taken)
+  return { action: 'write', minted, selector: `.${minted}`, state: input.state }
+}
+
+export function commitElementClassEdit(input: {
+  css: string
+  classes: readonly string[]
+  taken: ReadonlySet<string>
+  state: StateKey
+  breakpoint: BreakpointId
+  prop: string
+  value: StyleValue
+  defs: readonly BreakpointDef[]
+  live: boolean
+}): { css: string; minted: string | null; selector: string } {
+  const plan = planElementClassWrite(input)
+  if (plan.action === 'skip') return { css: input.css, minted: null, selector: '' }
+  const css = commitStyleText({
+    css: input.css,
+    selector: plan.selector,
+    state: plan.state,
+    breakpoint: input.breakpoint,
+    prop: input.prop,
+    value: input.value,
+    defs: input.defs,
+  })
+  return { css, minted: plan.minted, selector: `${plan.selector}${plan.state}` }
+}
+
+export function oneStyleEdit(
+  page: UndoCommand,
+  stylesheet: { undo: () => void | Promise<void>; redo: () => void | Promise<void> },
+): UndoCommand {
+  return {
+    label: 'Edit styles',
+    undo: async () => {
+      await page.undo()
+      await stylesheet.undo()
+    },
+    redo: async () => {
+      await page.redo()
+      await stylesheet.redo()
+    },
+  }
 }

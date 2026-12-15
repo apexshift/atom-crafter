@@ -2,6 +2,7 @@
 // (token chips or a typed/picked selector), the query context and the interaction
 // state. State only; the hooks that pick and default it read and write it here.
 import { useCallback, useRef, useState } from 'react'
+import type { ChipHome } from './lib/element-tokens'
 import type { ContextKey, StateKey, StyleContext } from './lib/resolved'
 import type { NestStep } from './lib/css'
 
@@ -9,6 +10,8 @@ export function useEditTarget() {
   // The tokens (tag / classes / attrs) chosen in the header ClassPicker, defaulted
   // to the element's classes and re-defaulted when the selected element changes.
   const [selectedTokens, setSelectedTokens] = useState<string[]>([])
+  const [chipHome, setChipHome] = useState<ChipHome>('element')
+  const [elementState, setElementState] = useState<StateKey>('')
   const tokenIdentityRef = useRef('')
   // Set when the element just changed, so once the model is ready we can upgrade the
   // raw all-classes default to the strongest selector actually STYLED in the current
@@ -52,6 +55,8 @@ export function useEditTarget() {
   const resetEditTarget = useCallback(() => {
     setSelectedSelectorText(null)
     setSelectedTokens([])
+    setChipHome('element')
+    setElementState('')
     setStateKey('')
     setActiveNest(null)
     typedPathRef.current = null
@@ -60,7 +65,8 @@ export function useEditTarget() {
   }, [])
 
   return {
-    selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
+    selectedTokens, setSelectedTokens, chipHome, setChipHome, elementState, setElementState,
+    tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
     selectedSelectorText, setSelectedSelectorText, context, setContext, stickyContextRef,
     stateKey, setStateKey, activeSelectorRef, typedContexts, setTypedContexts, typedPathRef,
     activeNest, setActiveNest,

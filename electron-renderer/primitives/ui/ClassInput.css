@@ -58,6 +58,12 @@
 }
 /* The open tag stays lit while its family menu is up, so it's clear which
    class the list belongs to when several are on the element. */
+.class-tag.is-locked {
+  cursor: copy;
+  background: transparent;
+  color: var(--class-input-accent);
+  border: 1px dashed var(--class-input-accent);
+}
 .class-tag.open {
   box-shadow:
     0 0 0 2px var(--class-input-bg),

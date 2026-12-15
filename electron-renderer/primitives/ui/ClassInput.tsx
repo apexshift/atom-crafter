@@ -264,6 +264,7 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
     />
   );
 
+  const locked = all.filter((name) => isElementClass(name));
   const items: ReactElement[] = [];
   tokens.forEach((t, i) => {
     if (i === at) items.push(inputEl);
@@ -317,6 +318,25 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
           }
         }}
       >
+        {locked.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="class-tag is-locked"
+            aria-label={`Copy ${name}`}
+            title="Element class"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              void navigator.clipboard?.writeText(name);
+            }}
+            onClick={() => {
+              void navigator.clipboard?.writeText(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
         {items}
       </div>
       {popupPos && (

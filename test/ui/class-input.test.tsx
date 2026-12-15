@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import ClassInput from '../../electron-renderer/primitives/ui/ClassInput.tsx';
 
 const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
@@ -52,9 +52,21 @@ describe('ClassInput and element classes', () => {
     });
   }
 
-  test('an element class is not shown as a tag', async () => {
+  test('an element class is a locked first chip that copies its name', async () => {
+    const copied: string[] = [];
+    const writeText = vi.fn((value: string) => {
+      copied.push(value);
+      return Promise.resolve();
+    });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
     await show('card ace-8oo2erj1');
-    expect(tags()).toEqual(['card']);
+    expect(tags()).toEqual(['ace-8oo2erj1', 'card']);
+    const locked = host.querySelector('button.class-tag.is-locked');
+    if (!(locked instanceof HTMLButtonElement)) throw new Error('locked chip missing');
+    expect(locked.getAttribute('aria-label')).toBe('Copy ace-8oo2erj1');
+    await act(async () => { locked.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
+    expect(copied).toEqual(['ace-8oo2erj1']);
+    expect(writes).toEqual([]);
   });
 
   test('adding a class keeps the element class in its place', async () => {
@@ -80,8 +92,8 @@ describe('ClassInput and element classes', () => {
 
   test('switching a class within its family keeps the element class', async () => {
     await show('ace-8oo2erj1 btn-sm', ['btn-lg']);
-    const tag = host.querySelector('.class-tag');
-    if (!tag) throw new Error('tag missing');
+    const tag = [...host.querySelectorAll('.class-tag')].find((el) => el.textContent === 'btn-sm');
+    if (!(tag instanceof HTMLElement)) throw new Error('tag missing');
     await act(async () => {
       tag.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     });

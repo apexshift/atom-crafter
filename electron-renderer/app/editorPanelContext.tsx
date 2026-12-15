@@ -2,7 +2,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { ComponentProps } from 'react';
 import type { EditorPageState } from '../features/pages/usePageModel.ts';
-import type { UndoCommand } from '../../engine/page/history.ts';
+import type { UndoCommand, UndoExtender } from '../../engine/page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../../engine/page/pageModel.ts';
 import type { SelectedNode } from '../../engine/page/node.ts';
 import type { CreateFromSelection, PaletteComponent } from '../features/components/PalettePanel.tsx';
@@ -120,7 +120,7 @@ export type EditorPanelContextValue = {
   toggleElseBranch: (want: boolean) => void;
   openCodeDock: () => void;
   openSymbolFile: (name: string) => void;
-  addClassToNode: (nodeId: string, className: string) => void;
+  addClassToNode: (nodeId: string, className: string, undo?: { nodeId?: string; label?: string; extendUndo?: UndoExtender }) => void;
   addClassToNodes: (nodeIds: readonly string[], className: string) => void;
   renameClass: (from: string, to: string) => Promise<boolean>;
   setNodesHidden: (nodeIds: readonly string[], hidden: boolean) => void;
