@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { duplicateNode as duplicateNodeModel, type Node, type PageModel } from '../../engine/page/pageModel.ts';
 import { classesIn, elementClassRenames } from '../../engine/page/elementClasses.ts';
 import { propsOf } from '../../engine/page/node';
-import { ELEMENT_CLASS, isElementClass, type ElementClass } from '../../shared/elementClass.ts';
+import { isElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import { isDigest, type Digest } from '../../shared/domain/paths.ts';
 import {
   duplicateNode,
@@ -50,13 +50,13 @@ function classOf(node: Node | undefined): string {
 
 describe('duplicateNode with an element class', () => {
   test('the copy gets a fresh element class and keeps its other classes in place', () => {
-    const model = page([h1('a', 'card atom-aaaaaa big')]);
+    const model = page([h1('a', 'card ace-8oo2erj1 big')]);
     const renames = elementClassRenames(first(model), classesIn(model.nodes));
     const next = duplicateNodeModel(model, 'a', renames).model;
-    const [, copied] = classOf(next.nodes[1]).split(' ');
-    expect(classOf(next.nodes[0])).toBe('card atom-aaaaaa big');
-    expect(copied).toMatch(ELEMENT_CLASS);
-    expect(copied).not.toBe('atom-aaaaaa');
+    const copied = classOf(next.nodes[1]).split(' ')[1] ?? '';
+    expect(classOf(next.nodes[0])).toBe('card ace-8oo2erj1 big');
+    expect(isElementClass(copied)).toBe(true);
+    expect(copied).not.toBe('ace-8oo2erj1');
     expect(classOf(next.nodes[1])).toBe(`card ${copied} big`);
   });
 
@@ -67,20 +67,27 @@ describe('duplicateNode with an element class', () => {
     expect(classOf(duplicateNodeModel(model, 'a', renames).model.nodes[1])).toBe('card');
   });
 
+  test('an old atom- name copied alone is unchanged', () => {
+    const model = page([h1('a', 'atom-aaaaaa')]);
+    const renames = elementClassRenames(first(model), classesIn(model.nodes));
+    expect(renames.size).toBe(0);
+    expect(classOf(duplicateNodeModel(model, 'a', renames).model.nodes[1])).toBe('atom-aaaaaa');
+  });
+
   test('rules in the page <style> block are copied to the new class', () => {
-    const model = page([h1('a', 'atom-aaaaaa'), style('.atom-aaaaaa { color: red; }')]);
+    const model = page([h1('a', 'ace-8oo2erj1'), style('.ace-8oo2erj1 { color: red; }')]);
     const renames = elementClassRenames(first(model), classesIn(model.nodes));
     const next = duplicateNodeModel(model, 'a', renames).model;
     const copied = classOf(next.nodes[1]);
     const inner = next.nodes.find((n) => n.kind === 'raw')?.inner;
-    expect(inner).toBe(`.atom-aaaaaa { color: red; }\n.${copied} { color: red; }`);
+    expect(inner).toBe(`.ace-8oo2erj1 { color: red; }\n.${copied} { color: red; }`);
   });
 
   test('a minted class never matches a class already on the page', () => {
-    const model = page([h1('a', 'atom-aaaaaa'), h1('b', 'atom-bbbbbb')]);
-    const draws = [...'bbbbbbcccccc'].map((ch) => ('abcdefghijklmnopqrstuvwxyz0123456789'.indexOf(ch) + 0.5) / 36);
+    const model = page([h1('a', 'ace-8oo2erj1'), h1('b', 'ace-bbbbbb1i')]);
+    const draws = [...'bbbbbbk3m7pq'].map((ch) => ('abcdefghijklmnopqrstuvwxyz0123456789'.indexOf(ch) + 0.5) / 36);
     const renames = elementClassRenames(first(model), classesIn(model.nodes), () => draws.shift() ?? 0);
-    expect([...renames.values()]).toEqual(['atom-cccccc']);
+    expect([...renames.values()]).toEqual(['ace-k3m7pqvo']);
   });
 });
 
@@ -96,12 +103,12 @@ function harness(model: PageModel, extender?: (edit: UndoCommand) => UndoCommand
 describe('duplicate and paste use cases', () => {
   test('duplicate copies the stylesheet rules under one undo step', async () => {
     const extender = (edit: UndoCommand) => edit;
-    const model = page([h1('a', 'atom-aaaaaa')]);
+    const model = page([h1('a', 'ace-8oo2erj1')]);
     const h = harness(model, extender);
     await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets }, { model, nodeId: 'a' });
     const renames = h.copySheets.mock.calls[0]?.[0];
     const copied = classOf(h.runs[0]?.result.model.nodes[1]);
-    expect(renames?.get(cls('atom-aaaaaa'))).toBe(copied);
+    expect(renames?.get(cls('ace-8oo2erj1'))).toBe(copied);
     expect(h.runs[0]?.opts.extendUndo).toBe(extender);
     expect(h.runs[0]?.result.suggestedNextId).toBe(h.runs[0]?.result.model.nodes[1]?.id);
   });
@@ -115,7 +122,7 @@ describe('duplicate and paste use cases', () => {
   });
 
   test('paste gives the pasted node a fresh element class', async () => {
-    const model = page([h1('a', 'atom-aaaaaa')]);
+    const model = page([h1('a', 'ace-8oo2erj1')]);
     const h = harness(model);
     await pasteNode(
       {
@@ -135,9 +142,10 @@ describe('duplicate and paste use cases', () => {
       },
     );
     const classes = h.runs[0]?.result.model.nodes.map(classOf) ?? [];
+    const pasted = classes[1] ?? '';
     expect(classes).toHaveLength(2);
-    expect(classes[1]).toMatch(ELEMENT_CLASS);
-    expect(classes[1]).not.toBe('atom-aaaaaa');
+    expect(isElementClass(pasted)).toBe(true);
+    expect(pasted).not.toBe('ace-8oo2erj1');
     expect(h.copySheets).toHaveBeenCalledOnce();
   });
 });
@@ -155,24 +163,24 @@ function fakeRepo(files: Record<string, string>) {
 }
 
 describe('copyClassSheets', () => {
-  const renames = new Map([[cls('atom-aaaaaa'), cls('atom-bbbbbb')]]);
+  const renames = new Map([[cls('ace-8oo2erj1'), cls('ace-bbbbbb1i')]]);
   const page = { label: 'Duplicate h1', undo: vi.fn(), redo: vi.fn() };
 
   test('writes the copied rule and undo and redo swap the sheet back and forth', async () => {
-    const files = { '/p/site.css': '.atom-aaaaaa { color: red; }', '/p/other.css': '.x { color: blue; }' };
+    const files = { '/p/site.css': '.ace-8oo2erj1 { color: red; }', '/p/other.css': '.x { color: blue; }' };
     const extend = await copyClassSheets(fakeRepo(files), '/p', renames);
-    expect(files['/p/site.css']).toBe('.atom-aaaaaa { color: red; }\n.atom-bbbbbb { color: red; }');
+    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }\n.ace-bbbbbb1i { color: red; }');
     expect(files['/p/other.css']).toBe('.x { color: blue; }');
     const step = extend?.(page);
     await step?.undo();
     expect(page.undo).toHaveBeenCalledOnce();
-    expect(files['/p/site.css']).toBe('.atom-aaaaaa { color: red; }');
+    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }');
     await step?.redo();
-    expect(files['/p/site.css']).toBe('.atom-aaaaaa { color: red; }\n.atom-bbbbbb { color: red; }');
+    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }\n.ace-bbbbbb1i { color: red; }');
   });
 
   test('undo leaves a sheet alone that was edited after the copy', async () => {
-    const files = { '/p/site.css': '.atom-aaaaaa { color: red; }' };
+    const files = { '/p/site.css': '.ace-8oo2erj1 { color: red; }' };
     const step = (await copyClassSheets(fakeRepo(files), '/p', renames))?.(page);
     files['/p/site.css'] = 'edited';
     await step?.undo();

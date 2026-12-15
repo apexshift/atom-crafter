@@ -12,12 +12,12 @@ import { page } from '../helpers/pageModel.ts';
 
 const SHEET = [
   'h1 { margin: 0; }',
-  '.atom-k3f9q2 { color: red; }',
-  '.atom-k3f9q2:hover { color: blue; }',
-  '@media (min-width: 40rem) { .atom-k3f9q2 { color: pink; } }',
+  '.ace-8oo2erj1 { color: red; }',
+  '.ace-8oo2erj1:hover { color: blue; }',
+  '@media (min-width: 40rem) { .ace-8oo2erj1 { color: pink; } }',
 ].join('\n');
 
-const BLOCK = '.atom-k3f9q2::before { content: ""; }\np { a: 1; }';
+const BLOCK = '.ace-8oo2erj1::before { content: ""; }\np { a: 1; }';
 
 function digest(): Digest {
   const value = '0'.repeat(64);
@@ -76,7 +76,7 @@ describe('deleting an element removes its element class rules', () => {
     ['removeNodes', (h: ReturnType<typeof usePageModel>) => h.removeNodes(['a'])],
     ['removeNode', (h: ReturnType<typeof usePageModel>) => h.removeNode('a')],
   ])('%s drops plain, state and @media rules and the page <style> rule, and one undo brings them back', async (_, remove) => {
-    const model = page([h1('a', 'title atom-k3f9q2'), style(BLOCK)]);
+    const model = page([h1('a', 'title ace-8oo2erj1'), style(BLOCK)]);
     const { hook, files, settle, unmount } = mount(model);
     act(() => remove(hook()));
     await settle();
@@ -98,7 +98,7 @@ describe('deleting an element removes its element class rules', () => {
   });
 
   test('keeps the rules while another element on the page shares the class', async () => {
-    const { hook, files, settle, unmount } = mount(page([h1('a', 'atom-k3f9q2'), h1('b', 'atom-k3f9q2'), style(BLOCK)]));
+    const { hook, files, settle, unmount } = mount(page([h1('a', 'ace-8oo2erj1'), h1('b', 'ace-8oo2erj1'), style(BLOCK)]));
     act(() => hook().removeNodes(['a']));
     await settle();
     expect(hook().pageState?.model?.nodes.map((n) => n.id)).toEqual(['b', 's']);
@@ -108,7 +108,7 @@ describe('deleting an element removes its element class rules', () => {
   });
 
   test('keeps the rules while an element in another file uses the class', async () => {
-    const { hook, files, settle, unmount } = mount(page([h1('a', 'atom-k3f9q2'), style(BLOCK)]), ['atom-k3f9q2']);
+    const { hook, files, settle, unmount } = mount(page([h1('a', 'ace-8oo2erj1'), style(BLOCK)]), ['ace-8oo2erj1']);
     act(() => hook().removeNodes(['a']));
     await settle();
     expect(hook().pageState?.model?.nodes.map((n) => n.id)).toEqual(['s']);
@@ -117,12 +117,12 @@ describe('deleting an element removes its element class rules', () => {
     unmount();
   });
 
-  test('a class that is not an element class keeps its rules', async () => {
-    const { hook, files, settle, unmount } = mount(page([h1('a', 'atom-title'), style('.atom-title { a: 1; }')]));
+  test.each(['card', 'atom-title', 'atom-k3f9q2', 'header'])('a class that is not an element class keeps its rules: %s', async (name) => {
+    const { hook, files, settle, unmount } = mount(page([h1('a', name), style(`.${name} { a: 1; }`)]));
     act(() => hook().removeNodes(['a']));
     await settle();
     expect(files[SHEET_PATH]).toBe(SHEET);
-    expect(styleOf(hook().pageState?.model)).toBe('.atom-title { a: 1; }');
+    expect(styleOf(hook().pageState?.model)).toBe(`.${name} { a: 1; }`);
     unmount();
   });
 });
