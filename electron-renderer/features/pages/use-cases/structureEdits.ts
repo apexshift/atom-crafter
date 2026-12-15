@@ -3,7 +3,6 @@
 // injected `applyMutation`; tests inject a fake and must not import the compositor.
 
 import {
-  insertComponent as insertComponentModel,
   pasteSubtree,
   addClass,
   addClassToNodes as addClassToNodesModel,
@@ -11,7 +10,6 @@ import {
   setNodesHidden as setNodesHiddenModel,
   setSrcAssetProp,
   setProp as setPropModel,
-  changeNodeKind as changeNodeKindModel,
   changeLayout as changeLayoutModel,
   stripBindingsAt,
   cloneWithNewIds,
@@ -23,12 +21,14 @@ import {
   type MoveTarget,
   type LayoutChoice,
 } from '../../../../engine/page/pageModel.ts';
+import { applyElementClassEdit } from '../../../../engine/page/elementClassEdit.ts';
 import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueries.ts';
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
 import { classesIn, elementClassRenames, withElementClassRules, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
+import type { SheetText } from './elementClassSheets.ts';
 
 // ----------------------------------------------------------------
 // Shared types (mirror unlinkComponent.ts pattern)
@@ -211,6 +211,7 @@ export type InsertableInfo = {
   path?: string;
   slots?: string[];
   slotText?: boolean;
+  acceptsClass?: boolean;
 };
 
 export type InsertComponentDeps = {
@@ -222,6 +223,7 @@ export type InsertComponentDeps = {
 export type InsertComponentContext = {
   insertable: InsertableInfo;
   target: MoveTarget;
+  taken?: ReadonlySet<string>;
 };
 
 export async function insertComponent(
@@ -234,12 +236,19 @@ export async function insertComponent(
   let nodeId: string | null = null;
   deps.applyMutation(
     (model) => {
-      const result = insertComponentModel(model, {
-        name: insertable.name,
-        target,
-        importPaths: paths,
-        slots: insertable.slots,
-        slotText: !!insertable.slotText,
+      const result = applyElementClassEdit({
+        model,
+        stylesheets: [],
+        edit: {
+          type: 'insert-component',
+          name: insertable.name,
+          target,
+          importPaths: paths,
+          ...(insertable.slots !== undefined ? { slots: insertable.slots } : {}),
+          slotText: !!insertable.slotText,
+          acceptsClass: insertable.acceptsClass === true,
+        },
+        taken: new Set(ctx.taken),
       });
       nodeId = result.nodeId;
       return result;
@@ -420,6 +429,11 @@ export async function duplicateNode(
 export type ChangeNodeKindDeps = {
   applyMutation: ApplyMutation;
   resolveImportPath: ResolveImportPath;
+  readElementSheets?: () => Promise<readonly SheetText[]>;
+  commitSheetEdits?: (
+    before: readonly SheetText[],
+    after: readonly SheetText[],
+  ) => Promise<UndoExtender | undefined>;
 };
 
 export type ChangeNodeKindContext = {
@@ -459,9 +473,28 @@ export async function changeNodeKind(
     }
     importPath = importPath ?? paths.relative ?? '';
   }
+  const acceptsClass = asset || comp?.acceptsClass !== false;
+  const sheets = !acceptsClass && deps.readElementSheets ? await deps.readElementSheets() : [];
+  const edit = {
+    type: 'change-kind' as const,
+    nodeId,
+    name,
+    insertables: [...insertables],
+    ...(importPath ? { importPath } : {}),
+    acceptsClass,
+  };
+  const preview = applyElementClassEdit({ model, stylesheets: sheets, edit });
+  const extendUndo =
+    !acceptsClass && deps.commitSheetEdits ? await deps.commitSheetEdits(sheets, preview.stylesheets) : undefined;
   deps.applyMutation(
-    (m) => changeNodeKindModel(m, nodeId, name, [...insertables], importPath ? { importPath } : undefined),
-    { label: `Change ${describeNode(model, nodeId)} to ${name}`, immediate: true },
+    (m) => {
+      const result = applyElementClassEdit({ model: m, stylesheets: sheets, edit });
+      return {
+        model: result.model,
+        ...(result.notice ? { toast: { msg: result.notice, kind: 'info' as const } } : {}),
+      };
+    },
+    { label: `Change ${describeNode(model, nodeId)} to ${name}`, immediate: true, extendUndo },
   );
   return true;
 }

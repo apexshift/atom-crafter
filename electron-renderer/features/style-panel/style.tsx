@@ -12,17 +12,29 @@ import {
   stylesheetRel,
 } from './lib/style-surface.ts';
 import { ELEMENT_STYLESHEET_REL } from './lib/cascadeWrite.ts';
-import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack } from '../../client/page/usePageStore.ts';
+import { usePageStore, filePathOf, selectProject, selectProjectClasses, selectMarkupClasses, selectCurrentPage, selectEditStack, type ScanComponent } from '../../client/page/usePageStore.ts';
 import { useCanvasStore, selectActiveBreakpoint, selectBreakpoints } from '../../client/canvas/useCanvasStore.ts';
 import { useSelectionStore, selectAnchorId, selectSelectedIds } from '../../client/selection/useSelectionStore.ts';
 import { findNodeById } from '../../../engine/page/pageModelQueries.ts';
-import { hasProps } from '../../../engine/page/node.js';
+import { hasProps, type SelectedNode } from '../../../engine/page/node.js';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { StyleHonestyLegend } from './StyleHonestyLegend.tsx';
 import SegmentedControl from '../../primitives/ui/SegmentedControl.tsx';
 import { ListIcon, CodeIcon } from '../../primitives/icons/index.ts';
 import { useStyleViewStore, type StyleView } from './useStyleViewStore.ts';
 import { renameClassWithPreview } from './classRenamePreview.tsx';
+
+function refusedComponent(
+  node: SelectedNode | null,
+  components: readonly ScanComponent[],
+  layouts: readonly ScanComponent[],
+): { name: string; nodeId: string } | null {
+  if (!node || node.kind !== 'component' || node.astroAsset || node.dynamicTag) return null;
+  if (node.name === 'Image' || node.name === 'Picture') return null;
+  const scanned = components.find((item) => item.name === node.name) ?? layouts.find((item) => item.name === node.name);
+  if (scanned?.acceptsClass !== false) return null;
+  return { name: node.name, nodeId: node.id };
+}
 
 const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel: string; tooltip: string }[] = [
   { value: 'tokens', label: <ListIcon size={12} />, ariaLabel: 'Tokens', tooltip: 'Tokens' },
@@ -31,6 +43,8 @@ const STYLE_VIEW_OPTIONS: { value: StyleView; label: React.ReactNode; ariaLabel:
 
 function StyleBody() {
   const project = usePageStore(selectProject);
+  const components = usePageStore((s) => s.scan.components);
+  const layouts = usePageStore((s) => s.scan.layouts);
   const projectClasses = usePageStore(selectProjectClasses);
   const markupClasses = usePageStore(selectMarkupClasses);
   const currentPage = usePageStore(selectCurrentPage);
@@ -46,6 +60,7 @@ function StyleBody() {
     pathFor,
     writeStyleNode,
     pushCommand,
+    openComponentAtNode,
     addClassToNode,
     addClassToNodes,
     addOwnClasses,
@@ -157,6 +172,8 @@ function StyleBody() {
       onCreateStylesheet={() => { void createStylesheet(); }}
       onCreateStyleBlock={insertStyleBlock}
       onEnsureElementImport={ensureElementImport}
+      classRefused={selectedIds.length === 1 ? refusedComponent(selectedNode, components, layouts) : null}
+      onOpenComponent={openComponentAtNode}
     />
   );
 }

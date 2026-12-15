@@ -18,7 +18,12 @@ import { loopVarsAt } from "../../../engine/page/pageModelQueries.js";
 import type { UndoExtender } from "../../../engine/page/history.ts";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
-import { copyClassSheets as copyClassSheetsUseCase } from "./use-cases/elementClassSheets.ts";
+import {
+  commitSheetEdits as commitSheetEditsUseCase,
+  copyClassSheets as copyClassSheetsUseCase,
+  readElementSheets as readElementSheetsUseCase,
+  type SheetText,
+} from "./use-cases/elementClassSheets.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
@@ -98,7 +103,7 @@ export function usePageEditActions({
       if (!comp || !comp.path) return;
       await insertComponentUseCase(
         { applyMutation, resolveImportPath, setSelectedId: useSelectionStore.getState().setSelectedId },
-        { insertable: comp, target },
+        { insertable: comp, target, taken: new Set(usePageStore.getState().projectClasses) },
       );
     },
     [insertables, applyMutation, resolveImportPath],
@@ -365,6 +370,17 @@ export function usePageEditActions({
     [projectRef],
   );
 
+  const readElementSheets = useCallback(
+    () => readElementSheetsUseCase(styleRepo, projectRef.current?.path),
+    [projectRef],
+  );
+
+  const commitSheetEdits = useCallback(
+    (before: readonly SheetText[], after: readonly SheetText[]) =>
+      commitSheetEditsUseCase(styleRepo, before, after),
+    [],
+  );
+
   const duplicateNode = useCallback(
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
@@ -477,11 +493,11 @@ export function usePageEditActions({
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return false;
       return changeNodeKindUseCase(
-        { applyMutation, resolveImportPath },
+        { applyMutation, resolveImportPath, readElementSheets, commitSheetEdits },
         { nodeId, newTag, model: state.model, insertables },
       );
     },
-    [insertables, resolveImportPath, applyMutation, pageStateRef],
+    [insertables, resolveImportPath, applyMutation, pageStateRef, readElementSheets, commitSheetEdits],
   );
 
   const changeLayout = useCallback(

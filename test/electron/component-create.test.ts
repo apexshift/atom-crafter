@@ -442,7 +442,8 @@ describe('component-create — making a component out of what is selected', () =
       expect(out.rel).toBe('src/components/Fresh.astro');
       const model = pageModel(out.text);
       expect(model.nodes.map((n) => n.kind)).toEqual(['element', 'raw', 'raw']);
-      expect(out.text).toMatch(/^<div><\/div>[\s\S]*<style>[\s\S]*<script>/);
+      expect(out.text).toContain('const { class: className } = Astro.props;');
+      expect(out.text).toMatch(/<div class=\{className\}><\/div>[\s\S]*<style>[\s\S]*<script>/);
       expect(() => componentFile({ projectPath: dir, pagePath: '', name: 'lower', blank: true })).toThrow(/capital/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

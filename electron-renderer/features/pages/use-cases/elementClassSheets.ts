@@ -40,17 +40,54 @@ async function rewriteSheets(
     if (after !== before && (await replaceSheet(repo, path, before, after))) changes.push({ path, before, after });
   }
   if (changes.length === 0) return undefined;
+  return extendWithSheets(repo, changes);
+}
+
+function extendWithSheets(repo: SheetRepo, changes: readonly SheetChange[]): UndoExtender {
   return (edit) => ({
     ...edit,
     undo: async () => {
       await edit.undo();
-      for (const c of changes) await replaceSheet(repo, c.path, c.after, c.before);
+      for (const change of changes) await replaceSheet(repo, change.path, change.after, change.before);
     },
     redo: async () => {
       await edit.redo();
-      for (const c of changes) await replaceSheet(repo, c.path, c.before, c.after);
+      for (const change of changes) await replaceSheet(repo, change.path, change.before, change.after);
     },
   });
+}
+
+export type SheetText = { readonly path: string; readonly css: string };
+
+export async function readElementSheets(repo: SheetRepo, projectPath: string | undefined): Promise<SheetText[]> {
+  const listed = await repo.listFiles(projectPath);
+  if (!listed.ok) return [];
+  const out: SheetText[] = [];
+  for (const file of listed.value.files) {
+    if (!isElementStylesheetPath(file.path)) continue;
+    const read = await repo.readFile(file.path);
+    if (!read.ok) continue;
+    out.push({ path: file.path, css: read.value.css });
+  }
+  return out;
+}
+
+export async function commitSheetEdits(
+  repo: SheetRepo,
+  before: readonly SheetText[],
+  after: readonly SheetText[],
+): Promise<UndoExtender | undefined> {
+  const prior = new Map(before.map((sheet) => [sheet.path, sheet.css]));
+  const changes: SheetChange[] = [];
+  for (const sheet of after) {
+    const was = prior.get(sheet.path);
+    if (was === undefined || was === sheet.css) continue;
+    if (await replaceSheet(repo, sheet.path, was, sheet.css)) {
+      changes.push({ path: sheet.path, before: was, after: sheet.css });
+    }
+  }
+  if (changes.length === 0) return undefined;
+  return extendWithSheets(repo, changes);
 }
 
 export function copyClassSheets(
