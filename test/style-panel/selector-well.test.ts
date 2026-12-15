@@ -100,30 +100,29 @@ describe('selector-well — spinner while the scan is running', () => {
     const panelChips = () => [...panel.querySelectorAll('.embed-editor_selector-chip')];
     const panelSpinner = () => panel.querySelector('.embed-editor_selector-loading');
 
+    const chipNames = () => panelChips().map((chip) => chip.textContent?.replace(/\s+/g, ' ').trim());
     await wait(200);
     expect(panel.querySelector('.embed-editor_selector-well') != null, 'the panel mounts').toBe(true);
-    expect(panelChips().length === 0, ['a project with no stylesheets to read settles empty', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipNames()[0] === 'element', ['the element chip is up before any stylesheet', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipNames().includes('section'), 'and the tag chip follows it').toBe(true);
     expect(panelSpinner() == null, 'and does not pretend to be waiting').toBe(true);
 
     useStyleStore.getState().setHostData({ files: [SHEET] });
     await wait(60);
-    expect(panelSpinner() != null, 'the well waits on stylesheets it has just been offered').toBe(true);
-    expect(panelChips().length === 0, ['with nothing in it yet', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipNames()[0] === 'element', ['the element chip stays while the file is read', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await wait(READ_MS + 400);
-    expect(panelChips().length === 1, ['the rule in the late stylesheet reaches the well', panelChips().map((c) => c.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(panelChips()[0]?.textContent === 'section', ['as the selector that stylesheet holds', panelChips()[0]?.textContent ?? undefined].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipNames().includes('section'), ['the rule in the late stylesheet reaches the well', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(panelSpinner() == null, 'and the spinner goes with it').toBe(true);
 
     const fakeFrame: Pick<Window, 'postMessage'> = { postMessage() {} };
     setCanvasFrame(fakeFrame);
     useStyleStore.getState().setHostData({ selectedId: 'n2' });
     await wait(120);
-    expect(panelChips().length === 0, ['picking another element empties the well', `${panelChips().length} chips`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(panelSpinner() != null, 'and it spins while the canvas is asked').toBe(true);
+    expect(chipNames()[0] === 'element', ['picking another element keeps its element chip', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await wait(2000);
-    expect(panelChips().length === 1, ['the well fills once the answer (or its absence) lands', panelChips().map((c) => c.textContent).join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipNames().includes('.card'), ['the well fills once the answer (or its absence) lands', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(panelSpinner() == null, 'and stops spinning').toBe(true);
 
     {

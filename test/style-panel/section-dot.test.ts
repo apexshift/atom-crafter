@@ -58,7 +58,7 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
     expect(!!sectionNamed('Flex/Grid Child'), ['the panel mounts with its sections', [...panel.querySelectorAll('.section-block-title')].map((t) => t.textContent).join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(collapsed('Flex/Grid Child'), ['and Flex/Grid Child starts collapsed', 'it is open, so the collapsed case is not being tested'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
-    expect(dotOf('Flex/Grid Child') === 'blue', ['a section your own selector styles is blue', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(dotOf('Flex/Grid Child') === 'orange', ['the element chip is the target, so a shared class section is orange', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const toggle = sectionNamed('Flex/Grid Child')!.querySelector('.section-block-toggle')!;
     await act(async () => {
@@ -71,7 +71,7 @@ describe('section-dot — orange vs blue, right edge, closed only', () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       await wait(120);
     });
-    expect(dotOf('Flex/Grid Child') === 'blue', ['closing it brings the dot back', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(dotOf('Flex/Grid Child') === 'orange', ['closing it brings the dot back', dotOf('Flex/Grid Child')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     const header = sectionNamed('Flex/Grid Child')!.querySelector('.section-block-header')!;
     const kids = [...header.children];

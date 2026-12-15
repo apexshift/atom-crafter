@@ -251,7 +251,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               const dimmed = sel.inContext === false
               const label = nestIdentity ?? sel.display ?? sel.text
               const elementChip = elementHomeChip && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
-              const renamable = active && elementChip ? renamableClass(sel.text) : null
+              const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
               const chip = (
                 <button
                   key={sel.key}

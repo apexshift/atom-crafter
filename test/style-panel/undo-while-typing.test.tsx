@@ -227,6 +227,9 @@ describe('undo while typing in a token value field', () => {
     expect(inserted).toBe(true)
 
     await openTypography()
+    const card = [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '.card')
+    if (!card) throw new Error('shared chip missing')
+    await act(async () => { card.click() })
     const { editor } = fontSizeField()
     if (!editor) throw new Error('font-size field missing')
     expect(fieldText(editor)).toContain('16px')
@@ -332,6 +335,9 @@ describe('undo while typing in the raw CSS view', () => {
       })
     })
     await openTypography()
+    const card = [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '.card')
+    if (!card) throw new Error('shared chip missing')
+    await act(async () => { card.click() })
     await until(() => {
       useStyleViewStore.getState().requestView?.('css')
       return fontSizeOf(rawCssText()) != null
