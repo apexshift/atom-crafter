@@ -2,7 +2,7 @@ import './ClassInput.css';
 import React, { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import { CheckIcon } from '../icons/index.ts';
 import PopupSurface from './PopupSurface.tsx';
-import { useBeforePaint, useDomListener, useExternalSync } from '../../framework/index.ts';
+import { useBeforePaint, useDelay, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 
 const collator = new Intl.Collator(undefined, { numeric: true });
@@ -38,6 +38,12 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
   const offered = suggestions.filter((s) => !isElementClass(s));
   const [caret, setCaret] = useState(tokens.length);
   const [draft, setDraft] = useState('');
+  const [copied, setCopied] = useState<string | null>(null);
+  useDelay(() => setCopied(null), 1600, [copied]);
+  const copyClass = (name: string) => {
+    void navigator.clipboard?.writeText(name);
+    setCopied(name);
+  };
   const [focused, setFocused] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [popupPos, setPopupPos] = useState<PopupPos | null>(null);
@@ -323,18 +329,16 @@ export default function ClassInput({ value, suggestions = [], onChange }: ClassI
             key={name}
             type="button"
             className="class-tag is-locked"
-            aria-label={`Copy ${name}`}
+            aria-label={copied === name ? `Copied ${name}` : `Copy ${name}`}
             title="Element class"
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              void navigator.clipboard?.writeText(name);
+              copyClass(name);
             }}
-            onClick={() => {
-              void navigator.clipboard?.writeText(name);
-            }}
+            onClick={() => copyClass(name)}
           >
-            {name}
+            {copied === name ? `Copied ${name}` : name}
           </button>
         ))}
         {items}

@@ -110,6 +110,7 @@ describe('selector-well — spinner while the scan is running', () => {
     useStyleStore.getState().setHostData({ files: [SHEET] });
     await wait(60);
     expect(chipNames()[0] === 'element', ['the element chip stays while the file is read', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() == null, 'the empty-well spinner stays hidden because that chip is already the answer').toBe(true);
 
     await wait(READ_MS + 400);
     expect(chipNames().includes('section'), ['the rule in the late stylesheet reaches the well', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
@@ -120,6 +121,7 @@ describe('selector-well — spinner while the scan is running', () => {
     useStyleStore.getState().setHostData({ selectedId: 'n2' });
     await wait(120);
     expect(chipNames()[0] === 'element', ['picking another element keeps its element chip', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(panelSpinner() == null, 'switching elements does not show the empty-well spinner over that chip').toBe(true);
 
     await wait(2000);
     expect(chipNames().includes('.card'), ['the well fills once the answer (or its absence) lands', chipNames().join(',')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);

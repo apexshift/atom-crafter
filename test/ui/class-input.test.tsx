@@ -66,6 +66,7 @@ describe('ClassInput and element classes', () => {
     expect(locked.getAttribute('aria-label')).toBe('Copy ace-8oo2erj1');
     await act(async () => { locked.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); });
     expect(copied).toEqual(['ace-8oo2erj1']);
+    expect(locked.textContent).toBe('Copied ace-8oo2erj1');
     expect(writes).toEqual([]);
   });
 
