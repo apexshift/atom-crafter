@@ -9,6 +9,7 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { describe, test, expect, vi, afterEach } from 'vitest'
 import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext'
 import SizeSection from '../../electron-renderer/features/style-panel/SizeSection'
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore'
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel'
 
 describe('SizeSection', () => {
@@ -54,6 +55,27 @@ describe('SizeSection', () => {
       fireEvent.blur(input)
     })
     expect(setProp).toHaveBeenCalledWith('width', '100px', false)
+  })
+
+  test('the Width row jumps to this element when its class wins a state', async () => {
+    act(() => { useStyleStore.setState({ renderedClasses: ['ace-8oo2erj1'] }) })
+    const onSelectSelector = vi.fn()
+    const width = makeTestResolvedProp('width', '200px')
+    width.overridden = true
+    width.winner = { ...width.winner, selectorText: '.ace-8oo2erj1', value: '80px' }
+    render(
+      <StylePanelContext.Provider value={makeTestCtx({
+        activeSelector: '.card:hover',
+        onSelectSelector,
+        read: (prop: string) => (prop === 'width' ? width : undefined),
+      })}>
+        <SizeSection />
+      </StylePanelContext.Provider>,
+    )
+    const button = screen.getByRole('button', { name: 'Overridden by this element' })
+    await act(async () => { button.click() })
+    expect(onSelectSelector).toHaveBeenCalledWith('.ace-8oo2erj1:hover', 'width')
+    act(() => { useStyleStore.setState({ renderedClasses: [] }) })
   })
 
   test('overflow segmented control is rendered', () => {

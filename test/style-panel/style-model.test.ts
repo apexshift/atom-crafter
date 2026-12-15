@@ -85,8 +85,11 @@ describe('style-model — compiler', () => {
     setModelValue(model, '.hero', TABLET, '', 'color', { value: 'blue', important: false })
     const css = compileStyleModel(model, DEFAULT_DEFS)
     const root = postcss.parse(css)
+    const layer = root.nodes?.find((n) => n.type === 'atrule' && n.name === 'layer')
+    if (!layer || layer.type !== 'atrule') throw new Error('shared layer missing')
+    expect(layer.params).toBe('ac.shared')
     const top: string[] = []
-    root.each((n) => { top.push(n.type) })
+    layer.each((node) => { top.push(node.type) })
     expect(top).toEqual(['rule', 'atrule'])
     let mediaParams = ''
     root.walkAtRules('media', (at) => { mediaParams = at.params })
@@ -211,6 +214,15 @@ describe('style-model — write path', () => {
     const model = readModelFromRoot(root, DEFAULT_DEFS)
     expect(getModelValue(model, '.hero', BASE, '', 'color')).toEqual({ value: 'green', important: false })
     expect(root.toString().split('green').length - 1).toBe(1)
+    let saw = false
+    root.walkRules((rule) => {
+      if (rule.selector !== '.hero') return
+      saw = true
+      const ctx = modelEditContext(makeParsedRule(rule), DEFAULT_DEFS)
+      expect(ctx?.selector).toBe('.hero')
+      expect(ctx?.nest).toBeNull()
+    })
+    expect(saw).toBe(true)
   })
 
   test('CSS the panel has never touched is never modified', () => {

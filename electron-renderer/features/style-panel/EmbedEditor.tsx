@@ -44,12 +44,14 @@ type EmbedEditorProps = {
   hasStyleSurface?: boolean
   onCreateStylesheet?: () => void
   onCreateStyleBlock?: () => void
+  onEnsureElementImport?: () => void
 }
 
 export default function EmbedEditor({
   hasStyleSurface = true,
   onCreateStylesheet,
   onCreateStyleBlock,
+  onEnsureElementImport,
 }: EmbedEditorProps) {
   const reader = useHostReader()
   // The panel root — used to focus a specific property's field by [data-prop].
@@ -62,7 +64,13 @@ export default function EmbedEditor({
   const scan = useEmbedScan({ reader, save, target, native })
   const editingBreakpoint = useEditingBreakpoint(reader, target.setContext)
   useClassChangeNudge(reader, scan.syncFromDesigner)
-  const edits = useRuleEdits({ reader, save, scan, target })
+  const edits = useRuleEdits({
+    reader,
+    save,
+    scan,
+    target,
+    ...(onEnsureElementImport ? { onEnsureElementImport } : {}),
+  })
   const choice = useSelectorChoice({ reader, rootRef, save, scan, target, removedClasses })
   const nativeStyles = useNativeStyles({ reader, save, scan, target, native, choice })
   const source = useEmbedSource({ scan })
@@ -72,7 +80,20 @@ export default function EmbedEditor({
   useFollowHomeEmbed({ source, choice, style })
   const selectorChips = useSelectorChips({ choice, target, native, contexts, removedClasses })
   useStyledDefaultSelector({ choice, target, native, contexts })
-  const writes = useStyleWrites({ reader, save, scan, target, native, nativeStyles, edits, choice, contexts, style, source })
+  const writes = useStyleWrites({
+    reader,
+    save,
+    scan,
+    target,
+    native,
+    nativeStyles,
+    edits,
+    choice,
+    contexts,
+    style,
+    source,
+    ...(onEnsureElementImport ? { onEnsureElementImport } : {}),
+  })
   const queries = useQueryEdits({ reader, save, scan, target, choice, source, writeEmptyContext: writes.writeEmptyContext })
   const { sourceOptions, embedLabelByKey, embedNav } = useSourceOptions({ source, choice, contexts, edits })
 

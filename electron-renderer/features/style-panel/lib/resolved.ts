@@ -85,6 +85,7 @@ export type Contributor = {
   specificity: Specificity
   /** Document order of the owning rule (ascending = earlier in the cascade). */
   order: number
+  layer?: string | null
   ruleId: string
   /** Where this value comes from: an embed rule or a native designer style. */
   origin: SourceKey
@@ -429,6 +430,7 @@ export function resolveStyle(
         important: decl.important,
         specificity: best!.specificity,
         order: matched.rule.order,
+        layer: matched.rule.layer ?? null,
         ruleId: matched.rule.ruleId,
         origin: 'embed',
         embedKey: matched.rule.embedKey,

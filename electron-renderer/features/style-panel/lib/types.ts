@@ -65,6 +65,7 @@ export type ParsedRule = {
   nest?: NestStep[]
   /** At-rule chain wrapping the rule, e.g. `['@media (max-width: 767px)']`. */
   atContext: string[]
+  layer?: string | null
   selectors: SelectorInfo[]
   declarations: ParsedDeclaration[]
 }

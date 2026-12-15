@@ -9,6 +9,7 @@ import { describe, test, expect, vi, afterEach } from 'vitest'
 import { StylePanelContext } from '../../electron-renderer/features/style-panel/StylePanelContext'
 import TypographySection from '../../electron-renderer/features/style-panel/TypographySection'
 import { makeTestCtx, makeTestResolvedProp } from '../helpers/stylePanel'
+import { useStyleStore } from '../../electron-renderer/features/style-panel/useStyleStore'
 
 // getProjectFontFamilies calls into Webflow APIs; resolve to empty in tests.
 vi.mock('../../electron-renderer/features/style-panel/lib/embed-sources', async (importOriginal) => {
@@ -99,5 +100,26 @@ describe('TypographySection', () => {
       const input = decorBar(container).querySelector<HTMLInputElement>('.u-segmented-input')
       expect(input?.value).toBe('unset')
     })
+  })
+
+  test('the Color row jumps to this element when its class wins a state', async () => {
+    act(() => { useStyleStore.setState({ renderedClasses: ['ace-8oo2erj1'] }) })
+    const onSelectSelector = vi.fn()
+    const color = makeTestResolvedProp('color', 'blue')
+    color.overridden = true
+    color.winner = { ...color.winner, selectorText: '.ace-8oo2erj1', value: 'red' }
+    render(
+      <StylePanelContext.Provider value={makeTestCtx({
+        activeSelector: '.card:hover',
+        onSelectSelector,
+        read: (prop: string) => (prop === 'color' ? color : undefined),
+      })}>
+        <TypographySection />
+      </StylePanelContext.Provider>,
+    )
+    const button = screen.getByRole('button', { name: 'Overridden by this element' })
+    await act(async () => { button.click() })
+    expect(onSelectSelector).toHaveBeenCalledWith('.ace-8oo2erj1:hover', 'color')
+    act(() => { useStyleStore.setState({ renderedClasses: [] }) })
   })
 })

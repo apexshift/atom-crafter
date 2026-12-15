@@ -37,7 +37,15 @@ All notable changes to this project are documented in this file, newest first.
   The app recognises one from the name alone. A hand-written name, and an
   `atom-` name the app already minted, is an ordinary shared class. Settings,
   Add a selector, copy, and delete follow that. Deleting an element removes
-  rules for a passing name and leaves every other class's rules in place.
+  that name's rules from `src/styles/elements.css` only.
+- **Element class wins.** Styling an element's own class writes its rules,
+  unlayered, to `src/styles/elements.css`. A shared-class edit, including its
+  states, breakpoints, and nesting, is written inside `@layer ac.shared` on
+  the chosen style surface. The element-class value beats a shared class for
+  the same property, including that shared class's states and a scoped
+  `<style>` block. A shared-class state row the element class hides says
+  "Overridden by this element" and jumps to the element class in that state.
+  CSS the app did not write stays unlayered.
 - **Title bar and preview chrome.** Code and Terminal move onto the manager
   rail. Undo controls sit on the preview toolbar. Guides groups with
   Interaction. The Visual / Code toggle carries icons. Project name, page

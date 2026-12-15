@@ -249,6 +249,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
     parentSelectors: string[] | null,
     ancestorDisplay: string[],
     nestPath: NestStep[],
+    layer: string | null,
   ) => {
     container.each((child: ChildNode) => {
       if (child.type === 'rule') {
@@ -268,8 +269,8 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
           ? formatNestSource(path)
           : (selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined)
         const queryDisplay = displayPath.includes('@') ? renderNestedPath(displayPath) : undefined
-        rules.push(buildRule(node, atContext, ctx, ruleCounter++, resolved, nestedDisplay, queryDisplay, nest))
-        walk(node, atContext, resolved ?? splitTopLevelCommas(node.selector), displayPath, path)
+        rules.push(buildRule(node, atContext, ctx, ruleCounter++, resolved, nestedDisplay, queryDisplay, nest, layer))
+        walk(node, atContext, resolved ?? splitTopLevelCommas(node.selector), displayPath, path, layer)
       } else if (child.type === 'atrule') {
         // eslint-disable-next-line local/no-unvalidated-assertion
         const at = child as AtRule
@@ -293,11 +294,13 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
               : (selectorsOnly.length > 1 ? renderNestedPath(selectorsOnly) : undefined)
             const queryDisplay = renderNestedPath(nextDisplay)
             // eslint-disable-next-line local/no-unvalidated-assertion
-            rules.push(buildRule(at as unknown as Rule, nextCtx, ctx, ruleCounter++, parentSelectors, nestedDisplay, queryDisplay, nest))
+            rules.push(buildRule(at as unknown as Rule, nextCtx, ctx, ruleCounter++, parentSelectors, nestedDisplay, queryDisplay, nest, layer))
           }
-          walk(at, nextCtx, parentSelectors, nextDisplay, path)
+          walk(at, nextCtx, parentSelectors, nextDisplay, path, layer)
         } else if (name === 'layer' && at.nodes) {
-          walk(at, atContext, parentSelectors, ancestorDisplay, nestPath)
+          const params = at.params.trim()
+          const nextLayer = params ? (layer ? `${layer}.${params}` : params) : (layer ?? '')
+          walk(at, atContext, parentSelectors, ancestorDisplay, nestPath, nextLayer)
         }
         // @keyframes / @font-face / @import etc. inject no element styles — skip.
       }
@@ -305,7 +308,7 @@ export function collectRules(region: StyleRegion, ctx: WalkContext): ParsedRule[
   }
 
 
-  walk(region.root, [], null, [], [])
+  walk(region.root, [], null, [], [], null)
   return rules
 }
 
@@ -722,6 +725,7 @@ function buildRule(
   nestedDisplay?: string,
   queryDisplay?: string,
   nest?: NestStep[],
+  layer: string | null = null,
 ): ParsedRule {
   const ruleId = `${ctx.idSeed}:${ctx.regionIndex}:${index}`
   const declarations: ParsedDeclaration[] = []
@@ -759,6 +763,7 @@ function buildRule(
     queryDisplay,
     nest,
     atContext,
+    layer,
     selectors: parseSelectorList(selectorText),
     declarations,
   }

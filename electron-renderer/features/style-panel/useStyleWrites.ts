@@ -10,6 +10,8 @@ import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { writeStyleDoc } from './lib/embed-sources'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
+import { styleWriteTarget } from './lib/cascadeWrite'
+import { ensureElementStyleDoc, isElementStyleDoc } from './lib/elementStyleDoc'
 import {
   liveSuppressMessage,
   restoreRegionCss,
@@ -40,7 +42,7 @@ function isSupportedCssValue(prop: string, value: string): boolean {
   try { return CSS.supports(prop, v) } catch { return false }
 }
 
-export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source }: {
+export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source, onEnsureElementImport }: {
   reader: HostReader
   save: SaveState
   scan: StyleScanState
@@ -53,6 +55,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   contexts: StyleContexts
   style: ResolvedStyleState
   source: StyleSourceState
+  onEnsureElementImport?: () => void
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
@@ -93,9 +96,18 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     const region = anchor && doc && anchor.embedKey === doc.source.key
       ? doc.regions[anchor.regionIndex]
       : doc?.regions[0]
-    if (!doc || !region) { setStatus('No Style surface here to write to — add a stylesheet or style block first.'); return }
     const fullSelector = selectorOverride ?? activeSelector
     const startedSelection = selectedRef.current
+    const embedCtxEarly = currentContext.embedAtContext
+    const typedEarly = typedPathRef.current
+    const typedNestedEarly = !!(typedEarly && typedEarly.selector === fullSelector && typedEarly.ctx === (embedCtxEarly ?? ''))
+    const createRouteEarly = routeCreateWrite({
+      selector: fullSelector,
+      breakpoint: currentContext.breakpoint,
+      typedNested: typedNestedEarly,
+    })
+    const elementCreate = createRouteEarly.path === 'model' && styleWriteTarget(fullSelector) === 'element' && !isElementStyleDoc(doc)
+    if (!elementCreate && (!doc || !region)) { setStatus('No Style surface here to write to — add a stylesheet or style block first.'); return }
     void (async () => {
       setBusyBoth(true)
       setStatus('Saving…')
@@ -106,6 +118,36 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         setStatus('Cancelled — selection changed.')
         return
       }
+      if (elementCreate && createRouteEarly.path === 'model') {
+        const elementDoc = await ensureElementStyleDoc(reader, docByKey)
+        const elementRoot = elementDoc?.regions[0]?.root
+        if (!elementDoc || !elementRoot) { setStatus('Could not write the element stylesheet.'); return }
+        const priorElement = snapshotRegionCss(elementRoot)
+        onEnsureElementImport?.()
+        for (const entry of entries) {
+          const value = clampNonNegative(entry.prop, entry.value)
+          writeModelValue(
+            elementRoot,
+            createRouteEarly.selector,
+            createRouteEarly.breakpoint,
+            createRouteEarly.state,
+            entry.prop,
+            { value, important: entry.important },
+            defs(),
+          )
+        }
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          restoreRegionCss(elementRoot, priorElement, postcss.parse)
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const elementRes = await writeStyleDoc(reader, elementDoc)
+        await refreshDerived()
+        if (!elementRes.ok) { setSaveError(elementRes.error); return }
+        setStatus(`Added ${fullSelector}.`)
+        return
+      }
+      if (!doc || !region) { setStatus('No Style surface here to write to — add a stylesheet or style block first.'); return }
       const priorCss = snapshotRegionCss(region.root)
       let ok = false
       const typed = typedPathRef.current

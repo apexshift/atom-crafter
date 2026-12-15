@@ -3,10 +3,12 @@
 // Grouped selectors are split first so an edit only touches the picked one.
 import { useCallback, useRef } from 'react'
 import { selectorsMatch } from './lib/resolved'
-import type { Declaration, Rule } from 'postcss'
+import type { Declaration, Root, Rule } from 'postcss'
 import { boxSideValue, clearBoxSides, setBoxSide } from './lib/box-shorthand'
 import { addDeclaration, appendDecl, directDecls, removeRule, removeRuleIfEmpty, replaceRuleCss, splitRuleSelectorAt } from './lib/css'
-import { clearModelEdit, modelEditContext, nestPathFromNode, readOwnedValue, writeModelEdit } from './lib/style-model'
+import { clearModelEdit, modelEditContext, nestPathFromNode, readOwnedValue, writeModelEdit, type ModelEdit } from './lib/style-model'
+import { styleWriteTarget } from './lib/cascadeWrite'
+import { ensureElementStyleDoc, isElementStyleDoc } from './lib/elementStyleDoc'
 import { nestPathsEqual } from './lib/nest-identity'
 import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
@@ -45,11 +47,16 @@ function ruleStillInTree(doc: StyleDoc, rule: ParsedRule): ParsedRule {
 const modelOwns = (ctx: ReturnType<typeof modelEditContext>, prop: string, defs: ReturnType<typeof hostBreakpointDefs>): boolean =>
   ctx != null && readOwnedValue(ctx, prop, defs) !== undefined
 
-export function useRuleEdits({ reader, save, scan, target }: {
+function elementClassOffSheet(selector: string, doc: StyleDoc | undefined): boolean {
+  return styleWriteTarget(selector) === 'element' && !isElementStyleDoc(doc)
+}
+
+export function useRuleEdits({ reader, save, scan, target, onEnsureElementImport }: {
   reader: HostReader
   save: SaveState
   scan: Pick<StyleScanState, 'docByKey' | 'refreshDerived' | 'inComponentRef' | 'pageInstancesRef'>
   target: EditTarget
+  onEnsureElementImport?: () => void
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
   const { docByKey, refreshDerived, inComponentRef, pageInstancesRef } = scan
@@ -185,48 +192,125 @@ export function useRuleEdits({ reader, save, scan, target }: {
     return true
   }
 
+  const ensureImportRef = useRef(onEnsureElementImport)
+  ensureImportRef.current = onEnsureElementImport
+  const elementLiveRef = useRef<Pick<ModelEdit, 'selector' | 'breakpoint' | 'state' | 'nest'> | null>(null)
+  const liveElementPropsRef = useRef(new Set<string>())
+  const saveElement = useCallback(async (ctx: ModelEdit, apply: (edit: ModelEdit) => void, live: boolean): Promise<boolean> => {
+    const doc = await ensureElementStyleDoc(reader, docByKey)
+    const root = doc?.regions[0]?.root
+    if (!doc || !root) {
+      if (!live) setStatus('Could not write the element stylesheet.')
+      return false
+    }
+    ensureImportRef.current?.()
+    apply({ ...ctx, root })
+    const res = await writeStyleDoc(reader, doc, live)
+    if (!live) await refreshDerived()
+    if (!res.ok) {
+      if (!live) setSaveError(res.error)
+      else if (inComponentRef.current && !doc.source.fromComponent) markPending(doc.source.key)
+      return false
+    }
+    if (!live) {
+      clearPending(doc.source.key)
+      setStatus('Saved to Style surface.')
+    }
+    return true
+  }, [clearPending, docByKey, inComponentRef, markPending, reader, refreshDerived, setSaveError, setStatus])
+
   // `prop` may be a list (linked spacing sides, Shift-drag). One applyEdit so
   // concurrent saves can't race and keep only the last property.
   const onSetProp = useCallback((rule: ParsedRule, prop: string | string[], value: string, important: boolean) => {
     const props = Array.isArray(prop) ? prop : [prop]
+    const defs = hostBreakpointDefs(reader.getState())
+    const doc = docByKey.get(rule.embedKey)
+    const ctx = doc ? modelEditContext(ruleStillInTree(doc, rule), defs) : null
+    if (ctx && elementClassOffSheet(`${ctx.selector}${ctx.state}`, doc)) {
+      void (async () => {
+        setBusyBoth(true)
+        setStatus('Saving…')
+        try {
+          await saveElement(ctx, (edit) => {
+            for (const one of props) writeModelEdit(edit, one, { value, important }, defs)
+          }, false)
+        } finally {
+          setBusyBoth(false)
+        }
+      })()
+      return
+    }
     void applyEdit(rule, (live) => {
       const { rule: editRule } = splitForEdit(live)
-      const defs = hostBreakpointDefs(reader.getState())
-      const ctx = modelEditContext(editRule, defs)
+      const liveDefs = hostBreakpointDefs(reader.getState())
+      const liveCtx = modelEditContext(editRule, liveDefs)
       let changed = false
       for (const one of props) {
-        if (writeOneProp(editRule, one, value, important, defs, ctx)) changed = true
+        if (writeOneProp(editRule, one, value, important, liveDefs, liveCtx)) changed = true
       }
       return changed ? undefined : false
     })
-  }, [applyEdit, splitForEdit])
+  }, [applyEdit, docByKey, reader, saveElement, setBusyBoth, setStatus, splitForEdit])
   const onClearProp = useCallback((rule: ParsedRule, prop: string | string[]) => {
     const props = Array.isArray(prop) ? prop : [prop]
+    const defs = hostBreakpointDefs(reader.getState())
+    const doc = docByKey.get(rule.embedKey)
+    const ctx = doc ? modelEditContext(ruleStillInTree(doc, rule), defs) : null
+    if (ctx && elementClassOffSheet(`${ctx.selector}${ctx.state}`, doc)) {
+      void (async () => {
+        setBusyBoth(true)
+        setStatus('Saving…')
+        try {
+          await saveElement(ctx, (edit) => { clearModelEdit(edit, props, defs) }, false)
+        } finally {
+          setBusyBoth(false)
+        }
+      })()
+      return
+    }
     void applyEdit(rule, (live) => {
       const { rule: editRule } = splitForEdit(live)
-      const defs = hostBreakpointDefs(reader.getState())
-      const ctx = modelEditContext(editRule, defs)
-      return clearPropsInRule(editRule, props, defs, ctx) ? undefined : false
+      const liveDefs = hostBreakpointDefs(reader.getState())
+      const liveCtx = modelEditContext(editRule, liveDefs)
+      return clearPropsInRule(editRule, props, liveDefs, liveCtx) ? undefined : false
     })
-  }, [applyEdit, splitForEdit])
+  }, [applyEdit, docByKey, reader, saveElement, setBusyBoth, setStatus, splitForEdit])
   // Mixed set + clear in one edit (e.g. physical ↔ logical spacing migrate).
   const onPatchProps = useCallback((
     rule: ParsedRule,
     sets: ReadonlyArray<{ prop: string; value: string; important: boolean }>,
     clear: readonly string[] = [],
   ) => {
+    const defs = hostBreakpointDefs(reader.getState())
+    const doc = docByKey.get(rule.embedKey)
+    const ctx = doc ? modelEditContext(ruleStillInTree(doc, rule), defs) : null
+    if (ctx && elementClassOffSheet(`${ctx.selector}${ctx.state}`, doc)) {
+      void (async () => {
+        setBusyBoth(true)
+        setStatus('Saving…')
+        try {
+          await saveElement(ctx, (edit) => {
+            if (clear.length) clearModelEdit(edit, [...clear], defs)
+            for (const entry of sets) writeModelEdit(edit, entry.prop, { value: entry.value, important: entry.important }, defs)
+          }, false)
+        } finally {
+          setBusyBoth(false)
+        }
+      })()
+      return
+    }
     void applyEdit(rule, (live) => {
       const { rule: editRule } = splitForEdit(live)
-      const defs = hostBreakpointDefs(reader.getState())
-      const ctx = modelEditContext(editRule, defs)
+      const liveDefs = hostBreakpointDefs(reader.getState())
+      const liveCtx = modelEditContext(editRule, liveDefs)
       let changed = false
-      if (clear.length && clearPropsInRule(editRule, [...clear], defs, ctx)) changed = true
+      if (clear.length && clearPropsInRule(editRule, [...clear], liveDefs, liveCtx)) changed = true
       for (const entry of sets) {
-        if (writeOneProp(editRule, entry.prop, entry.value, entry.important, defs, ctx)) changed = true
+        if (writeOneProp(editRule, entry.prop, entry.value, entry.important, liveDefs, liveCtx)) changed = true
       }
       return changed ? undefined : false
     })
-  }, [applyEdit, splitForEdit])
+  }, [applyEdit, docByKey, reader, saveElement, setBusyBoth, setStatus, splitForEdit])
   // What a live write overwrote, per property — captured on the FIRST live write since
   // the last commit, so onRevertProp can put it back if the edit is abandoned (scrubbing
   // out of a dropdown without picking). `null` records "the property wasn't there".
@@ -257,6 +341,29 @@ export function useRuleEdits({ reader, save, scan, target }: {
       groupedSplittable: isGroupedSplittable(liveRule),
     })
     if (liveRoute.path === 'suppress') return 'suppress-grouped'
+
+    if (liveRoute.path === 'model' && ctx && elementClassOffSheet(`${ctx.selector}${ctx.state}`, doc)) {
+      elementLiveRef.current = { selector: ctx.selector, breakpoint: ctx.breakpoint, state: ctx.state, nest: ctx.nest }
+      void (async () => {
+        const elementDoc = await ensureElementStyleDoc(reader, docByKey)
+        const root = elementDoc?.regions[0]?.root
+        if (!elementDoc || !root) return
+        ensureImportRef.current?.()
+        const edit: ModelEdit = { ...ctx, root }
+        if (clear.length) clearModelEdit(edit, [...clear], defs)
+        for (const one of props) {
+          const prior = readOwnedValue(edit, one, defs)
+          if (!liveOriginRef.current.has(one)) {
+            liveOriginRef.current.set(one, prior ? { value: prior.value, important: prior.important } : null)
+          }
+          liveModelPropsRef.current.add(one)
+          liveElementPropsRef.current.add(one)
+          writeModelEdit(edit, one, { value, important }, defs)
+        }
+        void writeStyleDoc(reader, elementDoc, true)
+      })()
+      return 'applied'
+    }
 
     if (clear.length) clearPropsInRule(liveRule, [...clear], defs, ctx)
 
@@ -302,8 +409,24 @@ export function useRuleEdits({ reader, save, scan, target }: {
     if (!liveOriginRef.current.has(prop)) return
     const origin = liveOriginRef.current.get(prop) ?? null
     liveOriginRef.current.delete(prop)
+    const viaElement = liveElementPropsRef.current.has(prop)
+    liveElementPropsRef.current.delete(prop)
     const viaModel = liveModelPropsRef.current.has(prop)
     liveModelPropsRef.current.delete(prop)
+    if (viaElement && elementLiveRef.current) {
+      const saved = elementLiveRef.current
+      void (async () => {
+        const elementDoc = await ensureElementStyleDoc(reader, docByKey)
+        const root = elementDoc?.regions[0]?.root
+        if (!elementDoc || !root) return
+        const defs = hostBreakpointDefs(reader.getState())
+        const edit: ModelEdit = { ...saved, root }
+        if (origin) writeModelEdit(edit, prop, origin, defs)
+        else clearModelEdit(edit, [prop], defs)
+        void writeStyleDoc(reader, elementDoc, true)
+      })()
+      return
+    }
     const doc = docByKey.get(rule.embedKey)
     if (!doc) return
     const liveRule = ruleStillInTree(doc, rule)
