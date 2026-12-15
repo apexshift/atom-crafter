@@ -24,6 +24,7 @@ import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
   addClassToNode as addClassToNodeUseCase,
   addClassToNodes as addClassToNodesUseCase,
+  addOwnClasses as addOwnClassesUseCase,
   setNodesHidden as setNodesHiddenUseCase,
   setAssetProp as setAssetPropUseCase,
   insertComponent as insertComponentUseCase,
@@ -422,6 +423,20 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const addOwnClasses = useCallback(
+    (
+      edits: readonly { nodeId: string; className: string }[],
+      undo?: { label?: string; extendUndo?: UndoExtender },
+    ) => {
+      addOwnClassesUseCase({ applyMutation }, {
+        edits,
+        ...(undo?.label !== undefined ? { label: undo.label } : {}),
+        ...(undo?.extendUndo !== undefined ? { extendUndo: undo.extendUndo } : {}),
+      });
+    },
+    [applyMutation],
+  );
+
   const renameClass = useCallback(
     async (from: string, to: string): Promise<boolean> => {
       const state = pageStateRef.current.pageState;
@@ -501,6 +516,7 @@ export function usePageEditActions({
     pasteNode,
     addClassToNode,
     addClassToNodes,
+    addOwnClasses,
     renameClass,
     setNodesHidden,
     setAssetProp,

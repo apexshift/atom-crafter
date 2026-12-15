@@ -322,6 +322,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     openSymbolFile: (name) => void deps.openSymbolFile(name, view.frontmatterCode),
     addClassToNode: edits.addClassToNode,
     addClassToNodes: edits.addClassToNodes,
+    addOwnClasses: edits.addOwnClasses,
     renameClass: edits.renameClass,
     setNodesHidden: edits.setNodesHidden,
     writeStyleNode: (nodeId, css, immediate) => {

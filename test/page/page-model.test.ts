@@ -28,6 +28,7 @@ import {
   stripBindingsAt,
   addClass,
   addClassToNodes,
+  addOwnClasses,
   setSrcAssetProp,
   removeDeadQueries,
   ensureCollectionQuery,
@@ -1027,6 +1028,26 @@ describe('pageModel — addClassToNodes', () => {
     expect(skipped).toBe(1);
     expect(next.nodes[0]).not.toBe(model.nodes[0]);
     expect(propsOf(next.nodes[1])).toEqual(propsOf(model.nodes[1]));
+  });
+});
+
+describe('pageModel — addOwnClasses', () => {
+  test('writes each element its own class in one model', () => {
+    const model = page([
+      element('a', 'h1', { class: str('card') }),
+      element('b', 'p'),
+      element('c', 'span', { class: expr('props.className') }),
+    ]);
+    const { model: next, skipped } = addOwnClasses(model, [
+      { nodeId: 'a', className: 'ace-8oo2erj1' },
+      { nodeId: 'b', className: 'ace-k7n3mq18' },
+      { nodeId: 'c', className: 'ace-9aa2bb3c' },
+    ]);
+    expect(propsOf(next.nodes[0])!['class']).toEqual(str('card ace-8oo2erj1'));
+    expect(propsOf(next.nodes[1])!['class']).toEqual(str('ace-k7n3mq18'));
+    expect(propsOf(next.nodes[2])!['class']).toEqual(expr('props.className'));
+    expect(skipped).toBe(1);
+    expect(propsOf(model.nodes[0])!['class']).toEqual(str('card'));
   });
 });
 

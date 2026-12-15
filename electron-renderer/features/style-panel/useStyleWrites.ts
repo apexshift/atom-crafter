@@ -10,7 +10,9 @@ import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
 import { replaceStyleDoc, writeStyleDoc } from './lib/embed-sources'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
-import { oneStyleEdit, planElementClassWrite, styleWriteTarget } from './lib/cascadeWrite'
+import { commitSeveralElementEdits, oneStyleEdit, planElementClassWrite, styleWriteTarget } from './lib/cascadeWrite'
+import { findNode, propText } from './lib/host'
+import { useSelectionStore } from '../../client/selection/useSelectionStore'
 import { ensureElementStyleDoc, isElementStyleDoc } from './lib/elementStyleDoc'
 import {
   liveSuppressMessage,
@@ -44,24 +46,23 @@ function isSupportedCssValue(prop: string, value: string): boolean {
 
 export function useStyleWrites({ reader, save, scan, target, native: _native, nativeStyles: _nativeStyles, edits, choice, contexts, style, source, onEnsureElementImport }: {
   reader: HostReader
-  save: SaveState
-  scan: StyleScanState
-  target: EditTarget
-  /** Unused — native class-style writes were retired (#797). Kept so EmbedEditor wiring stays stable; file/hook Embed* names deferred to #802. */
+  save: Pick<SaveState, 'setStatus' | 'setBusyBoth' | 'setSaveError' | 'markPending' | 'clearPending'>
+  scan: Pick<StyleScanState, 'docByKey' | 'refreshDerived' | 'inComponentRef' | 'selectedRef'>
+  target: Pick<EditTarget, 'typedPathRef'>
   native: NativeModelState
   nativeStyles: NativeStyles
-  edits: RuleEdits
-  choice: SelectorChoice
-  contexts: StyleContexts
-  style: ResolvedStyleState
-  source: StyleSourceState
+  edits: Pick<RuleEdits, 'onSetProp' | 'onClearProp' | 'onPatchProps' | 'onRevertProp' | 'onLiveSetProp' | 'liveOriginRef'>
+  choice: Pick<SelectorChoice, 'model' | 'activeSelector' | 'editSelector' | 'selectActiveSelector' | 'pendingElement' | 'elementState' | 'takenClasses' | 'snapshot' | 'chipHome'>
+  contexts: Pick<StyleContexts, 'currentContext'>
+  style: Pick<ResolvedStyleState, 'resolved'>
+  source: Pick<StyleSourceState, 'selectedEmbedKey'>
   onEnsureElementImport?: () => void
 }) {
   const { setStatus, setBusyBoth, setSaveError, markPending, clearPending } = save
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
   const { typedPathRef } = target
   const { onSetProp, onClearProp, onPatchProps, onRevertProp, onLiveSetProp, liveOriginRef } = edits
-  const { model, activeSelector, editSelector, selectActiveSelector, pendingElement, elementState, takenClasses, snapshot } = choice
+  const { model, activeSelector, editSelector, selectActiveSelector, pendingElement, elementState, takenClasses, snapshot, chipHome } = choice
   const { currentContext } = contexts
   const { resolved } = style
   const { selectedEmbedKey } = source
@@ -374,6 +375,100 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
       }
     })()
   }
+  const elementSubjects = () => {
+    if (chipHome !== 'element' || useSelectionStore.getState().pseudoScope) return []
+    const nodes = reader.getState().nodes
+    return useSelectionStore.getState().selectedIds.flatMap((id) => {
+      const node = findNode(nodes, id)
+      if (!node || node.kind !== 'element') return []
+      return [{ nodeId: id, classes: propText(node, 'class').split(/\s+/).filter(Boolean) }]
+    })
+  }
+  const commitSeveral = (entries: ReadonlyArray<{ prop: string; value: string; important: boolean }>) => {
+    const elements = elementSubjects()
+    if (elements.length < 2 || !entries.length) return false
+    const startedSelection = selectedRef.current
+    void (async () => {
+      setBusyBoth(true)
+      setStatus('Saving…')
+      try {
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const elementDoc = await ensureElementStyleDoc(reader, docByKey)
+        const region = elementDoc?.regions[0]
+        if (!elementDoc || !region) {
+          setStatus('Could not write the element stylesheet.')
+          return
+        }
+        const before = elementDoc.code
+        const result = commitSeveralElementEdits({
+          css: before,
+          elements,
+          taken: takenClasses,
+          state: elementState,
+          breakpoint: currentContext.breakpoint ?? baseBreakpoint(defs()).id,
+          props: entries.map((entry) => ({
+            prop: entry.prop,
+            value: { value: clampNonNegative(entry.prop, entry.value), important: entry.important },
+          })),
+          defs: defs(),
+          live: false,
+        })
+        if (!result.changed) {
+          setStatus('Nothing to save.')
+          return
+        }
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        region.root = postcss.parse(result.css)
+        region.css = result.css
+        onEnsureElementImport?.()
+        const mints = result.writes.flatMap((write) => (
+          write.minted ? [{ nodeId: write.nodeId, className: write.minted }] : []
+        ))
+        const elementRes = await writeStyleDoc(reader, elementDoc, false, false)
+        if (!elementRes.ok) {
+          setSaveError(elementRes.error)
+          return
+        }
+        const after = elementDoc.code
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          await replaceStyleDoc(elementDoc, before)
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        if (after === before) {
+          setStatus('Nothing to save.')
+          return
+        }
+        const sheet = {
+          undo: () => replaceStyleDoc(elementDoc, before),
+          redo: () => replaceStyleDoc(elementDoc, after),
+        }
+        if (mints.length > 0) {
+          reader.getState().addOwnClasses?.(mints, {
+            label: 'Edit styles',
+            extendUndo: (edit) => oneStyleEdit(edit, sheet),
+          })
+        } else {
+          reader.getState().recordUndo?.({
+            label: `Edit styles (${elementDoc.source.label})`,
+            undo: sheet.undo,
+            redo: sheet.redo,
+          })
+        }
+        await refreshDerived()
+        setStatus(`Added ${result.writes.map((write) => write.selector).join(', ')}.`)
+      } finally {
+        setBusyBoth(false)
+      }
+    })()
+    return true
+  }
   // `prop` may be a list (linked spacing sides) — one write so concurrent saves
   // cannot race and keep only the last property.
   const setProp = (prop: string | string[], value: string, important: boolean) => {
@@ -386,6 +481,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // A commit is the new baseline: whatever a live write overwrote on the way here is
     // no longer what "revert" should restore.
     props.forEach((p) => liveOriginRef.current.delete(p))
+    if (commitSeveral(props.map((prop) => ({ prop, value, important })))) return
     if (!activeSelector) {
       if (pendingElement) {
         commitMinted(props.map((prop) => ({ prop, value, important })))
@@ -415,6 +511,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     for (const entry of writes) liveOriginRef.current.delete(entry.prop)
     for (const prop of clear) liveOriginRef.current.delete(prop)
     if (!writes.length && !clear.length) return
+    if (writes.length && clear.length === 0 && commitSeveral(writes)) return
     if (!activeSelector) {
       if (pendingElement) { commitMinted(writes); return }
       const route = autoSelectForEdit()
@@ -451,6 +548,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // the hover-scrub's counterpart (a dropdown closed without picking, a field's edit
     // cancelled). Nothing to undo if no live write happened.
     if (value === null) { revertProp(props); return }
+    if (elementSubjects().length > 1) return
     if (pendingElement) return
     value = clampNonNegative(props[0] ?? '', value)
     // Don't push half-typed / invalid values live. Keep the last valid value until a

@@ -3,7 +3,7 @@
 // to a selector that is actually styled.
 import { useMemo } from 'react'
 import type { RuleModel } from './lib/cascade'
-import { chipRank, compareChipRank } from './lib/element-tokens'
+import { chipRank, chipSharedWithSelection, compareChipRank, sharedClassNames } from './lib/element-tokens'
 import { isElementClass } from '../../../shared/elementClass.ts'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
 import { formatNestSource, nestKey } from './lib/nest-identity'
@@ -11,6 +11,8 @@ import { baseBreakpoint, nativeSelectorChips, type BreakpointDef } from './lib/n
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, chipInLayerView, compareSpecificity } from './lib/selectors'
 import type { NativeModel, Specificity } from './lib/types'
+import { findNode, propText } from './lib/host'
+import { useSelectionStore, selectSelectedIds } from '../../client/selection/useSelectionStore'
 import { useStyleStore } from './useStyleStore'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
@@ -61,6 +63,8 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   const { nativeModel } = native
   const { currentContext } = contexts
   const breakpoints = useStyleStore((s) => s.breakpoints)
+  const nodes = useStyleStore((s) => s.nodes)
+  const selectedIds = useSelectionStore(selectSelectedIds)
   const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
   // Every selector (with styles) that targets this element in the current context —
   // the element's own classes, stateful, and complex/ancestor selectors — for the
@@ -72,12 +76,17 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // them — so switching queries keeps the full list visible instead of dropping
     // selectors that only have styles elsewhere.
     const ownTokens = new Set(tokens.map((t) => t.name))
+    const sharedNames = selectedIds.length > 1
+      ? sharedClassNames(selectedIds.map((id) => propText(findNode(nodes, id), 'class').split(/\s+/).filter(Boolean)))
+      : null
+    const shared = sharedNames ? new Set(sharedNames) : null
     // A chip is a selector that targets THIS element. One that hangs off a class the
     // element no longer has doesn't any more — drop it now instead of leaving it in
     // the well until the next resolve. Complex selectors are left to that resolve:
     // the class may be an ancestor's, which this can't tell apart.
     const list = styledSelectorsFor(model, nativeModel, currentContext, defs).filter((sel) => {
       if (!chipInLayerView(activeSelector, sel.text)) return false
+      if (shared && !chipSharedWithSelection(sel.text, sel.role, shared)) return false
       if (!removedClasses.size) return true
       const canon = canonicalCompound(sel.text)
       return !(canon.simple && canon.tokens.some((tok) => removedClasses.has(tok)))
@@ -90,7 +99,8 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
     // (`.card`, `div`) stays hidden since its token chip already indicates the pick.
     // Switching elements/selectors clears `selectedSelectorText` + the active selector,
     // so the pending chip disappears on its own when you move on without adding styles.
-    if (activeNest && activeNest.length >= 2) {
+    const kept = (text: string, role?: MatchedSelector['role']) => !shared || chipSharedWithSelection(text, role, shared)
+    if (activeNest && activeNest.length >= 2 && kept(activeSelector)) {
       const key = nestKey(activeNest)
       if (!list.some((s) => s.key === key)) {
         list.push({
@@ -105,7 +115,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
           inContext: true,
         })
       }
-    } else if (activeSelector && !list.some((s) => selectorsMatch(s.text, activeSelector))) {
+    } else if (activeSelector && kept(activeSelector) && !list.some((s) => selectorsMatch(s.text, activeSelector))) {
       const canon = canonicalCompound(activeSelector)
       const own = canon.simple && canon.tokens.every((tok) => ownTokens.has(tok))
       if (!own || selectedSelectorText != null) {
@@ -144,7 +154,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         role: 'element',
       })
     }
-    for (const name of classList) {
+    for (const name of sharedNames ?? classList) {
       if (isElementClass(name)) continue
       const text = `.${name}`
       if (list.some((sel) => sel.text === text)) continue
@@ -200,7 +210,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses, showElementChip])
+  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses, showElementChip, nodes, selectedIds])
   return selectorChips
 }
 

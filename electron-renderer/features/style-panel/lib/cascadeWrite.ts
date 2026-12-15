@@ -4,7 +4,7 @@ import { ELEMENT_STYLESHEET_REL } from '../../../../shared/cascadeLayers'
 import type { UndoCommand } from '../../../../engine/page/history'
 import type { NestStep } from './css'
 import { stateForSelector, type StateKey } from './resolved'
-import { writeModelValue, writeNestModelValue, type StyleValue } from './style-model'
+import { getModelValue, readModelFromRoot, writeModelValue, writeNestModelValue, type StyleValue } from './style-model'
 import type { BreakpointDef } from './native-styles'
 import type { BreakpointId } from './types'
 
@@ -67,6 +67,64 @@ export function planElementClassWrite(input: {
   if (existing) return { action: 'write', minted: null, selector: `.${existing}`, state: input.state }
   const minted = mintElementClass(input.taken)
   return { action: 'write', minted, selector: `.${minted}`, state: input.state }
+}
+
+export type ElementClassSubject = {
+  nodeId: string
+  classes: readonly string[]
+}
+
+export type ElementClassWrite = {
+  nodeId: string
+  minted: string | null
+  selector: string
+}
+
+export function commitSeveralElementEdits(input: {
+  css: string
+  elements: readonly ElementClassSubject[]
+  taken: ReadonlySet<string>
+  state: StateKey
+  breakpoint: BreakpointId
+  props: ReadonlyArray<{ prop: string; value: StyleValue }>
+  defs: readonly BreakpointDef[]
+  live: boolean
+}): { css: string; changed: boolean; writes: ElementClassWrite[] } {
+  if (input.live || input.elements.length === 0 || input.props.length === 0) {
+    return { css: input.css, changed: false, writes: [] }
+  }
+  const taken = new Set(input.taken)
+  const planned: { nodeId: string; minted: string | null; selector: string; state: StateKey }[] = []
+  for (const element of input.elements) {
+    const plan = planElementClassWrite({
+      classes: element.classes,
+      taken,
+      state: input.state,
+      live: false,
+    })
+    if (plan.action !== 'write') continue
+    if (plan.minted) taken.add(plan.minted)
+    planned.push({ nodeId: element.nodeId, minted: plan.minted, selector: plan.selector, state: plan.state })
+  }
+  const writes = planned.map((plan) => ({
+    nodeId: plan.nodeId,
+    minted: plan.minted,
+    selector: `${plan.selector}${plan.state}`,
+  }))
+  if (planned.length === 0) return { css: input.css, changed: false, writes }
+  const root = postcss.parse(input.css)
+  const model = readModelFromRoot(root, input.defs)
+  const same = planned.every((plan) => !plan.minted && input.props.every((entry) => {
+    const current = getModelValue(model, plan.selector, input.breakpoint, plan.state, entry.prop)
+    return current?.value === entry.value.value && current.important === entry.value.important
+  }))
+  if (same) return { css: input.css, changed: false, writes }
+  for (const plan of planned) {
+    for (const entry of input.props) {
+      writeModelValue(root, plan.selector, input.breakpoint, plan.state, entry.prop, entry.value, input.defs)
+    }
+  }
+  return { css: root.toString(), changed: true, writes }
 }
 
 export function commitElementClassEdit(input: {

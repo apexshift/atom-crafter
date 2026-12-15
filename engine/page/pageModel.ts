@@ -1374,6 +1374,40 @@ export function addClassToNodes(
   return { model: next, skipped };
 }
 
+export function addOwnClasses(
+  model: PageModel,
+  edits: readonly { nodeId: string; className: string }[],
+): { model: PageModel; skipped: number } {
+  let skipped = 0;
+  const seen = new Set<string>();
+  const applied: { nodeId: string; key: string; value: PropValue }[] = [];
+  for (const edit of edits) {
+    const clean = String(edit.className || '').trim();
+    if (!edit.nodeId || !clean || seen.has(edit.nodeId)) continue;
+    seen.add(edit.nodeId);
+    const node = findNodeById(model.nodes, edit.nodeId);
+    if (!node) continue;
+    const props = propsOf(node);
+    if (hasClass(props, clean)) continue;
+    const next = withClass(props, clean);
+    if (!next || !hasProps(node)) {
+      skipped += 1;
+      continue;
+    }
+    applied.push({ nodeId: edit.nodeId, key: next.key, value: next.value });
+  }
+  if (applied.length === 0) return { model, skipped };
+  const next = producePageModel(model, (draft) => {
+    for (const edit of applied) {
+      const node = findNodeById(draft.nodes, edit.nodeId);
+      if (!node || !hasProps(node)) continue;
+      if (!node.props) node.props = {};
+      node.props[edit.key] = edit.value;
+    }
+  });
+  return { model: next, skipped };
+}
+
 export function addClass(model: PageModel, nodeId: string, className: string): AddClassResult {
   const clean = String(className || '').trim();
   if (!nodeId || !clean) return { model };

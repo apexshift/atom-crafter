@@ -110,6 +110,32 @@ export function compareChipRank(a: [number, number, number], b: [number, number,
   return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
 }
 
+export function sharedClassNames(classLists: readonly (readonly string[])[]): string[] {
+  const first = classLists[0]
+  if (!first) return []
+  const rest = classLists.slice(1)
+  const seen = new Set<string>()
+  const names: string[] = []
+  for (const name of first) {
+    if (!name || seen.has(name) || isElementClass(name)) continue
+    if (!rest.every((list) => list.includes(name))) continue
+    seen.add(name)
+    names.push(name)
+  }
+  return names
+}
+
+export function chipSharedWithSelection(text: string, role: ChipRole | undefined, shared: ReadonlySet<string>): boolean {
+  const kind = role ?? chipRole(text)
+  if (kind === 'element' || kind === 'tag' || kind === 'attribute') return true
+  const classes = canonicalCompound(text).tokens
+    .filter((token) => token.startsWith('class:'))
+    .map((token) => token.slice('class:'.length))
+    .filter((name) => !isElementClass(name))
+  if (classes.length === 0) return false
+  return classes.every((name) => shared.has(name))
+}
+
 export function orderedChipTexts(
   chips: readonly { text: string; role?: ChipRole }[],
   classList: readonly string[],

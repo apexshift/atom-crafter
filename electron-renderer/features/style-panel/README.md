@@ -39,7 +39,10 @@ and renders [`StyleCard.tsx`](./StyleCard.tsx). The hooks, in the order it calls
   selection starts. An element with no element class shows that chip dashed
   until the first committed edit, which mints the class, writes its rule, and
   adds the class as one undo step. Selecting an element, or a live scrub,
-  does neither.
+  does neither. With several elements selected, the panel edits the anchor,
+  shows how many are selected, and a committed edit on the element chip writes
+  each element's own rule in one stylesheet write and one undo step. Shared
+  chips list only the classes every selected element has.
 - [`useEmbedSource.ts`](./useEmbedSource.ts) — the "create styles in" picker.
 - [`useResolvedStyle.ts`](./useResolvedStyle.ts) — the cascade for the edit target,
   and which layer an edit lands in.

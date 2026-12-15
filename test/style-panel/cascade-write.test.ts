@@ -6,6 +6,7 @@ import type { MatchedRule, RuleModel } from '../../electron-renderer/features/st
 import {
   ELEMENT_STYLESHEET_REL,
   commitElementClassEdit,
+  commitSeveralElementEdits,
   commitStyleText,
   elementOverrideNote,
   oneStyleEdit,
@@ -327,5 +328,94 @@ describe('element class beats a shared class state', () => {
       winnerSelector: '.other',
       elementClass: 'ace-8oo2erj1',
     })).toBeNull()
+  })
+})
+
+describe('commitSeveralElementEdits', () => {
+  const color = { prop: 'color', value: { value: 'red', important: false } }
+
+  test('one stylesheet holds each selected element rule, and a missing class is minted there', () => {
+    const result = commitSeveralElementEdits({
+      css: '',
+      elements: [
+        { nodeId: 'a', classes: ['card', 'ace-8oo2erj1'] },
+        { nodeId: 'b', classes: ['card'] },
+      ],
+      taken: new Set(['card', 'ace-8oo2erj1']),
+      state: ':hover',
+      breakpoint: BASE,
+      props: [color],
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    expect(result.changed).toBe(true)
+    expect(result.writes).toHaveLength(2)
+    expect(result.writes[0]).toEqual({ nodeId: 'a', minted: null, selector: `${ELEMENT}:hover` })
+    const minted = result.writes[1]?.minted
+    if (!minted) throw new Error('expected the second element to be minted')
+    expect(isElementClass(minted)).toBe(true)
+    expect(minted).not.toBe('ace-8oo2erj1')
+    expect(result.writes[1]?.selector).toBe(`.${minted}:hover`)
+    const root = postcss.parse(result.css)
+    expect(decl(root, `${ELEMENT}:hover`, 'color')).toBe('red')
+    expect(decl(root, `.${minted}:hover`, 'color')).toBe('red')
+    expect(layerOf(root, `${ELEMENT}:hover`)).toBeNull()
+    expect(layerOf(root, `.${minted}:hover`)).toBeNull()
+    expect(result.css).not.toContain('.card')
+  })
+
+  test('a repeated commit of the same values changes nothing', () => {
+    const first = commitSeveralElementEdits({
+      css: '',
+      elements: [
+        { nodeId: 'a', classes: ['card'] },
+        { nodeId: 'b', classes: ['card'] },
+      ],
+      taken: new Set(['card']),
+      state: '',
+      breakpoint: BASE,
+      props: [color],
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    const mintedA = first.writes[0]?.minted
+    const mintedB = first.writes[1]?.minted
+    if (!mintedA || !mintedB) throw new Error('expected both elements to be minted')
+    const again = commitSeveralElementEdits({
+      css: first.css,
+      elements: [
+        { nodeId: 'a', classes: ['card', mintedA] },
+        { nodeId: 'b', classes: ['card', mintedB] },
+      ],
+      taken: new Set(['card', mintedA, mintedB]),
+      state: '',
+      breakpoint: BASE,
+      props: [color],
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    expect(again.changed).toBe(false)
+    expect(again.css).toBe(first.css)
+    expect(again.writes.map((write) => write.minted)).toEqual([null, null])
+  })
+
+  test('a live preview mints nothing and leaves the stylesheet', () => {
+    const css = `${ELEMENT} { color: red }`
+    const result = commitSeveralElementEdits({
+      css,
+      elements: [
+        { nodeId: 'a', classes: ['card'] },
+        { nodeId: 'b', classes: [] },
+      ],
+      taken: new Set(['card']),
+      state: '',
+      breakpoint: BASE,
+      props: [color],
+      defs: DEFAULT_DEFS,
+      live: true,
+    })
+    expect(result.changed).toBe(false)
+    expect(result.writes).toEqual([])
+    expect(result.css).toBe(css)
   })
 })
