@@ -8,7 +8,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { commitStyleText } from '../../electron-renderer/features/style-panel/lib/cascadeWrite.ts';
 import { compareCascade } from '../../electron-renderer/features/style-panel/lib/cascade.ts';
 import { breakpointDefsFrom } from '../../electron-renderer/features/style-panel/lib/native-styles.ts';
-import { finishNewProject, layerNewProjectStyles } from '../../electron-main/project/layerNewProject.ts';
+import { recordNewProjectMeta } from '../../electron-main/design-system/designSystemProject.ts';
+import { layerNewProjectStyles } from '../../electron-main/project/layerNewProject.ts';
 import { STARTERS } from '../../electron-main/project/starter.ts';
 import { scaffoldProject } from '../../electron-main/project/scaffold.ts';
 import { writeAtomDesignSystemProject } from '../../electron-main/design-system/designSystemProject.ts';
@@ -45,6 +46,11 @@ function project(files: Record<string, string>): string {
 
 function read(dir: string, rel: string): string {
   return fs.readFileSync(path.join(dir, rel), 'utf8');
+}
+
+function finish(dir: string, starter: string): void {
+  layerNewProjectStyles(dir);
+  recordNewProjectMeta(dir, starter, false);
 }
 
 function meta(dir: string): { cssLayers: unknown; starter: unknown; designSystem: unknown } {
@@ -99,6 +105,7 @@ describe('new project layers', () => {
   test('the in-app scaffold puts starter rules in ac.shared and records cssLayers', () => {
     const dir = project({});
     scaffoldProject(dir, 'plain');
+    recordNewProjectMeta(dir, 'astro', false);
     const layout = read(dir, 'src/layouts/BaseLayout.astro');
     expectLayerDocument(styleInner(layout), '*');
     expect(meta(dir)).toMatchObject({ starter: 'astro', designSystem: false, cssLayers: 1 });
@@ -133,7 +140,7 @@ describe('new project layers', () => {
       'src/layouts/Base.astro': "<style is:global>\n@import '../styles/framework.css';\n.section { padding: 1rem; }\n</style>\n",
       'src/styles/framework.css': ':root { --brand: red; }\n',
     });
-    finishNewProject(dir, 'lumos', false);
+    finish(dir, 'lumos');
     const css = styleInner(read(dir, 'src/layouts/Base.astro'));
     expectLayerDocument(css, '.section');
     expect(css).toContain("@import '../styles/framework.css' layer(ac.framework)");
@@ -146,7 +153,7 @@ describe('new project layers', () => {
       'src/layouts/Base.astro': "---\nimport '../styles/framework.css';\n---\n<slot />\n",
       'src/styles/framework.css': '.btn { color: red; }\n',
     });
-    finishNewProject(dir, 'lumos', false);
+    finish(dir, 'lumos');
     const sheet = read(dir, 'src/styles/framework.css');
     expectLayerDocument(sheet, null);
     const framework = layerNamed(sheet, 'ac.framework');
@@ -181,7 +188,7 @@ describe('new project layers', () => {
 
     for (const [starter, files] of Object.entries(cases)) {
       const dir = project(files);
-      finishNewProject(dir, starter, false);
+      finish(dir, starter);
       expect(meta(dir)).toMatchObject({ starter, cssLayers: 1, designSystem: false });
       if (starter === 'basics') {
         const source = read(dir, 'src/layouts/Layout.astro');
@@ -235,7 +242,7 @@ describe('new project layers', () => {
       fs.mkdirSync(path.dirname(abs), { recursive: true });
       fs.writeFileSync(abs, text);
     }
-    finishNewProject(dir, 'wordpress-headless', false);
+    finish(dir, 'wordpress-headless');
     expectLayerDocument(styleInner(read(dir, 'src/layouts/BaseLayout.astro')), '*');
     expect(read(dir, 'src/pages/[...slug].astro')).toContain('getEntry');
     expect(meta(dir)).toMatchObject({ starter: 'wordpress-headless', cssLayers: 1, designSystem: false });
@@ -308,7 +315,7 @@ describe('new project layers', () => {
 
   test('css that cannot be parsed is left as the starter wrote it', () => {
     const dir = project({ 'src/styles/global.css': '{{{ not css\n' });
-    finishNewProject(dir, 'blog', false);
+    finish(dir, 'blog');
     expect(read(dir, 'src/styles/global.css')).toBe('{{{ not css\n');
     expect(meta(dir).cssLayers).toBe(1);
   });

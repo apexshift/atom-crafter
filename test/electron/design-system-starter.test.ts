@@ -57,8 +57,7 @@ describe('Atom Design System starter files', () => {
   test('a plain scaffold does not grant entitlement', () => {
     const dir = path.join(parent(), 'plain');
     scaffoldProject(dir, 'plain');
-    const meta = JSON.parse(fs.readFileSync(path.join(dir, '.atomcrafter/project.json'), 'utf8'));
-    expect(meta).toMatchObject({ cssLayers: 1, designSystem: false });
+    expect(fs.existsSync(path.join(dir, '.atomcrafter/project.json'))).toBe(false);
     expect(readDesignSystemEntitled(dir)).toBe(false);
     expect(designSystemEntitled(null)).toBe(false);
     expect(designSystemEntitled({ version: 1, starter: 'atom-design-system' })).toBe(false);

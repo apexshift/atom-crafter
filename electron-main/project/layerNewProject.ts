@@ -5,13 +5,11 @@ import { promisify } from 'node:util';
 import postcss, { type AtRule, type ChildNode, type Declaration, type Rule } from 'postcss';
 import {
   CASCADE_LAYER_ORDER,
-  CSS_LAYERS_VERSION,
   FRAMEWORK_LAYER,
   RESET_LAYER,
   SHARED_LAYER,
   THEME_LAYER,
 } from '../../shared/cascadeLayers.ts';
-import { readProjectMeta, writeProjectMeta, type ProjectMeta } from '../documents/projectMeta.ts';
 import { replaceProjectText } from '../documents/projectText.ts';
 
 const execFileAsync = promisify(execFile);
@@ -34,10 +32,6 @@ type PayloadKind = 'imported' | 'direct' | 'unloaded';
 type TextFile = { rel: string; text: string };
 
 type ImportRef = { url: string; quote: "'" | '"'; layer: string | null; payload: boolean };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function layerKey(params: string): string {
   return params.replace(/\s+/g, '').toLowerCase();
@@ -410,30 +404,6 @@ export function layerNewProjectStyles(dir: string): void {
     const next = layerStylesheetText(file.text, [], 'framework');
     if (next != null) writeText(dir, rel, next);
   }
-}
-
-export function recordNewProjectMeta(dir: string, starter: string, designSystem: boolean): void {
-  const existing = readProjectMeta(dir);
-  let version = 1;
-  let entitled = designSystem;
-  if (isRecord(existing)) {
-    const priorVersion = existing['version'];
-    const priorDesign = existing['designSystem'];
-    if (typeof priorVersion === 'number') version = priorVersion;
-    if (priorDesign === true) entitled = true;
-  }
-  const meta: ProjectMeta = {
-    version,
-    starter,
-    designSystem: entitled,
-    cssLayers: CSS_LAYERS_VERSION,
-  };
-  writeProjectMeta(dir, meta);
-}
-
-export function finishNewProject(dir: string, starter: string, designSystem: boolean): void {
-  layerNewProjectStyles(dir);
-  recordNewProjectMeta(dir, starter, designSystem);
 }
 
 export async function commitDirtyLayers(dir: string): Promise<void> {

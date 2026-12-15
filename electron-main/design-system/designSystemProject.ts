@@ -21,6 +21,28 @@ export type DesignSystemSeed = {
   css: unknown;
 };
 
+function isMetaRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function recordNewProjectMeta(dir: string, starter: string, designSystem: boolean): void {
+  const existing = readProjectMeta(dir);
+  let version = 1;
+  let entitled = designSystem;
+  if (isMetaRecord(existing)) {
+    const priorVersion = existing['version'];
+    const priorDesign = existing['designSystem'];
+    if (typeof priorVersion === 'number') version = priorVersion;
+    if (priorDesign === true) entitled = true;
+  }
+  writeProjectMeta(dir, {
+    version,
+    starter,
+    designSystem: entitled,
+    cssLayers: CSS_LAYERS_VERSION,
+  });
+}
+
 export function readDesignSystemEntitled(root: string): boolean {
   return designSystemEntitled(readProjectMeta(root));
 }
