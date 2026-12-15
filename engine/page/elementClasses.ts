@@ -1,6 +1,5 @@
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import { copyClassRules } from '../css/copyClassRules.ts';
-import { removeClassRules } from '../css/removeClassRules.ts';
 import { renameClassInCss } from '../css/renameClass.ts';
 import { renameClassInExpression, renameClassWords } from '../class/classUses.ts';
 import { childrenOf, propsOf, type Node } from './node.ts';
@@ -69,11 +68,6 @@ export function withElementClassRules(model: PageModel, renames: ElementClassRen
 export function goneElementClasses(before: PageModel, after: PageModel): ElementClass[] {
   const left = classesIn(after.nodes);
   return [...classesIn(before.nodes)].filter((c): c is ElementClass => isElementClass(c) && !left.has(c));
-}
-
-export function withoutClassRules(model: PageModel, names: ReadonlySet<string>): PageModel {
-  if (names.size === 0) return model;
-  return rewriteStyleBlocks(model, (css) => removeClassRules(css, names));
 }
 
 export function renameClassInPage(model: PageModel, from: string, to: string): PageModel {

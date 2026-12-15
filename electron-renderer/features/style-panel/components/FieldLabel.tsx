@@ -1,8 +1,13 @@
-import { useId, useRef, useState } from 'react'
+import { useContext, useId, useRef, useState } from 'react'
 import { useBeforePaint, useDomListener } from '../../../framework'
 import type { MouseEvent, ReactNode } from 'react'
 import { panelBounds } from '../../../primitives/ui/panel-box'
 import Tooltip from '../../../primitives/ui/Tooltip'
+import { isElementClass } from '../../../../shared/elementClass.ts'
+import { StylePanelContext } from '../StylePanelContext'
+import { elementOverrideNote } from '../lib/cascadeWrite'
+import { findNode, propText } from '../lib/host.ts'
+import { useStyleStore } from '../useStyleStore.ts'
 import type { ScrubHandlers } from './useScrub'
 import { ResetLabelIcon } from '../../../primitives/icons/index.ts'
 import { ResponsivePropDot } from './ResponsivePropDot'
@@ -38,7 +43,31 @@ type Props = {
   tooltip?: ReactNode
   /** CSS properties this label covers — magenta responsive dot when any differs (#801). */
   responsiveProps?: readonly string[]
-  note?: ReactNode | undefined
+}
+
+function elementClassOn(classes: readonly string[]): string | null {
+  return classes.find((name) => isElementClass(name)) ?? null
+}
+
+function useElementOverride(props: readonly string[] | undefined): { text: string; jump: string; prop: string } | null {
+  const panel = useContext(StylePanelContext)
+  const renderedClasses = useStyleStore((s) => s.renderedClasses)
+  const nodes = useStyleStore((s) => s.nodes)
+  const selectedId = useStyleStore((s) => s.selectedId)
+  if (!panel || !props?.length) return null
+  const fromNode = selectedId ? propText(findNode(nodes, selectedId), 'class').split(/\s+/).filter(Boolean) : []
+  const elementClass = elementClassOn(renderedClasses) ?? elementClassOn(fromNode)
+  for (const prop of props) {
+    const resolved = panel.read(prop)
+    if (!resolved?.overridden) continue
+    const note = elementOverrideNote({
+      activeSelector: panel.activeSelector,
+      winnerSelector: resolved.winner.selectorText,
+      elementClass,
+    })
+    if (note) return { ...note, prop }
+  }
+  return null
 }
 
 /**
@@ -47,7 +76,9 @@ type Props = {
  * to reset the field; Option/Alt-clicking it resets immediately. Reusable across
  * tools for any "clearable" input.
  */
-export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProps, note }: Props) {
+export default function FieldLabel({ children, active, onReset, resetLabel = 'Reset', disabled = false, title, menuNote, onMouseDown, scrubProps, className, tooltip, responsiveProps }: Props) {
+  const panel = useContext(StylePanelContext)
+  const override = useElementOverride(responsiveProps)
   const [open, setOpen] = useState(false)
   const [dropUp, setDropUp] = useState(false)
   const rootRef = useRef<HTMLSpanElement | null>(null)
@@ -160,7 +191,18 @@ export default function FieldLabel({ children, active, onReset, resetLabel = 'Re
       >
         {labelBody}
       </button>
-      {note}
+      {override ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            panel?.onSelectSelector(override.jump, override.prop)
+          }}
+        >
+          {override.text}
+        </button>
+      ) : null}
       {open ? (
         <div
           id={menuId}

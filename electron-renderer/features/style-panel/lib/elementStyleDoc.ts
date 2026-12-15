@@ -1,16 +1,11 @@
 import postcss from 'postcss'
 import { styleRepo } from '../../../platform/styleRepo.ts'
-import { ELEMENT_STYLESHEET_REL } from '../../../../shared/cascadeLayers.ts'
+import { ELEMENT_STYLESHEET_REL, isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
 import type { StyleDoc, StyleSource } from './embed-sources'
 import type { HostReader } from './host-reader'
 
 export function elementStylesheetPath(projectPath: string): string {
   return `${projectPath.replace(/[/\\]+$/, '')}/${ELEMENT_STYLESHEET_REL}`
-}
-
-export function isElementStylesheetPath(path: string): boolean {
-  const norm = path.replace(/\\/g, '/')
-  return norm === ELEMENT_STYLESHEET_REL || norm.endsWith(`/${ELEMENT_STYLESHEET_REL}`)
 }
 
 export function isElementStyleDoc(doc: StyleDoc | undefined): boolean {

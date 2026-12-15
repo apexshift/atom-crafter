@@ -1,6 +1,6 @@
 import { copyClassRules } from '../../../../engine/css/copyClassRules.ts';
 import { removeClassRules } from '../../../../engine/css/removeClassRules.ts';
-import { ELEMENT_STYLESHEET_REL } from '../../../../shared/cascadeLayers.ts';
+import { isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts';
 import { goneElementClasses, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
 import type { PageModel } from '../../../../engine/page/pageModel.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
@@ -20,11 +20,6 @@ async function replaceSheet(repo: SheetRepo, path: string, expected: string, nex
   if (!read.ok || read.value.css !== expected) return false;
   const wrote = await repo.writeFile({ filePath: path, css: next, baseDigest: read.value.digest ?? null });
   return wrote.ok && wrote.value.ok;
-}
-
-function isElementStylesheet(path: string): boolean {
-  const norm = path.replace(/\\/g, '/');
-  return norm === ELEMENT_STYLESHEET_REL || norm.endsWith(`/${ELEMENT_STYLESHEET_REL}`);
 }
 
 async function rewriteSheets(
@@ -86,7 +81,7 @@ export async function dropClassRules(
   const kept = new Set(await usedElsewhere(gone));
   const names = new Set(gone.filter((name) => !kept.has(name)));
   if (names.size === 0) return { names };
-  return { names, extendUndo: await rewriteSheets(repo, projectPath, (css) => removeClassRules(css, names), isElementStylesheet) };
+  return { names, extendUndo: await rewriteSheets(repo, projectPath, (css) => removeClassRules(css, names), isElementStylesheetPath) };
 }
 
 export function afterClassRuleDrop(

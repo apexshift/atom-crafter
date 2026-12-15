@@ -1,7 +1,7 @@
 import Button from '../../primitives/ui/Button.tsx'
-import { useContext, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { delay, useDomListener, useExternalSync, useLoad, type Cancel } from '../../framework'
-import { StylePanelContext, useStylePanelContext } from './StylePanelContext'
+import { useStylePanelContext } from './StylePanelContext'
 import { StyleSectionRegistry } from './StyleSectionRegistry'
 import type { ReactNode } from 'react'
 import FieldLabel from './components/FieldLabel'
@@ -26,10 +26,6 @@ import { splitTopLevelSpaces } from './lib/background'
 import { useComputedChoice, useHighlight } from './lib/computed-style'
 import { commitInPlace } from './lib/commit-in-place'
 import { useHostReader } from './styleStoreReader'
-import { isElementClass } from '../../../shared/elementClass.ts'
-import { findNode, propText, type HostNode } from './lib/host.ts'
-import { elementOverrideNote } from './lib/cascadeWrite.ts'
-import { useStyleStore } from './useStyleStore.ts'
 import {
   MoreIcon, CloseIcon, PlusIcon,
   TextAlignLeftIcon, TextAlignCenterIcon, TextAlignRightIcon, TextAlignJustifyIcon,
@@ -92,15 +88,6 @@ const CUSTOM = '__custom__'
 // A typography control's label: blue (picked selector sets it) → FieldLabel with a
 // clear menu; orange (another selector) → a button opening provenance; unset → a
 // dim caption. Mirrors the Size section's SizeLabel.
-function elementClassOn(classes: readonly string[]): string | null {
-  return classes.find((name) => isElementClass(name)) ?? null
-}
-
-function selectedClassTokens(nodes: readonly HostNode[], selectedId: string | null): string[] {
-  if (!selectedId) return []
-  return propText(findNode(nodes, selectedId), 'class').split(/\s+/).filter(Boolean)
-}
-
 export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClear, onProvenance, onSelectSelector }: {
   label: string
   prop: string
@@ -113,14 +100,6 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
   onProvenance: (prop: string, anchor: DOMRect) => void
   onSelectSelector: (selector: string, prop?: string) => void
 }) {
-  const panel = useContext(StylePanelContext)
-  const renderedClasses = useStyleStore((s) => s.renderedClasses)
-  const nodes = useStyleStore((s) => s.nodes)
-  const selectedId = useStyleStore((s) => s.selectedId)
-  const elementClass = elementClassOn(renderedClasses) ?? elementClassOn(selectedClassTokens(nodes, selectedId))
-  const override = d.overridden && panel
-    ? elementOverrideNote({ activeSelector: panel.activeSelector, winnerSelector: d.winnerSelector, elementClass })
-    : null
   const tip = tipProps ?? [prop]
   if (d.present && !d.isSelected) {
     return <ProvenanceLabel label={label} props={tip} anchorProp={prop} busy={busy} onProvenance={onProvenance} contributors={contributors} />
@@ -136,18 +115,6 @@ export function PropLabel({ label, prop, tipProps, d, contributors, busy, onClea
       title={d.overridden ? `Overridden by ${d.winnerSelector}` : undefined}
       responsiveProps={tip}
       menuNote={(close) => <ProvenanceList contributors={contributors} prop={prop} onSelect={(sel, p) => { onSelectSelector(sel, p); close() }} />}
-      note={override ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault()
-            event.stopPropagation()
-            onSelectSelector(override.jump, prop)
-          }}
-        >
-          {override.text}
-        </button>
-      ) : undefined}
     >
       {label}
     </FieldLabel>
