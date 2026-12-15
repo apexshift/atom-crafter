@@ -2,6 +2,7 @@ import React, { useRef, useState, type DependencyList } from 'react';
 import { useBeforePaint, useDomListener, useExternalSync, useLoad, useObserver, useSubscription } from '../../framework';
 import EmbedEditor from './EmbedEditor.tsx';
 import { useStyleStore, type HostData } from './useStyleStore';
+import type { UndoExtender } from '../../../engine/page/history.ts';
 import type { HostNode, SpacingHover, UndoCommand } from './lib/host.ts';
 import type { Breakpoint } from './breakpoints/breakpointEditing.ts';
 import { DEFAULT_BREAKPOINTS } from '../../../shared/breakpoints.ts';
@@ -68,7 +69,7 @@ export interface StylePanelProps {
   onWriteStyleNode?: ((nodeId: string, css: string, immediate?: boolean) => boolean | void) | null;
   onSelectNode?: ((nodeId: string) => void) | null;
   onRecordUndo?: ((cmd: UndoCommand) => void) | null;
-  onAddClass?: ((className: string) => void) | null;
+  onAddClass?: ((className: string, undo?: { nodeId?: string; label?: string; extendUndo?: UndoExtender }) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
   renderedClasses?: string[];
@@ -223,7 +224,7 @@ export default function StylePanel({
           {selectedCount > 1 ? (
             <div className="props-empty">
               <div>Multi-select mode</div>
-              <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass} />
+              <AddClassField names={markupClasses ?? EMPTY_CLASSES} onAdd={onAddClass ? (name) => { onAddClass(name) } : null} />
               <button type="button" onClick={() => onSetHidden?.(!selectionHidden)}>
                 {selectionHidden ? 'Show' : 'Hide'}
               </button>

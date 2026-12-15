@@ -1,19 +1,17 @@
 // consumer: style-panel selector picker — the chip well and selector input at the
 // top of StyleCard.
-import { useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useExternalSync } from '../../framework'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react'
 import { selectorKey, selectorsMatch, type MatchedSelector } from './lib/resolved'
 import { formatNestSource } from './lib/nest-identity'
 import { canonicalCompound } from './lib/selectors'
 import { SpinnerIcon } from '../../primitives/icons/index.ts'
-import { useHostReader } from './styleStoreReader'
 import { suggestMarkupClasses } from './lib/class-suggest'
-import { useSelectionStore, selectSelectorFocus, selectSelectedIds } from '../../client/selection/useSelectionStore'
-import { findNode, propText } from './lib/host'
-import { elementOnlyAction } from './lib/element-only'
-import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
+import { useSelectionStore, selectSelectorFocus } from '../../client/selection/useSelectionStore'
+import { isElementClass } from '../../../shared/elementClass.ts'
 import { useHostClassList } from './useHostClassList.ts'
+import { chipRole, clickChip, type ChipHome, type ChipRole } from './lib/element-tokens'
 import { ClassRename, renamableClass } from './ClassRename.tsx'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
@@ -47,7 +45,7 @@ export function isGlobalSelector(text: string): boolean {
 // input offers an autocomplete list of the element's targetable selectors:
 // ↑/↓ move, Enter applies the highlighted one (or the typed text), Tab fills it
 // into the input to keep typing.
-export function SelectorPicker({ selectors, suggestions, activeSelector, activeNestKey = null, activePicked, busy, loading, onSelect, onDeselect, onAdd, presetsSlot }: {
+export function SelectorPicker({ selectors, suggestions, activeSelector, activeNestKey = null, activePicked, chipHome = 'selector', busy, loading, onSelect, onDeselect, onElement, onAdd, presetsSlot }: {
   selectors: MatchedSelector[]
   suggestions: SelectorSuggestion[]
   activeSelector: string
@@ -56,11 +54,13 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   /** True when the active selector is one the user clicked or typed, rather than
    *  the panel's auto-composed default. */
   activePicked: boolean
+  chipHome?: ChipHome
   busy: boolean
   /** Still scanning — the chips that will fill this well are on their way. */
   loading: boolean
   onSelect: (selector: string) => void
   onDeselect: () => void
+  onElement?: () => void
   onAdd: (selector: string) => void
   /** Optional slot rendered between the chip row and the add input. */
   presetsSlot?: ReactNode
@@ -78,13 +78,6 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
   const restoreRef = useRef<string | null>(null)
   // ⌘Enter bumps this; open + focus the add input (same as clicking the well).
   const selectorFocus = useSelectionStore(selectSelectorFocus)
-  const singleSelection = useSelectionStore(selectSelectedIds).length === 1
-  const reader = useHostReader()
-  const node = useSyncExternalStore(reader.subscribe, () => {
-    const { nodes, selectedId } = reader.getState()
-    return selectedId ? findNode(nodes, selectedId) : null
-  })
-  const reasonId = useId()
 
   // The add input stays hidden until you click into the well (like the editor's Style
   // selector) — including while selectors are still loading, so the empty box shows
@@ -152,19 +145,6 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
     return [...own, ...extra]
   }, [suggestions, projectClasses, markupClasses, q, chipKeys])
   const showList = open && filtered.length > 0
-
-  const ownClasses = useMemo(
-    () => [
-      ...propText(node, 'class').split(/\s+/).filter(Boolean),
-      ...suggestions.filter((s) => s.kind === 'class').map((s) => s.selector.slice(1)),
-    ],
-    [node, suggestions],
-  )
-  const elementOnly = elementOnlyAction(node?.kind, ownClasses)
-  const styleElementOnly = () => {
-    if (elementOnly.kind === 'select') onSelect(`.${elementOnly.className}`)
-    else if (elementOnly.kind === 'mint') onAdd(`.${mintElementClass(new Set([...projectClasses, ...markupClasses, ...ownClasses]))}`)
-  }
 
   // Keep the highlighted row visible while arrowing through a long list.
   useExternalSync(() => {
@@ -261,13 +241,16 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
           <div className="embed-editor_selector-chips">
             {shownSelectors.map((sel) => {
               const nestIdentity = sel.nest && sel.nest.length >= 2 ? formatNestSource(sel.nest) : null
+              const role: ChipRole = sel.role ?? chipRole(sel.text)
+              const elementHomeChip = role === 'element' && !sel.text.includes(':')
               const active = nestIdentity
                 ? activeNestKey === sel.key
-                : !activeNestKey && selectorsMatch(sel.text, activeSelector)
+                : elementHomeChip
+                  ? chipHome === 'element'
+                  : chipHome === 'selector' && !activeNestKey && selectorsMatch(sel.text, activeSelector)
               const dimmed = sel.inContext === false
-              // A nested chip's label and click identity are the nest source.
               const label = nestIdentity ?? sel.display ?? sel.text
-              const elementChip = !nestIdentity && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
+              const elementChip = elementHomeChip && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
               const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
               const chip = (
                 <button
@@ -275,9 +258,17 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   type="button"
                   className={`embed-editor_selector-chip ${active ? 'is-active' : ''} ${sel.pending ? 'is-pending' : ''} ${dimmed ? 'is-dimmed' : ''}`}
                   disabled={busy}
-                  // Click the active chip again to deselect (show all winners read-only).
-                  onClick={() => (active ? onDeselect() : onSelect(nestIdentity ?? sel.text))}
-                  title={active ? `${label} — click to deselect` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
+                  onClick={() => {
+                    const next = clickChip({
+                      home: chipHome,
+                      clickedRole: elementHomeChip ? 'element' : role === 'element' ? 'class' : role,
+                      clickedIsActive: active,
+                    })
+                    if (next === 'winners') onDeselect()
+                    else if (next === 'element') onElement?.()
+                    else onSelect(nestIdentity ?? sel.text)
+                  }}
+                  title={sel.pending && elementHomeChip ? 'Pending element class' : active ? `${label} — click to deselect` : dimmed ? `${label} — styled in another query` : sel.pending ? `${label} — no styles yet` : label}
                 >
                   {label}
                   {elementChip ? <> <span className="embed-editor_selector-badge">element</span></> : null}
@@ -362,22 +353,7 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
       />
       <span>Show global selectors ({globals.length})</span>
     </label>
-    {singleSelection ? (
-      <button
-        type="button"
-        className="embed-editor_element-only"
-        disabled={busy || elementOnly.kind === 'disabled'}
-        title={elementOnly.kind === 'disabled' ? elementOnly.reason : undefined}
-        aria-describedby={elementOnly.kind === 'disabled' ? reasonId : undefined}
-        onClick={styleElementOnly}
-      >
-        Style this element only
-      </button>
-    ) : null}
     </div>
-    {singleSelection && elementOnly.kind === 'disabled' ? (
-      <p id={reasonId} className="embed-editor_element-only-reason">{elementOnly.reason}</p>
-    ) : null}
     </>
   )
 }

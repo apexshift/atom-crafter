@@ -14,7 +14,8 @@ import { useNativeModelState, useNativeStyles } from './useNativeModel'
 import { useEmbedScan } from './useEmbedScan'
 import { useRuleEdits } from './useRuleEdits'
 import { useSelectorChoice } from './useSelectorChoice'
-import { useSelectorChips, useStyledDefaultSelector } from './useSelectorChips'
+import { useSelectorChips } from './useSelectorChips'
+import { elementPresetState } from './lib/element-tokens'
 import { useStyleContexts, useEditingBreakpoint } from './useStyleContexts'
 import { useResolvedStyle } from './useResolvedStyle'
 import { useBreakpointDots } from './useBreakpointDots'
@@ -79,7 +80,6 @@ export default function EmbedEditor({
   useBreakpointDots({ reader, choice, target, native, contexts, style, source })
   useFollowHomeEmbed({ source, choice, style })
   const selectorChips = useSelectorChips({ choice, target, native, contexts, removedClasses })
-  useStyledDefaultSelector({ choice, target, native, contexts })
   const writes = useStyleWrites({
     reader,
     save,
@@ -101,7 +101,7 @@ export default function EmbedEditor({
   const { selectedTokens, selectedSelectorText, context } = target
   const { nativeModel } = native
   const { phase, scan: scanState, scanningMore, resolving } = scan
-  const { snapshot, model, selectorSuggestions, activeSelector, editSelector, selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector } = choice
+  const { snapshot, model, selectorSuggestions, activeSelector, editSelector, chipHome, elementState, setElementState, pendingElement, selectTokens, selectActiveSelector, addTypedSelector, deselect, focusElement, onSelectSelector } = choice
   const { styleContexts, contextInfos, onContextChange } = contexts
   const { resolved, effectiveSource, selectedNativeIndex, creatableClass } = style
   const { sourceSel, setSourceSel, sourceDoc, embedList, effectiveSourceSel } = source
@@ -133,8 +133,9 @@ export default function EmbedEditor({
     ...(endsWithPseudo ? [] : PSEUDO_PRESETS),
   ].map((p) => {
     const chipTarget = presetsBase + p.suffix
-    // A preset stays the flat chip. A selected nest does not light that preset.
-    const isActive = !nestSelected && selectorsMatch(activeSelector, chipTarget)
+    const isActive = chipHome === 'element'
+      ? elementState === p.suffix
+      : !nestSelected && selectorsMatch(activeSelector, chipTarget)
     const hasChip = selectorChips.some((c) => !(c.nest && c.nest.length >= 2) && selectorsMatch(c.text, chipTarget))
     return { label: p.label, suffix: p.suffix, state: isActive ? 'active' : hasChip ? 'has-chip' : 'normal' }
   })
@@ -153,6 +154,14 @@ export default function EmbedEditor({
   }, [activeSelector])
 
   const handlePreset = (suffix: string) => {
+    if (chipHome === 'element') {
+      const next = elementPresetState(elementState, suffix)
+      if (next !== null) {
+        setElementState(next)
+        return
+      }
+      if (pendingElement) return
+    }
     if (activeSelector.endsWith(suffix)) {
       selectActiveSelector(presetsBase)
     } else {
@@ -164,7 +173,7 @@ export default function EmbedEditor({
       }
     }
   }
-  const presetsSlot = snapshot != null && presetsBase
+  const presetsSlot = snapshot != null && (chipHome === 'element' || presetsBase)
     ? <SelectorPresets items={presetItems} onPreset={handlePreset} />
     : null
 
@@ -231,8 +240,10 @@ export default function EmbedEditor({
               activeSelector={activeSelector}
               editSelector={editSelector}
               activeNestKey={nestSelected && activeNest ? nestKey(activeNest) : null}
+              chipHome={chipHome}
               onSelectActive={selectActiveSelector}
               onDeselect={deselect}
+              onElement={focusElement}
               onAddSelector={addTypedSelector}
               sourceValue={effectiveSourceSel}
               sourceOptions={sourceOptions}

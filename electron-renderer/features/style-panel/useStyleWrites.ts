@@ -8,9 +8,9 @@ import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
-import { writeStyleDoc } from './lib/embed-sources'
+import { replaceStyleDoc, writeStyleDoc } from './lib/embed-sources'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
-import { styleWriteTarget } from './lib/cascadeWrite'
+import { oneStyleEdit, planElementClassWrite, styleWriteTarget } from './lib/cascadeWrite'
 import { ensureElementStyleDoc, isElementStyleDoc } from './lib/elementStyleDoc'
 import {
   liveSuppressMessage,
@@ -61,7 +61,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   const { docByKey, refreshDerived, inComponentRef, selectedRef } = scan
   const { typedPathRef } = target
   const { onSetProp, onClearProp, onPatchProps, onRevertProp, onLiveSetProp, liveOriginRef } = edits
-  const { model, activeSelector, editSelector, selectActiveSelector, mintForEdit } = choice
+  const { model, activeSelector, editSelector, selectActiveSelector, pendingElement, elementState, takenClasses, snapshot } = choice
   const { currentContext } = contexts
   const { resolved } = style
   const { selectedEmbedKey } = source
@@ -300,12 +300,79 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
   // First edit with no chip selected: pick a default CSS selector — the element's
   // first class, else its tag — so the Style surface write has a target (#797).
   const autoSelectForEdit = (): { embedSelector: string } | null => {
-    if (!editSelector) {
-      const minted = mintForEdit()
-      return minted ? { embedSelector: minted } : null
-    }
+    if (!editSelector) return null
     selectActiveSelector(editSelector)
     return { embedSelector: editSelector }
+  }
+  const commitMinted = (entries: ReadonlyArray<{ prop: string; value: string; important: boolean }>) => {
+    const plan = planElementClassWrite({
+      classes: snapshot?.classes ?? [],
+      taken: takenClasses,
+      state: elementState,
+      live: false,
+    })
+    if (plan.action !== 'write' || !plan.minted) return
+    const minted = plan.minted
+    const nodeId = reader.getState().selectedId
+    const startedSelection = selectedRef.current
+    void (async () => {
+      setBusyBoth(true)
+      setStatus('Saving…')
+      try {
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const elementDoc = await ensureElementStyleDoc(reader, docByKey)
+        const elementRoot = elementDoc?.regions[0]?.root
+        if (!elementDoc || !elementRoot) {
+          setStatus('Could not write the element stylesheet.')
+          return
+        }
+        const before = elementDoc.code
+        const breakpoint = currentContext.breakpoint ?? baseBreakpoint(defs()).id
+        onEnsureElementImport?.()
+        for (const entry of entries) {
+          writeModelValue(
+            elementRoot,
+            plan.selector,
+            breakpoint,
+            plan.state,
+            entry.prop,
+            { value: clampNonNegative(entry.prop, entry.value), important: entry.important },
+            defs(),
+          )
+        }
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
+          restoreRegionCss(elementRoot, before, postcss.parse)
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const elementRes = await writeStyleDoc(reader, elementDoc, false, false)
+        if (!elementRes.ok) {
+          setSaveError(elementRes.error)
+          return
+        }
+        if (shouldCancelStaleWrite(startedSelection, selectedRef.current) || !nodeId) {
+          await replaceStyleDoc(elementDoc, before)
+          setStatus('Cancelled — selection changed.')
+          return
+        }
+        const after = elementDoc.code
+        reader.getState().addClass?.(minted, {
+          nodeId,
+          label: 'Edit styles',
+          extendUndo: (edit) => oneStyleEdit(edit, {
+            undo: () => replaceStyleDoc(elementDoc, before),
+            redo: () => replaceStyleDoc(elementDoc, after),
+          }),
+        })
+        await refreshDerived()
+        setStatus(`Added ${plan.selector}${plan.state}.`)
+      } finally {
+        setBusyBoth(false)
+      }
+    })()
   }
   // `prop` may be a list (linked spacing sides) — one write so concurrent saves
   // cannot race and keep only the last property.
@@ -320,6 +387,10 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // no longer what "revert" should restore.
     props.forEach((p) => liveOriginRef.current.delete(p))
     if (!activeSelector) {
+      if (pendingElement) {
+        commitMinted(props.map((prop) => ({ prop, value, important })))
+        return
+      }
       const route = autoSelectForEdit()
       if (route) { createSelectedRule(props, value, important, route.embedSelector); return }
       setStatus('Nothing to style here — select an element with a class or tag.')
@@ -345,6 +416,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     for (const prop of clear) liveOriginRef.current.delete(prop)
     if (!writes.length && !clear.length) return
     if (!activeSelector) {
+      if (pendingElement) { commitMinted(writes); return }
       const route = autoSelectForEdit()
       if (route) { createSelectedRuleEntries(writes, route.embedSelector); return }
       setStatus('Nothing to style here — select an element with a class or tag.')
@@ -379,6 +451,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
     // the hover-scrub's counterpart (a dropdown closed without picking, a field's edit
     // cancelled). Nothing to undo if no live write happened.
     if (value === null) { revertProp(props); return }
+    if (pendingElement) return
     value = clampNonNegative(props[0] ?? '', value)
     // Don't push half-typed / invalid values live. Keep the last valid value until a
     // complete valid one is typed; the blur commit still runs authoritatively.

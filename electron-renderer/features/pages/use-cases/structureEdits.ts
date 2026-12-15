@@ -57,13 +57,14 @@ export type AddClassDeps = {
 
 export function addClassToNode(
   deps: AddClassDeps,
-  ctx: { nodeId: string; className: string },
+  ctx: { nodeId: string; className: string; label?: string; extendUndo?: UndoExtender },
 ): void {
   const clean = String(ctx.className || '').trim();
   if (!ctx.nodeId || !clean) return;
   deps.applyMutation((model) => addClass(model, ctx.nodeId, clean), {
-    label: `Add class ${clean}`,
+    label: ctx.label ?? `Add class ${clean}`,
     immediate: true,
+    extendUndo: ctx.extendUndo,
   });
 }
 

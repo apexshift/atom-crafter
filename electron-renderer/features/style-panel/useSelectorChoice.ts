@@ -3,7 +3,7 @@
 // chips, a picked or typed selector, deselect, and jumping to an overriding selector.
 import { useCallback, useMemo, useState } from 'react'
 import { nextFrame, useExternalSync } from '../../framework'
-import { defaultSelectorTokens, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
+import { defaultSelectorTokens, PENDING_ELEMENT_TOKEN, selectorToClassTokens, snapshotTokens, tokensToSelector } from './lib/element-tokens'
 import { stateForSelector } from './lib/resolved'
 import { chooseTypedSelector } from './lib/css'
 import { formatNestSource } from './lib/nest-identity'
@@ -18,9 +18,20 @@ import type { StyleScanState } from './useEmbedScan'
 import { withoutClasses, addLoneClass, typedClassSelector } from './useClassSync'
 import type { RefObject } from 'react'
 import { findNode } from './lib/host'
-import { mintsOnFirstEdit } from './lib/element-only'
-import { isElementClass, mintElementClass } from '../../../shared/elementClass.ts'
+import { isElementClass } from '../../../shared/elementClass.ts'
 import { useHostClassList } from './useHostClassList.ts'
+import type { ClassToken } from './components/ClassPicker'
+
+function fallbackTokens(tokens: ClassToken[]): string[] {
+  const classes = tokens.filter((token) => token.kind === 'class')
+  const firstClass = classes[0]
+  if (firstClass) return [firstClass.name]
+  const attrs = tokens.filter((token) => token.kind === 'attribute')
+  const lastAttr = attrs[attrs.length - 1]
+  if (lastAttr) return [lastAttr.name]
+  const first = tokens[0]
+  return first ? [first.name] : []
+}
 
 export function useSelectorChoice({ reader, rootRef, save, scan, target, removedClasses }: {
   reader: HostReader
@@ -33,7 +44,8 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const { setNativeFallback } = save
   const { scan: scanState, quickSnapshot, selectedRef, primedRef } = scan
   const {
-    selectedTokens, setSelectedTokens, tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
+    selectedTokens, setSelectedTokens, chipHome, setChipHome, elementState, setElementState,
+    tokenIdentityRef, pendingDefaultRef, defaultTokensRef,
     selectedSelectorText, setSelectedSelectorText, setStateKey, activeSelectorRef,
     setContext, setTypedContexts, typedPathRef, setActiveNest,
   } = target
@@ -50,7 +62,11 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const projectClasses = useHostClassList('projectClasses')
   const markupClasses = useHostClassList('markupClasses')
   const { nodes, selectedId } = reader.getState()
-  const mintsOnEdit = mintsOnFirstEdit(selectedId ? findNode(nodes, selectedId)?.kind : undefined, snapshot?.classes ?? [])
+  const nodeKind = selectedId ? findNode(nodes, selectedId)?.kind : undefined
+  const elementName = snapshot?.classes?.find((name) => isElementClass(name)) ?? null
+  const pendingElement = chipHome === 'element' && nodeKind === 'element' && elementName == null
+  const showElementChip = nodeKind === 'element' || elementName != null
+  const takenClasses = useMemo(() => new Set([...projectClasses, ...markupClasses]), [projectClasses, markupClasses])
   // Autocomplete suggestions for the add-selector input: the element's tag, each
   // class, each data attribute (presence, then valued), then its combo class chains
   // (cumulative in applied order, like a classic panel combos).
@@ -88,7 +104,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // The primary class is what a class system is authored against; a combo is a
   // deliberate act, so it takes picking that chip.
   const redefaultTokens = () => {
-    const identity = tokens.map((token) => token.name).join('|')
+    const identity = `${nodeKind ?? ''}|${tokens.map((token) => token.name).join('|')}`
     if (identity === tokenIdentityRef.current) return
     const sameElement = tokenIdentityRef.current !== ''
     tokenIdentityRef.current = identity
@@ -99,13 +115,25 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
       setSelectedTokens(keptTokens)
       return
     }
-    const next = mintsOnEdit ? [] : defaultSelectorTokens(tokens)
-    setSelectedTokens(next)
+    const elementToken = tokens.find((token) => token.kind === 'class' && isElementClass(token.label ?? ''))
+    const homeElement = nodeKind === 'element' || elementToken != null
+    const next = homeElement ? defaultSelectorTokens(tokens) : fallbackTokens(tokens)
+    const pending = next.includes(PENDING_ELEMENT_TOKEN)
+    if (sameElement && chipHome === 'element' && elementToken) {
+      setSelectedTokens([elementToken.name])
+      setSelectedSelectorText(null)
+      defaultTokensRef.current = [elementToken.name]
+      pendingDefaultRef.current = false
+      return
+    }
+    setChipHome(homeElement ? 'element' : next.length ? 'selector' : 'winners')
+    setElementState('')
+    setSelectedTokens(pending ? [] : next)
     setSelectedSelectorText(null)
     setActiveNest(null)
     typedPathRef.current = null
-    defaultTokensRef.current = next
-    pendingDefaultRef.current = !mintsOnEdit
+    defaultTokensRef.current = pending ? [] : next
+    pendingDefaultRef.current = false
     // Keep the current query (context) — switching elements stays on the same
     // breakpoint/query so you can style a different element within it. It only
     // changes when you pick a different query yourself.
@@ -115,9 +143,10 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     // that source isn't available for the new element — see effectiveSourceSel.)
     setNativeFallback(null)
   }
-  const [seenTokens, setSeenTokens] = useState<typeof tokens | null>(null)
-  if (seenTokens !== tokens) {
-    setSeenTokens(tokens)
+  const tokenKey = `${nodeKind ?? ''}|${tokens.map((token) => token.name).join('|')}`
+  const [seenKey, setSeenKey] = useState<string | null>(null)
+  if (seenKey !== tokenKey) {
+    setSeenKey(tokenKey)
     redefaultTokens()
   }
   // The element's identity (tag + classes + attrs) as a stable key — drives the
@@ -127,22 +156,25 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   const selectedSelector = useMemo(() => tokensToSelector(selectedTokens, tokens), [selectedTokens, tokens])
   const pseudoScope = useSelectionStore(selectPseudoScope)
   const setPseudoScope = useSelectionStore((s) => s.setPseudoScope)
-  // The full selector currently being edited: an explicit chip/typed pick when set,
-  // else the one composed from the token chips. An open pseudo-element scope is
-  // appended here, so the first edit writes that layer.
-  const activeSelector = selectorForScope(selectedSelectorText ?? selectedSelector, pseudoScope)
+  const baseSelector = chipHome === 'element'
+    ? (elementName ? `.${elementName}${elementState}` : '')
+    : chipHome === 'selector'
+      ? (selectedSelectorText ?? selectedSelector)
+      : ''
+  const activeSelector = selectorForScope(baseSelector, pseudoScope)
   activeSelectorRef.current = activeSelector
-  const firstClass = snapshot?.classes?.find(isElementClass) ?? snapshot?.classes?.[0]
-  const editSelector = activeSelector || (firstClass ? `.${firstClass}` : mintsOnEdit ? '' : snapshot?.tag ?? '')
+  const editSelector = activeSelector || (pendingElement ? '' : snapshot?.tag ?? '')
   // Pick a simple selector via the element's token chips (always base state).
   const selectTokens = useCallback((names: string[]) => {
     pendingDefaultRef.current = false
+    setChipHome('selector')
+    setElementState('')
     setActiveNest(null)
     typedPathRef.current = null
     setSelectedTokens(names)
     setSelectedSelectorText(null)
     setStateKey('')
-  }, [setActiveNest])
+  }, [setActiveNest, setChipHome, setElementState])
   // Pick any matched selector (a chip, an override-note jump, or a typed one) as the
   // edit target. Sync the token pick + interaction state so native editing (class +
   // pseudo) still resolves; a complex selector clears the tokens (embed-only) and
@@ -154,6 +186,8 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     if (choice.kind === 'refuse') return
     const flat = choice.selector
     pendingDefaultRef.current = false
+    setChipHome('selector')
+    setElementState('')
     // `kind: 'nest'` is only returned when the path has two or more steps, so
     // this is the same branch as treating that path as truthy.
     if (choice.kind === 'nest') {
@@ -170,7 +204,7 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     const standalone = !selectedRef.current ? standaloneNativeClass(flat) : null
     setSelectedTokens(matchedTokens ?? (standalone ? [`class:${standalone}`] : []))
     setStateKey(stateForSelector(flat))
-  }, [tokens, setPseudoScope, setActiveNest])
+  }, [tokens, setPseudoScope, setActiveNest, setChipHome, setElementState])
   // Add a selector typed in the field — supports CSS nesting / a query, e.g.
   // `.hero { .title }`, `.hero { @container (width < 50em) { .title } }`, or
   // `.hero { @container (width < 50em) }`: resolve to the deepest selector + its query
@@ -204,12 +238,25 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
   // default target (see autoSelectForEdit).
   const deselect = useCallback(() => {
     pendingDefaultRef.current = false
+    setChipHome('winners')
+    setElementState('')
     setActiveNest(null)
     typedPathRef.current = null
     setSelectedTokens([])
     setSelectedSelectorText(null)
     setStateKey('')
-  }, [setActiveNest])
+  }, [setActiveNest, setChipHome, setElementState])
+  const focusElement = useCallback(() => {
+    pendingDefaultRef.current = false
+    setChipHome('element')
+    setElementState('')
+    setActiveNest(null)
+    typedPathRef.current = null
+    setSelectedSelectorText(null)
+    const elementToken = tokens.find((token) => token.kind === 'class' && isElementClass(token.label ?? ''))
+    setSelectedTokens(elementToken ? [elementToken.name] : [])
+    setStateKey('')
+  }, [tokens, setActiveNest, setChipHome, setElementState])
   // A pending "focus this property's input" request — set when you click an override
   // tag, consumed once the newly-picked selector has rendered.
   const [focusProp, setFocusProp] = useState<string | null>(null)
@@ -233,16 +280,10 @@ export function useSelectorChoice({ reader, rootRef, save, scan, target, removed
     })
   }, [focusProp])
 
-  const mintForEdit = (): string | null => {
-    if (!mintsOnEdit) return null
-    const selector = `.${mintElementClass(new Set([...projectClasses, ...markupClasses]))}`
-    addTypedSelector(selector)
-    return selector
-  }
-
   return {
     snapshot, model, tokens, selectorSuggestions, elementIdentity, activeSelector, editSelector,
-    selectTokens, selectActiveSelector, addTypedSelector, deselect, onSelectSelector, mintForEdit,
+    chipHome, elementState, setElementState, pendingElement, showElementChip, takenClasses, nodeKind,
+    selectTokens, selectActiveSelector, addTypedSelector, deselect, focusElement, onSelectSelector,
   }
 }
 

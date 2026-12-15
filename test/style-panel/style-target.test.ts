@@ -1,18 +1,13 @@
 // What the style panel matches selectors against.
 // Ported from test/style-target.js — uses Vitest jsdom.
 
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { vi } from 'vitest';
 import { resolveTarget, type StyleScan, type CanvasAsk, type CanvasIdentity } from '../../electron-renderer/features/style-panel/lib/embed-sources.ts';
 import { fakeHostReader } from '../helpers/fakeHostReader';
 import { matchSelectorList, type MatchTarget } from '../../electron-renderer/features/style-panel/lib/selectors.ts';
-import { defaultSelectorTokens, tokensToSelector } from '../../electron-renderer/features/style-panel/lib/element-tokens.ts';
+import { defaultSelectorTokens, PENDING_ELEMENT_TOKEN, tokensToSelector } from '../../electron-renderer/features/style-panel/lib/element-tokens.ts';
 import type { ClassToken } from '../../electron-renderer/features/style-panel/components/ClassPicker.tsx';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.join(__dirname, '..', '..');
 describe('style-target — layout, component instance, no canvas', () => {
   beforeAll(() => {
     vi.stubGlobal('bridge', {});
@@ -83,25 +78,13 @@ describe('style-target — layout, component instance, no canvas', () => {
   test('what a newly selected element is styled through', () => {
     const tag = (name: string): ClassToken => ({ name: `tag:${name}`, label: name, kind: 'tag' });
     const cls = (name: string): ClassToken => ({ name: `class:${name}`, label: name, kind: 'class' });
-    const attr = (name: string): ClassToken => ({ name: `attr:${name}`, label: name, kind: 'attribute' });
     const target = (tokens: ClassToken[]) => tokensToSelector(defaultSelectorTokens(tokens), tokens);
 
     const lumos = [tag('div'), cls('layout'), cls('card'), cls('theme-dark'), cls('flex-grow'), cls('theme-brand')];
-    expect(target(lumos) === '.layout', ['an element with five classes is styled through the first', target(lumos)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(target([tag('div'), cls('hero')]) === '.hero', ['one class is that class', target([tag('div'), cls('hero')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!target(lumos).includes('.card'), ['a combo is never the default — it takes picking one', target(lumos)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-
-    const dataOnly = [tag('section'), attr('data-theme'), attr('data-variant')];
-    expect(target(dataOnly) === '[data-variant]', ['no classes falls to the last data attribute', target(dataOnly)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(target([tag('section')]) === 'section', ['and then to the tag', target([tag('section')])].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(target([]) === '', ['nothing at all targets nothing', JSON.stringify(target([]))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-
-    const noTag = [cls('card_component'), cls('is-featured')];
-    expect(target(noTag) === '.card_component', ['a tagless element still targets its first class', target(noTag)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-
-    const choice = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'useSelectorChoice.ts'), 'utf8');
-    expect(/const next = [^\n]*defaultSelectorTokens\(tokens\)/.test(choice), 'the panel defaults through it').toBe(true);
-    const chips = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'features', 'style-panel', 'useSelectorChips.ts'), 'utf8');
-    expect(/const primaryStyled = tokens[\s\S]{0,120}kind === 'class'/.test(chips), 'and the upgrade still searches every class').toBe(true);
+    expect(defaultSelectorTokens(lumos)).toEqual([PENDING_ELEMENT_TOKEN]);
+    expect(target(lumos)).toBe('');
+    expect(target([tag('div'), cls('hero'), cls('ace-8oo2erj1')])).toBe('.ace-8oo2erj1');
+    expect(target([tag('section')])).toBe('');
+    expect(target([])).toBe('');
   });
 });

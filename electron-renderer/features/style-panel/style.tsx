@@ -135,9 +135,11 @@ function StyleBody() {
       onWriteStyleNode={writeStyleNode}
       onSelectNode={(id) => setSelectedId(id)}
       onRecordUndo={pushCommand}
-      onAddClass={(name) => {
-        if (selectedIds.length > 1) addClassToNodes(selectedIds, name);
-        else if (selectedId) addClassToNode(selectedId, name);
+      onAddClass={(name, undo) => {
+        const id = undo?.nodeId ?? selectedId;
+        if (!id) return;
+        if (!undo?.nodeId && selectedIds.length > 1) addClassToNodes(selectedIds, name);
+        else addClassToNode(id, name, undo);
       }}
       onRenameClass={(from, to) => renameClassWithPreview({ flushSave, renameClass, showToast }, from, to)}
       onSpacingHover={setSpacingHover}

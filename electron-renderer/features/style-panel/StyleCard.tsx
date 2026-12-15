@@ -81,8 +81,10 @@ export function StyleCard({
   activeSelector,
   editSelector,
   activeNestKey = null,
+  chipHome = 'element',
   onSelectActive,
   onDeselect,
+  onElement = () => {},
   onAddSelector,
   sourceValue,
   sourceOptions,
@@ -130,8 +132,10 @@ export function StyleCard({
   editSelector: string
   /** nestKey of the selected nested selector, or null for a flat selector. */
   activeNestKey?: string | null
+  chipHome?: 'element' | 'selector' | 'winners'
   onSelectActive: (selector: string) => void
   onDeselect: () => void
+  onElement?: () => void
   onAddSelector: (selector: string) => void
   sourceValue: string
   sourceOptions: SourceOption[]
@@ -464,10 +468,12 @@ export function StyleCard({
         activeSelector={activeSelector}
         activeNestKey={activeNestKey}
         activePicked={activePicked}
+        chipHome={chipHome}
         busy={busy}
         loading={resolving}
         onSelect={onSelectActive}
         onDeselect={onDeselect}
+        onElement={onElement}
         onAdd={onAddSelector}
         presetsSlot={presetsSlot}
       />

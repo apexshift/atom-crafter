@@ -5468,30 +5468,6 @@ textarea.embed-editor_value-input.is-expanded {
   user-select: none;
   white-space: nowrap;
 }
-.embed-editor_element-only {
-  flex: none;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width-thin) solid var(--color-border-default);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
-  cursor: pointer;
-}
-.embed-editor_element-only:hover:not(:disabled) {
-  background: var(--color-bg-hover);
-  color: var(--color-text-primary);
-}
-.embed-editor_element-only:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.embed-editor_element-only-reason {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-tertiary);
-}
-
 /* ── Transform settings (the ⋯ beside the transform list's +) ────────────────
    Origin, backface, and the two perspectives — element-wide settings, so they
    sit here rather than in the per-layer editor. The origin rows reuse the

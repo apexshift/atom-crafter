@@ -5,10 +5,13 @@ import { compareCascade } from '../../electron-renderer/features/style-panel/lib
 import type { MatchedRule, RuleModel } from '../../electron-renderer/features/style-panel/lib/cascade'
 import {
   ELEMENT_STYLESHEET_REL,
+  commitElementClassEdit,
   commitStyleText,
   elementOverrideNote,
+  oneStyleEdit,
   styleWriteTarget,
 } from '../../electron-renderer/features/style-panel/lib/cascadeWrite'
+import { isElementClass } from '../../shared/elementClass.ts'
 import { breakpointDefsFrom, mediaParamsForBreakpoint } from '../../electron-renderer/features/style-panel/lib/native-styles'
 import { resolveStyle } from '../../electron-renderer/features/style-panel/lib/resolved'
 import type { StyleRegion } from '../../electron-renderer/features/style-panel/lib/types'
@@ -153,6 +156,107 @@ describe('commitStyleText', () => {
     expect(styleWriteTarget(ELEMENT)).toBe('element')
     expect(styleWriteTarget('.card')).toBe('shared')
     expect(styleWriteTarget('.card:hover')).toBe('shared')
+  })
+})
+
+describe('commitElementClassEdit', () => {
+  test('the first committed edit mints an ace- class into the element stylesheet', () => {
+    const result = commitElementClassEdit({
+      css: '',
+      classes: ['card'],
+      taken: new Set(['card']),
+      state: '',
+      breakpoint: BASE,
+      prop: 'color',
+      value: { value: 'red', important: false },
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    expect(result.minted).toMatch(/^ace-/)
+    if (!result.minted) throw new Error('expected a minted class')
+    expect(isElementClass(result.minted)).toBe(true)
+    expect(result.selector).toBe(`.${result.minted}`)
+    const root = postcss.parse(result.css)
+    expect(layerOf(root, result.selector)).toBeNull()
+    expect(decl(root, result.selector, 'color')).toBe('red')
+    expect(result.css).not.toContain('.card')
+  })
+
+  test('an atom- name stays a shared class and the edit mints an ace- class into that state', () => {
+    const result = commitElementClassEdit({
+      css: '.atom-k3m9p2 { color: blue; }',
+      classes: ['atom-k3m9p2'],
+      taken: new Set(['atom-k3m9p2']),
+      state: ':hover',
+      breakpoint: BASE,
+      prop: 'color',
+      value: { value: 'red', important: false },
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    if (!result.minted) throw new Error('expected a minted class')
+    expect(isElementClass(result.minted)).toBe(true)
+    expect(result.selector).toBe(`.${result.minted}:hover`)
+    const root = postcss.parse(result.css)
+    expect(decl(root, result.selector, 'color')).toBe('red')
+    expect(decl(root, '.atom-k3m9p2', 'color')).toBe('blue')
+    expect(layerOf(root, result.selector)).toBeNull()
+  })
+
+  test('a live preview mints nothing and leaves the stylesheet', () => {
+    const css = 'h1 { color: green; }'
+    const result = commitElementClassEdit({
+      css,
+      classes: ['card', 'atom-k3m9p2'],
+      taken: new Set(['card']),
+      state: ':hover',
+      breakpoint: BASE,
+      prop: 'color',
+      value: { value: 'red', important: false },
+      defs: DEFAULT_DEFS,
+      live: true,
+    })
+    expect(result.minted).toBeNull()
+    expect(result.selector).toBe('')
+    expect(result.css).toBe(css)
+  })
+
+  test('an element that already has an element class writes that class and mints nothing', () => {
+    const result = commitElementClassEdit({
+      css: '',
+      classes: ['card', 'ace-8oo2erj1'],
+      taken: new Set(['card', 'ace-8oo2erj1']),
+      state: '',
+      breakpoint: BASE,
+      prop: 'color',
+      value: { value: 'red', important: false },
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    expect(result.minted).toBeNull()
+    expect(result.selector).toBe(ELEMENT)
+    expect(decl(postcss.parse(result.css), ELEMENT, 'color')).toBe('red')
+  })
+
+  test('one undo restores the class and the rule', async () => {
+    const calls: string[] = []
+    const step = oneStyleEdit(
+      {
+        label: 'Add class',
+        undo: () => { calls.push('class') },
+        redo: () => { calls.push('class-redo') },
+      },
+      {
+        undo: () => { calls.push('rule') },
+        redo: () => { calls.push('rule-redo') },
+      },
+    )
+    expect(step.label).toBe('Edit styles')
+    await step.undo()
+    expect(calls).toEqual(['class', 'rule'])
+    calls.length = 0
+    await step.redo()
+    expect(calls).toEqual(['class-redo', 'rule-redo'])
   })
 })
 

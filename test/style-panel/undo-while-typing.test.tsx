@@ -106,9 +106,7 @@ async function until(pred: () => boolean, label: string | (() => string)) {
   }
 }
 
-function historyLabels() {
-  return undoHistoryRows(latest.steps).map((row) => row.label)
-}
+const historyLabels = () => undoHistoryRows(latest.steps).map((row) => row.label)
 
 function styleRows() {
   return latest.steps.past.filter((label) => label.startsWith('Edit styles'))
@@ -227,6 +225,7 @@ describe('undo while typing in a token value field', () => {
     expect(inserted).toBe(true)
 
     await openTypography()
+    await act(async () => { [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '.card')?.click() })
     const { editor } = fontSizeField()
     if (!editor) throw new Error('font-size field missing')
     expect(fieldText(editor)).toContain('16px')
@@ -332,6 +331,7 @@ describe('undo while typing in the raw CSS view', () => {
       })
     })
     await openTypography()
+    await act(async () => { [...host.querySelectorAll('button')].find((el) => el.textContent?.trim() === '.card')?.click() })
     await until(() => {
       useStyleViewStore.getState().requestView?.('css')
       return fontSizeOf(rawCssText()) != null

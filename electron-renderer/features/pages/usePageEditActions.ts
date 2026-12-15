@@ -15,6 +15,7 @@ import { confirmDialog } from "../../primitives/ui/ConfirmDialog.jsx";
 import { propsForExtraction } from "../../app/pagePropsExtract.ts";
 import { namesInScope } from "../../../engine/page/dataSuggest.js";
 import { loopVarsAt } from "../../../engine/page/pageModelQueries.js";
+import type { UndoExtender } from "../../../engine/page/history.ts";
 import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from "./use-cases/eligibility.ts";
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
 import { copyClassSheets as copyClassSheetsUseCase } from "./use-cases/elementClassSheets.ts";
@@ -396,8 +397,13 @@ export function usePageEditActions({
   }, [applyMutation, copyClassSheets, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
 
   const addClassToNode = useCallback(
-    (nodeId: string, className: string) => {
-      addClassToNodeUseCase({ applyMutation }, { nodeId, className });
+    (nodeId: string, className: string, undo?: { label?: string; extendUndo?: UndoExtender }) => {
+      addClassToNodeUseCase({ applyMutation }, {
+        nodeId,
+        className,
+        ...(undo?.label !== undefined ? { label: undo.label } : {}),
+        ...(undo?.extendUndo !== undefined ? { extendUndo: undo.extendUndo } : {}),
+      });
     },
     [applyMutation],
   );

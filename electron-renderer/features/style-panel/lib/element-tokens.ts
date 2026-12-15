@@ -5,7 +5,14 @@
 import type { ClassToken } from '../components/ClassPicker'
 import { isElementClass } from '../../../../shared/elementClass.ts'
 import type { ElementSnapshot } from './types'
+import { canonicalCompound } from './selectors'
 import { hostClassToCss } from './embed-sources'
+
+export const PENDING_ELEMENT_TOKEN = 'pending:element'
+
+export type ChipRole = 'element' | 'class' | 'tag' | 'attribute' | 'combined'
+
+export type ChipHome = 'element' | 'selector' | 'winners'
 
 /** Build ordered tokens (tag → classes → data attributes) from a snapshot. */
 export function snapshotTokens(snapshot: ElementSnapshot | undefined): ClassToken[] {
@@ -65,26 +72,68 @@ export function selectorToClassTokens(selectorText: string, tokens: ClassToken[]
   return matched.size === wanted.size && picked.length ? picked : null
 }
 
-/**
- * Which tokens a newly selected element is styled through, before anyone picks:
- * its FIRST class, else its last data attribute, else its tag.
- *
- * The first class, not all of them. Every class joined is the editor's model, where
- * a combo is itself a thing to style — but writing CSS to a file it means the
- * first property set on an element creates
- * `.layout.card.theme-dark.flex-grow.theme-brand { … }`, and since the combo
- * then counts as a styled selector, everything after it lands there too: a rule
- * of five classes that nothing else can reuse, assembled a property at a time
- * from a default nobody chose. A combo is a deliberate act; it takes picking
- * that chip.
- */
 export function defaultSelectorTokens(tokens: ClassToken[]): string[] {
-  const classes = tokens.filter((token) => token.kind === 'class')
-  const first = classes.find((token) => isElementClass(token.label ?? '')) ?? classes[0]
-  if (first) return [first.name]
-  const attrs = tokens.filter((token) => token.kind === 'attribute')
-  if (attrs.length) return [attrs[attrs.length - 1].name]
-  return tokens.length ? [tokens[0].name] : []
+  const element = tokens.find((token) => token.kind === 'class' && isElementClass(token.label ?? ''))
+  if (element) return [element.name]
+  return tokens.length ? [PENDING_ELEMENT_TOKEN] : []
+}
+
+export function chipRole(text: string): ChipRole {
+  if (text === 'element') return 'element'
+  const canon = canonicalCompound(text)
+  if (!canon.oneCompound) return 'combined'
+  const classes = canon.tokens.filter((token) => token.startsWith('class:')).map((token) => token.slice('class:'.length))
+  const hasTag = canon.tokens.some((token) => token.startsWith('tag:'))
+  const hasAttr = canon.tokens.some((token) => token.startsWith('attr:'))
+  if (classes.length > 1 || (classes.length > 0 && (hasTag || hasAttr))) return 'combined'
+  if (classes.length === 1) return isElementClass(classes[0] ?? '') ? 'element' : 'class'
+  if (hasAttr) return 'attribute'
+  if (hasTag) return 'tag'
+  return 'combined'
+}
+
+export function chipRank(text: string, classList: readonly string[], role?: ChipRole): [number, number, number] {
+  const kind = role ?? chipRole(text)
+  const pseudo = text.includes(':') ? 1 : 0
+  if (kind === 'element') return [0, 0, pseudo]
+  if (kind === 'class') {
+    const name = text.startsWith('.') ? (text.slice(1).split(':')[0] ?? '') : ''
+    const at = classList.indexOf(name)
+    return [1, at < 0 ? classList.length : at, pseudo]
+  }
+  if (kind === 'tag') return [2, 0, pseudo]
+  if (kind === 'attribute') return [3, 0, pseudo]
+  return [4, 0, pseudo]
+}
+
+export function compareChipRank(a: [number, number, number], b: [number, number, number]): number {
+  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+}
+
+export function orderedChipTexts(
+  chips: readonly { text: string; role?: ChipRole }[],
+  classList: readonly string[],
+): string[] {
+  return [...chips]
+    .sort((a, b) => compareChipRank(chipRank(a.text, classList, a.role), chipRank(b.text, classList, b.role)) || a.text.localeCompare(b.text))
+    .map((chip) => chip.text)
+}
+
+export function clickChip(input: {
+  home: ChipHome
+  clickedRole: ChipRole
+  clickedIsActive: boolean
+}): ChipHome {
+  if (input.clickedRole === 'element') return input.clickedIsActive ? 'winners' : 'element'
+  return input.clickedIsActive ? 'element' : 'selector'
+}
+
+export function elementPresetState(
+  current: '' | ':hover' | ':focus' | ':active',
+  suffix: string,
+): '' | ':hover' | ':focus' | ':active' | null {
+  if (suffix !== ':hover' && suffix !== ':focus' && suffix !== ':active') return null
+  return current === suffix ? '' : suffix
 }
 
 /** Compose a CSS selector from selected token names, honoring token order. */

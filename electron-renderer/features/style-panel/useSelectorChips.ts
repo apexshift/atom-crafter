@@ -2,9 +2,9 @@
 // context, the chip list in display order, and upgrading a new element's default pick
 // to a selector that is actually styled.
 import { useMemo } from 'react'
-import { useExternalSync } from '../../framework'
 import type { RuleModel } from './lib/cascade'
-import { tokensToSelector } from './lib/element-tokens'
+import { chipRank, compareChipRank } from './lib/element-tokens'
+import { isElementClass } from '../../../shared/elementClass.ts'
 import { listMatchedSelectors, selectorKey, selectorsMatch, stateForSelector, type MatchedSelector, type StyleContext } from './lib/resolved'
 import { formatNestSource, nestKey } from './lib/nest-identity'
 import { baseBreakpoint, nativeSelectorChips, type BreakpointDef } from './lib/native-styles'
@@ -12,59 +12,13 @@ import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, chipInLayerView, compareSpecificity } from './lib/selectors'
 import type { NativeModel, Specificity } from './lib/types'
 import { useStyleStore } from './useStyleStore'
-import { isGlobalSelector } from './SelectorPicker'
 import type { EditTarget } from './useEditTarget'
 import type { NativeModelState } from './useNativeModel'
 import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 
-// The selectors that carry styles for the element in a given context: embed
-// selectors matching it there, plus native class-style selectors with values at
-// the context's breakpoint. Sorted weakest → strongest. Shared by the chip picker
-// and the on-context-switch auto-select.
-// Depth of the applied class chain a selector's classes form a PREFIX of (1 = the
-// base class `.test`, 2 = `.test.is-2`, …), or 0 when they aren't that prefix (a
-// standalone/global class like `.is-2`). `classList` is the element's applied
-// classes, primary first.
-function chainPrefixDepth(classes: string[], classList: string[]): number {
-  const k = classes.length
-  if (!k || k > classList.length) return 0
-  const set = new Set(classes)
-  if (set.size !== k) return 0
-  for (let i = 0; i < k; i += 1) if (!set.has(classList[i])) return 0
-  return k
-}
-
-// The chip display order: tag → base class (`.test`) → its pseudos (`.test:hover`,
-// `.test:is(:hover,:focus)`) → the applied combo chain (`.test.is-2` → `.test.is-2.ready`
-// + pseudos) → the element's remaining classes IN THE ORDER THEY'RE APPLIED →
-// data attributes → complex/nested selectors (`body > .test`). Returns a
-// comparable [category, depth, pseudo] tuple.
-function selectorOrder(text: string, classList: string[]): [number, number, number] {
-  const canon = canonicalCompound(text)
-  const classes = canon.tokens.filter((t) => t.startsWith('class:')).map((t) => t.slice('class:'.length))
-  const hasTag = canon.tokens.some((t) => t.startsWith('tag:'))
-  const hasAttr = canon.tokens.some((t) => t.startsWith('attr:'))
-  const pseudo = text.includes(':') ? 1 : 0 // a pseudo variant sorts after its plain selector
-  if (!canon.oneCompound) return [4, 0, 0] // complex / nested — last
-  if (classes.length) {
-    const depth = chainPrefixDepth(classes, classList)
-    if (depth > 0) return [1, depth, pseudo] // element's own chain: base(1) → combos
-    // Not a prefix chain of the applied classes. These all used to tie at 0 and
-    // fall through to specificity, then alphabetical — so the chips came out in
-    // an order the element knows nothing about. Rank them by where the class
-    // actually sits in `class="…"` instead. A combo sorts by its last applied
-    // class; a class that isn't on the element at all goes after them.
-    let applied = -1
-    for (const cls of classes) {
-      const at = classList.indexOf(cls)
-      if (at > applied) applied = at
-    }
-    return [2, applied === -1 ? classList.length : applied, pseudo]
-  }
-  if (hasAttr) return [3, 0, pseudo] // data attributes
-  if (hasTag) return [0, 0, 0] // a tag that has styles — first
-  return [4, 0, 0]
+function chipOrder(sel: MatchedSelector, classList: readonly string[]): [number, number, number] {
+  return chipRank(sel.text, classList, sel.role)
 }
 
 export function styledSelectorsFor(
@@ -102,7 +56,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
   contexts: StyleContexts
   removedClasses: ReadonlySet<string>
 }): MatchedSelector[] {
-  const { model, activeSelector, tokens, snapshot } = choice
+  const { model, activeSelector, tokens, snapshot, showElementChip } = choice
   const { selectedSelectorText, activeNest } = target
   const { nativeModel } = native
   const { currentContext } = contexts
@@ -158,13 +112,84 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         list.push({ text: activeSelector, specificity: [0, 0, 0], state: stateForSelector(activeSelector), simple: canon.simple, key: `active:${activeSelector}`, pending: true, inContext: true })
       }
     }
-    // Order for readability: tag → base class + pseudos → applied combo chain + pseudos
-    // → standalone/global classes → data attributes → complex selectors.
-    const classList = snapshot?.classList ?? []
+    const classList = snapshot?.classList?.length ? snapshot.classList : (snapshot?.classes ?? [])
+    const elementName = classList.find((name) => isElementClass(name)) ?? null
+    if (elementName) {
+      const text = `.${elementName}`
+      const styled = list.some((sel) => sel.text === text || sel.text.startsWith(`${text}:`))
+      const base = list.find((sel) => sel.text === text)
+      if (base) base.role = 'element'
+      else {
+        list.push({
+          text,
+          specificity: [0, 1, 0],
+          state: '',
+          simple: true,
+          key: `element:${text}`,
+          pending: !styled,
+          inContext: true,
+          role: 'element',
+        })
+      }
+    } else if (showElementChip && !list.some((sel) => sel.role === 'element')) {
+      list.push({
+        text: 'element',
+        display: 'element',
+        specificity: [0, 1, 0],
+        state: '',
+        simple: true,
+        key: 'pending-element',
+        pending: true,
+        inContext: true,
+        role: 'element',
+      })
+    }
+    for (const name of classList) {
+      if (isElementClass(name)) continue
+      const text = `.${name}`
+      if (list.some((sel) => sel.text === text)) continue
+      list.push({
+        text,
+        specificity: [0, 1, 0],
+        state: '',
+        simple: true,
+        key: `class:${name}`,
+        pending: true,
+        inContext: true,
+        role: 'class',
+      })
+    }
+    const tagName = snapshot?.tag
+    if (tagName && !list.some((sel) => sel.text === tagName)) {
+      list.push({
+        text: tagName,
+        specificity: [0, 0, 1],
+        state: '',
+        simple: true,
+        key: `tag:${tagName}`,
+        pending: true,
+        inContext: true,
+        role: 'tag',
+      })
+    }
+    for (const key of Object.keys(snapshot?.attributes ?? {}).filter((name) => name.startsWith('data-')).sort()) {
+      const text = `[${key}]`
+      if (list.some((sel) => sel.text === text)) continue
+      list.push({
+        text,
+        specificity: [0, 0, 1],
+        state: '',
+        simple: true,
+        key: `attr:${key}`,
+        pending: true,
+        inContext: true,
+        role: 'attribute',
+      })
+    }
     return list
-      .map((s) => ({ s, rank: selectorOrder(s.text, classList) }))
+      .map((s) => ({ s, rank: chipOrder(s, classList) }))
       .sort((a, b) =>
-        a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] ||
+        compareChipRank(a.rank, b.rank) ||
         compareSpecificity(a.s.specificity, b.s.specificity) ||
         (a.s.order != null && b.s.order != null ? a.s.order - b.s.order : 0) ||
         a.s.text.localeCompare(b.s.text))
@@ -175,76 +200,7 @@ export function useSelectorChips({ choice, target, native, contexts, removedClas
         const inQuery = !!currentContext.embedAtContext && s.inContext !== false && !!s.queryDisplay
         return inQuery ? { ...s, display: s.queryDisplay } : s
       })
-  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses])
+  }, [defs, model, nativeModel, currentContext, activeSelector, activeNest, selectedSelectorText, tokens, snapshot, removedClasses, showElementChip])
   return selectorChips
 }
 
-export function useStyledDefaultSelector({ choice, target, native, contexts }: {
-  choice: SelectorChoice
-  target: EditTarget
-  native: NativeModelState
-  contexts: StyleContexts
-}) {
-  const { model, tokens, elementIdentity, snapshot, selectActiveSelector } = choice
-  const { pendingDefaultRef, defaultTokensRef, context } = target
-  const { nativeModel, nativeIdentityRef } = native
-  const { styleContexts } = contexts
-  const breakpoints = useStyleStore((s) => s.breakpoints)
-  const defs = useMemo(() => hostBreakpointDefs({ breakpoints }), [breakpoints])
-  // On selecting a new element, upgrade the raw all-classes default to the strongest
-  // selector actually STYLED in the current context — so if `.media_card_title` is
-  // styled in `@container (…)` but the full combo isn't, we land on `.media_card_title`.
-  // Runs once the model is ready for the new element; skips if you already picked.
-  useExternalSync(() => {
-    if (!pendingDefaultRef.current || !model) return
-    // Wait until nativeModel is the CURRENT element's — it loads via a separate async
-    // effect and lags the embed model on a switch. Defaulting off a stale nativeModel
-    // would pick the previous element's native selectors (and clobber pendingDefaultRef),
-    // leaving that selector stuck as a pending chip. Re-runs when nativeModel catches up.
-    if (nativeIdentityRef.current !== elementIdentity) return
-    const cur = styleContexts.find((entry) => entry.key === context)
-    if (!cur) return
-    const styled = styledSelectorsFor(model, nativeModel, cur, defs).filter((s) => s.inContext !== false)
-    // Nothing styled yet — likely mid-scan (embeds still streaming). Leave the default
-    // armed so we retry as they arrive, instead of committing to the unstyled combo.
-    if (!styled.length) return
-    pendingDefaultRef.current = false
-    // A global selector must never become the default. It matches nearly every
-    // element, so picking one would both force its (hidden) chip back on screen
-    // and point the style fields at a rule that isn't about this element —
-    // editing `:focus-visible` here would restyle the whole site. With only
-    // globals styling this element, the composed token selector stays the pick.
-    const local = styled.filter((s) => !isGlobalSelector(s.text))
-    if (!local.length) return
-    // Use the FRESH default the effect just set (not `activeSelector`, which is still
-    // the previous element's here). Keep it if it's already styled, else pick the strongest.
-    const defaultSel = tokensToSelector(defaultTokensRef.current, tokens)
-    if (defaultSel && local.some((s) => selectorsMatch(s.text, defaultSel))) return
-    // Fall back to the FIRST applied class that has styles (the primary block class in
-    // Lumos) rather than styled[last] — utility classes (u-*) sort last by name and
-    // shouldn't win the default just because their specificity ties the base class.
-    //
-    // Every class, not just the defaulted one: the default is now the first class
-    // alone, and if THAT one has no styles the next one along is still a better
-    // answer than a selector picked by specificity.
-    const primaryStyled = tokens
-      .filter((token) => token.kind === 'class')
-      .map((token) => token.name)
-      .flatMap((tok) => {
-        const found = local.find((s) => selectorsMatch(s.text, tokensToSelector([tok], tokens)))
-        return found ? [found] : []
-      })[0]
-    // Otherwise the FIRST selector in chip display order after the tag — the element's
-    // own class/nesting selector (`.hero_component > .hero_paragraph`), not the highest-
-    // specificity one (a foreign `:not(…) > :is(…)` shouldn't win the default).
-    const classList = snapshot?.classList ?? []
-    const inChipOrder = [...local]
-      .map((s) => ({ s, rank: selectorOrder(s.text, classList) }))
-      .sort((a, b) =>
-        a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2] ||
-        compareSpecificity(a.s.specificity, b.s.specificity) || a.s.text.localeCompare(b.s.text))
-      .map((e) => e.s)
-    const firstAfterTag = inChipOrder.find((s) => selectorOrder(s.text, classList)[0] > 0)
-    selectActiveSelector((primaryStyled ?? firstAfterTag ?? inChipOrder[0] ?? local[local.length - 1]).text)
-  }, [defs, model, nativeModel, context, styleContexts, tokens, elementIdentity, snapshot, selectActiveSelector])
-}
