@@ -265,9 +265,14 @@ function ruleWithProps(selector: string, props: Map<string, StyleValue>): Rule {
 }
 
 function emitFlat(container: Root | AtRule, model: StyleModel, bp: ReturnType<typeof orderedBreakpoints>[number], element: boolean): boolean {
-  const media = bp.base ? null : bp.paused ? pausedMediaParams(bp.id) : bp.media
-  const bucket: Root | AtRule | null = bp.base ? container : media ? postcss.atRule({ name: 'media', params: media }) : null
-  if (bucket && bucket !== container) keepBraceSpace(bucket)
+  let bucket: Root | AtRule | null = bp.base ? container : null
+  if (!bp.base) {
+    const media = bp.paused ? pausedMediaParams(bp.id) : bp.media
+    if (!media) return false
+    const at = postcss.atRule({ name: 'media', params: media })
+    keepBraceSpace(at)
+    bucket = at
+  }
   if (!bucket) return false
   let any = false
   for (const [selector, byContext] of model) {
