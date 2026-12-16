@@ -1,7 +1,6 @@
-import { copyClassRules } from '../../../../engine/css/copyClassRules.ts';
 import { removeClassRules } from '../../../../engine/css/removeClassRules.ts';
 import { isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts';
-import { goneElementClasses, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
+import { goneElementClasses } from '../../../../engine/page/elementClasses.ts';
 import type { PageModel } from '../../../../engine/page/pageModel.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 import type { ElementClass } from '../../../../shared/elementClass.ts';
@@ -88,14 +87,6 @@ export async function commitSheetEdits(
   }
   if (changes.length === 0) return undefined;
   return extendWithSheets(repo, changes);
-}
-
-export function copyClassSheets(
-  repo: SheetRepo,
-  projectPath: string | undefined,
-  renames: ElementClassRenames,
-): Promise<UndoExtender | undefined> {
-  return rewriteSheets(repo, projectPath, (css) => copyClassRules(css, renames));
 }
 
 export type ClassesUsedElsewhere = (names: readonly ElementClass[]) => Promise<readonly string[]>;
