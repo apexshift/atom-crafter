@@ -1,5 +1,6 @@
 import { namesIn, withClass } from '../class/classAttr.ts';
 import { copyClassRules } from '../css/copyClassRules.ts';
+import { brokenClassNotice, moveBrokenElementRules } from '../css/moveBrokenElementClass.ts';
 import { removeClassRules } from '../css/removeClassRules.ts';
 import { isElementStylesheetPath } from '../../shared/cascadeLayers.ts';
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
@@ -81,7 +82,8 @@ export type ElementClassEdit =
       statements?: PasteSubtreeOptions['statements'];
       insertables?: Insertable[];
     }
-  | { type: 'unlink'; instanceId: string; component: PageModel; imports?: PageImport[] };
+  | { type: 'unlink'; instanceId: string; component: PageModel; imports?: PageImport[] }
+  | { type: 'settle-broken-classes'; surface: string };
 
 export type ElementClassMutation = {
   model: PageModel;
@@ -116,6 +118,8 @@ export function applyElementClassEdit(input: EditInput): ElementClassMutation {
       return applyPaste(input, input.edit);
     case 'unlink':
       return applyUnlink(input, input.edit);
+    case 'settle-broken-classes':
+      return applySettleBroken(input, input.edit);
     default: {
       const unexpected: never = input.edit;
       return unexpected;
@@ -260,6 +264,23 @@ function applyUnlink(
     notice,
     unlinked.nodeIds[0] ?? null,
   );
+}
+
+function applySettleBroken(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'settle-broken-classes' }>,
+): ElementClassMutation {
+  const element = input.stylesheets.find((sheet) => isElementStylesheetPath(sheet.path));
+  const surface = input.stylesheets.find((sheet) => sheet.path === edit.surface);
+  if (!element || !surface || element.path === surface.path) return done(input.model, input.stylesheets, null, null);
+  const moved = moveBrokenElementRules(element.css, surface.css);
+  if (moved.moved.length === 0) return done(input.model, input.stylesheets, null, null);
+  const stylesheets = input.stylesheets.map((sheet) => {
+    if (sheet === element) return { path: sheet.path, css: moved.elementCss };
+    if (sheet === surface) return { path: sheet.path, css: moved.surfaceCss };
+    return sheet;
+  });
+  return done(input.model, stylesheets, brokenClassNotice(moved.moved), null);
 }
 
 function stampAt(model: PageModel, nodeId: string, acceptsClass: boolean, input: EditInput): PageModel {
