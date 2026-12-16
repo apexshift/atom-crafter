@@ -1,4 +1,5 @@
 import postcss from 'postcss'
+import { brokenClassNotice, moveBrokenElementRules } from '../../../../engine/css/moveBrokenElementClass'
 import { isElementClass, mintElementClass } from '../../../../shared/elementClass'
 import { ELEMENT_STYLESHEET_REL } from '../../../../shared/cascadeLayers'
 import type { UndoCommand } from '../../../../engine/page/history'
@@ -152,6 +153,19 @@ export function commitElementClassEdit(input: {
   return { css, minted: plan.minted, selector: `${plan.selector}${plan.state}` }
 }
 
+export function commitBrokenClassMove(input: {
+  elementCss: string
+  surfaceCss: string
+}): { elementCss: string; surfaceCss: string; moved: readonly string[]; notice: string | null } {
+  const result = moveBrokenElementRules(input.elementCss, input.surfaceCss)
+  return {
+    elementCss: result.elementCss,
+    surfaceCss: result.surfaceCss,
+    moved: result.moved,
+    notice: brokenClassNotice(result.moved),
+  }
+}
+
 export function oneStyleEdit(
   page: UndoCommand,
   stylesheet: { undo: () => void | Promise<void>; redo: () => void | Promise<void> },
@@ -165,6 +179,22 @@ export function oneStyleEdit(
     redo: async () => {
       await page.redo()
       await stylesheet.redo()
+    },
+  }
+}
+
+export function pairSheetUndo(
+  first: { undo: () => void | Promise<void>; redo: () => void | Promise<void> },
+  second: { undo: () => void | Promise<void>; redo: () => void | Promise<void> },
+): { undo: () => Promise<void>; redo: () => Promise<void> } {
+  return {
+    undo: async () => {
+      await first.undo()
+      await second.undo()
+    },
+    redo: async () => {
+      await first.redo()
+      await second.redo()
     },
   }
 }
