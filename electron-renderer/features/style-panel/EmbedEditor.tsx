@@ -97,7 +97,7 @@ export default function EmbedEditor({
   const queries = useQueryEdits({ reader, save, scan, target, choice, source, writeEmptyContext: writes.writeEmptyContext })
   const { sourceOptions, embedLabelByKey, embedNav } = useSourceOptions({ source, choice, contexts, edits })
 
-  const { busy, saveError, nativeFallback, setNativeFallback, pendingKeys } = save
+  const { status, busy, saveError, nativeFallback, setNativeFallback, pendingKeys } = save
   const { selectedTokens, selectedSelectorText, context } = target
   const { nativeModel } = native
   const { phase, scan: scanState, scanningMore, resolving } = scan
@@ -180,8 +180,7 @@ export default function EmbedEditor({
   return (
     <ProvenanceEmbedNav.Provider value={embedNav}>
     <div className="embed-editor_root" ref={rootRef}>
-      {/* Save/context state lives in the header (spinner / check / error /
-          in-component warning) — hover the header icon for details, no body text. */}
+      <p className={busy ? 'embed-editor_status is-busy' : 'embed-editor_status'} role="status">{status}</p>
       <SaveIndicator
         busy={busy}
         error={saveError}

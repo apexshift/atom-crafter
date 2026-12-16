@@ -69,6 +69,8 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Fixed
 
+- **Style save status.** The Style panel shows the save status. A repeated
+  commit that changes nothing shows "Nothing to save."
 - **Morph page-changed listener.** The preview bundle keeps the listener that
   reports page changes after navigation.
 - **Empty style target.** The Style panel offers a stylesheet or a style block

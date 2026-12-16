@@ -50,7 +50,7 @@ export function useSaveState() {
     setPendingKeys(next)
   }, [])
   return {
-    setStatus, busy, busyRef, setBusyBoth, saveError, setSaveError, nativeFallback, setNativeFallback,
+    status, setStatus, busy, busyRef, setBusyBoth, saveError, setSaveError, nativeFallback, setNativeFallback,
     pendingKeys, pendingKeysRef, setPendingKeys, markPending, clearPending,
   }
 }
