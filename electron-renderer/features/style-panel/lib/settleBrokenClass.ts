@@ -100,7 +100,12 @@ export async function planBrokenSettle(
 ): Promise<BrokenSettle | null> {
   const writingElement = origin.kind === 'file' && isElementStylesheetPath(origin.path)
   const writingSurface = origin.kind === 'file' && !writingElement
-  const listed = await styleRepo.listFiles(reader.getState().projectPath ?? undefined)
+  let listed: Awaited<ReturnType<typeof styleRepo.listFiles>>
+  try {
+    listed = await styleRepo.listFiles(reader.getState().projectPath ?? undefined)
+  } catch {
+    return null
+  }
   if (!listed.ok) return null
   const paths = listed.value.files.map((file) => file.path).sort((a, b) => a.localeCompare(b))
   const elementPath = paths.find((path) => isElementStylesheetPath(path)) ?? null

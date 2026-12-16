@@ -6,7 +6,7 @@
 // drop them while style-file and other external commands survive.
 import { useCallback, useRef, useState } from 'react';
 import { cleanError } from '../../app/cleanError.js';
-import { COALESCE_MS, type HistorySteps, type UndoCommand } from '../../../engine/page/history.ts';
+import { COALESCE_MS, takeCoalesceTail, type HistorySteps, type UndoCommand } from '../../../engine/page/history.ts';
 
 const HISTORY_CAP = 100;
 const EMPTY_STEPS: HistorySteps = { past: [], future: [] };
@@ -93,6 +93,12 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
     [enqueue, step]
   );
 
+  // Records an already-performed change. `undo` and `redo` do the work
+  // themselves (rewrite the file, restore the entry, rename back). Consecutive
+  // commands sharing a coalesceKey inside the same burst collapse into one
+  // step — the first one's `undo` (the oldest state) is kept and the newest
+  // `redo` and label replace the previous. `page` marks a page edit; page edits
+  // only ever coalesce with page edits so a shared key can't mix the two scopes.
   const record = useCallback(
     (cmd: UndoCommand, page = false) => {
       const h = historyRef.current;
@@ -107,13 +113,17 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
         pageCommandsRef.current.has(prev) === page;
       if (coalesce) {
         const older = prev.undo;
-        prev.undo = async () => {
-          await cmd.undo();
-          await older();
-        };
+        const tail = takeCoalesceTail(cmd.coalesceKey);
+        prev.undo = tail
+          ? async () => {
+              await older();
+              await tail();
+            }
+          : older;
         prev.redo = cmd.redo;
         prev.label = cmd.label;
       } else {
+        takeCoalesceTail(cmd.coalesceKey);
         // A copy: dropPage identifies page edits by the stored object's identity.
         const entry = { ...cmd };
         h.past.push(entry);
