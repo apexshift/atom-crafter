@@ -24,18 +24,10 @@ function layerKey(params: string): string {
   return params.replace(/\s+/g, '').toLowerCase();
 }
 
-function namesPassingElementClass(selector: string): boolean {
-  for (const match of selector.matchAll(/\.([\w-]+)/g)) {
-    const name = match[1];
-    if (name && isElementClass(name)) return true;
-  }
-  return false;
-}
-
 function brokenClassName(selector: string): string | null {
   const match = ONE_CLASS.exec(selector.trim());
   const name = match?.[1];
-  if (!name || isElementClass(name) || namesPassingElementClass(selector)) return null;
+  if (!name || isElementClass(name)) return null;
   return name;
 }
 

@@ -585,8 +585,8 @@ export async function writeStyleDoc(
     if (plan) showBrokenClassNotice(plan.notice)
     return { ok: true, code, companion: only ? { path: only.path, before: only.before, after: only.after } : null }
   } catch (err) {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    return { ok: false, error: String((err as Error)?.message || err) }
+    const message = err instanceof Error ? err.message : String(err)
+    return { ok: false, error: message }
   }
 }
 
