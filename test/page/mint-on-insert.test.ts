@@ -8,6 +8,7 @@ import {
   type Stylesheet,
 } from '../../engine/page/elementClassEdit.ts';
 import type { Node, PageModel } from '../../engine/page/pageModel.ts';
+import type { ElementNode } from '../../engine/page/node.ts';
 import { isElementClass } from '../../shared/elementClass.ts';
 import { page } from '../helpers/pageModel.ts';
 
@@ -35,7 +36,7 @@ function refuseMint(): () => number {
   };
 }
 
-function el(id: string, name: string, children: Node[] | null = [], className?: string): Node {
+function el(id: string, name: string, children: Node[] | null = [], className?: string): ElementNode {
   return {
     id,
     kind: 'element',
@@ -82,7 +83,7 @@ function elementClassNames(nodes: readonly Node[]): string[] {
 function classWords(model: PageModel, id: string): string[] {
   const node = model.nodes.find((item) => item.id === id);
   if (!node || (node.kind !== 'element' && node.kind !== 'component')) return [];
-  const prop = node.props?.class;
+  const prop = node.props?.['class'];
   return prop?.type === 'string' ? prop.value.split(/\s+/).filter(Boolean) : [];
 }
 
