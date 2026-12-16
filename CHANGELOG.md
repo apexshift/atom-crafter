@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Copied element classes.** Duplicate, paste, and Unlink give every copied element a fresh element class, mint one for a copied element that had none, and copy that class's rules in `src/styles/elements.css` in the same undo step. The original class and its rules stay. Pasting onto another page keeps the styles, because those rules live in the one project stylesheet.
 - **Layered new projects.** A new project's stylesheets start with
   `@layer ac.reset, ac.framework, ac.theme, ac.shared;`. `ac.reset` holds
   `[hidden] { display: none !important; }`. `ac.theme` is empty. The design

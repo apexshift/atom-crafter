@@ -1,6 +1,6 @@
 // consumer: unlink-component page use-case — read, rebase, apply rewrite, toast (#701)
 import type { PageModel, Toast } from '../../../../engine/page/pageModel.ts';
-import { unlinkComponent, type UnlinkResult } from '../../../../engine/page/unlinkComponent.ts';
+import type { ElementClassMutation } from '../../../../engine/page/elementClassEdit.ts';
 import type { PageRepo } from '../../../platform/pageRepo.ts';
 import {
   canUnlinkNode,
@@ -10,6 +10,7 @@ import {
 } from './eligibility.ts';
 
 import type { ApplyMutation } from '../usePageModel.ts';
+import { planCopiedClasses, type ElementClassSheetDeps } from './planCopiedClasses.ts';
 
 export type UnlinkConfirm = (opts: {
   title: string;
@@ -31,13 +32,14 @@ export type UnlinkCollaborators = {
   showToast: (msg: string, kind: Toast['kind']) => void;
   setSelectedId: (id: string) => void;
   confirm: UnlinkConfirm;
-};
+} & ElementClassSheetDeps;
 
 export type UnlinkContext = PageNodeContext & {
   hostPath: string | null;
   projectPath: string | null;
   scanComponents: ReadonlyArray<{ name?: string; path?: string }>;
   scanLayouts: ReadonlyArray<{ name?: string; path?: string }>;
+  taken?: ReadonlySet<string>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -120,28 +122,28 @@ export async function unlinkComponentInstance(
     return;
   }
 
-  const unlinkBox: { outcome: UnlinkResult | null } = { outcome: null };
+  const planned = await planCopiedClasses(
+    deps,
+    ctx.model,
+    { type: 'unlink', instanceId: ctx.nodeId, component: cm, imports },
+    ctx.taken,
+  );
+  const unlinkBox: { outcome: ElementClassMutation | null } = { outcome: null };
   deps.applyMutation(
     (m) => {
-      const result = unlinkComponent(m, {
-        instanceId: ctx.nodeId,
-        component: cm,
-        imports,
-      });
+      const result = planned.apply(m);
       unlinkBox.outcome = result;
-      return result.error
-        ? { model: result.model, toast: { msg: result.error, kind: 'error' } }
-        : { model: result.model };
+      return result.nodeId
+        ? { model: result.model }
+        : { model: result.model, toast: { msg: result.notice ?? `Couldn't unlink ${node.name}.`, kind: 'error' } };
     },
-    { label: `Unlink ${node.name}`, immediate: true },
+    { label: `Unlink ${node.name}`, immediate: true, extendUndo: planned.extendUndo },
   );
   const outcome = unlinkBox.outcome;
-  if (!outcome || outcome.error) return;
-  if (outcome.nodeIds.length) deps.setSelectedId(outcome.nodeIds[0]);
+  if (!outcome?.nodeId) return;
+  deps.setSelectedId(outcome.nodeId);
   deps.showToast(
-    outcome.warnings.length
-      ? `Unlinked ${node.name}. ${outcome.warnings.join(' ')}`
-      : `Unlinked ${node.name}`,
-    outcome.warnings.length ? 'error' : 'success',
+    outcome.notice ? `Unlinked ${node.name}. ${outcome.notice}` : `Unlinked ${node.name}`,
+    outcome.notice ? 'error' : 'success',
   );
 }

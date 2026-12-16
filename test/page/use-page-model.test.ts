@@ -725,7 +725,6 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       await pasteNode(
         {
           applyMutation: result.current.applyMutation,
-          copyClassSheets: vi.fn(async () => undefined),
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,
@@ -758,7 +757,6 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       await pasteNode(
         {
           applyMutation: result.current.applyMutation,
-          copyClassSheets: vi.fn(async () => undefined),
           pageRepo: { rebaseImport: vi.fn() },
           resolveImportPath: vi.fn(),
           showToast,
@@ -777,7 +775,9 @@ describe('usePageModel — paste is one undo step (#759)', () => {
       );
     });
     const pasted = result.current.pageState?.model?.nodes[1];
-    expect(propsOf(pasted)).toEqual({});
+    const props = propsOf(pasted);
+    expect(props?.['href']).toBeUndefined();
+    expect(props?.['class']).toMatchObject({ type: 'string', value: expect.stringMatching(/^ace-[a-z0-9]{8}$/) });
     expect(showToast).toHaveBeenCalledWith(expect.stringContaining('Removed 1 binding'), 'info');
     await act(async () => {
       await result.current.undo();

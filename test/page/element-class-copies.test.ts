@@ -3,25 +3,19 @@ import { describe, expect, test, vi } from 'vitest';
 import { duplicateNode as duplicateNodeModel, type Node, type PageModel } from '../../engine/page/pageModel.ts';
 import { classesIn, elementClassRenames } from '../../engine/page/elementClasses.ts';
 import { propsOf } from '../../engine/page/node';
-import { isElementClass, type ElementClass } from '../../shared/elementClass.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 import { isDigest, type Digest } from '../../shared/domain/paths.ts';
 import {
   duplicateNode,
   pasteNode,
-  type CopyClassSheets,
 } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
-import { copyClassSheets } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
+import { commitSheetEdits, type SheetText } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
 import type { StyleRepo } from '../../electron-renderer/platform/styleRepo.ts';
 import type { MutationOpts, MutationResult } from '../../electron-renderer/features/pages/usePageModel.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
 import { page } from '../helpers/pageModel.ts';
 
 const str = (value: string) => ({ type: 'string' as const, value });
-
-function cls(name: string): ElementClass {
-  if (!isElementClass(name)) throw new Error(`${name} is not an element class`);
-  return name;
-}
 
 function first(model: PageModel): Node {
   const node = model.nodes[0];
@@ -93,31 +87,51 @@ describe('duplicateNode with an element class', () => {
 
 function harness(model: PageModel, extender?: (edit: UndoCommand) => UndoCommand) {
   const runs: { result: MutationResult; opts: MutationOpts }[] = [];
-  const copySheets = vi.fn<CopyClassSheets>(async () => extender);
+  const sheets: SheetText[] = [{ path: 'src/styles/elements.css', css: '.ace-8oo2erj1 { color: red; }' }];
+  const commit = vi.fn(async (_before: readonly SheetText[], _after: readonly SheetText[]) => extender);
   const applyMutation = vi.fn((run: (m: PageModel) => MutationResult, opts: MutationOpts) => {
     runs.push({ result: run(model), opts });
   });
-  return { runs, copySheets, applyMutation };
+  return {
+    runs,
+    applyMutation,
+    readElementSheets: async () => sheets,
+    commitSheetEdits: commit,
+    sheets,
+  };
 }
 
 describe('duplicate and paste use cases', () => {
-  test('duplicate copies the stylesheet rules under one undo step', async () => {
+  test('duplicate copies the element stylesheet rules under one undo step', async () => {
     const extender = (edit: UndoCommand) => edit;
     const model = page([h1('a', 'ace-8oo2erj1')]);
     const h = harness(model, extender);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets }, { model, nodeId: 'a' });
-    const renames = h.copySheets.mock.calls[0]?.[0];
+    await duplicateNode(
+      { applyMutation: h.applyMutation, readElementSheets: h.readElementSheets, commitSheetEdits: h.commitSheetEdits },
+      { model, nodeId: 'a' },
+    );
     const copied = classOf(h.runs[0]?.result.model.nodes[1]);
-    expect(renames?.get(cls('ace-8oo2erj1'))).toBe(copied);
+    const written = h.commitSheetEdits.mock.calls[0]?.[1]?.[0]?.css ?? '';
+    expect(classOf(h.runs[0]?.result.model.nodes[0])).toBe('ace-8oo2erj1');
+    expect(isElementClass(copied)).toBe(true);
+    expect(copied).not.toBe('ace-8oo2erj1');
+    expect(written).toContain('.ace-8oo2erj1 { color: red; }');
+    expect(written).toContain(`.${copied} { color: red; }`);
     expect(h.runs[0]?.opts.extendUndo).toBe(extender);
     expect(h.runs[0]?.result.suggestedNextId).toBe(h.runs[0]?.result.model.nodes[1]?.id);
   });
 
-  test('duplicate of a node with no element class touches no stylesheet', async () => {
+  test('duplicate of a node with no element class mints one and leaves the sheet', async () => {
     const model = page([h1('a', 'card')]);
     const h = harness(model);
-    await duplicateNode({ applyMutation: h.applyMutation, copyClassSheets: h.copySheets }, { model, nodeId: 'a' });
-    expect(h.copySheets).not.toHaveBeenCalled();
+    await duplicateNode(
+      { applyMutation: h.applyMutation, readElementSheets: h.readElementSheets, commitSheetEdits: h.commitSheetEdits },
+      { model, nodeId: 'a' },
+    );
+    const copied = classOf(h.runs[0]?.result.model.nodes[1]).split(' ');
+    expect(copied[0]).toBe('card');
+    expect(isElementClass(copied[1] ?? '')).toBe(true);
+    expect(h.commitSheetEdits.mock.calls[0]?.[1]?.[0]?.css).toBe(h.sheets[0]?.css);
     expect(h.runs).toHaveLength(1);
   });
 
@@ -127,7 +141,8 @@ describe('duplicate and paste use cases', () => {
     await pasteNode(
       {
         applyMutation: h.applyMutation,
-        copyClassSheets: h.copySheets,
+        readElementSheets: h.readElementSheets,
+        commitSheetEdits: h.commitSheetEdits,
         pageRepo: { rebaseImport: vi.fn() },
         resolveImportPath: vi.fn(),
         showToast: vi.fn(),
@@ -146,7 +161,8 @@ describe('duplicate and paste use cases', () => {
     expect(classes).toHaveLength(2);
     expect(isElementClass(pasted)).toBe(true);
     expect(pasted).not.toBe('ace-8oo2erj1');
-    expect(h.copySheets).toHaveBeenCalledOnce();
+    expect(h.commitSheetEdits).toHaveBeenCalledOnce();
+    expect(h.commitSheetEdits.mock.calls[0]?.[1]?.[0]?.css).toContain(`.${pasted}`);
   });
 });
 
@@ -162,32 +178,33 @@ function fakeRepo(files: Record<string, string>) {
   return repo;
 }
 
-describe('copyClassSheets', () => {
-  const renames = new Map([[cls('ace-8oo2erj1'), cls('ace-bbbbbb1i')]]);
-  const page = { label: 'Duplicate h1', undo: vi.fn(), redo: vi.fn() };
+describe('commitSheetEdits', () => {
+  const before = [{ path: '/p/src/styles/elements.css', css: '.ace-8oo2erj1 { color: red; }' }];
+  const after = [{ path: '/p/src/styles/elements.css', css: '.ace-8oo2erj1 { color: red; }\n.ace-bbbbbb1i { color: red; }' }];
+  const step = { label: 'Duplicate h1', undo: vi.fn(), redo: vi.fn() };
 
   test('writes the copied rule and undo and redo swap the sheet back and forth', async () => {
-    const files = { '/p/site.css': '.ace-8oo2erj1 { color: red; }', '/p/other.css': '.x { color: blue; }' };
-    const extend = await copyClassSheets(fakeRepo(files), '/p', renames);
-    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }\n.ace-bbbbbb1i { color: red; }');
-    expect(files['/p/other.css']).toBe('.x { color: blue; }');
-    const step = extend?.(page);
-    await step?.undo();
-    expect(page.undo).toHaveBeenCalledOnce();
-    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }');
-    await step?.redo();
-    expect(files['/p/site.css']).toBe('.ace-8oo2erj1 { color: red; }\n.ace-bbbbbb1i { color: red; }');
+    const files: Record<string, string> = { '/p/src/styles/elements.css': before[0]?.css ?? '' };
+    const extend = await commitSheetEdits(fakeRepo(files), before, after);
+    expect(files['/p/src/styles/elements.css']).toBe(after[0]?.css);
+    const wrapped = extend?.(step);
+    await wrapped?.undo();
+    expect(step.undo).toHaveBeenCalledOnce();
+    expect(files['/p/src/styles/elements.css']).toBe(before[0]?.css);
+    await wrapped?.redo();
+    expect(files['/p/src/styles/elements.css']).toBe(after[0]?.css);
   });
 
   test('undo leaves a sheet alone that was edited after the copy', async () => {
-    const files = { '/p/site.css': '.ace-8oo2erj1 { color: red; }' };
-    const step = (await copyClassSheets(fakeRepo(files), '/p', renames))?.(page);
-    files['/p/site.css'] = 'edited';
-    await step?.undo();
-    expect(files['/p/site.css']).toBe('edited');
+    const files: Record<string, string> = { '/p/src/styles/elements.css': before[0]?.css ?? '' };
+    const wrapped = (await commitSheetEdits(fakeRepo(files), before, after))?.(step);
+    files['/p/src/styles/elements.css'] = 'edited';
+    await wrapped?.undo();
+    expect(files['/p/src/styles/elements.css']).toBe('edited');
   });
 
-  test('returns no extender when no sheet names the class', async () => {
-    expect(await copyClassSheets(fakeRepo({ '/p/site.css': '.x {}' }), '/p', renames)).toBeUndefined();
+  test('returns no extender when the element stylesheet is unchanged', async () => {
+    const files = { '/p/src/styles/elements.css': before[0]?.css ?? '' };
+    expect(await commitSheetEdits(fakeRepo(files), before, before)).toBeUndefined();
   });
 });

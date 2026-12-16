@@ -3,7 +3,6 @@
 // injected `applyMutation`; tests inject a fake and must not import the compositor.
 
 import {
-  pasteSubtree,
   addClass,
   addClassToNodes as addClassToNodesModel,
   addOwnClasses as addOwnClassesModel,
@@ -12,7 +11,6 @@ import {
   setProp as setPropModel,
   changeLayout as changeLayoutModel,
   stripBindingsAt,
-  cloneWithNewIds,
   duplicateNode as duplicateNodeModel,
   type Node,
   type PageModel,
@@ -26,9 +24,9 @@ import { describeNode, loopVarsAt } from '../../../../engine/page/pageModelQueri
 import { namesUsedIn, neededFrontmatter } from '../../../../engine/page/frontmatterMove.ts';
 import { ASTRO_ASSETS } from '../../../../engine/asset/astroAssets.ts';
 import { isParent, nameOf } from '../../../../engine/page/node';
-import { classesIn, elementClassRenames, withElementClassRules, type ElementClassRenames } from '../../../../engine/page/elementClasses.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 import type { SheetText } from './elementClassSheets.ts';
+import { planCopiedClasses, type ElementClassSheetDeps } from './planCopiedClasses.ts';
 
 // ----------------------------------------------------------------
 // Shared types (mirror unlinkComponent.ts pattern)
@@ -37,8 +35,6 @@ import type { SheetText } from './elementClassSheets.ts';
 import type { ApplyMutation } from '../usePageModel.ts';
 
 export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;
-
-export type CopyClassSheets = (renames: ElementClassRenames) => Promise<UndoExtender | undefined>;
 
 export type NodeClipboard = {
   node: Node;
@@ -315,8 +311,7 @@ export type PasteNodeDeps = {
   resolveImportPath: ResolveImportPath;
   showToast: (msg: string, kind: Toast['kind']) => void;
   setSelectedId: (id: string) => void;
-  copyClassSheets: CopyClassSheets;
-};
+} & ElementClassSheetDeps;
 
 export type PasteNodeContext = {
   clipboard: NodeClipboard;
@@ -324,6 +319,7 @@ export type PasteNodeContext = {
   selectedId: string | null;
   currentPagePath: string | null;
   insertables: ReadonlyArray<InsertableInfo>;
+  taken?: ReadonlySet<string>;
 };
 
 export async function pasteNode(
@@ -366,27 +362,34 @@ export async function pasteNode(
     }
     carriedImports.push({ name: imp.name, path: nextPath || imp.path || '' });
   }
-  const renames = elementClassRenames(clip.node, classesIn(model.nodes));
-  const clone = cloneWithNewIds(clip.node, renames);
-  const extendUndo = renames.size ? await deps.copyClassSheets(renames) : undefined;
-  // One mutation, so the paste and the bindings it lost undo as one step (#759).
+  const planned = await planCopiedClasses(
+    deps,
+    model,
+    {
+      type: 'paste',
+      node: clip.node,
+      selectedId,
+      resolvedImports: resolved,
+      carriedImports,
+      statements: carried.statements,
+      insertables: [...insertables],
+    },
+    ctx.taken,
+  );
+  const picked: { id: string | null } = { id: null };
   deps.applyMutation(
     (m) => {
-      const pasted = pasteSubtree(withElementClassRules(m, renames), {
-        node: clone,
-        selectedId,
-        resolvedImports: resolved,
-        carriedImports,
-        statements: carried.statements,
-        insertables: [...insertables],
-      }).model;
-      const inScope = loopVarsAt(pasted.nodes, clone.id);
+      const result = planned.apply(m);
+      const id = result.nodeId;
+      picked.id = id;
+      if (!id) return { model: result.model };
+      const inScope = loopVarsAt(result.model.nodes, id);
       const lost = (clip.vars || []).filter((v: string) => !inScope.includes(v));
-      return stripBindingsAt(pasted, clone.id, lost);
+      return stripBindingsAt(result.model, id, lost);
     },
-    { label: `Paste ${nameOf(clip.node) || 'text'}`, immediate: true, extendUndo },
+    { label: `Paste ${nameOf(clip.node) || 'text'}`, immediate: true, extendUndo: planned.extendUndo },
   );
-  deps.setSelectedId(clone.id);
+  if (picked.id) deps.setSelectedId(picked.id);
   const brought = [
     ...carriedImports.map((i) => i.name),
     ...carried.statements.map((s) => s.name),
@@ -401,24 +404,29 @@ export async function pasteNode(
 
 export type DuplicateNodeDeps = {
   applyMutation: ApplyMutation;
-  copyClassSheets: CopyClassSheets;
-};
+} & ElementClassSheetDeps;
 
 export async function duplicateNode(
   deps: DuplicateNodeDeps,
-  ctx: { model: PageModel; nodeId: string },
+  ctx: { model: PageModel; nodeId: string; taken?: ReadonlySet<string> },
 ): Promise<void> {
   const src = findNodeById(ctx.model.nodes, ctx.nodeId);
   if (!src) return;
-  const renames = elementClassRenames(src, classesIn(ctx.model.nodes));
-  const refused = duplicateNodeModel(ctx.model, ctx.nodeId).toast?.kind === 'error';
-  const extendUndo = renames.size && !refused ? await deps.copyClassSheets(renames) : undefined;
+  const refused = duplicateNodeModel(ctx.model, ctx.nodeId).toast;
+  if (refused?.kind === 'error') {
+    deps.applyMutation(() => ({ model: ctx.model, toast: refused }), {
+      label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`,
+      immediate: true,
+    });
+    return;
+  }
+  const planned = await planCopiedClasses(deps, ctx.model, { type: 'duplicate', nodeId: ctx.nodeId }, ctx.taken);
   deps.applyMutation(
     (m) => {
-      const result = duplicateNodeModel(m, ctx.nodeId, renames);
-      return { model: result.model, suggestedNextId: result.newNodeId, ...(result.toast ? { toast: result.toast } : {}) };
+      const result = planned.apply(m);
+      return { model: result.model, ...(result.nodeId ? { suggestedNextId: result.nodeId } : {}) };
     },
-    { label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`, immediate: true, extendUndo },
+    { label: `Duplicate ${describeNode(ctx.model, ctx.nodeId)}`, immediate: true, extendUndo: planned.extendUndo },
   );
 }
 

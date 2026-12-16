@@ -1,20 +1,26 @@
 import { namesIn, withClass } from '../class/classAttr.ts';
+import { copyClassRules } from '../css/copyClassRules.ts';
 import { removeClassRules } from '../css/removeClassRules.ts';
 import { isElementStylesheetPath } from '../../shared/cascadeLayers.ts';
-import { isElementClass, mintElementClass } from '../../shared/elementClass.ts';
-import type { PageModel } from '../../shared/domain/pageModel.ts';
+import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
+import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { PropValue } from '../../shared/domain/pageNode.ts';
-import { classesIn } from './elementClasses.ts';
+import { classesIn, withElementClassRules } from './elementClasses.ts';
 import type { Insertable } from './insertable.ts';
 import { childrenOf, hasProps, nameOf, propsOf, type Node } from './node.ts';
+import { unlinkComponent } from './unlinkComponent.ts';
 import {
   changeElementTag,
   changeNodeKind,
+  cloneWithNewIds,
+  duplicateNode,
   insertAstroAsset,
   insertComponent,
   insertNode,
+  pasteSubtree,
   type ImportPaths,
   type MoveTarget,
+  type PasteSubtreeOptions,
 } from './pageModel.ts';
 import { findNodeById } from './pageModelQueries.ts';
 import { producePageModel } from './pageModelProduce.ts';
@@ -64,7 +70,18 @@ export type ElementClassEdit =
       insertables: Insertable[];
       importPath?: string;
       acceptsClass: boolean;
-    };
+    }
+  | { type: 'duplicate'; nodeId: string }
+  | {
+      type: 'paste';
+      node: Node;
+      selectedId?: string | null;
+      resolvedImports?: PasteSubtreeOptions['resolvedImports'];
+      carriedImports?: PageImport[];
+      statements?: PasteSubtreeOptions['statements'];
+      insertables?: Insertable[];
+    }
+  | { type: 'unlink'; instanceId: string; component: PageModel; imports?: PageImport[] };
 
 export type ElementClassMutation = {
   model: PageModel;
@@ -93,6 +110,12 @@ export function applyElementClassEdit(input: EditInput): ElementClassMutation {
       return applyChangeTag(input, input.edit);
     case 'change-kind':
       return applyChangeKind(input, input.edit);
+    case 'duplicate':
+      return applyDuplicate(input, input.edit);
+    case 'paste':
+      return applyPaste(input, input.edit);
+    case 'unlink':
+      return applyUnlink(input, input.edit);
     default: {
       const unexpected: never = input.edit;
       return unexpected;
@@ -165,6 +188,80 @@ function applyChangeKind(
   return stripRefused(changed.model, edit.nodeId, input.stylesheets);
 }
 
+function applyDuplicate(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'duplicate' }>,
+): ElementClassMutation {
+  const src = findNodeById(input.model.nodes, edit.nodeId);
+  if (!src) return done(input.model, input.stylesheets, null, null);
+  const duplicated = duplicateNode(input.model, edit.nodeId);
+  if (duplicated.toast?.kind === 'error') return done(input.model, input.stylesheets, null, edit.nodeId);
+  const renames = new Map<ElementClass, ElementClass>();
+  const taken = takenNames(duplicated.model, input.taken, null);
+  const random = randomOf(input);
+  const reissued = producePageModel(duplicated.model, (draft) => {
+    const node = findNodeById(draft.nodes, duplicated.newNodeId);
+    if (node) reissue(node, taken, random, renames);
+  });
+  return done(
+    withElementClassRules(reissued, renames),
+    copyElementRules(input.stylesheets, renames),
+    null,
+    duplicated.newNodeId,
+  );
+}
+
+function applyPaste(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'paste' }>,
+): ElementClassMutation {
+  const clone = cloneWithNewIds(edit.node);
+  const renames = new Map<ElementClass, ElementClass>();
+  reissue(clone, takenNames(input.model, input.taken, clone), randomOf(input), renames);
+  const pasted = pasteSubtree(input.model, {
+    node: clone,
+    ...(edit.selectedId !== undefined ? { selectedId: edit.selectedId } : {}),
+    ...(edit.resolvedImports !== undefined ? { resolvedImports: edit.resolvedImports } : {}),
+    ...(edit.carriedImports !== undefined ? { carriedImports: edit.carriedImports } : {}),
+    ...(edit.statements !== undefined ? { statements: edit.statements } : {}),
+    ...(edit.insertables !== undefined ? { insertables: edit.insertables } : {}),
+  }).model;
+  return done(
+    withElementClassRules(pasted, renames),
+    copyElementRules(input.stylesheets, renames),
+    null,
+    clone.id,
+  );
+}
+
+function applyUnlink(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'unlink' }>,
+): ElementClassMutation {
+  const unlinked = unlinkComponent(input.model, {
+    instanceId: edit.instanceId,
+    component: structuredClone(edit.component),
+    ...(edit.imports !== undefined ? { imports: edit.imports } : {}),
+  });
+  if (unlinked.error) return done(input.model, input.stylesheets, unlinked.error, null);
+  const renames = new Map<ElementClass, ElementClass>();
+  const taken = takenNames(unlinked.model, input.taken, null);
+  const random = randomOf(input);
+  const reissued = producePageModel(unlinked.model, (draft) => {
+    for (const id of unlinked.nodeIds) {
+      const node = findNodeById(draft.nodes, id);
+      if (node) reissue(node, taken, random, renames);
+    }
+  });
+  const notice = unlinked.warnings.length > 0 ? unlinked.warnings.join(' ') : null;
+  return done(
+    withElementClassRules(reissued, renames),
+    copyElementRules(input.stylesheets, renames),
+    notice,
+    unlinked.nodeIds[0] ?? null,
+  );
+}
+
 function stampAt(model: PageModel, nodeId: string, acceptsClass: boolean, input: EditInput): PageModel {
   if (!acceptsClass) return model;
   const taken = takenNames(model, input.taken, null);
@@ -184,6 +281,56 @@ function stamp(node: Node, acceptsClass: boolean, taken: Set<string>, random: ()
   const kids = childrenOf(node);
   if (!kids) return;
   for (const kid of kids) stamp(kid, acceptsClass, taken, random);
+}
+
+function reissue(
+  node: Node,
+  taken: Set<string>,
+  random: () => number,
+  renames: Map<ElementClass, ElementClass>,
+): void {
+  if (hasProps(node) && node.props) {
+    for (const key of CLASS_KEYS) {
+      const prop = node.props[key];
+      if (!prop) continue;
+      if (prop.type === 'string') {
+        node.props[key] = { type: 'string', value: prop.value.replace(/\S+/g, (word) => renamed(word, taken, random, renames)) };
+      } else if (prop.type === 'expr') {
+        node.props[key] = { type: 'expr', value: replaceQuoted(prop.value, (word) => renamed(word, taken, random, renames)) };
+      }
+    }
+  }
+  if (wantsBox(node, false) && !carriesElementClass(node)) {
+    const name = mintElementClass(taken, random);
+    taken.add(name);
+    writeClass(node, name);
+  }
+  const kids = childrenOf(node);
+  if (!kids) return;
+  for (const kid of kids) reissue(kid, taken, random, renames);
+}
+
+function renamed(
+  word: string,
+  taken: Set<string>,
+  random: () => number,
+  renames: Map<ElementClass, ElementClass>,
+): string {
+  if (!isElementClass(word)) return word;
+  const have = renames.get(word);
+  if (have) return have;
+  const next = mintElementClass(taken, random);
+  taken.add(next);
+  renames.set(word, next);
+  return next;
+}
+
+function replaceQuoted(value: string, rename: (word: string) => string): string {
+  return value.replace(/"([^"\\]*)"|'([^'\\]*)'|`([^`\\]*)`/g, (full, dq?: string, sq?: string, tq?: string) => {
+    const inner = dq ?? sq ?? tq ?? '';
+    const quote = full.charAt(0);
+    return `${quote}${inner.replace(/\S+/g, (word) => rename(word))}${quote}`;
+  });
 }
 
 function wantsBox(node: Node, acceptsClass: boolean): boolean {
@@ -297,6 +444,22 @@ function stripExpression(value: string): { next: PropValue | null; removed: stri
 function isBlankClassExpr(value: string): boolean {
   const trimmed = value.trim();
   return trimmed === '' || trimmed === '[]' || trimmed === '""' || trimmed === "''" || trimmed === '``';
+}
+
+function copyElementRules(
+  sheets: readonly Stylesheet[],
+  renames: ReadonlyMap<string, string>,
+): readonly Stylesheet[] {
+  if (renames.size === 0) return sheets;
+  let changed = false;
+  const next = sheets.map((sheet) => {
+    if (!isElementStylesheetPath(sheet.path)) return sheet;
+    const css = copyClassRules(sheet.css, renames);
+    if (css === sheet.css) return sheet;
+    changed = true;
+    return { path: sheet.path, css };
+  });
+  return changed ? next : sheets;
 }
 
 function dropRules(sheets: readonly Stylesheet[], names: ReadonlySet<string>): readonly Stylesheet[] {

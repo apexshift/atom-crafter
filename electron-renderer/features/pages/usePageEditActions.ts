@@ -20,7 +20,6 @@ import { canConvertNode as nodeCanConvert, canUnlinkNode as nodeCanUnlink } from
 import { convertToComponent } from "./use-cases/convertToComponent.ts";
 import {
   commitSheetEdits as commitSheetEditsUseCase,
-  copyClassSheets as copyClassSheetsUseCase,
   readElementSheets as readElementSheetsUseCase,
   type SheetText,
 } from "./use-cases/elementClassSheets.ts";
@@ -43,8 +42,6 @@ import {
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
 import { isParent } from '../../../engine/page/node';
-import type { ElementClassRenames } from '../../../engine/page/elementClasses.ts';
-
 type ComponentUsageResult = {
   files?: { rel: string; path: string; kind: string; count: number }[];
   total?: number;
@@ -155,6 +152,17 @@ export function usePageEditActions({
     [requestConvert, pageNodeContext],
   );
 
+  const readElementSheets = useCallback(
+    () => readElementSheetsUseCase(styleRepo, projectRef.current?.path),
+    [projectRef],
+  );
+
+  const commitSheetEdits = useCallback(
+    (before: readonly SheetText[], after: readonly SheetText[]) =>
+      commitSheetEditsUseCase(styleRepo, before, after),
+    [],
+  );
+
   const canUnlinkNode = useCallback((nodeId: string) => nodeCanUnlink(pageNodeContext(nodeId)), [pageNodeContext]);
   const unlinkNode = useCallback(
     async (nodeId: string) => {
@@ -167,6 +175,8 @@ export function usePageEditActions({
           showToast,
           setSelectedId: useSelectionStore.getState().setSelectedId,
           confirm: confirmDialog,
+          readElementSheets,
+          commitSheetEdits,
         },
         {
           ...pageNodeContext(nodeId),
@@ -174,10 +184,11 @@ export function usePageEditActions({
           projectPath: projectRef.current?.path ?? null,
           scanComponents: components,
           scanLayouts: layouts,
+          taken: new Set(usePageStore.getState().projectClasses),
         },
       );
     },
-    [applyMutation, components, layouts, showToast, pageStateRef, projectRef, pageNodeContext],
+    [applyMutation, commitSheetEdits, components, layouts, readElementSheets, showToast, pageStateRef, projectRef, pageNodeContext],
   );
 
   const deleteComponent = useCallback(
@@ -365,29 +376,16 @@ export function usePageEditActions({
     [showToast, pageStateRef],
   );
 
-  const copyClassSheets = useCallback(
-    (renames: ElementClassRenames) => copyClassSheetsUseCase(styleRepo, projectRef.current?.path, renames),
-    [projectRef],
-  );
-
-  const readElementSheets = useCallback(
-    () => readElementSheetsUseCase(styleRepo, projectRef.current?.path),
-    [projectRef],
-  );
-
-  const commitSheetEdits = useCallback(
-    (before: readonly SheetText[], after: readonly SheetText[]) =>
-      commitSheetEditsUseCase(styleRepo, before, after),
-    [],
-  );
-
   const duplicateNode = useCallback(
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      void duplicateNodeUseCase({ applyMutation, copyClassSheets }, { model: state.model, nodeId });
+      void duplicateNodeUseCase(
+        { applyMutation, readElementSheets, commitSheetEdits },
+        { model: state.model, nodeId, taken: new Set(usePageStore.getState().projectClasses) },
+      );
     },
-    [applyMutation, copyClassSheets, pageStateRef],
+    [applyMutation, readElementSheets, commitSheetEdits, pageStateRef],
   );
 
   const pasteNode = useCallback(async () => {
@@ -401,7 +399,8 @@ export function usePageEditActions({
         resolveImportPath,
         showToast,
         setSelectedId: useSelectionStore.getState().setSelectedId,
-        copyClassSheets,
+        readElementSheets,
+        commitSheetEdits,
       },
       {
         clipboard: clip,
@@ -409,9 +408,10 @@ export function usePageEditActions({
         selectedId: selectedIdRef.current,
         currentPagePath: filePathOf(pageStateRef.current.currentPage),
         insertables,
+        taken: new Set(usePageStore.getState().projectClasses),
       },
     );
-  }, [applyMutation, copyClassSheets, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
+  }, [applyMutation, readElementSheets, commitSheetEdits, insertables, resolveImportPath, showToast, pageStateRef, selectedIdRef]);
 
   const addClassToNode = useCallback(
     (nodeId: string, className: string, undo?: { label?: string; extendUndo?: UndoExtender }) => {
