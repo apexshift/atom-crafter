@@ -10,9 +10,6 @@ import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
 import {
-  insertNode,
-  insertComponent,
-  insertAstroAsset,
   replaceWithComponent,
   type Node,
   type PageModel,
@@ -20,6 +17,7 @@ import {
   type MoveTarget,
   type Toast,
 } from '../../../engine/page/pageModel';
+import { mintedInsert } from './mintedInsert.ts';
 import {
   insertTargetFor as placeInsert,
   type InsertItem,
@@ -259,12 +257,14 @@ export function useCanvasActionHandlers({
       let nodeId: string | null = null;
       applyMutation(
         (model) => {
-          const result = insertComponent(model, {
+          const result = mintedInsert(model, {
+            type: 'insert-component',
             name: comp.name,
             target,
             importPaths: paths,
-            slots: comp.slots,
+            ...(comp.slots !== undefined ? { slots: comp.slots } : {}),
             slotText: !!comp.slotText,
+            acceptsClass: comp.acceptsClass === true,
           });
           nodeId = result.nodeId ?? null;
           return result;
@@ -319,7 +319,8 @@ export function useCanvasActionHandlers({
         let assetId: string | null = null;
         applyMutation(
           (model) => {
-            const result = insertAstroAsset(model, {
+            const result = mintedInsert(model, {
+              type: 'insert-asset',
               name: item.name || 'Image',
               target,
             });
@@ -373,7 +374,7 @@ export function useCanvasActionHandlers({
         node = { id, kind: 'raw', name: item.type, props: {}, inner: '' };
       }
       if (!node) return;
-      applyMutation((model) => insertNode(model, node!, target), {
+      applyMutation((model) => mintedInsert(model, { type: 'insert-node', node: node!, target }), {
         label: `Insert ${nodeNoun(node)}`,
         immediate: true,
       });
@@ -544,12 +545,14 @@ export function useCanvasActionHandlers({
         let nodeId: string | null = null;
         applyMutation(
           (m) => {
-            const result = insertComponent(m, {
+            const result = mintedInsert(m, {
+              type: 'insert-component',
               name: comp.name,
               target,
               importPaths: paths,
-              slots: comp.slots,
+              ...(comp.slots !== undefined ? { slots: comp.slots } : {}),
               slotText: false,
+              acceptsClass: comp.acceptsClass === true,
             });
             nodeId = result.nodeId ?? null;
             return result;

@@ -118,6 +118,7 @@ export type ScanComponent = PaletteComponent & {
   slots?: string[];
   slotText?: boolean;
   hasRest?: boolean;
+  acceptsClass?: boolean;
   extendsTag?: string | null;
   renderTag?: { tag?: string; prop?: string; options?: string[] } | null;
   schema?: unknown[];

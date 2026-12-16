@@ -112,7 +112,7 @@ export function componentFile({ projectPath, pagePath, name, nodes, imports = []
   // A new component from nothing: a div to put things in, and the style and
   // script blocks it will want, so the first edit is typing rather than adding.
   if (blank) {
-    const text = `<div></div>\n\n${STARTER_BLOCKS}`;
+    const text = `---\nconst { class: className } = Astro.props;\n---\n<div class={className}></div>\n\n${STARTER_BLOCKS}`;
     return { path: target, rel: toPosix(path.relative(projectPath, target)), text };
   }
 

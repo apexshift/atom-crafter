@@ -59,6 +59,7 @@ export type ProjectScanComponent = {
   slotText: boolean;
   renderTag: unknown;
   hasRest: boolean;
+  acceptsClass: boolean;
 };
 
 export type ProjectScanResult = {

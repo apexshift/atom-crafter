@@ -38,6 +38,16 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Changed
 
+- **Element class on insert.** Inserting a box writes an element class in that
+  insert's own undo step. Text, comments, expressions, loops, conditions,
+  pseudo layers, and tags that do not render a box (`head`, `title`, `meta`,
+  `link`, `base`, `script`, `style`, `template`, `slot`, `br`, `wbr`) get
+  none. `html` and `body` get one. A component instance gets one only when
+  the component destructures `class` or spreads the rest of its props. When
+  it does not, the Style panel says so and offers Open component. Change tag
+  keeps the class. Converting an element to a component that does not accept
+  `class` removes the class and its rules from `src/styles/elements.css`,
+  with a notice. Opening a page or selecting an element does not mint one.
 - **Element class names.** A newly minted element class is `ace-` plus six
   random characters and two Luhn check characters, and it contains a digit.
   The app recognises one from the name alone. A hand-written name, and an

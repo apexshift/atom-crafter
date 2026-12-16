@@ -69,6 +69,7 @@ import {
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
 import { parseExtendsTag, parseSlots, defaultSlotInline, rootTag, type RootTagResult } from '../../engine/astro/slots.ts';
+import { componentAcceptsClass } from '../../engine/astro/acceptsClass.ts';
 
 const isWin = process.platform === 'win32';
 
@@ -365,6 +366,7 @@ interface SafeSchema {
   slotText: boolean;
   renderTag: RootTagResult;
   hasRest: boolean;
+  acceptsClass: boolean;
 }
 
 function safeSchema(filePath: string, projectPath: string): SafeSchema {
@@ -389,9 +391,10 @@ function safeSchema(filePath: string, projectPath: string): SafeSchema {
       // tripped over any `}` in front of it (`containerAttrs = {}, ...rest`).
       // The optional `: Type` covers an annotated destructure.
       hasRest: /\.\.\.\s*\w+\s*\}\s*(?::[^=]+)?=\s*Astro\.props/.test(source),
+      acceptsClass: componentAcceptsClass(source),
     };
   } catch {
-    return { schema: [], extendsTag: null, slots: [], slotText: false, renderTag: null, hasRest: false };
+    return { schema: [], extendsTag: null, slots: [], slotText: false, renderTag: null, hasRest: false, acceptsClass: false };
   }
 }
 

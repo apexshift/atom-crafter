@@ -85,6 +85,8 @@ export interface StylePanelProps {
   onCreateStylesheet?: () => void;
   onCreateStyleBlock?: () => void;
   onEnsureElementImport?: () => void;
+  classRefused?: { name: string; nodeId: string } | null;
+  onOpenComponent?: ((name: string, nodeId: string) => void) | null;
 }
 
 export default function StylePanel({
@@ -114,6 +116,8 @@ export default function StylePanel({
   onCreateStylesheet,
   onCreateStyleBlock,
   onEnsureElementImport,
+  classRefused,
+  onOpenComponent,
 }: StylePanelProps) {
   const storeRenderedClasses = useSelectionStore(selectSelectedClasses);
   const liveRenderedClasses = renderedClasses ?? storeRenderedClasses;
@@ -237,7 +241,14 @@ export default function StylePanel({
               </button>
             </div>
           ) : null}
-          {hasStyleSurface === false ? (
+          {classRefused ? (
+            <div className="props-empty">
+              <div role="status">This component doesn't accept a class.</div>
+              <button type="button" onClick={() => onOpenComponent?.(classRefused.name, classRefused.nodeId)}>
+                Open component
+              </button>
+            </div>
+          ) : hasStyleSurface === false ? (
             <EmbedEditor
               hasStyleSurface={false}
               onCreateStylesheet={onCreateStylesheet}
