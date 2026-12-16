@@ -350,6 +350,42 @@ describe('usePageModel — coalesce', () => {
     unmount();
   });
 
+  test('a coalesced step still runs the newer undo before the older one', async () => {
+    const { result, unmount } = mount();
+    act(() => {
+      result.current.setPageState(editable(page([element('h', 'h1')])));
+    });
+    const order: string[] = [];
+    act(() => {
+      result.current.pushCommand({
+        label: 'first',
+        coalesceKey: 'sheet',
+        undo: () => { order.push('older'); },
+        redo: () => { order.push('older-redo'); },
+      });
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+      result.current.pushCommand({
+        label: 'second',
+        coalesceKey: 'sheet',
+        undo: () => { order.push('newer'); },
+        redo: () => { order.push('newer-redo'); },
+      });
+    });
+    expect(result.current.historySteps.past).toEqual(['second']);
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(order).toEqual(['newer', 'older']);
+    order.length = 0;
+    await act(async () => {
+      await result.current.redo();
+    });
+    expect(order).toEqual(['newer-redo']);
+    unmount();
+  });
+
   test('the same key after 800 ms is a new undo step', async () => {
     const { result, unmount } = mount();
     act(() => {

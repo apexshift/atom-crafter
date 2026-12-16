@@ -93,12 +93,6 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
     [enqueue, step]
   );
 
-  // Records an already-performed change. `undo` and `redo` do the work
-  // themselves (rewrite the file, restore the entry, rename back). Consecutive
-  // commands sharing a coalesceKey inside the same burst collapse into one
-  // step — the first one's `undo` (the oldest state) is kept and the newest
-  // `redo` and label replace the previous. `page` marks a page edit; page edits
-  // only ever coalesce with page edits so a shared key can't mix the two scopes.
   const record = useCallback(
     (cmd: UndoCommand, page = false) => {
       const h = historyRef.current;
@@ -112,6 +106,11 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
         prev.coalesceKey === cmd.coalesceKey &&
         pageCommandsRef.current.has(prev) === page;
       if (coalesce) {
+        const older = prev.undo;
+        prev.undo = async () => {
+          await cmd.undo();
+          await older();
+        };
         prev.redo = cmd.redo;
         prev.label = cmd.label;
       } else {
