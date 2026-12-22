@@ -78,6 +78,45 @@ describe('Rename a class from its chip', () => {
     return input;
   };
 
+  test('an element chip offers Move to a class… and not Rename', async () => {
+    const move = vi.fn(async () => {});
+    const reader = fakeHostReader({
+      nodes: [{ id: 'n1', kind: 'element', name: 'h1' }],
+      selectedId: 'n1',
+      projectClasses: ['ace-8oo2erj1', 'card'],
+      markupClasses: ['hero'],
+      renameClass: rename,
+      moveToClass: move,
+    });
+    await act(async () => {
+      root.render(
+        <HostReaderContext.Provider value={reader}>
+          <SelectorPicker
+            selectors={[chip('.ace-8oo2erj1')]}
+            suggestions={[]}
+            activeSelector=".ace-8oo2erj1"
+            activePicked
+            chipHome="element"
+            busy={false}
+            loading={false}
+            onSelect={(s) => selected.push(s)}
+            onDeselect={() => {}}
+            onAdd={() => {}}
+          />
+        </HostReaderContext.Provider>,
+      );
+    });
+    expect(renameButton('ace-8oo2erj1')).toBeNull();
+    const moveButton = host.querySelector<HTMLButtonElement>('button[aria-label="Move to a class…"]');
+    expect(moveButton).not.toBeNull();
+    await act(async () => { moveButton?.click(); });
+    const field = host.querySelector<HTMLInputElement>('input[aria-label="Class to move styles to"]');
+    if (!field) throw new Error('move field missing');
+    await act(async () => { typeInto(field, 'hero'); });
+    await act(async () => { press(field, 'Enter'); });
+    expect(move).toHaveBeenCalledWith('n1', 'hero');
+  });
+
   test('only the active plain class chip offers a rename', async () => {
     await show('.atom-k3f9q2', [chip('.atom-k3f9q2'), chip('.card'), chip('.card:hover')]);
     expect(renameButton('atom-k3f9q2')).not.toBeNull();

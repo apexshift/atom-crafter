@@ -36,6 +36,7 @@ function StructureBody() {
     canUnlinkNode,
     pasteNode,
     hasClipboard,
+    moveToClass,
     setRawSource,
   } = useEditorPanel();
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
@@ -80,6 +81,7 @@ function StructureBody() {
       canConvertNode={canConvertNode}
       onPasteNode={pasteNode}
       hasClipboard={hasClipboard}
+      onMoveToClass={(nodeId, className) => { void moveToClass(nodeId, className); }}
       onRawChange={setRawSource}
     />
   );

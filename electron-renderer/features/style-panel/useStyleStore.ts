@@ -75,6 +75,7 @@ export type HostCallbacks = {
     undo?: { label?: string; extendUndo?: UndoExtender },
   ) => void) | null
   renameClass: ((from: string, to: string) => Promise<boolean>) | null
+  moveToClass: ((nodeId: string, className: string) => Promise<void>) | null
   /** What the spacing box is pointing at, for the canvas overlay. Null when the
    *  pointer leaves the spacing control. */
   onSpacingHover: ((hover: SpacingHover | null) => void) | null
@@ -90,6 +91,7 @@ const NULL_HOST_CALLBACKS: HostCallbacks = {
   addClass: null,
   addOwnClasses: null,
   renameClass: null,
+  moveToClass: null,
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,
@@ -101,6 +103,7 @@ export const HOST_CALLBACK_KEYS = [
   'addClass',
   'addOwnClasses',
   'renameClass',
+  'moveToClass',
   'onSpacingHover',
   'pathOf',
   'recordUndo',

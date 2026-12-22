@@ -286,6 +286,41 @@ describe('structure — the context menu', () => {
     return { container, root };
   };
 
+  test('Move styles to a class… is in the labels-and-styles group when the node has an element class', async () => {
+    const moved: Array<{ id: string; name: string }> = [];
+    const node: Node = {
+      id: 'hero',
+      kind: 'element',
+      name: 'h1',
+      props: { class: { type: 'string', value: 'ace-8oo2erj1' } },
+      children: [],
+    };
+    const { container, root } = await setup({
+      pageState: { editable: true, model: { nodes: [node], imports: [] } },
+      onMoveToClass: (id: string, name: string) => moved.push({ id, name }),
+    });
+    try {
+      await rightClick(container, 'hero');
+      const moveItem = item(/move styles to a class/i);
+      expect(!!moveItem, 'the menu offers it').toBe(true);
+      expect(moveItem?.closest('[data-menu-group="labels-and-styles"]'), 'in the labels-and-styles group').not.toBeNull();
+      await act(async () => { moveItem!.click(); await settle(5); });
+      const field = document.querySelector<HTMLInputElement>('input[aria-label="Class to move styles to"]');
+      if (!field) throw new Error('move field missing');
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, 'hero');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await settle(5);
+      });
+      expect(moved).toEqual([{ id: 'hero', name: 'hero' }]);
+    } finally {
+      root.unmount();
+      container.remove();
+    }
+  });
+
   test('Convert to component acts on the row that was right-clicked', async () => {
     const converted: string[] = [];
     const { container, root } = await setup({ onConvertNode: (id: string) => converted.push(id), canConvertNode: () => true });

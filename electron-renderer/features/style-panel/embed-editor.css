@@ -3735,6 +3735,19 @@ textarea.embed-editor_value-input.is-expanded {
 .embed-editor_selector-rename-button:hover:not(:disabled) {
   color: var(--color-text-primary);
 }
+.embed-editor_selector-move-button {
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  white-space: nowrap;
+}
+.embed-editor_selector-move-button:hover:not(:disabled) {
+  color: var(--color-text-primary);
+}
 .embed-editor_selector-rename-input {
   min-width: 12ch;
   min-height: var(--embed-editor_chip-h);
