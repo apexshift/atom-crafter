@@ -1,6 +1,6 @@
 import { namesIn, withClass } from '../class/classAttr.ts';
 import { copyClassRules } from '../css/copyClassRules.ts';
-import { brokenClassNotice, moveBrokenElementRules } from '../css/moveBrokenElementClass.ts';
+import { brokenClassNotice, moveBrokenElementRules, moveElementRulesToClass } from '../css/moveBrokenElementClass.ts';
 import { removeClassRules } from '../css/removeClassRules.ts';
 import { isElementStylesheetPath } from '../../shared/cascadeLayers.ts';
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
@@ -19,6 +19,7 @@ import {
   insertComponent,
   insertNode,
   pasteSubtree,
+  addClass,
   type ImportPaths,
   type MoveTarget,
   type PasteSubtreeOptions,
@@ -83,7 +84,8 @@ export type ElementClassEdit =
       insertables?: Insertable[];
     }
   | { type: 'unlink'; instanceId: string; component: PageModel; imports?: PageImport[] }
-  | { type: 'settle-broken-classes'; surface: string };
+  | { type: 'settle-broken-classes'; surface: string }
+  | { type: 'move-to-class'; nodeId: string; className: string; surface: string };
 
 export type ElementClassMutation = {
   model: PageModel;
@@ -120,6 +122,8 @@ export function applyElementClassEdit(input: EditInput): ElementClassMutation {
       return applyUnlink(input, input.edit);
     case 'settle-broken-classes':
       return applySettleBroken(input, input.edit);
+    case 'move-to-class':
+      return applyMoveToClass(input, input.edit);
     default: {
       const unexpected: never = input.edit;
       return unexpected;
@@ -264,6 +268,43 @@ function applyUnlink(
     notice,
     unlinked.nodeIds[0] ?? null,
   );
+}
+
+function applyMoveToClass(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'move-to-class' }>,
+): ElementClassMutation {
+  const node = findNodeById(input.model.nodes, edit.nodeId);
+  const from = node ? elementClassName(node) : null;
+  const to = edit.className.trim();
+  if (!from || !to || from === to || isElementClass(to)) {
+    return done(input.model, input.stylesheets, null, edit.nodeId);
+  }
+  const added = addClass(input.model, edit.nodeId, to);
+  if (added.toast) return done(input.model, input.stylesheets, added.toast.msg, edit.nodeId);
+  const element = input.stylesheets.find((sheet) => isElementStylesheetPath(sheet.path));
+  const surface = input.stylesheets.find((sheet) => sheet.path === edit.surface);
+  if (!element || !surface || element.path === surface.path) {
+    return done(added.model, input.stylesheets, null, edit.nodeId);
+  }
+  const moved = moveElementRulesToClass(element.css, surface.css, from, to);
+  if (moved.moved.length === 0) return done(added.model, input.stylesheets, null, edit.nodeId);
+  const stylesheets = input.stylesheets.map((sheet) => {
+    if (sheet === element) return { path: sheet.path, css: moved.elementCss };
+    if (sheet === surface) return { path: sheet.path, css: moved.surfaceCss };
+    return sheet;
+  });
+  return done(added.model, stylesheets, null, edit.nodeId);
+}
+
+function elementClassName(node: Node): string | null {
+  const props = propsOf(node);
+  if (!props) return null;
+  for (const key of CLASS_KEYS) {
+    const found = namesIn(props[key]).find((name) => isElementClass(name));
+    if (found) return found;
+  }
+  return null;
 }
 
 function applySettleBroken(

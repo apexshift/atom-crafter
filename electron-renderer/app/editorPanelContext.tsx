@@ -127,6 +127,7 @@ export type EditorPanelContextValue = {
     undo?: { label?: string; extendUndo?: UndoExtender },
   ) => void;
   renameClass: (from: string, to: string) => Promise<boolean>;
+  moveToClass: (nodeId: string, className: string) => Promise<void>;
   setNodesHidden: (nodeIds: readonly string[], hidden: boolean) => void;
   writeStyleNode: (nodeId: string, css: string, immediate?: boolean) => boolean;
 };

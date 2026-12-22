@@ -13,6 +13,7 @@ import { isElementClass } from '../../../shared/elementClass.ts'
 import { useHostClassList } from './useHostClassList.ts'
 import { chipRole, clickChip, type ChipHome, type ChipRole } from './lib/element-tokens'
 import { ClassRename, renamableClass } from './ClassRename.tsx'
+import { MoveToClass } from './MoveToClass.tsx'
 
 // A selector the element can be targeted by, offered as an autocomplete suggestion:
 // its tag, each class, each data attribute (presence then valued), and its combo
@@ -251,7 +252,8 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
               const dimmed = sel.inContext === false
               const label = nestIdentity ?? sel.display ?? sel.text
               const elementChip = elementHomeChip && sel.text.startsWith('.') && isElementClass(sel.text.slice(1))
-              const renamable = active && !nestIdentity ? renamableClass(sel.text) : null
+              const renameName = active && !nestIdentity ? renamableClass(sel.text) : null
+              const renamable = renameName && !isElementClass(renameName) ? renameName : null
               const chip = (
                 <button
                   key={sel.key}
@@ -274,9 +276,15 @@ export function SelectorPicker({ selectors, suggestions, activeSelector, activeN
                   {elementChip ? <> <span className="embed-editor_selector-badge">element</span></> : null}
                 </button>
               )
-              return renamable ? (
-                <ClassRename key={sel.key} name={renamable} busy={busy} onRenamed={(to) => onSelect(`.${to}`)}>{chip}</ClassRename>
-              ) : chip
+              if (renamable) {
+                return (
+                  <ClassRename key={sel.key} name={renamable} busy={busy} onRenamed={(to) => onSelect(`.${to}`)}>{chip}</ClassRename>
+                )
+              }
+              if (elementChip) {
+                return <MoveToClass key={sel.key} busy={busy}>{chip}</MoveToClass>
+              }
+              return chip
             })}
           </div>
         ) : null}

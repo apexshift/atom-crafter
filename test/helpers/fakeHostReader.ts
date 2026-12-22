@@ -24,6 +24,7 @@ const EMPTY: HostSnapshot = {
   addClass: null,
   addOwnClasses: null,
   renameClass: null,
+  moveToClass: null,
   onSpacingHover: null,
   pathOf: null,
   recordUndo: null,

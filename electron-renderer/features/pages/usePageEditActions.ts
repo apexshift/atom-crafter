@@ -21,8 +21,10 @@ import { convertToComponent } from "./use-cases/convertToComponent.ts";
 import {
   commitSheetEdits as commitSheetEditsUseCase,
   readElementSheets as readElementSheetsUseCase,
+  readStyleSheets as readStyleSheetsUseCase,
   type SheetText,
 } from "./use-cases/elementClassSheets.ts";
+import { moveToClass as moveToClassUseCase } from "./use-cases/moveToClass.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
@@ -154,6 +156,11 @@ export function usePageEditActions({
 
   const readElementSheets = useCallback(
     () => readElementSheetsUseCase(styleRepo, projectRef.current?.path),
+    [projectRef],
+  );
+
+  const readStyleSheets = useCallback(
+    () => readStyleSheetsUseCase(styleRepo, projectRef.current?.path),
     [projectRef],
   );
 
@@ -453,6 +460,18 @@ export function usePageEditActions({
     [applyMutation],
   );
 
+  const moveToClass = useCallback(
+    async (nodeId: string, className: string) => {
+      const model = pageStateRef.current.pageState?.model;
+      if (!model) return;
+      await moveToClassUseCase(
+        { applyMutation, readStyleSheets, commitSheetEdits },
+        { model, nodeId, className },
+      );
+    },
+    [applyMutation, readStyleSheets, commitSheetEdits, pageStateRef],
+  );
+
   const renameClass = useCallback(
     async (from: string, to: string): Promise<boolean> => {
       const state = pageStateRef.current.pageState;
@@ -534,6 +553,7 @@ export function usePageEditActions({
     addClassToNodes,
     addOwnClasses,
     renameClass,
+    moveToClass,
     setNodesHidden,
     setAssetProp,
     changeNodeKind,

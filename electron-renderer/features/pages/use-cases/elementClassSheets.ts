@@ -58,17 +58,20 @@ function extendWithSheets(repo: SheetRepo, changes: readonly SheetChange[]): Und
 
 export type SheetText = { readonly path: string; readonly css: string };
 
-export async function readElementSheets(repo: SheetRepo, projectPath: string | undefined): Promise<SheetText[]> {
+export async function readStyleSheets(repo: SheetRepo, projectPath: string | undefined): Promise<SheetText[]> {
   const listed = await repo.listFiles(projectPath);
   if (!listed.ok) return [];
   const out: SheetText[] = [];
   for (const file of listed.value.files) {
-    if (!isElementStylesheetPath(file.path)) continue;
     const read = await repo.readFile(file.path);
     if (!read.ok) continue;
     out.push({ path: file.path, css: read.value.css });
   }
   return out;
+}
+
+export async function readElementSheets(repo: SheetRepo, projectPath: string | undefined): Promise<SheetText[]> {
+  return (await readStyleSheets(repo, projectPath)).filter((sheet) => isElementStylesheetPath(sheet.path));
 }
 
 export async function commitSheetEdits(

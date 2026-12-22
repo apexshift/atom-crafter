@@ -65,6 +65,7 @@ function StyleBody() {
     addClassToNodes,
     addOwnClasses,
     renameClass,
+    moveToClass,
     flushSave,
     setNodesHidden,
     historyTick,
@@ -162,6 +163,7 @@ function StyleBody() {
       }}
       onAddOwnClasses={addOwnClasses}
       onRenameClass={(from, to) => renameClassWithPreview({ flushSave, renameClass, showToast }, from, to)}
+      onMoveToClass={moveToClass}
       onSpacingHover={setSpacingHover}
       pathOf={(id) => pathFor(id)}
       projectClasses={projectClasses}

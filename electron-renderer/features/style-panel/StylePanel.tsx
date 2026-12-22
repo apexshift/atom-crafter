@@ -75,6 +75,7 @@ export interface StylePanelProps {
     undo?: { label?: string; extendUndo?: UndoExtender },
   ) => void) | null;
   onRenameClass?: ((from: string, to: string) => Promise<boolean>) | null;
+  onMoveToClass?: ((nodeId: string, className: string) => Promise<void>) | null;
   onSpacingHover?: ((hover: SpacingHover | null) => void) | null;
   renderedClasses?: string[];
   projectClasses?: string[];
@@ -106,6 +107,7 @@ export default function StylePanel({
   onAddClass,
   onAddOwnClasses,
   onRenameClass,
+  onMoveToClass,
   onSpacingHover,
   renderedClasses,
   projectClasses,
@@ -162,6 +164,7 @@ export default function StylePanel({
       addClass: onAddClass || null,
       addOwnClasses: onAddOwnClasses || null,
       renameClass: onRenameClass || null,
+      moveToClass: onMoveToClass || null,
       onSpacingHover: onSpacingHover || null,
     });
   }, [
@@ -184,6 +187,7 @@ export default function StylePanel({
     onAddClass,
     onAddOwnClasses,
     onRenameClass,
+    onMoveToClass,
     onSpacingHover,
   ]);
 
