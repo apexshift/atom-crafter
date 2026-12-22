@@ -489,6 +489,10 @@ export default function App() {
       flushSave={flushSave}
       reloadFromDisk={reloadFromDisk}
       refreshGit={refreshGit}
+      cancelPendingSave={cancelPendingSave}
+      getPageState={() => pageStateRef.current.pageState}
+      setPageState={setPageState}
+      patchCanvas={() => { tellCanvas({ type: MSG.patchNow }); }}
     />
   );
 }

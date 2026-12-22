@@ -61,6 +61,10 @@ export type EditorLayoutProps = {
   flushSave: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
   refreshGit: () => Promise<unknown>;
+  cancelPendingSave: () => void;
+  getPageState: () => EditorPageState;
+  setPageState: (state: EditorPageState) => void;
+  patchCanvas: () => void;
 };
 
 export function EditorLayout(props: EditorLayoutProps) {
@@ -95,6 +99,10 @@ export function EditorLayout(props: EditorLayoutProps) {
           projectPath={project.path}
           pushCommand={props.pushCommand}
           showToast={showToast}
+          cancelPendingSave={props.cancelPendingSave}
+          getPageState={props.getPageState}
+          setPageState={props.setPageState}
+          patchCanvas={props.patchCanvas}
         />
 
         {ideMode ? (

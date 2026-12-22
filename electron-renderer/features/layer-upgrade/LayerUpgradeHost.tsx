@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useExternalSync, useLoad } from '../../framework/index.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { ipc } from '../../platform/ipc.ts';
-import { CSS_LAYERS_VERSION, type CssLayersMarker } from '../../../shared/cascadeLayers.ts';
+import { pageRepo } from '../../platform/pageRepo.ts';
+import type { CssLayersMarker } from '../../../shared/cascadeLayers.ts';
 import type { LayerUpgradeInventory } from '../../../shared/layerUpgrade.ts';
 import type { UndoCommand } from '../../../engine/page/history.ts';
+import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import { cleanError } from '../../app/cleanError.ts';
-import { ipcLayerUpgradeIo, runLayerDecline, runLayerUpgrade } from './applyLayerUpgrade.ts';
+import { ipcLayerUpgradeIo, runLayerDecline, runLayerUpgrade, type LayerUpgradeSync } from './applyLayerUpgrade.ts';
+import { reloadOpenLayerUpgradeFiles } from './reloadOpenFiles.ts';
 import { LayerUpgradeBanner } from './LayerUpgradeBanner.tsx';
 import { LayerUpgradeDialog } from './LayerUpgradeDialog.tsx';
 import { ProjectSettingsDialog } from './ProjectSettingsDialog.tsx';
@@ -16,6 +19,10 @@ export type LayerUpgradeHostProps = {
   projectPath: string;
   pushCommand: (cmd: UndoCommand) => void;
   showToast: (msg: string, kind?: string) => void;
+  cancelPendingSave: () => void;
+  getPageState: () => EditorPageState;
+  setPageState: (state: EditorPageState) => void;
+  patchCanvas: () => void;
 };
 
 const workspace = () => useWorkspaceStore.getState();
@@ -24,7 +31,20 @@ function ticksOf(inventory: LayerUpgradeInventory): Set<string> {
   return new Set(inventory.items.map((item) => item.id));
 }
 
-export function LayerUpgradeHost({ projectPath, pushCommand, showToast }: LayerUpgradeHostProps) {
+function srcTextOf(value: unknown): string | null {
+  if (typeof value !== 'object' || value === null || !('text' in value)) return null;
+  return typeof value.text === 'string' ? value.text : null;
+}
+
+export function LayerUpgradeHost({
+  projectPath,
+  pushCommand,
+  showToast,
+  cancelPendingSave,
+  getPageState,
+  setPageState,
+  patchCanvas,
+}: LayerUpgradeHostProps) {
   const cssLayers = useWorkspaceStore((s) => s.cssLayers);
   const cssLayersLoaded = useWorkspaceStore((s) => s.cssLayersLoaded);
   const bannerDismissed = useWorkspaceStore((s) => s.layerBannerDismissed);
@@ -49,6 +69,44 @@ export function LayerUpgradeHost({ projectPath, pushCommand, showToast }: LayerU
     workspace().setCssLayers(loaded.value);
   }, [loaded]);
 
+  const sync: LayerUpgradeSync = {
+    beforeWrite: cancelPendingSave,
+    afterWrite: (rels) =>
+      reloadOpenLayerUpgradeFiles(
+        {
+          getPagePath: () => getPageState()?.path ?? null,
+          readPage: async (path) => {
+            const result = await pageRepo.read(path);
+            if (!result.ok) return null;
+            const value = result.value;
+            return {
+              editable: value.editable,
+              ...(value.model !== undefined ? { model: value.model } : {}),
+              ...(typeof value.source === 'string' ? { source: value.source } : {}),
+              ...(value.reason !== undefined ? { reason: value.reason } : {}),
+              ...(typeof value.digest === 'string' ? { digest: value.digest } : {}),
+              dirty: false,
+              path,
+            };
+          },
+          setPageState: (state) => setPageState(state),
+          patchCanvas,
+          getCodeWinRel: () => {
+            const win = workspace().codeWin;
+            return win?.kind === 'file' ? win.rel : null;
+          },
+          readSrcText: async (rel) => {
+            const result = await ipc.src.readText({ rel });
+            if (!result.ok) return null;
+            return srcTextOf(result.value);
+          },
+          setFileText: (text) => workspace().setFileText(text),
+        },
+        rels,
+      ),
+    setCssLayers: (marker) => workspace().setCssLayers(marker),
+  };
+
   const openChecklist = async () => {
     const result = await ipc.project.layerUpgradeInventory();
     if (!result.ok) {
@@ -65,8 +123,7 @@ export function LayerUpgradeHost({ projectPath, pushCommand, showToast }: LayerU
     if (!inventory) return;
     setBusy(true);
     try {
-      await runLayerUpgrade(ipcLayerUpgradeIo(), inventory, ticked, pushCommand);
-      workspace().setCssLayers(CSS_LAYERS_VERSION);
+      await runLayerUpgrade(ipcLayerUpgradeIo(), inventory, ticked, pushCommand, sync);
       workspace().setLayerUpgradeOpen(false);
       setInventory(null);
     } catch (err) {
@@ -79,8 +136,7 @@ export function LayerUpgradeHost({ projectPath, pushCommand, showToast }: LayerU
   const decline = async () => {
     setBusy(true);
     try {
-      const next = await runLayerDecline(ipcLayerUpgradeIo(), cssLayers, pushCommand);
-      workspace().setCssLayers(next);
+      await runLayerDecline(ipcLayerUpgradeIo(), cssLayers, pushCommand, sync);
       workspace().setLayerUpgradeOpen(false);
       setInventory(null);
     } catch (err) {

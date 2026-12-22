@@ -16,11 +16,13 @@ export function ProjectSettingsDialog({ cssLayers, onUpgrade, onClose }: Project
           {layered ? (
             <p className="layer-upgrade-empty">This project already uses cascade layers.</p>
           ) : (
-            <p className="layer-upgrade-empty">Offer this project one upgrade to cascade layers.</p>
+            <>
+              <p className="layer-upgrade-empty">Offer this project one upgrade to cascade layers.</p>
+              <button type="button" className="primary" onClick={onUpgrade}>
+                Upgrade styles to layers
+              </button>
+            </>
           )}
-          <button type="button" className="primary" onClick={onUpgrade}>
-            Upgrade styles to layers
-          </button>
         </div>
         <div className="modal-footer">
           <button type="button" onClick={onClose}>
