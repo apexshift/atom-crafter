@@ -76,4 +76,41 @@ describe('Settings — slot name', () => {
     expect(fieldNamed(m.host, 'title'), 'a component prop is the Props tab, not Settings').toBeUndefined();
     await m.done();
   });
+
+  test('the slot picker lists slots in the order the scanner returned', async () => {
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const node: TagNode = { id: 'copy', kind: 'element', name: 'p', props: {}, children: [] };
+    await act(async () => {
+      root.render(
+        <PropsPanel
+          node={node}
+          schema={[]}
+          slotOptions={['footer', 'default']}
+          allowAttrs
+          mode="settings"
+          projectPath="/p"
+          onSetProp={noop}
+          onSetProps={noop}
+          onRenameProp={noop}
+          onOpenCode={noop}
+          onSetText={noop}
+          onSetContent={noop}
+          onSetInline={noop}
+        />,
+      );
+    });
+    const field = fieldNamed(host, 'slot');
+    expect(field, 'Settings shows a slot picker').toBeTruthy();
+    const trigger = field?.querySelector('button');
+    if (!(trigger instanceof HTMLButtonElement)) throw new Error('slot picker has no button');
+    await act(async () => {
+      trigger.click();
+    });
+    const options = [...document.querySelectorAll('[role="option"]')].map((n) => n.textContent?.trim());
+    expect(options).toEqual(['footer', 'default']);
+    await act(async () => root.unmount());
+    host.remove();
+  });
 });

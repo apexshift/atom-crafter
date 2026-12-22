@@ -5,7 +5,10 @@ import {
   firstSharedClass,
   slotDataFromInsertables,
   STRUCTURE_CHIP_MAX,
+  STRUCTURE_HOST_MIN_PX,
   STRUCTURE_INDENT_PX,
+  STRUCTURE_ROW_MIN_PX,
+  STRUCTURE_SLOT_MIN_PX,
   structureRows,
   type StructureRowsInput,
 } from '../../electron-renderer/features/structure/rowList.ts';
@@ -192,7 +195,7 @@ describe('structureRows', () => {
     expect(row?.hasClassRules).toBe(true);
   });
 
-  test('slot data lists declared slots in source order, including empty ones', () => {
+  test('a layout is a boxed host and a component with two slots lists them in source order', () => {
     const child: Node = {
       id: 'copy',
       kind: 'element',
@@ -200,14 +203,98 @@ describe('structureRows', () => {
       props: { slot: { type: 'string', value: 'footer' } },
       children: [],
     };
-    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [child] };
-    const drawn = rows([host], { slotData: new Map([['card', ['header', 'footer']]]) });
-    expect(drawn.map((row) => `${row.kind}:${row.label || row.chip?.text}`)).toEqual([
-      'component:Card',
-      'slot-divider:header',
-      'slot-divider:footer',
-      'element:p',
+    const host: Node = {
+      id: 'card',
+      kind: 'component',
+      name: 'Card',
+      props: { slot: { type: 'string', value: 'footer' } },
+      children: [child],
+    };
+    const layout: Node = { id: 'layout', kind: 'component', name: 'Base', props: {}, children: [host] };
+    const drawn = rows([layout], {
+      slotData: new Map([
+        ['layout', ['header', 'footer']],
+        ['card', ['footer', 'header']],
+      ]),
+      collapsed: new Map([['card', false]]),
+    });
+    const layoutRow = drawn.find((row) => row.nodeId === 'layout');
+    expect(layoutRow?.box).toBe('layout');
+    expect(layoutRow?.kind).toBe('layout');
+    expect(drawn.filter((row) => row.parentKey === 'layout').map((row) => `${row.kind}:${row.label}`)).toEqual([
+      'slot:Slot / header',
+      'slot:Slot / footer',
     ]);
+    expect(drawn.find((row) => row.key === 'layout::slot::header')?.hint).toBe('Empty, drop here');
+    expect(drawn.find((row) => row.key === 'layout::slot::footer')?.hint).toBe('1');
+    const card = drawn.find((row) => row.nodeId === 'card' && row.kind === 'component');
+    expect(card?.box).toBe('component');
+    expect(card?.expandable).toBe(true);
+    expect(drawn.filter((row) => row.parentKey === 'card').map((row) => `${row.kind}:${row.label}`)).toEqual([
+      'slot:Slot / footer',
+      'slot:Slot / header',
+    ]);
+  });
+
+  test('children whose slot the host does not declare sit in an amber box', () => {
+    const stray: Node = {
+      id: 'stray',
+      kind: 'element',
+      name: 'p',
+      props: { slot: { type: 'string', value: 'aside' } },
+      children: [],
+    };
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [stray] };
+    const drawn = rows([host], { slotData: new Map([['card', ['header', 'footer']]]) });
+    const amber = drawn.find((row) => row.kind === 'undeclared');
+    expect(amber?.box).toBe('undeclared');
+    expect(amber?.label).toBe('not in layout');
+    expect(drawn.find((row) => row.nodeId === 'stray')?.parentKey).toBe('card::slot::undeclared');
+  });
+
+  test('a host with fewer than two slots has no slot boxes; a layout keeps its outer box', () => {
+    const inner: Node = { id: 'copy', kind: 'element', name: 'p', props: {}, children: [] };
+    const plain: Node = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: [inner] };
+    const layout: Node = { id: 'layout', kind: 'component', name: 'Base', props: {}, children: [plain] };
+    const drawn = rows([layout], {
+      slotData: new Map([
+        ['layout', ['default']],
+        ['btn', ['default']],
+      ]),
+      collapsed: new Map([['btn', false]]),
+    });
+    expect(drawn.find((row) => row.nodeId === 'layout')?.box).toBe('layout');
+    expect(drawn.some((row) => row.kind === 'slot')).toBe(false);
+    const button = drawn.find((row) => row.nodeId === 'btn');
+    expect(button?.box).toBeNull();
+    expect(button?.kind).toBe('component');
+    expect(drawn.find((row) => row.nodeId === 'copy')?.parentKey).toBe('btn');
+  });
+
+  test('indent restarts inside a slot while aria level keeps climbing', () => {
+    const copy: Node = { id: 'copy', kind: 'element', name: 'p', props: {}, children: [] };
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [copy] };
+    const drawn = rows([host], { slotData: new Map([['card', ['header', 'default']]]) });
+    const slot = drawn.find((row) => row.key === 'card::slot::default');
+    const child = drawn.find((row) => row.nodeId === 'copy');
+    expect(slot?.indentPx).toBe(0);
+    expect(child?.indentPx).toBe(0);
+    expect(child?.ariaLevel).toBeGreaterThan(slot?.ariaLevel ?? 0);
+    expect(child?.parentKey).toBe('card::slot::default');
+    expect(child?.slot).toBe('default');
+  });
+
+  test('a named slot element keeps its name as the row label', () => {
+    const node: Node = {
+      id: 'hole',
+      kind: 'element',
+      name: 'slot',
+      props: { name: { type: 'string', value: 'header' } },
+      children: [],
+    };
+    const [row] = rows([node]);
+    expect(row?.label).toBe('header');
+    expect(row?.chip?.text).toBe('slot');
   });
 
   test('a tag in no family has a disabled chip, and a family tag does not', () => {
@@ -219,6 +306,12 @@ describe('structureRows', () => {
     expect(html?.chip?.disabled).toBe(true);
     expect(img?.chip?.disabled).toBe(true);
     expect(heading?.chip?.disabled).toBe(false);
+  });
+
+  test('row, slot, and host boxes have the widths the panel paints', () => {
+    expect(STRUCTURE_ROW_MIN_PX).toBe(180);
+    expect(STRUCTURE_SLOT_MIN_PX).toBe(240);
+    expect(STRUCTURE_HOST_MIN_PX).toBe(260);
   });
 
   test('slotDataFromInsertables keys declared slots by instance id', () => {

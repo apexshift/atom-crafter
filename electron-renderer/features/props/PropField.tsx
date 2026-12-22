@@ -710,13 +710,22 @@ export function PropField({
   // fills. Unset = the default slot.
   if (name === 'slot' && Array.isArray(slotOptions) && slotOptions.length) {
     const raw = value?.value;
-    const named = slotOptions.filter((s) => s !== 'default');
-    // Keep an out-of-list current value selectable rather than losing it.
-    const opts = [
-      { value: '', label: 'default', dim: true },
-      ...(raw && raw !== 'default' && !named.includes(raw) ? [{ value: raw, label: raw }] : []),
-      ...named.map((s) => ({ value: s, label: s })),
-    ];
+    const seen = new Set<string>();
+    const opts: Array<{ value: string; label: string; dim?: boolean }> = [];
+    for (const slotName of slotOptions) {
+      if (slotName === 'default') {
+        if (seen.has('')) continue;
+        seen.add('');
+        opts.push({ value: '', label: 'default', dim: true });
+        continue;
+      }
+      if (seen.has(slotName)) continue;
+      seen.add(slotName);
+      opts.push({ value: slotName, label: slotName });
+    }
+    if (raw && raw !== 'default' && !seen.has(raw)) {
+      opts.push({ value: raw, label: raw });
+    }
     const slotVal = raw && raw !== 'default' ? raw : '';
     const applySlot = (v: string) =>
       v === '' ? onChange(undefined, true) : onChange({ type: 'string', value: v }, true);

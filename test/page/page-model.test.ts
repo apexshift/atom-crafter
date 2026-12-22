@@ -421,6 +421,63 @@ describe('pageModel — moveNode', () => {
     expect(propsOf(childrenOf(next.nodes.find((n) => n.id === 'out')!)![0])!.slot).toBeUndefined();
   });
 
+  test('a drop onto a slot sets slot in the same move', () => {
+    const copy = element('copy', 'p');
+    const card = {
+      id: 'card',
+      kind: 'component' as const,
+      name: 'Card',
+      props: {},
+      children: [copy, element('head', 'h2', { slot: str('header') })],
+    };
+    const model = page([card]);
+    const { model: next } = moveNode(
+      model,
+      'copy',
+      { parentId: 'card', index: 2, slot: 'header' },
+      [{ name: 'Card', slots: ['header', 'default'] }],
+    );
+    const kids = childrenOf(next.nodes[0])!;
+    expect(kids.map((n) => n.id)).toEqual(['head', 'copy']);
+    expect(propsOf(kids[1]!)!['slot']).toEqual(str('header'));
+  });
+
+  test('a drop onto the default slot removes slot in the same move', () => {
+    const head = element('head', 'h2', { slot: str('header') });
+    const card = {
+      id: 'card',
+      kind: 'component' as const,
+      name: 'Card',
+      props: {},
+      children: [head],
+    };
+    const model = page([card]);
+    const { model: next } = moveNode(
+      model,
+      'head',
+      { parentId: 'card', index: 0, slot: null },
+      [{ name: 'Card', slots: ['header', 'default'] }],
+    );
+    expect(propsOf(childrenOf(next.nodes[0])![0]!)!['slot']).toBeUndefined();
+  });
+
+  test('an insert into a slot sets slot on the new node', () => {
+    const card = {
+      id: 'card',
+      kind: 'component' as const,
+      name: 'Card',
+      props: {},
+      children: [],
+    };
+    const model = page([card]);
+    const { model: next } = insertNode(model, element('copy', 'p'), {
+      parentId: 'card',
+      index: 0,
+      slot: 'header',
+    });
+    expect(propsOf(childrenOf(next.nodes[0])![0]!)!['slot']).toEqual(str('header'));
+  });
+
   test('takes the comment above the node with it', () => {
     const note: Node = { id: 'n', kind: 'comment', value: ' Hero ' };
     const hero = element('h', 'h1');

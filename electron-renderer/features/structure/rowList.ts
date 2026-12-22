@@ -1,7 +1,7 @@
 import { hidesChildRows } from '../../../engine/drag/treeSelection.ts';
 import {
+  childSlotKey,
   clientDirectiveOf,
-  hasNamedSlotChildren,
   slotGroupsOf,
   type SlotGroup,
 } from '../../../engine/page/astroMeta.ts';
@@ -22,6 +22,12 @@ import {
   type StructureRowIcon,
   type StructureRowKind,
 } from './rowFace.ts';
+
+export type StructureBox = 'layout' | 'component' | 'slot' | 'undeclared';
+
+export const STRUCTURE_ROW_MIN_PX = 180;
+export const STRUCTURE_SLOT_MIN_PX = 240;
+export const STRUCTURE_HOST_MIN_PX = 260;
 
 export {
   firstSharedClass,
@@ -62,6 +68,7 @@ export type StructureRow = {
   collapsed: boolean;
   pseudo: StructurePseudo | null;
   slot: string | null;
+  box: StructureBox | null;
   siteHidden: boolean;
   canvasHidden: boolean;
   hasClassRules: boolean;
@@ -107,22 +114,36 @@ export function slotDataFromInsertables(
   return out;
 }
 
-function groupsFor(kids: Node[], declared: readonly string[] | undefined): SlotGroup[] {
+function lanesFor(kids: Node[], declared: readonly string[]): { slots: SlotGroup[]; undeclared: Node[] } {
   const fromModel = slotGroupsOf(kids);
-  if (!declared?.length) return fromModel;
   const bySlot = new Map<string | null, Node[]>();
   for (const group of fromModel) bySlot.set(group.slot, group.nodes);
-  const seen = new Set<string | null>();
-  const out: SlotGroup[] = [];
-  for (const name of declared) {
-    seen.add(name);
-    out.push({ slot: name, nodes: bySlot.get(name) ?? [] });
-  }
+  const declaredSet = new Set(declared);
+  const slots: SlotGroup[] = declared.map((name) => ({
+    slot: name,
+    nodes:
+      name === 'default'
+        ? [...(bySlot.get(null) ?? []), ...(bySlot.get('default') ?? [])]
+        : (bySlot.get(name) ?? []),
+  }));
+  const undeclared: Node[] = [];
   for (const group of fromModel) {
-    if (seen.has(group.slot)) continue;
-    out.push(group);
+    const key = group.slot ?? 'default';
+    if (!declaredSet.has(key)) undeclared.push(...group.nodes);
   }
-  return out;
+  return { slots, undeclared };
+}
+
+function slotRange(kids: Node[], slot: string): { dropIndex: number; trailingDropIndex: number } {
+  let first = -1;
+  let last = -1;
+  kids.forEach((kid, i) => {
+    if (childSlotKey(kid) !== slot) return;
+    if (first === -1) first = i;
+    last = i;
+  });
+  if (first === -1) return { dropIndex: kids.length, trailingDropIndex: kids.length };
+  return { dropIndex: first, trailingDropIndex: last + 1 };
 }
 
 const ANNOTATABLE = new Set(['element', 'component']);
@@ -183,6 +204,11 @@ function childStops(
   };
 }
 
+function laneHint(count: number): string | null {
+  if (count === 0) return 'Empty, drop here';
+  return String(count);
+}
+
 export function structureRows(input: StructureRowsInput): StructureRow[] {
   const rows: StructureRow[] = [];
   const slotData = input.slotData ?? EMPTY_SLOTS;
@@ -191,17 +217,24 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
     nodes: readonly Node[],
     parentKey: string | null,
     dropParentId: string | null,
-    depth: number,
+    indentDepth: number,
+    ariaDepth: number,
+    belongingSlot: string | null,
+    sourceList?: readonly Node[],
   ) => {
     const { noteFor, folded } = foldedNotes(nodes);
     const visible = nodes
       .map((node, index) => ({ node, index }))
       .filter((entry) => !folded.has(entry.index));
-    const trailingDropIndex = nodes.length;
+    const indexList = sourceList ?? nodes;
+    const trailingDropIndex = belongingSlot
+      ? slotRange([...indexList], belongingSlot).trailingDropIndex
+      : indexList.length;
     visible.forEach(({ node, index }) => {
       const isRoot = parentKey === null;
       const note = noteFor.get(index) ?? null;
-      const dropIndex = noteFor.has(index) ? index - 1 : index;
+      const at = sourceList ? sourceList.indexOf(node) : index;
+      const dropIndex = noteFor.has(index) ? Math.max(0, at - 1) : at;
       const live = input.liveClassesById?.get(node.id);
       const liveTag = input.liveTagsById?.get(node.id);
       const face = rowFace(node, note, live, liveTag, input.currentLayoutName);
@@ -210,7 +243,14 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         input.beforeIds,
         input.afterIds,
       );
-      const showChildren = showModel || hasBefore || hasAfter;
+      const declared = slotData.get(node.id);
+      const isLayout = node.id === 'layout';
+      const showLanes =
+        node.kind === 'component' &&
+        !node.dynamicTag &&
+        (declared?.length ?? 0) >= 2;
+      const box: StructureBox | null = isLayout ? 'layout' : showLanes ? 'component' : null;
+      const showChildren = showModel || hasBefore || hasAfter || showLanes;
       const collapsed = isCollapsed(node, isRoot, input.collapsed);
       const expandable = !isRoot && showChildren;
       const key = node.id;
@@ -221,9 +261,9 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         dropParentId,
         dropIndex,
         trailingDropIndex,
-        depth,
-        ariaLevel: depth + 1,
-        indentPx: isRoot ? 0 : depth * STRUCTURE_INDENT_PX,
+        depth: indentDepth,
+        ariaLevel: ariaDepth + 1,
+        indentPx: isRoot ? 0 : indentDepth * STRUCTURE_INDENT_PX,
         isRoot,
         kind: face.kind,
         icon: face.icon,
@@ -236,7 +276,8 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         hasKids: showChildren,
         collapsed,
         pseudo: null,
-        slot: null,
+        slot: belongingSlot,
+        box,
         siteHidden: input.siteHidden.has(node.id),
         canvasHidden: input.canvasHidden.has(node.id),
         hasClassRules: nodeHasClassRules(node, classesWithRules),
@@ -244,7 +285,8 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
       rows.push(row);
       if (!showChildren || collapsed) return;
       const host = rowHost(node) ?? node;
-      const childDepth = depth + 1;
+      const childIndent = box ? 0 : indentDepth + 1;
+      const childAria = ariaDepth + 1;
       if (hasBefore) {
         rows.push({
           key: `${node.id}::before`,
@@ -253,9 +295,9 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           dropParentId: host.id,
           dropIndex: 0,
           trailingDropIndex,
-          depth: childDepth,
-          ariaLevel: childDepth + 1,
-          indentPx: childDepth * STRUCTURE_INDENT_PX,
+          depth: childIndent,
+          ariaLevel: childAria + 1,
+          indentPx: childIndent * STRUCTURE_INDENT_PX,
           isRoot: false,
           kind: 'pseudo',
           icon: 'code',
@@ -268,54 +310,83 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           hasKids: false,
           collapsed: false,
           pseudo: 'before',
-          slot: null,
+          slot: belongingSlot,
+          box: null,
           siteHidden: false,
           canvasHidden: false,
           hasClassRules: false,
         });
       }
-      if (showModel) {
-        const declared = slotData.get(node.id);
-        const grouped =
-          node.kind === 'component' &&
-          !node.dynamicTag &&
-          (hasNamedSlotChildren(kids) || (declared?.length ?? 0) >= 2);
-        if (grouped) {
-          for (const group of groupsFor(kids, declared)) {
-            if (group.slot !== null) {
-              rows.push({
-                key: `${node.id}::slot::${group.slot}`,
-                nodeId: node.id,
-                parentKey: key,
-                dropParentId: host.id,
-                dropIndex: 0,
-                trailingDropIndex,
-                depth: childDepth,
-                ariaLevel: childDepth + 1,
-                indentPx: childDepth * STRUCTURE_INDENT_PX,
-                isRoot: false,
-                kind: 'slot-divider',
-                icon: 'none',
-                chip: null,
-                label: group.slot,
-                labelItalic: false,
-                hint: null,
-                island: null,
-                expandable: false,
-                hasKids: false,
-                collapsed: false,
-                pseudo: null,
-                slot: group.slot,
-                siteHidden: false,
-                canvasHidden: false,
-                hasClassRules: false,
-              });
-            }
-            walk(group.nodes, key, host.id, childDepth);
-          }
-        } else {
-          walk(kids, key, host.id, childDepth);
+      if (showLanes && declared) {
+        const { slots, undeclared } = lanesFor(kids, declared);
+        for (const group of slots) {
+          const name = group.slot ?? 'default';
+          const range = slotRange(kids, name);
+          const slotKey = `${node.id}::slot::${name}`;
+          rows.push({
+            key: slotKey,
+            nodeId: node.id,
+            parentKey: key,
+            dropParentId: host.id,
+            dropIndex: range.dropIndex,
+            trailingDropIndex: range.trailingDropIndex,
+            depth: childIndent,
+            ariaLevel: childAria + 1,
+            indentPx: 0,
+            isRoot: false,
+            kind: 'slot',
+            icon: 'none',
+            chip: null,
+            label: `Slot / ${name}`,
+            labelItalic: false,
+            hint: laneHint(group.nodes.length),
+            island: null,
+            expandable: false,
+            hasKids: group.nodes.length > 0,
+            collapsed: false,
+            pseudo: null,
+            slot: name,
+            box: 'slot',
+            siteHidden: false,
+            canvasHidden: false,
+            hasClassRules: false,
+          });
+          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
         }
+        if (undeclared.length > 0) {
+          const undeclaredKey = `${node.id}::slot::undeclared`;
+          rows.push({
+            key: undeclaredKey,
+            nodeId: node.id,
+            parentKey: key,
+            dropParentId: host.id,
+            dropIndex: kids.length,
+            trailingDropIndex: kids.length,
+            depth: childIndent,
+            ariaLevel: childAria + 1,
+            indentPx: 0,
+            isRoot: false,
+            kind: 'undeclared',
+            icon: 'none',
+            chip: null,
+            label: 'not in layout',
+            labelItalic: true,
+            hint: String(undeclared.length),
+            island: null,
+            expandable: false,
+            hasKids: true,
+            collapsed: false,
+            pseudo: null,
+            slot: null,
+            box: 'undeclared',
+            siteHidden: false,
+            canvasHidden: false,
+            hasClassRules: false,
+          });
+          walk(undeclared, undeclaredKey, host.id, 0, childAria + 1, null, kids);
+        }
+      } else if (showModel) {
+        walk(kids, key, host.id, childIndent, childAria, belongingSlot);
       }
       if (hasAfter) {
         rows.push({
@@ -325,9 +396,9 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           dropParentId: host.id,
           dropIndex: kids.length,
           trailingDropIndex,
-          depth: childDepth,
-          ariaLevel: childDepth + 1,
-          indentPx: childDepth * STRUCTURE_INDENT_PX,
+          depth: childIndent,
+          ariaLevel: childAria + 1,
+          indentPx: childIndent * STRUCTURE_INDENT_PX,
           isRoot: false,
           kind: 'pseudo',
           icon: 'code',
@@ -340,7 +411,8 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           hasKids: false,
           collapsed: false,
           pseudo: 'after',
-          slot: null,
+          slot: belongingSlot,
+          box: null,
           siteHidden: false,
           canvasHidden: false,
           hasClassRules: false,
@@ -348,7 +420,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
       }
     });
   };
-  walk(input.nodes, null, null, 0);
+  walk(input.nodes, null, null, 0, 0, null);
   return rows;
 }
 

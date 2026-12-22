@@ -33,6 +33,10 @@ describe('insert-target — inside, or beside', () => {
     ],
   };
   const DIV = { type: 'element' as const, tag: 'div' };
+  test('insertable slot lists keep the scanner source order', () => {
+    expect(parseSlots('---\n---\n<slot name="footer" /><slot />\n')).toEqual(['footer', 'default']);
+  });
+
   const insertables = [
     { name: 'Section', slots: ['default', 'background'], renderTag: { tag: 'section' } },
     { name: 'ContentWrapper', slots: ['default', 'column2'], renderTag: { tag: 'div' } },

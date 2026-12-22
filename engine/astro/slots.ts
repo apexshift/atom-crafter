@@ -3,9 +3,9 @@ import { skipStringOrComment, VOID_ELEMENTS } from './scan.ts';
 export type RootTagResult =
   | { tag?: string; prop?: string; options?: string[] }
   | null;
-function slotApiUses(source: string): Array<{ slot: string; varName: string | null }> {
+function slotApiUses(source: string): Array<{ slot: string; varName: string | null; index: number }> {
   const text = withoutComments(source);
-  const uses = [];
+  const uses: Array<{ slot: string; varName: string | null; index: number }> = [];
   const re = /Astro\s*\.\s*slots\b(\s*\.\s*(?:render|has)\s*\()?/g;
   let m;
   while ((m = re.exec(text)) !== null) {
@@ -30,7 +30,11 @@ function slotApiUses(source: string): Array<{ slot: string; varName: string | nu
     const decl = text
       .slice(0, m.index)
       .match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?[^;\n]*$/);
-    uses.push({ slot: name || 'default', varName: decl && decl[1] !== undefined ? decl[1] : null });
+    uses.push({
+      slot: name || 'default',
+      varName: decl && decl[1] !== undefined ? decl[1] : null,
+      index: m.index,
+    });
   }
   return uses;
 }
@@ -57,17 +61,28 @@ function withoutComments(source: string): string {
 export function parseSlots(source: string): string[] {
   const fm = source.match(/^---\r?\n(?:[\s\S]*?\r?\n)?---\r?\n?/);
   const body = fm ? source.slice(fm[0].length) : source;
-  const found = new Set<string>();
+  const bodyOffset = fm ? fm[0].length : 0;
+  const hits: Array<{ name: string; index: number }> = [];
   const re = /<slot\b((?:[^>"'{]|"[^"]*"|'[^']*'|\{[^}]*\})*?)\/?>/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(body)) !== null) {
     const attrs = m[1] ?? '';
     const nameMatch = attrs.match(/\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/);
-    found.add(nameMatch ? nameMatch[1] ?? nameMatch[2] ?? 'default' : 'default');
+    hits.push({
+      name: nameMatch ? nameMatch[1] ?? nameMatch[2] ?? 'default' : 'default',
+      index: bodyOffset + m.index,
+    });
   }
-  for (const use of slotApiUses(source)) found.add(use.slot);
-  const named = [...found].filter((s) => s !== 'default');
-  return found.has('default') ? ['default', ...named] : named;
+  for (const use of slotApiUses(source)) hits.push({ name: use.slot, index: use.index });
+  hits.sort((a, b) => a.index - b.index);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const hit of hits) {
+    if (seen.has(hit.name)) continue;
+    seen.add(hit.name);
+    out.push(hit.name);
+  }
+  return out;
 }
 
 const TEXT_TAGS = new Set([
