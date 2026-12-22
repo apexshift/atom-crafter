@@ -116,7 +116,7 @@ describe('structure — the rows for a condition', () => {
         .filter((r) => !r.classList.contains('frontmatter-node'))
         .map((r) => ({
           label: r.querySelector('.label')?.textContent || '',
-          indent: parseInt(r.style.paddingLeft, 10) || 0,
+          indent: parseInt(r.getAttribute('data-depth') || '0', 10) || 0,
           node: r.getAttribute('data-node-id'),
         }));
     const rowFor = (id: string) => container.querySelector(`.structure-node[data-node-id="${id}"]`);
@@ -151,17 +151,17 @@ describe('structure — the rows for a condition', () => {
     expect(at('if-and')!.label === 'if command', ['it says what it tests', at('if-and')!.label].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!!at('hero-command'), ['what is inside it is a row', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('and-then'), ['the branch it holds is not', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('hero-command')!.indent - at('if-and')!.indent === 16, ['so what is inside sits one level in, not two', `${at('hero-command')!.indent - at('if-and')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at('hero-command')!.indent - at('if-and')!.indent === 1, ['so what is inside sits one level in, not two', `${at('hero-command')!.indent - at('if-and')!.indent}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(!!at('t-else'), ['a condition with an else names that else', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('t-then'), ['and still nothing for the then', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('signed-in')!.indent - at('if-ternary')!.indent === 16, ['the markup it renders sits one level into the condition', `${at('signed-in')!.indent - at('if-ternary')!.indent}px`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(at('signed-in')!.indent - at('if-ternary')!.indent === 1, ['the markup it renders sits one level into the condition', `${at('signed-in')!.indent - at('if-ternary')!.indent}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(at('t-else')!.indent === at('signed-in')!.indent, ['the else sits beside it, at the same level', `${at('t-else')!.indent} vs ${at('signed-in')!.indent}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(at('signed-out')!.indent - at('t-else')!.indent === 16, 'with its own markup under it').toBe(true);
+    expect(at('signed-out')!.indent - at('t-else')!.indent === 1, 'with its own markup under it').toBe(true);
     expect(labels.filter((l) => l === 'then').length === 0, ['and no row anywhere says "then"', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     expect(!!at('v-heading'), ['an else holding a value is not empty', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(!!(at('v-heading') && at('v-heading')!.indent - at('v-else')!.indent === 16), ['the value sits under the else', at('v-heading') ? `${at('v-heading')!.indent - at('v-else')!.indent}px` : 'no row for it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(!!(at('v-heading') && at('v-heading')!.indent - at('v-else')!.indent === 1), ['the value sits under the else', at('v-heading') ? `${at('v-heading')!.indent - at('v-else')!.indent}` : 'no row for it'].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     expect(!at('w-text'), ['an element with words in it still leaves them to the panel', labels.join(' | ')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     {
@@ -231,34 +231,28 @@ describe('structure — the rows for a condition', () => {
     expect(!/name: ['"]else['"]/.test(insert), 'and no else until one is asked for').toBe(true);
   });
 
-  test('a folded comment, on whatever row it belongs to', () => {
-    const css = fs.readFileSync(path.join(ROOT, 'electron-renderer', 'app', 'manager-views.css'), 'utf8');
-    const rule = css.slice(css.indexOf('.node-note {'));
-    const note = /color:\s*rgba\(([^)]+)\)/.exec(rule.slice(0, rule.indexOf('}')));
-    expect(!!note, ['the note is written as a colour with alpha', rule.slice(0, rule.indexOf('}'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const [r, g, b, a] = (note?.[1] ?? '0,0,0,1').split(',').map((n) => parseFloat(n));
-
-    const over = (fg: number[], alpha: number, bg: number[]) => fg.map((f, i) => f * alpha + bg[i] * (1 - alpha));
-    const lum = (c: number[]) => {
-      const [rl, gl, bl] = c.map((v) => {
-        const n = v / 255;
-        return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * rl + 0.7152 * gl + 0.0722 * bl;
-    };
-    const ratio = (x: number[], y: number[]) => {
-      const [hi, lo] = [lum(x), lum(y)].sort((p, q) => q - p);
-      return (hi + 0.05) / (lo + 0.05);
-    };
-    const panel = [25, 25, 25];
-    const greenRow = over([121, 224, 156], 0.16, panel);
-    const on = (bg: number[]) => ratio(over([r, g, b], a, bg), bg);
-
-    expect(on(panel) > 4, ['it reads on the panel', on(panel).toFixed(2)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(on(greenRow) > 3.5, ['and on a green component row', on(greenRow).toFixed(2)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(on(panel) < 8, ['while staying quieter than the label beside it', on(panel).toFixed(2)].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    const grey = (bg: number[]) => ratio(over([102, 102, 102], 1, bg), bg);
-    expect(on(greenRow) > grey(greenRow), ['better on green than the flat grey it replaced', `${on(greenRow).toFixed(2)} vs ${grey(greenRow).toFixed(2)}`].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+  test('a folded comment is the row label', async () => {
+    vi.stubGlobal('bridge', { platform: 'darwin' });
+    usePanelStore.setState({ manager: { view: 'test' }, inspector: { view: null } });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const reactRoot = createRoot(container);
+    const nodes: Node[] = [
+      { id: 'n', kind: 'comment', value: ' Hero band ' },
+      el('hero', 'section'),
+    ];
+    await act(async () => {
+      reactRoot.render(
+        React.createElement(WithPanelView, null, React.createElement(asLoose(StructurePanel), panelProps(nodes))),
+      );
+      await settle(20);
+    });
+    const row = container.querySelector('.structure-node[data-node-id="hero"]');
+    expect(row?.querySelector('.label')?.textContent).toBe('Hero band');
+    expect(container.querySelector('.structure-node[data-node-id="n"]')).toBeNull();
+    await act(async () => { reactRoot.unmount(); });
+    container.remove();
+    vi.unstubAllGlobals();
   });
 });
 
@@ -373,34 +367,29 @@ describe('structure — unlinking a component', () => {
     return { container, root };
   };
 
-  test('the selected component row has an unlink button that names the node', async () => {
-    const unlinked: string[] = [];
+  test('the selected component row has no unlink button; hover shows a menu button', async () => {
     const { container, root } = await setup({
       selectedId: 'btn',
-      onUnlinkNode: (id: string) => unlinked.push(id),
+      onUnlinkNode: () => {},
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      // The row is inside a collapsed parent until expanded.
-      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
-      const btn = container.querySelector<HTMLButtonElement>('button[aria-label="Unlink component"]')!;
-      expect(!!btn, 'the selected component has the button').toBe(true);
-      await act(async () => { btn.click(); await settle(5); });
-      expect(unlinked).toEqual(['btn']);
+      expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
+      const menu = container.querySelector<HTMLButtonElement>('button[aria-label="Open menu for Button"]');
+      expect(!!menu, 'the row has a menu button').toBe(true);
     } finally {
       root.unmount();
       container.remove();
     }
   });
 
-  test('a row that is not selected, or not a component, has no button', async () => {
+  test('a row that is not selected, or not a component, has no unlink button', async () => {
     const { container, root } = await setup({
       selectedId: 'wrap',
       onUnlinkNode: () => {},
       canUnlinkNode: (id: string) => id === 'btn',
     });
     try {
-      await act(async () => { container.querySelector<HTMLElement>('.panel__head button')!.click(); await settle(20); });
       expect(container.querySelector('button[aria-label="Unlink component"]')).toBeNull();
     } finally {
       root.unmount();

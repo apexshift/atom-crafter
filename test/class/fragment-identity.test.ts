@@ -106,11 +106,15 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
       await new Promise((r) => setTimeout(r, 30));
     });
 
+    const chipOf = (id: string) =>
+      host.querySelector(`.structure-node[data-node-id="${id}"] .structure-chip`)?.getAttribute('title')?.trim()
+      || host.querySelector(`.structure-node[data-node-id="${id}"] .structure-chip`)?.textContent?.trim()
+      || '';
     const labelOf = (id: string) =>
       host.querySelector(`.structure-node[data-node-id="${id}"] .label`)?.textContent?.trim() || '';
-    expect(labelOf('frag') === 'Fragment', ['the Fragment says what it is', labelOf('frag')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(labelOf('img') === 'FeatureImage', ['the component it holds says what IT is', labelOf('img')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
-    expect(labelOf('listed') === 'card_wrap', ['and an element still wears the class the page says it rendered with', labelOf('listed')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipOf('frag') === 'Fragment', ['the Fragment says what it is', chipOf('frag')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(chipOf('img') === 'FeatureImage', ['the component it holds says what IT is', chipOf('img')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+    expect(labelOf('listed') === '.card_wrap', ['and an element still wears the class the page says it rendered with', labelOf('listed')].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
 
     await act(async () => { root.unmount(); });
     host.remove();

@@ -264,6 +264,7 @@
   --space-11: 48px;
   --space-12: 64px;
   --space-13: 80px;
+  --structure-row-indent: 9px;
 
   /* Border radius */
   --radius-xs: 4px;

@@ -4,44 +4,25 @@ import { nextFrame, useBeforePaint, useDomListener, useExternalSync, useFocusOnM
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { frontmatterImportCount } from '../../../engine/astro/print.ts';
-import { isDataBound } from '../../app/structureDataBound.ts';
-import { setDrag, clearDrag, getDrag } from '../../client/drag/dragState.js';
-import { elementLabel, renderedClassLabel } from '../../app/structureClassLabels.ts';
-import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
+import { getDrag } from '../../client/drag/dragState.js';
+import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
+import { findNodeIn, structureRows, type StructureRow } from './rowList.ts';
+import StructureRowCard from './StructureRowCard.tsx';
 import { isInTextField } from '../../app/shortcutHost.ts';
-import ShortcutTooltip from '../../primitives/shortcuts/ShortcutTooltip.tsx';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
-  LayoutIcon,
-  ElementComponentIcon,
-  astroAssetIcon,
-  TextIcon,
-  CommentIcon,
   CodeIcon,
-  ChevronRightIcon,
-  HideIcon,
-  PointerEventsNoneIcon,
-  ChevronDownIcon,
-  DragIcon,
-  FileIcon,
-  RepeatIcon,
-  BranchIcon,
-  CornerIcon,
   ExpandVerticalIcon,
   CollapseVerticalIcon,
-  elementIcon,
-  CustomIcon,
-  UnlinkIcon,
 } from '../../primitives/icons/index.ts';
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
-import { clientDirectiveOf, slotGroupsOf, hasNamedSlotChildren } from '../../../engine/page/astroMeta.ts';
 import { namesIn } from '../../../engine/class/classAttr.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 import { isClassIdentifier } from '../../../shared/classRename.ts';
-import { hasProps, isParent, nameOf, propsOf, type CommentNode } from '../../../engine/page/node.js';
+import { hasProps, propsOf } from '../../../engine/page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -102,29 +83,20 @@ interface StructurePanelProps {
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
 interface TreeCtx {
-  selectedId?: string | null;
-  selectedIds?: readonly string[];
-  emptyNodeIds?: ReadonlySet<string> | null;
-  hiddenNodeIds?: ReadonlySet<string> | null;
-  inertNodeIds?: ReadonlySet<string> | null;
-  beforeIds?: ReadonlySet<string> | null;
-  afterIds?: ReadonlySet<string> | null;
-  pseudoScope?: PseudoElementScope;
-  liveClassesById?: ReadonlyMap<string, string[]> | null;
-  currentLayoutName?: string | null;
-  onChangeLayout?: (layout: unknown) => void;
-  onHoverNode?: (id: string | null) => void;
-  onOpenComponent?: (name: string, id: string) => void;
-  onUnlinkNode?: (nodeId: string) => void;
-  canUnlinkNode?: (nodeId: string) => boolean;
-  isCollapsed: (node: Node) => boolean;
+  selectedId?: string | null | undefined;
+  selectedIds?: readonly string[] | undefined;
+  emptyNodeIds?: ReadonlySet<string> | null | undefined;
+  hiddenNodeIds?: ReadonlySet<string> | null | undefined;
+  inertNodeIds?: ReadonlySet<string> | null | undefined;
+  pseudoScope?: PseudoElementScope | undefined;
+  onHoverNode?: ((id: string | null) => void) | undefined;
+  onOpenComponent?: ((name: string, id: string) => void) | undefined;
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
-  onRemoveNode?: (nodeId: string) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
 }
@@ -154,7 +126,7 @@ export default function StructurePanel({
   onSelect,
   onHoverNode,
   onOpenComponent,
-  onChangeLayout,
+  onChangeLayout: _onChangeLayout,
   onDropComponent,
   onMoveNode,
   onRemoveNode,
@@ -219,7 +191,10 @@ export default function StructurePanel({
     }
     const stops = childStops(node, beforeIds, afterIds);
     if (e.key === 'ArrowDown' && stops.length > 0) {
-      const collapsed = toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
+      const isRoot = nodes.some((n) => n.id === node.id);
+      const collapsed = isRoot
+        ? false
+        : toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
       if (collapsed) setToggled((prev) => new Map(prev).set(node.id, false));
       go(stops[0] ?? null);
     }
@@ -279,11 +254,12 @@ export default function StructurePanel({
   const toggleAll = () => {
     if (!editableModel) return;
     const collapsed = allExpanded;
+    const roots = new Set(editableModel.nodes.map((n) => n.id));
     const map = new Map<string, boolean>();
     const walk = (list: Node[]) =>
       list.forEach((n) => {
         if (rowChildren(n).length > 0 || beforeIds?.has(n.id) || afterIds?.has(n.id)) {
-          map.set(n.id, collapsed);
+          map.set(n.id, roots.has(n.id) ? false : collapsed);
           walk(rowChildren(n));
         }
       });
@@ -363,11 +339,49 @@ export default function StructurePanel({
     else if (nodeId) onMoveNode(nodeId, target);
   };
 
-  const isCollapsed = (node: Node) =>
-    toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
+  const rootIds = new Set(model.nodes.map((n) => n.id));
+  const isCollapsed = (node: Node) => {
+    if (rootIds.has(node.id)) return false;
+    return toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
+  };
 
   const toggleCollapse = (node: Node) =>
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
+
+  const rows = structureRows({
+    nodes: model.nodes,
+    slotData: new Map<string, readonly string[]>(),
+    classesWithRules: new Set(),
+    siteHidden: hiddenNodeIds ?? new Set(),
+    canvasHidden: emptyNodeIds ?? new Set(),
+    collapsed: toggled,
+    beforeIds,
+    afterIds,
+    liveClassesById,
+    currentLayoutName,
+  });
+
+  const treeCtx: TreeCtx = {
+    selectedId,
+    selectedIds,
+    emptyNodeIds,
+    hiddenNodeIds,
+    inertNodeIds,
+    pseudoScope,
+    onHoverNode,
+    onOpenComponent,
+    dropTarget,
+    setDropTarget,
+    isDndPayload,
+    performDrop,
+    nodeById: (id) => findNodeIn(model.nodes, id),
+    onSelect,
+    toggleCollapse,
+    openContextMenu: (x: number, y: number, nodeId: string) => {
+      onSelect(nodeId);
+      setCtxMenu({ x, y, nodeId });
+    },
+  };
 
   return (
     <>
@@ -377,12 +391,9 @@ export default function StructurePanel({
           role="treeitem"
           aria-selected={rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope)}
           aria-level={1}
-          style={{ paddingLeft: 6 }}
           onClick={(e) => onSelect('frontmatter', null, e.shiftKey)}
         >
-          <span className="drag-handle" style={{ visibility: 'hidden' }} aria-hidden="true">
-            <DragIcon size={11} />
-          </span>
+          <span className="drag-handle is-spacer" aria-hidden="true" />
           <span className="icon" aria-hidden="true">
             <CodeIcon size={12} />
           </span>
@@ -392,39 +403,7 @@ export default function StructurePanel({
           </span>
         </div>
 
-        <NodeList
-          nodes={model.nodes}
-          parentId={null}
-          depth={0}
-          selectedId={selectedId}
-          selectedIds={selectedIds}
-          emptyNodeIds={emptyNodeIds}
-          hiddenNodeIds={hiddenNodeIds}
-          inertNodeIds={inertNodeIds}
-          beforeIds={beforeIds}
-          afterIds={afterIds}
-          pseudoScope={pseudoScope}
-          liveClassesById={liveClassesById}
-          currentLayoutName={currentLayoutName}
-          onChangeLayout={onChangeLayout}
-          onHoverNode={onHoverNode}
-          onOpenComponent={onOpenComponent}
-          onUnlinkNode={onUnlinkNode}
-          canUnlinkNode={canUnlinkNode}
-          isCollapsed={isCollapsed}
-          dropTarget={dropTarget}
-          setDropTarget={setDropTarget}
-          isDndPayload={isDndPayload}
-          performDrop={performDrop}
-          nodeById={(id) => findNodeIn(model.nodes, id)}
-          onSelect={onSelect}
-          onRemoveNode={onRemoveNode}
-          toggleCollapse={toggleCollapse}
-          openContextMenu={(x: number, y: number, nodeId: string) => {
-            onSelect(nodeId);
-            setCtxMenu({ x, y, nodeId });
-          }}
-        />
+        <StructureTree rows={rows} parentKey={null} ctx={treeCtx} />
 
         {model.nodes.length === 0 && (
           <div
@@ -607,74 +586,103 @@ function MoveClassField({ onSubmit }: { onSubmit: (className: string) => void })
   );
 }
 
-// Kinds a comment can be a note *for* — the ones that read as a thing on the
-// page. A comment above another comment (or above text) keeps its own row.
-const ANNOTATABLE = new Set(['element', 'component']);
-
-interface NodeListProps extends TreeCtx {
-  nodes: Node[];
-  parentId: string | null;
-  depth: number;
+function canHost(node: Node | null): boolean {
+  if (!node) return false;
+  return (
+    node.kind === 'component' ||
+    node.kind === 'element' ||
+    node.kind === 'chunk-group' ||
+    node.kind === 'map' ||
+    node.kind === 'branch' ||
+    !!thenBranch(node)
+  );
 }
 
-function NodeList({ nodes, parentId, depth, ...ctx }: NodeListProps) {
-  // A comment directly above an element belongs to it: the element's row reads
-  // "name / comment" and the comment gets no row of its own. Ten identical
-  // <Section> rows are otherwise indistinguishable, and the note above each is
-  // the only thing telling them apart.
-  const noteFor = new Map<number, CommentNode>(); // index of the annotated node -> comment node
-  const folded = new Set<number>(); // indices that render as part of the row below
-  nodes.forEach((n, i) => {
-    if (n.kind !== 'comment') return;
-    const next = nodes[i + 1];
-    if (next && ANNOTATABLE.has(next.kind)) {
-      noteFor.set(i + 1, n);
-      folded.add(i);
-    }
-  });
-
+function StructureTree({
+  rows,
+  parentKey,
+  ctx,
+}: {
+  rows: StructureRow[];
+  parentKey: string | null;
+  ctx: TreeCtx;
+}) {
+  const kids = rows.filter((row) => row.parentKey === parentKey);
   return (
     <>
-      {nodes.map((node, i) =>
-        folded.has(i) ? null : (
-          <React.Fragment key={node.id}>
-            {/* Insert above the note, not between it and its element — the two
-                read as one row, so a drop "above" has to clear both. */}
-            <Gap
-              parentId={parentId}
-              index={noteFor.has(i) ? i - 1 : i}
-              depth={depth}
-              {...ctx}
-            />
-            <TreeNode
-              node={node}
-              note={noteFor.get(i) || null}
-              parentId={parentId}
-              index={i}
-              depth={depth}
-              {...ctx}
-            />
+      {kids.map((row, index) => {
+        const node = ctx.nodeById(row.nodeId);
+        const host = node ? rowHost(node) ?? node : null;
+        const childCount = node ? rowChildren(node).length : 0;
+        const droppable = row.kind !== 'pseudo' && row.kind !== 'slot-divider';
+        const nested = rows.some((child) => child.parentKey === row.key);
+        return (
+          <React.Fragment key={row.key}>
+            {droppable ? (
+              <Gap
+                parentId={row.dropParentId}
+                index={row.dropIndex}
+                depth={0}
+                dropTarget={ctx.dropTarget}
+                setDropTarget={ctx.setDropTarget}
+                isDndPayload={ctx.isDndPayload}
+                performDrop={ctx.performDrop}
+                nodeById={ctx.nodeById}
+              />
+            ) : null}
+            <div className={row.isRoot ? undefined : 'structure-guided-wrap'}>
+              <StructureRowCard
+                row={row}
+                ctx={{
+                  selected: row.pseudo
+                    ? ctx.selectedId === row.nodeId && ctx.pseudoScope === row.pseudo
+                    : rowInSelection(row.nodeId, ctx.selectedIds, ctx.selectedId, ctx.pseudoScope),
+                  empty: !!ctx.emptyNodeIds?.has(row.nodeId),
+                  cssHidden: !!ctx.hiddenNodeIds?.has(row.nodeId),
+                  inert: !!ctx.inertNodeIds?.has(row.nodeId),
+                  isDropInto: ctx.dropTarget?.intoId === row.nodeId && droppable,
+                  node,
+                  onSelect: ctx.onSelect,
+                  onHoverNode: ctx.onHoverNode,
+                  onOpenComponent: ctx.onOpenComponent,
+                  toggleCollapse: ctx.toggleCollapse,
+                  openContextMenu: ctx.openContextMenu,
+                  canHostChildren: canHost(node),
+                  acceptsDrag: acceptsDrag(node),
+                  isDndPayload: ctx.isDndPayload,
+                  setDropTarget: (target) => ctx.setDropTarget(target),
+                  performDrop: ctx.performDrop,
+                  dropHostId: host?.id ?? row.nodeId,
+                  dropChildCount: childCount,
+                }}
+              />
+              {nested ? (
+                <div className={`structure-branch${row.isRoot ? ' is-from-root' : ''}`}>
+                  <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
+                </div>
+              ) : null}
+            </div>
+            {droppable && index === kids.length - 1 ? (
+              <Gap
+                parentId={row.dropParentId}
+                index={row.trailingDropIndex}
+                depth={0}
+                dropTarget={ctx.dropTarget}
+                setDropTarget={ctx.setDropTarget}
+                isDndPayload={ctx.isDndPayload}
+                performDrop={ctx.performDrop}
+                nodeById={ctx.nodeById}
+              />
+            ) : null}
           </React.Fragment>
-        )
-      )}
-      {nodes.length > 0 && <Gap parentId={parentId} index={nodes.length} depth={depth} {...ctx} />}
+        );
+      })}
     </>
   );
 }
 
 function bareHidden(node: Node | null): boolean {
-  return !!node && hasProps(node) && node.props?.hidden?.type === 'bare';
-}
-
-function findNodeIn(nodes: Node[], id: string): Node | null {
-  for (const n of nodes) {
-    if (n.id === id) return n;
-    if (isParent(n) && Array.isArray(n.children)) {
-      const found = findNodeIn(n.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
+  return !!node && hasProps(node) && node.props?.['hidden']?.type === 'bare';
 }
 
 // Whether the node currently being dragged may legally live inside `parent`
@@ -705,7 +713,7 @@ function Gap({ parentId, index, depth, dropTarget, setDropTarget, isDndPayload, 
   return (
     <div
       className="nav-gap"
-      style={{ marginLeft: depth * 16 }}
+      style={depth ? { marginLeft: `calc(var(--structure-row-indent) * ${depth})` } : undefined}
       onDragOver={(e) => {
         if (ok && isDndPayload(e)) {
           e.preventDefault();
@@ -740,52 +748,6 @@ function childStops(
   return stops;
 }
 
-function PseudoLayer({ nodeId, pseudo, depth, selected, onSelect, onHoverNode }: {
-  nodeId: string;
-  pseudo: 'before' | 'after';
-  depth: number;
-  selected: boolean;
-  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
-  onHoverNode?: (id: string | null) => void;
-}) {
-  const label = pseudo === 'before' ? '::before' : '::after';
-  return (
-    <div
-      data-pseudo={pseudo}
-      data-pseudo-for={nodeId}
-      className={`structure-node${selected ? ' selected' : ''}`}
-      role="treeitem"
-      aria-selected={selected}
-      aria-level={depth + 1}
-      tabIndex={selected ? 0 : -1}
-      draggable={false}
-      style={{ paddingLeft: 6 + depth * 16 }}
-      onDragOver={(e) => e.stopPropagation()}
-      onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect(nodeId, pseudo, e.shiftKey);
-      }}
-      onMouseEnter={() => onHoverNode?.(nodeId)}
-      onMouseLeave={() => onHoverNode?.(null)}
-    >
-      <span className="drag-handle" aria-hidden="true">
-        <DragIcon size={11} />
-      </span>
-      <span className="icon" aria-hidden="true"><CodeIcon size={12} /></span>
-      <span className="label">{label}</span>
-    </div>
-  );
-}
-
-interface TreeNodeProps extends TreeCtx {
-  node: Node;
-  note: CommentNode | null;
-  parentId: string | null;
-  index: number;
-  depth: number;
-}
-
 function rowInSelection(
   id: string,
   selectedIds: readonly string[] | undefined,
@@ -795,260 +757,6 @@ function rowInSelection(
   const ids = selectedIds ?? (anchor ? [anchor] : []);
   if (!ids.includes(id)) return false;
   return pseudoScope == null || id !== anchor;
-}
-
-function TreeNode({ node, note, parentId: _parentId, index: _index, depth, ...ctx }: TreeNodeProps) {
-  const {
-    selectedId,
-    selectedIds,
-    currentLayoutName,
-    isCollapsed,
-    dropTarget,
-    setDropTarget,
-    isDndPayload,
-    performDrop,
-    onSelect,
-    onHoverNode,
-    onOpenComponent,
-    onUnlinkNode,
-    canUnlinkNode,
-    toggleCollapse,
-    openContextMenu,
-  } = ctx;
-
-  const isLayoutNode = node.id === 'layout';
-  const isSelected = rowInSelection(node.id, selectedIds, selectedId, ctx.pseudoScope);
-
-  // Keep the selected row visible while navigating with the arrow keys.
-  const rowRef = useRef<HTMLDivElement>(null);
-  useExternalSync(() => {
-    if (isSelected && node.id === selectedId) rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [isSelected, selectedId, node.id]);
-
-  // Reported by the page: this node's markers wrap nothing.
-  const rendersNothing = !!ctx.emptyNodeIds?.has(node.id);
-  // Also reported by the page, and different from the above: these DID render.
-  // `display: none` is there and not drawn; `pointer-events: none` is drawn and
-  // takes no clicks. Neither is readable from the source — the rule can come
-  // from any stylesheet — so the row says it.
-  const hidden = !!ctx.hiddenNodeIds?.has(node.id);
-  const inert = !!ctx.inertNodeIds?.has(node.id);
-  // An `if` shows what is inside its then directly — see branches.js. `host` is
-  // the node those children really belong to, which is what a drop has to name.
-  const kids = rowChildren(node);
-  const host = rowHost(node) ?? node;
-  const hasChildren = kids.length > 0;
-  // Pure text (plus simple {expr} interpolations) is edited via the Content
-  // field — showing those as rows is noise until real tags are involved. Only
-  // where there is such a field, though: see hidesChildRows.
-  const showModelChildren = hasChildren && !hidesChildRows(node, kids);
-  const hasBefore = !!ctx.beforeIds?.has(node.id);
-  const hasAfter = !!ctx.afterIds?.has(node.id);
-  const showChildren = showModelChildren || hasBefore || hasAfter;
-  const canHostChildren =
-    node.kind === 'component' ||
-    node.kind === 'element' ||
-    node.kind === 'chunk-group' ||
-    node.kind === 'map' ||
-    // A condition holds nothing directly; each of its branches does — and the
-    // `if` row stands in for the then, whose row is never drawn.
-    node.kind === 'branch' ||
-    !!thenBranch(node);
-  const nodeCollapsed = isCollapsed(node);
-  const isDropInto = dropTarget?.intoId === node.id;
-
-  let { icon, label } = describeNode(node, ctx.liveClassesById?.get(node.id));
-  // The layout wrapper is the one node whose row named something the markup
-  // doesn't: a page that does `import Layout from '…/BaseLayout.astro'` writes
-  // `<Layout>`, and showing "BaseLayout" made the tree disagree with the file.
-  // The name it was imported under leads, like every other row; the layout it
-  // resolves to rides along on the right, since that's the part worth knowing.
-  let hint: string | null = null;
-  if (isLayoutNode) {
-    icon = <LayoutIcon size={13} />;
-    label = nameOf(node) || currentLayoutName || '';
-    if (currentLayoutName && currentLayoutName !== label) hint = currentLayoutName;
-  }
-
-  return (
-    <>
-      <div
-        ref={rowRef}
-        data-node-id={node.id}
-        className={`structure-node ${node.kind === 'component' && !node.dynamicTag ? 'is-component' : ''} ${node.kind === 'map' || node.kind === 'cond' || node.kind === 'branch' || (isDataBound(node) && !(node.kind === 'component' && !node.dynamicTag)) ? 'is-map' : ''} ${isLayoutNode ? 'layout-node' : ''} ${isSelected ? 'selected' : ''}`}
-        role="treeitem"
-        aria-selected={isSelected}
-        aria-expanded={showChildren ? !nodeCollapsed : undefined}
-        aria-level={depth + 1}
-        tabIndex={isSelected && node.id === selectedId ? 0 : -1}
-        style={{
-          paddingLeft: 6 + depth * 16,
-          ...(isDropInto ? { borderColor: 'var(--color-selection-bg)', background: 'var(--color-info-bg)' } : {}),
-        }}
-        // A branch is part of its condition's shape, not a node you can move
-        // or drop somewhere else.
-        draggable={node.kind !== 'chunk-group' && node.kind !== 'branch'}
-        onDragStart={(e) => {
-          e.stopPropagation();
-          e.dataTransfer.setData(DND.node, node.id);
-          e.dataTransfer.effectAllowed = 'move';
-          setDrag({ kind: 'node', id: node.id, nodeKind: node.kind, tag: nameOf(node) });
-        }}
-        onDragEnd={clearDrag}
-        onDragOver={(e) => {
-          if (canHostChildren && acceptsDrag(node) && isDndPayload(e)) {
-            e.preventDefault();
-            e.stopPropagation();
-            setDropTarget({ intoId: node.id });
-          }
-        }}
-        onDrop={(e) => {
-          if (canHostChildren && acceptsDrag(node)) {
-            performDrop(e, { parentId: host.id, index: kids.length });
-          }
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(node.id, null, e.shiftKey);
-        }}
-        onDoubleClick={(e) => {
-          // Drill into a component's own file, the way classic panels opens one.
-          // astro:assets components live in Astro, not the project — there is
-          // no file to open, so a double-click does nothing rather than
-          // hunting for one that can't be found.
-          if (node.kind !== 'component' || node.dynamicTag || node.astroAsset) return;
-          if (!onOpenComponent || !node.name) return;
-          e.stopPropagation();
-          onOpenComponent(node.name, node.id);
-        }}
-        onMouseEnter={() => onHoverNode && onHoverNode(node.id)}
-        onMouseLeave={() => onHoverNode && onHoverNode(null)}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openContextMenu(e.clientX, e.clientY, node.id);
-        }}
-      >
-        {showChildren ? (
-          <span
-            className="drag-handle"
-            role="button"
-            tabIndex={-1}
-            aria-label={nodeCollapsed ? `Expand ${label}` : `Collapse ${label}`}
-            style={{ cursor: 'pointer', opacity: 1 }}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleCollapse(node);
-            }}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); e.preventDefault(); toggleCollapse(node) } }}
-          >
-            {nodeCollapsed ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
-          </span>
-        ) : (
-          <span className="drag-handle" aria-hidden="true">
-            <DragIcon size={11} />
-          </span>
-        )}
-        <span className="icon" aria-hidden="true">{icon}</span>
-        <span className="label" style={node.kind === 'text' ? { fontWeight: 400, fontStyle: 'italic' } : {}}>
-          {label}
-          {note && (
-            <span className="node-note" title={(note.value ?? '').trim()}>
-              {' / '}
-              {truncate(noteText(note.value).replace(/\s+/g, ' '), 44)}
-            </span>
-          )}
-        </span>
-        {hint && (
-          <span className="prop-preview" title={`Imported from ${hint}.astro`}>
-            {hint}
-          </span>
-        )}
-        {(() => {
-          const directive = node.kind === 'component' && !node.dynamicTag ? clientDirectiveOf(node) : null;
-          return directive ? (
-            <span
-              className="island-badge"
-              aria-label={`Astro Island: client:${directive}`}
-              title={`client:${directive}`}
-            >
-              <span aria-hidden="true">{directive}</span>
-            </span>
-          ) : null;
-        })()}
-        {selectedId === node.id && onUnlinkNode && canUnlinkNode?.(node.id) && (
-          <ShortcutTooltip commandId="unlinkComponent" side="bottom">
-            <button
-              type="button"
-              className="ghost row-action"
-              aria-label="Unlink component"
-              onClick={(e) => { e.stopPropagation(); onUnlinkNode(node.id); }}
-              onDoubleClick={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              draggable={false}
-            >
-              <UnlinkIcon size={13} />
-            </button>
-          </ShortcutTooltip>
-        )}
-        {(rendersNothing || hidden || inert) && (
-          <span className="node-empty">
-            {rendersNothing ? (
-              <span title="Renders nothing on the page with its current props">
-                <HideIcon size={13} />
-              </span>
-            ) : null}
-            {hidden && !rendersNothing ? (
-              <span title="display: none — on the page, not drawn">
-                <HideIcon size={13} />
-              </span>
-            ) : null}
-            {inert ? (
-              <span title="pointer-events: none — drawn, but takes no clicks">
-                <PointerEventsNoneIcon size={13} />
-              </span>
-            ) : null}
-          </span>
-        )}
-      </div>
-
-      {showChildren && !nodeCollapsed && (
-        <>
-          {hasBefore && (
-            <PseudoLayer nodeId={node.id} pseudo="before" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'before'} onSelect={onSelect} onHoverNode={onHoverNode} />
-          )}
-          {showModelChildren && (
-            node.kind === 'component' && !node.dynamicTag && hasNamedSlotChildren(kids)
-              ? slotGroupsOf(kids).map((group) => (
-                  <React.Fragment key={group.slot ?? '__default__'}>
-                    {group.slot !== null && (
-                      <SlotDivider name={group.slot} depth={depth + 1} />
-                    )}
-                    <NodeList nodes={group.nodes} parentId={host.id} depth={depth + 1} {...ctx} />
-                  </React.Fragment>
-                ))
-              : <NodeList nodes={kids} parentId={host.id} depth={depth + 1} {...ctx} />
-          )}
-          {hasAfter && (
-            <PseudoLayer nodeId={node.id} pseudo="after" depth={depth + 1} selected={selectedId === node.id && ctx.pseudoScope === 'after'} onSelect={onSelect} onHoverNode={onHoverNode} />
-          )}
-        </>
-      )}
-    </>
-  );
-}
-
-function SlotDivider({ name, depth }: { name: string; depth: number }) {
-  return (
-    <div
-      className="slot-divider"
-      role="separator"
-      aria-label={`Slot: ${name}`}
-      style={{ paddingLeft: 6 + depth * 16 }}
-    >
-      <span className="slot-divider-name">{name}</span>
-    </div>
-  );
 }
 
 // Locates a node plus its parent, sibling list, and index — the context the
@@ -1083,6 +791,7 @@ function defaultCollapsed(node: Node): boolean {
 
 function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedId: string): Map<string, boolean> {
   const chain: Node[] = [];
+  const roots = new Set(nodes.map((n) => n.id));
   const walk = (list: Node[], trail: Node[]): boolean => {
     for (const n of list) {
       if (n.id === selectedId) {
@@ -1096,6 +805,7 @@ function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedI
   walk(nodes, []);
   let next = toggled;
   for (const a of chain) {
+    if (roots.has(a.id)) continue;
     const collapsed = next.has(a.id) ? next.get(a.id) === true : defaultCollapsed(a);
     if (!collapsed) continue;
     if (next === toggled) next = new Map(toggled);
@@ -1104,69 +814,3 @@ function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedI
   return next;
 }
 
-type NodeDescription = { icon: React.ReactNode; label: string };
-
-// The row's icon already says what kind a node is, so no trailing kind badge
-// ("comment", "loop", …) — it only repeated the icon in words.
-function describeNode(node: Node, live: string[] | undefined): NodeDescription {
-  switch (node.kind) {
-    case 'text':
-      return { icon: <TextIcon size={12} />, label: truncate(node.value, 34) };
-    case 'comment':
-      return { icon: <CommentIcon size={12} />, label: truncate((node.value ?? '').trim(), 30) };
-    case 'raw':
-      return { icon: <CodeIcon size={12} />, label: node.name ?? '' };
-    case 'raw-line':
-      return { icon: <CodeIcon size={12} />, label: truncate(node.value, 30) };
-    case 'element': {
-      const label = renderedClassLabel(node, live);
-      return { icon: elementIcon(node.name ?? ''), label: truncate(label, 40) };
-    }
-    case 'chunk-group':
-      return { icon: <FileIcon size={12} />, label: node.name ?? '' };
-    case 'expr':
-      return {
-        icon: <CodeIcon size={12} />,
-        label: truncate((node.value ?? '').replace(/\s+/g, ' '), 34),
-      };
-    case 'map': {
-      const head = node.head ?? '';
-      const at = head.indexOf('.map');
-      return {
-        icon: <RepeatIcon size={12} />,
-        label: at > 0 ? head.slice(0, at + 4) : truncate(head, 24),
-      };
-    }
-    case 'cond':
-      // The test is what tells one condition from another, so it's the label.
-      return { icon: <BranchIcon size={12} />, label: truncate(`if ${node.test ?? ''}`, 40) };
-    case 'branch':
-      return {
-        icon: <CornerIcon size={12} />,
-        label: node.name === 'else' ? 'else' : 'then',
-      };
-    default:
-      // `<Tag>` from `const Tag = tag` is a dynamic element, not a component
-      // — no file behind it, so it shouldn't wear the component's colours.
-      // Its name is a variable, so it says nothing about what the row is; the
-      // class it rendered with does, the same as for any other element.
-      if (node.dynamicTag) {
-        const named = elementLabel(node);
-        return {
-          icon: <CustomIcon size={12} />,
-          label: truncate(named === node.name && live?.length ? live[0] : named, 40),
-        };
-      }
-      // astro:assets' <Image>/<Picture> aren't the project's components —
-      // there's no file to open — so they get Astro's mark, not the green cube.
-      if (node.astroAsset) {
-        return { icon: astroAssetIcon(node.name ?? '', 14), label: node.name ?? '' };
-      }
-      return { icon: <ElementComponentIcon size={14} />, label: node.name ?? '' };
-  }
-}
-
-function truncate(s: unknown, n: number): string {
-  const str = String(s ?? '');
-  return str.length > n ? str.slice(0, n - 1) + '…' : str;
-}

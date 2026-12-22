@@ -89,7 +89,10 @@ function harness() {
   const labels = () =>
     [...host.querySelectorAll<HTMLElement>('.structure-node, .slot-divider')].map((row) => {
       if (row.classList.contains('slot-divider')) return row.querySelector('.slot-divider-name')?.textContent || '';
-      return row.querySelector('.label')?.textContent || '';
+      if (row.classList.contains('frontmatter-node')) return 'Frontmatter';
+      const label = row.querySelector('.label')?.textContent || '';
+      const chip = row.querySelector('.structure-chip')?.getAttribute('title') || row.querySelector('.structure-chip')?.textContent || '';
+      return label || chip;
     });
 
   const layer = (id: string, pseudo: 'before' | 'after') =>
@@ -108,7 +111,7 @@ describe('pseudo layers on an element', () => {
     await ui.render([section], { beforeIds: new Set(['section']), afterIds: new Set(['section']) });
     await ui.expandAll();
 
-    expect(ui.labels().filter((label) => label !== 'Frontmatter')).toEqual(['section', '::before', 'title', '::after']);
+    expect(ui.labels().filter((label) => label !== 'Frontmatter')).toEqual(['.section', '::before', '.title', '::after']);
     expect(ui.layer('section', 'before')?.getAttribute('draggable')).toBe('false');
     expect(ui.layer('title', 'before')).toBeNull();
 
@@ -142,7 +145,7 @@ describe('pseudo layers on an element', () => {
     expect(labels[1]).toBe('::before');
     expect(labels[2]).toBe('media');
     expect(labels.at(-1)).toBe('::after');
-    expect(labels.indexOf('::before')).toBeLessThan(labels.lastIndexOf('media'));
+    expect(labels.indexOf('::before')).toBeLessThan(labels.lastIndexOf('.media'));
 
     await act(async () => { ui.root.unmount(); });
   });
