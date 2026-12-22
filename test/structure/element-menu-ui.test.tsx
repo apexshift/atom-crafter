@@ -157,6 +157,7 @@ describe('structure — the element menu', () => {
       const chip = container.querySelector('.structure-node[data-node-id="pic"] .structure-chip');
       expect(chip?.classList.contains('is-disabled')).toBe(true);
       expect(chip?.tagName).toBe('SPAN');
+      expect(chip?.hasAttribute('title')).toBe(false);
       await rightClick(container, 'pic');
       const changeItem = item(/change tag/i);
       expect(changeItem?.classList.contains('disabled')).toBe(true);

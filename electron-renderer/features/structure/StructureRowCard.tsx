@@ -66,7 +66,7 @@ function TagChip({
   if (chip.disabled) {
     return (
       <Tooltip content={CHANGE_TAG_DISABLED_HINT} side="top" align="center">
-        <span className={className} title={chip.title} aria-disabled="true">
+        <span className={className} aria-disabled="true">
           {chip.text}
         </span>
       </Tooltip>

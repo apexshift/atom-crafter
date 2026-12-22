@@ -96,9 +96,10 @@ describe('StructurePanel live tags', () => {
     expect(known?.getAttribute('title')).toBe('article');
     expect(known?.textContent?.trim()).toBe('article');
     expect(known?.classList.contains('is-italic')).toBe(false);
-    expect(unknown?.getAttribute('title')).toBe('TAG');
+    expect(unknown?.hasAttribute('title')).toBe(false);
     expect(unknown?.textContent?.trim()).toBe('TAG');
     expect(unknown?.classList.contains('is-italic')).toBe(true);
+    expect(unknown?.classList.contains('is-disabled')).toBe(true);
 
     await act(async () => {
       root.unmount();
