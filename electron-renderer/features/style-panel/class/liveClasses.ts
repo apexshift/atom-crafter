@@ -52,4 +52,22 @@ export function liveClassesById(
   return byId;
 }
 
+export function liveTagsById(
+  tagsByPath: Record<string, string | undefined> | null | undefined,
+  nodes: Node[] | null | undefined,
+  prefix = '',
+): Map<string, string> {
+  const byId = new Map<string, string>();
+  const walk = (list: Node[] | null | undefined, trail: number[]) => {
+    (list || []).forEach((node, i) => {
+      const t = [...trail, i];
+      const hit = tagsByPath?.[prefix + t.join('.')];
+      if (hit && rendersOwnElement(node)) byId.set(node.id, hit);
+      if (isParent(node) && Array.isArray(node.children)) walk(node.children, t);
+    });
+  };
+  walk(nodes, []);
+  return byId;
+}
+
 export default rendersOwnElement;

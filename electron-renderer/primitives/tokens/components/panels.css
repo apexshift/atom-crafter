@@ -11,7 +11,13 @@
   /* Default text color for structure tree rows. */
   --nav-node-color: var(--color-text-secondary);
   /* Selected-row background for default (element) nodes. */
-  --nav-node-bg-selected: color-mix(in srgb, var(--color-selection-bg) 16%, transparent);
+  --nav-node-bg-selected: color-mix(in srgb, var(--color-component-tag) 16%, transparent);
+  /* Selected structure card border in app green. */
+  --structure-card-selected-border: var(--color-component-tag);
+  /* Element tag chip outline and text. */
+  --structure-chip-element: var(--color-component-tag);
+  /* Component name chip outline and text. */
+  --structure-chip-component: var(--color-loop-tag);
   /* Text and icon color for component instance rows. */
   --nav-node-color-component: var(--color-component-tag);
   /* Selected-row background for component instance rows. */

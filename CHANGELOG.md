@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Structure cards.** Structure paints an ordered row list as bordered cards: a tag or component chip, the first shared class, comments as labels, a root that stays open, and hover-only expand and menu controls. The element class is never shown.
 - **Layer-upgrade canvas preview.** The upgrade dialog docks beside the live canvas with Before/After, outlines on elements whose computed style changed, and a list of those properties. Switching pages or unticking a file updates the preview. Cancel restores the canvas and writes nothing. If the canvas never reports, the list shows a visible failure.
 - **Existing-project layer upgrade.** Opening a project whose `cssLayers` is unset shows a dismissible banner. Project settings offers the same upgrade. The checklist lists stylesheets, style blocks, and third-party CSS, all ticked. Applying wraps the chosen files as one undo step and records `cssLayers: 1`. Declining records `declined`. Dismissing the banner does not.
 - **Move to a class.** The element chip offers Move to a class… instead of Rename. That command, and Move styles to a class… on the element's menu, copy the element's rules into `ac.shared` on a new or existing shared class, add that class, and leave the empty element class in place, as one undo step.

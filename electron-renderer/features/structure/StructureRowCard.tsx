@@ -1,0 +1,273 @@
+import React, { useRef } from 'react';
+import { DND } from '../../../shared/canvasProtocol.ts';
+import { useExternalSync } from '../../framework/index.ts';
+import { setDrag, clearDrag } from '../../client/drag/dragState.js';
+import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
+import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
+import { nameOf } from '../../../engine/page/node.js';
+import {
+  astroAssetIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CodeIcon,
+  CommentIcon,
+  CornerIcon,
+  ElementComponentIcon,
+  FileIcon,
+  HideIcon,
+  LayoutIcon,
+  MoreIcon,
+  PointerEventsNoneIcon,
+  RepeatIcon,
+  BranchIcon,
+  TextIcon,
+} from '../../primitives/icons/index.ts';
+import type { StructureRow, StructureRowIcon } from './rowList.ts';
+
+export type StructureRowCardCtx = {
+  selected: boolean;
+  empty?: boolean | undefined;
+  cssHidden?: boolean | undefined;
+  inert?: boolean | undefined;
+  isDropInto: boolean;
+  node: Node | null;
+  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
+  onHoverNode?: ((id: string | null) => void) | undefined;
+  onOpenComponent?: ((name: string, id: string) => void) | undefined;
+  toggleCollapse: (node: Node) => void;
+  openContextMenu: (x: number, y: number, nodeId: string) => void;
+  canHostChildren: boolean;
+  acceptsDrag: boolean;
+  isDndPayload: (e: React.DragEvent) => boolean;
+  setDropTarget: (target: { intoId: string } | null) => void;
+  performDrop: (e: React.DragEvent, target: MoveTarget) => void;
+  dropHostId: string;
+  dropChildCount: number;
+};
+
+function rowIcon(icon: StructureRowIcon, node: Node | null): React.ReactNode {
+  switch (icon) {
+    case 'none':
+      return null;
+    case 'cube':
+      return <ElementComponentIcon size={14} />;
+    case 'text':
+      return <TextIcon size={12} />;
+    case 'comment':
+      return <CommentIcon size={12} />;
+    case 'code':
+      return <CodeIcon size={12} />;
+    case 'repeat':
+      return <RepeatIcon size={12} />;
+    case 'branch':
+      return <BranchIcon size={12} />;
+    case 'corner':
+      return <CornerIcon size={12} />;
+    case 'file':
+      return <FileIcon size={12} />;
+    case 'layout':
+      return <LayoutIcon size={13} />;
+    case 'image':
+      return astroAssetIcon(nameOf(node) ?? '', 14);
+    default: {
+      const _exhaustive: never = icon;
+      void _exhaustive;
+      return null;
+    }
+  }
+}
+
+export default function StructureRowCard({
+  row,
+  ctx,
+}: {
+  row: StructureRow;
+  ctx: StructureRowCardCtx;
+}) {
+  if (row.kind === 'slot-divider') {
+    return (
+      <div
+        className="slot-divider structure-guided"
+        role="separator"
+        aria-label={`Slot: ${row.label}`}
+        data-depth={row.depth}
+      >
+        <span className="slot-divider-name">{row.label}</span>
+      </div>
+    );
+  }
+
+  const rowRef = useRef<HTMLDivElement>(null);
+  const selected = ctx.selected;
+  useExternalSync(() => {
+    if (selected && !row.pseudo) rowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [selected, row.pseudo, row.key]);
+
+  const face = row.label || row.chip?.title || row.kind;
+  const draggable =
+    row.kind !== 'pseudo' &&
+    row.kind !== 'chunk-group' &&
+    row.kind !== 'branch';
+
+  return (
+    <div
+      ref={rowRef}
+      data-node-id={row.nodeId}
+      data-depth={row.depth}
+      data-pseudo={row.pseudo ?? undefined}
+      data-pseudo-for={row.pseudo ? row.nodeId : undefined}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''} structure-guided`}
+      role="treeitem"
+      aria-selected={selected}
+      aria-expanded={row.hasKids ? !row.collapsed : undefined}
+      aria-level={row.ariaLevel}
+      tabIndex={selected && !row.pseudo ? 0 : -1}
+      draggable={draggable}
+      style={ctx.isDropInto ? { borderColor: 'var(--structure-card-selected-border)', background: 'var(--color-info-bg)' } : undefined}
+      onDragStart={(e) => {
+        if (!draggable || !ctx.node) return;
+        e.stopPropagation();
+        e.dataTransfer.setData(DND.node, row.nodeId);
+        e.dataTransfer.effectAllowed = 'move';
+        setDrag({ kind: 'node', id: row.nodeId, nodeKind: ctx.node.kind, tag: nameOf(ctx.node) ?? '' });
+      }}
+      onDragEnd={clearDrag}
+      onDragOver={(e) => {
+        if (row.kind === 'pseudo') {
+          e.stopPropagation();
+          return;
+        }
+        if (ctx.canHostChildren && ctx.acceptsDrag && ctx.isDndPayload(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          ctx.setDropTarget({ intoId: row.nodeId });
+        }
+      }}
+      onDrop={(e) => {
+        if (row.kind === 'pseudo') {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        if (ctx.canHostChildren && ctx.acceptsDrag) {
+          ctx.performDrop(e, { parentId: ctx.dropHostId, index: ctx.dropChildCount });
+        }
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        ctx.onSelect(row.nodeId, row.pseudo, e.shiftKey);
+      }}
+      onDoubleClick={(e) => {
+        const node = ctx.node;
+        if (!node || node.kind !== 'component' || node.dynamicTag || node.astroAsset) return;
+        if (!ctx.onOpenComponent || !node.name) return;
+        e.stopPropagation();
+        ctx.onOpenComponent(node.name, node.id);
+      }}
+      onMouseEnter={() => ctx.onHoverNode?.(row.nodeId)}
+      onMouseLeave={() => ctx.onHoverNode?.(null)}
+      onContextMenu={(e) => {
+        if (row.kind === 'pseudo') return;
+        e.preventDefault();
+        e.stopPropagation();
+        ctx.openContextMenu(e.clientX, e.clientY, row.nodeId);
+      }}
+    >
+      {row.expandable ? (
+        <span
+          className="drag-handle row-hover"
+          role="button"
+          tabIndex={-1}
+          aria-label={row.collapsed ? `Expand ${face}` : `Collapse ${face}`}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (ctx.node) ctx.toggleCollapse(ctx.node);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.stopPropagation();
+              e.preventDefault();
+              if (ctx.node) ctx.toggleCollapse(ctx.node);
+            }
+          }}
+        >
+          {row.collapsed ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
+        </span>
+      ) : (
+        <span className="drag-handle is-spacer" aria-hidden="true" />
+      )}
+      {row.icon !== 'none' ? (
+        <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
+      ) : null}
+      {row.chip ? (
+        <span
+          className={`structure-chip tone-${row.chip.tone}${selected ? ' is-filled' : ''}${row.chip.italic ? ' is-italic' : ''}`}
+          title={row.chip.title}
+        >
+          {row.chip.text}
+        </span>
+      ) : null}
+      <span className="label" style={row.labelItalic ? { fontWeight: 400, fontStyle: 'italic' } : undefined}>
+        {row.label}
+      </span>
+      {row.hint ? (
+        <span className="prop-preview" title={`Imported from ${row.hint}.astro`}>
+          {row.hint}
+        </span>
+      ) : null}
+      {row.island ? (
+        <span
+          className="island-badge"
+          aria-label={`Astro Island: client:${row.island}`}
+          title={`client:${row.island}`}
+        >
+          <span aria-hidden="true">{row.island}</span>
+        </span>
+      ) : null}
+      {row.kind !== 'pseudo' ? (
+        <button
+          type="button"
+          className="ghost row-action row-hover"
+          aria-label={`Open menu for ${face}`}
+          tabIndex={-1}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            const rect = e.currentTarget.getBoundingClientRect();
+            ctx.openContextMenu(rect.left, rect.bottom, row.nodeId);
+          }}
+          onDoubleClick={(e) => e.stopPropagation()}
+          draggable={false}
+        >
+          <MoreIcon size={13} />
+        </button>
+      ) : null}
+      {(ctx.empty || ctx.cssHidden || ctx.inert) && (
+        <span className="node-empty">
+          {ctx.empty ? (
+            <span title="Renders nothing on the page with its current props">
+              <HideIcon size={13} />
+            </span>
+          ) : null}
+          {ctx.cssHidden && !ctx.empty ? (
+            <span title="display: none — on the page, not drawn">
+              <HideIcon size={13} />
+            </span>
+          ) : null}
+          {ctx.inert ? (
+            <span title="pointer-events: none — drawn, but takes no clicks">
+              <PointerEventsNoneIcon size={13} />
+            </span>
+          ) : null}
+        </span>
+      )}
+    </div>
+  );
+}

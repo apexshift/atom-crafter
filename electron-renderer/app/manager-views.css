@@ -1472,20 +1472,26 @@
 /* Structure tree (Structure) */
 
 /* Structure tree — flat Framer-style layer rows */
+.panel__body__view[aria-label="Page structure"] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
+}
 .structure-node {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 4px;
-  border: 1px solid transparent;
+  gap: var(--space-3);
+  min-height: 28px;
+  height: auto;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border-subtle);
   cursor: pointer;
   color: var(--nav-node-color);
-  /* Rows are at least panel-width but grow with deep indentation + long
-     labels, so horizontal scrolling reveals the full text. */
-  width: fit-content;
-  min-width: 100%;
+  width: max-content;
+  min-width: max-content;
   white-space: nowrap;
 }
 .structure-node:hover {
@@ -1494,6 +1500,7 @@
 }
 .structure-node.selected {
   background: var(--nav-node-bg-selected);
+  border-color: var(--structure-card-selected-border);
   color: var(--color-text-primary);
 }
 /* Hovering must not repaint the selected row's icon — the :hover rule below
@@ -1524,19 +1531,93 @@
   width: 18px;
   align-self: stretch;
   margin: 0 -2px 0 -4px;
-  border-radius: 4px;
-  cursor: grab;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
   color: var(--color-text-tertiary);
-  opacity: 0.6;
+  opacity: 0;
+}
+.structure-node .drag-handle.is-spacer {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
 }
 .structure-node .drag-handle:hover {
   opacity: 1;
   color: var(--color-text-primary);
 }
+.structure-node .row-hover {
+  opacity: 0;
+}
+.structure-node:hover .row-hover {
+  opacity: 1;
+}
 .structure-node .label {
-  flex: 1;
+  flex: 0 0 auto;
   white-space: nowrap;
   font-weight: 500;
+  overflow: visible;
+}
+.structure-chip {
+  flex-shrink: 0;
+  max-width: 14ch;
+  overflow: hidden;
+  text-overflow: clip;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  border: 1px solid currentColor;
+  background: transparent;
+}
+.structure-chip.is-italic {
+  font-style: italic;
+  font-weight: var(--font-weight-medium);
+}
+.structure-chip.tone-element {
+  color: var(--structure-chip-element);
+}
+.structure-chip.tone-component {
+  color: var(--structure-chip-component);
+}
+.structure-node.selected .structure-chip.tone-element {
+  background: var(--structure-chip-element);
+  color: var(--color-bg-page);
+  border-color: var(--structure-chip-element);
+}
+.structure-node.selected .structure-chip.tone-component {
+  background: var(--structure-chip-component);
+  color: var(--color-bg-page);
+  border-color: var(--structure-chip-component);
+}
+.structure-branch {
+  position: relative;
+  margin-left: var(--structure-row-indent);
+  padding-left: var(--space-4);
+  width: max-content;
+}
+.structure-branch.is-from-root {
+  margin-left: var(--structure-row-indent);
+}
+.structure-branch::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: var(--space-2);
+  border-left: 1px dashed var(--color-border-default);
+}
+.structure-guided-wrap {
+  position: relative;
+  width: max-content;
+}
+.structure-guided-wrap::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-4) * -1);
+  top: 50%;
+  width: var(--space-4);
+  border-top: 1px dotted var(--color-border-default);
 }
 .structure-node .prop-preview {
   font-size: 10.5px;
@@ -1559,7 +1640,7 @@
   opacity: 1;
 }
 .structure-node .row-action:hover {
-  color: var(--color-danger);
+  color: var(--color-text-primary);
   background: var(--color-bg-hover);
 }
 

@@ -53,6 +53,19 @@ function receiveNodeClasses(classes: unknown) {
   canvas().setNodeClasses(next);
 }
 
+function receiveNodeTags(tags: unknown) {
+  if (tags == null || !isRecord(tags)) {
+    canvas().setNodeTags(null);
+    return;
+  }
+  const next: Record<string, string | undefined> = {};
+  for (const [k, v] of Object.entries(tags)) {
+    if (typeof v === "string" && v) next[k] = v;
+    else if (v == null) next[k] = undefined;
+  }
+  canvas().setNodeTags(next);
+}
+
 export type EditorCanvasProps = {
   projectPath: string;
   pageUrlPath: string | null;
@@ -129,6 +142,7 @@ export function EditorCanvas({
         onRenderedPaths={receiveRenderedPaths}
         onNodeStates={receiveNodeStates}
         onNodeClasses={receiveNodeClasses}
+        onNodeTags={receiveNodeTags}
         onOpenPath={(p, occ) => {
           // Double-clicking a component on the canvas drills into it. With no
           // path the click landed on chrome the layout renders itself (nav,

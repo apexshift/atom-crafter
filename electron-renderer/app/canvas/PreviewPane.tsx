@@ -156,6 +156,7 @@ interface PreviewPaneProps {
   onRenderedPaths?: (paths: unknown) => void;
   onNodeStates?: (states: unknown) => void;
   onNodeClasses?: (classes: unknown) => void;
+  onNodeTags?: (tags: unknown) => void;
   focusPath?: string | null;
   focusOcc?: number | null;
   focusWhole?: boolean;
@@ -350,6 +351,7 @@ export default function PreviewPane({
   onRenderedPaths,
   onNodeStates,
   onNodeClasses,
+  onNodeTags,
   focusPath,
   focusOcc,
   focusWhole,
@@ -604,6 +606,8 @@ export default function PreviewPane({
   onNodeStatesRef.current = onNodeStates;
   const onNodeClassesRef = React.useRef(onNodeClasses);
   onNodeClassesRef.current = onNodeClasses;
+  const onNodeTagsRef = React.useRef(onNodeTags);
+  onNodeTagsRef.current = onNodeTags;
   // Last reported class string, so repeated rect sends stay quiet.
   //
   // `null` rather than '' for "nothing reported yet". An element with no
@@ -685,6 +689,7 @@ export default function PreviewPane({
         // What each node's classes resolved to — the structure labels rows
         // with them when the source only has an expression.
         onNodeClassesRef.current?.(d.classes || {});
+        onNodeTagsRef.current?.(d.tags || {});
       } else if (d?.type === MSG.renderedNodes) {
         // Which nodes actually reached the page — the structure marks the rest.
         onRenderedPathsRef.current?.(d.paths || []);
