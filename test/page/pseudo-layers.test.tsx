@@ -70,7 +70,6 @@ function harness() {
           onChangeLayout: () => {},
           onRawChange: () => {},
           onHoverNode: (id: string | null) => hovers.push(id),
-          onOpenComponent: () => {},
           hasClipboard: false,
           ...extra,
         })),

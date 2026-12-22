@@ -68,7 +68,6 @@ interface StructurePanelProps {
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
-  onOpenComponent?: (name: string, id: string) => void;
   onChangeLayout?: (layout: unknown) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
@@ -96,7 +95,6 @@ interface TreeCtx {
   inertNodeIds?: ReadonlySet<string> | null | undefined;
   pseudoScope?: PseudoElementScope | undefined;
   onHoverNode?: ((id: string | null) => void) | undefined;
-  onOpenComponent?: ((name: string, id: string) => void) | undefined;
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -140,7 +138,6 @@ export default function StructurePanel({
   revealTick,
   onSelect,
   onHoverNode,
-  onOpenComponent,
   onChangeLayout: _onChangeLayout,
   onDropComponent,
   onMoveNode,
@@ -422,7 +419,6 @@ export default function StructurePanel({
     inertNodeIds,
     pseudoScope,
     onHoverNode,
-    onOpenComponent,
     dropTarget,
     setDropTarget,
     isDndPayload,
@@ -703,7 +699,6 @@ function StructureTree({
                   node,
                   onSelect: ctx.onSelect,
                   onHoverNode: ctx.onHoverNode,
-                  onOpenComponent: ctx.onOpenComponent,
                   toggleCollapse: ctx.toggleCollapse,
                   openContextMenu: ctx.openContextMenu,
                   canHostChildren: canHost(node),

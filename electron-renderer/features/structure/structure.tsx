@@ -24,7 +24,6 @@ function StructureBody() {
     liveClassesById,
     liveTagsById,
     insertables,
-    openComponentAtNode,
     applyLayout,
     addComponent,
     moveNode,
@@ -72,7 +71,6 @@ function StructureBody() {
         if (pseudo) setPseudoScope(pseudo);
       }}
       onHoverNode={setHoverNodeId}
-      onOpenComponent={openComponentAtNode}
       onChangeLayout={applyLayout}
       onDropComponent={addComponent}
       onMoveNode={moveNode}

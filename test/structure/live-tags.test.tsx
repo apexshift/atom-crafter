@@ -82,7 +82,6 @@ describe('StructurePanel live tags', () => {
             onChangeLayout: () => {},
             onRawChange: () => {},
             onHoverNode: () => {},
-            onOpenComponent: () => {},
             hasClipboard: () => false,
           }),
         ),

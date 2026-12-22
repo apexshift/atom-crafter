@@ -94,7 +94,6 @@ describe('fragment-identity — a Fragment is not what it holds', () => {
             onChangeLayout: () => {},
             onRawChange: () => {},
             onHoverNode: () => {},
-            onOpenComponent: () => {},
             hasClipboard: () => false,
           })
         )

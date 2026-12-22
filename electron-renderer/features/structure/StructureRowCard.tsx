@@ -33,7 +33,6 @@ export type StructureRowCardCtx = {
   node: Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: ((id: string | null) => void) | undefined;
-  onOpenComponent?: ((name: string, id: string) => void) | undefined;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
   canHostChildren: boolean;
@@ -74,6 +73,7 @@ function LabelRenameField({
     <input
       ref={inputRef}
       className="label-input"
+      size={1}
       aria-label="Layer label"
       value={value}
       spellCheck={false}
