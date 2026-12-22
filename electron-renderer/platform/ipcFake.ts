@@ -10,7 +10,7 @@ const unsub = () => noop;
 type ProjectChannels = Pick<BridgeApi,
   | 'openProjectDialog' | 'newProjectDialog' | 'scaffoldProject' | 'createAstroProject'
   | 'parentDialog' | 'createStarter' | 'createAtomDesignSystem' | 'listGithubRepos' | 'cloneGithub' | 'hasNodeModules' | 'installDeps'
-  | 'scanProject' | 'listProjectClasses' | 'listMarkupClasses' | 'classesUsedElsewhere' | 'watchProject' | 'resolveImport'
+  | 'scanProject' | 'listProjectClasses' | 'listMarkupClasses' | 'classesUsedElsewhere' | 'cssLayers' | 'cssLayersWrite' | 'layerUpgradeInventory' | 'watchProject' | 'resolveImport'
   | 'injectedRoutes' | 'pendingProject' | 'closeProject'
 >;
 
@@ -22,7 +22,7 @@ export function makeProjectFakes(overrides: Partial<ProjectChannels> = {}): Proj
     listGithubRepos: resolve,
     cloneGithub: resolve,
     hasNodeModules: resolve, installDeps: resolve, scanProject: resolve,
-    listProjectClasses: resolve, listMarkupClasses: resolve, classesUsedElsewhere: resolve, watchProject: resolve, resolveImport: resolve,
+    listProjectClasses: resolve, listMarkupClasses: resolve, classesUsedElsewhere: resolve, cssLayers: resolve, cssLayersWrite: resolve, layerUpgradeInventory: resolve, watchProject: resolve, resolveImport: resolve,
     injectedRoutes: resolve, pendingProject: resolve, closeProject: resolve,
     ...overrides,
   };
@@ -310,6 +310,9 @@ export const ipcFake: BridgeApi = {
   listProjectClasses: resolve,
   listMarkupClasses: resolve,
   classesUsedElsewhere: resolve,
+  cssLayers: resolve,
+  cssLayersWrite: resolve,
+  layerUpgradeInventory: resolve,
   watchProject: resolve,
 
   // Assets (public/)

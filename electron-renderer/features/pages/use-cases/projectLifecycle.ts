@@ -84,5 +84,6 @@ export async function leaveProject(
   await deps.flushSave();
   useWorkspaceStore.getState().setDesignSystemEntitled(false);
   useWorkspaceStore.getState().setInteraction(false);
+  useWorkspaceStore.getState().resetLayerUpgrade();
   await ipc.project.close(next);
 }

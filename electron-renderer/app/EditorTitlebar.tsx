@@ -10,6 +10,7 @@ import { BY_ID } from "../../shared/shortcuts/registry.ts";
 import {
   ChevronLeftIcon,
   ElementComponentIcon,
+  GearIcon,
   HomeIcon,
 } from "../primitives/icons/index.ts";
 import { leaveProject } from "../features/pages/use-cases/projectLifecycle.ts";
@@ -102,6 +103,14 @@ export function EditorTitlebar({
         </ShortcutTooltip>
         {/* Project name */}
         <span className="titlebar__title">{project.name}</span>
+        <button
+          type="button"
+          className="titlebar__settings"
+          aria-label="Project settings"
+          onClick={() => useWorkspaceStore.getState().setProjectSettingsOpen(true)}
+        >
+          <GearIcon size={14} />
+        </button>
         {/* Page switcher and component drill-in controls */}
         {!ideMode && (
           drilledIn ? (

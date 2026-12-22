@@ -17,4 +17,19 @@ export const SHARED_LAYER = 'ac.shared'
 
 export const CASCADE_LAYERS = [RESET_LAYER, FRAMEWORK_LAYER, THEME_LAYER, SHARED_LAYER] as const
 
+export type LooseLayer = 'shared' | 'framework'
+
 export const CSS_LAYERS_VERSION = 1 as const
+
+export const CSS_LAYERS_DECLINED = 'declined' as const
+
+export type CssLayersMarker = typeof CSS_LAYERS_VERSION | typeof CSS_LAYERS_DECLINED
+
+export const THIRD_PARTY_WRAPPER_REL = 'src/styles/ac-third-party.css'
+
+export function cssLayersOf(meta: unknown): CssLayersMarker | null {
+  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) return null
+  const value = Reflect.get(meta, 'cssLayers')
+  if (value === CSS_LAYERS_VERSION || value === CSS_LAYERS_DECLINED) return value
+  return null
+}

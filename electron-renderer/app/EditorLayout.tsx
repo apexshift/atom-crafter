@@ -20,6 +20,7 @@ import { CanvasCovers, PreviewOverlays } from "./CanvasOverlays.tsx";
 import { EditorDocks } from "./EditorDocks.tsx";
 import { EditorOverlays } from "./EditorOverlays.tsx";
 import { GitModalsHost } from "./GitModalsHost.tsx";
+import { LayerUpgradeHost } from "../features/layer-upgrade/LayerUpgradeHost.tsx";
 import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../features/ide/ideModeController.ts";
 import type { EditorPageState } from "../features/pages/usePageModel";
@@ -60,6 +61,10 @@ export type EditorLayoutProps = {
   flushSave: () => Promise<void>;
   reloadFromDisk: () => Promise<void>;
   refreshGit: () => Promise<unknown>;
+  cancelPendingSave: () => void;
+  getPageState: () => EditorPageState;
+  setPageState: (state: EditorPageState) => void;
+  patchCanvas: () => void;
 };
 
 export function EditorLayout(props: EditorLayoutProps) {
@@ -88,6 +93,16 @@ export function EditorLayout(props: EditorLayoutProps) {
           showToast={showToast}
           flushSave={flushSave}
           reloadFromDisk={reloadFromDisk}
+        />
+
+        <LayerUpgradeHost
+          projectPath={project.path}
+          pushCommand={props.pushCommand}
+          showToast={showToast}
+          cancelPendingSave={props.cancelPendingSave}
+          getPageState={props.getPageState}
+          setPageState={props.setPageState}
+          patchCanvas={props.patchCanvas}
         />
 
         {ideMode ? (

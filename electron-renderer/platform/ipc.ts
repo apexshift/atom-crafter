@@ -16,6 +16,7 @@ export type { WpSourceEntry, WpSourcesResult };
 import type {
   ProjectDialogResult,
   ProjectClassesUsedElsewhereRequest,
+  CssLayersWriteRequest,
   ProjectCloneGithubRequest,
   ProjectCreateAtomDesignSystemRequest,
   ProjectCreateStarterRequest,
@@ -232,6 +233,9 @@ export const ipc = {
     listClasses:    (payload?: unknown) => invoke(() => window.bridge.listProjectClasses(payload), 'project/unknown'),
     listMarkupClasses: (payload?: unknown) => invoke(() => window.bridge.listMarkupClasses(payload), 'project/unknown'),
     classesUsedElsewhere: (payload: ProjectClassesUsedElsewhereRequest) => invoke(() => window.bridge.classesUsedElsewhere(payload), 'project/unknown'),
+    cssLayers:      () => invoke(() => window.bridge.cssLayers(undefined), 'project/unknown'),
+    writeCssLayers: (payload: CssLayersWriteRequest) => invoke(() => window.bridge.cssLayersWrite(payload), 'project/unknown'),
+    layerUpgradeInventory: () => invoke(() => window.bridge.layerUpgradeInventory(undefined), 'project/unknown'),
     watch:          (payload?: unknown) => invoke(() => window.bridge.watchProject(payload), 'project/unknown'),
     resolveImport:  (payload?: unknown) => invoke(() => window.bridge.resolveImport(payload), 'project/unknown'),
     injectedRoutes: (payload?: unknown) => invoke(() => window.bridge.injectedRoutes(payload), 'project/unknown'),

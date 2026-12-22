@@ -108,6 +108,22 @@
   background: var(--color-bg-hover);
   color: var(--color-text-primary);
 }
+.titlebar__settings {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--color-border-control);
+  color: var(--color-text-secondary);
+  border-radius: 4px;
+}
+.titlebar__settings:hover:not(:disabled) {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
 
 .titlebar__mode {
   display: inline-flex;

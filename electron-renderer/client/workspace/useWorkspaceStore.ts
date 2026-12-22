@@ -19,6 +19,7 @@ import {
   relativeAssetPath,
 } from '../../features/assets/assetPath.ts';
 import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
+import type { CssLayersMarker } from '../../../shared/cascadeLayers.ts';
 
 export type { AssetMediaKind };
 export { requestAsset, assetRelCandidates, assetValueFor, isExternalAsset, relativeAssetPath };
@@ -191,6 +192,17 @@ export interface WorkspaceStore extends PanelSlices {
   // Variables panel group
   varsGroup: VarsGroup | null;
   setVarsGroup: (group: VarsGroup | null) => void;
+
+  cssLayers: CssLayersMarker | null;
+  cssLayersLoaded: boolean;
+  layerBannerDismissed: boolean;
+  layerUpgradeOpen: boolean;
+  projectSettingsOpen: boolean;
+  setCssLayers: (cssLayers: CssLayersMarker | null) => void;
+  dismissLayerBanner: () => void;
+  setLayerUpgradeOpen: (open: boolean) => void;
+  setProjectSettingsOpen: (open: boolean) => void;
+  resetLayerUpgrade: () => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
@@ -301,6 +313,24 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
   // Variables panel group
   varsGroup: null,
   setVarsGroup: (group) => set({ varsGroup: group }),
+
+  cssLayers: null,
+  cssLayersLoaded: false,
+  layerBannerDismissed: false,
+  layerUpgradeOpen: false,
+  projectSettingsOpen: false,
+  setCssLayers: (cssLayers) => set({ cssLayers, cssLayersLoaded: true }),
+  dismissLayerBanner: () => set({ layerBannerDismissed: true }),
+  setLayerUpgradeOpen: (open) => set({ layerUpgradeOpen: open }),
+  setProjectSettingsOpen: (open) => set({ projectSettingsOpen: open }),
+  resetLayerUpgrade: () =>
+    set({
+      cssLayers: null,
+      cssLayersLoaded: false,
+      layerBannerDismissed: false,
+      layerUpgradeOpen: false,
+      projectSettingsOpen: false,
+    }),
 }));
 
 // Compositor render selectors (#692). Each returns a primitive or the store's

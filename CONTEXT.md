@@ -666,9 +666,11 @@ _Avoid_: framework starter, atom starter
 **Project meta**:
 `.atomcrafter/project.json` — durable project provenance such as which starter
 created the site, whether it has **Design System entitlement**
-(`version`, `starter`, `designSystem`), and `cssLayers` (`1` when a new project
-starts layered). Separate from Design System settings so resetting tokens does
-not erase provenance.
+(`version`, `starter`, `designSystem`), and `cssLayers` (`1` when the project
+is layered, `"declined"` when the existing-project upgrade was refused, unset
+when it has not been offered or was only dismissed). A new project starts at
+`1`. Separate from Design System settings so resetting tokens does not erase
+provenance.
 _Avoid_: project config, starter marker, root `atomcrafter.project.json`
 
 **Design System settings**:

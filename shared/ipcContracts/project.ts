@@ -1,5 +1,7 @@
 import type { PageImport } from '../domain/pageModel.ts';
 import type { Node } from '../domain/pageNode.ts';
+import type { CssLayersMarker } from '../cascadeLayers.ts';
+import type { LayerUpgradeInventory } from '../layerUpgrade.ts';
 
 export type ProjectOkResult = { ok: true };
 
@@ -163,6 +165,10 @@ export type ComponentUsageFile = { rel: string; path: string; kind: ComponentUsa
 export type ComponentUsageRequest = { projectPath?: string | undefined; name: string; exclude?: string | null | undefined };
 export type ComponentUsageResult = { files: ComponentUsageFile[]; total: number };
 
+export type CssLayersWriteRequest = { cssLayers: CssLayersMarker | null };
+
+export type LayerUpgradeInventoryResult = LayerUpgradeInventory;
+
 export type ProjectChannels = {
   'project:createAstro':            { req: ProjectCreateAstroRequest;            res: ProjectCreateAstroResult };
   'project:createStarter':          { req: ProjectCreateStarterRequest;          res: ProjectCreateStarterResult };
@@ -177,6 +183,9 @@ export type ProjectChannels = {
   'project:markupClasses':          { req: string | undefined;                   res: string[] };
   'project:classesUsedElsewhere':   { req: ProjectClassesUsedElsewhereRequest;   res: string[] };
   'project:resolveImport':          { req: ProjectResolveImportRequest;          res: ProjectResolveImportResult };
+  'project:cssLayers':              { req: string | undefined;                   res: CssLayersMarker | null };
+  'project:cssLayersWrite':         { req: CssLayersWriteRequest;                res: { previous: CssLayersMarker | null } };
+  'project:layerUpgradeInventory':  { req: string | undefined;                   res: LayerUpgradeInventoryResult };
 
   'cms:list':    { req: string | undefined; res: CmsListResult };
   'cms:read':    { req: CmsRelRequest;      res: CmsReadResult };

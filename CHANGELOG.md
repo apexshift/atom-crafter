@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Existing-project layer upgrade.** Opening a project whose `cssLayers` is unset shows a dismissible banner. Project settings offers the same upgrade. The checklist lists stylesheets, style blocks, and third-party CSS, all ticked. Applying wraps the chosen files as one undo step and records `cssLayers: 1`. Declining records `declined`. Dismissing the banner does not.
 - **Move to a class.** The element chip offers Move to a class… instead of Rename. That command, and Move styles to a class… on the element's menu, copy the element's rules into `ac.shared` on a new or existing shared class, add that class, and leave the empty element class in place, as one undo step.
 - **Broken element class.** A hand-broken class in the element stylesheet moves into `ac.shared` on the next committed style edit, as one undo step, with a notice, and the name is not repaired.
 - **Copied element classes.** Duplicate, paste, and Unlink give every copied element a fresh element class, mint one for a copied element that had none, and copy that class's rules in `src/styles/elements.css` in the same undo step. The original class and its rules stay. Pasting onto another page keeps the styles, because those rules live in the one project stylesheet.
@@ -72,6 +73,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Fixed
 
+- **Layer-upgrade undo.** Undo and redo of apply or decline restore in-memory `cssLayers`, so the banner and Project settings match disk. Apply, undo, and redo cancel a pending page save and reload the open page or code window when those files changed. Project settings hides Upgrade styles to layers when the project is already layered.
 - **Style save status.** The Style panel shows the save status. A repeated
   commit that changes nothing shows "Nothing to save."
 - **Morph page-changed listener.** The preview bundle keeps the listener that

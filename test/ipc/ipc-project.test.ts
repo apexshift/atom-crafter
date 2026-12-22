@@ -66,6 +66,18 @@ describe('ipc.project — invoke normalisation', () => {
     const result = await ipc.project.close(null);
     expect(result).toEqual({ ok: true, value: undefined });
   });
+
+  test('cssLayers returns the marker', async () => {
+    bridge().cssLayers = () => Promise.resolve(null);
+    const result = await ipc.project.cssLayers();
+    expect(result).toEqual({ ok: true, value: null });
+  });
+
+  test('writeCssLayers returns the previous marker', async () => {
+    bridge().cssLayersWrite = () => Promise.resolve({ previous: null });
+    const result = await ipc.project.writeCssLayers({ cssLayers: 1 });
+    expect(result).toEqual({ ok: true, value: { previous: null } });
+  });
 });
 
 describe('makeProjectFakes', () => {
