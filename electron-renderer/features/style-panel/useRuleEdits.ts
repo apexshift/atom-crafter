@@ -14,6 +14,7 @@ import { routeCommitWrite, routeLiveWrite } from './lib/style-write'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { canonicalCompound, parseSelectorList } from './lib/selectors'
 import { navigateToStyleSource, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
+import type { StyleCompanion } from './lib/settleBrokenClass'
 import type { ParsedDeclaration, ParsedRule } from './lib/types'
 import type { HostReader } from './lib/host-reader'
 import type { SaveState } from './useSaveState'
@@ -107,20 +108,29 @@ export function useRuleEdits({ reader, save, scan, target, onEnsureElementImport
     return { rule: editRule, remap }
   }, [])
   // Run a synchronous AST mutation, refresh the model, then persist the embed.
-  const applyEdit = useCallback(async (rule: ParsedRule, mutate: (live: ParsedRule) => boolean | void, recordHistory = true): Promise<boolean> => {
+  type RawWrite = {
+    ok: boolean
+    path: string | null
+    before: string
+    after: string
+    companion: StyleCompanion | null
+  }
+  const applyEdit = useCallback(async (rule: ParsedRule, mutate: (live: ParsedRule) => boolean | void, recordHistory = true): Promise<RawWrite> => {
     const doc = docByKey.get(rule.embedKey)
-    if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return false }
+    const failed = (path: string | null = null): RawWrite => ({ ok: false, path, before: '', after: '', companion: null })
+    if (!doc) { setStatus('Lost track of the source embed — try Rescan.'); return failed() }
     setBusyBoth(true)
     setStatus('Saving…')
     // try/finally so `busy` ALWAYS clears — a throw here (e.g. materializing a complex
     // nested selector) must not leave the panel stuck busy, which disables every button.
     try {
       const result = mutate(ruleStillInTree(doc, rule))
-      if (result === false) { setStatus('Nothing to save.'); return false }
+      if (result === false) { setStatus('Nothing to save.'); return failed() }
       // Persist FIRST, then rebuild the panel's own model. The write is what the canvas
       // sees, and refreshDerived re-resolves every rule against the element — running it
       // first put a full model rebuild (and, for a <style> node, the page save behind it)
       // between the click and the canvas, so the edit showed up seconds late.
+      const before = doc.code
       const res = await writeStyleDoc(reader, doc, false, recordHistory)
       await refreshDerived()
       if (!res.ok) {
@@ -129,16 +139,18 @@ export function useRuleEdits({ reader, save, scan, target, onEnsureElementImport
         if (inComponentRef.current && !doc.source.fromComponent) {
           markPending(doc.source.key)
           setStatus('Held — this rule lives in the page, so the canvas shows it once you leave the component.')
-          return false
+          return failed()
         }
         setSaveError(res.error)
-        return false
+        return failed()
       }
       clearPending(doc.source.key)
       setStatus(rule.fromComponent
         ? `Saved. This style block is shared by every instance of ${rule.componentName ?? 'the component'}.`
         : 'Saved to Style surface.')
-      return true
+      const origin = doc.source.origin
+      const path = origin.kind === 'file' || origin.kind === 'astro' ? origin.path : null
+      return { ok: true, path, before, after: res.code, companion: res.companion }
     } finally {
       setBusyBoth(false)
     }

@@ -28,6 +28,23 @@ export function takeCoalesceTail(key: string | null | undefined): (() => void | 
   return tail;
 }
 
+const coalesceRedoTails = new Map<string, { at: number; tail: () => void | Promise<void> }>();
+
+export function setCoalesceRedoTail(key: string, tail: () => void | Promise<void>): void {
+  coalesceRedoTails.set(key, { at: Date.now(), tail });
+}
+
+export function peekCoalesceRedoTail(key: string | null | undefined): (() => void | Promise<void>) | undefined {
+  if (key == null) return undefined;
+  const entry = coalesceRedoTails.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.at > COALESCE_MS) {
+    coalesceRedoTails.delete(key);
+    return undefined;
+  }
+  return entry.tail;
+}
+
 /** Wraps a page edit so its one history step covers more (convert's file, #724). */
 export type UndoExtender = (edit: UndoCommand) => UndoCommand;
 

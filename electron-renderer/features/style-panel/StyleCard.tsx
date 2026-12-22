@@ -17,6 +17,7 @@ import type { ContextInfo, ContextKey, MatchedSelector, ResolvedStyle, SourceKey
 import { breakpointIconComponentFor } from '../../primitives/icons/breakpointIconCatalog.ts'
 import { useStyleStore } from './useStyleStore'
 import { COALESCE_MS } from '../../../engine/page/history.ts'
+import { companionRestore, replaceStyleText, type StyleCompanion } from './lib/settleBrokenClass'
 import { queryKey } from './lib/css'
 import type { StyleDoc } from './lib/embed-sources'
 import type { BreakpointId, ElementSnapshot, ParsedRule } from './lib/types'
@@ -163,7 +164,13 @@ export function StyleCard({
   ) => void
   onSelectSelector: (selector: string, prop?: string) => void
   onAdd: (prop: string, value: string, important: boolean) => void
-  onSaveRaw: (rule: ParsedRule, css: string, recordHistory?: boolean) => Promise<boolean>
+  onSaveRaw: (rule: ParsedRule, css: string, recordHistory?: boolean) => Promise<{
+    ok: boolean
+    path: string | null
+    before: string
+    after: string
+    companion: StyleCompanion | null
+  }>
   onRemoveRule: (rule: ParsedRule) => void
   sourceSel: string | null
   editingBreakpoint: BreakpointId
@@ -207,7 +214,7 @@ export function StyleCard({
   onSaveRawRef.current = onSaveRaw
   // One cell per typing burst. A save turns every open cell on so that burst's
   // undo rewrites the rule, and the save itself does not push a second row.
-  const rawBursts = useRef<{ on: boolean }[]>([])
+  const rawBursts = useRef<{ on: boolean; saved: { path: string; before: string; after: string; companion: StyleCompanion } | null }[]>([])
   const rawBurstAt = useRef(0)
   const suppressRawEcho = useRef<string | null>(null)
 
@@ -229,7 +236,7 @@ export function StyleCard({
     const now = Date.now()
     const latest = rawBursts.current[rawBursts.current.length - 1]
     if (latest && now - rawBurstAt.current < COALESCE_MS) return latest
-    const next = { on: false }
+    const next = { on: false, saved: null }
     rawBursts.current.push(next)
     return next
   }
@@ -244,6 +251,13 @@ export function StyleCard({
       rawBurstAt.current = 0
       applyDraft(text)
       if (!burst.on) return
+      const saved = burst.saved
+      if (saved) {
+        const undo = text === before
+        await replaceStyleText(saved.path, undo ? saved.after : saved.before, undo ? saved.before : saved.after)
+        await companionRestore(saved.companion, undo ? 'undo' : 'redo')()
+        return
+      }
       const live = selectedRuleRef.current
       const target = live && live.ruleId === rule.ruleId ? live : rule
       await onSaveRawRef.current(target, text, false)
@@ -258,10 +272,18 @@ export function StyleCard({
 
   const persistRaw = useCallback(async (rule: ParsedRule, draft: string) => {
     const armed = rawBursts.current.length > 0
-    const ok = await onSaveRawRef.current(rule, draft, !armed)
-    if (!ok || !armed) return ok
+    const saved = await onSaveRawRef.current(rule, draft, !armed)
+    if (!saved.ok || !armed) return saved.ok
     for (const burst of rawBursts.current) burst.on = true
     const latest = rawBursts.current[rawBursts.current.length - 1]
+    if (latest && saved.companion && saved.path) {
+      latest.saved = {
+        path: saved.path,
+        before: latest.saved?.before ?? saved.before,
+        after: saved.after,
+        companion: saved.companion,
+      }
+    }
     rawBursts.current = latest ? [latest] : []
     return true
   }, [])

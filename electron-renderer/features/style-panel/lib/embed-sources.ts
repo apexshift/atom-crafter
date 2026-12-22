@@ -26,7 +26,7 @@ import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../../platform/styleRepo'
 import { putStyleFile } from './putStyleFile.ts'
 import { isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
-import { setCoalesceTail } from '../../../../engine/page/history.ts'
+import { setCoalesceRedoTail, setCoalesceTail } from '../../../../engine/page/history.ts'
 import { pairSheetUndo } from './cascadeWrite.ts'
 import {
   companionSheetOps,
@@ -552,7 +552,10 @@ export async function writeStyleDoc(
         }
         const sheets = companionSheetOps(companions)
         const step = companions.length > 0 ? pairSheetUndo(primary, sheets) : primary
-        if (companions.length > 0) setCoalesceTail(`css:${path}`, sheets.undo)
+        if (companions.length > 0) {
+          setCoalesceTail(`css:${path}`, sheets.undo)
+          setCoalesceRedoTail(`css:${path}`, sheets.redo)
+        }
         reader.getState().recordUndo?.({
           label: `Edit styles (${doc.source.label})`,
           // One step per file per burst: a slider drag writes on every tick.
