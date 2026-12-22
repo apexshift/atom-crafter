@@ -135,6 +135,9 @@ export interface BridgeApi {
   listProjectClasses: (payload?: unknown) => Promise<unknown>;
   listMarkupClasses: (payload?: unknown) => Promise<unknown>;
   classesUsedElsewhere: Invoke<'project:classesUsedElsewhere'>;
+  cssLayers: Invoke<'project:cssLayers'>;
+  cssLayersWrite: Invoke<'project:cssLayersWrite'>;
+  layerUpgradeInventory: Invoke<'project:layerUpgradeInventory'>;
   watchProject: (payload?: unknown) => Promise<unknown>;
 
   // Assets (public/)

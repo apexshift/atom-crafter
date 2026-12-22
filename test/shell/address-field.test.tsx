@@ -264,6 +264,7 @@ describe('address group beside the git chip', () => {
     expect([...leading!.children].map(mark)).toEqual([
       'titlebar__home',
       'titlebar__title',
+      'titlebar__settings',
       'page-switch-btn',
       'route-picker',
     ]);

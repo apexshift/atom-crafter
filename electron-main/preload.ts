@@ -100,6 +100,9 @@ if (process.isMainFrame) {
     listProjectClasses: invoke('project:classes'),
     listMarkupClasses: invoke('project:markupClasses'),
     classesUsedElsewhere: invoke('project:classesUsedElsewhere'),
+    cssLayers: invoke('project:cssLayers'),
+    cssLayersWrite: invoke('project:cssLayersWrite'),
+    layerUpgradeInventory: invoke('project:layerUpgradeInventory'),
     watchProject: invoke('watch:start'),
 
     // Assets (public/)

@@ -3,7 +3,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { CSS_LAYERS_VERSION } from '../../shared/cascadeLayers.ts';
+import {
+  CSS_LAYERS_VERSION,
+  cssLayersOf,
+  type CssLayersMarker,
+} from '../../shared/cascadeLayers.ts';
 import { designSystemEntitled } from '../../shared/designSystemEntitlement.ts';
 import { readProjectMeta, writeProjectMeta } from '../documents/projectMeta.ts';
 import { replaceProjectText } from '../documents/projectText.ts';
@@ -45,6 +49,26 @@ export function recordNewProjectMeta(dir: string, starter: string, designSystem:
 
 export function readDesignSystemEntitled(root: string): boolean {
   return designSystemEntitled(readProjectMeta(root));
+}
+
+export function readCssLayers(root: string): CssLayersMarker | null {
+  return cssLayersOf(readProjectMeta(root));
+}
+
+export function writeCssLayers(dir: string, cssLayers: CssLayersMarker | null): CssLayersMarker | null {
+  const existing = readProjectMeta(dir);
+  const previous = cssLayersOf(existing);
+  const record = isMetaRecord(existing) ? existing : {};
+  const version = typeof record['version'] === 'number' ? record['version'] : 1;
+  const starter = typeof record['starter'] === 'string' ? record['starter'] : 'existing';
+  const entitled = record['designSystem'] === true;
+  writeProjectMeta(dir, {
+    version,
+    starter,
+    designSystem: entitled,
+    ...(cssLayers == null ? {} : { cssLayers }),
+  });
+  return previous;
 }
 
 export function atomDesignSystemDir(parentPath: string, name: string): string {

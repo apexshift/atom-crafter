@@ -5,6 +5,7 @@ import type {
   CmsWriteRequest,
   ComponentCreateFields,
   ComponentUsageRequest,
+  CssLayersWriteRequest,
   ProjectCloneGithubRequest,
   ProjectCreateAstroRequest,
   ProjectCreateAtomDesignSystemRequest,
@@ -18,6 +19,7 @@ import type {
   SrcResolveRequest,
   SrcWriteTextRequest,
 } from '../../shared/ipcContracts.ts';
+import { CSS_LAYERS_DECLINED, CSS_LAYERS_VERSION } from '../../shared/cascadeLayers.ts';
 import type { PageImport } from '../../shared/domain/pageModel.ts';
 import type { Node } from '../../shared/domain/pageNode.ts';
 import { fields, isFields, list, text, type Fields } from '../ipcParse.ts';
@@ -154,4 +156,12 @@ export function parseSrcRename(raw: unknown): SrcRenameRequest {
 export function parseClassesUsedElsewhere(raw: unknown): ProjectClassesUsedElsewhereRequest {
   const f = fields(raw);
   return { names: list(text)(f['names'], 'names'), except: text(f['except'], 'except') };
+}
+
+export function parseCssLayersWrite(raw: unknown): CssLayersWriteRequest {
+  const f = fields(raw);
+  const value = f['cssLayers'];
+  if (value === null) return { cssLayers: null };
+  if (value === CSS_LAYERS_VERSION || value === CSS_LAYERS_DECLINED) return { cssLayers: value };
+  throw new Error('cssLayers must be 1, declined, or null');
 }

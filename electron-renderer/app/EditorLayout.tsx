@@ -20,6 +20,7 @@ import { CanvasCovers, PreviewOverlays } from "./CanvasOverlays.tsx";
 import { EditorDocks } from "./EditorDocks.tsx";
 import { EditorOverlays } from "./EditorOverlays.tsx";
 import { GitModalsHost } from "./GitModalsHost.tsx";
+import { LayerUpgradeHost } from "../features/layer-upgrade/LayerUpgradeHost.tsx";
 import type { EditorSession } from "./useEditorSession.ts";
 import type { EditorMode, IdeModeController } from "../features/ide/ideModeController.ts";
 import type { EditorPageState } from "../features/pages/usePageModel";
@@ -88,6 +89,12 @@ export function EditorLayout(props: EditorLayoutProps) {
           showToast={showToast}
           flushSave={flushSave}
           reloadFromDisk={reloadFromDisk}
+        />
+
+        <LayerUpgradeHost
+          projectPath={project.path}
+          pushCommand={props.pushCommand}
+          showToast={showToast}
         />
 
         {ideMode ? (

@@ -43,6 +43,7 @@ Keep implementation details out of the map. Name only user paths, stable handles
 
 ## Features
 
+- [Layer upgrade](./layer-upgrade.md) covers the existing-project cascade-layers banner and project-settings checklist after `open`.
 - [Welcome](./welcome.md) covers the empty-window home screen and its two face actions.
 - [Start a project](./start-menu.md) covers the menu of starters behind Atom Design System.
 - [Open a project](./open-menu.md) covers the menu behind Open Project, including Open from GitHub.

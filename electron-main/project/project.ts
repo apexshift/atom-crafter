@@ -22,7 +22,8 @@ import { ensureToolPath } from '../preview/run.ts';
 import { scaffoldProject } from './scaffold.ts';
 import { readMarkupClasses } from './markupClasses.ts';
 import { readProjectClasses } from './projectClasses.ts';
-import { atomDesignSystemDir, recordNewProjectMeta, writeAtomDesignSystemProject } from '../design-system/designSystemProject.ts';
+import { atomDesignSystemDir, readCssLayers, recordNewProjectMeta, writeAtomDesignSystemProject, writeCssLayers } from '../design-system/designSystemProject.ts';
+import { scanLayerUpgrade } from './layerUpgradeScan.ts';
 import { cloneGithubRepo, listGithubRepos } from './githubOpen.ts';
 import { createStarter as buildStarter } from './starter.ts';
 import { commitDirtyLayers, layerNewProjectStyles } from './layerNewProject.ts';
@@ -65,6 +66,7 @@ import {
   parseSrcResolve,
   parseSrcWriteText,
   parseClassesUsedElsewhere,
+  parseCssLayersWrite,
 } from './projectRequests.ts';
 import { componentUsage, instancesIn } from '../properties/componentUsage.ts';
 import { parsePropSchema, type PropSchemaEntry } from '../../engine/astro/propSchema.ts';
@@ -835,6 +837,15 @@ export function registerProject({ send: s, projectRoot: pr, getWindow: _getWindo
   handle('project:hasNodeModules', parseOptionalProjectPath, async () => {
     return fs.existsSync(path.join(requireRoot(), 'node_modules'));
   });
+
+  handle('project:cssLayers', parseOptionalProjectPath, () => readCssLayers(requireRoot()));
+
+  handle('project:cssLayersWrite', parseCssLayersWrite, ({ cssLayers }) => {
+    const previous = writeCssLayers(requireRoot(), cssLayers);
+    return { previous };
+  });
+
+  handle('project:layerUpgradeInventory', parseOptionalProjectPath, () => scanLayerUpgrade(requireRoot()));
 
   handle('project:scan', parseOptionalProjectPath, async () => {
     const projectPath = requireRoot();
