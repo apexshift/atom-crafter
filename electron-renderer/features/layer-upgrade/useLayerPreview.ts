@@ -38,6 +38,9 @@ export function useLayerPreview(
       return;
     }
     setView(beginPreview);
+    return () => {
+      tellLayerPreview({ face: 'clear' });
+    };
   }, [open, wrapsKey, pagePath]);
 
   useExternalSync(() => {

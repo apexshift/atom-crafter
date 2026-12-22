@@ -83,7 +83,10 @@ export function previewWrapsOf(
         wraps.push({ match: item.rel, layer: item.layer });
         break;
       case 'style-block':
-        wraps.push({ match: item.rel, layer: 'shared' });
+        wraps.push({
+          match: `${item.rel}?astro&type=style&index=${item.index}&`,
+          layer: 'shared',
+        });
         break;
       case 'third-party':
         wraps.push({ match: item.spec, layer: 'framework' });

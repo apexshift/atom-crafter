@@ -71,6 +71,26 @@ describe('layer preview canvas', () => {
     spy.mockRestore();
   });
 
+  test('unticking one of two style blocks in a file wraps only the other', async () => {
+    const rel = 'src/layouts/VerifyLayout.astro';
+    const scoped = document.createElement('style');
+    scoped.setAttribute('data-vite-dev-id', `/proj/${rel}?astro&type=style&index=0&lang.css`);
+    scoped.textContent = 'h1 { color: green; }';
+    const global = document.createElement('style');
+    global.setAttribute('data-vite-dev-id', `/proj/${rel}?astro&type=style&index=1&lang.css`);
+    global.textContent = 'body { margin: 0; }';
+    document.head.append(scoped, global);
+    applyLayerPreview({
+      requestId: 2,
+      face: 'after',
+      wraps: [{ match: `${rel}?astro&type=style&index=1&`, layer: 'shared' }],
+    });
+    expect(scoped.textContent).toBe('h1 { color: green; }');
+    expect(global.textContent).toContain('@layer ac.shared');
+    expect(global.textContent).toContain('body { margin: 0; }');
+    applyLayerPreview({ face: 'clear' });
+  });
+
   test('a page with no mapped nodes reports a visible failure', async () => {
     const posted: unknown[] = [];
     const spy = vi.spyOn(window.parent, 'postMessage').mockImplementation((message: unknown) => {

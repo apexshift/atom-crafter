@@ -70,6 +70,22 @@ describe('previewWrapsOf', () => {
       { match: 'demo-css', layer: 'framework' },
     ]);
   });
+
+  test('unticking one of two style blocks in a file wraps only the other', () => {
+    const rel = 'src/layouts/VerifyLayout.astro';
+    const items = [
+      { id: styleBlockItemId(rel, 0), kind: 'style-block' as const, rel, index: 0, scoped: true, css: '' },
+      { id: styleBlockItemId(rel, 1), kind: 'style-block' as const, rel, index: 1, scoped: false, css: '' },
+    ];
+    const wraps = previewWrapsOf(items, new Set([items[1]!.id]));
+    expect(wraps).toEqual([{ match: `${rel}?astro&type=style&index=1&`, layer: 'shared' }]);
+    const scoped = `/proj/${rel}?astro&type=style&index=0&lang.css`;
+    const global = `/proj/${rel}?astro&type=style&index=1&lang.css`;
+    const tenth = `/proj/${rel}?astro&type=style&index=10&lang.css`;
+    expect(wrapMatches(scoped, wraps)).toBeNull();
+    expect(wrapMatches(global, wraps)?.match).toBe(`${rel}?astro&type=style&index=1&`);
+    expect(wrapMatches(tenth, wraps)).toBeNull();
+  });
 });
 
 describe('diffStyleSnapshots', () => {
