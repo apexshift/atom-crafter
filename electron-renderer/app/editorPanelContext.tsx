@@ -112,6 +112,7 @@ export type EditorPanelContextValue = {
   setAssetProp: (nodeId: string, propName: string, picked: unknown) => void;
   renameProp: (oldName: string, newName: string) => void;
   changeTag: (tag: string) => Promise<boolean>;
+  changeElementTag: (nodeId: string, tag: string) => void;
   setComment: (text: string) => void;
   setNodeComment: (nodeId: string, text: string) => void;
   setNodeText: (value: string, renames?: { from: string; to: string }[]) => void;

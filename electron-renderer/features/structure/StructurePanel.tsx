@@ -1,6 +1,6 @@
 import { DND } from '../../../shared/canvasProtocol.ts';
 import React, { useRef, useState } from 'react';
-import { nextFrame, useBeforePaint, useDomListener, useExternalSync, useFocusOnMount } from '../../framework/index.ts';
+import { nextFrame, useDomListener, useExternalSync } from '../../framework/index.ts';
 import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { frontmatterImportCount } from '../../../engine/astro/print.ts';
@@ -12,6 +12,12 @@ import { findNodeIn, slotDataFromInsertables, structureRows, type StructureRow }
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
 import { selectLabelRenameTick, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
+import ElementMenu from './ElementMenu.tsx';
+import {
+  elementMenuItems,
+  menuHeader,
+  type ElementMenuAction,
+} from './elementMenu.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
@@ -23,15 +29,14 @@ import type { EditorPageState } from '../../../engine/page/pageModel.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { namesIn } from '../../../engine/class/classAttr.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
-import { isClassIdentifier } from '../../../shared/classRename.ts';
-import { hasProps, propsOf } from '../../../engine/page/node.js';
+import { hasProps, nameOf, propsOf } from '../../../engine/page/node.js';
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
   | { parentId: string | null; index: number; intoId?: undefined }
   | { intoId: string; parentId?: undefined; index?: undefined };
 
-type CtxMenuPos = { x: number; y: number; nodeId: string };
+type CtxMenuPos = { x: number; y: number; nodeId: string; view: 'menu' | 'change-tag' };
 
 /** Minimal page identity the structure reads for injected routes. */
 type CurrentPageInfo = {
@@ -40,8 +45,6 @@ type CurrentPageInfo = {
   from?: string;
   path?: string;
 };
-
-type CtxAction = 'copy' | 'paste' | 'duplicate' | 'convert' | 'unlink' | 'hide' | 'delete';
 
 interface StructurePanelProps {
   'data-tour'?: string;
@@ -82,6 +85,8 @@ interface StructurePanelProps {
   onPasteNode: () => void;
   hasClipboard?: () => boolean;
   onMoveToClass?: (nodeId: string, className: string) => void;
+  onChangeTag?: (nodeId: string, tag: string) => void;
+  onOpenComponent?: (name: string, nodeId: string) => void;
   onSetComment?: (nodeId: string, text: string) => void;
   onRawChange: (source: string) => void;
 }
@@ -103,6 +108,7 @@ interface TreeCtx {
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
+  openChangeTag: (x: number, y: number, nodeId: string) => void;
   renamingId: string | null;
   renameDraft: string;
   onRenameDraft: (value: string) => void;
@@ -152,6 +158,8 @@ export default function StructurePanel({
   onPasteNode,
   hasClipboard,
   onMoveToClass,
+  onChangeTag,
+  onOpenComponent,
   onSetComment,
   onRawChange,
 }: StructurePanelProps) {
@@ -397,6 +405,19 @@ export default function StructurePanel({
   const toggleCollapse = (node: Node) =>
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
 
+  const setSubtreeCollapsed = (nodeId: string, collapsed: boolean) => {
+    const node = findNodeIn(model.nodes, nodeId);
+    if (!node) return;
+    setToggled((prev) => {
+      const next = new Map(prev);
+      visitExpandableInside(node, beforeIds, afterIds, (child) => {
+        if (rootIds.has(child.id)) return;
+        next.set(child.id, collapsed);
+      });
+      return next;
+    });
+  };
+
   const rows = structureRows({
     nodes: model.nodes,
     slotData: slotDataFromInsertables(model.nodes, insertables ?? []),
@@ -428,7 +449,11 @@ export default function StructurePanel({
     toggleCollapse,
     openContextMenu: (x: number, y: number, nodeId: string) => {
       onSelect(nodeId);
-      setCtxMenu({ x, y, nodeId });
+      setCtxMenu({ x, y, nodeId, view: 'menu' });
+    },
+    openChangeTag: (x: number, y: number, nodeId: string) => {
+      onSelect(nodeId);
+      setCtxMenu({ x, y, nodeId, view: 'change-tag' });
     },
     renamingId,
     renameDraft,
@@ -476,33 +501,46 @@ export default function StructurePanel({
         )}
       </div>
 
-      {ctxMenu && (
-        <ContextMenu
+      {ctxMenu ? (
+        <OpenedElementMenu
           pos={ctxMenu}
+          row={rows.find((row) => row.nodeId === ctxMenu.nodeId && !row.pseudo) ?? null}
+          node={findNodeIn(model.nodes, ctxMenu.nodeId)}
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
           canMove={!!onMoveToClass && nodeHasElementClass(findNodeIn(model.nodes, ctxMenu.nodeId))}
-          hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show' : 'Hide'}
+          canRename={canRenameOpened(findNodeIn(model.nodes, ctxMenu.nodeId))}
+          hasLabel={draftFor(ctxMenu.nodeId) !== ''}
+          hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show element' : 'Hide element'}
+          subtree={subtreeMode(findNodeIn(model.nodes, ctxMenu.nodeId), isCollapsed, rootIds, beforeIds, afterIds)}
           onClose={() => setCtxMenu(null)}
           onMove={(className) => {
             setCtxMenu(null);
             onMoveToClass?.(ctxMenu.nodeId, className);
           }}
-          onAction={(action) => {
+          onPickTag={(tag) => {
             setCtxMenu(null);
-            if (action === 'copy') onCopyNode(ctxMenu.nodeId);
-            else if (action === 'duplicate') onDuplicateNode(ctxMenu.nodeId);
-            else if (action === 'convert') onConvertNode(ctxMenu.nodeId);
-            else if (action === 'unlink') onUnlinkNode(ctxMenu.nodeId);
-            else if (action === 'paste') onPasteNode();
-            else if (action === 'hide') {
-              onSetHidden?.(ctxMenu.nodeId, !bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)));
-            }
-            else if (action === 'delete') onRemoveNode(ctxMenu.nodeId);
+            onChangeTag?.(ctxMenu.nodeId, tag);
+          }}
+          onAction={(action) => {
+            runMenuAction(action, ctxMenu, {
+              onCopyNode,
+              onDuplicateNode,
+              onConvertNode,
+              onUnlinkNode,
+              onPasteNode,
+              onRemoveNode,
+              onSetHidden,
+              onOpenComponent,
+              startRename,
+              setSubtreeCollapsed,
+              setCtxMenu,
+              node: findNodeIn(model.nodes, ctxMenu.nodeId),
+            });
           }}
         />
-      )}
+      ) : null}
     </>
   );
 }
@@ -514,131 +552,188 @@ function nodeHasElementClass(node: Node | null): boolean {
     || namesIn(props['class:list']).some((name) => isElementClass(name));
 }
 
-interface ContextMenuProps {
+function canRenameOpened(node: Node | null): boolean {
+  if (!node || node.id === 'layout') return false;
+  return node.kind === 'element' || node.kind === 'component';
+}
+
+function canOpenOpened(node: Node | null): boolean {
+  return !!node && node.kind === 'component' && !node.dynamicTag && !node.astroAsset && !!node.name;
+}
+
+function visitExpandableInside(
+  node: Node,
+  beforeIds: ReadonlySet<string> | null | undefined,
+  afterIds: ReadonlySet<string> | null | undefined,
+  visit: (child: Node) => void,
+): void {
+  rowChildren(node).forEach((child) => {
+    const expandable =
+      rowChildren(child).length > 0 || !!beforeIds?.has(child.id) || !!afterIds?.has(child.id);
+    if (expandable) visit(child);
+    visitExpandableInside(child, beforeIds, afterIds, visit);
+  });
+}
+
+function subtreeMode(
+  node: Node | null,
+  isCollapsed: (node: Node) => boolean,
+  rootIds: ReadonlySet<string>,
+  beforeIds: ReadonlySet<string> | null | undefined,
+  afterIds: ReadonlySet<string> | null | undefined,
+): 'expand' | 'collapse' | null {
+  if (!node) return null;
+  let any = false;
+  let anyOpen = false;
+  visitExpandableInside(node, beforeIds, afterIds, (child) => {
+    if (rootIds.has(child.id)) return;
+    any = true;
+    if (!isCollapsed(child)) anyOpen = true;
+  });
+  if (!any) return null;
+  return anyOpen ? 'collapse' : 'expand';
+}
+
+function OpenedElementMenu({
+  pos,
+  row,
+  node,
+  canPaste,
+  canConvert,
+  canUnlink,
+  canMove,
+  canRename,
+  hasLabel,
+  hideLabel,
+  subtree,
+  onClose,
+  onMove,
+  onPickTag,
+  onAction,
+}: {
   pos: CtxMenuPos;
+  row: StructureRow | null;
+  node: Node | null;
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
   canMove: boolean;
-  hideLabel: string;
+  canRename: boolean;
+  hasLabel: boolean;
+  hideLabel: 'Hide element' | 'Show element';
+  subtree: 'expand' | 'collapse' | null;
   onClose: () => void;
   onMove: (className: string) => void;
-  onAction: (action: CtxAction) => void;
-}
-
-function ContextMenu({ pos, canPaste, canConvert, canUnlink, canMove, hideLabel, onClose, onMove, onAction }: ContextMenuProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [naming, setNaming] = useState(false);
-
-  useDomListener(() => document, 'mousedown', (e) => {
-    if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
-  });
-  // widget-local: Escape closes the node context menu.
-  useDomListener(() => document, 'keydown', (e) => {
-    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
-  });
-  useDomListener(() => window, 'scroll', (e) => {
-    if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
-    onClose();
-  }, { capture: true });
-  useDomListener(() => window, 'resize', onClose);
-
-  // Keep the menu on-screen. It sizes to its content, so it is measured after
-  // it renders and pulled back inside the window if it would overflow.
-  useBeforePaint(() => {
-    const el = ref.current;
-    if (!el) return;
-    const { width, height } = el.getBoundingClientRect();
-    el.style.left = `${Math.max(8, Math.min(pos.x, window.innerWidth - width - 8))}px`;
-    el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
-  }, [pos.x, pos.y, canPaste, canConvert, canUnlink, canMove, naming]);
-
-  const Item = ({
-    action,
-    label,
-    shortcut,
-    disabled,
-  }: {
-    action: CtxAction;
-    label: string;
-    shortcut?: string;
-    disabled?: boolean;
-  }) => (
-    <button
-      type="button"
-      role="menuitem"
-      className={`ctx-menu-item ${disabled ? 'disabled' : ''}`}
-      disabled={disabled}
-      aria-disabled={disabled}
-      onClick={() => !disabled && onAction(action)}
-    >
-      <span>{label}</span>
-      {shortcut && <span className="ctx-shortcut" aria-hidden="true">{shortcut}</span>}
-    </button>
+  onPickTag: (tag: string) => void;
+  onAction: (action: ElementMenuAction) => void;
+}) {
+  const kind = row?.kind ?? 'element';
+  const chip = row?.chip ?? (node && nameOf(node) ? { title: nameOf(node) ?? '', text: '', italic: false, tone: 'element' as const, disabled: false } : null);
+  const items = elementMenuItems(
+    { kind, chip, hasKids: row?.hasKids ?? false },
+    {
+      hasLabel,
+      canRename,
+      canPaste,
+      canMoveToClass: canMove,
+      canConvert,
+      canUnlink,
+      canOpenComponent: canOpenOpened(node),
+      hideLabel,
+      subtree,
+    },
   );
-
+  const header = row ? menuHeader(row) : { tag: nameOf(node) ?? '', label: '' };
   return (
-    <div ref={ref} className="ctx-menu" role="menu" aria-label="Node actions" style={{ left: pos.x, top: pos.y }}>
-      <Item action="copy" label="Copy" shortcut="⌘C" />
-      <Item action="paste" label="Paste" shortcut="⌘V" disabled={!canPaste} />
-      <Item action="duplicate" label="Duplicate" shortcut="⌘D" />
-      {canMove ? (
-        <>
-          <div className="ctx-divider" role="separator" />
-          <div data-menu-group="labels-and-styles">
-            {naming ? (
-              <MoveClassField onSubmit={onMove} />
-            ) : (
-              <button
-                type="button"
-                role="menuitem"
-                className="ctx-menu-item"
-                onClick={() => setNaming(true)}
-              >
-                <span>Move styles to a class…</span>
-              </button>
-            )}
-          </div>
-        </>
-      ) : null}
-      <div className="ctx-divider" role="separator" />
-      <Item action="convert" label="Convert to component…" shortcut="⇧⌘A" disabled={!canConvert} />
-      <Item action="unlink" label="Unlink component" shortcut="⇧⌘U" disabled={!canUnlink} />
-      <div className="ctx-divider" role="separator" />
-      <Item action="hide" label={hideLabel} />
-      <Item action="delete" label="Delete" shortcut="⌫" />
-    </div>
+    <ElementMenu
+      pos={pos}
+      view={pos.view}
+      headerTag={header.tag}
+      headerLabel={header.label}
+      items={items}
+      onClose={onClose}
+      onAction={onAction}
+      onPickTag={onPickTag}
+      onMove={onMove}
+    />
   );
 }
 
-function MoveClassField({ onSubmit }: { onSubmit: (className: string) => void }) {
-  const [draft, setDraft] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  useFocusOnMount(inputRef);
-  const next = draft.trim().replace(/^\./, '');
-  const invalid = Boolean(next) && (!isClassIdentifier(next) || isElementClass(next));
-  return (
-    <div className="ctx-menu-item">
-      <input
-        ref={inputRef}
-        className="u-input"
-        aria-label="Class to move styles to"
-        aria-invalid={invalid ? true : undefined}
-        value={draft}
-        spellCheck={false}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            if (!next || invalid) return;
-            onSubmit(next);
-          } else if (event.key === 'Escape') {
-            event.stopPropagation();
-          }
-        }}
-      />
-    </div>
-  );
+function runMenuAction(
+  action: ElementMenuAction,
+  ctxMenu: CtxMenuPos,
+  deps: {
+    onCopyNode: (nodeId: string) => void;
+    onDuplicateNode: (nodeId: string) => void;
+    onConvertNode: (nodeId: string) => void;
+    onUnlinkNode: (nodeId: string) => void;
+    onPasteNode: () => void;
+    onRemoveNode: (nodeId: string) => void;
+    onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
+    onOpenComponent?: ((name: string, nodeId: string) => void) | undefined;
+    startRename: (nodeId: string) => void;
+    setSubtreeCollapsed: (nodeId: string, collapsed: boolean) => void;
+    setCtxMenu: (pos: CtxMenuPos | null) => void;
+    node: Node | null;
+  },
+): void {
+  switch (action) {
+    case 'change-tag':
+      deps.setCtxMenu({ ...ctxMenu, view: 'change-tag' });
+      return;
+    case 'move-to-class':
+      return;
+    case 'rename':
+      deps.setCtxMenu(null);
+      deps.startRename(ctxMenu.nodeId);
+      return;
+    case 'copy':
+      deps.setCtxMenu(null);
+      deps.onCopyNode(ctxMenu.nodeId);
+      return;
+    case 'paste':
+      deps.setCtxMenu(null);
+      deps.onPasteNode();
+      return;
+    case 'duplicate':
+      deps.setCtxMenu(null);
+      deps.onDuplicateNode(ctxMenu.nodeId);
+      return;
+    case 'delete':
+      deps.setCtxMenu(null);
+      deps.onRemoveNode(ctxMenu.nodeId);
+      return;
+    case 'hide':
+      deps.setCtxMenu(null);
+      deps.onSetHidden?.(ctxMenu.nodeId, !bareHidden(deps.node));
+      return;
+    case 'expand-inside':
+      deps.setCtxMenu(null);
+      deps.setSubtreeCollapsed(ctxMenu.nodeId, false);
+      return;
+    case 'collapse-inside':
+      deps.setCtxMenu(null);
+      deps.setSubtreeCollapsed(ctxMenu.nodeId, true);
+      return;
+    case 'open-component': {
+      deps.setCtxMenu(null);
+      const name = deps.node && deps.node.kind === 'component' ? deps.node.name : null;
+      if (name) deps.onOpenComponent?.(name, ctxMenu.nodeId);
+      return;
+    }
+    case 'unlink':
+      deps.setCtxMenu(null);
+      deps.onUnlinkNode(ctxMenu.nodeId);
+      return;
+    case 'convert':
+      deps.setCtxMenu(null);
+      deps.onConvertNode(ctxMenu.nodeId);
+      return;
+    default: {
+      const _exhaustive: never = action;
+      void _exhaustive;
+    }
+  }
 }
 
 function canHost(node: Node | null): boolean {
@@ -701,6 +796,7 @@ function StructureTree({
                   onHoverNode: ctx.onHoverNode,
                   toggleCollapse: ctx.toggleCollapse,
                   openContextMenu: ctx.openContextMenu,
+                  openChangeTag: ctx.openChangeTag,
                   canHostChildren: canHost(node),
                   acceptsDrag: acceptsDrag(node),
                   isDndPayload: ctx.isDndPayload,

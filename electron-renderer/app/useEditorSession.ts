@@ -288,6 +288,9 @@ export function useEditorSession(deps: EditorSessionDeps) {
       await deps.changeElementTag(selectedId, tag);
       return true;
     },
+    changeElementTag: (nodeId, tag) => {
+      deps.changeElementTag(nodeId, tag);
+    },
     setComment: (text) => { if (selectedId) deps.setComment(selectedId, text); },
     setNodeComment: (nodeId, text) => { deps.setComment(nodeId, text); },
     setNodeText: (value, renames) => {
