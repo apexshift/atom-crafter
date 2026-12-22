@@ -8,9 +8,10 @@ import { contextKeyOf } from './lib/resolved'
 import { baseBreakpoint, breakpointForAtContext, mediaParamsForBreakpoint } from './lib/native-styles'
 import { hostBreakpointDefs } from './lib/host-breakpoint-defs'
 import { createRuleAtRoot, createRuleInAtRule, createNestedRule, createRuleInMedia, createRuleInQuery, ensureNestPath, ensureQueryBlock, listAtRuleBlocks, type NestStep } from './lib/css'
-import { replaceStyleDoc, writeStyleDoc } from './lib/embed-sources'
+import { replaceStyleDoc, writeStyleDoc, type StyleDoc } from './lib/embed-sources'
 import { writeModelValue, writeNestModelValue } from './lib/style-model'
-import { commitSeveralElementEdits, oneStyleEdit, planElementClassWrite, styleWriteTarget } from './lib/cascadeWrite'
+import { commitSeveralElementEdits, oneStyleEdit, pairSheetUndo, planElementClassWrite, styleWriteTarget } from './lib/cascadeWrite'
+import { companionRestore, type StyleCompanion } from './lib/settleBrokenClass'
 import { findNode, propText } from './lib/host'
 import { useSelectionStore } from '../../client/selection/useSelectionStore'
 import { ensureElementStyleDoc, isElementStyleDoc } from './lib/elementStyleDoc'
@@ -33,6 +34,23 @@ import type { SelectorChoice } from './useSelectorChoice'
 import type { StyleContexts } from './useStyleContexts'
 import type { ResolvedStyleState } from './useResolvedStyle'
 import type { StyleSourceState } from './useEmbedSource'
+
+function styleSheetUndo(doc: StyleDoc, before: string, after: string, companion: StyleCompanion | null) {
+  const element = {
+    undo: () => replaceStyleDoc(doc, before),
+    redo: () => replaceStyleDoc(doc, after),
+  }
+  if (!companion) return element
+  return pairSheetUndo(element, {
+    undo: companionRestore(companion, 'undo'),
+    redo: companionRestore(companion, 'redo'),
+  })
+}
+
+async function revertCompanion(companion: StyleCompanion | null): Promise<void> {
+  if (!companion) return
+  await companionRestore(companion, 'undo')()
+}
 
 // Whether a value is one the property will actually accept (via CSS.supports).
 // Gates LIVE writes so a half-typed / invalid value is never pushed to the canvas.
@@ -356,6 +374,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         }
         if (shouldCancelStaleWrite(startedSelection, selectedRef.current) || !nodeId) {
           await replaceStyleDoc(elementDoc, before)
+          await revertCompanion(elementRes.companion)
           setStatus('Cancelled — selection changed.')
           return
         }
@@ -363,10 +382,7 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         reader.getState().addClass?.(minted, {
           nodeId,
           label: 'Edit styles',
-          extendUndo: (edit) => oneStyleEdit(edit, {
-            undo: () => replaceStyleDoc(elementDoc, before),
-            redo: () => replaceStyleDoc(elementDoc, after),
-          }),
+          extendUndo: (edit) => oneStyleEdit(edit, styleSheetUndo(elementDoc, before, after, elementRes.companion)),
         })
         await refreshDerived()
         setStatus(`Added ${plan.selector}${plan.state}.`)
@@ -438,17 +454,15 @@ export function useStyleWrites({ reader, save, scan, target, native: _native, na
         const after = elementDoc.code
         if (shouldCancelStaleWrite(startedSelection, selectedRef.current)) {
           await replaceStyleDoc(elementDoc, before)
+          await revertCompanion(elementRes.companion)
           setStatus('Cancelled — selection changed.')
           return
         }
-        if (after === before) {
+        if (after === before && !elementRes.companion) {
           setStatus('Nothing to save.')
           return
         }
-        const sheet = {
-          undo: () => replaceStyleDoc(elementDoc, before),
-          redo: () => replaceStyleDoc(elementDoc, after),
-        }
+        const sheet = styleSheetUndo(elementDoc, before, after, elementRes.companion)
         if (mints.length > 0) {
           reader.getState().addOwnClasses?.(mints, {
             label: 'Edit styles',

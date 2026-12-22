@@ -87,7 +87,7 @@ describe('Style view toggle', () => {
     await settle(0)
   })
 
-  const card = (onSaveRaw: (rule: ParsedRule, css: string) => Promise<boolean>, selected: ParsedRule | null = rule) =>
+  const card = (onSaveRaw: (rule: ParsedRule, css: string) => Promise<{ ok: boolean; path: string | null; before: string; after: string; companion: null }>, selected: ParsedRule | null = rule) =>
     React.createElement(StyleCard, {
       snapshot: undefined,
       selectedNames: [],
@@ -135,13 +135,13 @@ describe('Style view toggle', () => {
     })
 
   test('starts on Tokens with the declaration stack', async () => {
-    await render(card(vi.fn(async () => true)))
+    await render(card(vi.fn(async () => ({ ok: true, path: null, before: '', after: '', companion: null }))))
     expect(currentView()).toBe('tokens')
     expect(host.querySelector('.embed-editor_decls')).not.toBeNull()
   })
 
   test('CSS shows the selected rule and hides the declaration stack', async () => {
-    await render(card(vi.fn(async () => true)))
+    await render(card(vi.fn(async () => ({ ok: true, path: null, before: '', after: '', companion: null }))))
     await switchView('css')
     expect(currentView()).toBe('css')
     expect(host.querySelector('.embed-editor_decls')).toBeNull()
@@ -149,7 +149,7 @@ describe('Style view toggle', () => {
   })
 
   test('leaving CSS saves a changed draft and returns to the declaration stack', async () => {
-    const onSaveRaw = vi.fn(async () => true)
+    const onSaveRaw = vi.fn(async () => ({ ok: true, path: null, before: '', after: '', companion: null }))
     const edited = '.card {\n  color: blue;\n}'
     await render(card(onSaveRaw))
     await switchView('css')
@@ -162,7 +162,7 @@ describe('Style view toggle', () => {
   })
 
   test('a rejected save stays on the CSS editor', async () => {
-    const onSaveRaw = vi.fn(async () => false)
+    const onSaveRaw = vi.fn(async () => ({ ok: false, path: null, before: '', after: '', companion: null }))
     const edited = '.card {\n  color: blue;\n}'
     await render(card(onSaveRaw))
     await switchView('css')

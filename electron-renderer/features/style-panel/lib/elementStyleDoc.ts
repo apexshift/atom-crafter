@@ -1,7 +1,7 @@
 import postcss from 'postcss'
 import { styleRepo } from '../../../platform/styleRepo.ts'
 import { ELEMENT_STYLESHEET_REL, isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
-import type { StyleDoc, StyleSource } from './embed-sources'
+import { trackStyleDoc, type StyleDoc, type StyleSource } from './embed-sources'
 import type { HostReader } from './host-reader'
 
 export function elementStylesheetPath(projectPath: string): string {
@@ -19,7 +19,9 @@ export async function ensureElementStyleDoc(
   const projectPath = reader.getState().projectPath
   if (!projectPath) return null
   for (const doc of docByKey.values()) {
-    if (isElementStyleDoc(doc)) return doc
+    if (!isElementStyleDoc(doc)) continue
+    trackStyleDoc(doc)
+    return doc
   }
   const filePath = elementStylesheetPath(projectPath)
   const read = await styleRepo.readFile(filePath)
@@ -56,6 +58,7 @@ export async function ensureElementStyleDoc(
     regions: [{ start: 0, end: css.length, css, root }],
   }
   if (digest !== undefined) doc.digest = digest
+  trackStyleDoc(doc)
   docByKey.set(source.key, doc)
   return doc
 }

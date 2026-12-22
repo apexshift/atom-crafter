@@ -25,6 +25,17 @@ import { baseBreakpoint, type NativeStyleOptions } from './native-styles'
 import { hostBreakpointDefs } from './host-breakpoint-defs'
 import { styleRepo } from '../../../platform/styleRepo'
 import { putStyleFile } from './putStyleFile.ts'
+import { isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
+import { setCoalesceRedoTail, setCoalesceTail } from '../../../../engine/page/history.ts'
+import { pairSheetUndo } from './cascadeWrite.ts'
+import {
+  companionSheetOps,
+  planBrokenSettle,
+  rememberStyleDoc,
+  showBrokenClassNotice,
+  writeCompanionSheets,
+  type StyleCompanion,
+} from './settleBrokenClass.ts'
 import { assetRepo } from '../../../platform/assetRepo'
 import { UNTYPED_VARIABLE_TYPE } from './variable-type'
 
@@ -417,6 +428,7 @@ export async function loadStyleDocs(
         const read = await readSource(reader, source)
         const doc = docForSource(source, read.code)
         if (read.digest !== undefined) doc.digest = read.digest
+        trackStyleDoc(doc)
         onDoc?.(doc)
         return { doc, error: null }
       } catch (err) {
@@ -434,6 +446,43 @@ export async function loadStyleDocs(
   return { docs, errors }
 }
 
+const MOVE_FAILED = "Couldn't move that class into the shared layer."
+
+export function trackStyleDoc(doc: StyleDoc): void {
+  const origin = doc.source.origin
+  if (origin.kind !== 'file') return
+  rememberStyleDoc(origin.path, (css, digest) => {
+    const region = doc.regions[0]
+    if (!region) return
+    let root
+    try {
+      root = postcss.parse(css)
+    } catch {
+      return
+    }
+    region.root = root
+    region.css = css
+    doc.code = css
+    if (digest !== undefined) doc.digest = digest
+  })
+}
+
+function adoptSettledCss(doc: StyleDoc, css: string): void {
+  const region = doc.regions[0]
+  if (!region) return
+  const root = postcss.parse(css)
+  region.root = root
+  region.css = css
+}
+
+function sheetsBeforePrimary(companions: readonly StyleCompanion[]): StyleCompanion[] {
+  return companions.filter((sheet) => !isElementStylesheetPath(sheet.path))
+}
+
+function sheetsAfterPrimary(companions: readonly StyleCompanion[]): StyleCompanion[] {
+  return companions.filter((sheet) => isElementStylesheetPath(sheet.path))
+}
+
 export async function writeStyleDoc(
   reader: HostReader,
   doc: StyleDoc,
@@ -443,12 +492,36 @@ export async function writeStyleDoc(
   live = false,
   /** False when a raw CSS draft already recorded this burst. The save still writes. */
   recordHistory = true,
-): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; code: string; companion: StyleCompanion | null } | { ok: false; error: string }> {
+  trackStyleDoc(doc)
+  let plan: Awaited<ReturnType<typeof planBrokenSettle>> = null
+  let edited = ''
+  if (!live) {
+    edited = serializeDoc(doc)
+    plan = await planBrokenSettle(reader, doc.source.origin, edited)
+    if (plan?.primaryCss != null) {
+      try {
+        adoptSettledCss(doc, plan.primaryCss)
+      } catch {
+        plan = null
+      }
+    }
+  }
   const code = serializeDoc(doc)
   // What the file held before this write — the undo target, captured before
   // doc.code is advanced below.
   const before = doc.code
+  const companions = plan?.companions ?? []
+  const leading = sheetsBeforePrimary(companions)
+  const trailing = sheetsAfterPrimary(companions)
+  const restoreEdited = () => {
+    if (plan?.primaryCss != null) adoptSettledCss(doc, edited)
+  }
   try {
+    if (leading.length > 0 && !(await writeCompanionSheets(leading, 'forward'))) {
+      restoreEdited()
+      return { ok: false, error: MOVE_FAILED }
+    }
     if (doc.source.origin.kind === 'file' || doc.source.origin.kind === 'astro') {
       const { path } = doc.source.origin
       const saved = await putStyleFile({
@@ -457,35 +530,69 @@ export async function writeStyleDoc(
         baseDigest: doc.digest ?? null,
         reload: () => reloadStyleDoc(doc, path),
       })
-      if (!saved.ok) return { ok: false, error: saved.message }
+      if (!saved.ok) {
+        await writeCompanionSheets(leading, 'back')
+        restoreEdited()
+        return { ok: false, error: saved.message }
+      }
       doc.digest = saved.digest
+      if (trailing.length > 0 && !(await writeCompanionSheets(trailing, 'forward'))) {
+        await writeCompanionSheets(leading, 'back')
+        await writeStyleFileAndReload(doc, path, before)
+        restoreEdited()
+        doc.code = before
+        return { ok: false, error: MOVE_FAILED }
+      }
       // A <style> node's write goes through the page model, which the app
       // already snapshots — only stylesheets need their own history entry.
-      if (before !== code && recordHistory) {
+      if (recordHistory && (before !== code || companions.length > 0)) {
+        const primary = {
+          undo: () => writeStyleFileAndReload(doc, path, before),
+          redo: () => writeStyleFileAndReload(doc, path, code),
+        }
+        const sheets = companionSheetOps(companions)
+        const step = companions.length > 0 ? pairSheetUndo(primary, sheets) : primary
+        if (companions.length > 0) {
+          setCoalesceTail(`css:${path}`, sheets.undo)
+          setCoalesceRedoTail(`css:${path}`, sheets.redo)
+        }
         reader.getState().recordUndo?.({
           label: `Edit styles (${doc.source.label})`,
           // One step per file per burst: a slider drag writes on every tick.
           coalesceKey: `css:${path}`,
-          undo: () => writeStyleFileAndReload(doc, path, before),
-          redo: () => writeStyleFileAndReload(doc, path, code),
+          undo: step.undo,
+          redo: step.redo,
         })
       }
     } else {
       const write = reader.getState().writeStyleNode
-      if (!write) return { ok: false, error: 'No page open to write into.' }
+      if (!write) {
+        await writeCompanionSheets(leading, 'back')
+        restoreEdited()
+        return { ok: false, error: 'No page open to write into.' }
+      }
       // A <style> block belonging to the page, while a component is open: there
       // is no such node in the model being edited. The write used to find
       // nothing and quietly do nothing, leaving the panel to report a save the
       // canvas would never show.
       if (write(doc.source.origin.nodeId, code, !live) === false) {
+        await writeCompanionSheets(leading, 'back')
+        restoreEdited()
         return { ok: false, error: "Couldn't find that <style> block in the open file." }
+      }
+      if (trailing.length > 0 && !(await writeCompanionSheets(trailing, 'forward'))) {
+        await writeCompanionSheets(leading, 'back')
+        restoreEdited()
+        return { ok: false, error: MOVE_FAILED }
       }
     }
     doc.code = code
-    return { ok: true, code }
+    const only = !recordHistory && companions.length === 1 ? companions[0] : null
+    if (plan) showBrokenClassNotice(plan.notice)
+    return { ok: true, code, companion: only ? { path: only.path, before: only.before, after: only.after } : null }
   } catch (err) {
-    // eslint-disable-next-line local/no-unvalidated-assertion
-    return { ok: false, error: String((err as Error)?.message || err) }
+    const message = err instanceof Error ? err.message : String(err)
+    return { ok: false, error: message }
   }
 }
 
@@ -513,6 +620,7 @@ async function reloadStyleDoc(doc: StyleDoc, path: string): Promise<void> {
   doc.regions = fresh.regions
   doc.code = text
   if (typeof res.value?.digest === 'string') doc.digest = res.value.digest
+  trackStyleDoc(doc)
   for (const fn of docsReloaded) fn()
 }
 
@@ -532,6 +640,7 @@ async function writeStyleFileAndReload(doc: StyleDoc, path: string, text: string
   doc.segments = fresh.segments
   doc.regions = fresh.regions
   doc.code = text
+  trackStyleDoc(doc)
   for (const fn of docsReloaded) fn()
 }
 

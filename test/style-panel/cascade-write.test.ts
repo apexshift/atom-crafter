@@ -5,11 +5,13 @@ import { compareCascade } from '../../electron-renderer/features/style-panel/lib
 import type { MatchedRule, RuleModel } from '../../electron-renderer/features/style-panel/lib/cascade'
 import {
   ELEMENT_STYLESHEET_REL,
+  commitBrokenClassMove,
   commitElementClassEdit,
   commitSeveralElementEdits,
   commitStyleText,
   elementOverrideNote,
   oneStyleEdit,
+  pairSheetUndo,
   styleWriteTarget,
 } from '../../electron-renderer/features/style-panel/lib/cascadeWrite'
 import { isElementClass } from '../../shared/elementClass.ts'
@@ -258,6 +260,160 @@ describe('commitElementClassEdit', () => {
     calls.length = 0
     await step.redo()
     expect(calls).toEqual(['class-redo', 'rule-redo'])
+  })
+
+  test('a hand-broken class mints a fresh element class and does not write that name', () => {
+    const result = commitElementClassEdit({
+      css: '',
+      classes: ['hero-title'],
+      taken: new Set(['hero-title']),
+      state: '',
+      breakpoint: BASE,
+      prop: 'color',
+      value: { value: 'red', important: false },
+      defs: DEFAULT_DEFS,
+      live: false,
+    })
+    expect(result.minted).toMatch(/^ace-/)
+    if (!result.minted) throw new Error('expected a minted class')
+    expect(isElementClass(result.minted)).toBe(true)
+    expect(result.selector).toBe(`.${result.minted}`)
+    expect(result.css).not.toContain('.hero-title')
+    expect(decl(postcss.parse(result.css), result.selector, 'color')).toBe('red')
+  })
+})
+
+describe('commitBrokenClassMove', () => {
+  const elementCss = [
+    '.ace-8oo2erj1 { color: green; }',
+    '.ace-8oo2erj1.hero-title { color: orange; }',
+    'h1 { margin: 0; }',
+    '.ace-8oo2erj2 { color: red; &:hover { color: pink; } }',
+    '.ace-8oo2erj2:hover { color: blue; }',
+    '@media (min-width: 40rem) { .hero-title { font-size: 2rem; } }',
+  ].join('\n')
+  const surfaceCss = ['.only-in-sheet { color: red; }', '.lone { color: blue; }'].join('\n')
+
+  test('a failing class, its hover, and its media rule move into ac.shared under the same names', () => {
+    const result = commitBrokenClassMove({ elementCss, surfaceCss })
+    const element = postcss.parse(result.elementCss)
+    const surface = postcss.parse(result.surfaceCss)
+    expect(result.moved).toEqual(['ace-8oo2erj2', 'hero-title'])
+    expect(result.notice).toBe('ace-8oo2erj2 and hero-title are shared classes now.')
+    expect(decl(element, '.ace-8oo2erj1', 'color')).toBe('green')
+    expect(decl(element, 'h1', 'margin')).toBe('0')
+    expect(decl(element, '.ace-8oo2erj1.hero-title', 'color')).toBe('orange')
+    expect(element.toString()).not.toContain('.ace-8oo2erj2')
+    expect(element.toString()).not.toContain('@media')
+    expect(layerOf(surface, '.ace-8oo2erj2')).toBe('ac.shared')
+    expect(layerOf(surface, '.ace-8oo2erj2:hover')).toBe('ac.shared')
+    expect(layerOf(surface, '.hero-title')).toBe('ac.shared')
+    expect(insideMedia(surface, '.hero-title')).toBe('(min-width: 40rem)')
+    expect(decl(surface, '.ace-8oo2erj2', 'color')).toBe('red')
+    expect(decl(surface, '.ace-8oo2erj2:hover', 'color')).toBe('blue')
+    let nested = ''
+    surface.walkRules((rule) => {
+      if (rule.selector !== '.ace-8oo2erj2') return
+      rule.walkRules((inner) => { nested = inner.selector })
+    })
+    expect(nested).toBe('&:hover')
+    expect(layerOf(surface, '.only-in-sheet')).toBeNull()
+    expect(decl(surface, '.only-in-sheet', 'color')).toBe('red')
+    expect(layerOf(surface, '.lone')).toBeNull()
+    expect(decl(surface, '.lone', 'color')).toBe('blue')
+    let lone = 0
+    surface.walkRules((rule) => { if (rule.selector === '.lone') lone += 1 })
+    expect(lone).toBe(1)
+    expect(result.surfaceCss).toContain('@layer ac.reset, ac.framework, ac.theme, ac.shared;')
+    const again = commitBrokenClassMove({ elementCss: result.elementCss, surfaceCss: result.surfaceCss })
+    expect(again.moved).toEqual([])
+    expect(again.notice).toBeNull()
+    expect(again.elementCss).toBe(result.elementCss)
+    expect(again.surfaceCss).toBe(result.surfaceCss)
+  })
+
+  test('an existing ac.shared block receives the rule once and keeps its order line', () => {
+    const result = commitBrokenClassMove({
+      elementCss: '.hero-title { color: blue; }',
+      surfaceCss: [
+        '@layer ac.reset, ac.framework, ac.theme, ac.shared;',
+        '@layer ac.shared { .card { color: black; } }',
+        '.only-in-sheet { color: red; }',
+      ].join('\n'),
+    })
+    const surface = postcss.parse(result.surfaceCss)
+    expect(result.surfaceCss.match(/@layer ac\.reset/g)).toHaveLength(1)
+    expect(layerOf(surface, '.hero-title')).toBe('ac.shared')
+    expect(layerOf(surface, '.card')).toBe('ac.shared')
+    expect(decl(surface, '.card', 'color')).toBe('black')
+    expect(layerOf(surface, '.only-in-sheet')).toBeNull()
+    expect(decl(surface, '.only-in-sheet', 'color')).toBe('red')
+    expect(result.elementCss).not.toContain('hero-title')
+  })
+
+  test('a selector list lets the failing selector leave and a parse failure moves nothing', () => {
+    const split = commitBrokenClassMove({
+      elementCss: '@media (min-width: 40rem) { .hero-title, .ace-8oo2erj1, h1 { color: red; } }',
+      surfaceCss: '',
+    })
+    expect(split.moved).toEqual(['hero-title'])
+    expect(split.notice).toBe('hero-title is a shared class now.')
+    expect(split.elementCss).toContain('.ace-8oo2erj1')
+    expect(split.elementCss).toContain('h1')
+    expect(split.elementCss).not.toContain('.hero-title')
+    const surface = postcss.parse(split.surfaceCss)
+    expect(layerOf(surface, '.hero-title')).toBe('ac.shared')
+    expect(insideMedia(surface, '.hero-title')).toBe('(min-width: 40rem)')
+    const broken = '.hero-title { color: '
+    const sheet = '.only { color: red }'
+    const failed = commitBrokenClassMove({ elementCss: broken, surfaceCss: sheet })
+    expect(failed.moved).toEqual([])
+    expect(failed.notice).toBeNull()
+    expect(failed.elementCss).toBe(broken)
+    expect(failed.surfaceCss).toBe(sheet)
+  })
+
+  test('media, supports, and container stay with the rule and a layer ancestor does not', () => {
+    const result = commitBrokenClassMove({
+      elementCss: '@media (min-width: 40rem) { @supports (display: grid) { @layer old { @container (min-width: 20rem) { .hero-title { color: red; } } } } }',
+      surfaceCss: '',
+    })
+    const names: string[] = []
+    postcss.parse(result.surfaceCss).walkRules((rule) => {
+      if (rule.selector !== '.hero-title') return
+      let parent = rule.parent
+      while (parent && parent.type !== 'root') {
+        if (parent.type === 'atrule') names.push(`${parent.name} ${parent.params}`)
+        parent = parent.parent
+      }
+    })
+    expect(names).toEqual([
+      'container (min-width: 20rem)',
+      'supports (display: grid)',
+      'media (min-width: 40rem)',
+      'layer ac.shared',
+    ])
+    expect(result.elementCss).not.toContain('hero-title')
+    expect(result.surfaceCss).not.toContain('old')
+  })
+
+  test('one undo runs both sheet restores, then both redos', async () => {
+    const calls: string[] = []
+    const step = pairSheetUndo(
+      {
+        undo: () => { calls.push('element') },
+        redo: () => { calls.push('element-redo') },
+      },
+      {
+        undo: () => { calls.push('surface') },
+        redo: () => { calls.push('surface-redo') },
+      },
+    )
+    await step.undo()
+    expect(calls).toEqual(['element', 'surface'])
+    calls.length = 0
+    await step.redo()
+    expect(calls).toEqual(['element-redo', 'surface-redo'])
   })
 })
 

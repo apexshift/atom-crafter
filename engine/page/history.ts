@@ -15,6 +15,36 @@ export type UndoCommand = {
 /** Edits sharing a coalesceKey this close together collapse into one step. */
 export const COALESCE_MS = 800;
 
+const coalesceTails = new Map<string, () => void | Promise<void>>();
+
+export function setCoalesceTail(key: string, tail: () => void | Promise<void>): void {
+  coalesceTails.set(key, tail);
+}
+
+export function takeCoalesceTail(key: string | null | undefined): (() => void | Promise<void>) | undefined {
+  if (key == null) return undefined;
+  const tail = coalesceTails.get(key);
+  coalesceTails.delete(key);
+  return tail;
+}
+
+const coalesceRedoTails = new Map<string, { at: number; tail: () => void | Promise<void> }>();
+
+export function setCoalesceRedoTail(key: string, tail: () => void | Promise<void>): void {
+  coalesceRedoTails.set(key, { at: Date.now(), tail });
+}
+
+export function peekCoalesceRedoTail(key: string | null | undefined): (() => void | Promise<void>) | undefined {
+  if (key == null) return undefined;
+  const entry = coalesceRedoTails.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.at > COALESCE_MS) {
+    coalesceRedoTails.delete(key);
+    return undefined;
+  }
+  return entry.tail;
+}
+
 /** Wraps a page edit so its one history step covers more (convert's file, #724). */
 export type UndoExtender = (edit: UndoCommand) => UndoCommand;
 

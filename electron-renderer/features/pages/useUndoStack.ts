@@ -6,7 +6,7 @@
 // drop them while style-file and other external commands survive.
 import { useCallback, useRef, useState } from 'react';
 import { cleanError } from '../../app/cleanError.js';
-import { COALESCE_MS, type HistorySteps, type UndoCommand } from '../../../engine/page/history.ts';
+import { COALESCE_MS, peekCoalesceRedoTail, takeCoalesceTail, type HistorySteps, type UndoCommand } from '../../../engine/page/history.ts';
 
 const HISTORY_CAP = 100;
 const EMPTY_STEPS: HistorySteps = { past: [], future: [] };
@@ -112,9 +112,24 @@ export function useUndoStack({ onStep, showToast }: UndoStackDeps) {
         prev.coalesceKey === cmd.coalesceKey &&
         pageCommandsRef.current.has(prev) === page;
       if (coalesce) {
-        prev.redo = cmd.redo;
+        const older = prev.undo;
+        const tail = takeCoalesceTail(cmd.coalesceKey);
+        prev.undo = tail
+          ? async () => {
+              await older();
+              await tail();
+            }
+          : older;
+        const redoTail = peekCoalesceRedoTail(cmd.coalesceKey);
+        prev.redo = redoTail
+          ? async () => {
+              await cmd.redo();
+              await redoTail();
+            }
+          : cmd.redo;
         prev.label = cmd.label;
       } else {
+        takeCoalesceTail(cmd.coalesceKey);
         // A copy: dropPage identifies page edits by the stored object's identity.
         const entry = { ...cmd };
         h.past.push(entry);
