@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useExternalSync, useLoad } from '../../framework/index.ts';
+import { usePageStore } from '../../client/page/usePageStore.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { ipc } from '../../platform/ipc.ts';
 import { pageRepo } from '../../platform/pageRepo.ts';
 import type { CssLayersMarker } from '../../../shared/cascadeLayers.ts';
+import { previewWrapsOf } from '../../../shared/layerPreview.ts';
 import type { LayerUpgradeInventory } from '../../../shared/layerUpgrade.ts';
 import type { UndoCommand } from '../../../engine/page/history.ts';
 import type { EditorPageState } from '../../../engine/page/pageModel.ts';
@@ -11,8 +13,9 @@ import { cleanError } from '../../app/cleanError.ts';
 import { ipcLayerUpgradeIo, runLayerDecline, runLayerUpgrade, type LayerUpgradeSync } from './applyLayerUpgrade.ts';
 import { reloadOpenLayerUpgradeFiles } from './reloadOpenFiles.ts';
 import { LayerUpgradeBanner } from './LayerUpgradeBanner.tsx';
-import { LayerUpgradeDialog } from './LayerUpgradeDialog.tsx';
+import { LayerUpgradeDialog, type LayerUpgradePage } from './LayerUpgradeDialog.tsx';
 import { ProjectSettingsDialog } from './ProjectSettingsDialog.tsx';
+import { useLayerPreview } from './useLayerPreview.ts';
 import './layer-upgrade.css';
 
 export type LayerUpgradeHostProps = {
@@ -23,6 +26,7 @@ export type LayerUpgradeHostProps = {
   getPageState: () => EditorPageState;
   setPageState: (state: EditorPageState) => void;
   patchCanvas: () => void;
+  selectPage: (page: LayerUpgradePage) => void;
 };
 
 const workspace = () => useWorkspaceStore.getState();
@@ -44,6 +48,7 @@ export function LayerUpgradeHost({
   getPageState,
   setPageState,
   patchCanvas,
+  selectPage,
 }: LayerUpgradeHostProps) {
   const cssLayers = useWorkspaceStore((s) => s.cssLayers);
   const cssLayersLoaded = useWorkspaceStore((s) => s.cssLayersLoaded);
@@ -53,6 +58,14 @@ export function LayerUpgradeHost({
   const [inventory, setInventory] = useState<LayerUpgradeInventory | null>(null);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const pages = usePageStore((s) => s.scan.pages);
+  const currentPage = usePageStore((s) => s.currentPage);
+  const currentPagePath = currentPage?.kind === 'page' ? currentPage.path : null;
+  const preview = useLayerPreview(
+    upgradeOpen && inventory !== null,
+    inventory ? previewWrapsOf(inventory.items, ticked) : [],
+    currentPagePath,
+  );
 
   const loaded = useLoad(async () => {
     const result = await ipc.project.cssLayers();
@@ -119,15 +132,22 @@ export function LayerUpgradeHost({
     workspace().setLayerUpgradeOpen(true);
   };
 
+  const closeDialog = () => {
+    preview.stop();
+    workspace().setLayerUpgradeOpen(false);
+    setInventory(null);
+  };
+
   const apply = async () => {
     if (!inventory) return;
     setBusy(true);
+    preview.releaseCanvas();
     try {
       await runLayerUpgrade(ipcLayerUpgradeIo(), inventory, ticked, pushCommand, sync);
-      workspace().setLayerUpgradeOpen(false);
-      setInventory(null);
+      closeDialog();
     } catch (err) {
       showToast(cleanError(err), 'error');
+      preview.restart();
     } finally {
       setBusy(false);
     }
@@ -170,6 +190,9 @@ export function LayerUpgradeHost({
           items={inventory.items}
           ticked={ticked}
           busy={busy}
+          pages={pages}
+          currentPagePath={currentPagePath}
+          preview={preview.view}
           onToggle={(id) => {
             setTicked((current) => {
               const next = new Set(current);
@@ -178,12 +201,11 @@ export function LayerUpgradeHost({
               return next;
             });
           }}
+          onFace={preview.setFace}
+          onSelectPage={(page) => void selectPage(page)}
           onApply={() => void apply()}
           onCancel={() => {
-            if (!busy) {
-              workspace().setLayerUpgradeOpen(false);
-              setInventory(null);
-            }
+            if (!busy) closeDialog();
           }}
         />
       ) : null}

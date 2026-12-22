@@ -24,7 +24,65 @@
 }
 
 .layer-upgrade-dialog {
-  width: 520px;
+  width: 360px;
+}
+
+.layer-upgrade-dock {
+  position: fixed;
+  top: 40px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 16px);
+  box-shadow: var(--shadow-lg);
+}
+
+.layer-upgrade-dock .modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.layer-upgrade-face {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.layer-upgrade-face button[aria-pressed='true'] {
+  background: var(--color-selection-bg);
+  color: var(--color-text-primary);
+}
+
+.layer-upgrade-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.layer-upgrade-page select {
+  width: 100%;
+}
+
+.layer-upgrade-changes h3 {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.layer-upgrade-change-list {
+  margin: 0;
+  padding-left: 1.1em;
+  font-size: var(--font-size-sm);
+}
+
+.layer-upgrade-change-tag {
+  display: inline-block;
+  margin-right: var(--space-3);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
 }
 
 .layer-upgrade-list {

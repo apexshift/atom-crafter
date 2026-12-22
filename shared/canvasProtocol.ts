@@ -14,6 +14,8 @@ export const MSG = {
   frameworkPreview: 'atom:framework-preview',
   hoverNode: 'atom:hover-node',
   interaction: 'atom:interaction',
+  layerPreview: 'atom:layer-preview',
+  layerPreviewResult: 'atom:layer-preview-result',
   columnGuides: 'atom:column-guides',
   keydown: 'atom:keydown',
   modifiers: 'atom:modifiers',

@@ -103,6 +103,7 @@ export function EditorLayout(props: EditorLayoutProps) {
           getPageState={props.getPageState}
           setPageState={props.setPageState}
           patchCanvas={props.patchCanvas}
+          selectPage={props.selectPage}
         />
 
         {ideMode ? (

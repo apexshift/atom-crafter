@@ -10,6 +10,7 @@ import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
 import { applyCanvasStylePreview } from './stylePreview.js';
+import { applyLayerPreview } from './layerPreview.js';
 
 // The shape of a message this frame's parent (the app) sends it. Every field
 // is optional and re-checked at the point of use — the parent is another
@@ -35,6 +36,9 @@ interface CanvasInboundMessage {
   on?: boolean;
   settings?: unknown;
   documentProperty?: string;
+  requestId?: number;
+  face?: string;
+  wraps?: unknown;
 }
 
 export const listenForApp = () => {
@@ -49,6 +53,14 @@ export const listenForApp = () => {
         typeof d.prop === 'string' ? d.prop : '',
         typeof d.value === 'string' ? d.value : '',
       );
+      return;
+    }
+    if (d.type === MSG.layerPreview) {
+      const preview: { requestId?: number; face?: string; wraps?: unknown } = {};
+      if (typeof d.requestId === 'number') preview.requestId = d.requestId;
+      if (typeof d.face === 'string') preview.face = d.face;
+      if (d.wraps !== undefined) preview.wraps = d.wraps;
+      applyLayerPreview(preview);
       return;
     }
     if (d.type === MSG.columnGuides) {
