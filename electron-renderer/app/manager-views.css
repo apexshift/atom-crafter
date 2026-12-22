@@ -1479,7 +1479,7 @@
   width: max-content;
   min-width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: auto;
 }
 .structure-node {
   display: flex;
@@ -1493,7 +1493,7 @@
   cursor: pointer;
   color: var(--nav-node-color);
   width: max-content;
-  min-width: max-content;
+  min-width: 180px;
   white-space: nowrap;
 }
 .structure-node:hover {
@@ -1733,28 +1733,82 @@ button.structure-chip {
   user-select: none;
 }
 
-/* Slot dividers between named-slot child groups under a component */
-.slot-divider {
-  display: flex;
-  align-items: center;
-  height: 18px;
-  gap: var(--space-3);
-  pointer-events: none;
-  user-select: none;
-}
-.slot-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--color-border-subtle);
-  margin-right: var(--space-2);
-}
-.slot-divider-name {
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-text-tertiary);
-  white-space: nowrap;
+.structure-box-kind {
   flex-shrink: 0;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.02em;
+  color: var(--color-text-tertiary);
+  text-transform: none;
+}
+.structure-host-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 260px;
+  width: max-content;
+  padding: var(--space-2);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-success-bg);
+}
+.structure-host-box > .structure-node {
+  width: 100%;
+}
+.structure-slot-box {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 240px;
+  width: max-content;
+  max-width: 100%;
+  padding: var(--space-2);
+  margin: var(--space-1) 0;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-page);
+  overflow-x: auto;
+}
+.structure-slot-box.is-undeclared {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+.structure-slot-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(180px, max-content);
+  width: max-content;
+  min-width: 100%;
+  padding-left: var(--space-4);
+}
+.structure-slot-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: var(--space-2);
+  border-left: 1px dashed var(--color-border-default);
+}
+.structure-slot-track > .structure-guided-wrap,
+.structure-slot-track > .structure-host-box,
+.structure-slot-track > .structure-node {
+  width: 100%;
+}
+.structure-lane-head {
+  width: 100%;
+  min-width: 0;
+  cursor: default;
+}
+.prop-preview.is-empty-slot {
+  font-style: italic;
+  max-width: none;
+}
+.structure-node[data-drop-place="inside"] {
+  border-color: var(--structure-card-selected-border);
+}
+.nav-gap[data-drop-place="before"] .drop-indicator,
+.nav-gap[data-drop-place="after"] .drop-indicator {
+  background: var(--color-selection-bg);
 }
 
 .nav-gap {

@@ -31,6 +31,14 @@ export interface SlotGroup {
   nodes: Node[];
 }
 
+export function childSlotKey(node: Node): string {
+  const slotProp: PropValue | undefined = propsOf(node)?.['slot'];
+  if (slotProp && slotProp.type === 'string' && typeof slotProp.value === 'string' && slotProp.value) {
+    return slotProp.value;
+  }
+  return 'default';
+}
+
 /**
  * Groups an ordered list of child nodes by their `slot` prop value.
  *

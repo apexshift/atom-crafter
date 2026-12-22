@@ -86,8 +86,8 @@ function harness() {
   };
 
   const labels = () =>
-    [...host.querySelectorAll<HTMLElement>('.structure-node, .slot-divider')].map((row) => {
-      if (row.classList.contains('slot-divider')) return row.querySelector('.slot-divider-name')?.textContent || '';
+    [...host.querySelectorAll<HTMLElement>('.structure-node')].map((row) => {
+      if (row.classList.contains('structure-lane-head')) return row.querySelector('.label')?.textContent || '';
       if (row.classList.contains('frontmatter-node')) return 'Frontmatter';
       const label = row.querySelector('.label')?.textContent || '';
       const chip = row.querySelector('.structure-chip')?.getAttribute('title') || row.querySelector('.structure-chip')?.textContent || '';
@@ -136,13 +136,17 @@ describe('pseudo layers on an element', () => {
     const ui = harness();
     const media = el('media', 'img', [], { slot: { type: 'string', value: 'media' } });
     const card: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [media] };
-    await ui.render([card], { beforeIds: new Set(['card']), afterIds: new Set(['card']) });
+    await ui.render([card], {
+      beforeIds: new Set(['card']),
+      afterIds: new Set(['card']),
+      insertables: [{ name: 'Card', slots: ['media', 'body'] }],
+    });
     await ui.expandAll();
 
     const labels = ui.labels().filter((label) => label !== 'Frontmatter');
     expect(labels[0]).toBe('Card');
     expect(labels[1]).toBe('::before');
-    expect(labels[2]).toBe('media');
+    expect(labels[2]).toBe('Slot / media');
     expect(labels.at(-1)).toBe('::after');
     expect(labels.indexOf('::before')).toBeLessThan(labels.lastIndexOf('.media'));
 

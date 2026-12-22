@@ -208,6 +208,15 @@ describe('layout and slots', () => {
     expect(slotOptionsOf(page, 'layout', layouts, 'Base', [])).toBeNull();
     expect(slotOptionsOf(page, 'h1', layouts, 'Base', [])).toBeNull();
   });
+
+  test('slot options keep the order the scanner returned', () => {
+    const copy = el('copy', { name: 'p' });
+    const wrap = comp('wrap', 'Card', { children: [copy] });
+    expect(slotOptionsOf(model([wrap]), 'copy', [], '', [{ name: 'Card', slots: ['footer', 'default'] }])).toEqual([
+      'footer',
+      'default',
+    ]);
+  });
 });
 
 describe('binding scope', () => {

@@ -137,6 +137,7 @@ export type LayoutChoice = {
 export type MoveTarget = {
   parentId?: string | null;
   index?: number;
+  slot?: string | null;
 } | null;
 
 let idCounter = 1000;
@@ -672,20 +673,31 @@ function stripLostBindings(node: Node, vars: string[]): number {
   return removed;
 }
 
+function applyTargetSlot(node: Node, target: MoveTarget): void {
+  const props = propsOf(node);
+  if (!props || !target || !Object.prototype.hasOwnProperty.call(target, 'slot')) return;
+  const nextSlot = target.slot;
+  if (!nextSlot || nextSlot === 'default') delete props['slot'];
+  else props['slot'] = { type: 'string', value: nextSlot };
+}
+
 function insertIntoModel(model: PageModel, node: Node, target: MoveTarget) {
   if (!target || target.parentId == null) {
     const index = target ? Math.min(target.index ?? model.nodes.length, model.nodes.length) : model.nodes.length;
     model.nodes.splice(index, 0, node);
+    applyTargetSlot(node, target);
     return;
   }
   const parent = findNodeById(model.nodes, target.parentId);
   if (!parent || !isParent(parent)) {
     model.nodes.push(node);
+    applyTargetSlot(node, target);
     return;
   }
   if (!Array.isArray(parent.children)) parent.children = [];
   const index = Math.min(target.index ?? parent.children.length, parent.children.length);
   parent.children.splice(index, 0, node);
+  applyTargetSlot(node, target);
 }
 
 // Take the node's note with it. `slot` is a word addressed to the component
@@ -732,13 +744,15 @@ export function moveNode(
       if (landed) landed.list.splice(landed.index, 0, note);
     }
 
-    const props = propsOf(node);
-    const slot = props?.['slot'];
-    const slotName = slot?.type === 'string' ? String(slot.value) : null;
-    if (props && slotName) {
-      const host = slotHostOf(draft, nodeId);
-      const definition = host ? definitionOf(draft, host, insertables) : null;
-      if (!keepsSlot({ slotName, host, definition })) delete props['slot'];
+    if (!(target && Object.prototype.hasOwnProperty.call(target, 'slot'))) {
+      const props = propsOf(node);
+      const slot = props?.['slot'];
+      const slotName = slot?.type === 'string' ? String(slot.value) : null;
+      if (props && slotName) {
+        const host = slotHostOf(draft, nodeId);
+        const definition = host ? definitionOf(draft, host, insertables) : null;
+        if (!keepsSlot({ slotName, host, definition })) delete props['slot'];
+      }
     }
 
     const after = loopVarsAt(draft.nodes, nodeId);

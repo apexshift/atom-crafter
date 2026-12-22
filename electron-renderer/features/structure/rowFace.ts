@@ -48,7 +48,8 @@ export type StructureRowKind =
   | 'expr'
   | 'layout'
   | 'pseudo'
-  | 'slot-divider'
+  | 'slot'
+  | 'undeclared'
   | 'asset';
 
 export type StructureFace = {

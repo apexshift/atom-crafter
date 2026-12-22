@@ -32,6 +32,7 @@ export type StructureRowCardCtx = {
   cssHidden?: boolean | undefined;
   inert?: boolean | undefined;
   isDropInto: boolean;
+  dropPlace?: 'before' | 'inside' | 'after' | null;
   node: Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: ((id: string | null) => void) | undefined;
@@ -41,7 +42,7 @@ export type StructureRowCardCtx = {
   canHostChildren: boolean;
   acceptsDrag: boolean;
   isDndPayload: (e: React.DragEvent) => boolean;
-  setDropTarget: (target: { intoId: string } | null) => void;
+  setDropTarget: (target: { intoId: string } | { parentId: string | null; index: number; slot?: string | null } | null) => void;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   dropHostId: string;
   dropChildCount: number;
@@ -187,19 +188,6 @@ export default function StructureRowCard({
   row: StructureRow;
   ctx: StructureRowCardCtx;
 }) {
-  if (row.kind === 'slot-divider') {
-    return (
-      <div
-        className="slot-divider structure-guided"
-        role="separator"
-        aria-label={`Slot: ${row.label}`}
-        data-depth={row.depth}
-      >
-        <span className="slot-divider-name">{row.label}</span>
-      </div>
-    );
-  }
-
   const rowRef = useRef<HTMLDivElement>(null);
   const selected = ctx.selected;
   useExternalSync(() => {
@@ -208,8 +196,10 @@ export default function StructureRowCard({
 
   const face = row.label || row.chip?.title || row.kind;
   const renaming = !!ctx.renaming;
+  const lane = row.kind === 'slot' || row.kind === 'undeclared';
   const draggable =
     !renaming &&
+    !lane &&
     row.kind !== 'pseudo' &&
     row.kind !== 'chunk-group' &&
     row.kind !== 'branch';
@@ -222,13 +212,14 @@ export default function StructureRowCard({
       data-depth={row.depth}
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
-      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''} structure-guided`}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''} structure-guided`}
       role="treeitem"
       aria-selected={selected}
       aria-expanded={row.hasKids ? !row.collapsed : undefined}
       aria-level={row.ariaLevel}
       tabIndex={selected && !row.pseudo ? 0 : -1}
       draggable={draggable}
+      data-drop-place={ctx.isDropInto ? (ctx.dropPlace ?? 'inside') : undefined}
       style={ctx.isDropInto ? { borderColor: 'var(--structure-card-selected-border)', background: 'var(--color-info-bg)' } : undefined}
       onDragStart={(e) => {
         if (!draggable || !ctx.node) return;
@@ -239,8 +230,14 @@ export default function StructureRowCard({
       }}
       onDragEnd={clearDrag}
       onDragOver={(e) => {
-        if (row.kind === 'pseudo') {
+        if (row.kind === 'pseudo' || row.kind === 'undeclared') {
           e.stopPropagation();
+          return;
+        }
+        if (row.kind === 'slot' && ctx.acceptsDrag && ctx.isDndPayload(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          ctx.setDropTarget({ intoId: row.key });
           return;
         }
         if (ctx.canHostChildren && ctx.acceptsDrag && ctx.isDndPayload(e)) {
@@ -250,9 +247,17 @@ export default function StructureRowCard({
         }
       }}
       onDrop={(e) => {
-        if (row.kind === 'pseudo') {
+        if (row.kind === 'pseudo' || row.kind === 'undeclared') {
           e.preventDefault();
           e.stopPropagation();
+          return;
+        }
+        if (row.kind === 'slot') {
+          ctx.performDrop(e, {
+            parentId: ctx.dropHostId,
+            index: row.trailingDropIndex,
+            slot: row.slot === 'default' ? null : row.slot,
+          });
           return;
         }
         if (ctx.canHostChildren && ctx.acceptsDrag) {
@@ -261,6 +266,7 @@ export default function StructureRowCard({
       }}
       onClick={(e) => {
         e.stopPropagation();
+        if (lane) return;
         ctx.onSelect(row.nodeId, row.pseudo, e.shiftKey);
       }}
       onDoubleClick={(e) => {
@@ -308,6 +314,7 @@ export default function StructureRowCard({
       {row.icon !== 'none' ? (
         <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
       ) : null}
+      {row.box === 'layout' || row.box === 'component' ? <span className="structure-box-kind">{row.box === 'layout' ? 'Layout' : 'Component'}</span> : null}
       {row.chip ? (
         <TagChip
           chip={row.chip}
@@ -332,7 +339,10 @@ export default function StructureRowCard({
         </span>
       )}
       {row.hint ? (
-        <span className="prop-preview" title={`Imported from ${row.hint}.astro`}>
+        <span
+          className={`prop-preview${row.hint === 'Empty, drop here' ? ' is-empty-slot' : ''}`}
+          title={row.box === 'layout' || row.box === 'component' ? `Imported from ${row.hint}.astro` : undefined}
+        >
           {row.hint}
         </span>
       ) : null}
@@ -345,7 +355,7 @@ export default function StructureRowCard({
           <span aria-hidden="true">{row.island}</span>
         </span>
       ) : null}
-      {row.kind !== 'pseudo' ? (
+      {row.kind !== 'pseudo' && !lane ? (
         <button
           type="button"
           className="ghost row-action row-hover"
