@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Structure slots.** A layout, and a component with two or more slots, is a box that lists its slots in source order. A child whose slot the host does not declare sits in an amber box. Dropping on a slot moves the node and sets `slot` in one undo.
 - **Element menu and Change tag.** Right-click and the row menu button open one menu headed by the tag and label. Change tag… and the tag chip open the same family list; a tag with no family stays outlined and disabled. Changing the tag keeps the element class and is one undo step.
 - **Structure labels.** Double-click or F2 renames a Structure row in place. A new label is a JSX comment above the element and is not shipped. An existing HTML comment stays an HTML comment. Layer label is the first field in Settings and stays in sync with Structure. With no label, Structure, Undo, and the canvas selection tag use the tag or component plus the first shared class, skipping the element class.
 - **Structure cards.** Structure paints an ordered row list as bordered cards: a tag or component chip, the first shared class, comments as labels, a root that stays open, and hover-only expand and menu controls. The element class is never shown.
