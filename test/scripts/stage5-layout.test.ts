@@ -16,6 +16,7 @@ const FRAME_MODULES = [
   'hitTest.ts',
   'inbound.ts',
   'inlineEdit.ts',
+  'layerPreview.ts',
   'morphClient.ts',
   'nodeBoxes.ts',
   'nodeMeasures.ts',

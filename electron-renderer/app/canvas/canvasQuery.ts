@@ -106,10 +106,17 @@ export function tellCanvas(message: Record<string, unknown>): boolean {
 // listening (or that just reloaded) can be given it again without the panel
 // having to know when the frame is ready.
 let frameworkPreviewCss: string | null = null;
+let layerPreviewMsg: Record<string, unknown> | null = null;
 
 export function tellFrameworkPreview(css: string): boolean {
   frameworkPreviewCss = css;
   return tellCanvas({ type: MSG.frameworkPreview, css });
+}
+
+export function tellLayerPreview(message: Record<string, unknown>): boolean {
+  const face = message['face'];
+  layerPreviewMsg = face === 'clear' ? null : { type: MSG.layerPreview, ...message };
+  return tellCanvas({ type: MSG.layerPreview, ...message });
 }
 
 /** One canvas preview of a property. `null` drops it. Does not write a stylesheet. */
@@ -180,6 +187,7 @@ export function queryCanvas(
 export function noteCanvasReady(): void {
   for (const entry of pending.values()) send(entry);
   if (frameworkPreviewCss != null) tellCanvas({ type: MSG.frameworkPreview, css: frameworkPreviewCss });
+  if (layerPreviewMsg != null) tellCanvas(layerPreviewMsg);
 }
 
 // PreviewPane hands replies over; it already owns the message listener and
