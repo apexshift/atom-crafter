@@ -408,7 +408,7 @@ export function usePageModel({ insertables, showToast, persistPage, persistSourc
   const setComment = useCallback(
     (nodeId: string, text: string) => {
       applyMutation((model: PageModel) => setCommentModel(model, nodeId, text), {
-        label: 'Edit comment',
+        label: `Rename label on ${noun(nodeId)}`,
         coalesceKey: `comment:${nodeId}`,
       });
     },

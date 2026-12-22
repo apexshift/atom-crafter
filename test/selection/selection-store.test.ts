@@ -21,6 +21,7 @@ beforeEach(() => {
     selectorFocus: 0,
     classFocus: 0,
     contentFocus: 0,
+    labelRenameTick: 0,
   });
 });
 
@@ -214,5 +215,11 @@ describe('useSelectionStore — focus impulse counters', () => {
     expect(useSelectionStore.getState().selectorFocus).toBe(1);
     expect(useSelectionStore.getState().classFocus).toBe(2);
     expect(useSelectionStore.getState().contentFocus).toBe(1);
+  });
+
+  test('setLabelRenameTick increments via updater', () => {
+    expect(useSelectionStore.getState().labelRenameTick).toBe(0);
+    useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
+    expect(useSelectionStore.getState().labelRenameTick).toBe(1);
   });
 });

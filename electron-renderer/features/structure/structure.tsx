@@ -24,7 +24,6 @@ function StructureBody() {
     liveClassesById,
     liveTagsById,
     insertables,
-    openComponentAtNode,
     applyLayout,
     addComponent,
     moveNode,
@@ -39,6 +38,7 @@ function StructureBody() {
     pasteNode,
     hasClipboard,
     moveToClass,
+    setNodeComment,
     setRawSource,
   } = useEditorPanel();
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
@@ -71,7 +71,6 @@ function StructureBody() {
         if (pseudo) setPseudoScope(pseudo);
       }}
       onHoverNode={setHoverNodeId}
-      onOpenComponent={openComponentAtNode}
       onChangeLayout={applyLayout}
       onDropComponent={addComponent}
       onMoveNode={moveNode}
@@ -86,6 +85,7 @@ function StructureBody() {
       onPasteNode={pasteNode}
       hasClipboard={hasClipboard}
       onMoveToClass={(nodeId, className) => { void moveToClass(nodeId, className); }}
+      onSetComment={setNodeComment}
       onRawChange={setRawSource}
     />
   );

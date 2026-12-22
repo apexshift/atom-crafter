@@ -199,6 +199,13 @@ describe('shortcuts panel — real registry', () => {
     expect(cmd!.keys.length).toBeGreaterThan(0);
   });
 
+  test('renameLabel is F2 in the structure category', () => {
+    const cmd = SHORTCUTS.find((c: { id: string }) => c.id === 'renameLabel');
+    expect(cmd, 'renameLabel must be in the registry').toBeTruthy();
+    expect(cmd!.category).toBe('structure');
+    expect(cmd!.keys).toEqual(['F2']);
+  });
+
   test('filterShortcuts runs against the real registry without throwing', () => {
     expect(() => {
       filterShortcuts(SHORTCUTS, CATEGORIES, '', false);

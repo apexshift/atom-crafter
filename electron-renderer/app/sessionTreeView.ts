@@ -10,7 +10,7 @@ import { renderedClassLabel } from "../features/style-panel/class/classNames.js"
 import { thenBranch } from "../features/structure/branches.js";
 import { isDataBound } from "../features/props/component-model/bindings.js";
 import { clientDirectiveOf } from "../../engine/page/astroMeta.ts";
-import { nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
+import { describeNode, nodeAtPath, pathOfNode } from "../../engine/page/pageModelQueries.js";
 import type { Node, PageModel } from "../../engine/page/pageModel";
 import { isParent, isTag, nameOf } from '../../engine/page/node';
 
@@ -78,8 +78,10 @@ export function crumbLabelOf(
   n: Node,
   currentLayoutName: string,
   liveClassesById: Map<string, string[]> | null,
+  model?: PageModel | null,
 ): string {
-  const liveLabel = () => renderedClassLabel(n, liveClassesById?.get(n.id));
+  const live = liveClassesById?.get(n.id);
+  const fromModel = () => (model ? describeNode(model, n.id, [], live) : null);
   if (n.id === "layout") return currentLayoutName || nameOf(n) || "";
   switch (n.kind) {
     case "text": return "text";
@@ -93,10 +95,16 @@ export function crumbLabelOf(
     case "cond": return `if ${n.test}`;
     case "branch": return n.name === "else" ? "else" : "then";
     case "element":
-    case "raw":
-      return liveLabel();
+    case "raw": {
+      const labeled = fromModel();
+      return labeled ?? renderedClassLabel(n, live);
+    }
     default:
-      if (n.kind === "component" && n.dynamicTag) return liveLabel();
+      if (n.kind === "component" && n.dynamicTag) {
+        const labeled = fromModel();
+        return labeled ?? renderedClassLabel(n, live);
+      }
+      if (n.kind === "component" && model) return describeNode(model, n.id, [], live);
       return nameOf(n) ?? "";
   }
 }

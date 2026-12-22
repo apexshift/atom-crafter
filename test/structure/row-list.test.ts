@@ -111,6 +111,24 @@ describe('structureRows', () => {
     expect(drawn[0]?.chip?.text).toBe('section');
   });
 
+  test('without a label, the row uses the first shared class and skips id and the element class', () => {
+    const node: Node = {
+      id: 'hero',
+      kind: 'element',
+      name: 'div',
+      props: {
+        class: { type: 'string', value: 'ace-8oo2erj1 card' },
+        id: { type: 'string', value: 'main' },
+      },
+      children: [],
+    };
+    const [row] = rows([node]);
+    expect(row?.chip?.text).toBe('div');
+    expect(row?.label).toBe('.card');
+    expect(row?.label).not.toBe('main');
+    expect(row?.label).not.toContain('ace-');
+  });
+
   test('a chip cuts off after 14 characters and a dynamic tag falls back to TAG', () => {
     const long: Node = { id: 'x', kind: 'element', name: 'custom-element-name', props: {}, children: [] };
     const dyn: Node = {

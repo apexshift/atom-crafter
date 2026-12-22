@@ -81,7 +81,6 @@ const panelProps = (nodes: Node[], extra: Record<string, unknown> = {}) => ({
   onChangeLayout: () => {},
   onRawChange: () => {},
   onHoverNode: () => {},
-  onOpenComponent: () => {},
   hasClipboard: false,
   ...extra,
 });

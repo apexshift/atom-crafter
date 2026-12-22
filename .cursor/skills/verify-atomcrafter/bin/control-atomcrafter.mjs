@@ -208,11 +208,11 @@ async function setValue(cdp, node, value) {
   });
 }
 
-async function clickNode(cdp, node, shift, button) {
+async function clickNode(cdp, node, shift, button, dbl) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: `function (shiftKey, button) {
+    functionDeclaration: `function (shiftKey, button, dbl) {
       if (typeof this.focus === "function") this.focus();
       if (button === 'right') {
         const rect = this.getBoundingClientRect();
@@ -224,13 +224,17 @@ async function clickNode(cdp, node, shift, button) {
         }));
         return;
       }
+      if (dbl) {
+        this.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, shiftKey: !!shiftKey }));
+        return;
+      }
       if (shiftKey) {
         this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
         return;
       }
       this.click();
     }`,
-    arguments: [{ value: shift === true }, { value: button ?? 'left' }],
+    arguments: [{ value: shift === true }, { value: button ?? 'left' }, { value: dbl === true }],
   });
 }
 
@@ -645,12 +649,13 @@ async function click(argv) {
   const name = flag(argv, '--name');
   const indexFlag = optionalFlag(argv, '--index');
   const shift = argv.includes('--shift');
+  const dbl = argv.includes('--double');
   const button = argv.includes('--button') ? flag(argv, '--button') : 'left';
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
     const node = pickNode(matches, role, name, indexFlag);
-    await clickNode(cdp, node, shift, button);
-    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}\n`);
+    await clickNode(cdp, node, shift, button, dbl);
+    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}${dbl ? ' --double' : ''}\n`);
   });
 }
 
@@ -745,7 +750,7 @@ const usage = `Usage:
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file>
-  control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift]
+  control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift] [--double]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
   control-atomcrafter browser move --x <px> --y <px>

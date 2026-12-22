@@ -1,14 +1,12 @@
-import { namesIn } from '../../../engine/class/classAttr.ts';
 import { clientDirectiveOf } from '../../../engine/page/astroMeta.ts';
 import { noteText } from '../../../engine/drag/treeSelection.ts';
+import { firstSharedClass } from '../../../engine/page/pageModelQueries.ts';
 import {
-  hasProps,
   nameOf,
   propsOf,
   type CommentNode,
   type Node,
 } from '../../../engine/page/node.ts';
-import { isElementClass } from '../../../shared/elementClass.ts';
 
 export const STRUCTURE_CHIP_MAX = 14;
 export const STRUCTURE_INDENT_PX = 9;
@@ -61,20 +59,7 @@ export type StructureFace = {
   island: string | null;
 };
 
-function classNamesOf(node: Node): string[] {
-  if (!hasProps(node)) return [];
-  const props = node.props;
-  return [...namesIn(props?.['class']), ...namesIn(props?.['class:list'])];
-}
-
-export function firstSharedClass(
-  node: Node,
-  live: readonly string[] | undefined,
-): string | null {
-  const source = classNamesOf(node).find((name) => !isElementClass(name));
-  if (source) return source;
-  return live?.find((name) => !isElementClass(name)) ?? null;
-}
+export { firstSharedClass };
 
 function clipChip(full: string, italic: boolean, tone: StructureChipTone): StructureChip {
   const text = full.length > STRUCTURE_CHIP_MAX ? full.slice(0, STRUCTURE_CHIP_MAX) : full;

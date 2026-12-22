@@ -5,8 +5,10 @@
 import { VOID_TAGS } from '../schema/elementSchemas.js';
 import { isInlineOnly } from './inlineContent.ts';
 import type { Node, PageModel } from './pageModel.js';
-import { childrenOf, isParent, isTag, nodeNoun, propsOf } from './node.js';
+import { childrenOf, hasProps, isParent, isTag, nodeNoun, propsOf } from './node.js';
 import { noteText } from '../drag/treeSelection.js';
+import { namesIn } from '../class/classAttr.ts';
+import { isElementClass } from '../../shared/elementClass.ts';
 
 // ---------------------------------------------------------------------------
 // Internal helpers (non-exported)
@@ -80,17 +82,24 @@ export function findParentList(model: PageModel, id: string): ParentList | null 
 
 const NOTE_MAX = 32;
 
-/**
- * How the Undo history names a node (#762): its tag, plus what tells it apart
- * from its siblings. The note written above it first, read the way the
- * Structure reads it ("Section / hero"); else its id ("div#main"); else its
- * first class ("div.card"). `editing` names props the edit itself is changing,
- * so a half-typed id or class never names the row.
- */
+export function firstSharedClass(
+  node: Node,
+  live: readonly string[] | undefined,
+): string | null {
+  const source = hasProps(node)
+    ? [...namesIn(node.props?.['class']), ...namesIn(node.props?.['class:list'])].find(
+        (name) => !isElementClass(name),
+      )
+    : undefined;
+  if (source) return source;
+  return live?.find((name) => !isElementClass(name)) ?? null;
+}
+
 export function describeNode(
   model: PageModel | null | undefined,
   id: string,
   editing: readonly string[] = [],
+  live?: readonly string[],
 ): string {
   const found = model ? findParentList(model, id) : null;
   if (!found) return 'node';
@@ -102,12 +111,9 @@ export function describeNode(
     const note = noteText(above.value).replace(/\s+/g, ' ');
     if (note) return `${noun} / ${note.length > NOTE_MAX ? note.slice(0, NOTE_MAX - 1) + '…' : note}`;
   }
-  const props = propsOf(node);
-  const idProp = props?.['id'];
-  if (!editing.includes('id') && idProp?.type === 'string' && idProp.value.trim()) return `${noun}#${idProp.value.trim()}`;
-  const cls = props?.['class'];
-  const first = !editing.includes('class') && cls?.type === 'string' ? cls.value.trim().split(/\s+/)[0] : '';
-  return first ? `${noun}.${first}` : noun;
+  if (editing.includes('class')) return noun;
+  const shared = firstSharedClass(node, live);
+  return shared ? `${noun}.${shared}` : noun;
 }
 
 export function isDescendantOf(candidateParent: Node, id: string): boolean {

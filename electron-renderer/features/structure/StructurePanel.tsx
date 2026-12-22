@@ -5,10 +5,12 @@ import { usePanelViewHead } from '../../primitives/ui/Panel.tsx';
 import { canContainTag } from '../../../engine/schema/elementSchemas.js';
 import { frontmatterImportCount } from '../../../engine/astro/print.ts';
 import { getDrag } from '../../client/drag/dragState.js';
-import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
+import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { findNodeIn, slotDataFromInsertables, structureRows, type StructureRow } from './rowList.ts';
+import { findParentList } from '../../../engine/page/pageModelQueries.ts';
+import { selectLabelRenameTick, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
@@ -66,7 +68,6 @@ interface StructurePanelProps {
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
-  onOpenComponent?: (name: string, id: string) => void;
   onChangeLayout?: (layout: unknown) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
@@ -81,6 +82,7 @@ interface StructurePanelProps {
   onPasteNode: () => void;
   hasClipboard?: () => boolean;
   onMoveToClass?: (nodeId: string, className: string) => void;
+  onSetComment?: (nodeId: string, text: string) => void;
   onRawChange: (source: string) => void;
 }
 
@@ -93,7 +95,6 @@ interface TreeCtx {
   inertNodeIds?: ReadonlySet<string> | null | undefined;
   pseudoScope?: PseudoElementScope | undefined;
   onHoverNode?: ((id: string | null) => void) | undefined;
-  onOpenComponent?: ((name: string, id: string) => void) | undefined;
   dropTarget: DropTarget | null;
   setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -102,6 +103,12 @@ interface TreeCtx {
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
+  renamingId: string | null;
+  renameDraft: string;
+  onRenameDraft: (value: string) => void;
+  onRenameCommit: () => void;
+  onRenameCancel: () => void;
+  onStartRename: (nodeId: string) => void;
 }
 
 // The page structure tree: layout wrapper + nested nodes (components,
@@ -131,7 +138,6 @@ export default function StructurePanel({
   revealTick,
   onSelect,
   onHoverNode,
-  onOpenComponent,
   onChangeLayout: _onChangeLayout,
   onDropComponent,
   onMoveNode,
@@ -146,6 +152,7 @@ export default function StructurePanel({
   onPasteNode,
   hasClipboard,
   onMoveToClass,
+  onSetComment,
   onRawChange,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
@@ -156,6 +163,42 @@ export default function StructurePanel({
   const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null); // {x, y, nodeId}
   // Expand-all / collapse-all toggle in the header.
   const [allExpanded, setAllExpanded] = useState(false);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const labelRenameTick = useSelectionStore(selectLabelRenameTick);
+  const seenRenameTick = useRef(0);
+  const draftFor = (nodeId: string): string => {
+    const model = pageState?.editable ? pageState.model : null;
+    if (!model) return '';
+    const found = findParentList(model, nodeId);
+    if (!found || found.index === 0) return '';
+    const prev = found.list[found.index - 1];
+    return prev && prev.kind === 'comment' ? noteText(prev.value) : '';
+  };
+  const startRename = (nodeId: string) => {
+    const node = pageState?.editable && pageState.model
+      ? findNodeIn(pageState.model.nodes, nodeId)
+      : null;
+    if (!node || node.id === 'layout') return;
+    if (node.kind !== 'element' && node.kind !== 'component') return;
+    setRenamingId(nodeId);
+    setRenameDraft(draftFor(nodeId));
+  };
+  const cancelRename = () => {
+    setRenamingId(null);
+    setRenameDraft('');
+  };
+  const commitRename = () => {
+    if (renamingId && onSetComment) onSetComment(renamingId, renameDraft);
+    setRenamingId(null);
+    setRenameDraft('');
+  };
+  useExternalSync(() => {
+    if (labelRenameTick === seenRenameTick.current) return;
+    seenRenameTick.current = labelRenameTick;
+    if (!labelRenameTick || !selectedId) return;
+    startRename(selectedId);
+  }, [labelRenameTick, selectedId, pageState]);
 
   // Arrow-key navigation from the selected node: ←/→ between siblings,
   // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
@@ -376,7 +419,6 @@ export default function StructurePanel({
     inertNodeIds,
     pseudoScope,
     onHoverNode,
-    onOpenComponent,
     dropTarget,
     setDropTarget,
     isDndPayload,
@@ -388,6 +430,12 @@ export default function StructurePanel({
       onSelect(nodeId);
       setCtxMenu({ x, y, nodeId });
     },
+    renamingId,
+    renameDraft,
+    onRenameDraft: setRenameDraft,
+    onRenameCommit: commitRename,
+    onRenameCancel: cancelRename,
+    onStartRename: startRename,
   };
 
   return (
@@ -651,7 +699,6 @@ function StructureTree({
                   node,
                   onSelect: ctx.onSelect,
                   onHoverNode: ctx.onHoverNode,
-                  onOpenComponent: ctx.onOpenComponent,
                   toggleCollapse: ctx.toggleCollapse,
                   openContextMenu: ctx.openContextMenu,
                   canHostChildren: canHost(node),
@@ -661,6 +708,12 @@ function StructureTree({
                   performDrop: ctx.performDrop,
                   dropHostId: host?.id ?? row.nodeId,
                   dropChildCount: childCount,
+                  renaming: ctx.renamingId === row.nodeId && !row.pseudo,
+                  renameDraft: ctx.renameDraft,
+                  onRenameDraft: ctx.onRenameDraft,
+                  onRenameCommit: ctx.onRenameCommit,
+                  onRenameCancel: ctx.onRenameCancel,
+                  onStartRename: ctx.onStartRename,
                 }}
               />
               {nested ? (

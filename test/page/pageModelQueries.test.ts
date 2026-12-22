@@ -330,19 +330,23 @@ describe('describeNode', () => {
     expect(describeNode(m, s.id)).toBe(`Section / ${'a'.repeat(31)}…`);
   });
 
-  test('without a note: its id, else its first class', () => {
+  test('without a note: its first shared class, skipping the element class and id', () => {
     const withId = el('div', [], { props: { id: str('main'), class: str('wrap x') } });
     const withClass = el('div', [], { props: { class: str('  card  big') } });
-    const m = model([withId, withClass]);
-    expect(describeNode(m, withId.id)).toBe('div#main');
+    const minted = el('div', [], { props: { class: str('ace-8oo2erj1 hero') } });
+    const onlyMinted = el('div', [], { props: { class: str('ace-8oo2erj1') } });
+    const m = model([withId, withClass, minted, onlyMinted]);
+    expect(describeNode(m, withId.id)).toBe('div.wrap');
     expect(describeNode(m, withClass.id)).toBe('div.card');
+    expect(describeNode(m, minted.id)).toBe('div.hero');
+    expect(describeNode(m, onlyMinted.id)).toBe('div');
   });
 
-  test('skips the props the edit is changing', () => {
+  test('skips the class the edit is changing', () => {
     const n = el('div', [], { props: { id: str('ma'), class: str('card') } });
     const m = model([n]);
     expect(describeNode(m, n.id, ['id'])).toBe('div.card');
-    expect(describeNode(m, n.id, ['id', 'class'])).toBe('div');
+    expect(describeNode(m, n.id, ['class'])).toBe('div');
   });
 
   test('nested nodes are found, and a bare node is just its name', () => {
