@@ -37,7 +37,8 @@ import {
 } from '../../engine/page/pageModel';
 import { ASTRO_ASSETS_MODULE, PLACEHOLDER_PROPS } from '../../engine/asset/astroAssets.js';
 import { QUERY_MARK } from '../../engine/page/dataSuggest.js';
-import { frontmatterText } from '../../engine/astro/print.ts';
+import { frontmatterText, serializePage } from '../../engine/astro/print.ts';
+import { parseTemplate } from '../../engine/astro/parseTemplate.ts';
 import { childrenOf, nameOf, propsOf, type Props } from '../../engine/page/node';
 import { kindOf } from '../helpers/nodes';
 import { page } from '../helpers/pageModel.ts';
@@ -200,7 +201,20 @@ describe('pageModel — setComment', () => {
     const { model: next } = setComment(model, 'h', 'Hero');
     expect(next.nodes[0].kind).toBe('comment');
     expect(kindOf(next.nodes[0], 'comment').value).toBe(' Hero ');
+    expect(kindOf(next.nodes[0], 'comment').jsx).toBe(true);
     expect(next.nodes[1].id).toBe('h');
+  });
+
+  test('writes a new label as a JSX comment in the page source', () => {
+    const model = page([element('h', 'h1')], { hadFrontmatter: false });
+    const { model: next } = setComment(model, 'h', 'Hero');
+    const source = serializePage(next);
+    expect(source).toContain('{/* Hero */}');
+    expect(source).not.toContain('<!--');
+    const parsed = parseTemplate(source);
+    expect(parsed.clean).toBe(true);
+    expect(kindOf(parsed.nodes[0], 'comment').jsx).toBe(true);
+    expect(kindOf(parsed.nodes[0], 'comment').value).toBe(' Hero ');
   });
 
   test('clears the comment node when the text is empty', () => {
@@ -219,6 +233,53 @@ describe('pageModel — setComment', () => {
     ]);
     const { model: next } = setComment(model, 's', 'Call to action');
     expect(kindOf(next.nodes[0], 'comment').value).toMatch(/-+ Call to action /);
+  });
+
+  test('renames an HTML-comment label in place and keeps that form', () => {
+    const model = page(
+      [
+        { id: 'n', kind: 'comment', value: ' Hero ' },
+        element('h', 'h1'),
+      ],
+      { hadFrontmatter: false },
+    );
+    const { model: next } = setComment(model, 'h', 'Banner');
+    expect(kindOf(next.nodes[0], 'comment').jsx).toBeUndefined();
+    const source = serializePage(next);
+    expect(source).toContain('<!-- Banner -->');
+    expect(source).not.toContain('{/*');
+  });
+
+  test('a label that would end a JSX comment still round-trips', () => {
+    const model = page([element('h', 'h1')], { hadFrontmatter: false });
+    const { model: next } = setComment(model, 'h', 'end */ early');
+    const source = serializePage(next);
+    expect(source).toContain('{/*');
+    expect(source).not.toContain('{/* end */');
+    const parsed = parseTemplate(source);
+    expect(parsed.clean).toBe(true);
+    expect(parsed.nodes).toHaveLength(2);
+    expect(nameOf(parsed.nodes[1])).toBe('h1');
+    expect(kindOf(parsed.nodes[0], 'comment').value).toContain('end');
+  });
+
+  test('a label that would end an HTML comment still round-trips', () => {
+    const model = page(
+      [
+        { id: 'n', kind: 'comment', value: ' note ' },
+        element('h', 'h1'),
+      ],
+      { hadFrontmatter: false },
+    );
+    const { model: next } = setComment(model, 'h', 'end --> early');
+    const source = serializePage(next);
+    expect(source).toContain('<!--');
+    expect(source).not.toContain('<!-- end -->');
+    const parsed = parseTemplate(source);
+    expect(parsed.clean).toBe(true);
+    expect(parsed.nodes).toHaveLength(2);
+    expect(nameOf(parsed.nodes[1])).toBe('h1');
+    expect(kindOf(parsed.nodes[0], 'comment').value).toContain('end');
   });
 });
 

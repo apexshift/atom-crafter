@@ -289,6 +289,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
       return true;
     },
     setComment: (text) => { if (selectedId) deps.setComment(selectedId, text); },
+    setNodeComment: (nodeId, text) => { deps.setComment(nodeId, text); },
     setNodeText: (value, renames) => {
       if (selectedId === "frontmatter") deps.setFrontmatter(value);
       else if (selectedId) deps.setNodeText(selectedId, value, renames);

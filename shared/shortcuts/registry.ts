@@ -220,6 +220,14 @@ export const SHORTCUTS: Shortcut[] = [
     scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
   },
   {
+    id: 'renameLabel',
+    label: 'Rename Label',
+    description: 'Rename the selected Structure row label in place.',
+    keys: ['F2'],
+    category: 'structure',
+    scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
+  },
+  {
     id: 'backOutOfComponent',
     label: 'Back Out of Component',
     description: 'Step back up one level after drilling into a component.',

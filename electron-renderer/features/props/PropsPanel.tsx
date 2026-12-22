@@ -1112,6 +1112,11 @@ function PropsPanelHostFields({
     if (Object.keys(patch).length) onSetProps(node.id, patch);
   };
 
+  const layerLabelField =
+    onSetComment && (node.kind === 'element' || node.kind === 'component') ? (
+      <CommentField key="comment" value={comment} onCommit={onSetComment} />
+    ) : null;
+
   return (
     // Every button in the panel taps, and every dropdown under it sounds its
     // highlight — the same two the style panel makes, wired the same way. The
@@ -1133,6 +1138,7 @@ function PropsPanelHostFields({
         {/* A slot isn't a tag choice — it's where the caller's content plugs
             in. Renaming it would silently turn it into an empty element. */}
 
+        {mode === 'settings' ? layerLabelField : null}
         {showContentField && (
           <div className="props-field" key="content">
             <label onClick={noLabelActivation}>
@@ -1264,6 +1270,7 @@ function PropsPanelHostFields({
         )}
         {hasSettings && !hideSettings && (mode === 'settings' || settingsOpen) && (
         <>
+        {mode !== 'settings' ? layerLabelField : null}
         {/* First in Settings, and on every node: the tag is what the node IS,
             and it's how a <div> becomes a component (or a component becomes a
             <div>) without going to the code. */}
@@ -1325,9 +1332,6 @@ function PropsPanelHostFields({
             onSetProps={onSetProps}
             onRenameProp={onRenameProp}
           />
-        )}
-        {onSetComment && (node.kind === 'element' || node.kind === 'component') && (
-          <CommentField key="comment" value={comment} onCommit={onSetComment} />
         )}
         {/* `slot` is not a prop of this component — it tells the PARENT where to
             put it — so it sits apart from the component's own props, last of
@@ -1392,12 +1396,13 @@ function CommentField({
       <label onClick={noLabelActivation}>
         <span className="prop-label">
           <CommentIcon size={12} className="prop-label-icon" />
-          Comment
+          Layer label
         </span>
       </label>
       <AutoTextarea
         minRows={1}
-        placeholder="Note above this element…"
+        aria-label="Layer label"
+        placeholder="Layer label"
         value={draft}
         onChange={(e) => {
           setDraft(e.target.value);

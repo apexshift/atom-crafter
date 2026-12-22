@@ -2,7 +2,7 @@
 
 import { useDomListener, useExternalSync, useSubscription } from '../../framework/index.ts';
 import { ipc } from '../../platform/ipc';
-import { matchEvent, type AppMode, isInTextField, register } from '../../app/shortcutHost.ts';
+import { matchEvent, type AppMode, isInTextField, isInStructure, register } from '../../app/shortcutHost.ts';
 import { styleFieldOwnsAppUndo } from '../../app/pageStyleUndo.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
@@ -129,6 +129,15 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         duplicateNode(selId);
         return;
       }
+      case 'renameLabel': {
+        if (!isInStructure(e.target)) return;
+        const selId = selectedIdRef.current;
+        if (!selId || selId === 'frontmatter') return;
+        if (!pageStateRef.current.pageState?.editable) return;
+        e.preventDefault();
+        useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
+        return;
+      }
     }
   });
 
@@ -138,6 +147,12 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   useExternalSync(() => {
     register('undo', () => void undo());
     register('redo', () => void redo());
+    register('renameLabel', () => {
+      const selId = selectedIdRef.current;
+      if (!selId || selId === 'frontmatter') return;
+      if (!pageStateRef.current.pageState?.editable) return;
+      useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
+    });
   }, [undo, redo]);
 
   // Application-menu shortcuts: on macOS the native menu consumes ⌘Z/⌘C/⌘V

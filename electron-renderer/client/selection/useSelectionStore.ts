@@ -33,6 +33,7 @@ export interface SelectionStore {
   classFocus: number;
   // Bumped on canvas double-click of inline-text; asks content field to focus.
   contentFocus: number;
+  labelRenameTick: number;
 
   // Actions
   setSelectedId: (id: string | null | ((prev: string | null) => string | null)) => void;
@@ -45,6 +46,7 @@ export interface SelectionStore {
   setSelectorFocus: (fn: (n: number) => number) => void;
   setClassFocus: (fn: (n: number) => number) => void;
   setContentFocus: (fn: (n: number) => number) => void;
+  setLabelRenameTick: (fn: (n: number) => number) => void;
   // Canvas callback: stamps _classesForId, updates selectedClasses, bumps classesTick.
   receiveClasses: (list: string[]) => void;
 }
@@ -64,6 +66,7 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   selectorFocus: 0,
   classFocus: 0,
   contentFocus: 0,
+  labelRenameTick: 0,
 
   setSelectedId(id) {
     // A replaced page-node selection is the element, until a pseudo layer sets the scope.
@@ -115,6 +118,9 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   setContentFocus(fn) {
     set((s) => ({ contentFocus: fn(s.contentFocus) }));
   },
+  setLabelRenameTick(fn) {
+    set((s) => ({ labelRenameTick: fn(s.labelRenameTick) }));
+  },
   receiveClasses(list) {
     set((s) => ({
       _classesForId: anchorId(s.selectedIds),
@@ -137,3 +143,4 @@ export const selectRevealTick = (s: SelectionStore) => s.revealTick;
 export const selectSelectorFocus = (s: SelectionStore) => s.selectorFocus;
 export const selectClassFocus = (s: SelectionStore) => s.classFocus;
 export const selectContentFocus = (s: SelectionStore) => s.contentFocus;
+export const selectLabelRenameTick = (s: SelectionStore) => s.labelRenameTick;

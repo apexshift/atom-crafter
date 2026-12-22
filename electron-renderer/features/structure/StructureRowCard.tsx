@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { DND } from '../../../shared/canvasProtocol.ts';
-import { useExternalSync } from '../../framework/index.ts';
+import { useExternalSync, useFocusOnMount } from '../../framework/index.ts';
 import { setDrag, clearDrag } from '../../client/drag/dragState.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
@@ -43,7 +43,62 @@ export type StructureRowCardCtx = {
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   dropHostId: string;
   dropChildCount: number;
+  renaming?: boolean;
+  renameDraft?: string;
+  onRenameDraft?: (value: string) => void;
+  onRenameCommit?: () => void;
+  onRenameCancel?: () => void;
+  onStartRename?: (nodeId: string) => void;
 };
+
+function canRenameNode(node: Node | null, row: StructureRow): boolean {
+  if (!node || row.pseudo || node.id === 'layout') return false;
+  return node.kind === 'element' || node.kind === 'component';
+}
+
+function LabelRenameField({
+  value,
+  onChange,
+  onCommit,
+  onCancel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onCommit: () => void;
+  onCancel: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const skipped = useRef(false);
+  useFocusOnMount(inputRef, { select: true });
+  return (
+    <input
+      ref={inputRef}
+      className="label-input"
+      aria-label="Layer label"
+      value={value}
+      spellCheck={false}
+      onChange={(event) => onChange(event.target.value)}
+      onClick={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          event.stopPropagation();
+          skipped.current = true;
+          onCommit();
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          skipped.current = true;
+          onCancel();
+        }
+      }}
+      onBlur={() => {
+        if (!skipped.current) onCommit();
+      }}
+    />
+  );
+}
 
 function rowIcon(icon: StructureRowIcon, node: Node | null): React.ReactNode {
   switch (icon) {
@@ -104,10 +159,13 @@ export default function StructureRowCard({
   }, [selected, row.pseudo, row.key]);
 
   const face = row.label || row.chip?.title || row.kind;
+  const renaming = !!ctx.renaming;
   const draggable =
+    !renaming &&
     row.kind !== 'pseudo' &&
     row.kind !== 'chunk-group' &&
     row.kind !== 'branch';
+  const renameable = canRenameNode(ctx.node, row);
 
   return (
     <div
@@ -158,11 +216,10 @@ export default function StructureRowCard({
         ctx.onSelect(row.nodeId, row.pseudo, e.shiftKey);
       }}
       onDoubleClick={(e) => {
-        const node = ctx.node;
-        if (!node || node.kind !== 'component' || node.dynamicTag || node.astroAsset) return;
-        if (!ctx.onOpenComponent || !node.name) return;
+        if (!renameable || !ctx.onStartRename) return;
         e.stopPropagation();
-        ctx.onOpenComponent(node.name, node.id);
+        ctx.onSelect(row.nodeId, row.pseudo);
+        ctx.onStartRename(row.nodeId);
       }}
       onMouseEnter={() => ctx.onHoverNode?.(row.nodeId)}
       onMouseLeave={() => ctx.onHoverNode?.(null)}
@@ -211,9 +268,18 @@ export default function StructureRowCard({
           {row.chip.text}
         </span>
       ) : null}
-      <span className="label" style={row.labelItalic ? { fontWeight: 400, fontStyle: 'italic' } : undefined}>
-        {row.label}
-      </span>
+      {renaming ? (
+        <LabelRenameField
+          value={ctx.renameDraft ?? ''}
+          onChange={(value) => ctx.onRenameDraft?.(value)}
+          onCommit={() => ctx.onRenameCommit?.()}
+          onCancel={() => ctx.onRenameCancel?.()}
+        />
+      ) : (
+        <span className="label" style={row.labelItalic ? { fontWeight: 400, fontStyle: 'italic' } : undefined}>
+          {row.label}
+        </span>
+      )}
       {row.hint ? (
         <span className="prop-preview" title={`Imported from ${row.hint}.astro`}>
           {row.hint}

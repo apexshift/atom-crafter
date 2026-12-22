@@ -39,6 +39,7 @@ function StructureBody() {
     pasteNode,
     hasClipboard,
     moveToClass,
+    setNodeComment,
     setRawSource,
   } = useEditorPanel();
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
@@ -86,6 +87,7 @@ function StructureBody() {
       onPasteNode={pasteNode}
       hasClipboard={hasClipboard}
       onMoveToClass={(nodeId, className) => { void moveToClass(nodeId, className); }}
+      onSetComment={setNodeComment}
       onRawChange={setRawSource}
     />
   );

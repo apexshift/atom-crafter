@@ -3,7 +3,7 @@
 // relayed out of the canvas arrives with `document` as its target.
 
 import { beforeEach, describe, expect, test } from 'vitest';
-import { isInCodeEditor, isInTextField, isOnActivatable } from '../../electron-renderer/app/shortcuts/focus-context';
+import { isInCodeEditor, isInStructure, isInTextField, isOnActivatable } from '../../electron-renderer/app/shortcuts/focus-context';
 
 /**
  * Parse a fragment and hand back the element carrying `data-t`.
@@ -142,5 +142,23 @@ describe('isOnActivatable', () => {
 
   test('null answers false rather than throwing', () => {
     expect(isOnActivatable(null)).toBe(false);
+  });
+});
+
+describe('isInStructure', () => {
+  test('a treeitem inside the Page structure tree is in Structure', () => {
+    expect(isInStructure(mount(
+      '<div role="tree" aria-label="Page structure"><div role="treeitem" data-t>h1</div></div>',
+    ))).toBe(true);
+  });
+
+  test('a tree with a different name is not Structure', () => {
+    expect(isInStructure(mount(
+      '<div role="tree" aria-label="Pages"><div role="treeitem" data-t>index</div></div>',
+    ))).toBe(false);
+  });
+
+  test('document answers false rather than throwing', () => {
+    expect(isInStructure(document)).toBe(false);
   });
 });

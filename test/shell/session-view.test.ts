@@ -104,6 +104,14 @@ describe('breadcrumbs and labels', () => {
     expect(crumbLabelOf(node, '', null)).toBe('unknown');
     expect(crumbLabelOf(node, '', new Map([['hero', ['button_wrap']]]))).toBe('button_wrap');
   });
+
+  test('with a page model, the canvas tag uses the comment, else tag plus first shared class', () => {
+    const heading = el('h1', { name: 'h1', props: { class: str('ace-8oo2erj1 hero'), id: str('main') } });
+    const unnamed = model([heading]);
+    expect(crumbLabelOf(heading, '', null, unnamed)).toBe('h1.hero');
+    const labeled = model([{ id: 'n', kind: 'comment', value: ' Banner ' }, heading]);
+    expect(crumbLabelOf(heading, '', null, labeled)).toBe('h1 / Banner');
+  });
 });
 
 describe('what the canvas reports', () => {

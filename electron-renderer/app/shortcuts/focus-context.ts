@@ -103,3 +103,8 @@ export function isOnActivatable(target: Target): boolean {
   const el = asElement(target);
   return Boolean(el && el.closest(ACTIVATABLE_SELECTOR));
 }
+
+export function isInStructure(target: Target): boolean {
+  const el = asElement(target);
+  return Boolean(el && el.closest('[role="tree"][aria-label="Page structure"]'));
+}

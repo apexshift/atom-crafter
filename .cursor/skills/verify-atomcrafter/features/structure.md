@@ -9,6 +9,11 @@ Structure is the tree of the open page. After `open` it is already the selected 
 - `structure-toggle` hides the panel by clicking the selected tab, then shows it again.
 - `structure-arrows` moves the selection through the tree with the arrow keys.
 - `structure-reveal` expands a collapsed parent when the selection moves inside it.
+- `structure-label-f2` starts an in-place Layer label field on the selected row with F2.
+- `structure-label-jsx` writes a new label as a JSX comment above the element in the page file.
+- `structure-label-html` renames an existing HTML-comment label in place and leaves it an HTML comment.
+- `structure-label-safe` keeps the page parseable when the label contains comment terminators.
+- `structure-label-unnamed` names a row by its tag plus first shared class when it has no label.
 
 ## How to get to it (user POV)
 
@@ -28,6 +33,11 @@ Preconditions:
 - **Show.** Choose the Structure tab again. Run the same click. Snapshot `artifacts/structure/shown.aria.txt`. `tab "Structure"` has `selected=true`, and `heading "Structure"` and `tree "Page structure"` are back.
 - **Arrows.** After `open`, the `html` row is selected and already expanded. Run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key ArrowDown`. `head` is selected. `ArrowRight` selects `body`. `ArrowDown` expands `body` and selects `h1`. `ArrowUp` selects `body` again. Snapshot `artifacts/structure/arrow-up.aria.txt` after each press and read which `treeitem` has `selected=true`.
 - **Reveal.** Arrows ends with `body` selected. Press `ArrowDown` and confirm in a snapshot that `h1` has `selected=true`. Hover the `body` row and run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser click --role button --name "Collapse body"`. `h1` is hidden. Press `ArrowUp`. Snapshot `artifacts/structure/reveal-expanded.aria.txt`. `body` is expanded again and selected.
+- **Unnamed row.** After `open`, expand `body` and select `h1`. Snapshot `artifacts/structure/label-unnamed.aria.txt` and screenshot `artifacts/structure/label-unnamed.png`. The selected treeitem is `h1`. It has no Layer label field. The page file has no comment above `<h1`.
+- **Rename with F2.** With `h1` selected and Structure focused, run `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser press --key F2`. Snapshot `artifacts/structure/label-f2.aria.txt` and screenshot `artifacts/structure/label-f2.png`. A textbox named `Layer label` is inside the selected treeitem.
+- **Commit a JSX label.** Fill that field with `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Layer label" --value "Hero"` and press Enter. Snapshot `artifacts/structure/label-jsx.aria.txt` and screenshot `artifacts/structure/label-jsx.png`. The selected treeitem includes the text `Hero`. The page file `.run/site/src/pages/index.astro` contains `{/* Hero */}` (or `{/*Hero*/}`) above `<h1` and does not contain `<!-- Hero -->`.
+- **Safe terminator.** Select `h1` again, press F2, fill `end */ early`, press Enter. Snapshot `artifacts/structure/label-safe.aria.txt` and screenshot `artifacts/structure/label-safe.png`. The tree still contains `treeitem` `h1` and the page file still contains `<h1`. The JSX comment does not contain `{/* end */`.
+- **HTML comment stays HTML.** Replace the heading line in `.run/site/src/pages/index.astro` with `<!-- Keep me -->\n<h1>Verify</h1>`, then click the Pages tab, `Rescan project files`, then Structure. Expand to `h1`. The row label is `Keep me`. Press F2, fill `Banner`, press Enter. Snapshot `artifacts/structure/label-html.aria.txt` and screenshot `artifacts/structure/label-html.png`. The page file contains `<!-- Banner -->` (or `<!--Banner-->`) above `<h1` and does not contain `{/* Banner */}`.
 
 ## Gotchas
 

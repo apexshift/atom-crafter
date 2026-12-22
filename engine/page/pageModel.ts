@@ -453,6 +453,11 @@ export function setNodeText(
   };
 }
 
+function safeCommentBody(text: string, jsx: boolean): string {
+  if (jsx) return text.replaceAll('*/', '* /');
+  return text.replaceAll('-->', '- ->');
+}
+
 export function setComment(model: PageModel, nodeId: string, text: string): SetCommentResult {
   return {
     model: producePageModel(model, (draft) => {
@@ -461,7 +466,8 @@ export function setComment(model: PageModel, nodeId: string, text: string): SetC
       const { list, index } = found;
       const prev = index > 0 ? list[index - 1] : null;
       const existing = prev && prev.kind === 'comment' ? prev : null;
-      const body = String(text ?? '').trim();
+      const jsx = existing ? existing.jsx === true : true;
+      const body = safeCommentBody(String(text ?? '').trim(), jsx);
       if (!body) {
         if (existing) list.splice(index - 1, 1);
         return;
@@ -469,7 +475,7 @@ export function setComment(model: PageModel, nodeId: string, text: string): SetC
       const value = noteValue(existing?.value, body);
       if (value == null) return;
       if (existing) existing.value = value;
-      else list.splice(index, 0, { id: newId(), kind: 'comment', value });
+      else list.splice(index, 0, { id: newId(), kind: 'comment', value, jsx: true });
     }),
   };
 }
