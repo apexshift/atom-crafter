@@ -132,6 +132,7 @@ describe('opened-class — the instance you opened, the frame you are in', () =>
       expect(!classesFor('0.1').includes('atomcrafter-opened'), ['and not the one the canvas put there', JSON.stringify(classesFor('0.1'))].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
       const nodeClasses = canvas.sent.filter((m: CanvasMessage) => m.type === 'atom:node-classes').pop();
       expect(!JSON.stringify(nodeClasses?.classes || {}).includes('atomcrafter-'), ['nor in the classes the structure reads', JSON.stringify(nodeClasses?.classes || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
+      expect(nodeClasses?.tags?.['0.1'] === 'article', ['and the tag the canvas rendered', JSON.stringify(nodeClasses?.tags || {})].filter((x) => x != null && x !== '').join('\n    ')).toBe(true);
     });
   });
 

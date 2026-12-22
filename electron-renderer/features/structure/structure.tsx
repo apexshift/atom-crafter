@@ -22,6 +22,8 @@ function StructureBody() {
     beforeIds,
     afterIds,
     liveClassesById,
+    liveTagsById,
+    insertables,
     openComponentAtNode,
     applyLayout,
     addComponent,
@@ -57,6 +59,8 @@ function StructureBody() {
       afterIds={afterIds}
       pseudoScope={pseudoScope}
       liveClassesById={liveClassesById}
+      liveTagsById={liveTagsById}
+      insertables={insertables}
       revealTick={revealTick}
       onSelect={(id, pseudo, shiftKey) => {
         if (shiftKey) {

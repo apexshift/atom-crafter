@@ -8,7 +8,7 @@ import { getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { findNodeIn, structureRows, type StructureRow } from './rowList.ts';
+import { findNodeIn, slotDataFromInsertables, structureRows, type StructureRow } from './rowList.ts';
 import StructureRowCard from './StructureRowCard.tsx';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
@@ -60,6 +60,9 @@ interface StructurePanelProps {
   /** Which generated box of the selected page node is open. Null is the element. */
   pseudoScope?: PseudoElementScope;
   liveClassesById?: ReadonlyMap<string, string[]> | null;
+  liveTagsById?: ReadonlyMap<string, string> | null;
+  insertables?: ReadonlyArray<{ name?: string; slots?: readonly string[] }>;
+  classesWithRules?: ReadonlySet<string> | null;
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
@@ -122,6 +125,9 @@ export default function StructurePanel({
   afterIds,
   pseudoScope = null,
   liveClassesById,
+  liveTagsById,
+  insertables,
+  classesWithRules,
   revealTick,
   onSelect,
   onHoverNode,
@@ -350,14 +356,15 @@ export default function StructurePanel({
 
   const rows = structureRows({
     nodes: model.nodes,
-    slotData: new Map<string, readonly string[]>(),
-    classesWithRules: new Set(),
+    slotData: slotDataFromInsertables(model.nodes, insertables ?? []),
+    ...(classesWithRules ? { classesWithRules } : {}),
     siteHidden: hiddenNodeIds ?? new Set(),
     canvasHidden: emptyNodeIds ?? new Set(),
     collapsed: toggled,
     beforeIds,
     afterIds,
     liveClassesById,
+    liveTagsById,
     currentLayoutName,
   });
 

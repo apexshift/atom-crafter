@@ -93,6 +93,7 @@ export interface CanvasMessage {
   outside?: boolean;
   rects?: Record<string, Rect[] | null>;
   classes?: Record<string, string[][] | string[]>;
+  tags?: Record<string, string>;
   spacing?: unknown;
   hidden?: string[];
   inert?: string[];

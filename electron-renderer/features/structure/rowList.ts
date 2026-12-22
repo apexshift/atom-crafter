@@ -3,9 +3,11 @@ import {
   clientDirectiveOf,
   hasNamedSlotChildren,
   slotGroupsOf,
+  type SlotGroup,
 } from '../../../engine/page/astroMeta.ts';
 import {
   isParent,
+  nameOf,
   type CommentNode,
   type Node,
 } from '../../../engine/page/node.ts';
@@ -67,8 +69,8 @@ export type StructureRow = {
 
 export type StructureRowsInput = {
   nodes: readonly Node[];
-  slotData: ReadonlyMap<string, readonly string[]>;
-  classesWithRules: ReadonlySet<string>;
+  slotData?: ReadonlyMap<string, readonly string[]> | undefined;
+  classesWithRules?: ReadonlySet<string> | undefined;
   siteHidden: ReadonlySet<string>;
   canvasHidden: ReadonlySet<string>;
   collapsed?: ReadonlyMap<string, boolean> | undefined;
@@ -78,6 +80,50 @@ export type StructureRowsInput = {
   liveTagsById?: ReadonlyMap<string, string> | null | undefined;
   currentLayoutName?: string | null | undefined;
 };
+
+const EMPTY_SLOTS: ReadonlyMap<string, readonly string[]> = new Map();
+const EMPTY_CLASSES: ReadonlySet<string> = new Set();
+
+export function slotDataFromInsertables(
+  nodes: readonly Node[],
+  insertables: ReadonlyArray<{ name?: string; slots?: readonly string[] }>,
+): Map<string, readonly string[]> {
+  const byName = new Map<string, readonly string[]>();
+  for (const item of insertables) {
+    if (item.name && item.slots?.length) byName.set(item.name, item.slots);
+  }
+  const out = new Map<string, readonly string[]>();
+  const walk = (list: readonly Node[]) => {
+    for (const node of list) {
+      if (node.kind === 'component') {
+        const named = nameOf(node);
+        const slots = named ? byName.get(named) : undefined;
+        if (slots?.length) out.set(node.id, slots);
+      }
+      if (isParent(node) && Array.isArray(node.children)) walk(node.children);
+    }
+  };
+  walk(nodes);
+  return out;
+}
+
+function groupsFor(kids: Node[], declared: readonly string[] | undefined): SlotGroup[] {
+  const fromModel = slotGroupsOf(kids);
+  if (!declared?.length) return fromModel;
+  const bySlot = new Map<string | null, Node[]>();
+  for (const group of fromModel) bySlot.set(group.slot, group.nodes);
+  const seen = new Set<string | null>();
+  const out: SlotGroup[] = [];
+  for (const name of declared) {
+    seen.add(name);
+    out.push({ slot: name, nodes: bySlot.get(name) ?? [] });
+  }
+  for (const group of fromModel) {
+    if (seen.has(group.slot)) continue;
+    out.push(group);
+  }
+  return out;
+}
 
 const ANNOTATABLE = new Set(['element', 'component']);
 
@@ -139,7 +185,8 @@ function childStops(
 
 export function structureRows(input: StructureRowsInput): StructureRow[] {
   const rows: StructureRow[] = [];
-  void input.slotData;
+  const slotData = input.slotData ?? EMPTY_SLOTS;
+  const classesWithRules = input.classesWithRules ?? EMPTY_CLASSES;
   const walk = (
     nodes: readonly Node[],
     parentKey: string | null,
@@ -192,7 +239,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         slot: null,
         siteHidden: input.siteHidden.has(node.id),
         canvasHidden: input.canvasHidden.has(node.id),
-        hasClassRules: nodeHasClassRules(node, input.classesWithRules),
+        hasClassRules: nodeHasClassRules(node, classesWithRules),
       };
       rows.push(row);
       if (!showChildren || collapsed) return;
@@ -228,12 +275,13 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         });
       }
       if (showModel) {
+        const declared = slotData.get(node.id);
         const grouped =
           node.kind === 'component' &&
           !node.dynamicTag &&
-          hasNamedSlotChildren(kids);
+          (hasNamedSlotChildren(kids) || (declared?.length ?? 0) >= 2);
         if (grouped) {
-          for (const group of slotGroupsOf(kids)) {
+          for (const group of groupsFor(kids, declared)) {
             if (group.slot !== null) {
               rows.push({
                 key: `${node.id}::slot::${group.slot}`,

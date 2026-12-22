@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Node } from '../../engine/page/pageModel.ts';
 import {
   firstSharedClass,
+  slotDataFromInsertables,
   STRUCTURE_CHIP_MAX,
   STRUCTURE_INDENT_PX,
   structureRows,
@@ -167,6 +168,30 @@ describe('structureRows', () => {
     expect(row?.siteHidden).toBe(true);
     expect(row?.canvasHidden).toBe(true);
     expect(row?.hasClassRules).toBe(true);
+  });
+
+  test('slot data lists declared slots in source order, including empty ones', () => {
+    const child: Node = {
+      id: 'copy',
+      kind: 'element',
+      name: 'p',
+      props: { slot: { type: 'string', value: 'footer' } },
+      children: [],
+    };
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [child] };
+    const drawn = rows([host], { slotData: new Map([['card', ['header', 'footer']]]) });
+    expect(drawn.map((row) => `${row.kind}:${row.label || row.chip?.text}`)).toEqual([
+      'component:Card',
+      'slot-divider:header',
+      'slot-divider:footer',
+      'element:p',
+    ]);
+  });
+
+  test('slotDataFromInsertables keys declared slots by instance id', () => {
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [] };
+    const map = slotDataFromInsertables([host], [{ name: 'Card', slots: ['header', 'footer'] }]);
+    expect([...map.get('card') ?? []]).toEqual(['header', 'footer']);
   });
 });
 

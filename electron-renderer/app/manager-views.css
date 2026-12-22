@@ -1473,7 +1473,11 @@
 
 /* Structure tree — flat Framer-style layer rows */
 .panel__body__view[aria-label="Page structure"] {
-  min-width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: max-content;
+  min-width: 100%;
 }
 .structure-node {
   display: flex;
@@ -1487,7 +1491,7 @@
   cursor: pointer;
   color: var(--nav-node-color);
   width: max-content;
-  min-width: 100%;
+  min-width: max-content;
   white-space: nowrap;
 }
 .structure-node:hover {
@@ -1590,6 +1594,7 @@
   position: relative;
   margin-left: var(--structure-row-indent);
   padding-left: var(--space-4);
+  width: max-content;
 }
 .structure-branch.is-from-root {
   margin-left: var(--structure-row-indent);
@@ -1604,6 +1609,7 @@
 }
 .structure-guided-wrap {
   position: relative;
+  width: max-content;
 }
 .structure-guided-wrap::before {
   content: "";

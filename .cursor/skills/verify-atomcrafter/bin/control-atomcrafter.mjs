@@ -681,11 +681,14 @@ const KEY_EVENT = {
 async function wheel(argv) {
   const x = Number(flag(argv, '--x'));
   const y = Number(flag(argv, '--y'));
-  const delta = Number(flag(argv, '--delta'));
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(delta)) die('--x, --y, and --delta must be numbers.');
+  const delta = Number(flag(argv, '--delta') ?? '0');
+  const deltaX = Number(flag(argv, '--delta-x') ?? '0');
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(delta) || !Number.isFinite(deltaX)) {
+    die('--x, --y, and --delta or --delta-x must be numbers.');
+  }
   await withPage(async (cdp) => {
-    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: delta });
-    process.stdout.write(`wheeled ${x},${y} by ${delta}\n`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX, deltaY: delta });
+    process.stdout.write(`wheeled ${x},${y} by ${deltaX},${delta}\n`);
   });
 }
 
@@ -746,6 +749,7 @@ const usage = `Usage:
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
   control-atomcrafter browser move --x <px> --y <px>
+  control-atomcrafter browser wheel --x <px> --y <px> [--delta <py>] [--delta-x <px>]
   control-atomcrafter browser record start --path <file.mp4>
   control-atomcrafter browser record stop`;
 

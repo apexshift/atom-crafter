@@ -42,6 +42,7 @@ export type NodeStatesMap = {
 } | null;
 
 export type NodeClassesMap = Record<string, string[] | undefined> | null;
+export type NodeTagsMap = Record<string, string | undefined> | null;
 export type RenderedPathsSet = ReadonlySet<string> | string[] | null;
 
 export type CanvasStoreDeps = {
@@ -62,6 +63,7 @@ export interface CanvasStore {
   renderedPaths: RenderedPathsSet;
   nodeStates: NodeStatesMap;
   nodeClasses: NodeClassesMap;
+  nodeTags: NodeTagsMap;
   spacingHover: AppSpacingHover | null;
   refreshKey: number;
   canvasSeq: number;
@@ -79,6 +81,7 @@ export interface CanvasStore {
   setRenderedPaths: (paths: RenderedPathsSet) => void;
   setNodeStates: (states: NodeStatesMap) => void;
   setNodeClasses: (classes: NodeClassesMap) => void;
+  setNodeTags: (tags: NodeTagsMap) => void;
   clearReports: () => void;
   setSpacingHover: (hover: AppSpacingHover | null) => void;
   setRefreshKey: (fn: (k: number) => number) => void;
@@ -104,6 +107,7 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   renderedPaths: null,
   nodeStates: null,
   nodeClasses: null,
+  nodeTags: null,
   spacingHover: null,
   refreshKey: 0,
   canvasSeq: 0,
@@ -197,7 +201,8 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   setRenderedPaths(renderedPaths) { set({ renderedPaths }); },
   setNodeStates(nodeStates) { set({ nodeStates }); },
   setNodeClasses(nodeClasses) { set({ nodeClasses }); },
-  clearReports() { set({ renderedPaths: null, nodeStates: null, nodeClasses: null }); },
+  setNodeTags(nodeTags) { set({ nodeTags }); },
+  clearReports() { set({ renderedPaths: null, nodeStates: null, nodeClasses: null, nodeTags: null }); },
   setSpacingHover(spacingHover) { set({ spacingHover }); },
   setRefreshKey(fn) { set((s) => ({ refreshKey: fn(s.refreshKey) })); },
   bumpCanvasSeq() { set((s) => ({ canvasSeq: s.canvasSeq + 1 })); },

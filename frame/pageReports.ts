@@ -221,23 +221,29 @@ const sendStates = (rendered: string[]) => {
 let lastClassKey = '';
 export const sendClasses = () => {
   const out: Record<string, string[]> = {};
+  const tags: Record<string, string> = {};
   for (const p of regions.keys()) {
     if (!inScope(p)) continue;
     const list = classesForPath(p)[0];
     if (list && list.length) out[p] = list;
+    const el = firstElementFor(p);
+    if (el) tags[p] = el.tagName.toLowerCase();
   }
   // Slotted nodes have no marker pair, so they never appear above.
   for (const el of document.querySelectorAll<Element>(`[${PATH_ATTR}]`)) {
+    if (!inFocus(el)) continue;
     const own = ownClasses(el);
-    if (!own.length || !inFocus(el)) continue;
+    const tag = el.tagName.toLowerCase();
     for (const p of pathsOf(el)) {
-      if (inScope(p) && !out[p]) out[p] = own;
+      if (!inScope(p)) continue;
+      if (own.length && !out[p]) out[p] = own;
+      if (!tags[p]) tags[p] = tag;
     }
   }
-  const key = JSON.stringify(out);
+  const key = JSON.stringify(out) + '\0' + JSON.stringify(tags);
   if (key === lastClassKey) return;
   lastClassKey = key;
-  window.parent.postMessage({ type: MSG.nodeClasses, classes: out }, '*');
+  window.parent.postMessage({ type: MSG.nodeClasses, classes: out, tags }, '*');
 };
 
 // `atomcrafter-opened` on the instance being edited — the one that was actually
