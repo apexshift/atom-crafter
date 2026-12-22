@@ -22,7 +22,9 @@ import {
   BranchIcon,
   TextIcon,
 } from '../../primitives/icons/index.ts';
-import type { StructureRow, StructureRowIcon } from './rowList.ts';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
+import { CHANGE_TAG_DISABLED_HINT } from './elementMenu.ts';
+import type { StructureChip, StructureRow, StructureRowIcon } from './rowList.ts';
 
 export type StructureRowCardCtx = {
   selected: boolean;
@@ -35,6 +37,7 @@ export type StructureRowCardCtx = {
   onHoverNode?: ((id: string | null) => void) | undefined;
   toggleCollapse: (node: Node) => void;
   openContextMenu: (x: number, y: number, nodeId: string) => void;
+  openChangeTag: (x: number, y: number, nodeId: string) => void;
   canHostChildren: boolean;
   acceptsDrag: boolean;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -49,6 +52,51 @@ export type StructureRowCardCtx = {
   onRenameCancel?: () => void;
   onStartRename?: (nodeId: string) => void;
 };
+
+function TagChip({
+  chip,
+  selected,
+  onChangeTag,
+}: {
+  chip: StructureChip;
+  selected: boolean;
+  onChangeTag?: ((x: number, y: number) => void) | undefined;
+}) {
+  const className = `structure-chip tone-${chip.tone}${selected ? ' is-filled' : ''}${chip.italic ? ' is-italic' : ''}${chip.disabled ? ' is-disabled' : ''}`;
+  if (chip.disabled) {
+    return (
+      <Tooltip content={CHANGE_TAG_DISABLED_HINT} side="top" align="center">
+        <span className={className} aria-disabled="true">
+          {chip.text}
+        </span>
+      </Tooltip>
+    );
+  }
+  if (onChangeTag && chip.tone === 'element') {
+    return (
+      <button
+        type="button"
+        className={className}
+        title={chip.title}
+        aria-label={`Change ${chip.title} to…`}
+        onMouseDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          const rect = event.currentTarget.getBoundingClientRect();
+          onChangeTag(rect.left, rect.bottom);
+        }}
+        onDoubleClick={(event) => event.stopPropagation()}
+      >
+        {chip.text}
+      </button>
+    );
+  }
+  return (
+    <span className={className} title={chip.title}>
+      {chip.text}
+    </span>
+  );
+}
 
 function canRenameNode(node: Node | null, row: StructureRow): boolean {
   if (!node || row.pseudo || node.id === 'layout') return false;
@@ -261,12 +309,15 @@ export default function StructureRowCard({
         <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
       ) : null}
       {row.chip ? (
-        <span
-          className={`structure-chip tone-${row.chip.tone}${selected ? ' is-filled' : ''}${row.chip.italic ? ' is-italic' : ''}`}
-          title={row.chip.title}
-        >
-          {row.chip.text}
-        </span>
+        <TagChip
+          chip={row.chip}
+          selected={selected}
+          onChangeTag={
+            row.chip.disabled
+              ? undefined
+              : (x, y) => ctx.openChangeTag(x, y, row.nodeId)
+          }
+        />
       ) : null}
       {renaming ? (
         <LabelRenameField

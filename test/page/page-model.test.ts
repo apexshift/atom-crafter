@@ -511,6 +511,13 @@ describe('pageModel — changeElementTag', () => {
     expect(childrenOf(next.nodes[0])).toEqual([]);
   });
 
+  test('keeps the element class when the tag changes', () => {
+    const model = page([element('d', 'div', { class: str('ace-8oo2erj1 hero') })]);
+    const { model: next } = changeElementTag(model, 'd', 'section');
+    expect(nameOf(next.nodes[0])).toBe('section');
+    expect(propsOf(next.nodes[0])).toEqual({ class: str('ace-8oo2erj1 hero') });
+  });
+
   test('void tags drop children', () => {
     const model = page([element('d', 'div', {}, [{ id: 't', kind: 'text', value: 'x' }])]);
     const { model: next } = changeElementTag(model, 'd', 'img');

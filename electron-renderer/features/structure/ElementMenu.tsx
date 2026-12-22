@@ -1,0 +1,142 @@
+import React, { useRef, useState } from 'react';
+import { useBeforePaint, useDomListener, useFocusOnMount } from '../../framework/index.ts';
+import { isClassIdentifier } from '../../../shared/classRename.ts';
+import { isElementClass } from '../../../shared/elementClass.ts';
+import ChangeTagList from './ChangeTagList.tsx';
+import {
+  groupedMenuItems,
+  type ElementMenuAction,
+  type ElementMenuItem,
+} from './elementMenu.ts';
+
+export type ElementMenuPos = { x: number; y: number; nodeId: string };
+
+export default function ElementMenu({
+  pos,
+  view,
+  headerTag,
+  headerLabel,
+  items,
+  onClose,
+  onAction,
+  onPickTag,
+  onMove,
+}: {
+  pos: ElementMenuPos;
+  view: 'menu' | 'change-tag';
+  headerTag: string;
+  headerLabel: string;
+  items: readonly ElementMenuItem[];
+  onClose: () => void;
+  onAction: (action: ElementMenuAction) => void;
+  onPickTag: (tag: string) => void;
+  onMove: (className: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [naming, setNaming] = useState(false);
+
+  useDomListener(() => document, 'mousedown', (e) => {
+    if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
+  });
+  // widget-local: Escape closes the element menu.
+  useDomListener(() => document, 'keydown', (e) => {
+    if (e instanceof KeyboardEvent && e.key === 'Escape') onClose();
+  });
+  useDomListener(() => window, 'scroll', (e) => {
+    if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return;
+    onClose();
+  }, { capture: true });
+  useDomListener(() => window, 'resize', onClose);
+
+  useBeforePaint(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    el.style.left = `${Math.max(8, Math.min(pos.x, window.innerWidth - width - 8))}px`;
+    el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
+  }, [pos.x, pos.y, view, naming, items, headerTag, headerLabel]);
+
+  const title = view === 'change-tag' && headerTag
+    ? `Change ${headerTag} to…`
+    : [headerTag, headerLabel].filter(Boolean).join(' ') || 'Node actions';
+
+  return (
+    <div
+      ref={ref}
+      className="ctx-menu"
+      role="menu"
+      aria-label={title}
+      style={{ left: pos.x, top: pos.y }}
+    >
+      <div className="ctx-menu-head">
+        {headerTag ? <span className="ctx-menu-tag">{headerTag}</span> : null}
+        {headerLabel ? <span className="ctx-menu-label">{headerLabel}</span> : null}
+      </div>
+      {view === 'change-tag' ? (
+        <ChangeTagList tag={headerTag} onPick={onPickTag} />
+      ) : (
+        groupedMenuItems(items).map((entry, index) => (
+          <div key={entry.group} data-menu-group={entry.group}>
+            {index > 0 ? <div className="ctx-divider" role="separator" /> : null}
+            {entry.items.map((item) => (
+              item.action === 'move-to-class' && naming ? (
+                <MoveClassField key={item.action} onSubmit={onMove} />
+              ) : (
+                <button
+                  key={item.action}
+                  type="button"
+                  role="menuitem"
+                  className={`ctx-menu-item${item.disabled ? ' disabled' : ''}`}
+                  disabled={item.disabled}
+                  aria-disabled={item.disabled}
+                  title={item.tooltip}
+                  onClick={() => {
+                    if (item.disabled) return;
+                    if (item.action === 'move-to-class') {
+                      setNaming(true);
+                      return;
+                    }
+                    onAction(item.action);
+                  }}
+                >
+                  <span>{item.label}</span>
+                  {item.shortcut ? <span className="ctx-shortcut" aria-hidden="true">{item.shortcut}</span> : null}
+                </button>
+              )
+            ))}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+function MoveClassField({ onSubmit }: { onSubmit: (className: string) => void }) {
+  const [draft, setDraft] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  useFocusOnMount(inputRef);
+  const next = draft.trim().replace(/^\./, '');
+  const invalid = Boolean(next) && (!isClassIdentifier(next) || isElementClass(next));
+  return (
+    <div className="ctx-menu-item">
+      <input
+        ref={inputRef}
+        className="u-input"
+        aria-label="Class to move styles to"
+        aria-invalid={invalid ? true : undefined}
+        value={draft}
+        spellCheck={false}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!next || invalid) return;
+            onSubmit(next);
+          } else if (event.key === 'Escape') {
+            event.stopPropagation();
+          }
+        }}
+      />
+    </div>
+  );
+}

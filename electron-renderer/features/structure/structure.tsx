@@ -38,6 +38,8 @@ function StructureBody() {
     pasteNode,
     hasClipboard,
     moveToClass,
+    changeElementTag,
+    openComponentAtNode,
     setNodeComment,
     setRawSource,
   } = useEditorPanel();
@@ -85,6 +87,8 @@ function StructureBody() {
       onPasteNode={pasteNode}
       hasClipboard={hasClipboard}
       onMoveToClass={(nodeId, className) => { void moveToClass(nodeId, className); }}
+      onChangeTag={changeElementTag}
+      onOpenComponent={openComponentAtNode}
       onSetComment={setNodeComment}
       onRawChange={setRawSource}
     />

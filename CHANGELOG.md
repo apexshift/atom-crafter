@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Element menu and Change tag.** Right-click and the row menu button open one menu headed by the tag and label. Change tag… and the tag chip open the same family list; a tag with no family stays outlined and disabled. Changing the tag keeps the element class and is one undo step.
 - **Structure labels.** Double-click or F2 renames a Structure row in place. A new label is a JSX comment above the element and is not shipped. An existing HTML comment stays an HTML comment. Layer label is the first field in Settings and stays in sync with Structure. With no label, Structure, Undo, and the canvas selection tag use the tag or component plus the first shared class, skipping the element class.
 - **Structure cards.** Structure paints an ordered row list as bordered cards: a tag or component chip, the first shared class, comments as labels, a root that stays open, and hover-only expand and menu controls. The element class is never shown.
 - **Layer-upgrade canvas preview.** The upgrade dialog docks beside the live canvas with Before/After, outlines on elements whose computed style changed, and a list of those properties. Switching pages or unticking a file updates the preview. Cancel restores the canvas and writes nothing. If the canvas never reports, the list shows a visible failure.

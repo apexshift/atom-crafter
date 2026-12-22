@@ -1588,6 +1588,16 @@
   border: 1px solid currentColor;
   background: transparent;
 }
+button.structure-chip {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.structure-chip.is-disabled {
+  color: var(--color-text-tertiary);
+  border-color: var(--color-border-strong);
+  background: transparent;
+}
 .structure-chip.is-italic {
   font-style: italic;
   font-weight: var(--font-weight-medium);
@@ -1607,6 +1617,11 @@
   background: var(--structure-chip-component);
   color: var(--color-bg-page);
   border-color: var(--structure-chip-component);
+}
+.structure-node.selected .structure-chip.is-disabled {
+  background: transparent;
+  color: var(--color-text-tertiary);
+  border-color: var(--color-border-strong);
 }
 .structure-branch {
   position: relative;
@@ -1827,6 +1842,37 @@
   height: 1px;
   background: var(--color-border-default);
   margin: 5px 4px;
+}
+.ctx-menu-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 10px 8px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  pointer-events: none;
+}
+.ctx-menu-tag {
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+.ctx-menu-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ctx-tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+}
+.ctx-tag-list .u-input {
+  margin: 0 4px 4px;
+  width: calc(100% - 8px);
+}
+.ctx-menu-item.is-current {
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Code editor fallback (StructurePanel empty/code path) */

@@ -61,6 +61,7 @@ describe('structureRows', () => {
       title: 'h1',
       italic: false,
       tone: 'element',
+      disabled: false,
     });
     expect(row?.label).toBe('.hero');
     expect(row?.label).not.toContain('ace-');
@@ -76,6 +77,7 @@ describe('structureRows', () => {
       title: 'Button',
       italic: false,
       tone: 'component',
+      disabled: false,
     });
   });
 
@@ -149,6 +151,7 @@ describe('structureRows', () => {
       title: 'TAG',
       italic: true,
       tone: 'element',
+      disabled: true,
     });
     const known = rows([dyn], { liveTagsById: new Map([['d', 'article']]) });
     expect(known[0]?.chip).toEqual({
@@ -156,6 +159,7 @@ describe('structureRows', () => {
       title: 'article',
       italic: false,
       tone: 'element',
+      disabled: false,
     });
   });
 
@@ -204,6 +208,17 @@ describe('structureRows', () => {
       'slot-divider:footer',
       'element:p',
     ]);
+  });
+
+  test('a tag in no family has a disabled chip, and a family tag does not', () => {
+    const [html, img, heading] = rows([
+      el('root', 'html'),
+      el('pic', 'img'),
+      el('title', 'h2'),
+    ]);
+    expect(html?.chip?.disabled).toBe(true);
+    expect(img?.chip?.disabled).toBe(true);
+    expect(heading?.chip?.disabled).toBe(false);
   });
 
   test('slotDataFromInsertables keys declared slots by instance id', () => {

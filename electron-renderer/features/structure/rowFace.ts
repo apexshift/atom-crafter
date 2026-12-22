@@ -1,6 +1,7 @@
 import { clientDirectiveOf } from '../../../engine/page/astroMeta.ts';
 import { noteText } from '../../../engine/drag/treeSelection.ts';
 import { firstSharedClass } from '../../../engine/page/pageModelQueries.ts';
+import { relatedTags } from '../../../engine/schema/tagFamilies.ts';
 import {
   nameOf,
   propsOf,
@@ -18,6 +19,7 @@ export type StructureChip = {
   title: string;
   italic: boolean;
   tone: StructureChipTone;
+  disabled: boolean;
 };
 
 export type StructureRowIcon =
@@ -63,7 +65,8 @@ export { firstSharedClass };
 
 function clipChip(full: string, italic: boolean, tone: StructureChipTone): StructureChip {
   const text = full.length > STRUCTURE_CHIP_MAX ? full.slice(0, STRUCTURE_CHIP_MAX) : full;
-  return { text, title: full, italic, tone };
+  const disabled = tone === 'element' && (full === 'TAG' || relatedTags(full) === null);
+  return { text, title: full, italic, tone, disabled };
 }
 
 function dottedClass(name: string | null): string {
