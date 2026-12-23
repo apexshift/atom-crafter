@@ -11,6 +11,7 @@ import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from '../../client/page/usePageStore';
 import { hasProps } from '../../../engine/page/node.ts';
 import { findNodeById } from '../../../engine/page/pageModelQueries.ts';
+import type { StructureMoveDir } from '../../../engine/page/structureMove.ts';
 
 export type UndoShortcutsDeps = {
   undo: () => void;
@@ -34,6 +35,7 @@ export type UndoShortcutsDeps = {
   unlinkNodeRef: React.MutableRefObject<(id: string) => Promise<void>>;
   openCodeDockRef: React.MutableRefObject<(() => boolean) | undefined | null>;
   setNodesHidden?: (nodeIds: readonly string[], hidden: boolean) => void;
+  moveStructure?: (nodeId: string, dir: StructureMoveDir) => void;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -63,12 +65,13 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     unlinkNodeRef,
     openCodeDockRef,
     setNodesHidden,
+    moveStructure,
   } = deps;
 
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, focusStructureSearch, makeComponent, editCodeForSelection, focusSelectorField, hideElement — dispatched through the matcher.
+  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, focusStructureSearch, makeComponent, editCodeForSelection, focusSelectorField, hideElement, moveStructureUp/Down/Out/In — dispatched through the matcher.
   useDomListener(() => document, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return;
     const command = matchEvent(e, appModeRef.current);
@@ -160,6 +163,23 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
           return !!node && hasProps(node) && node.props?.['hidden']?.type === 'bare';
         });
         setNodesHidden(ids, !allHidden);
+        return;
+      }
+      case 'moveStructureUp':
+      case 'moveStructureDown':
+      case 'moveStructureOut':
+      case 'moveStructureIn': {
+        if (!isInStructure(e.target)) return;
+        const selId = selectedIdRef.current;
+        if (!selId || selId === 'frontmatter') return;
+        if (!pageStateRef.current.pageState?.editable) return;
+        if (!moveStructure) return;
+        e.preventDefault();
+        const dir: StructureMoveDir = command === 'moveStructureUp' ? 'up'
+          : command === 'moveStructureDown' ? 'down'
+            : command === 'moveStructureOut' ? 'out'
+              : 'in';
+        moveStructure(selId, dir);
         return;
       }
     }

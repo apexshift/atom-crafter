@@ -23,6 +23,7 @@ import {
 } from './elementMenu.ts';
 import { layoutMenuHeader, layoutMenuItems, type LayoutMenuChoice } from './layoutMenu.ts';
 import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
+import { structureMoveCaps, type StructureMoveDir } from '../../../engine/page/structureMove.ts';
 import { isInStructure, isInTextField } from '../../app/shortcutHost.ts';
 import {
   currentRowKey,
@@ -113,6 +114,7 @@ interface StructurePanelProps {
   onRawChange: (source: string) => void;
   onInsertFromStructure?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
   onOpenInsertSearch?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
+  onMoveStructure?: (nodeId: string, dir: StructureMoveDir) => void;
 }
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
@@ -198,6 +200,7 @@ export default function StructurePanel({
   onRawChange,
   onInsertFromStructure,
   onOpenInsertSearch,
+  onMoveStructure,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -717,6 +720,7 @@ export default function StructurePanel({
               row: rows.find((row) => row.key === ctxMenu.rowKey) ?? null,
               onInsertFromStructure,
               onOpenInsertSearch,
+              onMoveStructure,
             });
           }}
         />
@@ -821,8 +825,9 @@ function OpenedElementMenu({
   const isLayout = kind === 'layout';
   const chip = row?.chip ?? (node && nameOf(node) ? { title: nameOf(node) ?? '', text: '', italic: false, tone: 'element' as const, disabled: false } : null);
   const lane = kind === 'slot' || kind === 'undeclared';
+  const named = namedInsertables(insertables);
   const insertCaps = row && !isLayout
-    ? structureInsertCaps(model, row, namedInsertables(insertables))
+    ? structureInsertCaps(model, row, named)
     : {};
   const items = isLayout
     ? layoutMenuItems({ subtree })
@@ -839,6 +844,7 @@ function OpenedElementMenu({
         hideLabel,
         subtree,
         ...insertCaps,
+        ...(lane ? {} : { move: structureMoveCaps(model, pos.nodeId, named) }),
       },
     );
   const header = isLayout && row
@@ -895,6 +901,7 @@ function runMenuAction(
     row: StructureRow | null;
     onInsertFromStructure?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
     onOpenInsertSearch?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
+    onMoveStructure?: ((nodeId: string, dir: StructureMoveDir) => void) | undefined;
   },
 ): void {
   switch (action) {
@@ -978,6 +985,18 @@ function runMenuAction(
       deps.setCtxMenu(null);
       if (!deps.row) return;
       deps.onOpenInsertSearch?.(structureAnchor(deps.row), action === 'add-child-search' ? 'child' : 'after');
+      return;
+    }
+    case 'move-out':
+    case 'move-in':
+    case 'move-up':
+    case 'move-down': {
+      deps.setCtxMenu(null);
+      const dir = action === 'move-out' ? 'out'
+        : action === 'move-in' ? 'in'
+          : action === 'move-up' ? 'up'
+            : 'down';
+      deps.onMoveStructure?.(ctxMenu.nodeId, dir);
       return;
     }
     default: {

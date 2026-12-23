@@ -431,6 +431,7 @@ export default function App() {
     unlinkNodeRef: { current: session.unlinkNode },
     openCodeDockRef: session.openCodeDockRef,
     setNodesHidden: session.setNodesHidden,
+    moveStructure: session.moveStructure,
   });
 
   // The URL the canvas is on: the selected dynamic entry, else the page's

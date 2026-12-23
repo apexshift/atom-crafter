@@ -31,6 +31,7 @@ function StructureBody() {
     applyLayout,
     addComponent,
     moveNode,
+    moveStructure,
     removeNode,
     setNodesHidden,
     copyNode,
@@ -94,6 +95,7 @@ function StructureBody() {
       onChangeLayout={applyLayout}
       onDropComponent={addComponent}
       onMoveNode={moveNode}
+      onMoveStructure={moveStructure}
       onRemoveNode={removeNode}
       onSetHidden={(nodeId, hidden) => setNodesHidden([nodeId], hidden)}
       onHideOnCanvas={(nodeId) => hideOnCanvas([nodeId])}

@@ -213,6 +213,18 @@ describe('shortcuts panel — real registry', () => {
     expect(cmd!.keys).toEqual(['CmdOrCtrl+Shift+H']);
   });
 
+  test('structure move commands are ⌘⇧ arrows in the structure category', () => {
+    const up = SHORTCUTS.find((c: { id: string }) => c.id === 'moveStructureUp');
+    const down = SHORTCUTS.find((c: { id: string }) => c.id === 'moveStructureDown');
+    const out = SHORTCUTS.find((c: { id: string }) => c.id === 'moveStructureOut');
+    const inward = SHORTCUTS.find((c: { id: string }) => c.id === 'moveStructureIn');
+    expect(up?.keys).toEqual(['CmdOrCtrl+Shift+Up']);
+    expect(down?.keys).toEqual(['CmdOrCtrl+Shift+Down']);
+    expect(out?.keys).toEqual(['CmdOrCtrl+Shift+Left']);
+    expect(inward?.keys).toEqual(['CmdOrCtrl+Shift+Right']);
+    expect(up?.category).toBe('structure');
+  });
+
   test('focusStructureSearch is ⌘F in the structure category', () => {
     const cmd = SHORTCUTS.find((c: { id: string }) => c.id === 'focusStructureSearch');
     expect(cmd, 'focusStructureSearch must be in the registry').toBeTruthy();

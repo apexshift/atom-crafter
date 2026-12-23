@@ -8,6 +8,7 @@ import ChangeTagList from './ChangeTagList.tsx';
 import {
   groupedMenuItems,
   menuTitle,
+  moveArrow,
   type ElementMenuAction,
   type ElementMenuItem,
 } from './elementMenu.ts';
@@ -97,16 +98,63 @@ export default function ElementMenu({
         groupedMenuItems(items).map((entry, index) => (
           <div key={entry.group} data-menu-group={entry.group}>
             {index > 0 ? <div className="ctx-divider" role="separator" /> : null}
-            {entry.items.map((item) => (
-              item.action === 'move-to-class' && naming ? (
-                <MoveClassField key={item.action} onSubmit={onMove} />
-              ) : (
-                <MenuEntry key={item.action} item={item} onAction={onAction} onName={() => setNaming(true)} />
-              )
-            ))}
+            {entry.group === 'move' ? (
+              <MoveRow items={entry.items} onAction={onAction} />
+            ) : (
+              entry.items.map((item) => (
+                item.action === 'move-to-class' && naming ? (
+                  <MoveClassField key={item.action} onSubmit={onMove} />
+                ) : (
+                  <MenuEntry key={item.action} item={item} onAction={onAction} onName={() => setNaming(true)} />
+                )
+              ))
+            )}
           </div>
         ))
       )}
+    </div>
+  );
+}
+
+function MoveRow({
+  items,
+  onAction,
+}: {
+  items: readonly ElementMenuItem[];
+  onAction: (action: ElementMenuAction) => void;
+}) {
+  return (
+    <div className="ctx-menu-item ctx-menu-move" role="group" aria-label="Move">
+      <span>Move</span>
+      <span className="ctx-menu-move-btns">
+        {items.map((item) => {
+          const arrow = moveArrow(item.action) ?? item.label;
+          const button = (
+            <button
+              key={item.action}
+              type="button"
+              role="menuitem"
+              className={`ctx-menu-move-btn${item.disabled ? ' disabled' : ''}`}
+              disabled={item.disabled}
+              aria-disabled={item.disabled}
+              aria-label={item.label}
+              title={item.tooltip ?? item.shortcut}
+              onClick={() => {
+                if (item.disabled) return;
+                onAction(item.action);
+              }}
+            >
+              {arrow}
+            </button>
+          );
+          if (!item.disabled || !item.tooltip) return button;
+          return (
+            <Tooltip key={item.action} content={item.tooltip} side="top">
+              <span>{button}</span>
+            </Tooltip>
+          );
+        })}
+      </span>
     </div>
   );
 }
