@@ -2,8 +2,11 @@ import { brokenClassNotice, moveBrokenElementRules } from '../../../../engine/cs
 import { isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
 import { useWorkspaceStore } from '../../../client/workspace/useWorkspaceStore.ts'
 import { delay } from '../../../framework/schedule.ts'
+import { syncStyleDoc } from '../../../platform/styleDocSync.ts'
 import { styleRepo } from '../../../platform/styleRepo.ts'
 import type { HostReader } from './host-reader.ts'
+
+export { rememberStyleDoc } from '../../../platform/styleDocSync.ts'
 
 export type StyleCompanion = { path: string; before: string; after: string }
 
@@ -13,14 +16,7 @@ export type BrokenSettle = {
   companions: StyleCompanion[]
 }
 
-type SyncDoc = (css: string, digest: string | undefined) => void
-
-const openByPath = new Map<string, SyncDoc>()
 let clearNotice: (() => void) | null = null
-
-export function rememberStyleDoc(path: string, sync: SyncDoc): void {
-  openByPath.set(path, sync)
-}
 
 export function showBrokenClassNotice(notice: string): void {
   clearNotice?.()
@@ -45,8 +41,7 @@ export async function replaceStyleText(path: string, expected: string, next: str
   if (!read.ok || read.value.css !== expected) return false
   const wrote = await styleRepo.writeFile({ filePath: path, css: next, baseDigest: read.value.digest ?? null })
   if (!wrote.ok || !wrote.value.ok) return false
-  const sync = openByPath.get(path)
-  if (sync) sync(next, wrote.value.digest)
+  syncStyleDoc(path, next, wrote.value.digest)
   return true
 }
 

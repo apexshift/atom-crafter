@@ -93,6 +93,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Fixed
 
+- **Unwrap no longer prompts This file changed on disk.** Unwrap writes `src/styles/elements.css` behind the Style panel. That write now updates the open style doc, so the next save is not a conflict.
 - **Layer-upgrade undo.** Undo and redo of apply or decline restore in-memory `cssLayers`, so the banner and Project settings match disk. Apply, undo, and redo cancel a pending page save and reload the open page or code window when those files changed. Project settings hides Upgrade styles to layers when the project is already layered.
 - **Style save status.** The Style panel shows the save status. A repeated
   commit that changes nothing shows "Nothing to save."

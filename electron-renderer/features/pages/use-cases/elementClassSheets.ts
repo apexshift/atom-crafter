@@ -5,6 +5,7 @@ import type { PageModel } from '../../../../engine/page/pageModel.ts';
 import type { UndoExtender } from '../../../../engine/page/history.ts';
 import type { ElementClass } from '../../../../shared/elementClass.ts';
 import { ipc } from '../../../platform/ipc.ts';
+import { syncStyleDoc } from '../../../platform/styleDocSync.ts';
 import type { StyleRepo } from '../../../platform/styleRepo.ts';
 
 type SheetRepo = Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'>;
@@ -18,7 +19,9 @@ async function replaceSheet(repo: SheetRepo, path: string, expected: string, nex
   const read = await repo.readFile(path);
   if (!read.ok || read.value.css !== expected) return false;
   const wrote = await repo.writeFile({ filePath: path, css: next, baseDigest: read.value.digest ?? null });
-  return wrote.ok && wrote.value.ok;
+  if (!wrote.ok || !wrote.value.ok) return false;
+  syncStyleDoc(path, next, wrote.value.digest);
+  return true;
 }
 
 async function rewriteSheets(
@@ -86,7 +89,10 @@ export async function commitSheetEdits(
     if (was === sheet.css) continue;
     if (was === undefined) {
       const wrote = await repo.writeFile({ filePath: sheet.path, css: sheet.css, baseDigest: null });
-      if (wrote.ok && wrote.value.ok) changes.push({ path: sheet.path, before: '', after: sheet.css });
+      if (wrote.ok && wrote.value.ok) {
+        syncStyleDoc(sheet.path, sheet.css, wrote.value.digest);
+        changes.push({ path: sheet.path, before: '', after: sheet.css });
+      }
       continue;
     }
     if (await replaceSheet(repo, sheet.path, was, sheet.css)) {
