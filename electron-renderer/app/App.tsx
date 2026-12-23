@@ -372,6 +372,7 @@ export default function App() {
     setProps,
     moveNode,
     removeNode,
+    removeNodes,
     setNodeText,
     renameProp,
     changeElementTag,

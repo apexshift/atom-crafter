@@ -104,6 +104,12 @@ describe('ipc.native — invoke normalisation', () => {
     expect(result).toEqual({ ok: false, error: { code: 'native/unknown', message: 'clipboard denied' } });
   });
 
+  test('cut success returns { ok: true, value }', async () => {
+    bridge().nativeCut = () => Promise.resolve(undefined);
+    const result = await ipc.native.cut();
+    expect(result).toEqual({ ok: true, value: undefined });
+  });
+
   test('paste success returns { ok: true, value }', async () => {
     bridge().nativePaste = () => Promise.resolve(undefined);
     const result = await ipc.native.paste();
@@ -222,6 +228,7 @@ describe('makeNativeFakes', () => {
   test('all stubs resolve to undefined by default', async () => {
     const stubs = makeNativeFakes();
     expect(await stubs.nativeCopy()).toBeUndefined();
+    expect(await stubs.nativeCut()).toBeUndefined();
     expect(await stubs.nativePaste()).toBeUndefined();
     expect(await stubs.nativeUndo()).toBeUndefined();
     expect(await stubs.nativeRedo()).toBeUndefined();

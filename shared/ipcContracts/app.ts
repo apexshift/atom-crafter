@@ -31,6 +31,7 @@ export type AppChannels = {
   'project:newDialog':    { req: undefined;                  res: ProjectDialogResult };
   'project:parentDialog': { req: undefined;                  res: ProjectDialogResult };
   'native:copy':          { req: undefined;                  res: AppOkResult };
+  'native:cut':           { req: undefined;                  res: AppOkResult };
   'native:paste':         { req: undefined;                  res: AppOkResult };
   'native:undo':          { req: undefined;                  res: AppOkResult };
   'native:redo':          { req: undefined;                  res: AppOkResult };

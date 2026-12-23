@@ -103,6 +103,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }
       case 'makeComponent': {
         if (!pageStateRef.current.pageState?.editable) return;
+        const convertIds = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        if (convertIds.length !== 1) return;
         if (!selectedIdRef.current || selectedIdRef.current === 'frontmatter')
           return;
         e.preventDefault();
@@ -110,6 +112,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         return;
       }
       case 'unlinkComponent': {
+        const unlinkIds = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        if (unlinkIds.length !== 1) return;
         const unlinkId = selectedIdRef.current;
         if (!unlinkId || !canUnlinkNodeRef.current(unlinkId)) return;
         e.preventDefault();
@@ -138,7 +142,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }
       case 'duplicateElement': {
         if (useWorkspaceStore.getState().interaction) return;
-        const selId = selectedIdRef.current;
+        const dupIds = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        const selId = dupIds.at(-1) ?? selectedIdRef.current;
         if (!selId || selId === 'frontmatter') return;
         if (!pageStateRef.current.pageState?.editable) return;
         e.preventDefault();
@@ -147,6 +152,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }
       case 'renameLabel': {
         if (!isInStructure(e.target)) return;
+        const renameIds = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        if (renameIds.length !== 1) return;
         const selId = selectedIdRef.current;
         if (!selId || selId === 'frontmatter') return;
         if (!pageStateRef.current.pageState?.editable) return;
@@ -172,7 +179,8 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       case 'moveStructureOut':
       case 'moveStructureIn': {
         if (!isInStructure(e.target)) return;
-        const selId = selectedIdRef.current;
+        const moveIds = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        const selId = moveIds.at(-1) ?? selectedIdRef.current;
         if (!selId || selId === 'frontmatter') return;
         if (!pageStateRef.current.pageState?.editable) return;
         if (!moveStructure) return;
@@ -276,6 +284,26 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
           copyNode(selId);
         }
       }),
+      ipc.menu.on('cut', () => {
+        if (
+          isInTextField(document.activeElement) ||
+          String(window.getSelection() || '')
+        ) {
+          ipc.native.cut();
+          return;
+        }
+        const selId = selectedIdRef.current;
+        if (
+          !selId ||
+          !pageStateRef.current.pageState?.editable ||
+          cmsOpenRef.current
+        ) {
+          return;
+        }
+        const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        copyNode(selId);
+        removeNodes(ids.length > 0 ? ids : [selId]);
+      }),
       ipc.menu.on('paste', () => {
         if (isInTextField(document.activeElement)) {
           ipc.native.paste();
@@ -305,5 +333,5 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       }),
     ];
     return () => offs.forEach((off) => off());
-  }, [undo, redo, copyNode, pasteNode, flushSave, showToast]);
+  }, [undo, redo, copyNode, pasteNode, removeNodes, flushSave, showToast]);
 }

@@ -9,6 +9,7 @@ import {
   type StructureMoveCap,
   type StructureMoveDir,
 } from '../../../engine/page/structureMove.ts';
+import { STRUCTURE_BULK_REASONS } from '../../../engine/page/structureBulk.ts';
 import { type StructureWrapCap } from '../../../engine/page/structureWrap.ts';
 import type { Insertable } from '../../../engine/page/insertable.ts';
 import type { PageModel } from '../../../engine/page/pageModel.ts';
@@ -37,6 +38,7 @@ export type ElementMenuAction =
   | 'change-tag'
   | 'move-to-class'
   | 'copy'
+  | 'cut'
   | 'paste'
   | 'duplicate'
   | 'delete'
@@ -77,6 +79,7 @@ export type ElementMenuCaps = {
   canOpenComponent: boolean;
   hideLabel: 'Hide element' | 'Show element';
   subtree: 'expand' | 'collapse' | null;
+  selectedCount?: number;
   addChild?: { disabled: boolean; tooltip?: string };
   addChildSearch?: { disabled: boolean; tooltip?: string };
   insertAfter?: { disabled: boolean; tooltip?: string };
@@ -87,6 +90,7 @@ export type ElementMenuCaps = {
 };
 
 export const CHANGE_TAG_DISABLED_HINT = 'This tag has no related tags.';
+export const SELECT_ONE_REASON = STRUCTURE_BULK_REASONS.selectOne;
 
 export function chipCanChangeTag(kind: StructureRowKind, tag: string | null | undefined): boolean {
   if (kind !== 'element' || !tag || tag === 'TAG') return false;
@@ -104,6 +108,8 @@ export function elementMenuItems(
 ): ElementMenuItem[] {
   const items: ElementMenuItem[] = [];
   const tag = row.chip?.title ?? null;
+  const several = (caps.selectedCount ?? 1) > 1;
+  const oneOnly = several ? { disabled: true, tooltip: SELECT_ONE_REASON } : null;
   items.push(...moveItems(row.kind, caps.move));
   const showChangeTag = (row.kind === 'element' || row.kind === 'component') && !!tag;
   const canChange = chipCanChangeTag(row.kind, tag);
@@ -114,6 +120,7 @@ export function elementMenuItems(
       group: 'labels-and-styles',
       label: caps.hasLabel ? 'Rename label…' : 'Add label…',
       shortcut: 'F2',
+      ...(oneOnly ?? {}),
     });
   }
   if (showChangeTag) {
@@ -121,8 +128,12 @@ export function elementMenuItems(
       action: 'change-tag',
       group: 'labels-and-styles',
       label: 'Change tag…',
-      disabled: !canChange,
-      ...(canChange ? {} : { tooltip: CHANGE_TAG_DISABLED_HINT }),
+      disabled: several || !canChange,
+      ...(several
+        ? { tooltip: SELECT_ONE_REASON }
+        : canChange
+          ? {}
+          : { tooltip: CHANGE_TAG_DISABLED_HINT }),
     });
   }
   if (caps.canMoveToClass) {
@@ -130,12 +141,14 @@ export function elementMenuItems(
       action: 'move-to-class',
       group: 'labels-and-styles',
       label: 'Move styles to a class…',
+      ...(oneOnly ?? {}),
     });
   }
 
   if (row.kind !== 'slot' && row.kind !== 'undeclared') {
     items.push(
       { action: 'copy', group: 'clipboard', label: 'Copy', shortcut: '⌘C' },
+      { action: 'cut', group: 'clipboard', label: 'Cut', shortcut: '⌘X' },
       { action: 'paste', group: 'clipboard', label: 'Paste', shortcut: '⌘V', disabled: !caps.canPaste },
       { action: 'duplicate', group: 'clipboard', label: 'Duplicate', shortcut: '⌘D' },
       { action: 'delete', group: 'clipboard', label: 'Delete', shortcut: '⌫' },
@@ -144,7 +157,7 @@ export function elementMenuItems(
     );
   }
 
-  items.push(...structureInsertItems(row.kind, caps));
+  items.push(...structureInsertItems(row.kind, overlayInsertCaps(caps, oneOnly)));
 
   if (row.kind !== 'slot' && row.kind !== 'undeclared' && caps.subtree === 'expand') {
     items.push({
@@ -166,6 +179,7 @@ export function elementMenuItems(
         action: 'open-component',
         group: 'components',
         label: 'Open component',
+        ...(oneOnly ?? {}),
       });
     }
     items.push(
@@ -174,19 +188,35 @@ export function elementMenuItems(
         group: 'components',
         label: 'Unlink component',
         shortcut: '⇧⌘U',
-        disabled: !caps.canUnlink,
+        disabled: several || !caps.canUnlink,
+        ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
       },
       {
         action: 'convert',
         group: 'components',
         label: 'Convert to component…',
         shortcut: '⇧⌘A',
-        disabled: !caps.canConvert,
+        disabled: several || !caps.canConvert,
+        ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
       },
     );
   }
 
   return items;
+}
+
+function overlayInsertCaps(
+  caps: ElementMenuCaps,
+  oneOnly: { disabled: boolean; tooltip: string } | null,
+): ElementMenuCaps {
+  if (!oneOnly) return caps;
+  return {
+    ...caps,
+    addChild: oneOnly,
+    addChildSearch: oneOnly,
+    insertAfter: oneOnly,
+    insertAfterSearch: oneOnly,
+  };
 }
 
 const MOVE_ITEMS: Array<{

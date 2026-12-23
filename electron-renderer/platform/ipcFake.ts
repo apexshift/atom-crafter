@@ -212,10 +212,10 @@ export function makeShellFakes(overrides: Partial<ShellChannels> = {}): ShellCha
   return { openExternal: resolve, ...overrides };
 }
 
-type NativeChannels = Pick<BridgeApi, 'nativeCopy' | 'nativePaste' | 'nativeUndo' | 'nativeRedo'>;
+type NativeChannels = Pick<BridgeApi, 'nativeCopy' | 'nativeCut' | 'nativePaste' | 'nativeUndo' | 'nativeRedo'>;
 
 export function makeNativeFakes(overrides: Partial<NativeChannels> = {}): NativeChannels {
-  return { nativeCopy: resolve, nativePaste: resolve, nativeUndo: resolve, nativeRedo: resolve, ...overrides };
+  return { nativeCopy: resolve, nativeCut: resolve, nativePaste: resolve, nativeUndo: resolve, nativeRedo: resolve, ...overrides };
 }
 
 type SettingsChannels = Pick<BridgeApi, 'settings'>;
@@ -510,6 +510,7 @@ export const ipcFake: BridgeApi = {
   onMenu: () => noop,
 
   nativeCopy: resolve,
+  nativeCut: resolve,
   nativePaste: resolve,
   nativeUndo: resolve,
   nativeRedo: resolve,

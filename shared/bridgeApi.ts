@@ -335,6 +335,7 @@ export interface BridgeApi {
   onMenu<C extends MenuChannel>(channel: C, cb: MenuOnCallback<C>): () => void;
 
   nativeCopy: (payload?: unknown) => Promise<unknown>;
+  nativeCut: (payload?: unknown) => Promise<unknown>;
   nativePaste: (payload?: unknown) => Promise<unknown>;
   nativeUndo: (payload?: unknown) => Promise<unknown>;
   nativeRedo: (payload?: unknown) => Promise<unknown>;

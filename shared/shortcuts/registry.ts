@@ -155,6 +155,7 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['CmdOrCtrl+C'],
     category: 'editing',
   },
+  { id: 'cut', label: 'Cut', description: 'Cut the selected text, or the selected elements when no text is selected.', keys: ['CmdOrCtrl+X'], category: 'editing' },
   {
     id: 'paste',
     label: 'Paste',

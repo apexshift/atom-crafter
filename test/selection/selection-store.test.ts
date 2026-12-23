@@ -47,6 +47,12 @@ describe('useSelectionStore — setSelectedId', () => {
     expect(selection()).toEqual({ ids: ['abc'], anchor: 'abc', pseudoScope: null });
   });
 
+  test('replaces a multi-selection with the new id', () => {
+    useSelectionStore.setState({ selectedIds: ['a', 'b'] });
+    useSelectionStore.getState().setSelectedId('wrap');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['wrap']);
+  });
+
   test('sets null to clear selection', () => {
     useSelectionStore.getState().setSelectedId('abc');
     useSelectionStore.setState({ pseudoScope: 'after' });

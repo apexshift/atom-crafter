@@ -367,6 +367,7 @@ if (process.isMainFrame) {
       return () => ipcRenderer.removeListener(`menu:${channel}`, listener);
     },
     nativeCopy: invoke('native:copy'),
+    nativeCut: invoke('native:cut'),
     nativePaste: invoke('native:paste'),
     nativeUndo: invoke('native:undo'),
     nativeRedo: invoke('native:redo'),

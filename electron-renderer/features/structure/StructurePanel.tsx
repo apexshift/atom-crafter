@@ -694,7 +694,7 @@ export default function StructurePanel({
           canRename={canRenameOpened(findNodeIn(model.nodes, ctxMenu.nodeId))}
           selectedIds={selectedIds ?? []}
           hasLabel={draftFor(ctxMenu.nodeId) !== ''}
-          hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show element' : 'Hide element'}
+          hideLabel={selectionHideLabel(model, selectedIds ?? [], ctxMenu.nodeId)}
           subtree={subtreeMode(findNodeIn(model.nodes, ctxMenu.nodeId), isCollapsed, rootIds, beforeIds, afterIds)}
           onClose={() => setCtxMenu(null)}
           onMove={(className) => {
@@ -732,6 +732,7 @@ export default function StructurePanel({
               onWrapInDiv,
               onUnwrap,
               selectedIds: selectedIds ?? [],
+              hideLabel: selectionHideLabel(model, selectedIds ?? [], ctxMenu.nodeId),
             });
           }}
         />
@@ -858,9 +859,10 @@ function OpenedElementMenu({
         canOpenComponent: canOpenOpened(node),
         hideLabel,
         subtree,
+        selectedCount: wrapIds.length || 1,
         ...insertCaps,
         ...wrapCaps,
-        ...(lane ? {} : { move: structureMoveCaps(model, pos.nodeId, named) }),
+        ...(lane ? {} : { move: structureMoveCaps(model, wrapIds.length ? wrapIds : pos.nodeId, named) }),
       },
     );
   const header = isLayout && row
@@ -921,6 +923,7 @@ function runMenuAction(
     onWrapInDiv?: ((nodeIds: readonly string[]) => void) | undefined;
     onUnwrap?: ((nodeId: string) => void) | undefined;
     selectedIds: readonly string[];
+    hideLabel: 'Hide element' | 'Show element';
   },
 ): void {
   switch (action) {
@@ -937,6 +940,11 @@ function runMenuAction(
       deps.setCtxMenu(null);
       deps.onCopyNode(ctxMenu.nodeId);
       return;
+    case 'cut':
+      deps.setCtxMenu(null);
+      deps.onCopyNode(ctxMenu.nodeId);
+      deps.onRemoveNode(ctxMenu.nodeId);
+      return;
     case 'paste':
       deps.setCtxMenu(null);
       deps.onPasteNode();
@@ -951,7 +959,7 @@ function runMenuAction(
       return;
     case 'hide':
       deps.setCtxMenu(null);
-      deps.onSetHidden?.(ctxMenu.nodeId, !bareHidden(deps.node));
+      deps.onSetHidden?.(ctxMenu.nodeId, deps.hideLabel === 'Hide element');
       return;
     case 'hide-on-canvas':
       deps.setCtxMenu(null);
@@ -1182,6 +1190,16 @@ function StructureTree({
 
 function bareHidden(node: Node | null): boolean {
   return !!node && hasProps(node) && node.props?.['hidden']?.type === 'bare';
+}
+
+function selectionHideLabel(
+  model: { nodes: Node[] },
+  selectedIds: readonly string[],
+  nodeId: string,
+): 'Hide element' | 'Show element' {
+  const ids = idsForWrap(selectedIds, nodeId);
+  const allHidden = ids.length > 0 && ids.every((id) => bareHidden(findNodeIn(model.nodes, id)));
+  return allHidden ? 'Show element' : 'Hide element';
 }
 
 // Whether the node currently being dragged may legally live inside `parent`

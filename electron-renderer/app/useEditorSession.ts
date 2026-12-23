@@ -28,7 +28,8 @@ import { schemaFor, commentAbove } from "./sessionInspectorView.ts";
 import { noteText } from "../../engine/drag/treeSelection.js";
 import { asPageNode } from "./panelAdapters.ts";
 import { insertNode, newId } from "../../engine/page/pageModel.ts";
-import { structureMove, STRUCTURE_MOVE_LABELS, type StructureMoveDir } from "../../engine/page/structureMove.ts";
+import { structureMoveMany, STRUCTURE_MOVE_LABELS, type StructureMoveDir } from "../../engine/page/structureMove.ts";
+import { idsForSelection } from "../../engine/page/structureBulk.ts";
 import { unwrapDiv as unwrapDivCommand, wrapInDiv as wrapInDivCommand } from "../../engine/page/structureWrap.ts";
 import { styleRepo } from "../platform/styleRepo.ts";
 import {
@@ -55,6 +56,7 @@ export type EditorSessionDeps = {
   setProps: (nodeId: string, patch: Record<string, PropValue | undefined>, immediate?: Immediate) => void;
   moveNode: (nodeId: string, target: MoveTarget) => void;
   removeNode: (nodeId: string) => void;
+  removeNodes: (ids: readonly string[]) => void;
   setNodeText: (nodeId: string, value: string, renames?: { from: string; to: string }[], immediate?: Immediate) => void;
   renameProp: (nodeId: string, oldName: string, newName: string) => void;
   changeElementTag: (nodeId: string, newTag: string) => void;
@@ -248,8 +250,9 @@ export function useEditorSession(deps: EditorSessionDeps) {
     selectsComponentOrLayout: view.selectsComponentOrLayout,
     moveNode: deps.moveNode,
     moveStructure: (nodeId: string, dir: StructureMoveDir) => {
+      const nodeIds = idsForSelection(useSelectionStore.getState().selectedIds, nodeId);
       applyMutation(
-        (model: PageModel) => structureMove(model, nodeId, dir, insertables),
+        (model: PageModel) => structureMoveMany(model, nodeIds, dir, insertables),
         { label: STRUCTURE_MOVE_LABELS[dir], immediate: true },
       );
     },
@@ -274,7 +277,12 @@ export function useEditorSession(deps: EditorSessionDeps) {
         },
         { label: "Wrap in Div", immediate: true },
       );
-      if (wrapped) focusStructureRow(wrapped);
+      if (wrapped) {
+        const store = useSelectionStore.getState();
+        store.setSelectedId(wrapped);
+        store.setRevealTick((n) => n + 1);
+        focusStructureRow(wrapped);
+      }
     },
     unwrapDiv: (nodeId: string) => {
       void (async () => {
@@ -309,6 +317,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
       })();
     },
     removeNode: deps.removeNode,
+    removeNodes: deps.removeNodes,
     copyNode: edits.copyNode,
     duplicateNode: edits.duplicateNode,
     convertNode: edits.convertNode,

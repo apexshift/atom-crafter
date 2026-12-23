@@ -7,6 +7,7 @@ import { usePageStore, selectScan, selectCurrentPage } from '../../client/page/u
 import { useClassRuleIndex } from './useClassRuleIndex.ts';
 import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../client/selection/useSelectionStore.ts';
 import { useCanvasStore, selectCanvasHiddenIds } from '../../client/canvas/useCanvasStore.ts';
+import { idsForWrap } from '../../../engine/page/structureWrap.ts';
 
 function StructureBody() {
   const scan = usePageStore(selectScan);
@@ -35,6 +36,7 @@ function StructureBody() {
     wrapInDiv,
     unwrapDiv,
     removeNode,
+    removeNodes,
     setNodesHidden,
     copyNode,
     duplicateNode,
@@ -100,9 +102,13 @@ function StructureBody() {
       onMoveStructure={moveStructure}
       onWrapInDiv={wrapInDiv}
       onUnwrap={unwrapDiv}
-      onRemoveNode={removeNode}
-      onSetHidden={(nodeId, hidden) => setNodesHidden([nodeId], hidden)}
-      onHideOnCanvas={(nodeId) => hideOnCanvas([nodeId])}
+      onRemoveNode={(nodeId) => {
+        const ids = idsForWrap(selectedIds, nodeId);
+        if (ids.length > 1) removeNodes(ids);
+        else removeNode(nodeId);
+      }}
+      onSetHidden={(nodeId, hidden) => setNodesHidden(idsForWrap(selectedIds, nodeId), hidden)}
+      onHideOnCanvas={(nodeId) => hideOnCanvas(idsForWrap(selectedIds, nodeId))}
       onShowOnCanvas={(nodeId) => showOnCanvas([nodeId])}
       onCopyNode={copyNode}
       onDuplicateNode={duplicateNode}

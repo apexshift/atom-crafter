@@ -248,6 +248,31 @@ describe('structure keys walk the drawn rows', () => {
     }
   });
 
+  test('replacing a multi-selection with one id and bumping revealTick selects only that row', async () => {
+    const ui = await mount([pageTree()], { selectedId: 'html', revealTick: 0 });
+    try {
+      await act(async () => {
+        mustEl(ui.container, '[aria-label="Expand body"]').click();
+        await settle(0);
+        mustEl(ui.container, '[aria-label="Expand div"]').click();
+        await settle(0);
+      });
+      const title = mustEl(ui.container, '[data-node-id="title"]');
+      const extra = mustEl(ui.container, '[data-node-id="extra"]');
+      await act(async () => {
+        title.click();
+        await settle(0);
+        extra.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+        await settle(0);
+      });
+      expect(selectedIds(ui.container)).toEqual(['title', 'extra']);
+      await ui.rerender({ selectedId: 'wrap', selectedIds: ['wrap'], revealTick: 1 });
+      expect(selectedIds(ui.container)).toEqual(['wrap']);
+    } finally {
+      await ui.unmount();
+    }
+  });
+
   test('⌥-click on a chevron expands everything inside that row', async () => {
     const ui = await mount([pageTree()]);
     try {

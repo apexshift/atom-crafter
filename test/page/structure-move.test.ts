@@ -6,6 +6,8 @@ import type { Insertable } from '../../engine/page/insertable.ts';
 import {
   planStructureMove,
   structureMove,
+  structureMoveCaps,
+  structureMoveMany,
   STRUCTURE_MOVE_LABELS,
   STRUCTURE_MOVE_REASONS,
 } from '../../engine/page/structureMove.ts';
@@ -137,6 +139,16 @@ describe('structureMove', () => {
       'element',
     ]);
     expect(idsOf(childrenOf(result.model.nodes[0]))).toEqual(['n', 'b', 'a']);
+  });
+
+  test('several siblings move as one group and non-siblings are disabled', () => {
+    const model = page([el('body', 'body', [el('a', 'p'), el('b', 'p'), el('c', 'p')])]);
+    const up = structureMoveMany(model, ['b', 'c'], 'up', []);
+    expect(idsOf(childrenOf(up.model.nodes[0]))).toEqual(['b', 'c', 'a']);
+    const nested = el('inner', 'span');
+    const split = page([el('body', 'body', [el('h', 'h1', [nested]), el('p', 'p')])]);
+    const caps = structureMoveCaps(split, ['h', 'inner'], []);
+    expect(caps.up).toEqual({ disabled: true, tooltip: STRUCTURE_MOVE_REASONS.notSiblings });
   });
 
 });

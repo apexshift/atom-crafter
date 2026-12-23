@@ -35,13 +35,16 @@ import {
   setNodesHidden as setNodesHiddenUseCase,
   setAssetProp as setAssetPropUseCase,
   insertComponent as insertComponentUseCase,
-  copyNode as copyNodeUseCase,
-  pasteNode as pasteNodeUseCase,
-  duplicateNode as duplicateNodeUseCase,
   changeNodeKind as changeNodeKindUseCase,
   changeLayout as changeLayoutUseCase,
   type NodeClipboard,
 } from "./use-cases/structureEdits.ts";
+import {
+  copyNodes as copyNodesUseCase,
+  duplicateNodes as duplicateNodesUseCase,
+  pasteNodes as pasteNodesUseCase,
+} from "./use-cases/structureBulkEdits.ts";
+import { idsForSelection } from "../../../engine/page/structureBulk.ts";
 import type { ApplyMutation, EditorPageState } from "./usePageModel";
 import type { ImportPaths, Insertable, MoveTarget, Node, PageModel } from "../../../engine/page/pageModel";
 import { isParent } from '../../../engine/page/node';
@@ -376,9 +379,13 @@ export function usePageEditActions({
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      copyNodeUseCase(
+      copyNodesUseCase(
         { setClipboard: (clip) => { nodeClipboardRef.current = clip; }, showToast },
-        { model: state.model, nodeId, pagePath: filePathOf(pageStateRef.current.currentPage) },
+        {
+          model: state.model,
+          nodeIds: idsForSelection(useSelectionStore.getState().selectedIds, nodeId),
+          pagePath: filePathOf(pageStateRef.current.currentPage),
+        },
       );
     },
     [showToast, pageStateRef],
@@ -388,9 +395,18 @@ export function usePageEditActions({
     (nodeId: string) => {
       const state = pageStateRef.current.pageState;
       if (!state?.editable || !state.model) return;
-      void duplicateNodeUseCase(
-        { applyMutation, readElementSheets, commitSheetEdits },
-        { model: state.model, nodeId, taken: new Set(usePageStore.getState().projectClasses) },
+      void duplicateNodesUseCase(
+        {
+          applyMutation,
+          readElementSheets,
+          commitSheetEdits,
+          setSelectedIds: useSelectionStore.getState().setSelectedIds,
+        },
+        {
+          model: state.model,
+          nodeIds: idsForSelection(useSelectionStore.getState().selectedIds, nodeId),
+          taken: new Set(usePageStore.getState().projectClasses),
+        },
       );
     },
     [applyMutation, readElementSheets, commitSheetEdits, pageStateRef],
@@ -400,7 +416,7 @@ export function usePageEditActions({
     const clip = nodeClipboardRef.current;
     const state = pageStateRef.current.pageState;
     if (!clip || !state?.editable || !state.model) return;
-    await pasteNodeUseCase(
+    await pasteNodesUseCase(
       {
         applyMutation,
         pageRepo,
