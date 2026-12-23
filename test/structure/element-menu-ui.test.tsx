@@ -88,6 +88,7 @@ describe('structure — the element menu', () => {
     try {
       await rightClick(container, 'card');
       const fromClick = document.querySelector('.ctx-menu');
+      expect(fromClick?.classList.contains('structure-menu')).toBe(true);
       expect(fromClick?.getAttribute('aria-label')).toBe('div · .card');
       expect(fromClick?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
       expect(fromClick?.querySelector('.ctx-menu-sep')?.textContent).toBe('·');

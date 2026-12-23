@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useDomListener } from '../../framework/index.ts';
-import { FilterIcon } from '../../primitives/icons/index.ts';
+import { FilterIcon, SearchIcon } from '../../primitives/icons/index.ts';
 import { STRUCTURE_FILTER_ROWS, type StructureFilter } from './rowSearch.ts';
 
 export default function StructureSearchBar({
@@ -31,15 +31,18 @@ export default function StructureSearchBar({
 
   return (
     <div className="structure-search" ref={rootRef}>
-      <input
-        ref={inputRef}
-        className="structure-search-input"
-        aria-label="Search structure"
-        placeholder="Search structure"
-        spellCheck={false}
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-      />
+      <label className="structure-search-field">
+        <SearchIcon size={13} />
+        <input
+          ref={inputRef}
+          className="structure-search-input"
+          aria-label="Search structure"
+          placeholder="Search structure"
+          spellCheck={false}
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+        />
+      </label>
       <button
         type="button"
         className={`structure-search-filter${filter !== 'all' ? ' is-active' : ''}`}

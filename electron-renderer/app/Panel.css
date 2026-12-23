@@ -415,6 +415,8 @@
   align-self: stretch;
   width: 100%;
   min-width: 100%;
+  height: 30px;
+  margin: var(--space-4) 0;
   background-color: var(--color-info);
   color: var(--color-text-on-info);
   border-color: transparent;

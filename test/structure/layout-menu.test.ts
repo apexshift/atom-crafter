@@ -69,7 +69,30 @@ describe('layout menu', () => {
     expect(ruleBody('.structure-lane-head .label')).toContain('text-overflow: ellipsis');
     expect(ruleBody('.structure-lane-head .row-action')).toContain('margin-left: 0');
     expect(ruleBody('.structure-node .row-action')).not.toContain('margin-left: auto');
-    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: hidden');
+    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
     expect(ruleBody('.structure-host-box > .structure-node .label')).toContain('min-width: min-content');
+  });
+});
+
+describe('structure visual polish', () => {
+  test('cards use prototype-e density, green selection, and content-sized tracks', () => {
+    const card = ruleBody('.structure-node');
+    expect(card).toContain('height: 30px');
+    expect(card).toContain('min-width: 180px');
+    expect(card).toContain('border-radius: var(--radius-xs)');
+    expect(card).toContain('border: 1px solid var(--color-border-default)');
+    expect(ruleBody('.structure-node.selected')).toContain('border-color: var(--structure-card-selected-border)');
+    expect(ruleBody('.structure-node.selected')).toContain('background: var(--nav-node-bg-selected)');
+    expect(css).not.toMatch(/#ffde59|#FFD700|gold/i);
+    expect(ruleBody('.structure-chip.tone-element')).toContain('color: var(--structure-chip-element)');
+    expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
+      'background: var(--structure-chip-element)',
+    );
+    expect(ruleBody('.structure-slot-box')).toContain('min-width: 240px');
+    expect(ruleBody('.structure-host-box.is-component')).toContain('min-width: 260px');
+    expect(ruleBody('.structure-menu')).toContain('min-width: 250px');
+    expect(ruleBody('.structure-search-field')).toContain('height: 28px');
+    expect(ruleBody('.ctx-menu-move-btn')).toContain('width: 24px');
+    expect(ruleBody('.ctx-menu-move-btn')).toContain('height: 22px');
   });
 });

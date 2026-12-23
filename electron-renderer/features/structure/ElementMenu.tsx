@@ -76,7 +76,7 @@ export default function ElementMenu({
   return (
     <div
       ref={ref}
-      className="ctx-menu"
+      className="ctx-menu structure-menu"
       role="menu"
       aria-label={title}
       style={{ left: pos.x, top: pos.y }}

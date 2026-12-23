@@ -75,6 +75,7 @@ describe('structure search bar', () => {
       const search = container.querySelector<HTMLInputElement>('input[aria-label="Search structure"]');
       const tree = container.querySelector('[role="tree"][aria-label="Page structure"]');
       expect(search).toBeTruthy();
+      expect(search?.closest('.structure-search-field')).toBeTruthy();
       expect(tree).toBeTruthy();
       expect(search!.compareDocumentPosition(tree!) & 4).toBeTruthy();
       expect(container.querySelector('.frontmatter-node')).toBeTruthy();
