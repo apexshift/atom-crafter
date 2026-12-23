@@ -35,11 +35,13 @@ export interface SelectionStore {
   contentFocus: number;
   labelRenameTick: number;
   structureSearchFocus: number;
+  rangeAnchorId: string | null;
 
   // Actions
   setSelectedId: (id: string | null | ((prev: string | null) => string | null)) => void;
   toggleSelectedId: (id: string) => void;
   setSelectedIds: (ids: readonly string[]) => void;
+  setRangeSelection: (ids: readonly string[]) => void;
   setPseudoScope: (scope: PseudoElementScope) => void;
   setSelectedClasses: (classes: string[]) => void;
   setHoverNodeId: (id: string | null) => void;
@@ -53,8 +55,8 @@ export interface SelectionStore {
   receiveClasses: (list: string[]) => void;
 }
 
-function replaced(id: string | null): Pick<SelectionStore, 'selectedIds' | 'pseudoScope'> {
-  return { selectedIds: id == null ? [] : [id], pseudoScope: null };
+function replaced(id: string | null): Pick<SelectionStore, 'selectedIds' | 'pseudoScope' | 'rangeAnchorId'> {
+  return { selectedIds: id == null ? [] : [id], pseudoScope: null, rangeAnchorId: id };
 }
 
 export const useSelectionStore = create<SelectionStore>()((set) => ({
@@ -70,6 +72,7 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
   contentFocus: 0,
   labelRenameTick: 0,
   structureSearchFocus: 0,
+  rangeAnchorId: null,
 
   setSelectedId(id) {
     // A replaced page-node selection is the element, until a pseudo layer sets the scope.
@@ -86,18 +89,25 @@ export const useSelectionStore = create<SelectionStore>()((set) => ({
       return { selectedIds: ids, pseudoScope: null };
     });
   },
+  setRangeSelection(ids) {
+    set((s) => ({
+      selectedIds: ids,
+      pseudoScope: null,
+      rangeAnchorId: s.rangeAnchorId ?? ids[0] ?? null,
+    }));
+  },
   toggleSelectedId(id) {
     if (id === '') return;
     set((s) => {
       const ids = s.selectedIds;
       const anchor = anchorId(ids);
       if (ids.includes(id)) {
-        if (id !== anchor) return { selectedIds: ids.filter((existing) => existing !== id) };
-        if (ids.length === 1) return { selectedIds: [], pseudoScope: null };
-        return { selectedIds: ids.slice(0, -1), pseudoScope: null };
+        if (id !== anchor) return { selectedIds: ids.filter((existing) => existing !== id), rangeAnchorId: id };
+        if (ids.length === 1) return { selectedIds: [], pseudoScope: null, rangeAnchorId: null };
+        return { selectedIds: ids.slice(0, -1), pseudoScope: null, rangeAnchorId: ids.at(-2) ?? null };
       }
-      if (anchor == null) return { selectedIds: [id], pseudoScope: null };
-      return { selectedIds: [...ids.slice(0, -1), id, anchor] };
+      if (anchor == null) return { selectedIds: [id], pseudoScope: null, rangeAnchorId: id };
+      return { selectedIds: [...ids.slice(0, -1), id, anchor], rangeAnchorId: id };
     });
   },
   setPseudoScope(pseudoScope) {

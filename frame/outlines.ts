@@ -147,6 +147,8 @@ export const startOutlines = () => {
           occurrence,
           outside: !!outside,
           shiftKey: e.shiftKey,
+          metaKey: e.metaKey,
+          ctrlKey: e.ctrlKey,
         },
         '*',
       );

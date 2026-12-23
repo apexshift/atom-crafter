@@ -324,7 +324,7 @@ describe('useCanvasActionHandlers — insertItem closes insert palette', () => {
 });
 
 describe('useCanvasActionHandlers — onSelectPath', () => {
-  test('a shift click toggles the resolved node and a plain click replaces the list', () => {
+  test('a shift click selects the range of drawn elements and a plain click replaces the list', () => {
     const model = page([element('a', 'div'), element('b', 'section'), element('layout', 'div')]);
     const deps = makeDeps(model);
     useSelectionStore.getState().setSelectedId('a');
@@ -336,22 +336,43 @@ describe('useCanvasActionHandlers — onSelectPath', () => {
       result.current.onSelectPath('1', { shiftKey: true });
     });
 
-    expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'a']);
-    expect(useSelectionStore.getState().pseudoScope).toBe('before');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['a', 'b']);
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('a');
+    expect(useSelectionStore.getState().pseudoScope).toBeNull();
     expect(useSelectionStore.getState().revealTick).toBe(1);
     expect(useWorkspaceStore.getState().manager.view).toBe('structure');
 
     act(() => {
       result.current.onSelectPath(null, { shiftKey: true });
     });
-    expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'layout', 'a']);
-    expect(useSelectionStore.getState().pseudoScope).toBe('before');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['a', 'b', 'layout']);
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('a');
 
     act(() => {
       result.current.onSelectPath('0');
     });
     expect(useSelectionStore.getState().selectedIds).toEqual(['a']);
     expect(useSelectionStore.getState().pseudoScope).toBeNull();
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('a');
+
+    unmount();
+  });
+
+  test('a meta click toggles the resolved node', () => {
+    const model = page([element('a', 'div'), element('b', 'section')]);
+    const deps = makeDeps(model);
+    useSelectionStore.getState().setSelectedId('a');
+    const { result, unmount } = renderHook(() => useCanvasActionHandlers(deps));
+
+    act(() => {
+      result.current.onSelectPath('1', { metaKey: true });
+    });
+    expect(useSelectionStore.getState().selectedIds).toEqual(['b', 'a']);
+
+    act(() => {
+      result.current.onSelectPath('1', { metaKey: true });
+    });
+    expect(useSelectionStore.getState().selectedIds).toEqual(['a']);
 
     unmount();
   });
