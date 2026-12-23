@@ -2165,14 +2165,14 @@ button.structure-chip:hover {
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 24px;
+  height: auto;
   min-height: 24px;
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: default;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 .structure-lane-head > .drag-handle.is-spacer {
@@ -2205,11 +2205,11 @@ button.structure-chip:hover {
 }
 .prop-preview.is-empty-slot {
   font-style: italic;
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: min-content;
   max-width: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
   font-size: 10.5px;
 }
