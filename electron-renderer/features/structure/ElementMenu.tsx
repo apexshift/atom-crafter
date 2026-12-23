@@ -3,12 +3,14 @@ import { useBeforePaint, useDomListener, useFocusOnMount } from '../../framework
 import { isClassIdentifier } from '../../../shared/classRename.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
+import ChangeLayoutList from './ChangeLayoutList.tsx';
 import ChangeTagList from './ChangeTagList.tsx';
 import {
   groupedMenuItems,
   type ElementMenuAction,
   type ElementMenuItem,
 } from './elementMenu.ts';
+import type { LayoutMenuChoice } from './layoutMenu.ts';
 
 export type ElementMenuPos = { x: number; y: number; nodeId: string };
 
@@ -18,19 +20,25 @@ export default function ElementMenu({
   headerTag,
   headerLabel,
   items,
+  layouts,
+  currentLayout,
   onClose,
   onAction,
   onPickTag,
+  onPickLayout,
   onMove,
 }: {
   pos: ElementMenuPos;
-  view: 'menu' | 'change-tag';
+  view: 'menu' | 'change-tag' | 'change-layout';
   headerTag: string;
   headerLabel: string;
   items: readonly ElementMenuItem[];
+  layouts?: readonly LayoutMenuChoice[];
+  currentLayout?: string;
   onClose: () => void;
   onAction: (action: ElementMenuAction) => void;
   onPickTag: (tag: string) => void;
+  onPickLayout?: (name: string) => void;
   onMove: (className: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -59,7 +67,9 @@ export default function ElementMenu({
 
   const title = view === 'change-tag' && headerTag
     ? `Change ${headerTag} to…`
-    : [headerTag, headerLabel].filter(Boolean).join(' ') || 'Node actions';
+    : view === 'change-layout'
+      ? 'Change layout'
+      : [headerTag, headerLabel].filter(Boolean).join(' ') || 'Node actions';
 
   return (
     <div
@@ -75,6 +85,12 @@ export default function ElementMenu({
       </div>
       {view === 'change-tag' ? (
         <ChangeTagList tag={headerTag} onPick={onPickTag} />
+      ) : view === 'change-layout' ? (
+        <ChangeLayoutList
+          layouts={layouts ?? []}
+          current={currentLayout ?? ''}
+          onPick={(name) => onPickLayout?.(name)}
+        />
       ) : (
         groupedMenuItems(items).map((entry, index) => (
           <div key={entry.group} data-menu-group={entry.group}>
@@ -109,6 +125,7 @@ function MenuEntry({
       className={`ctx-menu-item${item.disabled ? ' disabled' : ''}`}
       disabled={item.disabled}
       aria-disabled={item.disabled}
+      aria-haspopup={item.hasPopup ? 'menu' : undefined}
       title={item.tooltip}
       onClick={() => {
         if (item.disabled) return;

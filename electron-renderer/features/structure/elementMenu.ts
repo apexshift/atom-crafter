@@ -11,6 +11,7 @@ import type { StructureRow, StructureRowKind } from './rowList.ts';
 
 export const ELEMENT_MENU_GROUPS = [
   'move',
+  'layout',
   'labels-and-styles',
   'clipboard',
   'visibility',
@@ -38,7 +39,10 @@ export type ElementMenuAction =
   | 'add-child'
   | 'add-child-search'
   | 'insert-after'
-  | 'insert-after-search';
+  | 'insert-after-search'
+  | 'change-layout'
+  | 'open-layout'
+  | 'remove-layout';
 
 export type ElementMenuItem = {
   action: ElementMenuAction;
@@ -47,6 +51,7 @@ export type ElementMenuItem = {
   shortcut?: string;
   disabled?: boolean;
   tooltip?: string;
+  hasPopup?: boolean;
 };
 
 export type ElementMenuCaps = {

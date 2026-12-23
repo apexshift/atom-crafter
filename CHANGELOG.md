@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Layout header menu.** The layout row's menu offers Change layout (current ticked), Open layout file, Remove layout, and Expand or Collapse everything inside. Remove layout makes the page content the root, strips `slot`, and notices, as one undo. Changing layout keeps every child; undeclared slots land in the amber box with a notice. The Unlink control is gone from the layout row. A component box header keeps the full component menu. Adding a layout stays in the Layouts panel and the Settings layout picker.
 - **Add child and Insert after.** The Structure element menu adds a Div at once, or opens Insert search locked to that row and position. The new node is the last child, or the next sibling, keeps `slot` when it should, and is selected with focus left in Structure.
 - **Structure slots.** A layout, and a component with two or more slots, is a box that lists its slots in source order. A child whose slot the host does not declare sits in an amber box. Dropping on a slot moves the node and sets `slot` in one undo.
 - **Element menu and Change tag.** Right-click and the row menu button open one menu headed by the tag and label. Change tag… and the tag chip open the same family list; a tag with no family stays outlined and disabled. Changing the tag keeps the element class and is one undo step.

@@ -20,6 +20,7 @@ import {
   structureInsertCaps,
   type ElementMenuAction,
 } from './elementMenu.ts';
+import { layoutMenuHeader, layoutMenuItems, type LayoutMenuChoice } from './layoutMenu.ts';
 import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
@@ -39,7 +40,7 @@ type DropTarget =
   | { parentId: string | null; index: number; slot?: string | null; place: 'before' | 'after'; intoId?: undefined }
   | { intoId: string; parentId?: string | null; index?: number; slot?: string | null; place: 'inside' };
 
-type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-tag' };
+type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-tag' | 'change-layout' };
 
 /** Minimal page identity the structure reads for injected routes. */
 type CurrentPageInfo = {
@@ -53,8 +54,7 @@ interface StructurePanelProps {
   'data-tour'?: string;
   pageState: EditorPageState;
   currentPage?: CurrentPageInfo | null;
-  /** Passed by App; unused in this panel (layouts live in LayoutsPanel). */
-  layouts?: unknown;
+  layouts?: readonly LayoutMenuChoice[];
   currentLayoutName?: string | null;
   selectedId?: string | null;
   selectedIds?: readonly string[];
@@ -74,7 +74,7 @@ interface StructurePanelProps {
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
-  onChangeLayout?: (layout: unknown) => void;
+  onChangeLayout?: (layout: string | null) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
   onRemoveNode: (nodeId: string) => void;
@@ -132,7 +132,7 @@ export default function StructurePanel({
   'data-tour': dataTour,
   pageState,
   currentPage,
-  layouts: _layouts,
+  layouts,
   currentLayoutName,
   selectedId,
   selectedIds,
@@ -149,7 +149,7 @@ export default function StructurePanel({
   revealTick,
   onSelect,
   onHoverNode,
-  onChangeLayout: _onChangeLayout,
+  onChangeLayout,
   onDropComponent,
   onMoveNode,
   onRemoveNode,
@@ -515,6 +515,8 @@ export default function StructurePanel({
           node={findNodeIn(model.nodes, ctxMenu.nodeId)}
           model={model}
           insertables={insertables}
+          layouts={layouts ?? []}
+          currentLayoutName={currentLayoutName ?? ''}
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
@@ -532,6 +534,10 @@ export default function StructurePanel({
             setCtxMenu(null);
             onChangeTag?.(ctxMenu.nodeId, tag);
           }}
+          onPickLayout={(name) => {
+            setCtxMenu(null);
+            onChangeLayout?.(name);
+          }}
           onAction={(action) => {
             runMenuAction(action, ctxMenu, {
               onCopyNode,
@@ -542,6 +548,7 @@ export default function StructurePanel({
               onRemoveNode,
               onSetHidden,
               onOpenComponent,
+              onChangeLayout,
               startRename,
               setSubtreeCollapsed,
               setCtxMenu,
@@ -612,6 +619,8 @@ function OpenedElementMenu({
   node,
   model,
   insertables,
+  layouts,
+  currentLayoutName,
   canPaste,
   canConvert,
   canUnlink,
@@ -623,6 +632,7 @@ function OpenedElementMenu({
   onClose,
   onMove,
   onPickTag,
+  onPickLayout,
   onAction,
 }: {
   pos: CtxMenuPos;
@@ -630,6 +640,8 @@ function OpenedElementMenu({
   node: Node | null;
   model: { nodes: Node[] };
   insertables: ReadonlyArray<{ name?: string; slots?: readonly string[] }> | null | undefined;
+  layouts: readonly LayoutMenuChoice[];
+  currentLayoutName: string;
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
@@ -641,30 +653,38 @@ function OpenedElementMenu({
   onClose: () => void;
   onMove: (className: string) => void;
   onPickTag: (tag: string) => void;
+  onPickLayout: (name: string) => void;
   onAction: (action: ElementMenuAction) => void;
 }) {
   const kind = row?.kind ?? 'element';
+  const isLayout = kind === 'layout';
   const chip = row?.chip ?? (node && nameOf(node) ? { title: nameOf(node) ?? '', text: '', italic: false, tone: 'element' as const, disabled: false } : null);
   const lane = kind === 'slot' || kind === 'undeclared';
-  const insertCaps = row
+  const insertCaps = row && !isLayout
     ? structureInsertCaps(model, row, namedInsertables(insertables))
     : {};
-  const items = elementMenuItems(
-    { kind, chip, hasKids: row?.hasKids ?? false },
-    {
-      hasLabel,
-      canRename: canRename && !lane,
-      canPaste,
-      canMoveToClass: canMove && !lane,
-      canConvert,
-      canUnlink,
-      canOpenComponent: canOpenOpened(node),
-      hideLabel,
-      subtree,
-      ...insertCaps,
-    },
-  );
-  const header = row ? menuHeader(row) : { tag: nameOf(node) ?? '', label: '' };
+  const items = isLayout
+    ? layoutMenuItems({ subtree })
+    : elementMenuItems(
+      { kind, chip, hasKids: row?.hasKids ?? false },
+      {
+        hasLabel,
+        canRename: canRename && !lane,
+        canPaste,
+        canMoveToClass: canMove && !lane,
+        canConvert,
+        canUnlink,
+        canOpenComponent: canOpenOpened(node),
+        hideLabel,
+        subtree,
+        ...insertCaps,
+      },
+    );
+  const header = isLayout && row
+    ? layoutMenuHeader(row)
+    : row
+      ? menuHeader(row)
+      : { tag: nameOf(node) ?? '', label: '' };
   return (
     <ElementMenu
       pos={pos}
@@ -672,9 +692,12 @@ function OpenedElementMenu({
       headerTag={header.tag}
       headerLabel={header.label}
       items={items}
+      layouts={layouts}
+      currentLayout={currentLayoutName}
       onClose={onClose}
       onAction={onAction}
       onPickTag={onPickTag}
+      onPickLayout={onPickLayout}
       onMove={onMove}
     />
   );
@@ -702,6 +725,7 @@ function runMenuAction(
     onRemoveNode: (nodeId: string) => void;
     onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
     onOpenComponent?: ((name: string, nodeId: string) => void) | undefined;
+    onChangeLayout?: ((layout: string | null) => void) | undefined;
     startRename: (nodeId: string) => void;
     setSubtreeCollapsed: (nodeId: string, collapsed: boolean) => void;
     setCtxMenu: (pos: CtxMenuPos | null) => void;
@@ -762,6 +786,19 @@ function runMenuAction(
     case 'convert':
       deps.setCtxMenu(null);
       deps.onConvertNode(ctxMenu.nodeId);
+      return;
+    case 'change-layout':
+      deps.setCtxMenu({ ...ctxMenu, view: 'change-layout' });
+      return;
+    case 'open-layout': {
+      deps.setCtxMenu(null);
+      const name = deps.node && deps.node.kind === 'component' ? deps.node.name : null;
+      if (name) deps.onOpenComponent?.(name, ctxMenu.nodeId);
+      return;
+    }
+    case 'remove-layout':
+      deps.setCtxMenu(null);
+      deps.onChangeLayout?.(null);
       return;
     case 'add-child':
     case 'insert-after': {
