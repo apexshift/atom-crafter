@@ -511,7 +511,7 @@ export async function changeNodeKind(
 // changeLayout
 // ----------------------------------------------------------------
 
-export type LayoutInfo = { name: string; path: string };
+export type LayoutInfo = { name: string; path: string; slots?: readonly string[] };
 
 export type ChangeLayoutDeps = {
   applyMutation: ApplyMutation;
@@ -544,10 +544,13 @@ export async function changeLayout(
     const choice: LayoutChoice = layout && rel
       ? { name: layout.name, importPath: rel, relativePath: rel }
       : null;
-    deps.applyMutation((m) => changeLayoutModel(m, choice), {
-      label: choice ? `Change layout ${choice.name}` : 'Remove layout',
-      immediate: true,
-    });
+    deps.applyMutation(
+      (m) => changeLayoutModel(m, choice, layout?.slots ? { declaredSlots: layout.slots } : {}),
+      {
+        label: choice ? `Change layout ${choice.name}` : 'Remove layout',
+        immediate: true,
+      },
+    );
     return;
   }
 
@@ -560,7 +563,6 @@ export async function changeLayout(
   const layout = layouts.find((l) => l.name === layoutName);
   if (!layout) return;
   const paths = await deps.resolveImportPath(layout.path);
-  // Mirror chooseImportPath: prefer srcRelative alias if model uses one
   let chosenPath: string | undefined;
   if (paths.srcRelative) {
     for (const imp of model.imports) {
@@ -577,8 +579,11 @@ export async function changeLayout(
   }
   const importPath = chosenPath ?? paths.relative ?? '';
   const choice: LayoutChoice = { name: layout.name, importPath };
-  deps.applyMutation((m) => changeLayoutModel(m, choice), {
-    label: `Change layout ${layout.name}`,
-    immediate: true,
-  });
+  deps.applyMutation(
+    (m) => changeLayoutModel(m, choice, layout.slots ? { declaredSlots: layout.slots } : {}),
+    {
+      label: `Change layout ${layout.name}`,
+      immediate: true,
+    },
+  );
 }

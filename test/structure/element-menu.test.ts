@@ -38,6 +38,7 @@ describe('element menu', () => {
   test('groups stay in spec order and skip empty ones', () => {
     expect([...ELEMENT_MENU_GROUPS]).toEqual([
       'move',
+      'layout',
       'labels-and-styles',
       'clipboard',
       'visibility',

@@ -439,4 +439,32 @@ describe('changeLayout', () => {
     await changeLayout(d, { layoutName: 'Ghost', model: page, format: 'md', layouts: [] });
     expect(d.applyMutation).not.toHaveBeenCalled();
   });
+
+  test('passes declared slots into the layout mutation as one step', async () => {
+    const laid = model([{
+      id: 'layout',
+      kind: 'component',
+      name: 'Base',
+      props: {},
+      children: [element('h', { name: 'h1', props: { slot: { type: 'string', value: 'header' } } })],
+    }]);
+    let result: ReturnType<Parameters<ApplyMutation>[0]> | undefined;
+    const d = deps({
+      applyMutation: vi.fn((run: Parameters<ApplyMutation>[0]) => {
+        result = run(laid);
+      }),
+    });
+    await changeLayout(d, {
+      layoutName: 'Side',
+      model: laid,
+      format: undefined,
+      layouts: [{
+        name: 'Side',
+        path: '/proj/src/layouts/Side.astro',
+        slots: ['sidebar', 'default'],
+      }],
+    });
+    expect(d.applyMutation).toHaveBeenCalledOnce();
+    expect(result?.toast?.msg).toBe("1 element is in a slot Side doesn't have");
+  });
 });

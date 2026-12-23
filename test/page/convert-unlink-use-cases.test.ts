@@ -155,6 +155,15 @@ describe('canUnlinkNode', () => {
       ctx: { editable: true, model: null, nodeId: 'btn' },
       expected: false,
     },
+    {
+      name: 'the page layout',
+      ctx: {
+        editable: true,
+        model: model([component('layout', { name: 'Base' })]),
+        nodeId: 'layout',
+      },
+      expected: false,
+    },
   ])('$name', ({ ctx, expected }) => {
     expect(canUnlinkNode(ctx)).toBe(expected);
   });
