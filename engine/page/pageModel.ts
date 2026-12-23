@@ -74,7 +74,8 @@ export type ChangeElementTagResult = { model: PageModel };
 export type ToggleElseBranchResult = { model: PageModel };
 export type SetNodeContentResult = { model: PageModel };
 export type SetNodeInlineResult = { model: PageModel };
-export type ChangeLayoutResult = { model: PageModel };
+export type ChangeLayoutResult = { model: PageModel; toast?: Toast };
+export type ChangeLayoutOptions = { declaredSlots?: readonly string[] };
 export type InsertNodeResult = { model: PageModel; nodeId: string };
 export type InsertComponentResult = { model: PageModel; nodeId: string };
 export type InsertAstroAssetResult = { model: PageModel; nodeId: string };
@@ -1136,43 +1137,78 @@ function withLayoutField(frontmatter: string | undefined, layoutPath: string | n
   return fm ? `layout: ${layoutPath}\n${fm}` : `layout: ${layoutPath}`;
 }
 
-// Set/replace/remove a layout. A markdown page writes `layout:` in YAML;
-// an Astro page wraps (or unwraps) a layout component at the page root.
-export function changeLayout(model: PageModel, layout: LayoutChoice): ChangeLayoutResult {
-  return {
-    model: producePageModel(model, (draft) => {
-      if (draft.format === 'md' || draft.format === 'mdx') {
-        const rel = layout ? layout.relativePath ?? layout.importPath : null;
-        draft.extraFrontmatter = withLayoutField(draft.extraFrontmatter, rel);
-        draft.layoutPath = rel;
-        return;
-      }
-      if (!layout) {
-        const found = findParentList(draft, 'layout');
-        if (found) {
-          const node = found.list[found.index];
-          const kids = childrenOf(node) || [];
-          found.list.splice(found.index, 1, ...kids);
-        }
-        pruneImports(draft);
-        return;
-      }
-      const existing = findNodeById(draft.nodes, 'layout');
-      if (existing) {
-        if (isTag(existing)) existing.name = layout.name;
-      } else {
-        draft.nodes = [
-          { id: 'layout', kind: 'component', name: layout.name, props: {}, children: draft.nodes },
-        ];
-      }
-      if (!draft.imports.some((i) => i.name === layout.name)) {
-        draft.imports.push({ name: layout.name, path: layout.importPath });
-      }
-      pruneImports(draft);
-    }),
-  };
+function slotKeyOf(node: Node): string {
+  const slot = propsOf(node)?.['slot'];
+  if (slot?.type === 'string' && typeof slot.value === 'string' && slot.value) return slot.value;
+  return 'default';
 }
 
+function stripSlot(node: Node): void {
+  if (!hasProps(node) || !node.props) return;
+  delete node.props['slot'];
+}
+
+function undeclaredSlotNotice(layoutName: string, count: number): Toast | undefined {
+  if (count <= 0) return undefined;
+  const msg =
+    count === 1
+      ? `1 element is in a slot ${layoutName} doesn't have`
+      : `${count} elements are in slots ${layoutName} doesn't have`;
+  return { msg, kind: 'info' };
+}
+
+function countUndeclaredSlots(kids: readonly Node[], declaredSlots: readonly string[]): number {
+  const declared = new Set(declaredSlots);
+  return kids.reduce((n, child) => (declared.has(slotKeyOf(child)) ? n : n + 1), 0);
+}
+
+export function changeLayout(
+  model: PageModel,
+  layout: LayoutChoice,
+  options: ChangeLayoutOptions = {},
+): ChangeLayoutResult {
+  let toast: Toast | undefined;
+  const next = producePageModel(model, (draft) => {
+    if (draft.format === 'md' || draft.format === 'mdx') {
+      const rel = layout ? layout.relativePath ?? layout.importPath : null;
+      draft.extraFrontmatter = withLayoutField(draft.extraFrontmatter, rel);
+      draft.layoutPath = rel;
+      if (!layout) toast = { msg: 'Removed layout', kind: 'info' };
+      return;
+    }
+    if (!layout) {
+      const found = findParentList(draft, 'layout');
+      if (found) {
+        const node = found.list[found.index];
+        const kids = childrenOf(node) || [];
+        kids.forEach(stripSlot);
+        found.list.splice(found.index, 1, ...kids);
+        toast = { msg: 'Removed layout', kind: 'info' };
+      }
+      pruneImports(draft);
+      return;
+    }
+    const existing = findNodeById(draft.nodes, 'layout');
+    if (existing) {
+      if (isTag(existing) && existing.name === layout.name) return;
+      if (isTag(existing)) existing.name = layout.name;
+    } else {
+      draft.nodes = [
+        { id: 'layout', kind: 'component', name: layout.name, props: {}, children: draft.nodes },
+      ];
+    }
+    if (!draft.imports.some((i) => i.name === layout.name)) {
+      draft.imports.push({ name: layout.name, path: layout.importPath });
+    }
+    pruneImports(draft);
+    const host = findNodeById(draft.nodes, 'layout');
+    const kids = host ? childrenOf(host) || [] : [];
+    if (options.declaredSlots) {
+      toast = undeclaredSlotNotice(layout.name, countUndeclaredSlots(kids, options.declaredSlots));
+    }
+  });
+  return { model: next, ...(toast ? { toast } : {}) };
+}
 
 // Whether a paste onto `host` lands inside it. Same content-model rule as
 // inserting: an <h2> pasted onto an <h2> goes beside it, since the browser

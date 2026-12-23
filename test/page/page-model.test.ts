@@ -735,14 +735,79 @@ describe('pageModel — changeLayout', () => {
     expect(next.imports).toEqual([{ name: 'Base', path: '@/layouts/Base.astro' }]);
   });
 
-  test('unwraps an existing layout and prunes its import', () => {
+  test('unwraps an existing layout, strips slot from released children, and notices', () => {
     const model = page(
-      [{ id: 'layout', kind: 'component', name: 'Base', props: {}, children: [element('h', 'h1')] }],
+      [{
+        id: 'layout',
+        kind: 'component',
+        name: 'Base',
+        props: {},
+        children: [
+          element('h', 'h1', { slot: str('header') }),
+          element('p', 'p'),
+        ],
+      }],
       { imports: [{ name: 'Base', path: '@/layouts/Base.astro' }] }
     );
-    const { model: next } = changeLayout(model, null);
-    expect(next.nodes.map((n) => n.id)).toEqual(['h']);
+    const { model: next, toast } = changeLayout(model, null);
+    expect(next.nodes.map((n) => n.id)).toEqual(['h', 'p']);
+    expect(propsOf(next.nodes[0])?.['slot']).toBeUndefined();
+    expect(propsOf(next.nodes[1])?.['slot']).toBeUndefined();
     expect(next.imports).toEqual([]);
+    expect(toast).toEqual({ msg: 'Removed layout', kind: 'info' });
+  });
+
+  test('keeps every child slot when the layout changes and notices undeclared ones', () => {
+    const model = page(
+      [{
+        id: 'layout',
+        kind: 'component',
+        name: 'Base',
+        props: {},
+        children: [
+          element('h', 'h1', { slot: str('header') }),
+          element('p', 'p'),
+          element('s', 'aside', { slot: str('sidebar') }),
+        ],
+      }],
+      { imports: [{ name: 'Base', path: '@/layouts/Base.astro' }] }
+    );
+    const { model: next, toast } = changeLayout(
+      model,
+      { name: 'Side', importPath: '@/layouts/Side.astro' },
+      { declaredSlots: ['sidebar', 'default'] },
+    );
+    expect(next.nodes[0]).toMatchObject({ id: 'layout', kind: 'component', name: 'Side' });
+    const kids = childrenOf(next.nodes[0])!;
+    expect(kids.map((n) => n.id)).toEqual(['h', 'p', 's']);
+    expect(propsOf(kids[0])?.['slot']).toEqual(str('header'));
+    expect(propsOf(kids[1])?.['slot']).toBeUndefined();
+    expect(propsOf(kids[2])?.['slot']).toEqual(str('sidebar'));
+    expect(toast).toEqual({ msg: "1 element is in a slot Side doesn't have", kind: 'info' });
+    expect(next.imports).toEqual([{ name: 'Side', path: '@/layouts/Side.astro' }]);
+  });
+
+  test('does not drop children when every slot is declared', () => {
+    const model = page(
+      [{
+        id: 'layout',
+        kind: 'component',
+        name: 'Base',
+        props: {},
+        children: [
+          element('h', 'h1', { slot: str('header') }),
+          element('p', 'p'),
+        ],
+      }],
+      { imports: [{ name: 'Base', path: '@/layouts/Base.astro' }] }
+    );
+    const { model: next, toast } = changeLayout(
+      model,
+      { name: 'Wide', importPath: '@/layouts/Wide.astro' },
+      { declaredSlots: ['header', 'default'] },
+    );
+    expect(childrenOf(next.nodes[0])!.map((n) => n.id)).toEqual(['h', 'p']);
+    expect(toast).toBeUndefined();
   });
 
   test('writes layout: into markdown frontmatter', () => {

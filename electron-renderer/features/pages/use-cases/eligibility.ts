@@ -33,7 +33,7 @@ export function canConvertNode(ctx: PageNodeContext): boolean {
 }
 
 export function canUnlinkNode(ctx: PageNodeContext): boolean {
-  if (!ctx.editable || !ctx.model || !ctx.nodeId) return false;
+  if (!ctx.editable || !ctx.model || !ctx.nodeId || ctx.nodeId === 'layout') return false;
   const node = nodeAt(ctx);
   return !!node && node.kind === 'component' && !node.dynamicTag && !node.astroAsset;
 }
