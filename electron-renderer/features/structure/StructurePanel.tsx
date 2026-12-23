@@ -8,10 +8,11 @@ import { getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type ClassRuleIndex, type StructureRow } from './rowList.ts';
+import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type ClassRuleIndex, type StructureFilter, type StructureRow } from './rowList.ts';
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
-import { selectLabelRenameTick, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
+import { selectLabelRenameTick, selectStructureSearchFocus, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
+import StructureSearchBar from './StructureSearchBar.tsx';
 import ElementMenu from './ElementMenu.tsx';
 import {
   elementMenuItems,
@@ -128,6 +129,7 @@ interface TreeCtx {
   onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
   onShowOnCanvas?: ((nodeId: string) => void) | undefined;
   onMoveInlineToElementClass?: ((nodeId: string) => void) | undefined;
+  searching: boolean;
 }
 
 // The page structure tree: layout wrapper + nested nodes (components,
@@ -192,7 +194,12 @@ export default function StructurePanel({
   const [allExpanded, setAllExpanded] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<StructureFilter>('all');
+  const searchRef = useRef<HTMLInputElement>(null);
   const labelRenameTick = useSelectionStore(selectLabelRenameTick);
+  const searchFocus = useSelectionStore(selectStructureSearchFocus);
+  const seenSearchFocus = useRef(0);
   const seenRenameTick = useRef(0);
   const draftFor = (nodeId: string): string => {
     const model = pageState?.editable ? pageState.model : null;
@@ -226,6 +233,12 @@ export default function StructurePanel({
     if (!labelRenameTick || !selectedId) return;
     startRename(selectedId);
   }, [labelRenameTick, selectedId, pageState]);
+  useExternalSync(() => {
+    if (searchFocus === seenSearchFocus.current) return;
+    seenSearchFocus.current = searchFocus;
+    if (!searchFocus) return;
+    searchRef.current?.focus();
+  }, [searchFocus]);
 
   // Arrow-key navigation from the selected node: ←/→ between siblings,
   // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
@@ -449,7 +462,10 @@ export default function StructurePanel({
     liveClassesById,
     liveTagsById,
     currentLayoutName,
+    query,
+    filter,
   });
+  const searching = query.trim() !== '';
 
   const treeCtx: TreeCtx = {
     selectedId,
@@ -484,10 +500,19 @@ export default function StructurePanel({
     onSetHidden,
     onShowOnCanvas,
     onMoveInlineToElementClass,
+    searching,
   };
 
   return (
     <>
+      <div className="structure-body">
+      <StructureSearchBar
+        query={query}
+        filter={filter}
+        inputRef={searchRef}
+        onQuery={setQuery}
+        onFilter={setFilter}
+      />
       <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
         <div
           className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
@@ -522,6 +547,7 @@ export default function StructurePanel({
             Drag components here
           </div>
         )}
+      </div>
       </div>
 
       {ctxMenu ? (
@@ -899,6 +925,7 @@ function StructureTree({
                 isDndPayload={ctx.isDndPayload}
                 performDrop={ctx.performDrop}
                 nodeById={ctx.nodeById}
+                searching={ctx.searching}
               />
             ) : null}
             <div className={wrapClass}>
@@ -950,6 +977,7 @@ function StructureTree({
                   onSetHidden: ctx.onSetHidden,
                   onShowOnCanvas: ctx.onShowOnCanvas,
                   onMoveInlineToElementClass: ctx.onMoveInlineToElementClass,
+                  searching: ctx.searching,
                 }}
               />
               {nested ? (
@@ -976,6 +1004,7 @@ function StructureTree({
                 isDndPayload={ctx.isDndPayload}
                 performDrop={ctx.performDrop}
                 nodeById={ctx.nodeById}
+                searching={ctx.searching}
               />
             ) : null}
           </React.Fragment>
@@ -1010,9 +1039,10 @@ interface GapProps {
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
+  searching: boolean;
 }
 
-function Gap({ parentId, index, slot, place, depth, dropTarget, setDropTarget, isDndPayload, performDrop, nodeById }: GapProps) {
+function Gap({ parentId, index, slot, place, depth, dropTarget, setDropTarget, isDndPayload, performDrop, nodeById, searching }: GapProps) {
   const active =
     dropTarget &&
     dropTarget.parentId === parentId &&
@@ -1027,13 +1057,13 @@ function Gap({ parentId, index, slot, place, depth, dropTarget, setDropTarget, i
       data-drop-place={active ? place : undefined}
       style={depth ? { marginLeft: `calc(var(--structure-row-indent) * ${depth})` } : undefined}
       onDragOver={(e) => {
-        if (ok && isDndPayload(e)) {
+        if (!searching && ok && isDndPayload(e)) {
           e.preventDefault();
           e.stopPropagation();
           setDropTarget({ parentId, index, place, ...slotField });
         }
       }}
-      onDrop={(e) => ok && performDrop(e, { parentId, index, ...slotField })}
+      onDrop={(e) => !searching && ok && performDrop(e, { parentId, index, ...slotField })}
     >
       {active && <div className="drop-indicator" />}
     </div>

@@ -707,6 +707,16 @@ async function wheel(argv) {
   });
 }
 
+async function boxCenter(cdp, node) {
+  const objectId = await objectIdFor(cdp, node);
+  const box = await cdp.send('Runtime.callFunctionOn', {
+    objectId,
+    functionDeclaration: 'function () { const r = this.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }',
+    returnByValue: true,
+  });
+  return box.result.value;
+}
+
 async function hover(argv) {
   const role = flag(argv, '--role');
   const name = flag(argv, '--name');
@@ -714,16 +724,52 @@ async function hover(argv) {
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
     const node = pickNode(matches, role, name, indexFlag);
-    const objectId = await objectIdFor(cdp, node);
-    const box = await cdp.send('Runtime.callFunctionOn', {
-      objectId,
-      functionDeclaration: 'function () { const r = this.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }',
-      returnByValue: true,
-    });
-    const x = box.result.value.x;
-    const y = box.result.value.y;
+    const { x, y } = await boxCenter(cdp, node);
     await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
     process.stdout.write(`hovered ${role} ${JSON.stringify(name)}\n`);
+  });
+}
+
+async function drag(argv) {
+  const role = flag(argv, '--role');
+  const name = flag(argv, '--name');
+  const dx = Number(flag(argv, '--dx'));
+  const dy = Number(flag(argv, '--dy'));
+  const indexFlag = optionalFlag(argv, '--index');
+  const shot = optionalFlag(argv, '--path');
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) die('--dx and --dy must be numbers.');
+  await withPage(async (cdp) => {
+    const matches = findNodes(await axTree(cdp), role, name);
+    const node = pickNode(matches, role, name, indexFlag);
+    const { x, y } = await boxCenter(cdp, node);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    const steps = 12;
+    for (let i = 1; i <= steps; i += 1) {
+      await cdp.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved',
+        x: x + (dx * i) / steps,
+        y: y + (dy * i) / steps,
+        button: 'left',
+        buttons: 1,
+      });
+      await sleep(16);
+    }
+    if (shot) {
+      const out = artifactPath(shot);
+      const result = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      fs.mkdirSync(path.dirname(out), { recursive: true });
+      fs.writeFileSync(out, Buffer.from(result.data, 'base64'));
+      process.stdout.write(`${out}\n`);
+    }
+    await cdp.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased',
+      x: x + dx,
+      y: y + dy,
+      button: 'left',
+      clickCount: 1,
+    });
+    process.stdout.write(`dragged ${role} ${JSON.stringify(name)} by ${dx},${dy}\n`);
   });
 }
 
@@ -784,6 +830,7 @@ const usage = `Usage:
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
   control-atomcrafter browser hover --role <role> --name <name> [--index <n>]
+  control-atomcrafter browser drag --role <role> --name <name> --dx <px> --dy <px> [--index <n>] [--path <file.png>]
   control-atomcrafter browser move --x <px> --y <px>
   control-atomcrafter browser wheel --x <px> --y <px> [--delta <py>] [--delta-x <px>]
   control-atomcrafter browser record start --path <file.mp4>
@@ -799,6 +846,7 @@ else if (command === 'browser' && sub === 'click') await click(rest);
 else if (command === 'browser' && sub === 'fill') await fill(rest);
 else if (command === 'browser' && sub === 'press') await press(rest);
 else if (command === 'browser' && sub === 'hover') await hover(rest);
+else if (command === 'browser' && sub === 'drag') await drag(rest);
 else if (command === 'browser' && sub === 'move') await move(rest);
 else if (command === 'browser' && sub === 'wheel') await wheel(rest);
 else if (command === 'browser' && sub === 'record' && rest[0] === 'start') await startRecording(rest.slice(1));

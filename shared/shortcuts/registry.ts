@@ -175,10 +175,11 @@ export const SHORTCUTS: Shortcut[] = [
     id: 'insert',
     label: 'Insert Element…',
     description: 'Open the insert palette.',
-    keys: ['CmdOrCtrl+E', 'CmdOrCtrl+F'],
+    keys: ['CmdOrCtrl+E'],
     category: 'structure',
     scope: ['!cms', 'not-in-code-editor', '!preview'],
   },
+  { id: 'focusStructureSearch', label: 'Search Structure', description: 'Focus the Structure search field.', keys: ['CmdOrCtrl+F'], category: 'structure', scope: ['!cms', 'not-in-code-editor', '!preview'] },
   {
     id: 'makeComponent',
     label: 'Convert to Component…',

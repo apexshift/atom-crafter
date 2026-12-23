@@ -427,6 +427,113 @@ describe('structureRows', () => {
     const map = slotDataFromInsertables([host], [{ name: 'Card', slots: ['header', 'footer'] }]);
     expect([...map.get('card') ?? []]).toEqual(['header', 'footer']);
   });
+
+  test('search matches labels, tags, and the element class', () => {
+    const ace = 'ace-8oo2erj1';
+    const tree = el('html', 'html', [
+      comment('n1', 'Banner'),
+      el('title', 'h1', [], `${ace} hero`),
+    ]);
+    const byLabel = rows([tree], { query: 'banner' });
+    expect(byLabel.find((row) => row.nodeId === 'title')?.searchHit).toBe('match');
+    const byTag = rows([tree], { query: 'h1' });
+    expect(byTag.find((row) => row.nodeId === 'title')?.searchHit).toBe('match');
+    const byClass = rows([tree], { query: ace });
+    expect(byClass.find((row) => row.nodeId === 'title')?.searchHit).toBe('match');
+    expect(byClass.find((row) => row.nodeId === 'title')?.label).not.toContain('ace-');
+  });
+
+  test('matches are marked, ancestors are dimmed, and a collapsed parent of a match opens', () => {
+    const tree = el('html', 'html', [
+      el('head', 'head'),
+      el('body', 'body', [el('title', 'h1', [], 'hero')]),
+    ]);
+    expect(rows([tree]).some((row) => row.nodeId === 'title')).toBe(false);
+    const found = rows([tree], { query: 'hero' });
+    expect(found.map((row) => `${row.nodeId}:${row.searchHit}`)).toEqual([
+      'html:dim',
+      'body:dim',
+      'title:match',
+    ]);
+    expect(found.find((row) => row.nodeId === 'body')?.collapsed).toBe(false);
+    expect(found.find((row) => row.nodeId === 'html')?.collapsed).toBe(false);
+  });
+
+  test('each filter keeps the matching kind and dims ancestors', () => {
+    const ace = 'ace-8oo2erj1';
+    const index = rules([ace, 'hero']);
+    const inline: Node = {
+      id: 'paint',
+      kind: 'element',
+      name: 'span',
+      props: { style: { type: 'string', value: 'color: red' } },
+      children: [],
+    };
+    const tree = el('html', 'html', [
+      comment('n1', 'Hero'),
+      el('title', 'h1', [], ace),
+      { id: 'copy', kind: 'text', value: 'Hello' },
+      { id: 'btn', kind: 'component', name: 'Button', props: {}, children: [] },
+      el('hid', 'div'),
+      el('ghost', 'div'),
+      el('own', 'div', [], ace),
+      el('from-shared', 'div', [], 'hero'),
+      el('mixed', 'div', [], `${ace} hero`),
+      inline,
+    ]);
+    const extra = {
+      classesWithRules: index,
+      siteHidden: new Set(['hid']),
+      canvasHidden: new Set(['ghost']),
+    };
+    const ids = (filter: NonNullable<StructureRowsInput['filter']>) =>
+      rows([tree], { ...extra, filter })
+        .filter((row) => row.searchHit === 'match')
+        .map((row) => row.nodeId);
+
+    expect(ids('elements')).toEqual([
+      'html',
+      'title',
+      'hid',
+      'ghost',
+      'own',
+      'from-shared',
+      'mixed',
+      'paint',
+    ]);
+    expect(ids('components')).toEqual(['btn']);
+    expect(ids('text')).toEqual(['copy']);
+    expect(ids('hidden')).toEqual(['hid', 'ghost']);
+    expect(ids('labelled')).toEqual(['title']);
+    expect(ids('styled')).toEqual(['title', 'own', 'from-shared', 'mixed', 'paint']);
+    expect(ids('styled-element')).toEqual(['title', 'own', 'mixed']);
+    expect(ids('styled-shared')).toEqual(['from-shared', 'mixed']);
+    expect(ids('styled-inline')).toEqual(['paint']);
+    const hidden = rows([tree], { ...extra, filter: 'hidden' });
+    expect(hidden.find((row) => row.nodeId === 'html')?.searchHit).toBe('dim');
+    expect(hidden.some((row) => row.nodeId === 'copy')).toBe(false);
+  });
+
+  test('Hidden matches site hide and canvas hide, and not a row that is only CSS-hidden', () => {
+    const node = el('hero', 'div', [], 'hero');
+    const cssAtBreakpoint = rules(['hero'], { breakpoints: ['(max-width: 768px)'] });
+    const site = rows([node], { siteHidden: new Set(['hero']), filter: 'hidden' });
+    expect(site[0]?.searchHit).toBe('match');
+    const canvas = rows([node], { canvasHidden: new Set(['hero']), filter: 'hidden' });
+    expect(canvas[0]?.searchHit).toBe('match');
+    const cssDrawn = rows([node], {
+      classesWithRules: cssAtBreakpoint,
+      cssHidden: new Set(['hero']),
+    });
+    expect(cssDrawn[0]?.cssHidden).toBe(true);
+    expect(cssDrawn[0]?.searchHit).toBe(null);
+    const cssOnly = rows([node], {
+      classesWithRules: cssAtBreakpoint,
+      cssHidden: new Set(['hero']),
+      filter: 'hidden',
+    });
+    expect(cssOnly.some((row) => row.nodeId === 'hero' && row.searchHit === 'match')).toBe(false);
+  });
 });
 
 describe('firstSharedClass', () => {

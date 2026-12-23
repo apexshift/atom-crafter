@@ -6,6 +6,7 @@ import { matchEvent, type AppMode, isInTextField, isInStructure, register } from
 import { styleFieldOwnsAppUndo } from '../../app/pageStyleUndo.ts';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
+import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from '../../client/page/usePageStore';
 import { hasProps } from '../../../engine/page/node.ts';
@@ -67,7 +68,7 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, makeComponent, editCodeForSelection, focusSelectorField, hideElement — dispatched through the matcher.
+  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, focusStructureSearch, makeComponent, editCodeForSelection, focusSelectorField, hideElement — dispatched through the matcher.
   useDomListener(() => document, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return;
     const command = matchEvent(e, appModeRef.current);
@@ -87,6 +88,12 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         if (!pageStateRef.current.pageState?.editable) return;
         e.preventDefault();
         setInsertOpen(true);
+        return;
+      }
+      case 'focusStructureSearch': {
+        e.preventDefault();
+        useWorkspaceStore.getState().setView('manager', STRUCTURE_TAB);
+        useSelectionStore.getState().setStructureSearchFocus((n) => n + 1);
         return;
       }
       case 'makeComponent': {
@@ -169,6 +176,10 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
       if (!selId || selId === 'frontmatter') return;
       if (!pageStateRef.current.pageState?.editable) return;
       useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
+    });
+    register('focusStructureSearch', () => {
+      useWorkspaceStore.getState().setView('manager', STRUCTURE_TAB);
+      useSelectionStore.getState().setStructureSearchFocus((n) => n + 1);
     });
   }, [undo, redo]);
 

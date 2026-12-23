@@ -111,7 +111,7 @@ function sharedClause(stripe: StyleStripe): string {
   return names ? `Shared: ${names}` : 'Shared class';
 }
 
-function classNamesOf(node: Node, live: readonly string[] | undefined): string[] {
+export function classNamesOf(node: Node, live: readonly string[] | undefined): string[] {
   const names: string[] = [];
   if (hasProps(node) && node.props) {
     for (const name of [...namesIn(node.props['class']), ...namesIn(node.props['class:list'])]) {

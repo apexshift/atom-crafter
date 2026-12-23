@@ -20,7 +20,8 @@ import {
   type StructureRowIcon,
   type StructureRowKind,
 } from './rowFace.ts';
-import { NO_STRIPE, rowStripe, type ClassRuleIndex, type StyleStripe } from './rowStripe.ts';
+import { applyStructureSearch, structureSearchActive, type StructureFilter, type StructureSearchHit } from './rowSearch.ts';
+import { classNamesOf, NO_STRIPE, rowStripe, type ClassRuleIndex, type StyleStripe } from './rowStripe.ts';
 
 export type StructureBox = 'layout' | 'component' | 'slot' | 'undeclared';
 
@@ -35,6 +36,13 @@ export {
   STRUCTURE_INDENT_PX,
 } from './rowFace.ts';
 export { NO_STRIPE, rowStripe, stripeTooltip } from './rowStripe.ts';
+export {
+  STRUCTURE_FILTER_ROWS,
+  structureSearchActive,
+  type StructureFilter,
+  type StructureFilterRow,
+  type StructureSearchHit,
+} from './rowSearch.ts';
 export type {
   StructureChip,
   StructureChipTone,
@@ -72,7 +80,10 @@ export type StructureRow = {
   box: StructureBox | null;
   siteHidden: boolean;
   canvasHidden: boolean;
+  cssHidden: boolean;
   stripe: StyleStripe;
+  labelled: boolean;
+  searchHit: StructureSearchHit;
 };
 
 export type StructureRowsInput = {
@@ -81,12 +92,15 @@ export type StructureRowsInput = {
   classesWithRules?: ClassRuleIndex | undefined;
   siteHidden: ReadonlySet<string>;
   canvasHidden: ReadonlySet<string>;
+  cssHidden?: ReadonlySet<string> | undefined;
   collapsed?: ReadonlyMap<string, boolean> | undefined;
   beforeIds?: ReadonlySet<string> | null | undefined;
   afterIds?: ReadonlySet<string> | null | undefined;
   liveClassesById?: ReadonlyMap<string, string[]> | null | undefined;
   liveTagsById?: ReadonlyMap<string, string> | null | undefined;
   currentLayoutName?: string | null | undefined;
+  query?: string | undefined;
+  filter?: StructureFilter | undefined;
 };
 
 const EMPTY_SLOTS: ReadonlyMap<string, readonly string[]> = new Map();
@@ -213,10 +227,16 @@ export function siteHiddenIdsOf(nodes: readonly Node[]): Set<string> {
   return ids;
 }
 
+const SEARCH_IDLE = { labelled: false, searchHit: null, cssHidden: false } as const;
+
 export function structureRows(input: StructureRowsInput): StructureRow[] {
   const rows: StructureRow[] = [];
   const slotData = input.slotData ?? EMPTY_SLOTS;
   const classesWithRules = input.classesWithRules ?? EMPTY_INDEX;
+  const query = input.query ?? '';
+  const filter = input.filter ?? 'all';
+  const searching = structureSearchActive(query, filter);
+  const classNamesByNode = new Map<string, readonly string[]>();
   const walk = (
     nodes: readonly Node[],
     parentKey: string | null,
@@ -255,9 +275,10 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         (declared?.length ?? 0) >= 2;
       const box: StructureBox | null = isLayout ? 'layout' : showLanes ? 'component' : null;
       const showChildren = showModel || hasBefore || hasAfter || showLanes;
-      const collapsed = isCollapsed(node, isRoot, input.collapsed);
+      const collapsed = searching ? false : isCollapsed(node, isRoot, input.collapsed);
       const expandable = !isRoot && showChildren;
       const key = node.id;
+      classNamesByNode.set(node.id, classNamesOf(node, live));
       const row: StructureRow = {
         key,
         nodeId: node.id,
@@ -284,7 +305,10 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         box,
         siteHidden: input.siteHidden.has(node.id),
         canvasHidden: input.canvasHidden.has(node.id),
+        cssHidden: input.cssHidden?.has(node.id) ?? false,
         stripe: rowStripe(node, classesWithRules, live),
+        labelled: !!note,
+        searchHit: null,
       };
       rows.push(row);
       if (!showChildren || collapsed) return;
@@ -319,6 +343,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           siteHidden: false,
           canvasHidden: false,
           stripe: NO_STRIPE,
+          ...SEARCH_IDLE,
         });
       }
       if (showLanes && declared) {
@@ -354,6 +379,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             siteHidden: false,
             canvasHidden: false,
             stripe: NO_STRIPE,
+            ...SEARCH_IDLE,
           });
           walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
         }
@@ -386,6 +412,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             siteHidden: false,
             canvasHidden: false,
             stripe: NO_STRIPE,
+            ...SEARCH_IDLE,
           });
           walk(undeclared, undeclaredKey, host.id, 0, childAria + 1, null, kids);
         }
@@ -420,12 +447,13 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           siteHidden: false,
           canvasHidden: false,
           stripe: NO_STRIPE,
+          ...SEARCH_IDLE,
         });
       }
     });
   };
   walk(input.nodes, null, null, 0, 0, null);
-  return rows;
+  return applyStructureSearch(rows, query, filter, classNamesByNode);
 }
 
 export function findNodeIn(nodes: readonly Node[], id: string): Node | null {

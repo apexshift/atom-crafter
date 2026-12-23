@@ -22,6 +22,7 @@ beforeEach(() => {
     classFocus: 0,
     contentFocus: 0,
     labelRenameTick: 0,
+    structureSearchFocus: 0,
   });
 });
 
@@ -221,5 +222,11 @@ describe('useSelectionStore — focus impulse counters', () => {
     expect(useSelectionStore.getState().labelRenameTick).toBe(0);
     useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
     expect(useSelectionStore.getState().labelRenameTick).toBe(1);
+  });
+
+  test('setStructureSearchFocus increments via updater', () => {
+    expect(useSelectionStore.getState().structureSearchFocus).toBe(0);
+    useSelectionStore.getState().setStructureSearchFocus((n) => n + 1);
+    expect(useSelectionStore.getState().structureSearchFocus).toBe(1);
   });
 });
