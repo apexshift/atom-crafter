@@ -56,27 +56,65 @@ describe('dropPlaceOnRow', () => {
 
   test('matches inside, before, and after hits on the same row', () => {
     const inside: StructureDropHit = { intoId: 'div', place: 'inside', valid: true };
-    expect(dropPlaceOnRow(inside, row, 2)).toEqual({ place: 'inside', valid: true });
-    const before: StructureDropHit = { parentId: 'body', index: 1, place: 'before', valid: false };
-    expect(dropPlaceOnRow(before, row, 2)).toEqual({ place: 'before', valid: false });
-    const after: StructureDropHit = { parentId: 'body', index: 2, place: 'after', valid: true };
-    expect(dropPlaceOnRow(after, row, 2)).toEqual({ place: 'after', valid: true });
+    expect(dropPlaceOnRow(inside, row)).toEqual({ place: 'inside', valid: true });
+    const before: StructureDropHit = {
+      parentId: 'body',
+      index: 1,
+      place: 'before',
+      valid: false,
+      rowKey: 'div',
+    };
+    expect(dropPlaceOnRow(before, row)).toEqual({ place: 'before', valid: false });
+    const after: StructureDropHit = {
+      parentId: 'body',
+      index: 2,
+      place: 'after',
+      valid: true,
+      rowKey: 'div',
+    };
+    expect(dropPlaceOnRow(after, row)).toEqual({ place: 'after', valid: true });
   });
 
   test('ignores a hit aimed at a different parent or node', () => {
     expect(
-      dropPlaceOnRow({ intoId: 'span', place: 'inside', valid: true }, row, 2),
+      dropPlaceOnRow({ intoId: 'span', place: 'inside', valid: true }, row),
     ).toBeNull();
     expect(
-      dropPlaceOnRow({ parentId: 'html', index: 1, place: 'before', valid: true }, row, 2),
+      dropPlaceOnRow({ parentId: 'html', index: 1, place: 'before', valid: true, rowKey: 'html' }, row),
     ).toBeNull();
   });
 
   test('a slot row matches inside on its own key', () => {
     const slot = { ...row, key: 'layout::slot::default', kind: 'slot' };
     expect(
-      dropPlaceOnRow({ intoId: 'layout::slot::default', place: 'inside', valid: true }, slot, 0),
+      dropPlaceOnRow({ intoId: 'layout::slot::default', place: 'inside', valid: true }, slot),
     ).toEqual({ place: 'inside', valid: true });
+  });
+
+  test('before and after bind to the hovered row key so a slot title does not share the line', () => {
+    const slot = {
+      key: 'card::slot::default',
+      nodeId: 'card',
+      kind: 'slot',
+      dropParentId: 'card',
+      dropIndex: 0,
+    };
+    const nested = {
+      key: 'nested',
+      nodeId: 'nested',
+      kind: 'component',
+      dropParentId: 'card',
+      dropIndex: 0,
+    };
+    const afterNested: StructureDropHit = {
+      parentId: 'card',
+      index: 1,
+      place: 'after',
+      valid: true,
+      rowKey: 'nested',
+    };
+    expect(dropPlaceOnRow(afterNested, nested)).toEqual({ place: 'after', valid: true });
+    expect(dropPlaceOnRow(afterNested, slot)).toBeNull();
   });
 });
 

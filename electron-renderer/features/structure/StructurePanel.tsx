@@ -1085,7 +1085,7 @@ function StructureTree({
           kids[index + 1]?.dropIndex,
           row.trailingDropIndex,
         );
-        const hit = dropPlaceOnRow(ctx.dropTarget, row, afterDropIndex);
+        const hit = dropPlaceOnRow(ctx.dropTarget, row);
         const wrapStyle: React.CSSProperties & { '--structure-indent': string } = {
           '--structure-indent': `${row.indentPx}px`,
           ...(row.box === 'component' ? { marginLeft: row.indentPx } : {}),

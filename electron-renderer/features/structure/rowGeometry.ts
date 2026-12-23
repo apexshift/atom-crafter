@@ -8,8 +8,8 @@ export const STRUCTURE_HOST_MIN_PX = 260;
 export type RowZone = 'before' | 'inside' | 'after';
 
 export type StructureDropHit =
-  | { intoId: string; place: 'inside'; valid: boolean; parentId?: undefined; index?: undefined; slot?: undefined }
-  | { parentId: string | null; index: number; place: 'before' | 'after'; valid: boolean; slot?: string | null; intoId?: undefined };
+  | { intoId: string; place: 'inside'; valid: boolean; parentId?: undefined; index?: undefined; slot?: undefined; rowKey?: undefined }
+  | { parentId: string | null; index: number; place: 'before' | 'after'; valid: boolean; slot?: string | null; intoId?: undefined; rowKey?: string }
 
 export function rowIndentPx(isRoot: boolean, depth: number): number {
   if (isRoot) return 0;
@@ -63,8 +63,7 @@ export function dropTargetForZone(
 
 export function dropPlaceOnRow(
   hit: StructureDropHit | null,
-  row: { key: string; nodeId: string; kind: string; dropParentId: string | null; dropIndex: number },
-  afterIndex: number,
+  row: { key: string; nodeId: string; kind: string },
 ): { place: RowZone; valid: boolean } | null {
   if (!hit) return null;
   if (hit.place === 'inside') {
@@ -72,8 +71,7 @@ export function dropPlaceOnRow(
     if (hit.intoId === into) return { place: 'inside', valid: hit.valid };
     return null;
   }
-  if (hit.parentId !== row.dropParentId) return null;
-  if (hit.place === 'before' && hit.index === row.dropIndex) return { place: 'before', valid: hit.valid };
-  if (hit.place === 'after' && hit.index === afterIndex) return { place: 'after', valid: hit.valid };
-  return null;
+  if (hit.rowKey !== row.key) return null;
+  if (hit.place === 'before') return { place: 'before', valid: hit.valid };
+  return { place: 'after', valid: hit.valid };
 }

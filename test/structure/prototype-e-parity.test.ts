@@ -90,8 +90,11 @@ describe('prototype E tree geometry', () => {
     expect(slotGuide).toContain('bottom: 18px');
     const nestedHost = ruleBody(css, '.structure-slot-track .structure-host-box.is-component::before');
     expect(nestedHost).toContain('top: 17px');
+    expect(ruleBody(css, '.structure-host-box.is-component')).toContain(
+      'min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)',
+    );
     expect(ruleBody(css, '.structure-slot-track > .structure-host-box.is-component')).toContain(
-      'min-width: max(calc(100% - var(--structure-indent)), 260px)',
+      'min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)',
     );
     expect(ruleBody(css, '.structure-host-box.is-component .structure-slot-box')).toContain(
       'min-width: max(100%, 240px)',
@@ -119,6 +122,7 @@ describe('prototype E drop zones and hover actions', () => {
     expect(css).not.toContain('.nav-gap {');
     expect(tree).not.toContain('function Gap');
     expect(card).toContain('dropTargetForZone(zone, row');
+    expect(card).toContain('rowKey: row.key');
   });
 
   test('hover actions are a 12px expand-all, a vertical kebab 2px below the trigger, and a 10px fade', () => {
@@ -132,13 +136,27 @@ describe('prototype E drop zones and hover actions', () => {
     expect(tokens).toContain('--structure-kebab: 14px');
     expect(tokens).toContain('--structure-action-fade: 10px');
     expect(ruleBody(css, '.structure-row-actions')).toContain(
-      'background: linear-gradient(to right, transparent, var(--color-structure-action-hover) 10px)',
+      'background: linear-gradient(to right, transparent, var(--structure-action-fill) 10px)',
     );
-    expect(ruleBody(css, '.structure-node.selected .structure-row-actions')).toContain(
-      'var(--color-structure-action-selected)',
+    expect(css).toContain('--structure-action-fill: var(--color-structure-action-hover)');
+    expect(ruleBody(css, '.structure-node.selected')).toContain(
+      '--structure-action-fill: var(--color-structure-action-selected)',
     );
-    expect(primitive).toContain('--primitive-green-fade-selected: #20382a');
-    expect(primitive).toContain('--primitive-green-fade-layout:   #1f2a23');
+    expect(ruleBody(css, '.structure-host-box.is-layout > .structure-node')).toContain(
+      '--structure-action-fill: var(--color-structure-action-layout)',
+    );
+    expect(ruleBody(css, '.structure-host-box.is-component > .structure-node')).toContain(
+      '--structure-action-fill: var(--color-structure-action-component)',
+    );
+    expect(tokens).toContain('--color-structure-action-hover: var(--color-bg-hover)');
+    expect(tokens).toContain('--color-structure-action-component:');
+    expect(tokens).toContain('--color-structure-action-host-selected:');
+    expect(tokens).toMatch(
+      /--color-structure-action-layout:[\s\S]{0,80}transparent/,
+    );
+    expect(tokens).not.toMatch(
+      /--color-structure-action-layout:[\s\S]{0,80}--color-bg-surface/,
+    );
   });
 });
 
@@ -174,6 +192,14 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
     expect(css).not.toContain('.structure-node:hover .structure-stripe-tip');
     expect(ruleBody(css, '.structure-stripe-tip')).toContain('pointer-events: none');
     expect(ruleBody(css, '.structure-stripe-tip')).toContain('bottom: calc(100% + var(--space-2))');
+    expect(ruleBody(css, '.structure-stripe-hit::after')).toContain('bottom: 100%');
+    expect(ruleBody(css, '.structure-stripe-hit::after')).toContain('height: var(--space-2)');
+    expect(css).toContain(
+      '.structure-stripe-hit:hover .structure-stripe-tip,\n.structure-stripe-hit:focus-within .structure-stripe-tip',
+    );
+    expect(css).toMatch(
+      /\.structure-stripe-hit:hover \.structure-stripe-tip[\s\S]{0,180}pointer-events: auto/,
+    );
     expect(ruleBody(css, '.structure-node:focus-visible')).toContain('outline: 2px solid');
   });
 
@@ -237,6 +263,14 @@ describe('prototype E computed layout', () => {
                     <span class="drag-handle" id="nested-chevron" role="button"></span>
                   </div>
                 </div>
+              </div>
+            </div>
+            <div class="structure-guided-wrap" id="plain-wrap" style="--structure-indent: 22px">
+              <div class="structure-node" id="plain-div"></div>
+            </div>
+            <div class="structure-host-box is-component" id="under-div-host" style="--structure-indent: 22px; margin-left: 22px">
+              <div class="structure-node" id="under-div-head">
+                <span class="drag-handle" id="under-div-chevron" role="button"></span>
               </div>
             </div>
             <div class="structure-host-box is-layout" id="layout-host" style="--structure-indent: 0px">
@@ -345,13 +379,27 @@ describe('prototype E computed layout', () => {
     ).toBe('calc(-1 * var(--space-3))');
   });
 
-  test('only layout host headers pin the chevron; nested component hosts keep the gutter', () => {
+  test('layout and component host headers pin a static 16px chevron', () => {
     mount();
     expect(cs('layout-chevron', 'position')).toBe('static');
     expect(cs('layout-chevron', 'width')).toBe('16px');
-    expect(cs('nested-chevron', 'position')).toBe('absolute');
-    expect(cs('nested-chevron', 'width')).toBe('18px');
-    expect(cs('nested-chevron', 'left')).toBe('-22px');
+    expect(cs('nested-chevron', 'position')).toBe('static');
+    expect(cs('nested-chevron', 'width')).toBe('16px');
+    expect(cs('under-div-chevron', 'position')).toBe('static');
+    expect(cs('under-div-chevron', 'width')).toBe('16px');
+  });
+
+  test('every indented component host subtracts indent from its width', () => {
+    mount();
+    expect(specified('.structure-host-box.is-component', 'min-width')).toBe(
+      'max(calc(100% - var(--structure-indent, 0px)), 260px)',
+    );
+    expect(cs('under-div-host', 'margin-left')).toBe('22px');
+    const under = host.querySelector('#under-div-host');
+    expect(under instanceof Element).toBe(true);
+    if (under instanceof Element) {
+      expect(getComputedStyle(under).getPropertyValue('--structure-indent').trim()).toBe('22px');
+    }
   });
 
   test('the stripe tooltip does not steal pointer events and sits left of the chip', () => {
@@ -362,6 +410,8 @@ describe('prototype E computed layout', () => {
     const style = getComputedStyle(tip);
     expect(style.pointerEvents).toBe('none');
     expect(specified('.structure-stripe-tip', 'bottom')).toBe('calc(100% + var(--space-2))');
+    expect(specified('.structure-stripe-hit::after', 'bottom')).toBe('100%');
+    expect(specified('.structure-stripe-hit::after', 'height')).toBe('var(--space-2)');
     expect(cs('stripe', 'left')).toBe('-4px');
     expect(cs('chevron', 'left')).toBe('-22px');
     expect(cs('chevron', 'width')).toBe('18px');

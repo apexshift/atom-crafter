@@ -1657,6 +1657,7 @@
   border-radius: var(--radius-xs);
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-surface);
+  --structure-action-fill: var(--color-bg-surface);
   cursor: pointer;
   color: var(--nav-node-color);
   width: fit-content;
@@ -1686,6 +1687,14 @@
   bottom: 3px;
   width: 8px;
   z-index: 1;
+}
+.structure-stripe-hit::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 8px;
+  bottom: 100%;
+  height: var(--space-2);
 }
 .structure-stripe {
   display: block;
@@ -1740,6 +1749,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  pointer-events: auto;
 }
 .structure-stripe-move {
   pointer-events: auto;
@@ -1755,6 +1765,10 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+.structure-node:hover,
+.structure-node:focus-within {
+  --structure-action-fill: var(--color-structure-action-hover);
+}
 .structure-node:hover {
   background: var(--color-bg-hover);
   border-color: var(--color-border-strong);
@@ -1762,6 +1776,7 @@
 }
 .structure-node.selected {
   background: var(--nav-node-bg-selected);
+  --structure-action-fill: var(--color-structure-action-selected);
   border-color: var(--structure-card-selected-border);
   color: var(--structure-chip-element);
 }
@@ -1990,17 +2005,11 @@ button.structure-chip:hover {
   padding-left: var(--structure-action-fade);
   border-radius: var(--radius-xs);
   opacity: 0;
-  background: linear-gradient(to right, transparent, var(--color-structure-action-hover) 10px);
+  background: linear-gradient(to right, transparent, var(--structure-action-fill) 10px);
 }
 .structure-node:hover .structure-row-actions,
 .structure-node:focus-within .structure-row-actions {
   opacity: 1;
-}
-.structure-node.selected .structure-row-actions {
-  background: linear-gradient(to right, transparent, var(--color-structure-action-selected) 10px);
-}
-.structure-host-box.is-layout > .structure-node .structure-row-actions {
-  background: linear-gradient(to right, transparent, var(--color-structure-action-layout) 10px);
 }
 .structure-node .row-action {
   position: static;
@@ -2123,6 +2132,7 @@ button.structure-chip:hover {
 }
 .structure-host-box.is-component {
   border-color: color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
+  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
 }
 .structure-host-box > .structure-node {
   width: auto;
@@ -2139,17 +2149,30 @@ button.structure-chip:hover {
   margin-left: calc(-1 * var(--space-3));
   margin-right: calc(-1 * var(--space-3));
 }
+.structure-host-box.is-layout > .structure-node {
+  --structure-action-fill: var(--color-structure-action-layout);
+}
 .structure-host-box.is-component > .structure-node {
   background: color-mix(in srgb, var(--structure-chip-component) 10%, transparent);
+  --structure-action-fill: var(--color-structure-action-component);
 }
 .structure-host-box > .structure-node:hover {
   background: color-mix(in srgb, var(--structure-chip-element) 12%, transparent);
 }
+.structure-host-box.is-layout > .structure-node:hover,
+.structure-host-box.is-layout > .structure-node:focus-within {
+  --structure-action-fill: var(--color-structure-action-layout-hover);
+}
 .structure-host-box.is-component > .structure-node:hover {
   background: color-mix(in srgb, var(--structure-chip-component) 14%, transparent);
 }
+.structure-host-box.is-component > .structure-node:hover,
+.structure-host-box.is-component > .structure-node:focus-within {
+  --structure-action-fill: var(--color-structure-action-component-hover);
+}
 .structure-host-box > .structure-node.selected {
   background: color-mix(in srgb, var(--structure-chip-element) 18%, transparent);
+  --structure-action-fill: var(--color-structure-action-host-selected);
 }
 .structure-host-box > .structure-node .icon {
   color: var(--structure-chip-element);
@@ -2160,7 +2183,7 @@ button.structure-chip:hover {
 .structure-host-box > .structure-node.selected .icon {
   color: var(--structure-chip-element);
 }
-.structure-host-box.is-layout > .structure-node .drag-handle[role="button"] {
+.structure-host-box > .structure-node .drag-handle[role="button"] {
   position: static;
   width: 16px;
   margin-right: 2px;
@@ -2223,7 +2246,7 @@ button.structure-chip:hover {
   max-width: none;
 }
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: max(calc(100% - var(--structure-indent)), 260px);
+  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
   max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {

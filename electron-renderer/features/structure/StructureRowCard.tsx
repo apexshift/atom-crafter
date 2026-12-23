@@ -129,6 +129,7 @@ export default function StructureRowCard({
           index: zone === 'before' ? row.dropIndex : ctx.afterDropIndex,
           place: zone,
           valid: ctx.acceptsParentDrag,
+          rowKey: row.key,
           ...slotField,
         });
       }}
