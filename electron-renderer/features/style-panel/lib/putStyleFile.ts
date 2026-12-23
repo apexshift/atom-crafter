@@ -1,3 +1,4 @@
+import { isOwnStyleWrite } from '../../../platform/styleDocSync.ts';
 import { styleRepo } from '../../../platform/styleRepo.ts';
 import { digestForWrite } from '../../../platform/writeDigest.ts';
 import { settleConflict } from '../../../primitives/ui/chooseWriteConflict.tsx';
@@ -20,7 +21,12 @@ export async function putStyleFile(args: {
   baseDigest: string | null;
   reload: () => Promise<void>;
 }): Promise<StylePut> {
-  const settled = await settleConflict(await writeOnce(args.path, args.css, args.baseDigest), {
+  const first = await writeOnce(args.path, args.css, args.baseDigest);
+  if (!first.ok && first.code === 'conflict' && isOwnStyleWrite(args.path, first.diskText, first.diskDigest)) {
+    await args.reload();
+    return { ok: false, reason: 'reloaded', message: 'Reloaded the file from disk.' };
+  }
+  const settled = await settleConflict(first, {
     filename: args.path,
     reload: () => args.reload(),
     overwrite: (diskDigest) => writeOnce(args.path, args.css, diskDigest),

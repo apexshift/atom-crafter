@@ -10,7 +10,7 @@ import {
   pasteNode,
 } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
 import { commitSheetEdits, type SheetText } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
-import { rememberStyleDoc } from '../../electron-renderer/platform/styleDocSync.ts';
+import { isOwnStyleWrite, rememberStyleDoc } from '../../electron-renderer/platform/styleDocSync.ts';
 import type { StyleRepo } from '../../electron-renderer/platform/styleRepo.ts';
 import type { MutationOpts, MutationResult } from '../../electron-renderer/features/pages/usePageModel.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
@@ -250,6 +250,8 @@ describe('commitSheetEdits', () => {
     await commitSheetEdits(repo, before, after);
     expect(open.css).toBe(after[0]?.css);
     expect(open.digest).toBe(diskDigest);
+    expect(isOwnStyleWrite(path, after[0]?.css ?? '', diskDigest)).toBe(true);
+    expect(isOwnStyleWrite(path, before[0]?.css ?? '')).toBe(false);
     const second = await repo.writeFile({ filePath: path, css: open.css, baseDigest: open.digest });
     expect(second.ok).toBe(true);
     if (second.ok) expect(second.value.ok).toBe(true);
