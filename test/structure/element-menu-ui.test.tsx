@@ -92,7 +92,7 @@ describe('structure — the element menu', () => {
       expect(fromClick?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
       expect(fromClick?.querySelector('.ctx-menu-sep')?.textContent).toBe('·');
       expect(fromClick?.querySelector('.ctx-menu-label')?.textContent).toBe('.card');
-      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
+      expect(groupsOf()).toEqual(['move', 'labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle(5);
@@ -103,7 +103,7 @@ describe('structure — the element menu', () => {
       const fromButton = document.querySelector('.ctx-menu');
       expect(fromButton?.getAttribute('aria-label')).toBe('div · .card');
       expect(fromButton?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
-      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
+      expect(groupsOf()).toEqual(['move', 'labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
     } finally {
       root.unmount();
       container.remove();
@@ -192,6 +192,32 @@ describe('structure — the element menu', () => {
       await act(async () => { changeItem!.click(); await settle(5); });
       expect(changed).toEqual([]);
       expect(document.querySelector('input[aria-label="Change img to…"]')).toBeNull();
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('the Move row offers four arrow buttons and Move down reorders siblings', async () => {
+    const moved: Array<{ id: string; dir: string }> = [];
+    const { container, root } = await setup({
+      onMoveStructure: (id: string, dir: string) => moved.push({ id, dir }),
+    });
+    try {
+      await rightClick(container, 'card');
+      const row = document.querySelector('[data-menu-group="move"] [aria-label="Move"]');
+      expect(row?.textContent).toContain('Move');
+      const labels = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-group="move"] [role="menuitem"]')]
+        .map((btn) => btn.getAttribute('aria-label'));
+      expect(labels).toEqual(['Move out', 'Move in', 'Move up', 'Move down']);
+      const arrows = [...document.querySelectorAll<HTMLButtonElement>('[data-menu-group="move"] [role="menuitem"]')]
+        .map((btn) => btn.textContent);
+      expect(arrows).toEqual(['←', '→', '↑', '↓']);
+      const down = document.querySelector<HTMLButtonElement>('[aria-label="Move down"]');
+      expect(down?.disabled).toBe(false);
+      await act(async () => { down!.click(); await settle(5); });
+      expect(moved).toEqual([{ id: 'card', dir: 'down' }]);
     } finally {
       root.unmount();
       container.remove();

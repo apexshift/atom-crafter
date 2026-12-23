@@ -28,6 +28,7 @@ import { schemaFor, commentAbove } from "./sessionInspectorView.ts";
 import { noteText } from "../../engine/drag/treeSelection.js";
 import { asPageNode } from "./panelAdapters.ts";
 import { insertNode, newId } from "../../engine/page/pageModel.ts";
+import { structureMove, STRUCTURE_MOVE_LABELS, type StructureMoveDir } from "../../engine/page/structureMove.ts";
 import { useSelectionStore } from "../client/selection/useSelectionStore.ts";
 import { styleBlockTarget } from "../features/style-panel/lib/style-surface.ts";
 import type { EditorPanelContextValue } from "./editorPanelContext.tsx";
@@ -239,6 +240,12 @@ export function useEditorSession(deps: EditorSessionDeps) {
     openNestedSchema: view.openNestedSchema,
     selectsComponentOrLayout: view.selectsComponentOrLayout,
     moveNode: deps.moveNode,
+    moveStructure: (nodeId: string, dir: StructureMoveDir) => {
+      applyMutation(
+        (model: PageModel) => structureMove(model, nodeId, dir, insertables),
+        { label: STRUCTURE_MOVE_LABELS[dir], immediate: true },
+      );
+    },
     removeNode: deps.removeNode,
     copyNode: edits.copyNode,
     duplicateNode: edits.duplicateNode,
@@ -364,6 +371,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     duplicateNode: edits.duplicateNode,
     pasteNode: edits.pasteNode,
     setNodesHidden: edits.setNodesHidden,
+    moveStructure: panelCtx.moveStructure,
     canUnlinkNode: edits.canUnlinkNode,
     unlinkNode: edits.unlinkNode,
     requestEditorMode: ide.requestEditorMode,

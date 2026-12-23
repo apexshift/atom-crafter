@@ -55,6 +55,32 @@ describe('element menu', () => {
       'structure',
       'components',
     ]);
+    const withMove = elementMenuItems(
+      { kind: 'element', chip: chip('h1'), hasKids: false },
+      {
+        ...caps,
+        move: {
+          out: { disabled: true, tooltip: 'This element has no parent to move out of.' },
+          in: { disabled: true, tooltip: 'There is no previous sibling to move into.' },
+          up: { disabled: true },
+          down: { disabled: true },
+        },
+      },
+    );
+    expect(groupedMenuItems(withMove).map((entry) => entry.group)).toEqual([
+      'move',
+      'labels-and-styles',
+      'clipboard',
+      'visibility',
+      'structure',
+      'components',
+    ]);
+    expect(withMove.filter((item) => item.group === 'move').map((item) => item.action)).toEqual([
+      'move-out',
+      'move-in',
+      'move-up',
+      'move-down',
+    ]);
   });
 
   test('fills existing actions and keeps Change tag in labels-and-styles', () => {

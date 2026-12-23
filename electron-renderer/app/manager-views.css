@@ -2198,6 +2198,42 @@ button.structure-chip {
 .ctx-menu-item.is-current {
   font-weight: var(--font-weight-semibold);
 }
+.ctx-menu-move {
+  cursor: default;
+}
+.ctx-menu-move:hover {
+  background: transparent;
+}
+.ctx-menu-move-btns {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 0;
+}
+.ctx-menu-move-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 27px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+.ctx-menu-move-btn:hover:not(:disabled):not(.disabled) {
+  background: var(--ctx-menu-item-bg-hover);
+}
+.ctx-menu-move-btn.disabled,
+.ctx-menu-move-btn:disabled {
+  color: var(--color-text-tertiary);
+  cursor: default;
+  background: transparent;
+}
 
 /* Code editor fallback (StructurePanel empty/code path) */
 /* Code editor fallback */

@@ -65,6 +65,7 @@ export type EditorPanelContextValue = {
   openNestedSchema: () => void;
   selectsComponentOrLayout: boolean;
   moveNode: StructureProps['onMoveNode'];
+  moveStructure: NonNullable<StructureProps['onMoveStructure']>;
   removeNode: StructureProps['onRemoveNode'];
   copyNode: StructureProps['onCopyNode'];
   duplicateNode: StructureProps['onDuplicateNode'];

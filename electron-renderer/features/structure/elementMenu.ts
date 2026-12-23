@@ -4,6 +4,11 @@ import {
   STRUCTURE_INSERT_REASONS,
   type StructureInsertAnchor,
 } from '../../../engine/page/structureInsert.ts';
+import {
+  structureMoveCaps,
+  type StructureMoveCap,
+  type StructureMoveDir,
+} from '../../../engine/page/structureMove.ts';
 import type { Insertable } from '../../../engine/page/insertable.ts';
 import type { PageModel } from '../../../engine/page/pageModel.ts';
 import { relatedTags } from '../../../engine/schema/tagFamilies.ts';
@@ -23,6 +28,10 @@ export const ELEMENT_MENU_GROUPS = [
 export type ElementMenuGroup = (typeof ELEMENT_MENU_GROUPS)[number];
 
 export type ElementMenuAction =
+  | 'move-out'
+  | 'move-in'
+  | 'move-up'
+  | 'move-down'
   | 'rename'
   | 'change-tag'
   | 'move-to-class'
@@ -69,6 +78,7 @@ export type ElementMenuCaps = {
   addChildSearch?: { disabled: boolean; tooltip?: string };
   insertAfter?: { disabled: boolean; tooltip?: string };
   insertAfterSearch?: { disabled: boolean; tooltip?: string };
+  move?: Record<StructureMoveDir, StructureMoveCap>;
 };
 
 export const CHANGE_TAG_DISABLED_HINT = 'This tag has no related tags.';
@@ -89,6 +99,7 @@ export function elementMenuItems(
 ): ElementMenuItem[] {
   const items: ElementMenuItem[] = [];
   const tag = row.chip?.title ?? null;
+  items.push(...moveItems(row.kind, caps.move));
   const showChangeTag = (row.kind === 'element' || row.kind === 'component') && !!tag;
   const canChange = chipCanChangeTag(row.kind, tag);
 
@@ -171,6 +182,50 @@ export function elementMenuItems(
   }
 
   return items;
+}
+
+const MOVE_ITEMS: Array<{
+  dir: StructureMoveDir;
+  action: ElementMenuAction;
+  label: string;
+  shortcut: string;
+}> = [
+  { dir: 'out', action: 'move-out', label: 'Move out', shortcut: '⇧⌘←' },
+  { dir: 'in', action: 'move-in', label: 'Move in', shortcut: '⇧⌘→' },
+  { dir: 'up', action: 'move-up', label: 'Move up', shortcut: '⇧⌘↑' },
+  { dir: 'down', action: 'move-down', label: 'Move down', shortcut: '⇧⌘↓' },
+];
+
+export function moveArrow(action: ElementMenuAction): string | null {
+  switch (action) {
+    case 'move-out':
+      return '←';
+    case 'move-in':
+      return '→';
+    case 'move-up':
+      return '↑';
+    case 'move-down':
+      return '↓';
+    default:
+      return null;
+  }
+}
+
+function moveItems(
+  kind: StructureRowKind,
+  caps: Record<StructureMoveDir, StructureMoveCap> | undefined,
+): ElementMenuItem[] {
+  if (!caps || kind === 'slot' || kind === 'undeclared') return [];
+  return MOVE_ITEMS.map((item) => {
+    const cap = caps[item.dir];
+    return {
+      action: item.action,
+      group: 'move' as const,
+      label: item.label,
+      shortcut: item.shortcut,
+      ...(cap.disabled ? { disabled: true, ...(cap.tooltip ? { tooltip: cap.tooltip } : {}) } : {}),
+    };
+  });
 }
 
 function insertItem(
