@@ -58,14 +58,18 @@ describe('layout menu', () => {
   });
 
   test('empty slot hints take leftover row space; the menu button does not', () => {
+    const lane = ruleBody('.structure-lane-head');
     const hint = ruleBody('.structure-lane-head .prop-preview');
+    expect(lane).toContain('flex-wrap: nowrap');
+    expect(lane).not.toContain('flex-wrap: wrap;');
     expect(hint).toContain('margin-left: auto');
     expect(hint).toContain('text-align: right');
-    expect(hint).toContain('flex: 1 1 auto');
-    expect(hint).toContain('overflow: visible');
-    expect(ruleBody('.structure-lane-head')).toContain('flex-wrap: wrap');
+    expect(hint).toContain('flex: 0 0 auto');
+    expect(hint).toContain('white-space: nowrap');
+    expect(ruleBody('.structure-lane-head .label')).toContain('text-overflow: ellipsis');
     expect(ruleBody('.structure-lane-head .row-action')).toContain('margin-left: 0');
     expect(ruleBody('.structure-node .row-action')).not.toContain('margin-left: auto');
     expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: hidden');
+    expect(ruleBody('.structure-host-box > .structure-node .label')).toContain('min-width: min-content');
   });
 });

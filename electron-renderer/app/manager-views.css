@@ -1663,6 +1663,10 @@ button.structure-chip {
   min-width: 0;
   max-width: 100%;
 }
+.structure-guided-wrap > .structure-node {
+  width: 100%;
+  min-width: 0;
+}
 .structure-guided-wrap::before {
   content: "";
   position: absolute;
@@ -1785,6 +1789,12 @@ button.structure-chip {
 .structure-host-box > .structure-node {
   width: 100%;
   min-width: 0;
+  overflow: visible;
+}
+.structure-host-box > .structure-node .label {
+  flex: 0 0 auto;
+  min-width: min-content;
+  overflow: visible;
 }
 .structure-slot-box {
   display: flex;
@@ -1829,19 +1839,38 @@ button.structure-chip {
   max-width: 100%;
 }
 .structure-lane-head {
+  position: relative;
   width: 100%;
   min-width: 0;
   cursor: default;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+.structure-lane-head > .drag-handle.is-spacer {
+  width: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.structure-lane-head .label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .structure-lane-head .prop-preview {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   margin-left: auto;
   max-width: none;
   text-align: right;
-  overflow: visible;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .structure-lane-head .row-action {
+  position: absolute;
+  right: var(--space-1);
+  top: 50%;
+  transform: translateY(-50%);
   margin-left: 0;
 }
 .prop-preview.is-empty-slot {

@@ -32,6 +32,7 @@ function layoutTree(): Node {
         props: { slot: { type: 'string', value: 'header' } },
         children: [],
       },
+      { id: 'hero-note', kind: 'comment', value: 'Hero' },
       {
         id: 'card',
         kind: 'component',
@@ -109,6 +110,7 @@ describe('structure — the layout header menu', () => {
       const cardHead = [...container.querySelectorAll('.structure-node')].find(
         (el) => el.querySelector('.structure-box-kind')?.textContent === 'Component',
       );
+      expect(cardHead?.querySelector('.label')?.textContent).toBe('Hero');
       const expand = cardHead?.querySelector<HTMLElement>('[aria-label^="Expand"]');
       expect(!!expand, 'Card starts collapsed').toBe(true);
       await act(async () => { expand!.click(); await settle(10); });
