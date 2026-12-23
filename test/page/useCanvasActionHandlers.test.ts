@@ -240,6 +240,63 @@ describe('useCanvasActionHandlers — insertTargetFor', () => {
 // setInsertOpen side-effect
 // ---------------------------------------------------------------------------
 
+describe('useCanvasActionHandlers — insertFromStructure', () => {
+  test('inserts a Div as the last child of the locked row', () => {
+    const model = page([element('body', 'body')]);
+    const deps = makeDeps(model);
+    const { result, unmount } = renderHook(() => useCanvasActionHandlers(deps));
+
+    act(() => {
+      result.current.insertFromStructure({ type: 'node', nodeId: 'body' }, 'child');
+    });
+
+    expect(deps.applyMutation).toHaveBeenCalled();
+    const run = vi.mocked(deps.applyMutation).mock.calls[0]![0];
+    const applied = run(model);
+    expect(applied.model.nodes[0] && 'children' in applied.model.nodes[0] ? applied.model.nodes[0].children?.length : 0).toBe(1);
+    const child = applied.model.nodes[0] && 'children' in applied.model.nodes[0] ? applied.model.nodes[0].children?.[0] : null;
+    expect(child && 'name' in child ? child.name : null).toBe('div');
+    expect(applied.suggestedNextId).toBeTruthy();
+
+    unmount();
+  });
+});
+
+describe('useCanvasActionHandlers — insertItem respects insert lock', () => {
+  test('places the picked item as a child of the locked row, not the later selection', () => {
+    const body = element('body', 'body');
+    const heading = element('h', 'h1');
+    const model = page([body, heading]);
+    const deps = makeDeps(model);
+    useSelectionStore.getState().setSelectedId('h');
+    useWorkspaceStore.setState({
+      insertOpen: true,
+      insertLock: { anchor: { type: 'node', nodeId: 'body' }, where: 'child' },
+    });
+    const { result, unmount } = renderHook(() => useCanvasActionHandlers(deps));
+
+    act(() => {
+      result.current.insertItem({
+        type: 'element',
+        icon: null,
+        tag: 'div',
+        label: 'Div',
+        cat: 'element',
+      });
+    });
+
+    const run = vi.mocked(deps.applyMutation).mock.calls[0]![0];
+    const applied = run(model);
+    const kids = applied.model.nodes[0] && 'children' in applied.model.nodes[0] ? applied.model.nodes[0].children ?? [] : [];
+    expect(kids).toHaveLength(1);
+    expect(kids[0] && 'name' in kids[0] ? kids[0].name : null).toBe('div');
+    expect(useWorkspaceStore.getState().insertLock).toBeNull();
+    expect(useWorkspaceStore.getState().insertOpen).toBe(false);
+
+    unmount();
+  });
+});
+
 describe('useCanvasActionHandlers — insertItem closes insert palette', () => {
   test('calls setInsertOpen(false) on insertItem', () => {
     const model = page([element('n1', 'div')]);

@@ -7,8 +7,12 @@ import {
   elementMenuItems,
   groupedMenuItems,
   menuHeader,
+  structureInsertCaps,
 } from '../../electron-renderer/features/structure/elementMenu.ts';
 import type { StructureChip } from '../../electron-renderer/features/structure/rowList.ts';
+import { STRUCTURE_INSERT_REASONS } from '../../engine/page/structureInsert.ts';
+import { page } from '../helpers/pageModel.ts';
+import type { Node } from '../../engine/page/node.ts';
 
 const chip = (title: string, disabled = false): StructureChip => ({
   text: title,
@@ -46,6 +50,7 @@ describe('element menu', () => {
       'labels-and-styles',
       'clipboard',
       'visibility',
+      'structure',
       'components',
     ]);
   });
@@ -61,6 +66,7 @@ describe('element menu', () => {
     expect(byGroup['labels-and-styles']).toEqual(['rename', 'change-tag', 'move-to-class']);
     expect(byGroup['clipboard']).toEqual(['copy', 'paste', 'duplicate', 'delete']);
     expect(byGroup['visibility']).toEqual(['hide']);
+    expect(byGroup['structure']).toEqual(['add-child', 'add-child-search', 'insert-after', 'insert-after-search']);
     expect(byGroup['branch']).toEqual(['expand-inside']);
     expect(byGroup['components']).toEqual(['unlink', 'convert']);
   });
@@ -79,6 +85,55 @@ describe('element menu', () => {
 
   test('the header is the tag and the label', () => {
     expect(menuHeader({ chip: chip('section'), label: 'Hero' })).toEqual({ tag: 'section', label: 'Hero' });
+  });
+
+  test('the structure group is Add child, Add child…, Insert after, Insert after…', () => {
+    const items = elementMenuItems({ kind: 'element', chip: chip('div'), hasKids: false }, caps);
+    const structure = groupedMenuItems(items).find((entry) => entry.group === 'structure');
+    expect(structure?.items.map((item) => item.label)).toEqual([
+      'Add child',
+      'Add child…',
+      'Insert after',
+      'Insert after…',
+    ]);
+    expect(items.some((item) => /before/i.test(item.label))).toBe(false);
+  });
+
+  test('a slot row only offers the structure group', () => {
+    const items = elementMenuItems(
+      { kind: 'slot', chip: null, hasKids: false },
+      { ...caps, canRename: false, addChild: { disabled: false }, insertAfter: { disabled: true, tooltip: 'Insert after is not available on a slot.' } },
+    );
+    expect(groupedMenuItems(items).map((entry) => entry.group)).toEqual(['structure']);
+    expect(items.find((item) => item.action === 'insert-after')?.disabled).toBe(true);
+  });
+
+  test('void and no-default-slot disable Add child, and Add child… stays open for a heading', () => {
+    const img = structureInsertCaps(
+      page([{ id: 'pic', kind: 'element', name: 'img', props: {}, children: [] }]),
+      { kind: 'element', nodeId: 'pic', slot: null },
+      [],
+    );
+    expect(img.addChild).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.voidChild });
+    expect(img.addChildSearch).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.voidChild });
+    const heading = structureInsertCaps(
+      page([{ id: 'h', kind: 'element', name: 'h1', props: {}, children: [] }]),
+      { kind: 'element', nodeId: 'h', slot: null },
+      [],
+    );
+    expect(heading.addChild).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.cannotHold });
+    expect(heading.addChildSearch?.disabled).toBe(false);
+    const card: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [] };
+    const host = structureInsertCaps(page([card]), { kind: 'element', nodeId: 'card', slot: null }, [
+      { name: 'Card', slots: ['header'] },
+    ]);
+    expect(host.addChild).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.noDefaultSlot });
+    expect(host.addChildSearch).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.noDefaultSlot });
+    const slot = structureInsertCaps(page([card]), { kind: 'slot', nodeId: 'card', slot: 'header' }, [
+      { name: 'Card', slots: ['header'] },
+    ]);
+    expect(slot.addChild?.disabled).toBe(false);
+    expect(slot.insertAfter).toEqual({ disabled: true, tooltip: STRUCTURE_INSERT_REASONS.notOnSlot });
   });
 
   test('Open component sits in the components group on a component row', () => {

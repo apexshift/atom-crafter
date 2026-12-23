@@ -221,7 +221,7 @@ describe('structure — the rows for a condition', () => {
 
   test('a new condition is the one thing it is', () => {
     const app = fs.readFileSync(
-      path.join(ROOT, 'electron-renderer', 'app', 'canvas', 'useCanvasActionHandlers.ts'),
+      path.join(ROOT, 'electron-renderer', 'app', 'canvas', 'insertFromStructure.ts'),
       'utf8',
     );
     const insert = app.slice(app.search(/item\.type === ['"]cond['"]/), app.search(/item\.type === ['"]comment['"]/));

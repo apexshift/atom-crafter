@@ -22,6 +22,7 @@ import {
   insertTargetFor as placeInsert,
   type InsertItem,
 } from '../../../engine/drag/insertTarget.js';
+import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
 import type { InsertSearchItem } from '../../primitives/ui/InsertSearch.tsx';
 import type { ApplyMutation, EditorPageState } from '../../features/pages/usePageModel';
 import { describeNode, usesPageScope } from '../../../engine/page/pageModelQueries.js';
@@ -29,6 +30,7 @@ import { ipc } from '../../platform/ipc';
 import { pageRepo } from '../../platform/pageRepo';
 import { convertUndoFor, type UndoExtender } from './convertUndo.ts';
 import { childrenOf, isParent, nodeNoun } from '../../../engine/page/node';
+import { focusStructureRow, lockedInsertTarget, mutateStructureDiv, nodeForInsertItem } from './insertFromStructure.ts';
 
 // ---------------------------------------------------------------------------
 // Module-level helpers
@@ -38,29 +40,6 @@ let _hid = 5000;
 function newId() {
   return `ch${_hid++}`;
 }
-
-// HTML elements that can never have children.
-const VOID_ELEMENTS = new Set([
-  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
-  'link', 'meta', 'param', 'source', 'track', 'wbr',
-]);
-
-const LOREM =
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse varius ' +
-  'enim in eros elementum tristique. Duis cursus, mi quis viverra ornare, eros ' +
-  'dolor interdum nulla, ut commodo diam libero vitae erat. Aenean faucibus nibh ' +
-  'et justo cursus id rutrum lorem imperdiet. Nunc ut sem vitae risus tristique ' +
-  'posuere.';
-
-const DEFAULT_TEXT: Record<string, string> = {
-  h1: 'Heading',
-  h2: 'Heading',
-  h3: 'Heading',
-  h4: 'Heading',
-  h5: 'Heading',
-  h6: 'Heading',
-  p: LOREM,
-};
 
 function findNodeById(
   nodes: Node[] | null | undefined,
@@ -304,11 +283,16 @@ export function useCanvasActionHandlers({
   // ---- Exposed: insert a node or component from the insert palette ----
   const insertItem = useCallback(
     (item: InsertSearchItem) => {
+      const lock = useWorkspaceStore.getState().insertLock;
       useWorkspaceStore.getState().setInsertOpen(false);
       const state = pageStateRef.current;
       if (!state?.editable || !state.model) return;
       const selectedId = anchorId(useSelectionStore.getState().selectedIds);
-      const target = insertTargetFor(state.model, selectedId, item);
+      const target = lock
+        ? lockedInsertTarget(state.model, lock, item)
+        : insertTargetFor(state.model, selectedId, item);
+      if (lock && target == null) return;
+      const keepFocus = !!lock;
 
       if (item.type === 'component') {
         if (typeof item.name === 'string') addComponent(item.name, target);
@@ -329,58 +313,43 @@ export function useCanvasActionHandlers({
           },
           { label: `Insert ${item.name || 'Image'}`, immediate: true },
         );
-        if (assetId) useSelectionStore.getState().setSelectedId(assetId);
+        if (assetId) {
+          useSelectionStore.getState().setSelectedId(assetId);
+          if (keepFocus) focusStructureRow(assetId);
+        }
         return;
       }
 
       const id = newId();
-      let node: Node | null = null;
-      if (item.type === 'element') {
-        const tag = typeof item.tag === 'string' ? item.tag : 'div';
-        const defaults: Record<string, string> = DEFAULT_TEXT;
-        const placeholder = defaults[tag];
-        node = {
-          id,
-          kind: 'element',
-          name: tag,
-          props: {},
-          children: VOID_ELEMENTS.has(tag)
-            ? null
-            : placeholder
-              ? [{ id: newId(), kind: 'text', value: placeholder }]
-              : [],
-        };
-      } else if (item.type === 'map') {
-        node = { id, kind: 'map', head: '[].map((item) => (', children: [] };
-      } else if (item.type === 'cond') {
-        node = {
-          id,
-          kind: 'cond',
-          op: '&&',
-          test: 'true',
-          children: [
-            { id: newId(), kind: 'branch', name: 'then', children: [] },
-          ],
-        };
-      } else if (item.type === 'comment') {
-        node = { id, kind: 'comment', value: ' Comment ' };
-      } else if (item.type === 'text') {
-        node = { id, kind: 'text', value: 'Text' };
-      } else if (item.type === 'expr') {
-        node = { id, kind: 'expr', value: '{/* code */}' };
-      } else if (item.type === 'doctype') {
-        node = { id, kind: 'raw-line', value: '<!doctype html>' };
-      } else if (item.type === 'style' || item.type === 'script') {
-        node = { id, kind: 'raw', name: item.type, props: {}, inner: '' };
-      }
+      const node = nodeForInsertItem(item, id, newId);
       if (!node) return;
       applyMutation((model) => mintedInsert(model, { type: 'insert-node', node: node!, target }), {
         label: `Insert ${nodeNoun(node)}`,
         immediate: true,
       });
       useSelectionStore.getState().setSelectedId(id);
+      if (keepFocus) focusStructureRow(id);
     },
     [insertTargetFor, addComponent, applyMutation],
+  );
+
+  const insertFromStructure = useCallback(
+    (anchor: StructureInsertAnchor, where: StructureInsertWhere) => {
+      const state = pageStateRef.current;
+      if (!state?.editable || !state.model) return;
+      const id = newId();
+      let inserted: string | null = null;
+      applyMutation(
+        (model) => {
+          const result = mutateStructureDiv(model, anchor, where, id);
+          inserted = result.inserted;
+          return result;
+        },
+        { label: 'Insert Div', immediate: true },
+      );
+      if (inserted) focusStructureRow(inserted);
+    },
+    [applyMutation],
   );
 
   // ---- Exposed: select a node from a canvas click ----
@@ -587,6 +556,7 @@ export function useCanvasActionHandlers({
   return {
     onSelectPath,
     insertItem,
+    insertFromStructure,
     insertTargetFor,
     createComponentFromSelection,
     createBlankComponent,

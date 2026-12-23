@@ -91,7 +91,7 @@ describe('structure — the element menu', () => {
       expect(fromClick?.getAttribute('aria-label')).toBe('div .card');
       expect(fromClick?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
       expect(fromClick?.querySelector('.ctx-menu-label')?.textContent).toBe('.card');
-      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'components']);
+      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle(5);
@@ -102,7 +102,33 @@ describe('structure — the element menu', () => {
       const fromButton = document.querySelector('.ctx-menu');
       expect(fromButton?.getAttribute('aria-label')).toBe('div .card');
       expect(fromButton?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
-      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'components']);
+      expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('Add child and Insert after call the structure insert callbacks', async () => {
+    const inserted: Array<{ where: string }> = [];
+    const searches: Array<{ where: string }> = [];
+    const { container, root } = await setup({
+      onInsertFromStructure: (_anchor: unknown, where: string) => inserted.push({ where }),
+      onOpenInsertSearch: (_anchor: unknown, where: string) => searches.push({ where }),
+    });
+    try {
+      await rightClick(container, 'card');
+      expect(item(/^Add child$/)).toBeTruthy();
+      expect(item(/^Add child…$/)).toBeTruthy();
+      expect(item(/^Insert after$/)).toBeTruthy();
+      expect(item(/^Insert after…$/)).toBeTruthy();
+      expect(item(/before/i)).toBeUndefined();
+      await act(async () => { item(/^Add child$/)!.click(); await settle(5); });
+      expect(inserted).toEqual([{ where: 'child' }]);
+      await rightClick(container, 'card');
+      await act(async () => { item(/^Insert after…$/)!.click(); await settle(5); });
+      expect(searches).toEqual([{ where: 'after' }]);
     } finally {
       root.unmount();
       container.remove();

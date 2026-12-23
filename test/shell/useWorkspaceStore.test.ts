@@ -26,6 +26,7 @@ function reset() {
     busy: null,
     toast: null,
     insertOpen: false,
+    insertLock: null,
     shortcutsOpen: false,
     commandPaletteOpen: false,
   });
@@ -235,6 +236,23 @@ describe('useWorkspaceStore — code-dock actions', () => {
     useWorkspaceStore.getState().bumpCreateRequest();
     useWorkspaceStore.getState().bumpCreateRequest();
     expect(useWorkspaceStore.getState().createRequest).toBe(2);
+  });
+});
+
+describe('useWorkspaceStore — insert lock', () => {
+  test('setInsertLock records the row and position, and closing insert search clears it', () => {
+    useWorkspaceStore.getState().setInsertLock({
+      anchor: { type: 'node', nodeId: 'body' },
+      where: 'child',
+    });
+    useWorkspaceStore.getState().setInsertOpen(true);
+    expect(useWorkspaceStore.getState().insertLock).toEqual({
+      anchor: { type: 'node', nodeId: 'body' },
+      where: 'child',
+    });
+    useWorkspaceStore.getState().setInsertOpen(false);
+    expect(useWorkspaceStore.getState().insertLock).toBeNull();
+    expect(useWorkspaceStore.getState().insertOpen).toBe(false);
   });
 });
 

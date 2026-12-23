@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 import type { EditorPageState } from '../features/pages/usePageModel.ts';
 import type { UndoCommand, UndoExtender } from '../../engine/page/history.ts';
 import type { MoveTarget, Node, PageModel, PropValue } from '../../engine/page/pageModel.ts';
+import type { StructureInsertAnchor, StructureInsertWhere } from '../../engine/page/structureInsert.ts';
 import type { SelectedNode } from '../../engine/page/node.ts';
 import type { CreateFromSelection, PaletteComponent } from '../features/components/PalettePanel.tsx';
 import type PalettePanel from '../features/components/PalettePanel.tsx';
@@ -33,6 +34,8 @@ export type EditorPanelContextValue = {
   pathFor: (id: string | null | undefined) => string | null;
   setManagerView: (panel: 'manager' | 'inspector', view: string) => void;
   insertNamedComponent: (name: string) => void;
+  insertFromStructure: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
+  openStructureInsertSearch: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
   beginStructureDrag: () => void;
   openComponentAtNode: (name: string, nodeId: string) => void;
   openComponentFile: (name: string, filePath: string) => void;

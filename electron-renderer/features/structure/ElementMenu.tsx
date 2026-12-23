@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useBeforePaint, useDomListener, useFocusOnMount } from '../../framework/index.ts';
 import { isClassIdentifier } from '../../../shared/classRename.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
+import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import ChangeTagList from './ChangeTagList.tsx';
 import {
   groupedMenuItems,
@@ -82,32 +83,51 @@ export default function ElementMenu({
               item.action === 'move-to-class' && naming ? (
                 <MoveClassField key={item.action} onSubmit={onMove} />
               ) : (
-                <button
-                  key={item.action}
-                  type="button"
-                  role="menuitem"
-                  className={`ctx-menu-item${item.disabled ? ' disabled' : ''}`}
-                  disabled={item.disabled}
-                  aria-disabled={item.disabled}
-                  title={item.tooltip}
-                  onClick={() => {
-                    if (item.disabled) return;
-                    if (item.action === 'move-to-class') {
-                      setNaming(true);
-                      return;
-                    }
-                    onAction(item.action);
-                  }}
-                >
-                  <span>{item.label}</span>
-                  {item.shortcut ? <span className="ctx-shortcut" aria-hidden="true">{item.shortcut}</span> : null}
-                </button>
+                <MenuEntry key={item.action} item={item} onAction={onAction} onName={() => setNaming(true)} />
               )
             ))}
           </div>
         ))
       )}
     </div>
+  );
+}
+
+function MenuEntry({
+  item,
+  onAction,
+  onName,
+}: {
+  item: ElementMenuItem;
+  onAction: (action: ElementMenuAction) => void;
+  onName: () => void;
+}) {
+  const button = (
+    <button
+      type="button"
+      role="menuitem"
+      className={`ctx-menu-item${item.disabled ? ' disabled' : ''}`}
+      disabled={item.disabled}
+      aria-disabled={item.disabled}
+      title={item.tooltip}
+      onClick={() => {
+        if (item.disabled) return;
+        if (item.action === 'move-to-class') {
+          onName();
+          return;
+        }
+        onAction(item.action);
+      }}
+    >
+      <span>{item.label}</span>
+      {item.shortcut ? <span className="ctx-shortcut" aria-hidden="true">{item.shortcut}</span> : null}
+    </button>
+  );
+  if (!item.disabled || !item.tooltip) return button;
+  return (
+    <Tooltip content={item.tooltip} side="left">
+      <span style={{ display: 'block' }}>{button}</span>
+    </Tooltip>
   );
 }
 

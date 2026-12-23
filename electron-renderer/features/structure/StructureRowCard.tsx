@@ -37,7 +37,7 @@ export type StructureRowCardCtx = {
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: ((id: string | null) => void) | undefined;
   toggleCollapse: (node: Node) => void;
-  openContextMenu: (x: number, y: number, nodeId: string) => void;
+  openContextMenu: (x: number, y: number, row: StructureRow) => void;
   openChangeTag: (x: number, y: number, nodeId: string) => void;
   canHostChildren: boolean;
   acceptsDrag: boolean;
@@ -281,7 +281,7 @@ export default function StructureRowCard({
         if (row.kind === 'pseudo') return;
         e.preventDefault();
         e.stopPropagation();
-        ctx.openContextMenu(e.clientX, e.clientY, row.nodeId);
+        ctx.openContextMenu(e.clientX, e.clientY, row);
       }}
     >
       {row.expandable ? (
@@ -355,7 +355,7 @@ export default function StructureRowCard({
           <span aria-hidden="true">{row.island}</span>
         </span>
       ) : null}
-      {row.kind !== 'pseudo' && !lane ? (
+      {row.kind !== 'pseudo' && row.kind !== 'undeclared' ? (
         <button
           type="button"
           className="ghost row-action row-hover"
@@ -368,7 +368,7 @@ export default function StructureRowCard({
           onClick={(e) => {
             e.stopPropagation();
             const rect = e.currentTarget.getBoundingClientRect();
-            ctx.openContextMenu(rect.left, rect.bottom, row.nodeId);
+            ctx.openContextMenu(rect.left, rect.bottom, row);
           }}
           onDoubleClick={(e) => e.stopPropagation()}
           draggable={false}
