@@ -1770,15 +1770,20 @@
   --structure-action-fill: var(--color-structure-action-hover);
 }
 .structure-node:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-structure-action-hover);
   border-color: var(--color-border-strong);
   color: var(--color-text-primary);
 }
 .structure-node.selected {
-  background: var(--nav-node-bg-selected);
+  background: var(--color-structure-action-selected);
   --structure-action-fill: var(--color-structure-action-selected);
   border-color: var(--structure-card-selected-border);
   color: var(--structure-chip-element);
+}
+.structure-node.selected:hover,
+.structure-node.selected:focus-within {
+  background: var(--color-structure-action-selected);
+  --structure-action-fill: var(--color-structure-action-selected);
 }
 .structure-node.selected .label {
   color: var(--structure-chip-element);
@@ -2005,6 +2010,7 @@ button.structure-chip:hover {
   padding-left: var(--structure-action-fade);
   border-radius: var(--radius-xs);
   opacity: 0;
+  z-index: 3;
   background: linear-gradient(to right, transparent, var(--structure-action-fill) 10px);
 }
 .structure-node:hover .structure-row-actions,
@@ -2031,7 +2037,7 @@ button.structure-chip:hover {
 }
 .structure-node .row-action:hover {
   color: var(--color-text-primary);
-  background: var(--color-bg-hover);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--structure-action-fill));
 }
 
 .structure-node.is-map,
@@ -2142,36 +2148,38 @@ button.structure-chip:hover {
   padding-left: var(--space-5);
   border: 0;
   border-radius: 5px 5px 0 0;
-  background: color-mix(in srgb, var(--structure-chip-element) 8%, transparent);
+  background: var(--color-structure-action-layout);
+  --structure-action-fill: var(--color-structure-action-layout);
   overflow: visible;
 }
 .structure-host-box > .structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head) {
   margin-left: calc(-1 * var(--space-3));
   margin-right: calc(-1 * var(--space-3));
 }
-.structure-host-box.is-layout > .structure-node {
-  --structure-action-fill: var(--color-structure-action-layout);
-}
 .structure-host-box.is-component > .structure-node {
-  background: color-mix(in srgb, var(--structure-chip-component) 10%, transparent);
+  background: var(--color-structure-action-component);
   --structure-action-fill: var(--color-structure-action-component);
-}
-.structure-host-box > .structure-node:hover {
-  background: color-mix(in srgb, var(--structure-chip-element) 12%, transparent);
 }
 .structure-host-box.is-layout > .structure-node:hover,
 .structure-host-box.is-layout > .structure-node:focus-within {
+  background: var(--color-structure-action-layout-hover);
   --structure-action-fill: var(--color-structure-action-layout-hover);
-}
-.structure-host-box.is-component > .structure-node:hover {
-  background: color-mix(in srgb, var(--structure-chip-component) 14%, transparent);
 }
 .structure-host-box.is-component > .structure-node:hover,
 .structure-host-box.is-component > .structure-node:focus-within {
+  background: var(--color-structure-action-component-hover);
   --structure-action-fill: var(--color-structure-action-component-hover);
 }
-.structure-host-box > .structure-node.selected {
-  background: color-mix(in srgb, var(--structure-chip-element) 18%, transparent);
+.structure-host-box > .structure-node.selected,
+.structure-host-box > .structure-node.selected:hover,
+.structure-host-box > .structure-node.selected:focus-within,
+.structure-host-box.is-component > .structure-node.selected,
+.structure-host-box.is-component > .structure-node.selected:hover,
+.structure-host-box.is-component > .structure-node.selected:focus-within,
+.structure-host-box.is-layout > .structure-node.selected,
+.structure-host-box.is-layout > .structure-node.selected:hover,
+.structure-host-box.is-layout > .structure-node.selected:focus-within {
+  background: var(--color-structure-action-host-selected);
   --structure-action-fill: var(--color-structure-action-host-selected);
 }
 .structure-host-box > .structure-node .icon {

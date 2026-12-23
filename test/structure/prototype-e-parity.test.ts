@@ -138,25 +138,61 @@ describe('prototype E drop zones and hover actions', () => {
     expect(ruleBody(css, '.structure-row-actions')).toContain(
       'background: linear-gradient(to right, transparent, var(--structure-action-fill) 10px)',
     );
+    expect(ruleBody(css, '.structure-row-actions')).toContain('z-index: 3');
+    expect(ruleBody(css, '.structure-node .row-action:hover')).not.toContain('--color-bg-hover');
     expect(css).toContain('--structure-action-fill: var(--color-structure-action-hover)');
     expect(ruleBody(css, '.structure-node.selected')).toContain(
       '--structure-action-fill: var(--color-structure-action-selected)',
     );
-    expect(ruleBody(css, '.structure-host-box.is-layout > .structure-node')).toContain(
+    expect(ruleBody(css, '.structure-node:hover')).toContain(
+      'background: var(--color-structure-action-hover)',
+    );
+    expect(ruleBody(css, '.structure-node.selected')).toContain(
+      'background: var(--color-structure-action-selected)',
+    );
+    expect(ruleBody(css, '.structure-host-box > .structure-node')).toContain(
       '--structure-action-fill: var(--color-structure-action-layout)',
     );
     expect(ruleBody(css, '.structure-host-box.is-component > .structure-node')).toContain(
       '--structure-action-fill: var(--color-structure-action-component)',
     );
-    expect(tokens).toContain('--color-structure-action-hover: var(--color-bg-hover)');
+    expect(ruleBody(css, '.structure-host-box.is-component > .structure-node')).toContain(
+      'background: var(--color-structure-action-component)',
+    );
+    expect(css).toContain(
+      '.structure-host-box.is-component > .structure-node.selected:focus-within',
+    );
+    expect(css).toMatch(
+      /\.structure-host-box\.is-component > \.structure-node\.selected:focus-within[\s\S]{0,280}--structure-action-fill: var\(--color-structure-action-host-selected\)/,
+    );
+    expect(lastIndex(css, '.structure-host-box.is-component > .structure-node:focus-within')).toBeLessThan(
+      lastIndex(css, '.structure-host-box.is-component > .structure-node.selected:focus-within'),
+    );
     expect(tokens).toContain('--color-structure-action-component:');
     expect(tokens).toContain('--color-structure-action-host-selected:');
-    expect(tokens).toMatch(
-      /--color-structure-action-layout:[\s\S]{0,80}transparent/,
-    );
-    expect(tokens).not.toMatch(
-      /--color-structure-action-layout:[\s\S]{0,80}--color-bg-surface/,
-    );
+    for (const name of [
+      '--color-structure-action-hover:',
+      '--color-structure-action-selected:',
+      '--color-structure-action-layout:',
+      '--color-structure-action-layout-hover:',
+      '--color-structure-action-component:',
+      '--color-structure-action-component-hover:',
+      '--color-structure-action-host-selected:',
+    ]) {
+      let from = 0;
+      let seen = 0;
+      while (from < tokens.length) {
+        const at = tokens.indexOf(name, from);
+        if (at === -1) break;
+        seen += 1;
+        const block = tokens.slice(at, tokens.indexOf(';', at) + 1);
+        expect(block, name).toContain('--color-bg-surface');
+        expect(block, name).not.toContain('transparent');
+        expect(block, name).not.toContain('--color-bg-hover');
+        from = at + name.length;
+      }
+      expect(seen, name).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 
@@ -276,6 +312,13 @@ describe('prototype E computed layout', () => {
             <div class="structure-host-box is-layout" id="layout-host" style="--structure-indent: 0px">
               <div class="structure-node is-root layout-node" id="layout-head">
                 <span class="drag-handle" id="layout-chevron" role="button"></span>
+              </div>
+            </div>
+            <div class="structure-host-box is-component" id="comp-sel-host">
+              <div class="structure-node selected" id="comp-sel-head">
+                <span class="structure-row-actions">
+                  <button class="row-action structure-row-kebab" id="comp-sel-kebab"></button>
+                </span>
               </div>
             </div>
             <div class="structure-node is-dimmed" id="hidden-row">
@@ -430,5 +473,23 @@ describe('prototype E computed layout', () => {
     const dark = getComputedStyle(document.documentElement).getPropertyValue('--primitive-green-ink').trim();
     expect(ink === dark || ink === '#10291a' || ink.endsWith('green-ink)')).toBe(true);
     expect(cs('selected-chip', 'color')).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('a selected focused component header keeps the green selected action fill', () => {
+    mount();
+    const head = host.querySelector('#comp-sel-head');
+    const kebab = host.querySelector('#comp-sel-kebab');
+    expect(head instanceof HTMLElement).toBe(true);
+    expect(kebab instanceof HTMLElement).toBe(true);
+    if (!(head instanceof HTMLElement) || !(kebab instanceof HTMLElement)) return;
+    kebab.focus();
+    expect(head).toBe(kebab.closest('.structure-node'));
+    expect(head.matches('.selected:focus-within')).toBe(true);
+    const fill = getComputedStyle(head).getPropertyValue('--structure-action-fill').trim();
+    expect(fill).toBe('var(--color-structure-action-host-selected)');
+    const actions = head.querySelector('.structure-row-actions');
+    expect(actions instanceof Element).toBe(true);
+    if (!(actions instanceof Element)) return;
+    expect(getComputedStyle(actions).zIndex).toBe('3');
   });
 });

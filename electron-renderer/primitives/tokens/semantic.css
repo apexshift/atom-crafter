@@ -107,36 +107,40 @@
   --color-structure-chip-component-bg: var(--primitive-purple-500-16);
   --color-structure-chip-component-name: var(--primitive-purple-350);
   --color-structure-chip-selected-ink: var(--primitive-green-ink);
-  --color-structure-action-hover: var(--color-bg-hover);
+  --color-structure-action-hover: color-mix(
+    in srgb,
+    var(--primitive-gray-0) 8%,
+    var(--color-bg-surface)
+  );
   --color-structure-action-selected: color-mix(
     in srgb,
     var(--color-component-tag) 16%,
-    transparent
+    var(--color-bg-surface)
   );
   --color-structure-action-layout: color-mix(
     in srgb,
     var(--color-component-tag) 8%,
-    transparent
+    var(--color-bg-surface)
   );
   --color-structure-action-layout-hover: color-mix(
     in srgb,
     var(--color-component-tag) 12%,
-    transparent
+    var(--color-bg-surface)
   );
   --color-structure-action-component: color-mix(
     in srgb,
     var(--color-loop-tag) 10%,
-    transparent
+    var(--color-bg-surface)
   );
   --color-structure-action-component-hover: color-mix(
     in srgb,
     var(--color-loop-tag) 14%,
-    transparent
+    var(--color-bg-surface)
   );
   --color-structure-action-host-selected: color-mix(
     in srgb,
     var(--color-component-tag) 18%,
-    transparent
+    var(--color-bg-surface)
   );
 
   /* Provenance label — a property set through another selector (Embed Editor). */
@@ -458,36 +462,40 @@
     --color-structure-chip-component-bg: var(--primitive-purple-580-muted);
     --color-structure-chip-component-name: var(--primitive-purple-580);
     --color-structure-chip-selected-ink: var(--color-text-inverse);
-    --color-structure-action-hover: var(--color-bg-hover);
+    --color-structure-action-hover: color-mix(
+      in srgb,
+      var(--primitive-gray-58) 10%,
+      var(--color-bg-surface)
+    );
     --color-structure-action-selected: color-mix(
       in srgb,
       var(--color-component-tag) 16%,
-      transparent
+      var(--color-bg-surface)
     );
     --color-structure-action-layout: color-mix(
       in srgb,
       var(--color-component-tag) 8%,
-      transparent
+      var(--color-bg-surface)
     );
     --color-structure-action-layout-hover: color-mix(
       in srgb,
       var(--color-component-tag) 12%,
-      transparent
+      var(--color-bg-surface)
     );
     --color-structure-action-component: color-mix(
       in srgb,
       var(--color-loop-tag) 10%,
-      transparent
+      var(--color-bg-surface)
     );
     --color-structure-action-component-hover: color-mix(
       in srgb,
       var(--color-loop-tag) 14%,
-      transparent
+      var(--color-bg-surface)
     );
     --color-structure-action-host-selected: color-mix(
       in srgb,
       var(--color-component-tag) 18%,
-      transparent
+      var(--color-bg-surface)
     );
 
     --color-prop-orange: var(--primitive-orange-580);

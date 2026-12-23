@@ -89,7 +89,7 @@ describe('structure visual polish', () => {
     expect(card).toContain('border-radius: var(--radius-xs)');
     expect(card).toContain('border: 1px solid var(--color-border-default)');
     expect(ruleBody('.structure-node.selected')).toContain('border-color: var(--structure-card-selected-border)');
-    expect(ruleBody('.structure-node.selected')).toContain('background: var(--nav-node-bg-selected)');
+    expect(ruleBody('.structure-node.selected')).toContain('background: var(--color-structure-action-selected)');
     expect(css).not.toMatch(/#ffde59|#FFD700|gold/i);
     expect(ruleBody('.structure-chip.tone-element')).toContain('color: var(--color-structure-chip-element)');
     expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
