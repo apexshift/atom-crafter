@@ -24,7 +24,7 @@ import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { CHANGE_TAG_DISABLED_HINT } from './elementMenu.ts';
 import { StructureRowMarkers } from './StructureRowMarkers.tsx';
 import StructureRowStripe from './StructureRowStripe.tsx';
-import type { StructureChip, StructureRow, StructureRowIcon } from './rowList.ts';
+import { stripeTooltip, type StructureChip, type StructureRow, type StructureRowIcon } from './rowList.ts';
 
 export type StructureRowCardCtx = {
   selected: boolean;
@@ -218,6 +218,7 @@ export default function StructureRowCard({
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
       className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''} structure-guided`}
       data-stripe={row.stripe.kind === 'none' ? undefined : row.stripe.kind}
+      aria-description={row.stripe.kind === 'none' ? undefined : stripeTooltip(row.stripe)}
       role="treeitem"
       aria-selected={selected}
       aria-expanded={row.hasKids ? !row.collapsed : undefined}

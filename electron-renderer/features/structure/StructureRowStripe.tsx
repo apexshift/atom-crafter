@@ -13,7 +13,7 @@ export default function StructureRowStripe({
   const label = stripeTooltip(stripe);
   const move = stripe.kind === 'inline' && onMoveInline;
   return (
-    <span className={`structure-stripe-hit is-${stripe.kind}`} aria-label={label}>
+    <span className={`structure-stripe-hit is-${stripe.kind}`}>
       <span className={`structure-stripe is-${stripe.kind}`} aria-hidden="true" />
       <span className="structure-stripe-tip" role="tooltip">
         {label}

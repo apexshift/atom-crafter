@@ -1512,17 +1512,17 @@
 }
 .structure-stripe-hit {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  left: -5px;
+  top: 3px;
+  bottom: 3px;
   width: 8px;
-  z-index: 0;
+  z-index: 1;
 }
 .structure-stripe {
   display: block;
   width: 3px;
   height: 100%;
-  border-radius: var(--radius-xs) 0 0 var(--radius-xs);
+  border-radius: 1px;
 }
 .structure-stripe.is-element {
   background: var(--structure-chip-element);
@@ -1563,6 +1563,7 @@
   pointer-events: auto;
   z-index: var(--tooltip-z);
 }
+.structure-node:hover .structure-stripe-tip,
 .structure-stripe-hit:hover .structure-stripe-tip,
 .structure-stripe-hit:focus-within .structure-stripe-tip {
   display: flex;
