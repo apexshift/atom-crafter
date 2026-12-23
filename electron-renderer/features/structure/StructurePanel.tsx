@@ -24,6 +24,7 @@ import {
 import { layoutMenuHeader, layoutMenuItems, type LayoutMenuChoice } from './layoutMenu.ts';
 import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
 import { structureMoveCaps, type StructureMoveDir } from '../../../engine/page/structureMove.ts';
+import { idsForWrap, structureWrapCaps } from '../../../engine/page/structureWrap.ts';
 import { isInStructure, isInTextField } from '../../app/shortcutHost.ts';
 import {
   currentRowKey,
@@ -115,6 +116,8 @@ interface StructurePanelProps {
   onInsertFromStructure?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
   onOpenInsertSearch?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
   onMoveStructure?: (nodeId: string, dir: StructureMoveDir) => void;
+  onWrapInDiv?: (nodeIds: readonly string[]) => void;
+  onUnwrap?: (nodeId: string) => void;
 }
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
@@ -201,6 +204,8 @@ export default function StructurePanel({
   onInsertFromStructure,
   onOpenInsertSearch,
   onMoveStructure,
+  onWrapInDiv,
+  onUnwrap,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -605,7 +610,9 @@ export default function StructurePanel({
     toggleCollapse,
     pickedKeys,
     openContextMenu: (x: number, y: number, row: StructureRow) => {
-      onSelect(row.nodeId);
+      if (!rowInSelection(row.nodeId, selectedIds, selectedId, pseudoScope)) {
+        onSelect(row.nodeId);
+      }
       setCtxMenu({ x, y, nodeId: row.nodeId, rowKey: row.key, view: 'menu' });
     },
     openChangeTag: (x: number, y: number, nodeId: string) => {
@@ -685,6 +692,7 @@ export default function StructurePanel({
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
           canMove={!!onMoveToClass && nodeHasElementClass(findNodeIn(model.nodes, ctxMenu.nodeId))}
           canRename={canRenameOpened(findNodeIn(model.nodes, ctxMenu.nodeId))}
+          selectedIds={selectedIds ?? []}
           hasLabel={draftFor(ctxMenu.nodeId) !== ''}
           hideLabel={bareHidden(findNodeIn(model.nodes, ctxMenu.nodeId)) ? 'Show element' : 'Hide element'}
           subtree={subtreeMode(findNodeIn(model.nodes, ctxMenu.nodeId), isCollapsed, rootIds, beforeIds, afterIds)}
@@ -721,6 +729,9 @@ export default function StructurePanel({
               onInsertFromStructure,
               onOpenInsertSearch,
               onMoveStructure,
+              onWrapInDiv,
+              onUnwrap,
+              selectedIds: selectedIds ?? [],
             });
           }}
         />
@@ -791,6 +802,7 @@ function OpenedElementMenu({
   canUnlink,
   canMove,
   canRename,
+  selectedIds,
   hasLabel,
   hideLabel,
   subtree,
@@ -812,6 +824,7 @@ function OpenedElementMenu({
   canUnlink: boolean;
   canMove: boolean;
   canRename: boolean;
+  selectedIds?: readonly string[];
   hasLabel: boolean;
   hideLabel: 'Hide element' | 'Show element';
   subtree: 'expand' | 'collapse' | null;
@@ -829,6 +842,8 @@ function OpenedElementMenu({
   const insertCaps = row && !isLayout
     ? structureInsertCaps(model, row, named)
     : {};
+  const wrapIds = idsForWrap(selectedIds, pos.nodeId);
+  const wrapCaps = lane || isLayout ? {} : structureWrapCaps(model, wrapIds, named);
   const items = isLayout
     ? layoutMenuItems({ subtree })
     : elementMenuItems(
@@ -844,6 +859,7 @@ function OpenedElementMenu({
         hideLabel,
         subtree,
         ...insertCaps,
+        ...wrapCaps,
         ...(lane ? {} : { move: structureMoveCaps(model, pos.nodeId, named) }),
       },
     );
@@ -902,6 +918,9 @@ function runMenuAction(
     onInsertFromStructure?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
     onOpenInsertSearch?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
     onMoveStructure?: ((nodeId: string, dir: StructureMoveDir) => void) | undefined;
+    onWrapInDiv?: ((nodeIds: readonly string[]) => void) | undefined;
+    onUnwrap?: ((nodeId: string) => void) | undefined;
+    selectedIds: readonly string[];
   },
 ): void {
   switch (action) {
@@ -999,6 +1018,14 @@ function runMenuAction(
       deps.onMoveStructure?.(ctxMenu.nodeId, dir);
       return;
     }
+    case 'wrap-in-div':
+      deps.setCtxMenu(null);
+      deps.onWrapInDiv?.(idsForWrap(deps.selectedIds, ctxMenu.nodeId));
+      return;
+    case 'unwrap':
+      deps.setCtxMenu(null);
+      deps.onUnwrap?.(ctxMenu.nodeId);
+      return;
     default: {
       const _exhaustive: never = action;
       void _exhaustive;

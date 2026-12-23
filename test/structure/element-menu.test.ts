@@ -12,6 +12,7 @@ import {
 } from '../../electron-renderer/features/structure/elementMenu.ts';
 import type { StructureChip } from '../../electron-renderer/features/structure/rowList.ts';
 import { STRUCTURE_INSERT_REASONS } from '../../engine/page/structureInsert.ts';
+import { STRUCTURE_WRAP_REASONS } from '../../engine/page/structureWrap.ts';
 import { page } from '../helpers/pageModel.ts';
 import type { Node } from '../../engine/page/node.ts';
 
@@ -94,7 +95,14 @@ describe('element menu', () => {
     expect(byGroup['labels-and-styles']).toEqual(['rename', 'change-tag', 'move-to-class']);
     expect(byGroup['clipboard']).toEqual(['copy', 'paste', 'duplicate', 'delete']);
     expect(byGroup['visibility']).toEqual(['hide', 'hide-on-canvas']);
-    expect(byGroup['structure']).toEqual(['add-child', 'add-child-search', 'insert-after', 'insert-after-search']);
+    expect(byGroup['structure']).toEqual([
+      'add-child',
+      'add-child-search',
+      'insert-after',
+      'insert-after-search',
+      'wrap-in-div',
+      'unwrap',
+    ]);
     expect(byGroup['branch']).toEqual(['expand-inside']);
     expect(byGroup['components']).toEqual(['unlink', 'convert']);
   });
@@ -134,7 +142,7 @@ describe('element menu', () => {
     expect(shown.find((item) => item.action === 'hide')?.label).toBe('Hide element');
   });
 
-  test('the structure group is Add child, Add child…, Insert after, Insert after…', () => {
+  test('the structure group is Add child, Insert after, Wrap in Div, and Unwrap', () => {
     const items = elementMenuItems({ kind: 'element', chip: chip('div'), hasKids: false }, caps);
     const structure = groupedMenuItems(items).find((entry) => entry.group === 'structure');
     expect(structure?.items.map((item) => item.label)).toEqual([
@@ -142,8 +150,21 @@ describe('element menu', () => {
       'Add child…',
       'Insert after',
       'Insert after…',
+      'Wrap in Div',
+      'Unwrap',
     ]);
+    expect(items.find((item) => item.action === 'wrap-in-div')?.shortcut).toBe('⌘⌥G');
     expect(items.some((item) => /before/i.test(item.label))).toBe(false);
+  });
+
+  test('Wrap in Div is disabled with the not-siblings reason', () => {
+    const items = elementMenuItems(
+      { kind: 'element', chip: chip('h1'), hasKids: false },
+      { ...caps, wrap: { disabled: true, tooltip: STRUCTURE_WRAP_REASONS.notSiblings } },
+    );
+    const wrap = items.find((item) => item.action === 'wrap-in-div');
+    expect(wrap?.disabled).toBe(true);
+    expect(wrap?.tooltip).toBe(STRUCTURE_WRAP_REASONS.notSiblings);
   });
 
   test('a slot row only offers the structure group', () => {
@@ -153,6 +174,7 @@ describe('element menu', () => {
     );
     expect(groupedMenuItems(items).map((entry) => entry.group)).toEqual(['structure']);
     expect(items.find((item) => item.action === 'insert-after')?.disabled).toBe(true);
+    expect(items.some((item) => item.action === 'wrap-in-div' || item.action === 'unwrap')).toBe(false);
   });
 
   test('void and no-default-slot disable Add child, and Add child… stays open for a heading', () => {

@@ -9,6 +9,7 @@ import {
   type StructureMoveCap,
   type StructureMoveDir,
 } from '../../../engine/page/structureMove.ts';
+import { type StructureWrapCap } from '../../../engine/page/structureWrap.ts';
 import type { Insertable } from '../../../engine/page/insertable.ts';
 import type { PageModel } from '../../../engine/page/pageModel.ts';
 import { relatedTags } from '../../../engine/schema/tagFamilies.ts';
@@ -50,6 +51,8 @@ export type ElementMenuAction =
   | 'add-child-search'
   | 'insert-after'
   | 'insert-after-search'
+  | 'wrap-in-div'
+  | 'unwrap'
   | 'change-layout'
   | 'open-layout'
   | 'remove-layout';
@@ -78,6 +81,8 @@ export type ElementMenuCaps = {
   addChildSearch?: { disabled: boolean; tooltip?: string };
   insertAfter?: { disabled: boolean; tooltip?: string };
   insertAfterSearch?: { disabled: boolean; tooltip?: string };
+  wrap?: StructureWrapCap;
+  unwrap?: StructureWrapCap;
   move?: Record<StructureMoveDir, StructureMoveCap>;
 };
 
@@ -139,7 +144,7 @@ export function elementMenuItems(
     );
   }
 
-  items.push(...structureInsertItems(caps));
+  items.push(...structureInsertItems(row.kind, caps));
 
   if (row.kind !== 'slot' && row.kind !== 'undeclared' && caps.subtree === 'expand') {
     items.push({
@@ -232,22 +237,28 @@ function insertItem(
   action: ElementMenuAction,
   label: string,
   cap: { disabled: boolean; tooltip?: string } | undefined,
+  shortcut?: string,
 ): ElementMenuItem {
   return {
     action,
     group: 'structure',
     label,
+    ...(shortcut ? { shortcut } : {}),
     ...(cap?.disabled ? { disabled: true, ...(cap.tooltip ? { tooltip: cap.tooltip } : {}) } : {}),
   };
 }
 
-function structureInsertItems(caps: ElementMenuCaps): ElementMenuItem[] {
-  return [
+function structureInsertItems(kind: StructureRowKind, caps: ElementMenuCaps): ElementMenuItem[] {
+  const items = [
     insertItem('add-child', 'Add child', caps.addChild),
     insertItem('add-child-search', 'Add child…', caps.addChildSearch),
     insertItem('insert-after', 'Insert after', caps.insertAfter),
     insertItem('insert-after-search', 'Insert after…', caps.insertAfterSearch),
   ];
+  if (kind === 'slot' || kind === 'undeclared') return items;
+  items.push(insertItem('wrap-in-div', 'Wrap in Div', caps.wrap, '⌘⌥G'));
+  items.push(insertItem('unwrap', 'Unwrap', caps.unwrap));
+  return items;
 }
 
 export function structureAnchor(row: Pick<StructureRow, 'kind' | 'nodeId' | 'slot'>): StructureInsertAnchor {
