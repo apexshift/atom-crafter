@@ -83,21 +83,30 @@ describe('structure visual polish', () => {
   test('cards use prototype-e density, green selection, and content-sized tracks', () => {
     const card = ruleBody('.structure-node');
     expect(card).toContain('height: 30px');
-    expect(card).toContain('min-width: 180px');
+    expect(card).toContain('width: fit-content');
+    expect(card).toContain('min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))');
+    expect(card).toContain('padding: 0 var(--space-3) 0 var(--space-4)');
     expect(card).toContain('border-radius: var(--radius-xs)');
     expect(card).toContain('border: 1px solid var(--color-border-default)');
     expect(ruleBody('.structure-node.selected')).toContain('border-color: var(--structure-card-selected-border)');
     expect(ruleBody('.structure-node.selected')).toContain('background: var(--nav-node-bg-selected)');
     expect(css).not.toMatch(/#ffde59|#FFD700|gold/i);
-    expect(ruleBody('.structure-chip.tone-element')).toContain('color: var(--structure-chip-element)');
+    expect(ruleBody('.structure-chip.tone-element')).toContain('color: var(--color-structure-chip-element)');
     expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
       'background: var(--structure-chip-element)',
     );
-    expect(ruleBody('.structure-slot-box')).toContain('overflow-x: auto');
-    expect(ruleBody('.structure-slot-track')).toContain('min-width: 0');
-    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('min-width: 0');
-    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('max-width: 100%');
-    expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
+    expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
+      'color: var(--color-structure-chip-selected-ink)',
+    );
+    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
+    expect(ruleBody('.structure-tree')).toContain('width: max-content');
+    expect(ruleBody('.structure-tree')).toContain('min-width: 100%');
+    expect(ruleBody('.structure-slot-box')).toContain('overflow-x: visible');
+    expect(ruleBody('.structure-slot-track')).toContain('min-width: 100%');
+    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain(
+      'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
+    );
+    expect(ruleBody('.structure-host-box')).toContain('max-width: none');
     expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
     expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
       'color: var(--color-text-on-info)',

@@ -101,6 +101,12 @@
   --color-component-tag: var(--primitive-green-300);
   --color-component-tag-bg: var(--primitive-green-500-25);
   --color-component-tag-bg-hover: var(--primitive-green-500-40);
+  --color-structure-chip-element: var(--primitive-green-400);
+  --color-structure-chip-element-bg: var(--primitive-green-450-13);
+  --color-structure-chip-component: var(--primitive-purple-270);
+  --color-structure-chip-component-bg: var(--primitive-purple-500-16);
+  --color-structure-chip-component-name: var(--primitive-purple-350);
+  --color-structure-chip-selected-ink: var(--primitive-green-ink);
 
   /* Provenance label — a property set through another selector (Embed Editor). */
   --color-prop-orange: var(--primitive-orange-300);
@@ -266,6 +272,11 @@
   --space-12: 64px;
   --space-13: 80px;
   --structure-row-indent: 9px;
+  --structure-first-indent: 22px;
+  --structure-row-min: 180px;
+  --structure-chip-gap: 10px;
+  --structure-action-fade: 10px;
+  --structure-kebab: 14px;
 
   /* Border radius */
   --radius-xs: 4px;
@@ -410,6 +421,12 @@
       var(--primitive-green-620) 22%,
       transparent
     );
+    --color-structure-chip-element: var(--primitive-green-620);
+    --color-structure-chip-element-bg: var(--primitive-green-620-muted);
+    --color-structure-chip-component: var(--primitive-purple-580);
+    --color-structure-chip-component-bg: var(--primitive-purple-580-muted);
+    --color-structure-chip-component-name: var(--primitive-purple-580);
+    --color-structure-chip-selected-ink: var(--primitive-green-ink);
 
     --color-prop-orange: var(--primitive-orange-580);
     --color-prop-orange-bg: var(--primitive-orange-580-muted);

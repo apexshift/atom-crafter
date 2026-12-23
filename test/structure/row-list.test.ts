@@ -6,8 +6,9 @@ import {
   siteHiddenIdsOf,
   slotDataFromInsertables,
   STRUCTURE_CHIP_MAX,
+  STRUCTURE_FIRST_INDENT_PX,
   STRUCTURE_HOST_MIN_PX,
-  STRUCTURE_INDENT_PX,
+  STRUCTURE_NEST_INDENT_PX,
   STRUCTURE_ROW_MIN_PX,
   STRUCTURE_SLOT_MIN_PX,
   stripeTooltip,
@@ -68,7 +69,7 @@ describe('structureRows', () => {
     expect(drawn[0]?.collapsed).toBe(false);
     expect(drawn[0]?.indentPx).toBe(0);
     expect(drawn[1]?.depth).toBe(1);
-    expect(drawn[1]?.indentPx).toBe(STRUCTURE_INDENT_PX);
+    expect(drawn[1]?.indentPx).toBe(STRUCTURE_FIRST_INDENT_PX);
     expect(drawn[2]?.hasKids).toBe(true);
     expect(drawn[2]?.collapsed).toBe(true);
     expect(drawn.some((row) => row.nodeId === 'title')).toBe(false);
@@ -386,7 +387,7 @@ describe('structureRows', () => {
     const slot = drawn.find((row) => row.key === 'card::slot::default');
     const child = drawn.find((row) => row.nodeId === 'copy');
     expect(slot?.indentPx).toBe(0);
-    expect(child?.indentPx).toBe(0);
+    expect(child?.indentPx).toBe(STRUCTURE_FIRST_INDENT_PX);
     expect(child?.ariaLevel).toBeGreaterThan(slot?.ariaLevel ?? 0);
     expect(child?.parentKey).toBe('card::slot::default');
     expect(child?.slot).toBe('default');
@@ -417,6 +418,8 @@ describe('structureRows', () => {
   });
 
   test('row, slot, and host boxes have the widths the panel paints', () => {
+    expect(STRUCTURE_FIRST_INDENT_PX).toBe(22);
+    expect(STRUCTURE_NEST_INDENT_PX).toBe(9);
     expect(STRUCTURE_ROW_MIN_PX).toBe(180);
     expect(STRUCTURE_SLOT_MIN_PX).toBe(240);
     expect(STRUCTURE_HOST_MIN_PX).toBe(260);

@@ -1,30 +1,17 @@
 import React, { useRef } from 'react';
 import { DND } from '../../../shared/canvasProtocol.ts';
-import { useExternalSync, useFocusOnMount } from '../../framework/index.ts';
+import { useExternalSync } from '../../framework/index.ts';
 import { setDrag, clearDrag } from '../../client/drag/dragState.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { nameOf } from '../../../engine/page/node.js';
-import {
-  astroAssetIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
-  CodeIcon,
-  CommentIcon,
-  CornerIcon,
-  ElementComponentIcon,
-  FileIcon,
-  LayoutIcon,
-  MoreIcon,
-  RepeatIcon,
-  BranchIcon,
-  TextIcon,
-} from '../../primitives/icons/index.ts';
-import Tooltip from '../../primitives/ui/Tooltip.tsx';
-import { CHANGE_TAG_DISABLED_HINT } from './elementMenu.ts';
+import { ChevronDownIcon, ChevronRightIcon } from '../../primitives/icons/index.ts';
+import { StructureRowActions } from './StructureRowActions.tsx';
 import { StructureRowMarkers } from './StructureRowMarkers.tsx';
+import { canRenameNode, LabelRenameField, rowIcon, TagChip } from './StructureRowParts.tsx';
 import StructureRowStripe from './StructureRowStripe.tsx';
-import { stripeTooltip, type StructureChip, type StructureRow, type StructureRowIcon } from './rowList.ts';
+import { zoneFromPointer, type StructureDropHit } from './rowGeometry.ts';
+import { stripeTooltip, type StructureRow } from './rowList.ts';
 
 export type StructureRowCardCtx = {
   selected: boolean;
@@ -33,6 +20,9 @@ export type StructureRowCardCtx = {
   inert?: boolean | undefined;
   isDropInto: boolean;
   dropPlace?: 'before' | 'inside' | 'after' | null;
+  dropValid?: boolean | undefined;
+  afterDropIndex: number;
+  acceptsParentDrag: boolean;
   node: Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, mods?: { shiftKey?: boolean; metaKey?: boolean; rowKey?: string }) => void;
   onHoverNode?: ((id: string | null) => void) | undefined;
@@ -42,7 +32,7 @@ export type StructureRowCardCtx = {
   canHostChildren: boolean;
   acceptsDrag: boolean;
   isDndPayload: (e: React.DragEvent) => boolean;
-  setDropTarget: (target: { intoId: string } | { parentId: string | null; index: number; slot?: string | null } | null) => void;
+  setDropTarget: (target: StructureDropHit | null) => void;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   dropHostId: string;
   dropChildCount: number;
@@ -57,133 +47,6 @@ export type StructureRowCardCtx = {
   onMoveInlineToElementClass?: ((nodeId: string) => void) | undefined;
   searching?: boolean;
 };
-
-function TagChip({
-  chip,
-  selected,
-  onChangeTag,
-}: {
-  chip: StructureChip;
-  selected: boolean;
-  onChangeTag?: ((x: number, y: number) => void) | undefined;
-}) {
-  const className = `structure-chip tone-${chip.tone}${selected ? ' is-filled' : ''}${chip.italic ? ' is-italic' : ''}${chip.disabled ? ' is-disabled' : ''}`;
-  if (chip.disabled) {
-    return (
-      <Tooltip content={CHANGE_TAG_DISABLED_HINT} side="top" align="center">
-        <span className={className} aria-disabled="true">
-          {chip.text}
-        </span>
-      </Tooltip>
-    );
-  }
-  if (onChangeTag && chip.tone === 'element') {
-    return (
-      <button
-        type="button"
-        className={className}
-        title={chip.title}
-        aria-label={`Change ${chip.title} to…`}
-        onMouseDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          const rect = event.currentTarget.getBoundingClientRect();
-          onChangeTag(rect.left, rect.bottom);
-        }}
-        onDoubleClick={(event) => event.stopPropagation()}
-      >
-        {chip.text}
-      </button>
-    );
-  }
-  return (
-    <span className={className} title={chip.title}>
-      {chip.text}
-    </span>
-  );
-}
-
-function canRenameNode(node: Node | null, row: StructureRow): boolean {
-  if (!node || row.pseudo || node.id === 'layout') return false;
-  return node.kind === 'element' || node.kind === 'component';
-}
-
-function LabelRenameField({
-  value,
-  onChange,
-  onCommit,
-  onCancel,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  onCommit: () => void;
-  onCancel: () => void;
-}) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const skipped = useRef(false);
-  useFocusOnMount(inputRef, { select: true });
-  return (
-    <input
-      ref={inputRef}
-      className="label-input"
-      size={1}
-      aria-label="Layer label"
-      value={value}
-      spellCheck={false}
-      onChange={(event) => onChange(event.target.value)}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          event.stopPropagation();
-          skipped.current = true;
-          onCommit();
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          event.stopPropagation();
-          skipped.current = true;
-          onCancel();
-        }
-      }}
-      onBlur={() => {
-        if (!skipped.current) onCommit();
-      }}
-    />
-  );
-}
-
-function rowIcon(icon: StructureRowIcon, node: Node | null): React.ReactNode {
-  switch (icon) {
-    case 'none':
-      return null;
-    case 'cube':
-      return <ElementComponentIcon size={14} />;
-    case 'text':
-      return <TextIcon size={12} />;
-    case 'comment':
-      return <CommentIcon size={12} />;
-    case 'code':
-      return <CodeIcon size={12} />;
-    case 'repeat':
-      return <RepeatIcon size={12} />;
-    case 'branch':
-      return <BranchIcon size={12} />;
-    case 'corner':
-      return <CornerIcon size={12} />;
-    case 'file':
-      return <FileIcon size={12} />;
-    case 'layout':
-      return <LayoutIcon size={13} />;
-    case 'image':
-      return astroAssetIcon(nameOf(node) ?? '', 14);
-    default: {
-      const _exhaustive: never = icon;
-      void _exhaustive;
-      return null;
-    }
-  }
-}
 
 export default function StructureRowCard({
   row,
@@ -210,6 +73,10 @@ export default function StructureRowCard({
     row.kind !== 'branch';
   const renameable = canRenameNode(ctx.node, row);
   const cssHidden = !!ctx.cssHidden && !row.siteHidden && !row.canvasHidden;
+  const slotField = row.slot === 'default' ? { slot: null } : row.slot ? { slot: row.slot } : {};
+  const indentStyle: React.CSSProperties & { '--structure-indent': string } = {
+    '--structure-indent': `${row.indentPx}px`,
+  };
 
   return (
     <div
@@ -228,8 +95,9 @@ export default function StructureRowCard({
       aria-level={row.ariaLevel}
       tabIndex={selected ? 0 : -1}
       draggable={draggable}
-      data-drop-place={ctx.isDropInto ? (ctx.dropPlace ?? 'inside') : undefined}
-      style={ctx.isDropInto ? { borderColor: 'var(--structure-card-selected-border)', background: 'var(--color-info-bg)' } : undefined}
+      data-drop-place={ctx.dropPlace ?? undefined}
+      data-drop-ok={ctx.dropPlace ? (ctx.dropValid === false ? 'false' : 'true') : undefined}
+      style={indentStyle}
       onDragStart={(e) => {
         if (!draggable || !ctx.node) return;
         e.stopPropagation();
@@ -243,17 +111,26 @@ export default function StructureRowCard({
           e.stopPropagation();
           return;
         }
-        if (row.kind === 'slot' && ctx.acceptsDrag && ctx.isDndPayload(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          ctx.setDropTarget({ intoId: row.key });
+        if (!ctx.isDndPayload(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (row.kind === 'slot') {
+          ctx.setDropTarget({ intoId: row.key, place: 'inside', valid: ctx.acceptsDrag });
           return;
         }
-        if (ctx.canHostChildren && ctx.acceptsDrag && ctx.isDndPayload(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          ctx.setDropTarget({ intoId: row.nodeId });
+        const rect = e.currentTarget.getBoundingClientRect();
+        const zone = zoneFromPointer(e.clientY, rect.top, rect.height, ctx.canHostChildren);
+        if (zone === 'inside') {
+          ctx.setDropTarget({ intoId: row.nodeId, place: 'inside', valid: ctx.acceptsDrag });
+          return;
         }
+        ctx.setDropTarget({
+          parentId: row.dropParentId,
+          index: zone === 'before' ? row.dropIndex : ctx.afterDropIndex,
+          place: zone,
+          valid: ctx.acceptsParentDrag,
+          ...slotField,
+        });
       }}
       onDrop={(e) => {
         if (ctx.searching || row.kind === 'pseudo' || row.kind === 'undeclared') {
@@ -262,6 +139,12 @@ export default function StructureRowCard({
           return;
         }
         if (row.kind === 'slot') {
+          if (!ctx.acceptsDrag) {
+            e.preventDefault();
+            e.stopPropagation();
+            ctx.setDropTarget(null);
+            return;
+          }
           ctx.performDrop(e, {
             parentId: ctx.dropHostId,
             index: row.trailingDropIndex,
@@ -269,9 +152,24 @@ export default function StructureRowCard({
           });
           return;
         }
-        if (ctx.canHostChildren && ctx.acceptsDrag) {
-          ctx.performDrop(e, { parentId: ctx.dropHostId, index: ctx.dropChildCount });
+        const rect = e.currentTarget.getBoundingClientRect();
+        const zone = zoneFromPointer(e.clientY, rect.top, rect.height, ctx.canHostChildren);
+        const allowed = zone === 'inside' ? ctx.acceptsDrag : ctx.acceptsParentDrag;
+        if (!allowed) {
+          e.preventDefault();
+          e.stopPropagation();
+          ctx.setDropTarget(null);
+          return;
         }
+        if (zone === 'inside') {
+          ctx.performDrop(e, { parentId: ctx.dropHostId, index: ctx.dropChildCount, ...slotField });
+          return;
+        }
+        ctx.performDrop(e, {
+          parentId: row.dropParentId,
+          index: zone === 'before' ? row.dropIndex : ctx.afterDropIndex,
+          ...slotField,
+        });
       }}
       onClick={(e) => {
         e.stopPropagation();
@@ -294,9 +192,12 @@ export default function StructureRowCard({
       }}
     >
       {row.stripe.kind !== 'none' ? <StructureRowStripe stripe={row.stripe} onMoveInline={row.stripe.kind === 'inline' ? () => ctx.onMoveInlineToElementClass?.(row.nodeId) : undefined} /> : null}
+      {ctx.dropPlace === 'before' || ctx.dropPlace === 'after' ? (
+        <span className={`structure-zone-line is-${ctx.dropPlace}${ctx.dropValid === false ? ' is-invalid' : ''}`} />
+      ) : null}
       {row.expandable ? (
         <span
-          className="drag-handle row-hover"
+          className="drag-handle"
           role="button"
           tabIndex={-1}
           aria-label={row.collapsed ? `Expand ${face}` : `Collapse ${face}`}
@@ -318,13 +219,12 @@ export default function StructureRowCard({
         >
           {row.collapsed ? <ChevronRightIcon size={10} /> : <ChevronDownIcon size={10} />}
         </span>
-      ) : (
-        <span className="drag-handle is-spacer" aria-hidden="true" />
-      )}
+      ) : null}
       {row.icon !== 'none' ? (
         <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
       ) : null}
       {row.box === 'layout' || row.box === 'component' ? <span className="structure-box-kind">{row.box === 'layout' ? 'Layout' : 'Component'}</span> : null}
+      <span className="structure-face">
       {row.chip ? (
         <TagChip
           chip={row.chip}
@@ -348,6 +248,7 @@ export default function StructureRowCard({
           {row.label}
         </span>
       )}
+      </span>
       {row.hint ? (
         <span
           className={`prop-preview${row.hint === 'Empty, drop here' ? ' is-empty-slot' : ''}`}
@@ -366,25 +267,12 @@ export default function StructureRowCard({
         </span>
       ) : null}
       {row.kind !== 'pseudo' && row.kind !== 'undeclared' ? (
-        <button
-          type="button"
-          className="ghost row-action row-hover"
-          aria-label={`Open menu for ${face}`}
-          tabIndex={-1}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            const rect = e.currentTarget.getBoundingClientRect();
-            ctx.openContextMenu(rect.left, rect.bottom, row);
-          }}
-          onDoubleClick={(e) => e.stopPropagation()}
-          draggable={false}
-        >
-          <MoreIcon size={13} />
-        </button>
+        <StructureRowActions
+          row={row}
+          node={ctx.node}
+          toggleCollapse={ctx.toggleCollapse}
+          openContextMenu={ctx.openContextMenu}
+        />
       ) : null}
       <StructureRowMarkers
         row={row}

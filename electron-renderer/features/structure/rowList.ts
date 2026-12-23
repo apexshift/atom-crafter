@@ -15,19 +15,24 @@ import {
 import { rowChildren, rowHost } from './branches.ts';
 import {
   rowFace,
-  STRUCTURE_INDENT_PX,
   type StructureChip,
   type StructureRowIcon,
   type StructureRowKind,
 } from './rowFace.ts';
+import { rowIndentPx } from './rowGeometry.ts';
 import { applyStructureSearch, structureSearchActive, type StructureFilter, type StructureSearchHit } from './rowSearch.ts';
 import { classNamesOf, NO_STRIPE, rowStripe, type ClassRuleIndex, type StyleStripe } from './rowStripe.ts';
 
 export type StructureBox = 'layout' | 'component' | 'slot' | 'undeclared';
 
-export const STRUCTURE_ROW_MIN_PX = 180;
-export const STRUCTURE_SLOT_MIN_PX = 240;
-export const STRUCTURE_HOST_MIN_PX = 260;
+export {
+  STRUCTURE_FIRST_INDENT_PX,
+  STRUCTURE_HOST_MIN_PX,
+  STRUCTURE_NEST_INDENT_PX,
+  STRUCTURE_ROW_MIN_PX,
+  STRUCTURE_SLOT_MIN_PX,
+  rowIndentPx,
+} from './rowGeometry.ts';
 
 export {
   firstSharedClass,
@@ -289,7 +294,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         trailingDropIndex,
         depth: indentDepth,
         ariaLevel: ariaDepth + 1,
-        indentPx: isRoot ? 0 : indentDepth * STRUCTURE_INDENT_PX,
+        indentPx: rowIndentPx(isRoot, indentDepth),
         isRoot,
         kind: face.kind,
         icon: face.icon,
@@ -326,7 +331,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           trailingDropIndex,
           depth: childIndent,
           ariaLevel: childAria + 1,
-          indentPx: childIndent * STRUCTURE_INDENT_PX,
+          indentPx: rowIndentPx(false, childIndent),
           isRoot: false,
           kind: 'pseudo',
           icon: 'code',
@@ -430,7 +435,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           trailingDropIndex,
           depth: childIndent,
           ariaLevel: childAria + 1,
-          indentPx: childIndent * STRUCTURE_INDENT_PX,
+          indentPx: rowIndentPx(false, childIndent),
           isRoot: false,
           kind: 'pseudo',
           icon: 'code',

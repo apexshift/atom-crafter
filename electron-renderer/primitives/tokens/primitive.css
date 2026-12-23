@@ -128,9 +128,11 @@
   --primitive-green-220:    #a8dba8;   /* embed-editor cx-string/hex (dark) */
   --primitive-green-260:    #c3e88d;   /* code dock string color (dark) */
   --primitive-green-300:    #79e09c;
+  --primitive-green-ink:    #10291a;
   --primitive-green-400:    #4ade80;
   --primitive-green-400-10: rgba(74, 222, 128, 0.10);
   --primitive-green-400-30: rgba(74, 222, 128, 0.30);
+  --primitive-green-450-13: rgba(34, 197, 94, 0.13);
   --primitive-green-500:    #259d4d;
   --primitive-green-500-25: rgba(37, 157, 77, 0.25);
   --primitive-green-500-40: rgba(37, 157, 77, 0.40);
@@ -160,6 +162,7 @@
   --primitive-purple-200:    #ddd0ff;
   --primitive-purple-260:    #c792ea;   /* code dock keyword color (dark) */
   --primitive-purple-250:    #cbbcff;
+  --primitive-purple-270:    #c4b5fd;
   --primitive-purple-300:    #c4afff;
   --primitive-purple-320:    #9d7fd8;   /* code dock unit color (dark) */
   --primitive-purple-350:    #a78bfa;
@@ -167,6 +170,7 @@
   --primitive-purple-400-32: rgba(146, 116, 255, 0.32);
   --primitive-purple-450:    #7c5cff;
   --primitive-purple-500:    #8b5cf6;
+  --primitive-purple-500-16: rgba(139, 92, 246, 0.16);
   --primitive-purple-580:    #8250df;   /* Primer fgColor-done */
   --primitive-purple-580-muted: #fbefff; /* Primer bgColor-done-muted */
   --primitive-purple-700:    #6d28d9;

@@ -56,6 +56,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Changed
 
+- **Structure Prototype E tree geometry.** Cards sit on a 33px pitch with row-based drop zones (top 25% / middle 50% / bottom 25%), a 22px then +9px indent, gutter chevrons, one dashed guide from the root, and hover expand-all plus a vertical `⠇` menu. Chips, Frontmatter, and dark-theme contrast match Prototype E. The tree scrolls horizontally (`overflow-x: auto`) so cards keep a 180px floor instead of squeezing. Structure selection stays app green.
 - **Structure panel polish.** Cards, search, chips, and menus match Prototype E spacing, density, and contrast in light and dark themes. Nested layout and slot boxes stay inside the panel so labels are not clipped. Structure selection stays app green.
 - **Structure Prototype E chrome.** Element and layout menus are full-width
   borderless rows with group dividers, muted right-aligned shortcuts, and a
