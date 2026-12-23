@@ -20,6 +20,7 @@ import {
 } from '../../features/assets/assetPath.ts';
 import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 import type { CssLayersMarker } from '../../../shared/cascadeLayers.ts';
+import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
 
 export type { AssetMediaKind };
 export { requestAsset, assetRelCandidates, assetValueFor, isExternalAsset, relativeAssetPath };
@@ -89,6 +90,11 @@ export type VarsGroup = { file: string; index: number };
 
 // Re-export so consumers can import from one place.
 export type { PageToast, AssetPickRequest };
+
+export type StructureInsertLock = {
+  anchor: StructureInsertAnchor;
+  where: StructureInsertWhere;
+};
 
 // ---------------------------------------------------------------------------
 // Store
@@ -165,7 +171,9 @@ export interface WorkspaceStore extends PanelSlices {
 
   // Insert palette
   insertOpen: boolean;
+  insertLock: StructureInsertLock | null;
   setInsertOpen: (open: boolean) => void;
+  setInsertLock: (lock: StructureInsertLock | null) => void;
 
   // Keyboard panels
   shortcutsOpen: boolean;
@@ -286,7 +294,9 @@ export const useWorkspaceStore = create<WorkspaceStore>((set, get) => ({
 
   // Insert palette
   insertOpen: false,
-  setInsertOpen: (open) => set({ insertOpen: open }),
+  insertLock: null,
+  setInsertOpen: (open) => set(open ? { insertOpen: true } : { insertOpen: false, insertLock: null }),
+  setInsertLock: (lock) => set({ insertLock: lock }),
 
   // Keyboard panels
   shortcutsOpen: false,
@@ -359,6 +369,7 @@ export const selectCodeWinBuffer = (s: WorkspaceStore) => s.codeWinBuffer;
 export const selectFileText = (s: WorkspaceStore) => s.fileText;
 export const selectTermOpen = (s: WorkspaceStore) => s.termOpen;
 export const selectInsertOpen = (s: WorkspaceStore) => s.insertOpen;
+export const selectInsertLock = (s: WorkspaceStore) => s.insertLock;
 export const selectShortcutsOpen = (s: WorkspaceStore) => s.shortcutsOpen;
 export const selectCommandPaletteOpen = (s: WorkspaceStore) => s.commandPaletteOpen;
 export const selectUrlDraft = (s: WorkspaceStore) => s.urlDraft;

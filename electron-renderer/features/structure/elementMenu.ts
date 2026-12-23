@@ -1,3 +1,11 @@
+import {
+  planStructureInsert,
+  STRUCTURE_DIV_ITEM,
+  STRUCTURE_INSERT_REASONS,
+  type StructureInsertAnchor,
+} from '../../../engine/page/structureInsert.ts';
+import type { Insertable } from '../../../engine/page/insertable.ts';
+import type { PageModel } from '../../../engine/page/pageModel.ts';
 import { relatedTags } from '../../../engine/schema/tagFamilies.ts';
 import type { StructureRow, StructureRowKind } from './rowList.ts';
 
@@ -26,7 +34,11 @@ export type ElementMenuAction =
   | 'collapse-inside'
   | 'open-component'
   | 'unlink'
-  | 'convert';
+  | 'convert'
+  | 'add-child'
+  | 'add-child-search'
+  | 'insert-after'
+  | 'insert-after-search';
 
 export type ElementMenuItem = {
   action: ElementMenuAction;
@@ -47,6 +59,10 @@ export type ElementMenuCaps = {
   canOpenComponent: boolean;
   hideLabel: 'Hide element' | 'Show element';
   subtree: 'expand' | 'collapse' | null;
+  addChild?: { disabled: boolean; tooltip?: string };
+  addChildSearch?: { disabled: boolean; tooltip?: string };
+  insertAfter?: { disabled: boolean; tooltip?: string };
+  insertAfterSearch?: { disabled: boolean; tooltip?: string };
 };
 
 export const CHANGE_TAG_DISABLED_HINT = 'This tag has no related tags.';
@@ -95,21 +111,25 @@ export function elementMenuItems(
     });
   }
 
-  items.push(
-    { action: 'copy', group: 'clipboard', label: 'Copy', shortcut: '⌘C' },
-    { action: 'paste', group: 'clipboard', label: 'Paste', shortcut: '⌘V', disabled: !caps.canPaste },
-    { action: 'duplicate', group: 'clipboard', label: 'Duplicate', shortcut: '⌘D' },
-    { action: 'delete', group: 'clipboard', label: 'Delete', shortcut: '⌫' },
-    { action: 'hide', group: 'visibility', label: caps.hideLabel },
-  );
+  if (row.kind !== 'slot' && row.kind !== 'undeclared') {
+    items.push(
+      { action: 'copy', group: 'clipboard', label: 'Copy', shortcut: '⌘C' },
+      { action: 'paste', group: 'clipboard', label: 'Paste', shortcut: '⌘V', disabled: !caps.canPaste },
+      { action: 'duplicate', group: 'clipboard', label: 'Duplicate', shortcut: '⌘D' },
+      { action: 'delete', group: 'clipboard', label: 'Delete', shortcut: '⌫' },
+      { action: 'hide', group: 'visibility', label: caps.hideLabel },
+    );
+  }
 
-  if (caps.subtree === 'expand') {
+  items.push(...structureInsertItems(caps));
+
+  if (row.kind !== 'slot' && row.kind !== 'undeclared' && caps.subtree === 'expand') {
     items.push({
       action: 'expand-inside',
       group: 'branch',
       label: 'Expand everything inside',
     });
-  } else if (caps.subtree === 'collapse') {
+  } else if (row.kind !== 'slot' && row.kind !== 'undeclared' && caps.subtree === 'collapse') {
     items.push({
       action: 'collapse-inside',
       group: 'branch',
@@ -117,31 +137,99 @@ export function elementMenuItems(
     });
   }
 
-  if (caps.canOpenComponent) {
-    items.push({
-      action: 'open-component',
-      group: 'components',
-      label: 'Open component',
-    });
+  if (row.kind !== 'slot' && row.kind !== 'undeclared') {
+    if (caps.canOpenComponent) {
+      items.push({
+        action: 'open-component',
+        group: 'components',
+        label: 'Open component',
+      });
+    }
+    items.push(
+      {
+        action: 'unlink',
+        group: 'components',
+        label: 'Unlink component',
+        shortcut: '⇧⌘U',
+        disabled: !caps.canUnlink,
+      },
+      {
+        action: 'convert',
+        group: 'components',
+        label: 'Convert to component…',
+        shortcut: '⇧⌘A',
+        disabled: !caps.canConvert,
+      },
+    );
   }
-  items.push(
-    {
-      action: 'unlink',
-      group: 'components',
-      label: 'Unlink component',
-      shortcut: '⇧⌘U',
-      disabled: !caps.canUnlink,
-    },
-    {
-      action: 'convert',
-      group: 'components',
-      label: 'Convert to component…',
-      shortcut: '⇧⌘A',
-      disabled: !caps.canConvert,
-    },
-  );
 
   return items;
+}
+
+function insertItem(
+  action: ElementMenuAction,
+  label: string,
+  cap: { disabled: boolean; tooltip?: string } | undefined,
+): ElementMenuItem {
+  return {
+    action,
+    group: 'structure',
+    label,
+    ...(cap?.disabled ? { disabled: true, ...(cap.tooltip ? { tooltip: cap.tooltip } : {}) } : {}),
+  };
+}
+
+function structureInsertItems(caps: ElementMenuCaps): ElementMenuItem[] {
+  return [
+    insertItem('add-child', 'Add child', caps.addChild),
+    insertItem('add-child-search', 'Add child…', caps.addChildSearch),
+    insertItem('insert-after', 'Insert after', caps.insertAfter),
+    insertItem('insert-after-search', 'Insert after…', caps.insertAfterSearch),
+  ];
+}
+
+export function structureAnchor(row: Pick<StructureRow, 'kind' | 'nodeId' | 'slot'>): StructureInsertAnchor {
+  if (row.kind === 'slot' && row.slot) {
+    return { type: 'slot', hostId: row.nodeId, slot: row.slot };
+  }
+  return { type: 'node', nodeId: row.nodeId };
+}
+
+function capFromPlan(
+  plan: { ok: true } | { ok: false; reason: string },
+): { disabled: boolean; tooltip?: string } {
+  return plan.ok ? { disabled: false } : { disabled: true, tooltip: plan.reason };
+}
+
+function searchCap(
+  plan: { ok: true } | { ok: false; reason: string },
+  blocked: readonly string[],
+): { disabled: boolean; tooltip?: string } {
+  if (plan.ok || !blocked.includes(plan.reason)) return { disabled: false };
+  return { disabled: true, tooltip: plan.reason };
+}
+
+export function structureInsertCaps(
+  model: Pick<PageModel, 'nodes'>,
+  row: Pick<StructureRow, 'kind' | 'nodeId' | 'slot'>,
+  insertables: Insertable[] | null | undefined,
+): Pick<ElementMenuCaps, 'addChild' | 'addChildSearch' | 'insertAfter' | 'insertAfterSearch'> {
+  const anchor = structureAnchor(row);
+  const child = planStructureInsert(model, anchor, 'child', STRUCTURE_DIV_ITEM, insertables);
+  const after = planStructureInsert(model, anchor, 'after', STRUCTURE_DIV_ITEM, insertables);
+  return {
+    addChild: capFromPlan(child),
+    addChildSearch: searchCap(child, [
+      STRUCTURE_INSERT_REASONS.voidChild,
+      STRUCTURE_INSERT_REASONS.noDefaultSlot,
+      STRUCTURE_INSERT_REASONS.missing,
+    ]),
+    insertAfter: capFromPlan(after),
+    insertAfterSearch: searchCap(after, [
+      STRUCTURE_INSERT_REASONS.notOnSlot,
+      STRUCTURE_INSERT_REASONS.missing,
+    ]),
+  };
 }
 
 export function groupedMenuItems(

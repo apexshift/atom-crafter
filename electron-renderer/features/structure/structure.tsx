@@ -24,6 +24,8 @@ function StructureBody() {
     liveClassesById,
     liveTagsById,
     insertables,
+    insertFromStructure,
+    openStructureInsertSearch,
     applyLayout,
     addComponent,
     moveNode,
@@ -91,6 +93,8 @@ function StructureBody() {
       onOpenComponent={openComponentAtNode}
       onSetComment={setNodeComment}
       onRawChange={setRawSource}
+      onInsertFromStructure={insertFromStructure}
+      onOpenInsertSearch={openStructureInsertSearch}
     />
   );
 }

@@ -206,6 +206,13 @@ export function useEditorSession(deps: EditorSessionDeps) {
           : null;
       void edits.addComponent(name, target);
     },
+    insertFromStructure: (anchor, where) => {
+      canvasHandlers.insertFromStructure(anchor, where);
+    },
+    openStructureInsertSearch: (anchor, where) => {
+      useWorkspaceStore.getState().setInsertLock({ anchor, where });
+      useWorkspaceStore.getState().setInsertOpen(true);
+    },
     beginStructureDrag: () => useWorkspaceStore.getState().setView("manager", STRUCTURE_TAB),
     openComponentAtNode: (name, nodeId) => { void openComponent(name, pathFor(nodeId)); },
     openComponentFile: (name, filePath) => { void openComponent(name, undefined, 0, filePath); },

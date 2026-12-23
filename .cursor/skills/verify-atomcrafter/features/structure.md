@@ -21,6 +21,13 @@ Structure is the tree of the open page. After `open` it is already the selected 
 - `structure-change-tag-disabled` outlines a tag with no family as a disabled chip, with a tooltip, and disables Change tag.
 - `structure-change-tag-undo` keeps the element class on a tag change and records one Undo history row.
 - `structure-move-styles` offers Move styles to a class… in labels and styles when the element has an element class.
+- `structure-insert-div` adds a Div from Add child or Insert after in one undo, with its element class and no label.
+- `structure-insert-search` opens Insert search from Add child… or Insert after… locked to that row and position. There is no Insert before.
+- `structure-insert-place` puts Add child as the last child and Insert after straight after the row.
+- `structure-insert-slot` puts Add child on a slot into that slot with `slot` set, uses the default slot on a host that has one, and keeps `slot` on Insert after inside a slot.
+- `structure-insert-disabled` disables forbidden nesting with a tooltip: a void or text-only parent, a component with no default slot, or a parent that cannot hold a Div.
+- `structure-insert-focus` selects the new element, expands ancestors, scrolls it into view, leaves focus in Structure, and does not open rename.
+- `structure-insert-group` lists the four items in the element menu's structure group.
 
 ## How to get to it (user POV)
 
@@ -55,6 +62,11 @@ Preconditions:
 - **Filter and Enter.** With that list open, fill `Change h1 to…` with `h2`: `node .cursor/skills/verify-atomcrafter/bin/control-atomcrafter.mjs browser fill --role textbox --name "Change h1 to…" --value "h2"`. Snapshot `artifacts/structure/change-tag-filter.aria.txt` and screenshot `artifacts/structure/change-tag-filter.png`. The visible tag menuitems are `h2` and any later `h` names. Press Enter. Snapshot `artifacts/structure/change-tag-enter.aria.txt` and screenshot `artifacts/structure/change-tag-enter.png`. The selected treeitem is `h2`. The page file contains `<h2`. Press `Meta+z` once so the heading is `h1` again before the next step.
 - **No-family chip.** Select `html`. Snapshot `artifacts/structure/no-family-chip.aria.txt` and screenshot `artifacts/structure/no-family-chip.png`. The `html` chip is not a button named `Change html to…`. Hover that chip until the tooltip `This tag has no related tags.` is visible. Snapshot `artifacts/structure/no-family-tooltip.aria.txt` and screenshot `artifacts/structure/no-family-tooltip.png`. The snapshot contains `tooltip "This tag has no related tags."`. Open `Open menu for html`. Snapshot `artifacts/structure/no-family-menu.aria.txt` and screenshot `artifacts/structure/no-family-menu.png`. `menuitem "Change tag…"` is disabled. Press Escape.
 - **Keep the element class.** Select `h1`. Open Typography, fill Color with `#c00`, press Enter so the page mints an `ace-` class. Snapshot until the style panel shows an `ace-` chip. Click `Open menu for h1`. Snapshot `artifacts/structure/move-styles.aria.txt` and screenshot `artifacts/structure/move-styles.png`. The menu contains `menuitem "Move styles to a class…"`. Press Escape. Click `Change h1 to…`, fill `h2`, press Enter. Snapshot `artifacts/structure/keep-class.aria.txt` and screenshot `artifacts/structure/keep-class.png`. The treeitem is `h2`. The page file still has that `ace-` class on the heading. Click `Undo history`. Snapshot `artifacts/structure/change-tag-undo.aria.txt` and screenshot `artifacts/structure/change-tag-undo.png`. The newest menuitem is `Change h1 to h2`. One Undo returns `h1` and keeps the class.
+- **Structure group.** After `open`, expand `body` and click `Open menu for body`. Snapshot `artifacts/structure/insert-group.aria.txt` and screenshot `artifacts/structure/insert-group.png`. The menu contains `menuitem "Add child"`, `menuitem "Add child…"`, `menuitem "Insert after"`, and `menuitem "Insert after…"`, in that order, and does not contain Insert before. Press Escape.
+- **Add child Div.** Click `Open menu for body`, then `Add child`. Snapshot `artifacts/structure/insert-child.aria.txt` and screenshot `artifacts/structure/insert-child.png`. A `div` treeitem is selected under `body`, after `h1`. It has no Layer label field. The page file contains a `<div class="ace-` with no comment above it. Click `Undo history`. The newest menuitem is `Insert Div`. Press Escape.
+- **Insert after Div.** Select `h1`. Click `Open menu for h1`, then `Insert after`. Snapshot `artifacts/structure/insert-after.aria.txt` and screenshot `artifacts/structure/insert-after.png`. A `div` treeitem is selected, as a sibling after `h1`. Focus is on that treeitem. There is no `Layer label` textbox.
+- **Insert search lock.** Select `body`. Click `Open menu for body`, then `Add child…`. Snapshot `artifacts/structure/insert-search.aria.txt` and screenshot `artifacts/structure/insert-search.png`. The dialog `Insert element` is open. Press Escape.
+- **Disabled nesting.** Select `h1`. Click `Open menu for h1`. Snapshot `artifacts/structure/insert-disabled.aria.txt` and screenshot `artifacts/structure/insert-disabled.png`. `menuitem "Add child"` is disabled. Hover it until the tooltip `This element cannot hold a Div.` is visible. Snapshot `artifacts/structure/insert-disabled-tooltip.aria.txt` and screenshot `artifacts/structure/insert-disabled-tooltip.png`. Press Escape.
 
 ## Gotchas
 
@@ -66,4 +78,4 @@ Preconditions:
 - The letter `Z` does nothing useful while a text field is focused. Do not count that keypress as this feature.
 - The row menu button is named `Open menu for <face>`. The expandable tag chip is named `Change <tag> to…`. `html`, `head`, and `body` have no family, so those chips are not buttons and Change tag is disabled.
 - Right-click uses `--button right` on the `treeitem`. The ⠇ control is hover-only on screen (`row-hover`) but still in the accessibility tree.
-- Empty groups are omitted. Move and structure stay empty until later tickets add items to this same menu. Do not click `Convert to component…` during this journey.
+- Empty groups are omitted. Move stays empty until a later ticket. The structure group lists Add child, Add child…, Insert after, and Insert after…. Do not click `Convert to component…` during this journey.

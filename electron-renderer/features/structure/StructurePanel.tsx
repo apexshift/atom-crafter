@@ -16,8 +16,11 @@ import ElementMenu from './ElementMenu.tsx';
 import {
   elementMenuItems,
   menuHeader,
+  structureAnchor,
+  structureInsertCaps,
   type ElementMenuAction,
 } from './elementMenu.ts';
+import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
 import { isInTextField } from '../../app/shortcutHost.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
@@ -36,7 +39,7 @@ type DropTarget =
   | { parentId: string | null; index: number; slot?: string | null; place: 'before' | 'after'; intoId?: undefined }
   | { intoId: string; parentId?: string | null; index?: number; slot?: string | null; place: 'inside' };
 
-type CtxMenuPos = { x: number; y: number; nodeId: string; view: 'menu' | 'change-tag' };
+type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-tag' };
 
 /** Minimal page identity the structure reads for injected routes. */
 type CurrentPageInfo = {
@@ -89,6 +92,8 @@ interface StructurePanelProps {
   onOpenComponent?: (name: string, nodeId: string) => void;
   onSetComment?: (nodeId: string, text: string) => void;
   onRawChange: (source: string) => void;
+  onInsertFromStructure?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
+  onOpenInsertSearch?: (anchor: StructureInsertAnchor, where: StructureInsertWhere) => void;
 }
 
 /** Shared tree-row callbacks and drag state threaded through NodeList/TreeNode/Gap. */
@@ -107,7 +112,7 @@ interface TreeCtx {
   nodeById: (id: string) => Node | null;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   toggleCollapse: (node: Node) => void;
-  openContextMenu: (x: number, y: number, nodeId: string) => void;
+  openContextMenu: (x: number, y: number, row: StructureRow) => void;
   openChangeTag: (x: number, y: number, nodeId: string) => void;
   renamingId: string | null;
   renameDraft: string;
@@ -162,6 +167,8 @@ export default function StructurePanel({
   onOpenComponent,
   onSetComment,
   onRawChange,
+  onInsertFromStructure,
+  onOpenInsertSearch,
 }: StructurePanelProps) {
   // dropTarget: {parentId, index} for gaps, {intoId} for node rows
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
@@ -447,13 +454,13 @@ export default function StructurePanel({
     nodeById: (id) => findNodeIn(model.nodes, id),
     onSelect,
     toggleCollapse,
-    openContextMenu: (x: number, y: number, nodeId: string) => {
-      onSelect(nodeId);
-      setCtxMenu({ x, y, nodeId, view: 'menu' });
+    openContextMenu: (x: number, y: number, row: StructureRow) => {
+      onSelect(row.nodeId);
+      setCtxMenu({ x, y, nodeId: row.nodeId, rowKey: row.key, view: 'menu' });
     },
     openChangeTag: (x: number, y: number, nodeId: string) => {
       onSelect(nodeId);
-      setCtxMenu({ x, y, nodeId, view: 'change-tag' });
+      setCtxMenu({ x, y, nodeId, rowKey: nodeId, view: 'change-tag' });
     },
     renamingId,
     renameDraft,
@@ -504,8 +511,10 @@ export default function StructurePanel({
       {ctxMenu ? (
         <OpenedElementMenu
           pos={ctxMenu}
-          row={rows.find((row) => row.nodeId === ctxMenu.nodeId && !row.pseudo) ?? null}
+          row={rows.find((row) => row.key === ctxMenu.rowKey) ?? rows.find((row) => row.nodeId === ctxMenu.nodeId && !row.pseudo) ?? null}
           node={findNodeIn(model.nodes, ctxMenu.nodeId)}
+          model={model}
+          insertables={insertables}
           canPaste={hasClipboard ? hasClipboard() : false}
           canConvert={canConvertNode ? canConvertNode(ctxMenu.nodeId) : false}
           canUnlink={canUnlinkNode ? canUnlinkNode(ctxMenu.nodeId) : false}
@@ -537,6 +546,9 @@ export default function StructurePanel({
               setSubtreeCollapsed,
               setCtxMenu,
               node: findNodeIn(model.nodes, ctxMenu.nodeId),
+              row: rows.find((row) => row.key === ctxMenu.rowKey) ?? null,
+              onInsertFromStructure,
+              onOpenInsertSearch,
             });
           }}
         />
@@ -598,6 +610,8 @@ function OpenedElementMenu({
   pos,
   row,
   node,
+  model,
+  insertables,
   canPaste,
   canConvert,
   canUnlink,
@@ -614,6 +628,8 @@ function OpenedElementMenu({
   pos: CtxMenuPos;
   row: StructureRow | null;
   node: Node | null;
+  model: { nodes: Node[] };
+  insertables: ReadonlyArray<{ name?: string; slots?: readonly string[] }> | null | undefined;
   canPaste: boolean;
   canConvert: boolean;
   canUnlink: boolean;
@@ -629,18 +645,23 @@ function OpenedElementMenu({
 }) {
   const kind = row?.kind ?? 'element';
   const chip = row?.chip ?? (node && nameOf(node) ? { title: nameOf(node) ?? '', text: '', italic: false, tone: 'element' as const, disabled: false } : null);
+  const lane = kind === 'slot' || kind === 'undeclared';
+  const insertCaps = row
+    ? structureInsertCaps(model, row, namedInsertables(insertables))
+    : {};
   const items = elementMenuItems(
     { kind, chip, hasKids: row?.hasKids ?? false },
     {
       hasLabel,
-      canRename,
+      canRename: canRename && !lane,
       canPaste,
-      canMoveToClass: canMove,
+      canMoveToClass: canMove && !lane,
       canConvert,
       canUnlink,
       canOpenComponent: canOpenOpened(node),
       hideLabel,
       subtree,
+      ...insertCaps,
     },
   );
   const header = row ? menuHeader(row) : { tag: nameOf(node) ?? '', label: '' };
@@ -656,6 +677,16 @@ function OpenedElementMenu({
       onPickTag={onPickTag}
       onMove={onMove}
     />
+  );
+}
+
+function namedInsertables(
+  list: ReadonlyArray<{ name?: string; slots?: readonly string[] }> | null | undefined,
+) {
+  return (list ?? []).flatMap((item) =>
+    typeof item.name === 'string'
+      ? [{ name: item.name, ...(item.slots ? { slots: [...item.slots] } : {}) }]
+      : [],
   );
 }
 
@@ -675,6 +706,9 @@ function runMenuAction(
     setSubtreeCollapsed: (nodeId: string, collapsed: boolean) => void;
     setCtxMenu: (pos: CtxMenuPos | null) => void;
     node: Node | null;
+    row: StructureRow | null;
+    onInsertFromStructure?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
+    onOpenInsertSearch?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
   },
 ): void {
   switch (action) {
@@ -729,6 +763,20 @@ function runMenuAction(
       deps.setCtxMenu(null);
       deps.onConvertNode(ctxMenu.nodeId);
       return;
+    case 'add-child':
+    case 'insert-after': {
+      deps.setCtxMenu(null);
+      if (!deps.row) return;
+      deps.onInsertFromStructure?.(structureAnchor(deps.row), action === 'add-child' ? 'child' : 'after');
+      return;
+    }
+    case 'add-child-search':
+    case 'insert-after-search': {
+      deps.setCtxMenu(null);
+      if (!deps.row) return;
+      deps.onOpenInsertSearch?.(structureAnchor(deps.row), action === 'add-child-search' ? 'child' : 'after');
+      return;
+    }
     default: {
       const _exhaustive: never = action;
       void _exhaustive;
