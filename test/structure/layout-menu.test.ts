@@ -60,16 +60,51 @@ describe('layout menu', () => {
   test('empty slot hints take leftover row space; the menu button does not', () => {
     const lane = ruleBody('.structure-lane-head');
     const hint = ruleBody('.structure-lane-head .prop-preview');
-    expect(lane).toContain('flex-wrap: nowrap');
-    expect(lane).not.toContain('flex-wrap: wrap;');
+    const name = ruleBody('.structure-lane-head .label');
+    const empty = ruleBody('.prop-preview.is-empty-slot');
+    expect(lane).toContain('flex-wrap: wrap');
+    expect(lane).toContain('height: auto');
     expect(hint).toContain('margin-left: auto');
     expect(hint).toContain('text-align: right');
-    expect(hint).toContain('flex: 0 0 auto');
     expect(hint).toContain('white-space: nowrap');
-    expect(ruleBody('.structure-lane-head .label')).toContain('text-overflow: ellipsis');
+    expect(name).toContain('min-width: min-content');
+    expect(name).toContain('overflow: visible');
+    expect(empty).toContain('overflow: visible');
+    expect(empty).toContain('min-width: min-content');
+    expect(empty).not.toContain('text-overflow: ellipsis');
     expect(ruleBody('.structure-lane-head .row-action')).toContain('margin-left: 0');
     expect(ruleBody('.structure-node .row-action')).not.toContain('margin-left: auto');
-    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: hidden');
+    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
     expect(ruleBody('.structure-host-box > .structure-node .label')).toContain('min-width: min-content');
+  });
+});
+
+describe('structure visual polish', () => {
+  test('cards use prototype-e density, green selection, and content-sized tracks', () => {
+    const card = ruleBody('.structure-node');
+    expect(card).toContain('height: 30px');
+    expect(card).toContain('min-width: 180px');
+    expect(card).toContain('border-radius: var(--radius-xs)');
+    expect(card).toContain('border: 1px solid var(--color-border-default)');
+    expect(ruleBody('.structure-node.selected')).toContain('border-color: var(--structure-card-selected-border)');
+    expect(ruleBody('.structure-node.selected')).toContain('background: var(--nav-node-bg-selected)');
+    expect(css).not.toMatch(/#ffde59|#FFD700|gold/i);
+    expect(ruleBody('.structure-chip.tone-element')).toContain('color: var(--structure-chip-element)');
+    expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
+      'background: var(--structure-chip-element)',
+    );
+    expect(ruleBody('.structure-slot-box')).toContain('overflow-x: auto');
+    expect(ruleBody('.structure-slot-track')).toContain('min-width: 0');
+    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('min-width: 0');
+    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('max-width: 100%');
+    expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
+    expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
+    expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
+      'color: var(--color-text-on-info)',
+    );
+    expect(ruleBody('.structure-menu')).toContain('min-width: 250px');
+    expect(ruleBody('.structure-search-field')).toContain('height: 28px');
+    expect(ruleBody('.ctx-menu-move-btn')).toContain('width: 24px');
+    expect(ruleBody('.ctx-menu-move-btn')).toContain('height: 22px');
   });
 });

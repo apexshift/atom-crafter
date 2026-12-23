@@ -1075,7 +1075,7 @@ function StructureTree({
         const hostBox = row.box === 'layout' || row.box === 'component';
         const slotBox = row.box === 'slot' || row.box === 'undeclared';
         const wrapClass = hostBox
-          ? 'structure-host-box'
+          ? `structure-host-box is-${row.box}`
           : slotBox
             ? `structure-slot-box${row.box === 'undeclared' ? ' is-undeclared' : ''}`
             : row.isRoot

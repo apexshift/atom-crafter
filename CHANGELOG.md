@@ -56,6 +56,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Changed
 
+- **Structure panel polish.** Cards, search, chips, and menus match Prototype E spacing, density, and contrast in light and dark themes. Nested layout and slot boxes stay inside the panel so labels are not clipped. Structure selection stays app green.
 - **Structure Prototype E chrome.** Element and layout menus are full-width
   borderless rows with group dividers, muted right-aligned shortcuts, and a
   `tag · label` header. Frontmatter is white on the blue bar, with the import

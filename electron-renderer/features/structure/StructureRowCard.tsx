@@ -218,7 +218,7 @@ export default function StructureRowCard({
       data-depth={row.depth}
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
-      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''}${row.searchHit === 'match' ? ' is-search-match' : ''}${row.searchHit === 'dim' ? ' is-search-dim' : ''} structure-guided`}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${row.kind === 'component' ? ' is-component' : ''}${row.kind === 'map' ? ' is-map' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''}${row.searchHit === 'match' ? ' is-search-match' : ''}${row.searchHit === 'dim' ? ' is-search-dim' : ''} structure-guided`}
       data-stripe={row.stripe.kind === 'none' ? undefined : row.stripe.kind}
       data-search-hit={row.searchHit ?? undefined}
       aria-description={row.stripe.kind === 'none' ? undefined : stripeTooltip(row.stripe)}
