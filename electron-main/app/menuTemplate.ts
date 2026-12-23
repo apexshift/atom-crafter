@@ -80,7 +80,7 @@ export function menuTemplate(
         { label: 'Undo', accelerator: acceleratorFor('undo'), click: () => send('menu:undo') },
         { label: 'Redo', accelerator: acceleratorFor('redo'), click: () => send('menu:redo') },
         { type: 'separator' },
-        { role: 'cut' as const },
+        { label: 'Cut', accelerator: acceleratorFor('cut'), click: () => send('menu:cut') },
         { label: 'Copy', accelerator: acceleratorFor('copy'), click: () => send('menu:copy') },
         { label: 'Paste', accelerator: acceleratorFor('paste'), click: () => send('menu:paste') },
         { role: 'selectAll' as const },

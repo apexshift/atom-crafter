@@ -51,6 +51,7 @@ export type MenuChannel =
   | 'undo'
   | 'redo'
   | 'copy'
+  | 'cut'
   | 'paste'
   | 'copySelection'
   | 'insert'

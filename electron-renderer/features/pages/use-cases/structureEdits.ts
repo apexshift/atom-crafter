@@ -38,6 +38,7 @@ export type ResolveImportPath = (targetPath: string) => Promise<ImportPaths>;
 
 export type NodeClipboard = {
   node: Node;
+  nodes?: Node[];
   vars: string[];
   frontmatter?: string;
   imports?: PageModel['imports'];

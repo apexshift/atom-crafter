@@ -296,6 +296,10 @@ handle('native:copy', parseNoPayload, () => {
   mainWindow?.webContents.copy();
   return { ok: true };
 });
+handle('native:cut', parseNoPayload, () => {
+  mainWindow?.webContents.cut();
+  return { ok: true };
+});
 handle('native:paste', parseNoPayload, () => {
   mainWindow?.webContents.paste();
   return { ok: true };

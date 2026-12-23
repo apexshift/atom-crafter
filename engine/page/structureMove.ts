@@ -27,6 +27,7 @@ export const STRUCTURE_MOVE_REASONS = {
   noPrevious: 'There is no previous sibling to move into.',
   voidChild: 'This element cannot have children.',
   noDefaultSlot: 'This component has no default slot.',
+  notSiblings: 'Move needs elements that share a parent.',
 } as const;
 
 export function planStructureMove(
@@ -62,6 +63,71 @@ export function structureMove(
   dir: StructureMoveDir,
   insertables: Insertable[] | null | undefined,
 ): { model: PageModel; toast?: Toast } {
+  return structureMoveMany(model, [nodeId], dir, insertables);
+}
+
+export function structureMoveMany(
+  model: PageModel,
+  nodeIds: readonly string[],
+  dir: StructureMoveDir,
+  insertables: Insertable[] | null | undefined,
+): { model: PageModel; toast?: Toast } {
+  const ids = uniqueIds(nodeIds);
+  if (ids.length <= 1) return applyOne(model, ids[0] ?? '', dir, insertables);
+  const plan = planStructureMoveMany(model, ids, dir, insertables);
+  if (!plan.ok) {
+    if (plan.silent) return { model };
+    return { model, toast: { msg: plan.reason, kind: 'info' } };
+  }
+  const ordered = orderedSiblings(model, ids);
+  if (!ordered) return { model };
+  const tools = insertables ?? [];
+  const firstId = ordered.nodes[0]!.id;
+  const first = moveNode(model, firstId, plan.target, tools);
+  if (first.toast?.kind === 'error') return first;
+  let next = first.model;
+  let cursor = firstId;
+  for (const node of ordered.nodes.slice(1)) {
+    const found = parentList(next, cursor);
+    if (!found) break;
+    const parent = findParentNode(next.nodes, cursor);
+    const slot = 'slot' in plan.target ? { slot: plan.target.slot } : {};
+    const moved = moveNode(
+      next,
+      node.id,
+      { parentId: parent?.id ?? null, index: found.index + 1, ...slot },
+      tools,
+    );
+    if (moved.toast?.kind === 'error') return moved;
+    next = moved.model;
+    cursor = node.id;
+  }
+  return { model: next };
+}
+
+export function structureMoveCaps(
+  model: Pick<PageModel, 'nodes'>,
+  nodeId: string | readonly string[],
+  insertables: Insertable[] | null | undefined,
+): Record<StructureMoveDir, StructureMoveCap> {
+  const ids = uniqueIds(typeof nodeId === 'string' ? [nodeId] : nodeId);
+  const cap = (dir: StructureMoveDir): StructureMoveCap => {
+    const plan = ids.length <= 1
+      ? planStructureMove(model, ids[0] ?? '', dir, insertables)
+      : planStructureMoveMany(model, ids, dir, insertables);
+    if (plan.ok) return { disabled: false };
+    if (plan.silent) return { disabled: true };
+    return { disabled: true, tooltip: plan.reason };
+  };
+  return { out: cap('out'), in: cap('in'), up: cap('up'), down: cap('down') };
+}
+
+function applyOne(
+  model: PageModel,
+  nodeId: string,
+  dir: StructureMoveDir,
+  insertables: Insertable[] | null | undefined,
+): { model: PageModel; toast?: Toast } {
   const plan = planStructureMove(model, nodeId, dir, insertables);
   if (!plan.ok) {
     if (plan.silent) return { model };
@@ -70,18 +136,107 @@ export function structureMove(
   return moveNode(model, nodeId, plan.target, insertables ?? []);
 }
 
-export function structureMoveCaps(
+function planStructureMoveMany(
   model: Pick<PageModel, 'nodes'>,
-  nodeId: string,
+  nodeIds: readonly string[],
+  dir: StructureMoveDir,
   insertables: Insertable[] | null | undefined,
-): Record<StructureMoveDir, StructureMoveCap> {
-  const cap = (dir: StructureMoveDir): StructureMoveCap => {
-    const plan = planStructureMove(model, nodeId, dir, insertables);
-    if (plan.ok) return { disabled: false };
-    if (plan.silent) return { disabled: true };
-    return { disabled: true, tooltip: plan.reason };
+): StructureMovePlan {
+  const ordered = orderedSiblings(model, nodeIds);
+  if (!ordered) {
+    const present = nodeIds.filter((id) => parentList(model, id));
+    if (present.length === 0) return fail(STRUCTURE_MOVE_REASONS.missing, false);
+    return fail(STRUCTURE_MOVE_REASONS.notSiblings, false);
+  }
+  const first = ordered.nodes[0]!;
+  const lastIndex = ordered.indexes[ordered.indexes.length - 1]!;
+  const parent = findParentNode(model.nodes, first.id);
+  switch (dir) {
+    case 'up': {
+      const prev = previousRowIndex(ordered.list, ordered.indexes[0]!);
+      if (prev == null) return fail('', true);
+      return {
+        ok: true,
+        target: { parentId: parent?.id ?? null, index: unitStart(ordered.list, prev) },
+        label: STRUCTURE_MOVE_LABELS.up,
+      };
+    }
+    case 'down': {
+      const next = nextRowIndex(ordered.list, lastIndex);
+      if (next == null) return fail('', true);
+      return {
+        ok: true,
+        target: { parentId: parent?.id ?? null, index: next + 1 },
+        label: STRUCTURE_MOVE_LABELS.down,
+      };
+    }
+    case 'out': {
+      const firstPlan = planOut(model, parent, first, insertables);
+      if (!firstPlan.ok) return firstPlan;
+      for (const node of ordered.nodes.slice(1)) {
+        const next = planOut(model, parent, node, insertables);
+        if (!next.ok) return next;
+      }
+      return firstPlan;
+    }
+    case 'in': {
+      const firstPlan = planIn(
+        { list: ordered.list, index: ordered.indexes[0]! },
+        first,
+        insertables,
+      );
+      if (!firstPlan.ok) return firstPlan;
+      const prev = previousRowIndex(ordered.list, ordered.indexes[0]!);
+      const host = prev == null ? null : ordered.list[prev];
+      if (!host) return fail(STRUCTURE_MOVE_REASONS.noPrevious, false);
+      for (const node of ordered.nodes.slice(1)) {
+        const childTag = tagOfNode(node, insertables);
+        if (!isParent(host) || !hostTakes(host, childTag, insertables, false)) {
+          return fail(holdReason(host, childTag, insertables, false), false);
+        }
+      }
+      return firstPlan;
+    }
+    default: {
+      const _exhaustive: never = dir;
+      return _exhaustive;
+    }
+  }
+}
+
+function uniqueIds(nodeIds: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const id of nodeIds) {
+    if (id && id !== 'frontmatter' && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+function orderedSiblings(
+  model: Pick<PageModel, 'nodes'>,
+  nodeIds: readonly string[],
+): { list: Node[]; nodes: Node[]; indexes: number[] } | null {
+  const ids = uniqueIds(nodeIds);
+  if (ids.length === 0) return null;
+  const first = parentList(model, ids[0]!);
+  if (!first) return null;
+  const parent = findParentNode(model.nodes, ids[0]!);
+  const entries: Array<{ node: Node; index: number }> = [];
+  for (const id of ids) {
+    const found = parentList(model, id);
+    if (!found) return null;
+    const node = found.list[found.index];
+    if (!node) return null;
+    const other = findParentNode(model.nodes, id);
+    if (other !== parent || found.list !== first.list) return null;
+    entries.push({ node, index: found.index });
+  }
+  entries.sort((a, b) => a.index - b.index);
+  return {
+    list: first.list,
+    nodes: entries.map((entry) => entry.node),
+    indexes: entries.map((entry) => entry.index),
   };
-  return { out: cap('out'), in: cap('in'), up: cap('up'), down: cap('down') };
 }
 
 function planAmongSiblings(

@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   CHANGE_TAG_DISABLED_HINT,
   ELEMENT_MENU_GROUPS,
+  SELECT_ONE_REASON,
   chipCanChangeTag,
   elementMenuItems,
   groupedMenuItems,
@@ -93,7 +94,7 @@ describe('element menu', () => {
       groupedMenuItems(items).map((entry) => [entry.group, entry.items.map((item) => item.action)]),
     );
     expect(byGroup['labels-and-styles']).toEqual(['rename', 'change-tag', 'move-to-class']);
-    expect(byGroup['clipboard']).toEqual(['copy', 'paste', 'duplicate', 'delete']);
+    expect(byGroup['clipboard']).toEqual(['copy', 'cut', 'paste', 'duplicate', 'delete']);
     expect(byGroup['visibility']).toEqual(['hide', 'hide-on-canvas']);
     expect(byGroup['structure']).toEqual([
       'add-child',
@@ -212,5 +213,62 @@ describe('element menu', () => {
     );
     const components = groupedMenuItems(items).find((entry) => entry.group === 'components');
     expect(components?.items.map((item) => item.action)).toEqual(['open-component', 'unlink', 'convert']);
+  });
+
+  test('several selected elements disable one-element actions with a reason', () => {
+    const items = elementMenuItems(
+      { kind: 'component', chip: { ...chip('Button'), tone: 'component' }, hasKids: true },
+      {
+        ...caps,
+        selectedCount: 2,
+        canMoveToClass: true,
+        canOpenComponent: true,
+        canUnlink: true,
+        canConvert: true,
+        addChild: { disabled: false },
+        addChildSearch: { disabled: false },
+        insertAfter: { disabled: false },
+        insertAfterSearch: { disabled: false },
+      },
+    );
+    const disabled = (action: string) => items.find((item) => item.action === action);
+    for (const action of [
+      'rename',
+      'change-tag',
+      'move-to-class',
+      'open-component',
+      'unlink',
+      'convert',
+      'add-child',
+      'add-child-search',
+      'insert-after',
+      'insert-after-search',
+    ]) {
+      expect(disabled(action)?.disabled, action).toBe(true);
+      expect(disabled(action)?.tooltip, action).toBe(SELECT_ONE_REASON);
+    }
+    expect(disabled('copy')?.disabled).toBeFalsy();
+    expect(disabled('cut')?.disabled).toBeFalsy();
+    expect(disabled('duplicate')?.disabled).toBeFalsy();
+    expect(disabled('delete')?.disabled).toBeFalsy();
+    expect(disabled('hide')?.disabled).toBeFalsy();
+    expect(disabled('hide-on-canvas')?.disabled).toBeFalsy();
+  });
+
+  test('a single selected element keeps those actions enabled, subject to existing rules', () => {
+    const items = elementMenuItems(
+      { kind: 'element', chip: chip('h1'), hasKids: false },
+      { ...caps, selectedCount: 1, canUnlink: false, canConvert: true },
+    );
+    expect(items.find((item) => item.action === 'rename')?.disabled).toBeFalsy();
+    expect(items.find((item) => item.action === 'change-tag')?.disabled).toBeFalsy();
+    expect(items.find((item) => item.action === 'convert')?.disabled).toBeFalsy();
+    expect(items.find((item) => item.action === 'unlink')?.disabled).toBe(true);
+    const img = elementMenuItems(
+      { kind: 'element', chip: chip('img', true), hasKids: false },
+      { ...caps, selectedCount: 1 },
+    );
+    expect(img.find((item) => item.action === 'change-tag')?.disabled).toBe(true);
+    expect(img.find((item) => item.action === 'change-tag')?.tooltip).toBe(CHANGE_TAG_DISABLED_HINT);
   });
 });

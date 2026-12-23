@@ -212,6 +212,11 @@ describe('canvas hide session', () => {
     expect(useCanvasStore.getState().canvasHiddenIds.size).toBe(0);
   });
 
+  test('hideOnCanvas of several ids hides every one of them', () => {
+    useCanvasStore.getState().hideOnCanvas(['hero', 'card']);
+    expect([...useCanvasStore.getState().canvasHiddenIds].sort()).toEqual(['card', 'hero']);
+  });
+
   test('Show hidden is a session flag, and a project change drops both', () => {
     useCanvasStore.getState().hideOnCanvas(['hero']);
     useCanvasStore.getState().setShowSiteHidden(true);

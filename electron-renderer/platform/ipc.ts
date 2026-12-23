@@ -403,6 +403,7 @@ export const ipc = {
   },
   native: {
     copy:  (payload?: unknown) => invoke(() => window.bridge.nativeCopy(payload), 'native/unknown'),
+    cut:   (payload?: unknown) => invoke(() => window.bridge.nativeCut(payload), 'native/unknown'),
     paste: (payload?: unknown) => invoke(() => window.bridge.nativePaste(payload), 'native/unknown'),
     undo:  (payload?: unknown) => invoke(() => window.bridge.nativeUndo(payload), 'native/unknown'),
     redo:  (payload?: unknown) => invoke(() => window.bridge.nativeRedo(payload), 'native/unknown'),
