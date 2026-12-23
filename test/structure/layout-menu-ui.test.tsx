@@ -106,6 +106,19 @@ describe('structure — the layout header menu', () => {
       const headerSlot = slotHeads.find((el) => (el.querySelector('.label')?.textContent || '') === 'Slot / header');
       expect(headerSlot?.querySelector('.prop-preview')?.textContent).toBe('1');
       expect(slotHeads.some((el) => (el.querySelector('.label')?.textContent || '').startsWith('Slot /'))).toBe(true);
+      const cardHead = [...container.querySelectorAll('.structure-node')].find(
+        (el) => el.querySelector('.structure-box-kind')?.textContent === 'Component',
+      );
+      const expand = cardHead?.querySelector<HTMLElement>('[aria-label^="Expand"]');
+      expect(!!expand, 'Card starts collapsed').toBe(true);
+      await act(async () => { expand!.click(); await settle(10); });
+      const emptySlot = [...container.querySelectorAll('.structure-lane-head')].find(
+        (el) => el.querySelector('.prop-preview')?.textContent === 'Empty, drop here',
+      );
+      expect(emptySlot?.querySelector('.prop-preview')?.classList.contains('is-empty-slot')).toBe(true);
+      const hint = emptySlot?.querySelector('.prop-preview');
+      const menuBtn = emptySlot?.querySelector('.row-action');
+      expect(hint && menuBtn && hint.nextElementSibling === menuBtn, 'the hint sits immediately before the menu button').toBe(true);
       await rightClick(container, 'layout');
       const menu = document.querySelector('.ctx-menu');
       expect(menu?.getAttribute('aria-label')).toBe('Layout · Base');
