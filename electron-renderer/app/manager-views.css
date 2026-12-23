@@ -1748,6 +1748,14 @@
 .structure-node.selected:hover .icon {
   color: var(--structure-chip-element);
 }
+.structure-node.frontmatter-node.selected {
+  color: var(--color-text-on-info);
+}
+.structure-node.frontmatter-node.selected .icon,
+.structure-node.frontmatter-node.selected .label,
+.structure-node.frontmatter-node.selected .prop-preview {
+  color: var(--color-text-on-info);
+}
 .structure-node.layout-node {
   color: var(--color-text-secondary);
 }
@@ -2123,7 +2131,7 @@ button.structure-chip:hover {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-width: min(240px, 100%);
+  min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
   padding-left: var(--space-4);
@@ -2141,11 +2149,17 @@ button.structure-chip:hover {
 .structure-slot-track > .structure-host-box,
 .structure-slot-track > .structure-node {
   width: 100%;
-  min-width: min(180px, 100%);
+  min-width: 0;
   max-width: 100%;
 }
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: min(260px, 100%);
+  min-width: 0;
+  max-width: 100%;
+}
+.structure-slot-track > .structure-guided-wrap > .structure-node {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 .structure-lane-head {
   position: relative;
@@ -2168,12 +2182,13 @@ button.structure-chip:hover {
 }
 .structure-lane-head .label {
   flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: min-content;
+  overflow: visible;
+  text-overflow: clip;
 }
 .structure-lane-head .prop-preview {
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   margin-left: auto;
   max-width: none;
   text-align: right;
@@ -2190,7 +2205,11 @@ button.structure-chip:hover {
 }
 .prop-preview.is-empty-slot {
   font-style: italic;
+  flex: 1 1 0;
+  min-width: 0;
   max-width: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 10.5px;
 }

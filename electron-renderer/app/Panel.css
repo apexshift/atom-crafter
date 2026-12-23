@@ -453,6 +453,9 @@
 .structure-node.frontmatter-node:active .icon,
 .structure-node.frontmatter-node:active .prop-preview,
 .structure-node.frontmatter-node:focus .icon,
-.structure-node.frontmatter-node:focus .prop-preview {
+.structure-node.frontmatter-node:focus .prop-preview,
+.structure-node.frontmatter-node.selected .icon,
+.structure-node.frontmatter-node.selected .label,
+.structure-node.frontmatter-node.selected .prop-preview {
   color: inherit;
 }

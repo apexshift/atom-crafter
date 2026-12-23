@@ -60,13 +60,17 @@ describe('layout menu', () => {
   test('empty slot hints take leftover row space; the menu button does not', () => {
     const lane = ruleBody('.structure-lane-head');
     const hint = ruleBody('.structure-lane-head .prop-preview');
+    const name = ruleBody('.structure-lane-head .label');
     expect(lane).toContain('flex-wrap: nowrap');
     expect(lane).not.toContain('flex-wrap: wrap;');
     expect(hint).toContain('margin-left: auto');
     expect(hint).toContain('text-align: right');
-    expect(hint).toContain('flex: 0 0 auto');
+    expect(hint).toContain('flex: 1 1 0');
+    expect(hint).toContain('min-width: 0');
     expect(hint).toContain('white-space: nowrap');
-    expect(ruleBody('.structure-lane-head .label')).toContain('text-overflow: ellipsis');
+    expect(name).toContain('min-width: min-content');
+    expect(name).toContain('overflow: visible');
+    expect(ruleBody('.prop-preview.is-empty-slot')).toContain('text-overflow: ellipsis');
     expect(ruleBody('.structure-lane-head .row-action')).toContain('margin-left: 0');
     expect(ruleBody('.structure-node .row-action')).not.toContain('margin-left: auto');
     expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
@@ -89,9 +93,14 @@ describe('structure visual polish', () => {
       'background: var(--structure-chip-element)',
     );
     expect(ruleBody('.structure-slot-box')).toContain('overflow-x: auto');
-    expect(ruleBody('.structure-slot-track')).toContain('min-width: min(240px, 100%)');
-    expect(ruleBody('.structure-slot-track > .structure-host-box.is-component')).toContain('min-width: min(260px, 100%)');
+    expect(ruleBody('.structure-slot-track')).toContain('min-width: 0');
+    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('min-width: 0');
+    expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain('max-width: 100%');
     expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
+    expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
+    expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
+      'color: var(--color-text-on-info)',
+    );
     expect(ruleBody('.structure-menu')).toContain('min-width: 250px');
     expect(ruleBody('.structure-search-field')).toContain('height: 28px');
     expect(ruleBody('.ctx-menu-move-btn')).toContain('width: 24px');
