@@ -25,6 +25,7 @@ import {
   type SheetText,
 } from "./use-cases/elementClassSheets.ts";
 import { moveToClass as moveToClassUseCase } from "./use-cases/moveToClass.ts";
+import { moveInlineToElementClass as moveInlineToElementClassUseCase } from "./use-cases/moveInlineToElementClass.ts";
 import { unlinkComponentInstance } from "./use-cases/unlinkComponent.ts";
 import { renameClass as renameClassUseCase } from "./use-cases/renameClass.ts";
 import {
@@ -472,6 +473,23 @@ export function usePageEditActions({
     [applyMutation, readStyleSheets, commitSheetEdits, pageStateRef],
   );
 
+  const moveInlineToElementClass = useCallback(
+    async (nodeId: string) => {
+      const model = pageStateRef.current.pageState?.model;
+      if (!model) return;
+      await moveInlineToElementClassUseCase(
+        {
+          applyMutation,
+          readStyleSheets,
+          commitSheetEdits,
+          projectPath: projectRef.current?.path,
+        },
+        { model, nodeId },
+      );
+    },
+    [applyMutation, readStyleSheets, commitSheetEdits, pageStateRef, projectRef],
+  );
+
   const renameClass = useCallback(
     async (from: string, to: string): Promise<boolean> => {
       const state = pageStateRef.current.pageState;
@@ -554,6 +572,7 @@ export function usePageEditActions({
     addOwnClasses,
     renameClass,
     moveToClass,
+    moveInlineToElementClass,
     setNodesHidden,
     setAssetProp,
     changeNodeKind,

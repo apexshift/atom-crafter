@@ -83,7 +83,12 @@ export async function commitSheetEdits(
   const changes: SheetChange[] = [];
   for (const sheet of after) {
     const was = prior.get(sheet.path);
-    if (was === undefined || was === sheet.css) continue;
+    if (was === sheet.css) continue;
+    if (was === undefined) {
+      const wrote = await repo.writeFile({ filePath: sheet.path, css: sheet.css, baseDigest: null });
+      if (wrote.ok && wrote.value.ok) changes.push({ path: sheet.path, before: '', after: sheet.css });
+      continue;
+    }
     if (await replaceSheet(repo, sheet.path, was, sheet.css)) {
       changes.push({ path: sheet.path, before: was, after: sheet.css });
     }

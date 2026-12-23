@@ -8,7 +8,7 @@ import { getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type StructureRow } from './rowList.ts';
+import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type ClassRuleIndex, type StructureRow } from './rowList.ts';
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
 import { selectLabelRenameTick, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
@@ -71,7 +71,7 @@ interface StructurePanelProps {
   liveClassesById?: ReadonlyMap<string, string[]> | null;
   liveTagsById?: ReadonlyMap<string, string> | null;
   insertables?: ReadonlyArray<{ name?: string; slots?: readonly string[] }>;
-  classesWithRules?: ReadonlySet<string> | null;
+  classesWithRules?: ClassRuleIndex | null;
   revealTick?: number;
   onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
   onHoverNode?: (id: string | null) => void;
@@ -91,6 +91,7 @@ interface StructurePanelProps {
   onPasteNode: () => void;
   hasClipboard?: () => boolean;
   onMoveToClass?: (nodeId: string, className: string) => void;
+  onMoveInlineToElementClass?: (nodeId: string) => void;
   onChangeTag?: (nodeId: string, tag: string) => void;
   onOpenComponent?: (name: string, nodeId: string) => void;
   onSetComment?: (nodeId: string, text: string) => void;
@@ -126,6 +127,7 @@ interface TreeCtx {
   onStartRename: (nodeId: string) => void;
   onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
   onShowOnCanvas?: ((nodeId: string) => void) | undefined;
+  onMoveInlineToElementClass?: ((nodeId: string) => void) | undefined;
 }
 
 // The page structure tree: layout wrapper + nested nodes (components,
@@ -172,6 +174,7 @@ export default function StructurePanel({
   onPasteNode,
   hasClipboard,
   onMoveToClass,
+  onMoveInlineToElementClass,
   onChangeTag,
   onOpenComponent,
   onSetComment,
@@ -480,6 +483,7 @@ export default function StructurePanel({
     onStartRename: startRename,
     onSetHidden,
     onShowOnCanvas,
+    onMoveInlineToElementClass,
   };
 
   return (
@@ -945,6 +949,7 @@ function StructureTree({
                   onStartRename: ctx.onStartRename,
                   onSetHidden: ctx.onSetHidden,
                   onShowOnCanvas: ctx.onShowOnCanvas,
+                  onMoveInlineToElementClass: ctx.onMoveInlineToElementClass,
                 }}
               />
               {nested ? (

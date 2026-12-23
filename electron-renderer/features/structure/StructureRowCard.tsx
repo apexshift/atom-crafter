@@ -23,7 +23,8 @@ import {
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { CHANGE_TAG_DISABLED_HINT } from './elementMenu.ts';
 import { StructureRowMarkers } from './StructureRowMarkers.tsx';
-import type { StructureChip, StructureRow, StructureRowIcon } from './rowList.ts';
+import StructureRowStripe from './StructureRowStripe.tsx';
+import { stripeTooltip, type StructureChip, type StructureRow, type StructureRowIcon } from './rowList.ts';
 
 export type StructureRowCardCtx = {
   selected: boolean;
@@ -53,6 +54,7 @@ export type StructureRowCardCtx = {
   onStartRename?: (nodeId: string) => void;
   onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
   onShowOnCanvas?: ((nodeId: string) => void) | undefined;
+  onMoveInlineToElementClass?: ((nodeId: string) => void) | undefined;
 };
 
 function TagChip({
@@ -215,6 +217,8 @@ export default function StructureRowCard({
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
       className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''} structure-guided`}
+      data-stripe={row.stripe.kind === 'none' ? undefined : row.stripe.kind}
+      aria-description={row.stripe.kind === 'none' ? undefined : stripeTooltip(row.stripe)}
       role="treeitem"
       aria-selected={selected}
       aria-expanded={row.hasKids ? !row.collapsed : undefined}
@@ -286,6 +290,7 @@ export default function StructureRowCard({
         ctx.openContextMenu(e.clientX, e.clientY, row);
       }}
     >
+      {row.stripe.kind !== 'none' ? <StructureRowStripe stripe={row.stripe} onMoveInline={row.stripe.kind === 'inline' ? () => ctx.onMoveInlineToElementClass?.(row.nodeId) : undefined} /> : null}
       {row.expandable ? (
         <span
           className="drag-handle row-hover"

@@ -1495,6 +1495,7 @@
   overflow-x: hidden;
 }
 .structure-node {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -1508,6 +1509,79 @@
   width: max-content;
   min-width: 180px;
   white-space: nowrap;
+}
+.structure-stripe-hit {
+  position: absolute;
+  left: -5px;
+  top: 3px;
+  bottom: 3px;
+  width: 8px;
+  z-index: 1;
+}
+.structure-stripe {
+  display: block;
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+}
+.structure-stripe.is-element {
+  background: var(--structure-chip-element);
+}
+.structure-stripe.is-shared {
+  background: var(--color-info);
+}
+.structure-stripe.is-both {
+  background: linear-gradient(
+    to bottom,
+    var(--structure-chip-element) 0 50%,
+    var(--color-info) 50% 100%
+  );
+}
+.structure-stripe.is-inline {
+  background: var(--color-warning);
+}
+.structure-stripe-tip {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: max-content;
+  max-width: 240px;
+  padding: var(--tooltip-padding-y) var(--tooltip-padding-x);
+  padding-left: 12px;
+  border: var(--tooltip-border-width) solid var(--tooltip-border-color);
+  border-radius: var(--tooltip-radius);
+  background: var(--tooltip-bg);
+  color: var(--tooltip-color);
+  box-shadow: var(--tooltip-shadow);
+  font-family: var(--tooltip-font-family);
+  font-size: var(--tooltip-font-size);
+  font-weight: var(--tooltip-font-weight);
+  line-height: var(--tooltip-line-height);
+  white-space: normal;
+  pointer-events: auto;
+  z-index: var(--tooltip-z);
+}
+.structure-node:hover .structure-stripe-tip,
+.structure-stripe-hit:hover .structure-stripe-tip,
+.structure-stripe-hit:focus-within .structure-stripe-tip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.structure-stripe-move {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--structure-chip-element);
+  color: var(--color-bg-page);
+  font: inherit;
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
 }
 .structure-node:hover {
   background: var(--color-bg-hover);
@@ -1539,6 +1613,8 @@
    as tall as the row rather than as tall as its 10px icon. The row is 28px of
    travel; hitting the toggle should not ask for the middle third of it. */
 .structure-node .drag-handle {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;

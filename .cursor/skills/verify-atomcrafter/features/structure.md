@@ -38,6 +38,11 @@ Structure is the tree of the open page. After `open` it is already the selected 
 - `structure-show-hidden` reveals site-hidden elements on the canvas with a hatched overlay from the Show hidden toolbar button.
 - `structure-hide-shortcut` toggles Hide element with ⌘⇧H while Structure has focus.
 - `structure-hide-menu` lists Hide element, Show element, and Hide on canvas in the visibility group.
+- `structure-style-stripe` paints a 3px left stripe: green when the element class has rules, blue when only a shared class has, split when both, amber for inline `style`, and none when nothing is set.
+- `structure-style-stripe-tags` leaves a row unstriped when only a tag rule matches it.
+- `structure-style-stripe-tooltip` names the property count, breakpoints, states, and shared classes on hover.
+- `structure-style-stripe-move` offers Move to element class on an amber stripe and moves the inline style onto the element class in one undo.
+- `structure-style-stripe-breakpoint` keeps the stripe when the editing breakpoint changes.
 
 ## How to get to it (user POV)
 
@@ -89,6 +94,11 @@ Preconditions:
 - **Show hidden hatch.** Click `Show hidden`. Snapshot `artifacts/structure/show-hidden.aria.txt` and screenshot `artifacts/structure/show-hidden.png`. The heading is visible on the canvas with a hatched overlay. Click `Show hidden` again so it is off.
 - **Hide shortcut.** Click the `h1` treeitem so Structure has focus. Press `Meta+Shift+h`. Snapshot `artifacts/structure/hide-shortcut.aria.txt`. The `h1` treeitem no longer has `Show element`, and the page file no longer has `hidden` on that heading.
 - **Hide on canvas.** Click `Open menu for h1`, then `Hide on canvas`. Snapshot `artifacts/structure/hide-on-canvas.aria.txt` and screenshot `artifacts/structure/hide-on-canvas.png`. The `h1` treeitem is dimmed and a `Show on canvas` button is present. The page file still has no `hidden` on that heading. Click `Show on canvas`. Snapshot `artifacts/structure/show-on-canvas.aria.txt`. The dashed-eye button is gone.
+- **Unstriped seed.** After `open`, expand `body` and select `h1`. Snapshot `artifacts/structure/stripe-none.aria.txt` and screenshot `artifacts/structure/stripe-none.png`. The `h1` treeitem has no `data-stripe`. The seed `html { color }` tag rule does not stripe the `html` or `h1` row.
+- **Element-class stripe.** Open Typography, fill Color with `#c00`, press Enter so the page mints an `ace-` class. Snapshot `artifacts/structure/stripe-element.aria.txt` and screenshot `artifacts/structure/stripe-element.png`. The `h1` treeitem has `data-stripe="element"`. Hover the stripe (the generic named `Element class: 1 property`) until the tooltip is visible. Snapshot `artifacts/structure/stripe-element-tooltip.aria.txt` and screenshot `artifacts/structure/stripe-element-tooltip.png`.
+- **Shared and split stripes.** Press `Meta+Enter`, fill `Add a selector` with `only-in-sheet`, press Enter. Snapshot `artifacts/structure/stripe-both.aria.txt` and screenshot `artifacts/structure/stripe-both.png`. The `h1` treeitem has `data-stripe="both"`. Click `Open menu for body`, then `Add child`. Select the new `div`. Press `Meta+Enter`, fill `Add a selector` with `only-in-sheet`, press Enter. Snapshot `artifacts/structure/stripe-shared.aria.txt` and screenshot `artifacts/structure/stripe-shared.png`. The `div` treeitem has `data-stripe="shared"`.
+- **Inline stripe and Move.** On `h1`, write `style="outline: 2px solid blue"` onto the heading in `.run/site/src/pages/index.astro`, then click the Pages tab, `Rescan project files`, then Structure. Snapshot `artifacts/structure/stripe-inline.aria.txt` and screenshot `artifacts/structure/stripe-inline.png`. The `h1` treeitem has `data-stripe="inline"`. Hover the stripe named `Inline style overrides the Style panel` and click `Move to element class`. Snapshot `artifacts/structure/stripe-moved.aria.txt` and screenshot `artifacts/structure/stripe-moved.png`. The treeitem is no longer `data-stripe="inline"`. Click `Undo history`. The newest menuitem is `Move inline style to element class`. Press Escape.
+- **Breakpoint does not restripe.** Select `h1` so its stripe is visible. Click `Tablet portrait`. Snapshot `artifacts/structure/stripe-breakpoint.aria.txt` and screenshot `artifacts/structure/stripe-breakpoint.png`. `data-stripe` is unchanged.
 
 ## Gotchas
 

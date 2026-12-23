@@ -12,17 +12,15 @@ import {
   type CommentNode,
   type Node,
 } from '../../../engine/page/node.ts';
-import { namesIn } from '../../../engine/class/classAttr.ts';
 import { rowChildren, rowHost } from './branches.ts';
 import {
-  firstSharedClass,
   rowFace,
   STRUCTURE_INDENT_PX,
   type StructureChip,
-  type StructureFace,
   type StructureRowIcon,
   type StructureRowKind,
 } from './rowFace.ts';
+import { NO_STRIPE, rowStripe, type ClassRuleIndex, type StyleStripe } from './rowStripe.ts';
 
 export type StructureBox = 'layout' | 'component' | 'slot' | 'undeclared';
 
@@ -36,6 +34,7 @@ export {
   STRUCTURE_CHIP_MAX,
   STRUCTURE_INDENT_PX,
 } from './rowFace.ts';
+export { NO_STRIPE, rowStripe, stripeTooltip } from './rowStripe.ts';
 export type {
   StructureChip,
   StructureChipTone,
@@ -43,6 +42,7 @@ export type {
   StructureRowIcon,
   StructureRowKind,
 } from './rowFace.ts';
+export type { ClassRuleIndex, ClassRuleInfo, StyleStripe, StyleStripeKind } from './rowStripe.ts';
 
 export type StructurePseudo = 'before' | 'after';
 
@@ -72,13 +72,13 @@ export type StructureRow = {
   box: StructureBox | null;
   siteHidden: boolean;
   canvasHidden: boolean;
-  hasClassRules: boolean;
+  stripe: StyleStripe;
 };
 
 export type StructureRowsInput = {
   nodes: readonly Node[];
   slotData?: ReadonlyMap<string, readonly string[]> | undefined;
-  classesWithRules?: ReadonlySet<string> | undefined;
+  classesWithRules?: ClassRuleIndex | undefined;
   siteHidden: ReadonlySet<string>;
   canvasHidden: ReadonlySet<string>;
   collapsed?: ReadonlyMap<string, boolean> | undefined;
@@ -90,7 +90,7 @@ export type StructureRowsInput = {
 };
 
 const EMPTY_SLOTS: ReadonlyMap<string, readonly string[]> = new Map();
-const EMPTY_CLASSES: ReadonlySet<string> = new Set();
+const EMPTY_INDEX: ClassRuleIndex = new Map();
 
 export function slotDataFromInsertables(
   nodes: readonly Node[],
@@ -148,15 +148,6 @@ function slotRange(kids: Node[], slot: string): { dropIndex: number; trailingDro
 }
 
 const ANNOTATABLE = new Set(['element', 'component']);
-
-function nodeHasClassRules(node: Node, classesWithRules: ReadonlySet<string>): boolean {
-  const shared = firstSharedClass(node, undefined);
-  if (shared && classesWithRules.has(shared)) return true;
-  if (!('props' in node) || !node.props) return false;
-  return [...namesIn(node.props['class']), ...namesIn(node.props['class:list'])].some((name) =>
-    classesWithRules.has(name),
-  );
-}
 
 function foldedNotes(nodes: readonly Node[]): {
   noteFor: Map<number, CommentNode>;
@@ -225,7 +216,7 @@ export function siteHiddenIdsOf(nodes: readonly Node[]): Set<string> {
 export function structureRows(input: StructureRowsInput): StructureRow[] {
   const rows: StructureRow[] = [];
   const slotData = input.slotData ?? EMPTY_SLOTS;
-  const classesWithRules = input.classesWithRules ?? EMPTY_CLASSES;
+  const classesWithRules = input.classesWithRules ?? EMPTY_INDEX;
   const walk = (
     nodes: readonly Node[],
     parentKey: string | null,
@@ -293,7 +284,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         box,
         siteHidden: input.siteHidden.has(node.id),
         canvasHidden: input.canvasHidden.has(node.id),
-        hasClassRules: nodeHasClassRules(node, classesWithRules),
+        stripe: rowStripe(node, classesWithRules, live),
       };
       rows.push(row);
       if (!showChildren || collapsed) return;
@@ -327,7 +318,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           box: null,
           siteHidden: false,
           canvasHidden: false,
-          hasClassRules: false,
+          stripe: NO_STRIPE,
         });
       }
       if (showLanes && declared) {
@@ -362,7 +353,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             box: 'slot',
             siteHidden: false,
             canvasHidden: false,
-            hasClassRules: false,
+            stripe: NO_STRIPE,
           });
           walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
         }
@@ -394,7 +385,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             box: 'undeclared',
             siteHidden: false,
             canvasHidden: false,
-            hasClassRules: false,
+            stripe: NO_STRIPE,
           });
           walk(undeclared, undeclaredKey, host.id, 0, childAria + 1, null, kids);
         }
@@ -428,7 +419,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           box: null,
           siteHidden: false,
           canvasHidden: false,
-          hasClassRules: false,
+          stripe: NO_STRIPE,
         });
       }
     });
