@@ -515,13 +515,24 @@ describe('structureRows', () => {
   });
 
   test('Hidden matches site hide and canvas hide, and not a row that is only CSS-hidden', () => {
-    const node = el('hero', 'div');
+    const node = el('hero', 'div', [], 'hero');
+    const cssAtBreakpoint = rules(['hero'], { breakpoints: ['(max-width: 768px)'] });
     const site = rows([node], { siteHidden: new Set(['hero']), filter: 'hidden' });
     expect(site[0]?.searchHit).toBe('match');
     const canvas = rows([node], { canvasHidden: new Set(['hero']), filter: 'hidden' });
     expect(canvas[0]?.searchHit).toBe('match');
-    const cssOnly = rows([node], { filter: 'hidden' });
-    expect(cssOnly.some((row) => row.searchHit === 'match')).toBe(false);
+    const cssDrawn = rows([node], {
+      classesWithRules: cssAtBreakpoint,
+      cssHidden: new Set(['hero']),
+    });
+    expect(cssDrawn[0]?.cssHidden).toBe(true);
+    expect(cssDrawn[0]?.searchHit).toBe(null);
+    const cssOnly = rows([node], {
+      classesWithRules: cssAtBreakpoint,
+      cssHidden: new Set(['hero']),
+      filter: 'hidden',
+    });
+    expect(cssOnly.some((row) => row.nodeId === 'hero' && row.searchHit === 'match')).toBe(false);
   });
 });
 

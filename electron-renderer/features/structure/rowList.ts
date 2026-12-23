@@ -80,6 +80,7 @@ export type StructureRow = {
   box: StructureBox | null;
   siteHidden: boolean;
   canvasHidden: boolean;
+  cssHidden: boolean;
   stripe: StyleStripe;
   labelled: boolean;
   searchHit: StructureSearchHit;
@@ -91,6 +92,7 @@ export type StructureRowsInput = {
   classesWithRules?: ClassRuleIndex | undefined;
   siteHidden: ReadonlySet<string>;
   canvasHidden: ReadonlySet<string>;
+  cssHidden?: ReadonlySet<string> | undefined;
   collapsed?: ReadonlyMap<string, boolean> | undefined;
   beforeIds?: ReadonlySet<string> | null | undefined;
   afterIds?: ReadonlySet<string> | null | undefined;
@@ -225,7 +227,7 @@ export function siteHiddenIdsOf(nodes: readonly Node[]): Set<string> {
   return ids;
 }
 
-const SEARCH_IDLE = { labelled: false, searchHit: null } as const;
+const SEARCH_IDLE = { labelled: false, searchHit: null, cssHidden: false } as const;
 
 export function structureRows(input: StructureRowsInput): StructureRow[] {
   const rows: StructureRow[] = [];
@@ -303,6 +305,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         box,
         siteHidden: input.siteHidden.has(node.id),
         canvasHidden: input.canvasHidden.has(node.id),
+        cssHidden: input.cssHidden?.has(node.id) ?? false,
         stripe: rowStripe(node, classesWithRules, live),
         labelled: !!note,
         searchHit: null,

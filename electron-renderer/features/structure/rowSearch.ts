@@ -11,6 +11,7 @@ export type SearchableRow = {
   labelled: boolean;
   siteHidden: boolean;
   canvasHidden: boolean;
+  cssHidden: boolean;
   stripe: { kind: StyleStripeKind };
   hasKids: boolean;
   searchHit: StructureSearchHit;

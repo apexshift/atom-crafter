@@ -1556,6 +1556,7 @@
 .structure-filter-item {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   width: 100%;
   box-sizing: border-box;
   min-height: 27px;
@@ -1594,6 +1595,8 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  padding-right: var(--space-3);
+  box-sizing: border-box;
 }
 .structure-node {
   position: relative;
@@ -1609,6 +1612,8 @@
   color: var(--nav-node-color);
   width: max-content;
   min-width: 180px;
+  max-width: 100%;
+  box-sizing: border-box;
   white-space: nowrap;
 }
 .structure-stripe-hit {
@@ -1826,7 +1831,8 @@ button.structure-chip {
   position: relative;
   margin-left: var(--structure-row-indent);
   padding-left: var(--space-4);
-  width: 100%;
+  width: calc(100% - var(--structure-row-indent));
+  max-width: calc(100% - var(--structure-row-indent));
   min-width: 0;
   box-sizing: border-box;
 }
@@ -1846,10 +1852,14 @@ button.structure-chip {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  padding-right: var(--space-2);
+  box-sizing: border-box;
 }
 .structure-guided-wrap > .structure-node {
   width: 100%;
   min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 .structure-guided-wrap::before {
   content: "";
