@@ -50,6 +50,13 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Changed
 
+- **Structure Prototype E chrome.** Element and layout menus are full-width
+  borderless rows with group dividers, muted right-aligned shortcuts, and a
+  `tag · label` header. Frontmatter is white on the blue bar, with the import
+  count on the right. The Layout header keeps Layout on the left and the
+  layout name on the right. Slot headers keep `Slot / name` on the left and
+  the child count or `Empty, drop here` on the right. Tag chips are softly
+  filled pills. Structure selection stays app green.
 - **Element class on insert.** Inserting a box writes an element class in that
   insert's own undo step. Text, comments, expressions, loops, conditions,
   pseudo layers, and tags that do not render a box (`head`, `title`, `meta`,

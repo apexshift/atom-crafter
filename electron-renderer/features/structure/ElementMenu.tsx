@@ -7,6 +7,7 @@ import ChangeLayoutList from './ChangeLayoutList.tsx';
 import ChangeTagList from './ChangeTagList.tsx';
 import {
   groupedMenuItems,
+  menuTitle,
   type ElementMenuAction,
   type ElementMenuItem,
 } from './elementMenu.ts';
@@ -69,7 +70,7 @@ export default function ElementMenu({
     ? `Change ${headerTag} to…`
     : view === 'change-layout'
       ? 'Change layout'
-      : [headerTag, headerLabel].filter(Boolean).join(' ') || 'Node actions';
+      : menuTitle(headerTag, headerLabel);
 
   return (
     <div
@@ -81,6 +82,7 @@ export default function ElementMenu({
     >
       <div className="ctx-menu-head">
         {headerTag ? <span className="ctx-menu-tag">{headerTag}</span> : null}
+        {headerTag && headerLabel ? <span className="ctx-menu-sep" aria-hidden="true">·</span> : null}
         {headerLabel ? <span className="ctx-menu-label">{headerLabel}</span> : null}
       </div>
       {view === 'change-tag' ? (

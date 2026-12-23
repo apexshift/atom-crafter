@@ -88,8 +88,9 @@ describe('structure — the element menu', () => {
     try {
       await rightClick(container, 'card');
       const fromClick = document.querySelector('.ctx-menu');
-      expect(fromClick?.getAttribute('aria-label')).toBe('div .card');
+      expect(fromClick?.getAttribute('aria-label')).toBe('div · .card');
       expect(fromClick?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
+      expect(fromClick?.querySelector('.ctx-menu-sep')?.textContent).toBe('·');
       expect(fromClick?.querySelector('.ctx-menu-label')?.textContent).toBe('.card');
       expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
       await act(async () => {
@@ -100,7 +101,7 @@ describe('structure — the element menu', () => {
       expect(!!menuBtn, 'the row has a menu button').toBe(true);
       await act(async () => { menuBtn!.click(); await settle(10); });
       const fromButton = document.querySelector('.ctx-menu');
-      expect(fromButton?.getAttribute('aria-label')).toBe('div .card');
+      expect(fromButton?.getAttribute('aria-label')).toBe('div · .card');
       expect(fromButton?.querySelector('.ctx-menu-tag')?.textContent).toBe('div');
       expect(groupsOf()).toEqual(['labels-and-styles', 'clipboard', 'visibility', 'structure', 'components']);
     } finally {

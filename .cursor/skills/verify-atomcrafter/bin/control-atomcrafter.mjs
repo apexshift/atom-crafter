@@ -557,11 +557,21 @@ async function snapshot(argv) {
 
 async function screenshot(argv) {
   const out = artifactPath(flag(argv, '--path'));
+  const scheme = optionalFlag(argv, '--color-scheme');
   await withPage(async (cdp) => {
+    if (scheme === 'dark' || scheme === 'light') {
+      await cdp.send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-color-scheme', value: scheme }],
+      });
+      await sleep(200);
+    }
     const result = await cdp.send('Page.captureScreenshot', { format: 'png' });
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, Buffer.from(result.data, 'base64'));
     process.stdout.write(`${out}\n`);
+    if (scheme === 'dark' || scheme === 'light') {
+      await cdp.send('Emulation.setEmulatedMedia', { features: [] });
+    }
   });
 }
 
@@ -697,6 +707,26 @@ async function wheel(argv) {
   });
 }
 
+async function hover(argv) {
+  const role = flag(argv, '--role');
+  const name = flag(argv, '--name');
+  const indexFlag = optionalFlag(argv, '--index');
+  await withPage(async (cdp) => {
+    const matches = findNodes(await axTree(cdp), role, name);
+    const node = pickNode(matches, role, name, indexFlag);
+    const objectId = await objectIdFor(cdp, node);
+    const box = await cdp.send('Runtime.callFunctionOn', {
+      objectId,
+      functionDeclaration: 'function () { const r = this.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }',
+      returnByValue: true,
+    });
+    const x = box.result.value.x;
+    const y = box.result.value.y;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    process.stdout.write(`hovered ${role} ${JSON.stringify(name)}\n`);
+  });
+}
+
 async function move(argv) {
   const x = Number(flag(argv, '--x'));
   const y = Number(flag(argv, '--y'));
@@ -749,10 +779,11 @@ const usage = `Usage:
   control-atomcrafter open
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
-  control-atomcrafter browser screenshot --path <file>
+  control-atomcrafter browser screenshot --path <file> [--color-scheme dark|light]
   control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift] [--double]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
+  control-atomcrafter browser hover --role <role> --name <name> [--index <n>]
   control-atomcrafter browser move --x <px> --y <px>
   control-atomcrafter browser wheel --x <px> --y <px> [--delta <py>] [--delta-x <px>]
   control-atomcrafter browser record start --path <file.mp4>
@@ -767,6 +798,7 @@ else if (command === 'browser' && sub === 'screenshot') await screenshot(rest);
 else if (command === 'browser' && sub === 'click') await click(rest);
 else if (command === 'browser' && sub === 'fill') await fill(rest);
 else if (command === 'browser' && sub === 'press') await press(rest);
+else if (command === 'browser' && sub === 'hover') await hover(rest);
 else if (command === 'browser' && sub === 'move') await move(rest);
 else if (command === 'browser' && sub === 'wheel') await wheel(rest);
 else if (command === 'browser' && sub === 'record' && rest[0] === 'start') await startRecording(rest.slice(1));

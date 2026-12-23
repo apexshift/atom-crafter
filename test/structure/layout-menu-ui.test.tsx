@@ -32,6 +32,7 @@ function layoutTree(): Node {
         props: { slot: { type: 'string', value: 'header' } },
         children: [],
       },
+      { id: 'hero-note', kind: 'comment', value: 'Hero' },
       {
         id: 'card',
         kind: 'component',
@@ -99,10 +100,33 @@ describe('structure — the layout header menu', () => {
   test('the layout menu offers change, open, remove, and collapse inside', async () => {
     const { container, root } = await setup();
     try {
+      const layoutRow = container.querySelector('.structure-node.layout-node');
+      expect(layoutRow?.querySelector('.structure-box-kind')?.textContent).toBe('Layout');
+      expect(layoutRow?.querySelector('.label')?.textContent).toBe('Base');
+      const slotHeads = [...container.querySelectorAll('.structure-lane-head')];
+      const headerSlot = slotHeads.find((el) => (el.querySelector('.label')?.textContent || '') === 'Slot / header');
+      expect(headerSlot?.querySelector('.prop-preview')?.textContent).toBe('1');
+      expect(slotHeads.some((el) => (el.querySelector('.label')?.textContent || '').startsWith('Slot /'))).toBe(true);
+      const cardHead = [...container.querySelectorAll('.structure-node')].find(
+        (el) => el.querySelector('.structure-box-kind')?.textContent === 'Component',
+      );
+      expect(cardHead?.querySelector('.label')?.textContent).toBe('Hero');
+      const expand = cardHead?.querySelector<HTMLElement>('[aria-label^="Expand"]');
+      expect(!!expand, 'Card starts collapsed').toBe(true);
+      await act(async () => { expand!.click(); await settle(10); });
+      const emptySlot = [...container.querySelectorAll('.structure-lane-head')].find(
+        (el) => el.querySelector('.prop-preview')?.textContent === 'Empty, drop here',
+      );
+      expect(emptySlot?.querySelector('.prop-preview')?.classList.contains('is-empty-slot')).toBe(true);
+      const hint = emptySlot?.querySelector('.prop-preview');
+      const menuBtn = emptySlot?.querySelector('.row-action');
+      expect(hint && menuBtn && hint.nextElementSibling === menuBtn, 'the hint sits immediately before the menu button').toBe(true);
       await rightClick(container, 'layout');
       const menu = document.querySelector('.ctx-menu');
-      expect(menu?.getAttribute('aria-label')).toBe('Layout Base');
+      expect(menu?.getAttribute('aria-label')).toBe('Layout · Base');
       expect(menu?.querySelector('.ctx-menu-tag')?.textContent).toBe('Layout');
+      expect(menu?.querySelector('.ctx-menu-sep')?.textContent).toBe('·');
+      expect(menu?.querySelector('.ctx-menu-label')?.textContent).toBe('Base');
       expect(item(/^Change layout/)?.getAttribute('aria-haspopup')).toBe('menu');
       expect(item(/^Open layout file$/)).toBeTruthy();
       expect(item(/^Remove layout$/)).toBeTruthy();
