@@ -355,7 +355,7 @@ export default function StructureRowCard({
           <span aria-hidden="true">{row.island}</span>
         </span>
       ) : null}
-      {row.kind !== 'pseudo' && !lane ? (
+      {row.kind !== 'pseudo' && row.kind !== 'undeclared' ? (
         <button
           type="button"
           className="ghost row-action row-hover"
