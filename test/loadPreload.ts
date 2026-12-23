@@ -122,6 +122,7 @@ export interface CanvasMessage {
 /** A message a test posts down into a loaded electron/preload.ts, mirroring its own inbound message shape. */
 export interface CanvasCommand {
   type: string;
+  id?: number;
   on?: boolean;
   path?: string;
   paths?: string[];

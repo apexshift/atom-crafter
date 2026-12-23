@@ -17,6 +17,7 @@ export const MSG = {
   layerPreview: 'atom:layer-preview',
   layerPreviewResult: 'atom:layer-preview-result',
   columnGuides: 'atom:column-guides',
+  canvasHide: 'atom:canvas-hide',
   keydown: 'atom:keydown',
   modifiers: 'atom:modifiers',
   navigated: 'atom:navigated',
@@ -53,6 +54,7 @@ export const ATTR = {
   path: 'data-atom-path',
   markerStart: 'data-atom-start',
   markerEnd: 'data-atom-end',
+  canvasHidden: 'data-atom-canvas-hidden',
   marker: (kind: 's' | 'e'): string => (kind === 's' ? ATTR.markerStart : ATTR.markerEnd),
 } as const;
 
@@ -89,6 +91,7 @@ export const DOM_ID = {
   designStyle: 'atom-design-style',
   columnGuides: 'atom-column-guides',
   columnGuidesStyle: 'atom-column-guides-style',
+  canvasHideStyle: 'atom-canvas-hide-style',
   vhOverride: 'atom-vh-override',
 } as const;
 

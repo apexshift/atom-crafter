@@ -490,6 +490,12 @@ describe('dock toggles', () => {
     ).toBe('toggleCodeDock');
   });
 
+  test('CmdOrCtrl+Shift+H resolves hideElement', () => {
+    expect(
+      matchEvent(key({ key: 'H', metaKey: true, shiftKey: true }), noMode)
+    ).toBe('hideElement');
+  });
+
   test('toggleTerminal and toggleCodeDock are unscoped — resolve inside a text field', () => {
     const input = mount('<input data-t />');
     expect(matchEvent(key({ key: 'j', metaKey: true, target: input }), noMode)).toBe('toggleTerminal');

@@ -107,6 +107,7 @@ export function tellCanvas(message: Record<string, unknown>): boolean {
 // having to know when the frame is ready.
 let frameworkPreviewCss: string | null = null;
 let layerPreviewMsg: Record<string, unknown> | null = null;
+let canvasHideMsg: Record<string, unknown> | null = null;
 
 export function tellFrameworkPreview(css: string): boolean {
   frameworkPreviewCss = css;
@@ -123,6 +124,11 @@ export function tellLayerPreview(message: Record<string, unknown>): boolean {
 export function tellStylePreview(patch: { path: string; prop: string; value: string } | null): boolean {
   if (!patch) return tellCanvas({ type: MSG.stylePreview, path: '', prop: '', value: '' });
   return tellCanvas({ type: MSG.stylePreview, path: patch.path, prop: patch.prop, value: patch.value });
+}
+
+export function tellCanvasHide(settings: { hiddenPaths: readonly string[]; showSiteHidden: boolean }): boolean {
+  canvasHideMsg = { type: MSG.canvasHide, hiddenPaths: [...settings.hiddenPaths], showSiteHidden: settings.showSiteHidden };
+  return tellCanvas(canvasHideMsg);
 }
 
 // Ask the page for one computed custom property on the document. The answer
@@ -188,6 +194,7 @@ export function noteCanvasReady(): void {
   for (const entry of pending.values()) send(entry);
   if (frameworkPreviewCss != null) tellCanvas({ type: MSG.frameworkPreview, css: frameworkPreviewCss });
   if (layerPreviewMsg != null) tellCanvas(layerPreviewMsg);
+  if (canvasHideMsg != null) tellCanvas(canvasHideMsg);
 }
 
 // PreviewPane hands replies over; it already owns the message listener and

@@ -289,6 +289,19 @@
 .structure-node.selected .node-empty {
   color: var(--color-text-secondary);
 }
+.structure-node.is-dimmed {
+  opacity: 0.45;
+}
+.structure-node .row-hide-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
 
 .asset-ext {
   display: flex;

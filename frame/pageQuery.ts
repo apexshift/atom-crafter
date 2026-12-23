@@ -1,6 +1,6 @@
 // --- Asking the page itself ------------------------------------------------
 // The style panel's questions about a node, answered by the rendered page.
-import { MSG } from '../shared/canvasProtocol.js';
+import { ATTR, MSG } from '../shared/canvasProtocol.js';
 import { DESIGN_STYLE_ID } from './frameMode.js';
 import { elementsForPath, ownClasses } from './nodeMeasures.js';
 import { isMapped, PATH_ATTR } from './pageModel.js';
@@ -10,7 +10,9 @@ const identityOf = (el: Element) => ({
   id: el.id || null,
   classes: ownClasses(el),
   attributes: Object.fromEntries(
-    [...el.attributes].filter((a) => a.name !== PATH_ATTR).map((a) => [a.name, a.value]),
+    [...el.attributes]
+      .filter((a) => a.name !== PATH_ATTR && a.name !== ATTR.canvasHidden)
+      .map((a) => [a.name, a.value]),
   ),
 });
 

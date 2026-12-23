@@ -8,6 +8,8 @@ import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore.ts';
 import { useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import type { EditorPageState } from './usePageModel';
 import type { CurrentPage } from '../../client/page/usePageStore';
+import { hasProps } from '../../../engine/page/node.ts';
+import { findNodeById } from '../../../engine/page/pageModelQueries.ts';
 
 export type UndoShortcutsDeps = {
   undo: () => void;
@@ -30,6 +32,7 @@ export type UndoShortcutsDeps = {
   canUnlinkNodeRef: React.MutableRefObject<(id: string) => boolean>;
   unlinkNodeRef: React.MutableRefObject<(id: string) => Promise<void>>;
   openCodeDockRef: React.MutableRefObject<(() => boolean) | undefined | null>;
+  setNodesHidden?: (nodeIds: readonly string[], hidden: boolean) => void;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -58,12 +61,13 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     canUnlinkNodeRef,
     unlinkNodeRef,
     openCodeDockRef,
+    setNodesHidden,
   } = deps;
 
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, makeComponent, editCodeForSelection, focusSelectorField — dispatched through the matcher.
+  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, makeComponent, editCodeForSelection, focusSelectorField, hideElement — dispatched through the matcher.
   useDomListener(() => document, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return;
     const command = matchEvent(e, appModeRef.current);
@@ -136,6 +140,19 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
         if (!pageStateRef.current.pageState?.editable) return;
         e.preventDefault();
         useSelectionStore.getState().setLabelRenameTick((n) => n + 1);
+        return;
+      }
+      case 'hideElement': {
+        if (!isInStructure(e.target)) return;
+        const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        const pageState = pageStateRef.current.pageState;
+        if (ids.length === 0 || !pageState?.editable || !pageState.model || !setNodesHidden) return;
+        e.preventDefault();
+        const allHidden = ids.every((id) => {
+          const node = findNodeById(pageState.model?.nodes, id);
+          return !!node && hasProps(node) && node.props?.['hidden']?.type === 'bare';
+        });
+        setNodesHidden(ids, !allHidden);
         return;
       }
     }

@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DEFAULT_BREAKPOINTS } from '../../shared/breakpoints.ts';
 import type { Breakpoint } from '../../electron-renderer/features/style-panel/breakpoints/breakpointEditing.ts';
-import { setCanvasFrame, tellCanvas, queryCanvas, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.ts';
+import { setCanvasFrame, tellCanvas, tellCanvasHide, queryCanvas, type CanvasFrame } from '../../electron-renderer/app/canvas/canvasQuery.ts';
 
 // ---------------------------------------------------------------------------
 // IPC stub (breakpoints.write is called by updateBreakpoints)
@@ -46,6 +46,8 @@ function freshStore() {
     spacingHover: null,
     refreshKey: 0,
     canvasSeq: 0,
+    canvasHiddenIds: new Set(),
+    showSiteHidden: false,
     _deps: null,
   });
 }
@@ -187,5 +189,35 @@ describe('postMessage protocol (canvasQuery.ts)', () => {
     setCanvasFrame(null);
     const result = await promise;
     expect(result).toBeNull();
+  });
+
+  test('tellCanvasHide posts canvas-hidden paths and Show hidden', () => {
+    const messages: unknown[] = [];
+    const stub: CanvasFrame = {
+      postMessage: (msg) => messages.push(msg),
+    };
+    setCanvasFrame(stub);
+    tellCanvasHide({ hiddenPaths: ['0.1'], showSiteHidden: true });
+    expect(messages).toEqual([
+      { type: 'atom:canvas-hide', hiddenPaths: ['0.1'], showSiteHidden: true },
+    ]);
+  });
+});
+
+describe('canvas hide session', () => {
+  test('hideOnCanvas is keyed by node and is session memory only', () => {
+    useCanvasStore.getState().hideOnCanvas(['hero', 'hero', '']);
+    expect([...useCanvasStore.getState().canvasHiddenIds]).toEqual(['hero']);
+    useCanvasStore.getState().showOnCanvas(['hero']);
+    expect(useCanvasStore.getState().canvasHiddenIds.size).toBe(0);
+  });
+
+  test('Show hidden is a session flag, and a project change drops both', () => {
+    useCanvasStore.getState().hideOnCanvas(['hero']);
+    useCanvasStore.getState().setShowSiteHidden(true);
+    expect(useCanvasStore.getState().showSiteHidden).toBe(true);
+    useCanvasStore.getState().resetHideSession();
+    expect(useCanvasStore.getState().canvasHiddenIds.size).toBe(0);
+    expect(useCanvasStore.getState().showSiteHidden).toBe(false);
   });
 });

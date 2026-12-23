@@ -3,12 +3,13 @@ import './PreviewPane.css';
 import React from 'react';
 import { debounce, useBeforePaint, useCanvasMessage, useDelay, useDomListener, useExternalSync, useLoad, useObserver } from '../../framework';
 import CanvasView from './CanvasView.jsx';
-import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty } from './canvasQuery.js';
+import { setCanvasFrame, receiveCanvasReply, noteCanvasReady, queryDocumentProperty, tellCanvasHide } from './canvasQuery.js';
 import { forgetComputedColors } from '../../features/style-panel/lib/computed-color';
 import { forgetComputedStyles } from '../../features/style-panel/lib/computed-style';
 import { inlineEditLabel } from './checkEditable.js';
 import { hoverIsSelection, onePerPlace, sameCopy, type OutlineBox } from './outlineBoxes.js';
 import { useSelectionStore, selectHoverNodeId } from '../../client/selection/useSelectionStore';
+import { useCanvasStore, selectCanvasHiddenIds, selectShowSiteHidden } from '../../client/canvas/useCanvasStore';
 import { spacingBands, type ElementSpacing, type SpacingKind } from './spacingBands.js';
 import { setModifiers } from '../../features/style-panel/lib/modifiers.ts';
 import { useStyleStore } from '../../features/style-panel/useStyleStore';
@@ -64,6 +65,7 @@ import {
   CustomIcon,
   LockedIcon,
   CursorPointerIcon,
+  ShowIcon,
   elementIcon,
 } from '../../primitives/icons/index.ts';
 import type { Breakpoint, ProjectBreakpointId } from '../../../shared/breakpoints.js';
@@ -367,6 +369,9 @@ export default function PreviewPane({
 }: PreviewPaneProps) {
   const interaction = useWorkspaceStore((s) => s.interaction);
   const setInteraction = useWorkspaceStore((s) => s.setInteraction);
+  const canvasHiddenIds = useCanvasStore(selectCanvasHiddenIds);
+  const showSiteHidden = useCanvasStore(selectShowSiteHidden);
+  const toggleShowSiteHidden = useCanvasStore((s) => s.toggleShowSiteHidden);
   const interactionRef = React.useRef(interaction);
   interactionRef.current = interaction;
   const guidesLoad = useLoad(async () => {
@@ -550,6 +555,19 @@ export default function PreviewPane({
     );
   }, []);
   useExternalSync(() => { sendGuides(); }, [guides, siteColumns, sendGuides]);
+  const canvasHide = React.useMemo(
+    () => ({
+      hiddenPaths: [...canvasHiddenIds].flatMap((id) => {
+        const path = pathOfNode?.(id);
+        return path ? [path] : [];
+      }),
+      showSiteHidden,
+    }),
+    [canvasHiddenIds, showSiteHidden, pathOfNode],
+  );
+  useExternalSync(() => {
+    tellCanvasHide(canvasHide);
+  }, [canvasHide]);
   const paintedGuides = React.useMemo(
     () => ({ ...guides, columns: columnGuideCount(guides, siteColumns) }),
     [guides, siteColumns],
@@ -1261,6 +1279,16 @@ export default function PreviewPane({
               </button>
             </ShortcutTooltip>
           </div>
+          <button
+            type="button"
+            className={`show-hidden-toggle${showSiteHidden ? ' is-on' : ''}`}
+            aria-label="Show hidden"
+            aria-pressed={showSiteHidden}
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={() => toggleShowSiteHidden()}
+          >
+            <ShowIcon size={13} />
+          </button>
           {guidesOpen && (
             <ColumnGuidesModal
               settings={guides}
@@ -1333,6 +1361,7 @@ export default function PreviewPane({
             refreshKey={refreshKey ?? 0}
             breakpoints={breakpoints}
             guides={paintedGuides}
+            canvasHide={canvasHide}
             generationFrameId={baseBreakpointId ?? null}
             onGenerationFrame={onGenerationFrame}
           />

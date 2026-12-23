@@ -71,7 +71,7 @@ export function setNodesHidden(
 ): void {
   if (ctx.nodeIds.length === 0) return;
   deps.applyMutation((model) => setNodesHiddenModel(model, ctx.nodeIds, ctx.hidden), {
-    label: ctx.hidden ? 'Hide' : 'Show',
+    label: ctx.hidden ? 'Hide element' : 'Show element',
     immediate: true,
   });
 }

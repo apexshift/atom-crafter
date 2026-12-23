@@ -136,6 +136,9 @@ export function useSessionView({
     retainedLive.current = null;
     retainedTags.current = null;
   }
+  useExternalSync(() => {
+    useCanvasStore.getState().clearCanvasHidden();
+  }, [pageKey]);
   if (freshLive) retainedLive.current = freshLive;
   if (freshTags) retainedTags.current = freshTags;
   const liveClassesById = freshLive ?? retainedLive.current;

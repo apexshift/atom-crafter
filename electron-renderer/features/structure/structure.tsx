@@ -5,6 +5,7 @@ import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../client/page/usePageStore.ts';
 import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../client/selection/useSelectionStore.ts';
+import { useCanvasStore, selectCanvasHiddenIds } from '../../client/canvas/useCanvasStore.ts';
 
 function StructureBody() {
   const scan = usePageStore(selectScan);
@@ -45,6 +46,9 @@ function StructureBody() {
     setNodeComment,
     setRawSource,
   } = useEditorPanel();
+  const canvasHiddenIds = useCanvasStore(selectCanvasHiddenIds);
+  const hideOnCanvas = useCanvasStore((s) => s.hideOnCanvas);
+  const showOnCanvas = useCanvasStore((s) => s.showOnCanvas);
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
   const setPseudoScope = useSelectionStore((s) => s.setPseudoScope);
   const setHoverNodeId = useSelectionStore((s) => s.setHoverNodeId);
@@ -58,6 +62,7 @@ function StructureBody() {
       selectedIds={selectedIds}
       emptyNodeIds={emptyNodeIds}
       hiddenNodeIds={hiddenNodeIds}
+      canvasHiddenIds={canvasHiddenIds}
       inertNodeIds={inertNodeIds}
       beforeIds={beforeIds}
       afterIds={afterIds}
@@ -80,6 +85,8 @@ function StructureBody() {
       onMoveNode={moveNode}
       onRemoveNode={removeNode}
       onSetHidden={(nodeId, hidden) => setNodesHidden([nodeId], hidden)}
+      onHideOnCanvas={(nodeId) => hideOnCanvas([nodeId])}
+      onShowOnCanvas={(nodeId) => showOnCanvas([nodeId])}
       onCopyNode={copyNode}
       onDuplicateNode={duplicateNode}
       onConvertNode={convertNode}

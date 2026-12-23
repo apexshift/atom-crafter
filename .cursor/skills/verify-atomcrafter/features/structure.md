@@ -32,6 +32,12 @@ Structure is the tree of the open page. After `open` it is already the selected 
 - `structure-insert-disabled` disables forbidden nesting with a tooltip: a void or text-only parent, a component with no default slot, or a parent that cannot hold a Div.
 - `structure-insert-focus` selects the new element, expands ancestors, scrolls it into view, leaves focus in Structure, and does not open rename.
 - `structure-insert-group` lists the four items in the element menu's structure group.
+- `structure-hide-element` writes `hidden` on the selected element in one undo step.
+- `structure-hide-on-canvas` hides the selected element for this session without writing the page.
+- `structure-hide-rows` dims a site-hidden row with a clickable Show element eye-off, and a canvas-hidden row with a clickable Show on canvas dashed eye.
+- `structure-show-hidden` reveals site-hidden elements on the canvas with a hatched overlay from the Show hidden toolbar button.
+- `structure-hide-shortcut` toggles Hide element with ⌘⇧H while Structure has focus.
+- `structure-hide-menu` lists Hide element, Show element, and Hide on canvas in the visibility group.
 
 ## How to get to it (user POV)
 
@@ -78,6 +84,11 @@ Preconditions:
 - **Remove layout.** Click `Open menu for BaseLayout`, then `Remove layout`. Snapshot `artifacts/structure/layout-remove.aria.txt` and screenshot `artifacts/structure/layout-remove.png`. There is no layout row. The page file has no `<BaseLayout` and the heading has no `slot=`. A notice says `Removed layout`. Click `Undo history`. The newest menuitem is `Remove layout`. Press Escape, then `Meta+z` once so the layout is back.
 - **Component box menu.** Click `Open menu for Card`. Snapshot `artifacts/structure/component-box-menu.aria.txt` and screenshot `artifacts/structure/component-box-menu.png`. The menu contains `menuitem "Copy"`, `menuitem "Unlink component"`, and `menuitem "Convert to component…"`. It does not contain Change layout or Remove layout. Press Escape.
 - **Add layout stays outside Structure.** Click the Layouts tab. Snapshot `artifacts/structure/layout-add-stays.aria.txt` and screenshot `artifacts/structure/layout-add-stays.png`. The tabpanel lists `Base Layout` and `Side Layout`. Structure's layout menu from the earlier snapshot has no Add layout item.
+- **Visibility group.** After `open`, expand `body` and select `h1`. Click `Open menu for h1`. Snapshot `artifacts/structure/hide-menu.aria.txt` and screenshot `artifacts/structure/hide-menu.png`. The menu contains `menuitem "Hide element"` and `menuitem "Hide on canvas"`. Press Escape.
+- **Hide element writes hidden.** Click `Open menu for h1`, then `Hide element`. Snapshot `artifacts/structure/hide-element.aria.txt` and screenshot `artifacts/structure/hide-element.png`. The `h1` treeitem is dimmed and a `Show element` button is present. Copy `.run/site/src/pages/index.astro` to `artifacts/structure/hide-element.astro`. The page file contains `<h1` with a `hidden` attribute. Click `Undo history`. The newest menuitem is `Hide element`. Press Escape.
+- **Show hidden hatch.** Click `Show hidden`. Snapshot `artifacts/structure/show-hidden.aria.txt` and screenshot `artifacts/structure/show-hidden.png`. The heading is visible on the canvas with a hatched overlay. Click `Show hidden` again so it is off.
+- **Hide shortcut.** Click the `h1` treeitem so Structure has focus. Press `Meta+Shift+h`. Snapshot `artifacts/structure/hide-shortcut.aria.txt`. The `h1` treeitem no longer has `Show element`, and the page file no longer has `hidden` on that heading.
+- **Hide on canvas.** Click `Open menu for h1`, then `Hide on canvas`. Snapshot `artifacts/structure/hide-on-canvas.aria.txt` and screenshot `artifacts/structure/hide-on-canvas.png`. The `h1` treeitem is dimmed and a `Show on canvas` button is present. The page file still has no `hidden` on that heading. Click `Show on canvas`. Snapshot `artifacts/structure/show-on-canvas.aria.txt`. The dashed-eye button is gone.
 
 ## Gotchas
 
