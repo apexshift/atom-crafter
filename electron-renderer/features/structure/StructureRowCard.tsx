@@ -55,6 +55,7 @@ export type StructureRowCardCtx = {
   onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
   onShowOnCanvas?: ((nodeId: string) => void) | undefined;
   onMoveInlineToElementClass?: ((nodeId: string) => void) | undefined;
+  searching?: boolean;
 };
 
 function TagChip({
@@ -201,6 +202,7 @@ export default function StructureRowCard({
   const renaming = !!ctx.renaming;
   const lane = row.kind === 'slot' || row.kind === 'undeclared';
   const draggable =
+    !ctx.searching &&
     !renaming &&
     !lane &&
     row.kind !== 'pseudo' &&
@@ -216,8 +218,9 @@ export default function StructureRowCard({
       data-depth={row.depth}
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
-      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''} structure-guided`}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''}${row.searchHit === 'match' ? ' is-search-match' : ''}${row.searchHit === 'dim' ? ' is-search-dim' : ''} structure-guided`}
       data-stripe={row.stripe.kind === 'none' ? undefined : row.stripe.kind}
+      data-search-hit={row.searchHit ?? undefined}
       aria-description={row.stripe.kind === 'none' ? undefined : stripeTooltip(row.stripe)}
       role="treeitem"
       aria-selected={selected}
@@ -236,7 +239,7 @@ export default function StructureRowCard({
       }}
       onDragEnd={clearDrag}
       onDragOver={(e) => {
-        if (row.kind === 'pseudo' || row.kind === 'undeclared') {
+        if (ctx.searching || row.kind === 'pseudo' || row.kind === 'undeclared') {
           e.stopPropagation();
           return;
         }
@@ -253,7 +256,7 @@ export default function StructureRowCard({
         }
       }}
       onDrop={(e) => {
-        if (row.kind === 'pseudo' || row.kind === 'undeclared') {
+        if (ctx.searching || row.kind === 'pseudo' || row.kind === 'undeclared') {
           e.preventDefault();
           e.stopPropagation();
           return;

@@ -1485,6 +1485,104 @@
 /* Structure tree (Structure) */
 
 /* Structure tree — flat Framer-style layer rows */
+.structure-body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.structure-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  margin-bottom: var(--space-4);
+  flex-shrink: 0;
+}
+.structure-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  outline: none;
+}
+.structure-search-input:focus {
+  background: transparent;
+}
+.structure-search-input::placeholder {
+  color: var(--color-text-tertiary);
+}
+.structure-search-filter {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.structure-search-filter:hover,
+.structure-search-filter[aria-expanded="true"] {
+  background: var(--color-bg-hover);
+  color: var(--color-text-primary);
+}
+.structure-search-filter.is-active {
+  color: var(--structure-card-selected-border);
+}
+.structure-filter-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-surface-overlay);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) 0;
+}
+.structure-filter-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 27px;
+  padding: var(--space-3) var(--space-5);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-primary);
+  text-align: left;
+}
+.structure-filter-item.is-indent {
+  padding-left: calc(var(--space-5) + var(--space-6));
+  color: var(--color-text-secondary);
+}
+.structure-filter-item.is-current,
+.structure-filter-item:hover {
+  background: var(--nav-node-bg-selected);
+  color: var(--color-text-primary);
+}
+.structure-filter-divider {
+  height: 1px;
+  background: var(--color-border-subtle);
+  margin: var(--space-2) 0;
+}
 .panel__body__view[aria-label="Page structure"] {
   display: flex;
   flex-direction: column;
@@ -1492,7 +1590,10 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  flex: 1;
+  min-height: 0;
   overflow-x: hidden;
+  overflow-y: auto;
 }
 .structure-node {
   position: relative;
@@ -1591,6 +1692,13 @@
   background: var(--nav-node-bg-selected);
   border-color: var(--structure-card-selected-border);
   color: var(--color-text-primary);
+}
+.structure-node.is-search-match {
+  outline: 1px solid var(--structure-card-selected-border);
+  outline-offset: -1px;
+}
+.structure-node.is-search-dim {
+  opacity: 0.45;
 }
 /* Hovering must not repaint the selected row's icon — the :hover rule below
    has the same specificity and would otherwise win on source order. */

@@ -496,6 +496,14 @@ describe('dock toggles', () => {
     ).toBe('hideElement');
   });
 
+  test('CmdOrCtrl+F resolves focusStructureSearch', () => {
+    expect(matchEvent(key({ key: 'f', metaKey: true }), noMode)).toBe('focusStructureSearch');
+  });
+
+  test('CmdOrCtrl+E still resolves insert', () => {
+    expect(matchEvent(key({ key: 'e', metaKey: true }), noMode)).toBe('insert');
+  });
+
   test('toggleTerminal and toggleCodeDock are unscoped — resolve inside a text field', () => {
     const input = mount('<input data-t />');
     expect(matchEvent(key({ key: 'j', metaKey: true, target: input }), noMode)).toBe('toggleTerminal');
