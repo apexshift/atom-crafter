@@ -88,8 +88,10 @@ describe('structure visual polish', () => {
     expect(ruleBody('.structure-node.selected .structure-chip.tone-element,\n.structure-node.selected .structure-chip.tone-component')).toContain(
       'background: var(--structure-chip-element)',
     );
-    expect(ruleBody('.structure-slot-box')).toContain('min-width: 240px');
-    expect(ruleBody('.structure-host-box.is-component')).toContain('min-width: 260px');
+    expect(ruleBody('.structure-slot-box')).toContain('overflow-x: auto');
+    expect(ruleBody('.structure-slot-track')).toContain('min-width: min(240px, 100%)');
+    expect(ruleBody('.structure-slot-track > .structure-host-box.is-component')).toContain('min-width: min(260px, 100%)');
+    expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
     expect(ruleBody('.structure-menu')).toContain('min-width: 250px');
     expect(ruleBody('.structure-search-field')).toContain('height: 28px');
     expect(ruleBody('.ctx-menu-move-btn')).toContain('width: 24px');
