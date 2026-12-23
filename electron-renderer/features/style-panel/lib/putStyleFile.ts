@@ -1,4 +1,4 @@
-import { isOwnStyleWrite } from '../../../platform/styleDocSync.ts';
+import { isOwnStyleWrite, syncStyleDoc } from '../../../platform/styleDocSync.ts';
 import { styleRepo } from '../../../platform/styleRepo.ts';
 import { digestForWrite } from '../../../platform/writeDigest.ts';
 import { settleConflict } from '../../../primitives/ui/chooseWriteConflict.tsx';
@@ -12,6 +12,7 @@ async function writeOnce(path: string, css: string, baseDigest: string | null) {
   if (!base.ok) return base;
   const r = await styleRepo.writeFile({ filePath: path, css, baseDigest: base.digest });
   if (!r.ok) return { ok: false as const, code: 'error' as const, message: r.error.message };
+  if (r.value.ok) syncStyleDoc(path, css, r.value.digest);
   return r.value;
 }
 
