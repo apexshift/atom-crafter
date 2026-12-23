@@ -10,16 +10,35 @@ import {
   STRUCTURE_INDENT_PX,
   STRUCTURE_ROW_MIN_PX,
   STRUCTURE_SLOT_MIN_PX,
+  stripeTooltip,
   structureRows,
+  type ClassRuleIndex,
+  type ClassRuleInfo,
   type StructureRowsInput,
 } from '../../electron-renderer/features/structure/rowList.ts';
 
 const empty = {
   slotData: new Map<string, readonly string[]>(),
-  classesWithRules: new Set<string>(),
+  classesWithRules: new Map<string, ClassRuleInfo>(),
   siteHidden: new Set<string>(),
   canvasHidden: new Set<string>(),
 };
+
+function rules(
+  names: readonly string[],
+  extra: { propertyCount?: number; breakpoints?: readonly string[]; states?: readonly string[] } = {},
+): ClassRuleIndex {
+  return new Map(
+    names.map((name) => [
+      name,
+      {
+        propertyCount: extra.propertyCount ?? 1,
+        breakpoints: extra.breakpoints ?? [],
+        states: extra.states ?? [],
+      },
+    ]),
+  );
+}
 
 function rows(nodes: Node[], extra: Partial<StructureRowsInput> = {}) {
   return structureRows({ nodes, ...empty, ...extra });
@@ -189,11 +208,72 @@ describe('structureRows', () => {
     const [row] = rows([node], {
       siteHidden: new Set(['hero']),
       canvasHidden: new Set(['hero']),
-      classesWithRules: new Set(['hero']),
+      classesWithRules: rules(['hero']),
     });
     expect(row?.siteHidden).toBe(true);
     expect(row?.canvasHidden).toBe(true);
-    expect(row?.hasClassRules).toBe(true);
+    expect(row?.stripe.kind).toBe('shared');
+  });
+
+  test('the stripe is green, blue, split, amber, or none from the class-rule index and inline style', () => {
+    const ace = 'ace-8oo2erj1';
+    const index = rules([ace, 'hero'], { propertyCount: 6, breakpoints: ['desktop', 'mobile'], states: [':hover'] });
+    const none = el('plain', 'div');
+    const element = el('own', 'div', [], ace);
+    const shared = el('from-shared', 'div', [], 'hero');
+    const both = el('mixed', 'div', [], `${ace} hero`);
+    const inline: Node = {
+      id: 'inline',
+      kind: 'element',
+      name: 'div',
+      props: {
+        class: { type: 'string', value: `${ace} hero` },
+        style: { type: 'string', value: 'color: red' },
+      },
+      children: [],
+    };
+    const drawn = rows([none, element, shared, both, inline], { classesWithRules: index });
+    const byId = new Map(drawn.map((row) => [row.nodeId, row]));
+    expect(byId.get('plain')?.stripe.kind).toBe('none');
+    expect(byId.get('own')?.stripe).toMatchObject({
+      kind: 'element',
+      propertyCount: 6,
+      breakpoints: ['desktop', 'mobile'],
+      states: [':hover'],
+      sharedClasses: [],
+    });
+    expect(byId.get('from-shared')?.stripe).toMatchObject({
+      kind: 'shared',
+      sharedClasses: ['hero'],
+    });
+    expect(byId.get('mixed')?.stripe).toMatchObject({
+      kind: 'both',
+      sharedClasses: ['hero'],
+    });
+    expect(byId.get('inline')?.stripe.kind).toBe('inline');
+    expect(stripeTooltip(byId.get('own')!.stripe)).toBe(
+      'Element class: 6 properties (desktop, mobile, :hover)',
+    );
+    expect(stripeTooltip(byId.get('from-shared')!.stripe)).toBe('Shared: .hero · 6 properties (desktop, mobile, :hover)');
+    expect(stripeTooltip(byId.get('mixed')!.stripe)).toBe(
+      'Element class: 6 properties (desktop, mobile, :hover) · Shared: .hero',
+    );
+    expect(stripeTooltip(byId.get('inline')!.stripe)).toBe('Inline style overrides the Style panel');
+  });
+
+  test('tag rules are absent from the index, so they do not stripe a row', () => {
+    const node = el('title', 'h1');
+    const [row] = rows([node], { classesWithRules: rules([]) });
+    expect(row?.stripe.kind).toBe('none');
+  });
+
+  test('the stripe ignores the editing breakpoint because the row list does not take one', () => {
+    const node = el('hero', 'div', [], 'hero');
+    const index = rules(['hero'], { breakpoints: ['mobile'] });
+    const first = rows([node], { classesWithRules: index });
+    const second = rows([node], { classesWithRules: index });
+    expect(first[0]?.stripe).toEqual(second[0]?.stripe);
+    expect(first[0]?.stripe.breakpoints).toEqual(['mobile']);
   });
 
   test('site-hidden and canvas-hidden are independent flags on the drawn rows', () => {

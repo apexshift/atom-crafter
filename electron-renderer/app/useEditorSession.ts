@@ -337,6 +337,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     addOwnClasses: edits.addOwnClasses,
     renameClass: edits.renameClass,
     moveToClass: edits.moveToClass,
+    moveInlineToElementClass: edits.moveInlineToElementClass,
     setNodesHidden: edits.setNodesHidden,
     writeStyleNode: (nodeId, css, immediate) => {
       const m = pageStateRef.current.pageState?.model;

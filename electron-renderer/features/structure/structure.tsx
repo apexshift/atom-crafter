@@ -4,6 +4,7 @@ import { ManagerBodyRegistry } from '../../app/PanelBodyRegistry.ts';
 import { STRUCTURE_TAB } from '../../primitives/ui/managerViewIds.ts';
 import { useEditorPanel } from '../../app/editorPanelContext.tsx';
 import { usePageStore, selectScan, selectCurrentPage } from '../../client/page/usePageStore.ts';
+import { useClassRuleIndex } from './useClassRuleIndex.ts';
 import { useSelectionStore, selectPseudoScope, selectAnchorId, selectSelectedIds, selectRevealTick } from '../../client/selection/useSelectionStore.ts';
 import { useCanvasStore, selectCanvasHiddenIds } from '../../client/canvas/useCanvasStore.ts';
 
@@ -41,12 +42,14 @@ function StructureBody() {
     pasteNode,
     hasClipboard,
     moveToClass,
+    moveInlineToElementClass,
     changeElementTag,
     openComponentAtNode,
     setNodeComment,
     setRawSource,
   } = useEditorPanel();
   const canvasHiddenIds = useCanvasStore(selectCanvasHiddenIds);
+  const classesWithRules = useClassRuleIndex();
   const hideOnCanvas = useCanvasStore((s) => s.hideOnCanvas);
   const showOnCanvas = useCanvasStore((s) => s.showOnCanvas);
   const setSelectedId = useSelectionStore((s) => s.setSelectedId);
@@ -70,6 +73,7 @@ function StructureBody() {
       liveClassesById={liveClassesById}
       liveTagsById={liveTagsById}
       insertables={insertables}
+      classesWithRules={classesWithRules}
       revealTick={revealTick}
       onSelect={(id, pseudo, shiftKey) => {
         if (shiftKey) {
@@ -96,6 +100,7 @@ function StructureBody() {
       onPasteNode={pasteNode}
       hasClipboard={hasClipboard}
       onMoveToClass={(nodeId, className) => { void moveToClass(nodeId, className); }}
+      onMoveInlineToElementClass={(nodeId) => { void moveInlineToElementClass(nodeId); }}
       onChangeTag={changeElementTag}
       onOpenComponent={openComponentAtNode}
       onSetComment={setNodeComment}

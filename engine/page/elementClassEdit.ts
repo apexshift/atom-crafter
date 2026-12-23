@@ -1,8 +1,9 @@
 import { namesIn, withClass } from '../class/classAttr.ts';
 import { copyClassRules } from '../css/copyClassRules.ts';
 import { brokenClassNotice, moveBrokenElementRules, moveElementRulesToClass } from '../css/moveBrokenElementClass.ts';
+import { parseInlineDeclarations, writeClassDeclarations } from '../css/writeClassDeclarations.ts';
 import { removeClassRules } from '../css/removeClassRules.ts';
-import { isElementStylesheetPath } from '../../shared/cascadeLayers.ts';
+import { ELEMENT_STYLESHEET_REL, isElementStylesheetPath } from '../../shared/cascadeLayers.ts';
 import { isElementClass, mintElementClass, type ElementClass } from '../../shared/elementClass.ts';
 import type { PageImport, PageModel } from '../../shared/domain/pageModel.ts';
 import type { PropValue } from '../../shared/domain/pageNode.ts';
@@ -20,6 +21,7 @@ import {
   insertNode,
   pasteSubtree,
   addClass,
+  setProp,
   type ImportPaths,
   type MoveTarget,
   type PasteSubtreeOptions,
@@ -85,7 +87,8 @@ export type ElementClassEdit =
     }
   | { type: 'unlink'; instanceId: string; component: PageModel; imports?: PageImport[] }
   | { type: 'settle-broken-classes'; surface: string }
-  | { type: 'move-to-class'; nodeId: string; className: string; surface: string };
+  | { type: 'move-to-class'; nodeId: string; className: string; surface: string }
+  | { type: 'move-inline-to-element-class'; nodeId: string };
 
 export type ElementClassMutation = {
   model: PageModel;
@@ -124,6 +127,8 @@ export function applyElementClassEdit(input: EditInput): ElementClassMutation {
       return applySettleBroken(input, input.edit);
     case 'move-to-class':
       return applyMoveToClass(input, input.edit);
+    case 'move-inline-to-element-class':
+      return applyMoveInlineToElementClass(input, input.edit);
     default: {
       const unexpected: never = input.edit;
       return unexpected;
@@ -295,6 +300,46 @@ function applyMoveToClass(
     return sheet;
   });
   return done(added.model, stylesheets, null, edit.nodeId);
+}
+
+function applyMoveInlineToElementClass(
+  input: EditInput,
+  edit: Extract<ElementClassEdit, { type: 'move-inline-to-element-class' }>,
+): ElementClassMutation {
+  const node = findNodeById(input.model.nodes, edit.nodeId);
+  const style = node ? inlineStyleText(node) : null;
+  const decls = style ? parseInlineDeclarations(style) : [];
+  if (!node || decls.length === 0) return done(input.model, input.stylesheets, null, edit.nodeId);
+  let model = input.model;
+  let name = elementClassName(node);
+  if (!name) {
+    model = stampAt(model, edit.nodeId, true, input);
+    const stamped = findNodeById(model.nodes, edit.nodeId);
+    name = stamped ? elementClassName(stamped) : null;
+  }
+  if (!name) return done(input.model, input.stylesheets, null, edit.nodeId);
+  const cleared = setProp(model, edit.nodeId, 'style', undefined);
+  let sheets = input.stylesheets;
+  let element = sheets.find((sheet) => isElementStylesheetPath(sheet.path));
+  if (!element) {
+    sheets = [...sheets, { path: ELEMENT_STYLESHEET_REL, css: '' }];
+    element = sheets[sheets.length - 1];
+  }
+  if (!element) return done(cleared.model, input.stylesheets, null, edit.nodeId);
+  const css = writeClassDeclarations(element.css, name, decls);
+  const targetPath = element.path;
+  const stylesheets = sheets.map((sheet) =>
+    isElementStylesheetPath(sheet.path) && sheet.path === targetPath ? { path: sheet.path, css } : sheet,
+  );
+  return done(cleared.model, stylesheets, null, edit.nodeId);
+}
+
+function inlineStyleText(node: Node): string | null {
+  const props = propsOf(node);
+  const value = props?.['style'];
+  if (!value || value.type !== 'string') return null;
+  const text = value.value.trim();
+  return text ? text : null;
 }
 
 function elementClassName(node: Node): string | null {
