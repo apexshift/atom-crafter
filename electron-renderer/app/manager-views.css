@@ -1503,7 +1503,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 0 var(--space-4);
-  margin: 0 var(--space-4) var(--space-4);
+  margin: 0 var(--space-4) 0;
   flex-shrink: 0;
   border-bottom: 1px solid var(--color-border-default);
 }
@@ -1681,7 +1681,7 @@
 }
 .structure-stripe-hit {
   position: absolute;
-  left: -5px;
+  left: -4px;
   top: 3px;
   bottom: 3px;
   width: 8px;
@@ -1713,8 +1713,11 @@
   display: none;
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  right: auto;
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  transform: none;
+  margin-right: 0;
   width: max-content;
   max-width: 240px;
   padding: var(--tooltip-padding-y) var(--tooltip-padding-x);
@@ -1729,7 +1732,7 @@
   font-weight: var(--tooltip-font-weight);
   line-height: var(--tooltip-line-height);
   white-space: normal;
-  pointer-events: auto;
+  pointer-events: none;
   z-index: var(--tooltip-z);
 }
 .structure-stripe-hit:hover .structure-stripe-tip,
@@ -1739,6 +1742,7 @@
   gap: var(--space-2);
 }
 .structure-stripe-move {
+  pointer-events: auto;
   align-self: flex-start;
   margin: 0;
   padding: var(--space-1) var(--space-2);
@@ -1947,7 +1951,6 @@ button.structure-chip:hover {
   width: max-content;
   min-width: 100%;
   max-width: none;
-  padding-right: var(--space-2);
   box-sizing: border-box;
 }
 .structure-guided-wrap > .structure-node {
@@ -1987,35 +1990,17 @@ button.structure-chip:hover {
   padding-left: var(--structure-action-fade);
   border-radius: var(--radius-xs);
   opacity: 0;
-  background: linear-gradient(to right, transparent, var(--color-bg-hover) 10px);
+  background: linear-gradient(to right, transparent, var(--color-structure-action-hover) 10px);
 }
 .structure-node:hover .structure-row-actions,
 .structure-node:focus-within .structure-row-actions {
   opacity: 1;
 }
 .structure-node.selected .structure-row-actions {
-  background: linear-gradient(to right, transparent, var(--nav-node-bg-selected) 10px);
+  background: linear-gradient(to right, transparent, var(--color-structure-action-selected) 10px);
 }
 .structure-host-box.is-layout > .structure-node .structure-row-actions {
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in srgb, var(--structure-chip-element) 8%, transparent) 10px
-  );
-}
-.structure-host-box.is-layout > .structure-node:hover .structure-row-actions {
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in srgb, var(--structure-chip-element) 12%, transparent) 10px
-  );
-}
-.structure-host-box.is-layout > .structure-node.selected .structure-row-actions {
-  background: linear-gradient(
-    to right,
-    transparent,
-    color-mix(in srgb, var(--structure-chip-element) 18%, transparent) 10px
-  );
+  background: linear-gradient(to right, transparent, var(--color-structure-action-layout) 10px);
 }
 .structure-node .row-action {
   position: static;
@@ -2029,7 +2014,7 @@ button.structure-chip:hover {
   opacity: 1;
   border-radius: var(--radius-xs);
 }
-.structure-row-kebab {
+.structure-node .row-action.structure-row-kebab {
   width: 18px;
   height: 20px;
   font-size: var(--structure-kebab);
@@ -2150,6 +2135,10 @@ button.structure-chip:hover {
   background: color-mix(in srgb, var(--structure-chip-element) 8%, transparent);
   overflow: visible;
 }
+.structure-host-box > .structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head) {
+  margin-left: calc(-1 * var(--space-3));
+  margin-right: calc(-1 * var(--space-3));
+}
 .structure-host-box.is-component > .structure-node {
   background: color-mix(in srgb, var(--structure-chip-component) 10%, transparent);
 }
@@ -2171,7 +2160,7 @@ button.structure-chip:hover {
 .structure-host-box > .structure-node.selected .icon {
   color: var(--structure-chip-element);
 }
-.structure-host-box > .structure-node .drag-handle[role="button"] {
+.structure-host-box.is-layout > .structure-node .drag-handle[role="button"] {
   position: static;
   width: 16px;
   margin-right: 2px;
@@ -2230,25 +2219,29 @@ button.structure-chip:hover {
 .structure-slot-track > .structure-host-box,
 .structure-slot-track > .structure-node {
   width: max-content;
-  min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
+  min-width: 100%;
   max-width: none;
 }
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: 260px;
+  min-width: max(calc(100% - var(--structure-indent)), 260px);
   max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {
   width: fit-content;
   min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
   max-width: none;
+  margin-bottom: 0;
+}
+.structure-slot-track > .structure-node:not(.structure-lane-head) {
+  margin-bottom: 0;
 }
 .structure-slot-track .structure-node::before {
   display: block;
 }
-.structure-slot-track > .structure-host-box > .structure-node::before {
+.structure-slot-track .structure-host-box > .structure-node::before {
   display: none;
 }
-.structure-slot-track > .structure-host-box.is-component::before {
+.structure-slot-track .structure-host-box.is-component::before {
   content: "";
   position: absolute;
   top: 17px;
@@ -2259,7 +2252,7 @@ button.structure-chip:hover {
   border-top: 1px dotted var(--color-border-strong);
 }
 .structure-host-box.is-component .structure-slot-box {
-  min-width: 240px;
+  min-width: max(100%, 240px);
 }
 .structure-lane-head {
   position: relative;
@@ -2372,23 +2365,6 @@ button.structure-chip:hover {
 .structure-lane-head[data-drop-place="inside"] .prop-preview {
   color: var(--structure-chip-element);
 }
-.nav-gap[data-drop-place="before"] .drop-indicator,
-.nav-gap[data-drop-place="after"] .drop-indicator {
-  background: var(--color-selection-bg);
-}
-
-.nav-gap {
-  height: 0;
-  min-height: 0;
-  pointer-events: none;
-}
-.nav-gap + .nav-gap {
-  height: 0;
-}
-.nav-gap .drop-indicator {
-  display: none;
-}
-
 .drop-indicator {
   height: 2px;
   border-radius: 1px;

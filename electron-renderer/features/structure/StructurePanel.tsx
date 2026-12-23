@@ -1088,6 +1088,7 @@ function StructureTree({
         const hit = dropPlaceOnRow(ctx.dropTarget, row, afterDropIndex);
         const wrapStyle: React.CSSProperties & { '--structure-indent': string } = {
           '--structure-indent': `${row.indentPx}px`,
+          ...(row.box === 'component' ? { marginLeft: row.indentPx } : {}),
         };
         return (
           <React.Fragment key={row.key}>

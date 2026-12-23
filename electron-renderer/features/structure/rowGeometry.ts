@@ -36,6 +36,31 @@ export function siblingAfterIndex(
   return nextDropIndex ?? trailingDropIndex;
 }
 
+export type RowMoveTarget = {
+  parentId: string | null;
+  index: number;
+  slot?: string | null;
+};
+
+export function dropTargetForZone(
+  zone: RowZone,
+  row: { dropParentId: string | null; dropIndex: number; slot: string | null },
+  afterIndex: number,
+  dropHostId: string,
+  dropChildCount: number,
+): RowMoveTarget {
+  if (zone === 'inside') {
+    return { parentId: dropHostId, index: dropChildCount };
+  }
+  const target: RowMoveTarget = {
+    parentId: row.dropParentId,
+    index: zone === 'before' ? row.dropIndex : afterIndex,
+  };
+  if (row.slot === 'default') target.slot = null;
+  else if (row.slot) target.slot = row.slot;
+  return target;
+}
+
 export function dropPlaceOnRow(
   hit: StructureDropHit | null,
   row: { key: string; nodeId: string; kind: string; dropParentId: string | null; dropIndex: number },

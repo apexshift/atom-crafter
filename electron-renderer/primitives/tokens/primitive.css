@@ -129,6 +129,8 @@
   --primitive-green-260:    #c3e88d;   /* code dock string color (dark) */
   --primitive-green-300:    #79e09c;
   --primitive-green-ink:    #10291a;
+  --primitive-green-fade-selected: #20382a;
+  --primitive-green-fade-layout:   #1f2a23;
   --primitive-green-400:    #4ade80;
   --primitive-green-400-10: rgba(74, 222, 128, 0.10);
   --primitive-green-400-30: rgba(74, 222, 128, 0.30);

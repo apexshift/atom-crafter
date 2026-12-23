@@ -103,6 +103,11 @@ describe('structure visual polish', () => {
     expect(ruleBody('.structure-tree')).toContain('min-width: 100%');
     expect(ruleBody('.structure-slot-box')).toContain('overflow-x: visible');
     expect(ruleBody('.structure-slot-track')).toContain('min-width: 100%');
+    expect(
+      ruleBody(
+        '.structure-slot-track > .structure-guided-wrap,\n.structure-slot-track > .structure-host-box,\n.structure-slot-track > .structure-node',
+      ),
+    ).toContain('min-width: 100%');
     expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );

@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   dropPlaceOnRow,
+  dropTargetForZone,
   rowIndentPx,
   siblingAfterIndex,
   STRUCTURE_FIRST_INDENT_PX,
@@ -76,6 +77,31 @@ describe('dropPlaceOnRow', () => {
     expect(
       dropPlaceOnRow({ intoId: 'layout::slot::default', place: 'inside', valid: true }, slot, 0),
     ).toEqual({ place: 'inside', valid: true });
+  });
+});
+
+describe('dropTargetForZone', () => {
+  const slotted = { dropParentId: 'layout', dropIndex: 0, slot: 'sidebar' };
+
+  test('dropping inside a slotted element does not stamp that slot on the child', () => {
+    expect(dropTargetForZone('inside', slotted, 1, 'div-in-sidebar', 2)).toEqual({
+      parentId: 'div-in-sidebar',
+      index: 2,
+    });
+    expect(dropTargetForZone('inside', slotted, 1, 'div-in-sidebar', 2).slot).toBeUndefined();
+  });
+
+  test('before and after on a slotted row keep the slot', () => {
+    expect(dropTargetForZone('before', slotted, 1, 'div-in-sidebar', 2)).toEqual({
+      parentId: 'layout',
+      index: 0,
+      slot: 'sidebar',
+    });
+    expect(dropTargetForZone('after', slotted, 1, 'div-in-sidebar', 2)).toEqual({
+      parentId: 'layout',
+      index: 1,
+      slot: 'sidebar',
+    });
   });
 });
 

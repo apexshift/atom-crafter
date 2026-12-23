@@ -10,7 +10,7 @@ import { StructureRowActions } from './StructureRowActions.tsx';
 import { StructureRowMarkers } from './StructureRowMarkers.tsx';
 import { canRenameNode, LabelRenameField, rowIcon, TagChip } from './StructureRowParts.tsx';
 import StructureRowStripe from './StructureRowStripe.tsx';
-import { zoneFromPointer, type StructureDropHit } from './rowGeometry.ts';
+import { dropTargetForZone, zoneFromPointer, type StructureDropHit } from './rowGeometry.ts';
 import { stripeTooltip, type StructureRow } from './rowList.ts';
 
 export type StructureRowCardCtx = {
@@ -161,15 +161,7 @@ export default function StructureRowCard({
           ctx.setDropTarget(null);
           return;
         }
-        if (zone === 'inside') {
-          ctx.performDrop(e, { parentId: ctx.dropHostId, index: ctx.dropChildCount, ...slotField });
-          return;
-        }
-        ctx.performDrop(e, {
-          parentId: row.dropParentId,
-          index: zone === 'before' ? row.dropIndex : ctx.afterDropIndex,
-          ...slotField,
-        });
+        ctx.performDrop(e, dropTargetForZone(zone, row, ctx.afterDropIndex, ctx.dropHostId, ctx.dropChildCount));
       }}
       onClick={(e) => {
         e.stopPropagation();

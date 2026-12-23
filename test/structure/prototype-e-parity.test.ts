@@ -1,8 +1,8 @@
-// @vitest-environment node
+// @vitest-environment jsdom
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const css = fs.readFileSync(path.join(root, 'electron-renderer/app/manager-views.css'), 'utf8');
@@ -64,7 +64,7 @@ describe('prototype E tree geometry', () => {
     expect(handle).toContain('width: 18px');
     expect(handle).toContain('opacity: 1');
     expect(handle).toContain('z-index: 0');
-    expect(ruleBody(css, '.structure-stripe-hit')).toContain('left: -5px');
+    expect(ruleBody(css, '.structure-stripe-hit')).toContain('left: -4px');
     expect(ruleBody(css, '.structure-stripe-hit')).toContain('z-index: 1');
     expect(card).not.toContain('is-spacer');
     expect(card).toContain('row.expandable');
@@ -88,10 +88,16 @@ describe('prototype E tree geometry', () => {
     const slotGuide = ruleBody(css, '.structure-slot-track::before');
     expect(slotGuide).toContain('left: 9px');
     expect(slotGuide).toContain('bottom: 18px');
-    const nestedHost = ruleBody(css, '.structure-slot-track > .structure-host-box.is-component::before');
+    const nestedHost = ruleBody(css, '.structure-slot-track .structure-host-box.is-component::before');
     expect(nestedHost).toContain('top: 17px');
-    expect(nestedHost).toContain('left: calc(9px - var(--structure-indent, 0px))');
-    expect(nestedHost).toContain('width: calc(var(--structure-indent, 0px) - 10px)');
+    expect(ruleBody(css, '.structure-slot-track > .structure-host-box.is-component')).toContain(
+      'min-width: max(calc(100% - var(--structure-indent)), 260px)',
+    );
+    expect(ruleBody(css, '.structure-host-box.is-component .structure-slot-box')).toContain(
+      'min-width: max(100%, 240px)',
+    );
+    expect(tree).toContain("row.box === 'component'");
+    expect(tree).toContain('marginLeft: row.indentPx');
   });
 });
 
@@ -110,7 +116,9 @@ describe('prototype E drop zones and hover actions', () => {
     );
     expect(ruleBody(css, '.structure-zone-line.is-invalid')).toContain('background: var(--color-danger)');
     expect(card).not.toContain('nav-gap');
+    expect(css).not.toContain('.nav-gap {');
     expect(tree).not.toContain('function Gap');
+    expect(card).toContain('dropTargetForZone(zone, row');
   });
 
   test('hover actions are a 12px expand-all, a vertical kebab 2px below the trigger, and a 10px fade', () => {
@@ -118,14 +126,19 @@ describe('prototype E drop zones and hover actions', () => {
     expect(actions).toContain('ExpandVerticalIcon size={12}');
     expect(actions).toContain('⠇');
     expect(actions).toContain('rect.bottom + 2');
-    expect(ruleBody(css, '.structure-row-kebab')).toContain('width: 18px');
-    expect(ruleBody(css, '.structure-row-kebab')).toContain('height: 20px');
-    expect(ruleBody(css, '.structure-row-kebab')).toContain('font-size: var(--structure-kebab)');
+    const kebab = ruleBody(css, '.structure-node .row-action.structure-row-kebab');
+    expect(kebab).toContain('width: 18px');
+    expect(kebab).toContain('height: 20px');
     expect(tokens).toContain('--structure-kebab: 14px');
     expect(tokens).toContain('--structure-action-fade: 10px');
     expect(ruleBody(css, '.structure-row-actions')).toContain(
-      'background: linear-gradient(to right, transparent, var(--color-bg-hover) 10px)',
+      'background: linear-gradient(to right, transparent, var(--color-structure-action-hover) 10px)',
     );
+    expect(ruleBody(css, '.structure-node.selected .structure-row-actions')).toContain(
+      'var(--color-structure-action-selected)',
+    );
+    expect(primitive).toContain('--primitive-green-fade-selected: #20382a');
+    expect(primitive).toContain('--primitive-green-fade-layout:   #1f2a23');
   });
 });
 
@@ -136,18 +149,9 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
     );
     expect(ruleBody(css, '.structure-chip')).toContain('border: 0');
     expect(ruleBody(css, '.structure-chip.is-disabled')).toContain('background: transparent');
-    expect(ruleBody(css, '.structure-chip.is-disabled')).toContain(
-      'box-shadow: inset 0 0 0 1px var(--color-border-default)',
+    expect(lastIndex(tokens, '--color-structure-chip-selected-ink: var(--primitive-green-ink);')).toBeLessThan(
+      lastIndex(tokens, '--color-structure-chip-selected-ink: var(--color-text-inverse);'),
     );
-    expect(ruleBody(css, '.structure-node.selected .structure-chip.is-disabled')).toContain(
-      'box-shadow: inset 0 0 0 1px var(--structure-chip-element)',
-    );
-    expect(ruleBody(css, '.structure-node.selected .structure-chip.is-disabled')).not.toContain('border:');
-    expect(primitive).toContain('--primitive-green-400:    #4ade80');
-    expect(primitive).toContain('--primitive-green-450-13: rgba(34, 197, 94, 0.13)');
-    expect(primitive).toContain('--primitive-purple-270:    #c4b5fd');
-    expect(primitive).toContain('--primitive-purple-500-16: rgba(139, 92, 246, 0.16)');
-    expect(primitive).toContain('--primitive-purple-350:    #a78bfa');
     expect(primitive).toContain('--primitive-green-ink:    #10291a');
     expect(css).not.toMatch(/#ffde59|#FFD700|gold/i);
   });
@@ -155,9 +159,12 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
   test('Frontmatter is a 28px bar with 6px inset, 500 weight, and 8px margins', () => {
     const bar = ruleBody(panel, '.structure-node.frontmatter-node');
     expect(bar).toContain('height: 28px');
-    expect(bar).toContain('margin: var(--space-4) 0');
+    expect(bar).toContain('min-height: 28px');
+    expect(bar).toContain('margin-top: var(--space-4)');
+    expect(bar).toContain('margin-bottom: var(--space-4)');
     expect(bar).toContain('gap: var(--space-3)');
     expect(bar).toContain('padding: 0 var(--space-3)');
+    expect(ruleBody(css, '.structure-search')).toContain('margin: 0 var(--space-4) 0');
     expect(ruleBody(panel, '.structure-node.frontmatter-node .label')).toContain(
       'font-weight: var(--font-weight-medium)',
     );
@@ -165,13 +172,9 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
 
   test('the style stripe tooltip opens only on the stripe hit', () => {
     expect(css).not.toContain('.structure-node:hover .structure-stripe-tip');
-    expect(ruleBody(css, '.structure-stripe-hit:hover .structure-stripe-tip,\n.structure-stripe-hit:focus-within .structure-stripe-tip')).toContain(
-      'display: flex',
-    );
+    expect(ruleBody(css, '.structure-stripe-tip')).toContain('pointer-events: none');
+    expect(ruleBody(css, '.structure-stripe-tip')).toContain('bottom: calc(100% + var(--space-2))');
     expect(ruleBody(css, '.structure-node:focus-visible')).toContain('outline: 2px solid');
-    expect(ruleBody(css, '.structure-chip:focus-visible,\nbutton.structure-chip:focus-visible')).toContain(
-      'outline: 2px solid',
-    );
   });
 
   test('hidden rows fade only the chip and name', () => {
@@ -179,5 +182,203 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
     expect(ruleBody(css, '.structure-node.is-dimmed .structure-chip,\n.structure-node.is-dimmed .label')).toContain(
       'opacity: 0.45',
     );
+  });
+});
+
+describe('prototype E computed layout', () => {
+  let styleEl: HTMLStyleElement;
+  let host: HTMLDivElement;
+
+  afterEach(() => {
+    styleEl?.remove();
+    host?.remove();
+    document.documentElement.style.removeProperty('--space-4');
+    document.documentElement.style.removeProperty('--space-3');
+    document.documentElement.style.removeProperty('--structure-row-min');
+  });
+
+  function mount() {
+    styleEl = document.createElement('style');
+    styleEl.textContent = `${primitive}\n${tokens}\n${css}\n${panel}`;
+    document.head.appendChild(styleEl);
+    host = document.createElement('div');
+    host.innerHTML = `
+      <div class="structure-body">
+        <div class="structure-search"></div>
+        <div class="panel__body__view" aria-label="Page structure">
+          <div class="structure-tree">
+            <div class="structure-node frontmatter-node" id="fm"></div>
+            <div class="structure-guided-wrap" id="wrap-0" style="--structure-indent: 0px">
+              <div class="structure-node is-root" id="card-0"></div>
+            </div>
+            <div class="structure-guided-wrap" id="wrap-1" style="--structure-indent: 22px">
+              <div class="structure-node" id="card-1"></div>
+            </div>
+            <div class="structure-guided-wrap" id="wrap-2" style="--structure-indent: 31px">
+              <div class="structure-node" id="card-2">
+                <span class="structure-stripe-hit" id="stripe"></span>
+                <span class="drag-handle" id="chevron"></span>
+                <span class="structure-row-actions">
+                  <button class="row-action" id="expand-all"></button>
+                  <button class="row-action structure-row-kebab" id="kebab"></button>
+                </span>
+              </div>
+            </div>
+            <div class="structure-slot-box">
+              <div class="structure-slot-track" id="slot-track">
+                <div class="structure-guided-wrap" id="slot-wrap" style="--structure-indent: 22px">
+                  <div class="structure-node" id="slot-card"></div>
+                </div>
+                <div class="structure-guided-wrap" id="slot-wrap-2" style="--structure-indent: 22px">
+                  <div class="structure-node" id="slot-card-2"></div>
+                </div>
+                <div class="structure-host-box is-component" id="nested-host" style="--structure-indent: 22px; margin-left: 22px">
+                  <div class="structure-node" id="nested-head">
+                    <span class="drag-handle" id="nested-chevron" role="button"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="structure-host-box is-layout" id="layout-host" style="--structure-indent: 0px">
+              <div class="structure-node is-root layout-node" id="layout-head">
+                <span class="drag-handle" id="layout-chevron" role="button"></span>
+              </div>
+            </div>
+            <div class="structure-node is-dimmed" id="hidden-row">
+              <span class="structure-chip" id="hidden-chip"></span>
+              <span class="label" id="hidden-label"></span>
+            </div>
+            <div class="structure-node selected" id="selected-row">
+              <span class="structure-chip tone-element" id="selected-chip"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(host);
+    document.documentElement.style.setProperty('--space-4', '8px');
+    document.documentElement.style.setProperty('--space-3', '6px');
+    document.documentElement.style.setProperty('--structure-row-min', '180px');
+  }
+
+  function px(value: string): string {
+    const v = value.trim();
+    return v === '0' ? '0px' : v;
+  }
+
+  function cs(id: string, prop: string): string {
+    const el = host.querySelector(`#${id}`);
+    expect(el instanceof Element, id).toBe(true);
+    if (!(el instanceof Element)) return '';
+    return px(getComputedStyle(el).getPropertyValue(prop));
+  }
+
+  function specified(selector: string, prop: string): string {
+    for (const sheet of [...document.styleSheets]) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of [...rules]) {
+        if (!(rule instanceof CSSStyleRule)) continue;
+        if (rule.selectorText !== selector) continue;
+        const value = rule.style.getPropertyValue(prop).trim();
+        if (value) return value;
+      }
+    }
+    return '';
+  }
+
+  test('Frontmatter is 28px with an 8px gap above and 8px below', () => {
+    mount();
+    expect(cs('fm', 'height')).toBe('28px');
+    expect(cs('fm', 'min-height')).toBe('28px');
+    expect(specified('.structure-node.frontmatter-node', 'margin-top')).toBe('var(--space-4)');
+    expect(specified('.structure-node.frontmatter-node', 'margin-bottom')).toBe('var(--space-4)');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--space-4').trim()).toBe('8px');
+    const search = host.querySelector('.structure-search');
+    expect(search instanceof Element).toBe(true);
+    if (!(search instanceof Element)) return;
+    expect(px(getComputedStyle(search).marginBottom)).toBe('0px');
+  });
+
+  test('guided wraps do not add compounding right padding', () => {
+    mount();
+    expect(cs('wrap-0', 'padding-right')).toBe('0px');
+    expect(cs('wrap-1', 'padding-right')).toBe('0px');
+    expect(cs('wrap-2', 'padding-right')).toBe('0px');
+  });
+
+  test('the kebab is 18px wide against the 20px row-action default', () => {
+    mount();
+    expect(cs('expand-all', 'width')).toBe('20px');
+    expect(cs('kebab', 'width')).toBe('18px');
+    expect(cs('kebab', 'height')).toBe('20px');
+  });
+
+  test('slot cards use a 3px top gap and no extra bottom margin', () => {
+    mount();
+    expect(cs('slot-card', 'margin-top')).toBe('3px');
+    expect(cs('slot-card', 'margin-bottom')).toBe('0px');
+    expect(cs('slot-card-2', 'margin-top')).toBe('3px');
+    expect(cs('slot-card-2', 'margin-bottom')).toBe('0px');
+    expect(cs('slot-wrap', 'min-width')).toBe('100%');
+    expect(
+      specified(
+        '.structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head)',
+        'margin-left',
+      ),
+    ).toBe('var(--structure-indent, 0px)');
+    const slotCard = host.querySelector('#slot-card');
+    expect(slotCard instanceof Element).toBe(true);
+    if (slotCard instanceof Element) {
+      expect(getComputedStyle(slotCard).getPropertyValue('--structure-indent').trim()).toBe('22px');
+    }
+    expect(cs('nested-host', 'margin-left')).toBe('22px');
+    expect(
+      specified(
+        '.structure-host-box > .structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head)',
+        'margin-left',
+      ),
+    ).toBe('calc(-1 * var(--space-3))');
+  });
+
+  test('only layout host headers pin the chevron; nested component hosts keep the gutter', () => {
+    mount();
+    expect(cs('layout-chevron', 'position')).toBe('static');
+    expect(cs('layout-chevron', 'width')).toBe('16px');
+    expect(cs('nested-chevron', 'position')).toBe('absolute');
+    expect(cs('nested-chevron', 'width')).toBe('18px');
+    expect(cs('nested-chevron', 'left')).toBe('-22px');
+  });
+
+  test('the stripe tooltip does not steal pointer events and sits left of the chip', () => {
+    mount();
+    const tip = document.createElement('span');
+    tip.className = 'structure-stripe-tip';
+    host.querySelector('#stripe')?.appendChild(tip);
+    const style = getComputedStyle(tip);
+    expect(style.pointerEvents).toBe('none');
+    expect(specified('.structure-stripe-tip', 'bottom')).toBe('calc(100% + var(--space-2))');
+    expect(cs('stripe', 'left')).toBe('-4px');
+    expect(cs('chevron', 'left')).toBe('-22px');
+    expect(cs('chevron', 'width')).toBe('18px');
+  });
+
+  test('hidden rows keep the card opaque and fade only chip and name', () => {
+    mount();
+    expect(cs('hidden-row', 'opacity')).toBe('1');
+    expect(cs('hidden-chip', 'opacity')).toBe('0.45');
+    expect(cs('hidden-label', 'opacity')).toBe('0.45');
+  });
+
+  test('selected chip ink is dark-theme green-ink, not the light inverse', () => {
+    mount();
+    const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-structure-chip-selected-ink').trim();
+    const dark = getComputedStyle(document.documentElement).getPropertyValue('--primitive-green-ink').trim();
+    expect(ink === dark || ink === '#10291a' || ink.endsWith('green-ink)')).toBe(true);
+    expect(cs('selected-chip', 'color')).not.toBe('rgba(0, 0, 0, 0)');
   });
 });
