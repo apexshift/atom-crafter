@@ -362,6 +362,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     copyNode: edits.copyNode,
     duplicateNode: edits.duplicateNode,
     pasteNode: edits.pasteNode,
+    setNodesHidden: edits.setNodesHidden,
     canUnlinkNode: edits.canUnlinkNode,
     unlinkNode: edits.unlinkNode,
     requestEditorMode: ide.requestEditorMode,

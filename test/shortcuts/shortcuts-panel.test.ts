@@ -206,6 +206,13 @@ describe('shortcuts panel — real registry', () => {
     expect(cmd!.keys).toEqual(['F2']);
   });
 
+  test('hideElement is ⌘⇧H in the structure category', () => {
+    const cmd = SHORTCUTS.find((c: { id: string }) => c.id === 'hideElement');
+    expect(cmd, 'hideElement must be in the registry').toBeTruthy();
+    expect(cmd!.category).toBe('structure');
+    expect(cmd!.keys).toEqual(['CmdOrCtrl+Shift+H']);
+  });
+
   test('filterShortcuts runs against the real registry without throwing', () => {
     expect(() => {
       filterShortcuts(SHORTCUTS, CATEGORIES, '', false);

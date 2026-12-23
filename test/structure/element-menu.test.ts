@@ -66,7 +66,7 @@ describe('element menu', () => {
     );
     expect(byGroup['labels-and-styles']).toEqual(['rename', 'change-tag', 'move-to-class']);
     expect(byGroup['clipboard']).toEqual(['copy', 'paste', 'duplicate', 'delete']);
-    expect(byGroup['visibility']).toEqual(['hide']);
+    expect(byGroup['visibility']).toEqual(['hide', 'hide-on-canvas']);
     expect(byGroup['structure']).toEqual(['add-child', 'add-child-search', 'insert-after', 'insert-after-search']);
     expect(byGroup['branch']).toEqual(['expand-inside']);
     expect(byGroup['components']).toEqual(['unlink', 'convert']);
@@ -86,6 +86,18 @@ describe('element menu', () => {
 
   test('the header is the tag and the label', () => {
     expect(menuHeader({ chip: chip('section'), label: 'Hero' })).toEqual({ tag: 'section', label: 'Hero' });
+  });
+
+  test('the visibility group is Hide or Show element plus Hide on canvas', () => {
+    const hidden = elementMenuItems(
+      { kind: 'element', chip: chip('h1'), hasKids: false },
+      { ...caps, hideLabel: 'Show element' },
+    );
+    const visibility = groupedMenuItems(hidden).find((entry) => entry.group === 'visibility');
+    expect(visibility?.items.map((item) => item.label)).toEqual(['Show element', 'Hide on canvas']);
+    const shown = elementMenuItems({ kind: 'element', chip: chip('h1'), hasKids: false }, caps);
+    expect(shown.find((item) => item.action === 'hide')?.shortcut).toBe('⇧⌘H');
+    expect(shown.find((item) => item.action === 'hide')?.label).toBe('Hide element');
   });
 
   test('the structure group is Add child, Add child…, Insert after, Insert after…', () => {

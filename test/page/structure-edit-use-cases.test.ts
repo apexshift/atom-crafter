@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { ApplyMutation } from '../../electron-renderer/features/pages/usePageModel.ts';
 import {
   addClassToNode,
+  setNodesHidden,
   setAssetProp,
   insertComponent,
   copyNode,
@@ -84,6 +85,27 @@ describe('addClassToNode', () => {
     expect(heroNode).toBeDefined();
     // The result model is a new object (immer produces a new reference)
     expect(next?.model).not.toBe(page);
+  });
+});
+
+describe('setNodesHidden', () => {
+  test('Hide element is one undo step that writes hidden', () => {
+    const capture: Array<(m: PageModel) => { model: PageModel }> = [];
+    const applyMutation = vi.fn((run: (m: PageModel) => { model: PageModel }) => {
+      capture.push(run);
+    });
+    setNodesHidden({ applyMutation }, { nodeIds: ['hero'], hidden: true });
+    expect(applyMutation).toHaveBeenCalledOnce();
+    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { label: 'Hide element', immediate: true });
+    const next = capture[0]?.(model([element('hero')]));
+    const hero = next?.model.nodes.find((n) => n.id === 'hero');
+    expect(hero && 'props' in hero ? hero.props?.['hidden'] : undefined).toEqual({ type: 'bare' });
+  });
+
+  test('Show element uses that undo label', () => {
+    const applyMutation = fakeApplyMutation();
+    setNodesHidden({ applyMutation }, { nodeIds: ['hero'], hidden: false });
+    expect(applyMutation).toHaveBeenCalledWith(expect.any(Function), { label: 'Show element', immediate: true });
   });
 });
 

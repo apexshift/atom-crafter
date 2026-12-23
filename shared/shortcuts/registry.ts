@@ -227,6 +227,7 @@ export const SHORTCUTS: Shortcut[] = [
     category: 'structure',
     scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'],
   },
+  { id: 'hideElement', label: 'Hide Element', description: 'Toggle hide on the selected Structure element.', keys: ['CmdOrCtrl+Shift+H'], category: 'structure', scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'] },
   {
     id: 'backOutOfComponent',
     label: 'Back Out of Component',
@@ -586,11 +587,7 @@ export type InspectorMenuId = (typeof INSPECTOR_MENU_IDS)[number];
 export function acceleratorFor(id: string): string {
   const command = BY_ID[id];
   if (!command) {
-    throw new Error(
-      `acceleratorFor("${id}"): no such command in the shortcut registry. ` +
-        `Ids are the registry's own, listed in shared/shortcuts/registry.ts — ` +
-        `check the spelling, or add the command before asking for its accelerator.`
-    );
+    throw new Error(`acceleratorFor("${id}"): no such command in the shortcut registry. Ids are the registry's own, listed in shared/shortcuts/registry.ts — check the spelling, or add the command before asking for its accelerator.`);
   }
   const primary = command.keys[0];
   if (primary === undefined) {

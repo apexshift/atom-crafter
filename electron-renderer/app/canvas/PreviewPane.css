@@ -292,6 +292,21 @@
   gap: 8px;
   min-width: 0;
 }
+.show-hidden-toggle {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: var(--color-bg-inset);
+  border: var(--border-width-default) solid var(--color-border-control);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
 /* Guides then Interaction, one inset shell. The hairline splits them;
    each button's own .is-on still fills only that half. */
 .guides-interaction {
@@ -328,7 +343,8 @@
   flex-shrink: 0;
 }
 .interaction-toggle.is-on,
-.guides-toggle.is-on {
+.guides-toggle.is-on,
+.show-hidden-toggle.is-on {
   background: var(--color-accent);
   color: var(--color-accent-inverse);
   box-shadow: none;

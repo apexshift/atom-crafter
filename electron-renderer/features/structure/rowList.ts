@@ -6,6 +6,7 @@ import {
   type SlotGroup,
 } from '../../../engine/page/astroMeta.ts';
 import {
+  hasProps,
   isParent,
   nameOf,
   type CommentNode,
@@ -207,6 +208,18 @@ function childStops(
 function laneHint(count: number): string | null {
   if (count === 0) return 'Empty, drop here';
   return String(count);
+}
+
+export function siteHiddenIdsOf(nodes: readonly Node[]): Set<string> {
+  const ids = new Set<string>();
+  const walk = (list: readonly Node[]) => {
+    for (const node of list) {
+      if (hasProps(node) && node.props?.['hidden']?.type === 'bare') ids.add(node.id);
+      if (isParent(node) && Array.isArray(node.children)) walk(node.children);
+    }
+  };
+  walk(nodes);
+  return ids;
 }
 
 export function structureRows(input: StructureRowsInput): StructureRow[] {

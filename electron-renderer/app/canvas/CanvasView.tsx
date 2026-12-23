@@ -43,26 +43,38 @@ interface CanvasViewState {
   s: number;
 }
 
+export interface CanvasHidePaint {
+  hiddenPaths: readonly string[];
+  showSiteHidden: boolean;
+}
+
 export interface CanvasViewProps {
   url: string;
   refreshKey: number | string;
   breakpoints: Breakpoint[];
   guides: ColumnGuidesSettings;
+  canvasHide: CanvasHidePaint;
   /** Base breakpoint whose frame is asked for the generation report while All is showing. */
   generationFrameId?: ProjectBreakpointId | null;
   /** That frame's window after it has loaded and can be asked, or null when it goes away. */
   onGenerationFrame?: (win: Window | null) => void;
 }
 
-export default function CanvasView({ url, refreshKey, breakpoints, guides, generationFrameId, onGenerationFrame }: CanvasViewProps) {
+export default function CanvasView({ url, refreshKey, breakpoints, guides, canvasHide, generationFrameId, onGenerationFrame }: CanvasViewProps) {
   const wrapRef = React.useRef<HTMLDivElement>(null);
   const iframeRefs = React.useRef<Record<string, HTMLIFrameElement | null>>({}); // key -> iframe element
   const guidesRef = React.useRef(guides);
   guidesRef.current = guides;
+  const canvasHideRef = React.useRef(canvasHide);
+  canvasHideRef.current = canvasHide;
   const onGenerationFrameRef = React.useRef(onGenerationFrame);
   onGenerationFrameRef.current = onGenerationFrame;
   const postGuides = React.useCallback((win: Window | null | undefined) => {
     win?.postMessage({ type: MSG.columnGuides, settings: guidesRef.current }, '*');
+  }, []);
+  const postCanvasHide = React.useCallback((win: Window | null | undefined) => {
+    const hide = canvasHideRef.current;
+    win?.postMessage({ type: MSG.canvasHide, hiddenPaths: [...hide.hiddenPaths], showSiteHidden: hide.showSiteHidden }, '*');
   }, []);
   const [view, setView] = React.useState<CanvasViewState | null>(null);
   const [panning, setPanning] = React.useState(false);
@@ -74,6 +86,10 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
     if (!framesMounted) return;
     for (const el of Object.values(iframeRefs.current)) postGuides(el?.contentWindow);
   }, [guides, framesMounted, postGuides]);
+  useExternalSync(() => {
+    if (!framesMounted) return;
+    for (const el of Object.values(iframeRefs.current)) postCanvasHide(el?.contentWindow);
+  }, [canvasHide, framesMounted, postCanvasHide]);
 
   // Frame layout in world coordinates, using live page heights.
   const frames = React.useMemo(() => {
@@ -225,6 +241,7 @@ export default function CanvasView({ url, refreshKey, breakpoints, guides, gener
                     '*'
                   );
                   postGuides(e.currentTarget.contentWindow);
+                  postCanvasHide(e.currentTarget.contentWindow);
                   if (f.key === generationFrameId) {
                     onGenerationFrameRef.current?.(e.currentTarget.contentWindow);
                   }

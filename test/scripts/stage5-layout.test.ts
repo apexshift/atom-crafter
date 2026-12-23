@@ -10,6 +10,7 @@ const ROOT = path.join(import.meta.dirname, '..', '..');
 
 const FRAME_MODULES = [
   'canvasDomEngine.ts',
+  'canvasHideOverlay.ts',
   'columnGuidesOverlay.ts',
   'frameHeight.ts',
   'frameMode.ts',

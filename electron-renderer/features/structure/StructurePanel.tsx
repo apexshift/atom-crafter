@@ -8,7 +8,7 @@ import { getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { findNodeIn, slotDataFromInsertables, structureRows, type StructureRow } from './rowList.ts';
+import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type StructureRow } from './rowList.ts';
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
 import { selectLabelRenameTick, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
@@ -60,6 +60,7 @@ interface StructurePanelProps {
   selectedIds?: readonly string[];
   emptyNodeIds?: ReadonlySet<string> | null;
   hiddenNodeIds?: ReadonlySet<string> | null;
+  canvasHiddenIds?: ReadonlySet<string> | null;
   inertNodeIds?: ReadonlySet<string> | null;
   /** Page nodes whose rendered element generates a ::before box. Null: no report yet. */
   beforeIds?: ReadonlySet<string> | null;
@@ -79,6 +80,8 @@ interface StructurePanelProps {
   onMoveNode: (nodeId: string, target: MoveTarget) => void;
   onRemoveNode: (nodeId: string) => void;
   onSetHidden?: (nodeId: string, hidden: boolean) => void;
+  onHideOnCanvas?: (nodeId: string) => void;
+  onShowOnCanvas?: (nodeId: string) => void;
   onCopyNode: (nodeId: string) => void;
   onDuplicateNode: (nodeId: string) => void;
   onConvertNode: (nodeId: string) => void;
@@ -102,6 +105,7 @@ interface TreeCtx {
   selectedIds?: readonly string[] | undefined;
   emptyNodeIds?: ReadonlySet<string> | null | undefined;
   hiddenNodeIds?: ReadonlySet<string> | null | undefined;
+  canvasHiddenIds?: ReadonlySet<string> | null | undefined;
   inertNodeIds?: ReadonlySet<string> | null | undefined;
   pseudoScope?: PseudoElementScope | undefined;
   onHoverNode?: ((id: string | null) => void) | undefined;
@@ -120,6 +124,8 @@ interface TreeCtx {
   onRenameCommit: () => void;
   onRenameCancel: () => void;
   onStartRename: (nodeId: string) => void;
+  onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
+  onShowOnCanvas?: ((nodeId: string) => void) | undefined;
 }
 
 // The page structure tree: layout wrapper + nested nodes (components,
@@ -138,6 +144,7 @@ export default function StructurePanel({
   selectedIds,
   emptyNodeIds,
   hiddenNodeIds,
+  canvasHiddenIds,
   inertNodeIds,
   beforeIds,
   afterIds,
@@ -154,6 +161,8 @@ export default function StructurePanel({
   onMoveNode,
   onRemoveNode,
   onSetHidden,
+  onHideOnCanvas,
+  onShowOnCanvas,
   onCopyNode,
   onDuplicateNode,
   onConvertNode,
@@ -429,8 +438,8 @@ export default function StructurePanel({
     nodes: model.nodes,
     slotData: slotDataFromInsertables(model.nodes, insertables ?? []),
     ...(classesWithRules ? { classesWithRules } : {}),
-    siteHidden: hiddenNodeIds ?? new Set(),
-    canvasHidden: emptyNodeIds ?? new Set(),
+    siteHidden: siteHiddenIdsOf(model.nodes),
+    canvasHidden: canvasHiddenIds ?? new Set(),
     collapsed: toggled,
     beforeIds,
     afterIds,
@@ -444,6 +453,7 @@ export default function StructurePanel({
     selectedIds,
     emptyNodeIds,
     hiddenNodeIds,
+    canvasHiddenIds,
     inertNodeIds,
     pseudoScope,
     onHoverNode,
@@ -468,6 +478,8 @@ export default function StructurePanel({
     onRenameCommit: commitRename,
     onRenameCancel: cancelRename,
     onStartRename: startRename,
+    onSetHidden,
+    onShowOnCanvas,
   };
 
   return (
@@ -547,6 +559,7 @@ export default function StructurePanel({
               onPasteNode,
               onRemoveNode,
               onSetHidden,
+              onHideOnCanvas,
               onOpenComponent,
               onChangeLayout,
               startRename,
@@ -724,6 +737,7 @@ function runMenuAction(
     onPasteNode: () => void;
     onRemoveNode: (nodeId: string) => void;
     onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
+    onHideOnCanvas?: ((nodeId: string) => void) | undefined;
     onOpenComponent?: ((name: string, nodeId: string) => void) | undefined;
     onChangeLayout?: ((layout: string | null) => void) | undefined;
     startRename: (nodeId: string) => void;
@@ -764,6 +778,10 @@ function runMenuAction(
     case 'hide':
       deps.setCtxMenu(null);
       deps.onSetHidden?.(ctxMenu.nodeId, !bareHidden(deps.node));
+      return;
+    case 'hide-on-canvas':
+      deps.setCtxMenu(null);
+      deps.onHideOnCanvas?.(ctxMenu.nodeId);
       return;
     case 'expand-inside':
       deps.setCtxMenu(null);
@@ -925,6 +943,8 @@ function StructureTree({
                   onRenameCommit: ctx.onRenameCommit,
                   onRenameCancel: ctx.onRenameCancel,
                   onStartRename: ctx.onStartRename,
+                  onSetHidden: ctx.onSetHidden,
+                  onShowOnCanvas: ctx.onShowOnCanvas,
                 }}
               />
               {nested ? (

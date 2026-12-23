@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import type { Node } from '../../engine/page/pageModel.ts';
 import {
   firstSharedClass,
+  siteHiddenIdsOf,
   slotDataFromInsertables,
   STRUCTURE_CHIP_MAX,
   STRUCTURE_HOST_MIN_PX,
@@ -193,6 +194,33 @@ describe('structureRows', () => {
     expect(row?.siteHidden).toBe(true);
     expect(row?.canvasHidden).toBe(true);
     expect(row?.hasClassRules).toBe(true);
+  });
+
+  test('site-hidden and canvas-hidden are independent flags on the drawn rows', () => {
+    const site = el('site', 'p');
+    const canvas = el('canvas', 'p');
+    const both = el('both', 'p');
+    const drawn = rows([site, canvas, both], {
+      siteHidden: new Set(['site', 'both']),
+      canvasHidden: new Set(['canvas', 'both']),
+    });
+    const byId = new Map(drawn.map((row) => [row.nodeId, row]));
+    expect(byId.get('site')).toMatchObject({ siteHidden: true, canvasHidden: false });
+    expect(byId.get('canvas')).toMatchObject({ siteHidden: false, canvasHidden: true });
+    expect(byId.get('both')).toMatchObject({ siteHidden: true, canvasHidden: true });
+  });
+
+  test('siteHiddenIdsOf reads a bare hidden prop and skips other nodes', () => {
+    const hidden: Node = {
+      id: 'gone',
+      kind: 'element',
+      name: 'p',
+      props: { hidden: { type: 'bare' } },
+      children: [],
+    };
+    const shown = el('stay', 'p');
+    const text: Node = { id: 't', kind: 'text', value: 'hi' };
+    expect([...siteHiddenIdsOf([hidden, shown, text])]).toEqual(['gone']);
   });
 
   test('a layout is a boxed host and a component with two slots lists them in source order', () => {

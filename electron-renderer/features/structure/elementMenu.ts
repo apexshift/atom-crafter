@@ -31,6 +31,7 @@ export type ElementMenuAction =
   | 'duplicate'
   | 'delete'
   | 'hide'
+  | 'hide-on-canvas'
   | 'expand-inside'
   | 'collapse-inside'
   | 'open-component'
@@ -122,7 +123,8 @@ export function elementMenuItems(
       { action: 'paste', group: 'clipboard', label: 'Paste', shortcut: '⌘V', disabled: !caps.canPaste },
       { action: 'duplicate', group: 'clipboard', label: 'Duplicate', shortcut: '⌘D' },
       { action: 'delete', group: 'clipboard', label: 'Delete', shortcut: '⌫' },
-      { action: 'hide', group: 'visibility', label: caps.hideLabel },
+      { action: 'hide', group: 'visibility', label: caps.hideLabel, shortcut: '⇧⌘H' },
+      { action: 'hide-on-canvas', group: 'visibility', label: 'Hide on canvas' },
     );
   }
 

@@ -14,16 +14,15 @@ import {
   CornerIcon,
   ElementComponentIcon,
   FileIcon,
-  HideIcon,
   LayoutIcon,
   MoreIcon,
-  PointerEventsNoneIcon,
   RepeatIcon,
   BranchIcon,
   TextIcon,
 } from '../../primitives/icons/index.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import { CHANGE_TAG_DISABLED_HINT } from './elementMenu.ts';
+import { StructureRowMarkers } from './StructureRowMarkers.tsx';
 import type { StructureChip, StructureRow, StructureRowIcon } from './rowList.ts';
 
 export type StructureRowCardCtx = {
@@ -52,6 +51,8 @@ export type StructureRowCardCtx = {
   onRenameCommit?: () => void;
   onRenameCancel?: () => void;
   onStartRename?: (nodeId: string) => void;
+  onSetHidden?: ((nodeId: string, hidden: boolean) => void) | undefined;
+  onShowOnCanvas?: ((nodeId: string) => void) | undefined;
 };
 
 function TagChip({
@@ -204,6 +205,7 @@ export default function StructureRowCard({
     row.kind !== 'chunk-group' &&
     row.kind !== 'branch';
   const renameable = canRenameNode(ctx.node, row);
+  const cssHidden = !!ctx.cssHidden && !row.siteHidden && !row.canvasHidden;
 
   return (
     <div
@@ -212,7 +214,7 @@ export default function StructureRowCard({
       data-depth={row.depth}
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
-      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''} structure-guided`}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''} structure-guided`}
       role="treeitem"
       aria-selected={selected}
       aria-expanded={row.hasKids ? !row.collapsed : undefined}
@@ -376,25 +378,14 @@ export default function StructureRowCard({
           <MoreIcon size={13} />
         </button>
       ) : null}
-      {(ctx.empty || ctx.cssHidden || ctx.inert) && (
-        <span className="node-empty">
-          {ctx.empty ? (
-            <span title="Renders nothing on the page with its current props">
-              <HideIcon size={13} />
-            </span>
-          ) : null}
-          {ctx.cssHidden && !ctx.empty ? (
-            <span title="display: none — on the page, not drawn">
-              <HideIcon size={13} />
-            </span>
-          ) : null}
-          {ctx.inert ? (
-            <span title="pointer-events: none — drawn, but takes no clicks">
-              <PointerEventsNoneIcon size={13} />
-            </span>
-          ) : null}
-        </span>
-      )}
+      <StructureRowMarkers
+        row={row}
+        empty={!!ctx.empty}
+        cssHidden={cssHidden}
+        inert={!!ctx.inert}
+        onShowElement={(nodeId) => ctx.onSetHidden?.(nodeId, false)}
+        onShowOnCanvas={ctx.onShowOnCanvas}
+      />
     </div>
   );
 }

@@ -67,6 +67,8 @@ export interface CanvasStore {
   spacingHover: AppSpacingHover | null;
   refreshKey: number;
   canvasSeq: number;
+  canvasHiddenIds: ReadonlySet<string>;
+  showSiteHidden: boolean;
 
   _deps: CanvasStoreDeps | null;
 
@@ -86,6 +88,12 @@ export interface CanvasStore {
   setSpacingHover: (hover: AppSpacingHover | null) => void;
   setRefreshKey: (fn: (k: number) => number) => void;
   bumpCanvasSeq: () => void;
+  hideOnCanvas: (ids: readonly string[]) => void;
+  showOnCanvas: (ids: readonly string[]) => void;
+  clearCanvasHidden: () => void;
+  setShowSiteHidden: (on: boolean) => void;
+  toggleShowSiteHidden: () => void;
+  resetHideSession: () => void;
 
   setBaseBreakpointAction: (id: ProjectBreakpointId) => Promise<void>;
   pauseBreakpointAction: (id: ProjectBreakpointId, paused: boolean) => Promise<void>;
@@ -97,6 +105,8 @@ export interface CanvasStore {
 function baseIdOf(list: Breakpoint[]): ProjectBreakpointId | undefined {
   return (list.find((bp) => bp.base) ?? list[0])?.id;
 }
+
+const EMPTY_HIDDEN_IDS: ReadonlySet<string> = new Set();
 
 // The breakpoint edit burst in progress, for its undo history label (#762).
 let burst: { from: Breakpoint[]; to: Breakpoint[]; at: number } | null = null;
@@ -111,6 +121,8 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   spacingHover: null,
   refreshKey: 0,
   canvasSeq: 0,
+  canvasHiddenIds: EMPTY_HIDDEN_IDS,
+  showSiteHidden: false,
   _deps: null,
 
   wire(deps) { set({ _deps: deps }); },
@@ -206,6 +218,43 @@ export const useCanvasStore = create<CanvasStore>()((set, get) => ({
   setSpacingHover(spacingHover) { set({ spacingHover }); },
   setRefreshKey(fn) { set((s) => ({ refreshKey: fn(s.refreshKey) })); },
   bumpCanvasSeq() { set((s) => ({ canvasSeq: s.canvasSeq + 1 })); },
+  hideOnCanvas(ids) {
+    const next = new Set(get().canvasHiddenIds);
+    let changed = false;
+    for (const id of ids) {
+      if (!id || next.has(id)) continue;
+      next.add(id);
+      changed = true;
+    }
+    if (changed) set({ canvasHiddenIds: next });
+  },
+  showOnCanvas(ids) {
+    const prev = get().canvasHiddenIds;
+    if (prev.size === 0) return;
+    const next = new Set(prev);
+    let changed = false;
+    for (const id of ids) {
+      if (!next.delete(id)) continue;
+      changed = true;
+    }
+    if (changed) set({ canvasHiddenIds: next.size === 0 ? EMPTY_HIDDEN_IDS : next });
+  },
+  clearCanvasHidden() {
+    if (get().canvasHiddenIds.size === 0) return;
+    set({ canvasHiddenIds: EMPTY_HIDDEN_IDS });
+  },
+  setShowSiteHidden(on) {
+    if (get().showSiteHidden === on) return;
+    set({ showSiteHidden: on });
+  },
+  toggleShowSiteHidden() {
+    set((s) => ({ showSiteHidden: !s.showSiteHidden }));
+  },
+  resetHideSession() {
+    const s = get();
+    if (s.canvasHiddenIds.size === 0 && !s.showSiteHidden) return;
+    set({ canvasHiddenIds: EMPTY_HIDDEN_IDS, showSiteHidden: false });
+  },
 
   async setBaseBreakpointAction(id) {
     const { breakpoints, _deps } = get();
@@ -310,12 +359,18 @@ export const selectNodeClasses = (s: CanvasStore) => s.nodeClasses;
 export const selectSpacingHover = (s: CanvasStore) => s.spacingHover;
 export const selectRefreshKey = (s: CanvasStore) => s.refreshKey;
 export const selectCanvasSeq = (s: CanvasStore) => s.canvasSeq;
+export const selectCanvasHiddenIds = (s: CanvasStore) => s.canvasHiddenIds;
+export const selectShowSiteHidden = (s: CanvasStore) => s.showSiteHidden;
 
 // ---------------------------------------------------------------------------
 // Companion effects hook
 // ---------------------------------------------------------------------------
 
 export function useCanvasStoreEffects({ projectPath }: { projectPath: string | undefined }) {
+  useExternalSync(() => {
+    useCanvasStore.getState().resetHideSession();
+  }, [projectPath]);
+
   // Load breakpoints from disk on project open and correct the active breakpoint to the base.
   useExternalSync(() => {
     if (!projectPath) return undefined;

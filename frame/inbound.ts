@@ -6,6 +6,7 @@ import { ensureDesignStyle } from './frameMode.js';
 import { answerEditCheck } from './inlineEdit.js';
 import { addressFrame, setInteractionOn } from './pageModel.js';
 import { paintColumnGuides } from './columnGuidesOverlay.js';
+import { paintCanvasHide } from './canvasHideOverlay.js';
 import { answerQuery } from './pageQuery.js';
 import { answerPageWide, paintOpened, sendRects } from './pageReports.js';
 import { scrollPathIntoView } from './scrollIntoView.js';
@@ -35,6 +36,8 @@ interface CanvasInboundMessage {
   reason?: string;
   on?: boolean;
   settings?: unknown;
+  hiddenPaths?: unknown;
+  showSiteHidden?: unknown;
   documentProperty?: string;
   requestId?: number;
   face?: string;
@@ -65,6 +68,10 @@ export const listenForApp = () => {
     }
     if (d.type === MSG.columnGuides) {
       paintColumnGuides(document, d.settings);
+      return;
+    }
+    if (d.type === MSG.canvasHide) {
+      paintCanvasHide(document, d);
       return;
     }
     if (d.type === MSG.query && typeof d.id === 'number') {
