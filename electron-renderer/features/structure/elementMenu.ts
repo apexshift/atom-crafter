@@ -253,3 +253,7 @@ export function menuHeader(row: Pick<StructureRow, 'chip' | 'label'>): { tag: st
     label: row.label,
   };
 }
+
+export function menuTitle(tag: string, label: string): string {
+  return [tag, label].filter(Boolean).join(' · ') || 'Node actions';
+}

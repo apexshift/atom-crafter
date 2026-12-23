@@ -412,8 +412,12 @@
 
 .structure-node.frontmatter-node {
   position: relative;
+  align-self: stretch;
+  width: 100%;
+  min-width: 100%;
   background-color: var(--color-info);
-  color: var(--color-accent);
+  color: var(--color-text-on-info);
+  border-color: transparent;
   transition: all var(--ui-anim);
 }
 
@@ -422,7 +426,8 @@
 .structure-node.frontmatter-node:focus,
 .structure-node.frontmatter-node.selected {
   background-color: color-mix(in srgb, var(--color-info) 82%, var(--color-bg-surface));
-  color: var(--color-accent);
+  color: var(--color-text-on-info);
+  border-color: transparent;
 }
 
 .structure-node.frontmatter-node .drag-handle {
@@ -431,8 +436,14 @@
 }
 
 .structure-node.frontmatter-node .icon,
+.structure-node.frontmatter-node .label,
 .structure-node.frontmatter-node .prop-preview {
   color: inherit;
+}
+
+.structure-node.frontmatter-node .prop-preview {
+  margin-left: auto;
+  max-width: none;
 }
 
 .structure-node.frontmatter-node:hover .icon,

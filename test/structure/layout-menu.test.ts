@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
-import { groupedMenuItems } from '../../electron-renderer/features/structure/elementMenu.ts';
+import { groupedMenuItems, menuTitle } from '../../electron-renderer/features/structure/elementMenu.ts';
 import { layoutMenuHeader, layoutMenuItems } from '../../electron-renderer/features/structure/layoutMenu.ts';
 
 describe('layout menu', () => {
@@ -39,5 +39,6 @@ describe('layout menu', () => {
 
   test('the header is Layout and the layout name', () => {
     expect(layoutMenuHeader({ label: 'Base' })).toEqual({ tag: 'Layout', label: 'Base' });
+    expect(menuTitle('Layout', 'Base')).toBe('Layout · Base');
   });
 });

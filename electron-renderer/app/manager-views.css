@@ -1596,9 +1596,9 @@
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
   line-height: 1;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
-  border: 1px solid currentColor;
+  border: 1px solid transparent;
   background: transparent;
 }
 button.structure-chip {
@@ -1617,9 +1617,11 @@ button.structure-chip {
 }
 .structure-chip.tone-element {
   color: var(--structure-chip-element);
+  background: var(--color-component-tag-bg);
 }
 .structure-chip.tone-component {
   color: var(--structure-chip-component);
+  background: var(--color-loop-tag-bg);
 }
 .structure-node.selected .structure-chip.tone-element {
   background: var(--structure-chip-element);
@@ -1754,6 +1756,14 @@ button.structure-chip {
   color: var(--color-text-tertiary);
   text-transform: none;
 }
+.structure-host-box > .structure-node.layout-node .structure-box-kind {
+  color: var(--structure-chip-element);
+}
+.structure-host-box > .structure-node.layout-node .label {
+  margin-left: auto;
+  color: var(--color-text-tertiary);
+  font-weight: var(--font-weight-medium);
+}
 .structure-host-box {
   display: flex;
   flex-direction: column;
@@ -1812,6 +1822,10 @@ button.structure-chip {
   min-width: 0;
   cursor: default;
 }
+.structure-lane-head .prop-preview {
+  margin-left: auto;
+  max-width: none;
+}
 .prop-preview.is-empty-slot {
   font-style: italic;
   max-width: none;
@@ -1860,8 +1874,8 @@ button.structure-chip {
   z-index: 500;
   background: var(--color-bg-surface-overlay);
   border: 1px solid var(--color-border-strong);
-  border-radius: 4px;
-  padding: 5px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-2) 0;
   /* As wide as its longest row, never narrower than a comfortable target. */
   width: max-content;
   min-width: 160px;
@@ -1871,29 +1885,37 @@ button.structure-chip {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  height: 27px;
-  padding: 0 10px;
-  border-radius: 4px;
+  gap: var(--space-6);
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 27px;
+  height: auto;
+  padding: var(--space-3) var(--space-5);
+  border: none;
+  border-radius: 0;
+  background: transparent;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-primary);
   white-space: nowrap;
 }
 .ctx-menu-item:hover:not(.disabled) {
   background: var(--ctx-menu-item-bg-hover);
-  color: white;
+  color: var(--color-text-primary);
 }
 .ctx-menu-item:hover:not(.disabled) .ctx-shortcut {
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--color-text-tertiary);
 }
 .ctx-menu-item.disabled {
   color: var(--color-text-tertiary);
   cursor: default;
+  background: transparent;
 }
 .ctx-shortcut {
+  margin-left: auto;
   color: var(--color-text-tertiary);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
 }
 .structure-node .row-action {
   margin-left: auto;
@@ -1907,21 +1929,24 @@ button.structure-chip {
 }
 .ctx-divider {
   height: 1px;
-  background: var(--color-border-default);
-  margin: 5px 4px;
+  background: var(--color-border-subtle);
+  margin: var(--space-2) 0;
 }
 .ctx-menu-head {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  padding: 4px 10px 8px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5) var(--space-4);
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-xs);
   pointer-events: none;
 }
 .ctx-menu-tag {
   font-weight: var(--font-weight-semibold);
   color: var(--color-text-primary);
+}
+.ctx-menu-sep {
+  color: var(--color-text-tertiary);
 }
 .ctx-menu-label {
   overflow: hidden;

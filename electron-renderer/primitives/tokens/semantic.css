@@ -87,6 +87,7 @@
   --color-info: var(--primitive-blue-450);
   --color-info-bg: var(--primitive-blue-300-10);
   --color-info-border: var(--primitive-blue-300-30);
+  --color-text-on-info: var(--primitive-gray-0);
 
   /* Selection / focus */
   --color-selection-bg: var(--color-text-primary);
@@ -391,6 +392,7 @@
       var(--primitive-blue-580) 35%,
       transparent
     );
+    --color-text-on-info: var(--primitive-gray-0);
 
     /* Selection / focus */
     --color-selection-bg: var(--color-text-primary);

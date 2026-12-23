@@ -27,7 +27,7 @@
   /* Selected-row background for loop/map rows. */
   --nav-node-bg-map-selected: var(--color-loop-tag-bg);
   /* Background of a focused context-menu row. */
-  --ctx-menu-item-bg-hover: var(--color-selection-bg);
+  --ctx-menu-item-bg-hover: var(--color-bg-hover);
 
   /* ── PagesPanel ─────────────────────────────────────────────────────────── */
 

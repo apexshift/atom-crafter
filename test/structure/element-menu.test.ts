@@ -7,6 +7,7 @@ import {
   elementMenuItems,
   groupedMenuItems,
   menuHeader,
+  menuTitle,
   structureInsertCaps,
 } from '../../electron-renderer/features/structure/elementMenu.ts';
 import type { StructureChip } from '../../electron-renderer/features/structure/rowList.ts';
@@ -86,6 +87,13 @@ describe('element menu', () => {
 
   test('the header is the tag and the label', () => {
     expect(menuHeader({ chip: chip('section'), label: 'Hero' })).toEqual({ tag: 'section', label: 'Hero' });
+  });
+
+  test('the menu title joins tag and label with a middle dot', () => {
+    expect(menuTitle('h1', 'Hero')).toBe('h1 · Hero');
+    expect(menuTitle('HERO001', 'Hero')).toBe('HERO001 · Hero');
+    expect(menuTitle('Layout', 'Base')).toBe('Layout · Base');
+    expect(menuTitle('div', '')).toBe('div');
   });
 
   test('the visibility group is Hide or Show element plus Hide on canvas', () => {
