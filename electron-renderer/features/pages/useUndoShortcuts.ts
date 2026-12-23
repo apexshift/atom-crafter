@@ -36,6 +36,7 @@ export type UndoShortcutsDeps = {
   openCodeDockRef: React.MutableRefObject<(() => boolean) | undefined | null>;
   setNodesHidden?: (nodeIds: readonly string[], hidden: boolean) => void;
   moveStructure?: (nodeId: string, dir: StructureMoveDir) => void;
+  wrapInDiv?: (nodeIds: readonly string[]) => void;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -66,12 +67,13 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
     openCodeDockRef,
     setNodesHidden,
     moveStructure,
+    wrapInDiv,
   } = deps;
 
   // Keyboard: ⌘Y redoes (⌘Z/⇧⌘Z go through the menu); Delete/Backspace
   // removes, ⌘D duplicates — unless the user is typing in a field.
   // ⌘C/⌘V go through the menu on macOS and are handled in the IPC effect.
-  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, focusStructureSearch, makeComponent, editCodeForSelection, focusSelectorField, hideElement, moveStructureUp/Down/Out/In — dispatched through the matcher.
+  // global-shortcut: redo (⌘Y), deleteElement, duplicateElement, insert, focusStructureSearch, makeComponent, editCodeForSelection, focusSelectorField, hideElement, moveStructureUp/Down/Out/In, wrapInDiv — dispatched through the matcher.
   useDomListener(() => document, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return;
     const command = matchEvent(e, appModeRef.current);
@@ -180,6 +182,15 @@ export function useUndoShortcuts(deps: UndoShortcutsDeps) {
             : command === 'moveStructureOut' ? 'out'
               : 'in';
         moveStructure(selId, dir);
+        return;
+      }
+      case 'wrapInDiv': {
+        if (!isInStructure(e.target)) return;
+        const ids = useSelectionStore.getState().selectedIds.filter((id) => id !== 'frontmatter');
+        if (ids.length === 0 || !pageStateRef.current.pageState?.editable) return;
+        if (!wrapInDiv) return;
+        e.preventDefault();
+        wrapInDiv(ids);
         return;
       }
     }

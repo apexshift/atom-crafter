@@ -225,6 +225,13 @@ describe('shortcuts panel — real registry', () => {
     expect(up?.category).toBe('structure');
   });
 
+  test('wrapInDiv is ⌘⌥G in the structure category', () => {
+    const cmd = SHORTCUTS.find((c: { id: string }) => c.id === 'wrapInDiv');
+    expect(cmd, 'wrapInDiv must be in the registry').toBeTruthy();
+    expect(cmd!.category).toBe('structure');
+    expect(cmd!.keys).toEqual(['CmdOrCtrl+Alt+G']);
+  });
+
   test('focusStructureSearch is ⌘F in the structure category', () => {
     const cmd = SHORTCUTS.find((c: { id: string }) => c.id === 'focusStructureSearch');
     expect(cmd, 'focusStructureSearch must be in the registry').toBeTruthy();

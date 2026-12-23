@@ -66,6 +66,8 @@ export type EditorPanelContextValue = {
   selectsComponentOrLayout: boolean;
   moveNode: StructureProps['onMoveNode'];
   moveStructure: NonNullable<StructureProps['onMoveStructure']>;
+  wrapInDiv: NonNullable<StructureProps['onWrapInDiv']>;
+  unwrapDiv: NonNullable<StructureProps['onUnwrap']>;
   removeNode: StructureProps['onRemoveNode'];
   copyNode: StructureProps['onCopyNode'];
   duplicateNode: StructureProps['onDuplicateNode'];

@@ -124,12 +124,83 @@ describe('structure — the element menu', () => {
       expect(item(/^Add child…$/)).toBeTruthy();
       expect(item(/^Insert after$/)).toBeTruthy();
       expect(item(/^Insert after…$/)).toBeTruthy();
+      expect(item(/^Wrap in Div/)).toBeTruthy();
+      expect(item(/^Unwrap$/)).toBeTruthy();
       expect(item(/before/i)).toBeUndefined();
       await act(async () => { item(/^Add child$/)!.click(); await settle(5); });
       expect(inserted).toEqual([{ where: 'child' }]);
       await rightClick(container, 'card');
       await act(async () => { item(/^Insert after…$/)!.click(); await settle(5); });
       expect(searches).toEqual([{ where: 'after' }]);
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('opening the menu on a selected row keeps the multi-selection', async () => {
+    const selected: string[] = [];
+    const wrapped: string[][] = [];
+    const { container, root } = await setup({
+      selectedId: 'card',
+      selectedIds: ['card', 'other'],
+      onSelect: (id: string) => selected.push(id),
+      onWrapInDiv: (ids: readonly string[]) => wrapped.push([...ids]),
+    });
+    try {
+      await rightClick(container, 'card');
+      expect(selected).toEqual([]);
+      await act(async () => { item(/^Wrap in Div/)!.click(); await settle(5); });
+      expect(wrapped).toEqual([['card', 'other']]);
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('opening the menu on an unselected row selects it', async () => {
+    const selected: string[] = [];
+    const { container, root } = await setup({
+      selectedId: 'other',
+      selectedIds: ['other'],
+      onSelect: (id: string) => selected.push(id),
+    });
+    try {
+      await rightClick(container, 'card');
+      expect(selected).toEqual(['card']);
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('Wrap in Div and Unwrap call the structure wrap callbacks', async () => {
+    const wrapped: string[][] = [];
+    const unwrapped: string[] = [];
+    const host: Node = {
+      id: 'wrap',
+      kind: 'element',
+      name: 'div',
+      props: { class: { type: 'string', value: 'wrap' } },
+      children: [el('h', 'h1')],
+    };
+    const { container, root } = await setup({
+      pageState: { editable: true, model: { nodes: [host], imports: [] } },
+      selectedId: 'wrap',
+      selectedIds: ['wrap'],
+      onWrapInDiv: (ids: readonly string[]) => wrapped.push([...ids]),
+      onUnwrap: (id: string) => unwrapped.push(id),
+    });
+    try {
+      await rightClick(container, 'wrap');
+      await act(async () => { item(/^Wrap in Div/)!.click(); await settle(5); });
+      expect(wrapped).toEqual([['wrap']]);
+      await rightClick(container, 'wrap');
+      await act(async () => { item(/^Unwrap$/)!.click(); await settle(5); });
+      expect(unwrapped).toEqual(['wrap']);
     } finally {
       root.unmount();
       container.remove();

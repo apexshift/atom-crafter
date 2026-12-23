@@ -452,18 +452,16 @@ export function trackStyleDoc(doc: StyleDoc): void {
   const origin = doc.source.origin
   if (origin.kind !== 'file') return
   rememberStyleDoc(origin.path, (css, digest) => {
+    if (digest !== undefined) doc.digest = digest
+    doc.code = css
     const region = doc.regions[0]
     if (!region) return
-    let root
     try {
-      root = postcss.parse(css)
+      region.root = postcss.parse(css)
+      region.css = css
     } catch {
       return
     }
-    region.root = root
-    region.css = css
-    doc.code = css
-    if (digest !== undefined) doc.digest = digest
   })
 }
 
@@ -531,6 +529,7 @@ export async function writeStyleDoc(
         reload: () => reloadStyleDoc(doc, path),
       })
       if (!saved.ok) {
+        if (saved.reason === 'reloaded') return { ok: true, code: doc.code, companion: null }
         await writeCompanionSheets(leading, 'back')
         restoreEdited()
         return { ok: false, error: saved.message }

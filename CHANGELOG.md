@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Added
 
+- **Wrap in Div and Unwrap.** Wrap in Div puts the selection in a new Div with its own element class and leaves wrapped classes alone. Unwrap removes the wrapper, its element class, and that class’s rules. Several selected siblings go in one wrapper; Wrap is disabled, with a reason, when they are not siblings. ⌘⌥G wraps while Structure has focus. Wrap in Div and Unwrap sit in the element menu’s structure group.
 - **Move a Structure row with the keyboard.** ⌘⇧↑ and ⌘⇧↓ reorder the selection among its siblings and stop at the ends. ⌘⇧← lifts it out of its parent, placing it where the parent sits. ⌘⇧→ drops it into the previous sibling as its last child. Each move is one undo step. A nesting-forbidden move leaves the page unchanged and says why. The element menu’s Move row offers the same four moves as inline ← → ↑ ↓ buttons.
 - **Structure arrow keys follow the drawn rows.** While Structure has focus, ↑/↓ move to the previous and next visible row, → opens a collapsed row or enters an open one, ← closes an open row or moves to its parent, and Home/End go to the ends. The walk includes slot lanes, component boxes, pseudo layers, and the layout header. ⌘-click toggles a row, ⇧-click and ⇧↑/⇧↓ select a range of drawn rows, and a canvas shift-click selects a range of elements rather than toggling. ⌥-click on a chevron expands or collapses everything inside. Typing a letter does not jump to a row. The canvas keeps its parent, child, and sibling arrow walk when Structure does not have focus.
 - **Structure search and filter.** A search field above Frontmatter matches labels, tags, and classes, including the element class. Matches are outlined, ancestors are dimmed, and collapsed parents open. Filters are All, Elements, Components, Text, Hidden, Labelled, and Styled (Element class, Shared class, Inline style). Hidden is site hide or canvas hide, not CSS `display: none` at a breakpoint. Dragging is off while the field has a query. ⌘F focuses the field.
@@ -92,6 +93,7 @@ All notable changes to this project are documented in this file, newest first.
 
 ### Fixed
 
+- **Unwrap no longer prompts This file changed on disk.** Unwrap writes `src/styles/elements.css` behind the Style panel. That write now updates the open style doc, so the next save is not a conflict.
 - **Layer-upgrade undo.** Undo and redo of apply or decline restore in-memory `cssLayers`, so the banner and Project settings match disk. Apply, undo, and redo cancel a pending page save and reload the open page or code window when those files changed. Project settings hides Upgrade styles to layers when the project is already layered.
 - **Style save status.** The Style panel shows the save status. A repeated
   commit that changes nothing shows "Nothing to save."

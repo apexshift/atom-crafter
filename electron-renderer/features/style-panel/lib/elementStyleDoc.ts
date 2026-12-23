@@ -1,5 +1,6 @@
 import postcss from 'postcss'
 import { styleRepo } from '../../../platform/styleRepo.ts'
+import { syncStyleDoc } from '../../../platform/styleDocSync.ts'
 import { ELEMENT_STYLESHEET_REL, isElementStylesheetPath } from '../../../../shared/cascadeLayers.ts'
 import { trackStyleDoc, type StyleDoc, type StyleSource } from './embed-sources'
 import type { HostReader } from './host-reader'
@@ -34,6 +35,7 @@ export async function ensureElementStyleDoc(
     const wrote = await styleRepo.writeFile({ filePath, css: '', baseDigest: null })
     if (!wrote.ok || !wrote.value.ok) return null
     digest = wrote.value.digest
+    syncStyleDoc(filePath, '', digest)
   }
   const source: StyleSource = {
     key: `file:${filePath}`,

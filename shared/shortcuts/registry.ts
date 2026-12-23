@@ -226,6 +226,7 @@ export const SHORTCUTS: Shortcut[] = [
   { id: 'moveStructureDown', label: 'Move Down', description: 'Move the selected Structure row after its next sibling.', keys: ['CmdOrCtrl+Shift+Down'], category: 'structure', scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'] },
   { id: 'moveStructureOut', label: 'Move Out', description: 'Lift the selected Structure row out of its parent.', keys: ['CmdOrCtrl+Shift+Left'], category: 'structure', scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'] },
   { id: 'moveStructureIn', label: 'Move In', description: 'Drop the selected Structure row into the previous sibling.', keys: ['CmdOrCtrl+Shift+Right'], category: 'structure', scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'] },
+  { id: 'wrapInDiv', label: 'Wrap in Div', description: 'Wrap the selected Structure elements in a Div.', keys: ['CmdOrCtrl+Alt+G'], category: 'structure', scope: ['!cms', 'not-in-text-field', 'not-in-code-editor'] },
   {
     id: 'backOutOfComponent',
     label: 'Back Out of Component',

@@ -10,6 +10,7 @@ import {
   pasteNode,
 } from '../../electron-renderer/features/pages/use-cases/structureEdits.ts';
 import { commitSheetEdits, type SheetText } from '../../electron-renderer/features/pages/use-cases/elementClassSheets.ts';
+import { isOwnStyleWrite, rememberStyleDoc } from '../../electron-renderer/platform/styleDocSync.ts';
 import type { StyleRepo } from '../../electron-renderer/platform/styleRepo.ts';
 import type { MutationOpts, MutationResult } from '../../electron-renderer/features/pages/usePageModel.ts';
 import type { UndoCommand } from '../../engine/page/history.ts';
@@ -206,5 +207,53 @@ describe('commitSheetEdits', () => {
   test('returns no extender when the element stylesheet is unchanged', async () => {
     const files = { '/p/src/styles/elements.css': before[0]?.css ?? '' };
     expect(await commitSheetEdits(fakeRepo(files), before, before)).toBeUndefined();
+  });
+
+  test('a sheet write behind an open style doc updates that doc so the next save is not a conflict', async () => {
+    const path = '/p/src/styles/elements.css';
+    let disk = before[0]?.css ?? '';
+    let n = 0;
+    const nextDigest = (): Digest => {
+      n += 1;
+      const value = n.toString(16).padStart(64, '0');
+      if (!isDigest(value)) throw new Error('bad digest');
+      return value;
+    };
+    let diskDigest = nextDigest();
+    const open = { css: disk, digest: diskDigest };
+    rememberStyleDoc(path, (css, next) => {
+      open.css = css;
+      if (typeof next === 'string' && isDigest(next)) open.digest = next;
+    });
+    const repo: Pick<StyleRepo, 'listFiles' | 'readFile' | 'writeFile'> = {
+      listFiles: async () => ({ ok: true, value: { files: [{ path }] } }),
+      readFile: async () => ({ ok: true, value: { css: disk, digest: diskDigest } }),
+      writeFile: async ({ css, baseDigest }) => {
+        if (baseDigest !== null && baseDigest !== diskDigest) {
+          return {
+            ok: true,
+            value: {
+              ok: false,
+              code: 'conflict',
+              message: 'This file changed on disk',
+              diskDigest,
+              diskText: disk,
+              localText: css,
+            },
+          };
+        }
+        disk = css;
+        diskDigest = nextDigest();
+        return { ok: true, value: { ok: true, digest: diskDigest } };
+      },
+    };
+    await commitSheetEdits(repo, before, after);
+    expect(open.css).toBe(after[0]?.css);
+    expect(open.digest).toBe(diskDigest);
+    expect(isOwnStyleWrite(path, after[0]?.css ?? '', diskDigest)).toBe(true);
+    expect(isOwnStyleWrite(path, before[0]?.css ?? '')).toBe(false);
+    const second = await repo.writeFile({ filePath: path, css: open.css, baseDigest: open.digest });
+    expect(second.ok).toBe(true);
+    if (second.ok) expect(second.value.ok).toBe(true);
   });
 });

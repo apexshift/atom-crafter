@@ -29,6 +29,13 @@ import { noteText } from "../../engine/drag/treeSelection.js";
 import { asPageNode } from "./panelAdapters.ts";
 import { insertNode, newId } from "../../engine/page/pageModel.ts";
 import { structureMove, STRUCTURE_MOVE_LABELS, type StructureMoveDir } from "../../engine/page/structureMove.ts";
+import { unwrapDiv as unwrapDivCommand, wrapInDiv as wrapInDivCommand } from "../../engine/page/structureWrap.ts";
+import { styleRepo } from "../platform/styleRepo.ts";
+import {
+  commitSheetEdits as commitSheetEditsUseCase,
+  readStyleSheets as readStyleSheetsUseCase,
+} from "../features/pages/use-cases/elementClassSheets.ts";
+import { focusStructureRow } from "./canvas/insertFromStructure.ts";
 import { useSelectionStore } from "../client/selection/useSelectionStore.ts";
 import { styleBlockTarget } from "../features/style-panel/lib/style-surface.ts";
 import type { EditorPanelContextValue } from "./editorPanelContext.tsx";
@@ -246,6 +253,61 @@ export function useEditorSession(deps: EditorSessionDeps) {
         { label: STRUCTURE_MOVE_LABELS[dir], immediate: true },
       );
     },
+    wrapInDiv: (nodeIds: readonly string[]) => {
+      const id = newId();
+      let wrapped: string | null = null;
+      applyMutation(
+        (model: PageModel) => {
+          const result = wrapInDivCommand({
+            model,
+            nodeIds,
+            id,
+            insertables,
+            taken: new Set(usePageStore.getState().projectClasses),
+          });
+          if (!result.ok) return { model, toast: { msg: result.reason, kind: "info" as const } };
+          wrapped = result.mutation.nodeId;
+          if (result.mutation.nodeId) {
+            return { model: result.mutation.model, suggestedNextId: result.mutation.nodeId };
+          }
+          return { model: result.mutation.model };
+        },
+        { label: "Wrap in Div", immediate: true },
+      );
+      if (wrapped) focusStructureRow(wrapped);
+    },
+    unwrapDiv: (nodeId: string) => {
+      void (async () => {
+        const state = pageStateRef.current.pageState;
+        if (!state?.editable || !state.model) return;
+        const sheets = await readStyleSheetsUseCase(styleRepo, projectRef.current?.path);
+        const planned = unwrapDivCommand({
+          model: state.model,
+          stylesheets: sheets,
+          nodeId,
+          insertables,
+        });
+        if (!planned.ok) {
+          showToast(planned.reason, "info");
+          return;
+        }
+        const extendUndo = await commitSheetEditsUseCase(styleRepo, sheets, planned.mutation.stylesheets);
+        applyMutation(
+          (live: PageModel) => {
+            const result = live === state.model
+              ? planned
+              : unwrapDivCommand({ model: live, stylesheets: sheets, nodeId, insertables });
+            if (!result.ok) return { model: live, toast: { msg: result.reason, kind: "info" as const } };
+            if (result.mutation.nodeId) {
+              return { model: result.mutation.model, suggestedNextId: result.mutation.nodeId };
+            }
+            return { model: result.mutation.model };
+          },
+          { label: "Unwrap", immediate: true, ...(extendUndo ? { extendUndo } : {}) },
+        );
+        if (planned.mutation.nodeId) focusStructureRow(planned.mutation.nodeId);
+      })();
+    },
     removeNode: deps.removeNode,
     copyNode: edits.copyNode,
     duplicateNode: edits.duplicateNode,
@@ -372,6 +434,7 @@ export function useEditorSession(deps: EditorSessionDeps) {
     pasteNode: edits.pasteNode,
     setNodesHidden: edits.setNodesHidden,
     moveStructure: panelCtx.moveStructure,
+    wrapInDiv: panelCtx.wrapInDiv,
     canUnlinkNode: edits.canUnlinkNode,
     unlinkNode: edits.unlinkNode,
     requestEditorMode: ide.requestEditorMode,
