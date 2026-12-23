@@ -75,9 +75,16 @@ function StructureBody() {
       insertables={insertables}
       classesWithRules={classesWithRules}
       revealTick={revealTick}
-      onSelect={(id, pseudo, shiftKey) => {
-        if (shiftKey) {
-          useSelectionStore.getState().toggleSelectedId(id);
+      onSelect={(id, pseudo, mods) => {
+        const store = useSelectionStore.getState();
+        if (mods?.rangeIds) {
+          store.setRangeSelection(mods.rangeIds);
+          if (pseudo) store.setPseudoScope(pseudo);
+          return;
+        }
+        if (mods?.metaKey) {
+          store.toggleSelectedId(id);
+          if (pseudo) store.setPseudoScope(pseudo);
           return;
         }
         setSelectedId(id);

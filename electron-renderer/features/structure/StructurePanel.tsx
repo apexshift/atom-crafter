@@ -23,7 +23,14 @@ import {
 } from './elementMenu.ts';
 import { layoutMenuHeader, layoutMenuItems, type LayoutMenuChoice } from './layoutMenu.ts';
 import type { StructureInsertAnchor, StructureInsertWhere } from '../../../engine/page/structureInsert.ts';
-import { isInTextField } from '../../app/shortcutHost.ts';
+import { isInStructure, isInTextField } from '../../app/shortcutHost.ts';
+import {
+  currentRowKey,
+  nodeIdsInKeyRange,
+  rangeRowKeys,
+  walkDrawnRows,
+  type DrawnWalk,
+} from './rowWalk.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import {
   CodeIcon,
@@ -35,6 +42,13 @@ import type { MoveTarget, Node } from '../../../engine/page/pageModel.js';
 import { namesIn } from '../../../engine/class/classAttr.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 import { hasProps, nameOf, propsOf } from '../../../engine/page/node.js';
+
+export type StructureSelectMods = {
+  shiftKey?: boolean;
+  metaKey?: boolean;
+  rangeIds?: readonly string[];
+  rowKey?: string;
+};
 
 /** Gap highlight vs drop-into-row highlight while dragging. */
 type DropTarget =
@@ -74,7 +88,7 @@ interface StructurePanelProps {
   insertables?: ReadonlyArray<{ name?: string; slots?: readonly string[] }>;
   classesWithRules?: ClassRuleIndex | null;
   revealTick?: number;
-  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, mods?: StructureSelectMods) => void;
   onHoverNode?: (id: string | null) => void;
   onChangeLayout?: (layout: string | null) => void;
   onDropComponent: (compName: string, target: MoveTarget) => void;
@@ -116,8 +130,9 @@ interface TreeCtx {
   isDndPayload: (e: React.DragEvent) => boolean;
   performDrop: (e: React.DragEvent, target: MoveTarget) => void;
   nodeById: (id: string) => Node | null;
-  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
-  toggleCollapse: (node: Node) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, mods?: StructureSelectMods) => void;
+  toggleCollapse: (node: Node, subtree?: boolean) => void;
+  pickedKeys: readonly string[] | null;
   openContextMenu: (x: number, y: number, row: StructureRow) => void;
   openChangeTag: (x: number, y: number, nodeId: string) => void;
   renamingId: string | null;
@@ -197,10 +212,16 @@ export default function StructurePanel({
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StructureFilter>('all');
   const searchRef = useRef<HTMLInputElement>(null);
+  const rowsRef = useRef<StructureRow[]>([]);
+  const pickedKeysRef = useRef<string[] | null>(null);
+  const rangeAnchorKeyRef = useRef<string | null>(null);
+  const [pickedKeys, setPickedKeys] = useState<string[] | null>(null);
+  const [rangeAnchorKey, setRangeAnchorKey] = useState<string | null>(null);
   const labelRenameTick = useSelectionStore(selectLabelRenameTick);
   const searchFocus = useSelectionStore(selectStructureSearchFocus);
   const seenSearchFocus = useRef(0);
   const seenRenameTick = useRef(0);
+  const lastRevealForPick = useRef(revealTick);
   const draftFor = (nodeId: string): string => {
     const model = pageState?.editable ? pageState.model : null;
     if (!model) return '';
@@ -239,18 +260,48 @@ export default function StructurePanel({
     if (!searchFocus) return;
     searchRef.current?.focus();
   }, [searchFocus]);
+  useExternalSync(() => {
+    if (revealTick === lastRevealForPick.current) return;
+    lastRevealForPick.current = revealTick;
+    setPickedKeys(null);
+    pickedKeysRef.current = null;
+    setRangeAnchorKey(null);
+    rangeAnchorKeyRef.current = null;
+  }, [revealTick]);
 
-  // Arrow-key navigation from the selected node: ←/→ between siblings,
-  // ↑ to the parent, ↓ to the first child (expanding a collapsed node so
-  // the child is visible).
-  // widget-local: arrow keys walk the structure tree, a convention of the tree and not a command.
+  // widget-local: arrow keys walk drawn Structure rows when the tree has focus, and keep the canvas parent/child/sibling walk otherwise.
   useDomListener(() => window, 'keydown', (e) => {
     if (!(e instanceof KeyboardEvent)) return;
-    if (!pageState?.editable || !pageState.model || !selectedId) return;
-    const nodes = pageState.model.nodes;
-    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    if (!pageState?.editable || !pageState.model) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (isInTextField(e.target)) return;
+    if (isInStructure(e.target)) {
+      const action = drawnWalkOf(e.key, e.shiftKey);
+      if (!action) return;
+      const drawn = rowsRef.current;
+      if (drawn.length === 0) return;
+      e.preventDefault();
+      const cursor =
+        pickedKeysRef.current?.at(-1)
+        ?? currentRowKey(drawn, selectedId, pseudoScope)
+        ?? (selectedId === 'frontmatter' ? null : drawn[0]?.key ?? null);
+      const next = walkDrawnRows(drawn, cursor, action);
+      if (!next) return;
+      if (next.collapse) {
+        setToggled((prev) => new Map(prev).set(next.collapse!.nodeId, next.collapse!.collapsed));
+      }
+      const row = drawn.find((item) => item.key === next.key);
+      if (!row) return;
+      const origin = rangeAnchorKeyRef.current ?? cursor ?? row.key;
+      const extend = e.shiftKey && (action === 'up' || action === 'down');
+      const keys = extend ? rangeRowKeys(drawn, origin, row.key) : [row.key];
+      pickDrawnRow(row, keys, !extend, onSelect, setPickedKeys, pickedKeysRef, setRangeAnchorKey, rangeAnchorKeyRef, drawn);
+      return;
+    }
+    if (e.shiftKey) return;
+    if (!selectedId) return;
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const nodes = pageState.model.nodes;
     const found = findWithParent(nodes, selectedId, null);
     if (!found) return;
     e.preventDefault();
@@ -434,8 +485,22 @@ export default function StructurePanel({
     return toggled.has(node.id) ? toggled.get(node.id) === true : defaultCollapsed(node);
   };
 
-  const toggleCollapse = (node: Node) =>
+  const toggleCollapse = (node: Node, subtree = false) => {
+    if (subtree) {
+      const collapse = subtreeMode(node, isCollapsed, rootIds, beforeIds, afterIds) === 'collapse' && !isCollapsed(node);
+      setToggled((prev) => {
+        const next = new Map(prev);
+        if (!rootIds.has(node.id)) next.set(node.id, collapse);
+        visitExpandableInside(node, beforeIds, afterIds, (child) => {
+          if (rootIds.has(child.id)) return;
+          next.set(child.id, collapse);
+        });
+        return next;
+      });
+      return;
+    }
     setToggled((prev) => new Map(prev).set(node.id, !isCollapsed(node)));
+  };
 
   const setSubtreeCollapsed = (nodeId: string, collapsed: boolean) => {
     const node = findNodeIn(model.nodes, nodeId);
@@ -466,6 +531,50 @@ export default function StructurePanel({
     filter,
   });
   const searching = query.trim() !== '';
+  rowsRef.current = rows;
+
+  const selectDrawn = (row: StructureRow, mods?: StructureSelectMods) => {
+    if (mods?.metaKey) {
+      const current =
+        pickedKeys
+        ?? (selectedId ? [currentRowKey(rows, selectedId, pseudoScope) ?? selectedId] : []);
+      const next = current.includes(row.key)
+        ? current.filter((key) => key !== row.key)
+        : [...current, row.key];
+      setPickedKeys(next);
+      pickedKeysRef.current = next;
+      setRangeAnchorKey(row.key);
+      rangeAnchorKeyRef.current = row.key;
+      onSelect(row.nodeId, row.pseudo, { metaKey: true, rowKey: row.key });
+      return;
+    }
+    if (mods?.shiftKey) {
+      const origin = rangeAnchorKey ?? currentRowKey(rows, selectedId, pseudoScope) ?? row.key;
+      pickDrawnRow(
+        row,
+        rangeRowKeys(rows, origin, row.key),
+        false,
+        onSelect,
+        setPickedKeys,
+        pickedKeysRef,
+        setRangeAnchorKey,
+        rangeAnchorKeyRef,
+        rows,
+      );
+      return;
+    }
+    pickDrawnRow(
+      row,
+      [row.key],
+      true,
+      onSelect,
+      setPickedKeys,
+      pickedKeysRef,
+      setRangeAnchorKey,
+      rangeAnchorKeyRef,
+      rows,
+    );
+  };
 
   const treeCtx: TreeCtx = {
     selectedId,
@@ -481,8 +590,17 @@ export default function StructurePanel({
     isDndPayload,
     performDrop,
     nodeById: (id) => findNodeIn(model.nodes, id),
-    onSelect,
+    onSelect: (id, pseudo, mods) => {
+      const key = mods?.rowKey ?? currentRowKey(rows, id, pseudo ?? null) ?? id;
+      const row = rows.find((item) => item.key === key);
+      if (row) {
+        selectDrawn(row, mods);
+        return;
+      }
+      onSelect(id, pseudo, mods);
+    },
     toggleCollapse,
+    pickedKeys,
     openContextMenu: (x: number, y: number, row: StructureRow) => {
       onSelect(row.nodeId);
       setCtxMenu({ x, y, nodeId: row.nodeId, rowKey: row.key, view: 'menu' });
@@ -519,7 +637,7 @@ export default function StructurePanel({
           role="treeitem"
           aria-selected={rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope)}
           aria-level={1}
-          onClick={(e) => onSelect('frontmatter', null, e.shiftKey)}
+          onClick={(e) => onSelect('frontmatter', null, { shiftKey: e.shiftKey, metaKey: e.metaKey || e.ctrlKey })}
         >
           <span className="drag-handle is-spacer" aria-hidden="true" />
           <span className="icon" aria-hidden="true">
@@ -932,9 +1050,11 @@ function StructureTree({
               <StructureRowCard
                 row={row}
                 ctx={{
-                  selected: row.pseudo
-                    ? ctx.selectedId === row.nodeId && ctx.pseudoScope === row.pseudo
-                    : !lane && rowInSelection(row.nodeId, ctx.selectedIds, ctx.selectedId, ctx.pseudoScope),
+                  selected: ctx.pickedKeys
+                    ? ctx.pickedKeys.includes(row.key)
+                    : row.pseudo
+                      ? ctx.selectedId === row.nodeId && ctx.pseudoScope === row.pseudo
+                      : !lane && rowInSelection(row.nodeId, ctx.selectedIds, ctx.selectedId, ctx.pseudoScope),
                   empty: !!ctx.emptyNodeIds?.has(row.nodeId),
                   cssHidden: !!ctx.hiddenNodeIds?.has(row.nodeId),
                   inert: !!ctx.inertNodeIds?.has(row.nodeId),
@@ -1129,6 +1249,44 @@ function findWithParent(nodes: Node[], id: string, parent: Node | null): FoundWi
 // (chevron, expand-all, arrow-down navigation, or selection reveal).
 function defaultCollapsed(node: Node): boolean {
   return rowChildren(node).length > 0;
+}
+
+function drawnWalkOf(key: string, shift: boolean): DrawnWalk | null {
+  if (key === 'ArrowUp') return 'up';
+  if (key === 'ArrowDown') return 'down';
+  if (key === 'ArrowLeft') return shift ? null : 'left';
+  if (key === 'ArrowRight') return shift ? null : 'right';
+  if (shift) return null;
+  if (key === 'Home') return 'home';
+  if (key === 'End') return 'end';
+  return null;
+}
+
+function pickDrawnRow(
+  row: StructureRow,
+  keys: readonly string[],
+  setAnchor: boolean,
+  onSelect: (id: string, pseudo?: PseudoElementScope, mods?: StructureSelectMods) => void,
+  setPickedKeys: (keys: string[] | null) => void,
+  pickedKeysRef: { current: string[] | null },
+  setRangeAnchorKey: (key: string | null) => void,
+  rangeAnchorKeyRef: { current: string | null },
+  drawn: readonly StructureRow[],
+): void {
+  const next = [...keys];
+  setPickedKeys(next);
+  pickedKeysRef.current = next;
+  if (setAnchor) {
+    setRangeAnchorKey(row.key);
+    rangeAnchorKeyRef.current = row.key;
+  }
+  const ids = nodeIdsInKeyRange(drawn, next);
+  const ordered = ids.filter((id) => id !== row.nodeId).concat(row.nodeId);
+  onSelect(
+    row.nodeId,
+    row.pseudo,
+    ordered.length > 1 ? { rangeIds: ordered, rowKey: row.key } : { rowKey: row.key },
+  );
 }
 
 function expandAncestors(toggled: Map<string, boolean>, nodes: Node[], selectedId: string): Map<string, boolean> {

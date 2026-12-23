@@ -23,6 +23,7 @@ beforeEach(() => {
     contentFocus: 0,
     labelRenameTick: 0,
     structureSearchFocus: 0,
+    rangeAnchorId: null,
   });
 });
 
@@ -105,6 +106,28 @@ describe('useSelectionStore — toggleSelectedId', () => {
     useSelectionStore.getState().toggleSelectedId('extra');
     useSelectionStore.getState().toggleSelectedId('extra');
     expect(selection()).toEqual({ ids: ['anchor'], anchor: 'anchor', pseudoScope: 'before' });
+  });
+});
+
+describe('useSelectionStore — setRangeSelection', () => {
+  test('keeps the origin and puts the cursor last', () => {
+    useSelectionStore.getState().setSelectedId('a');
+    useSelectionStore.getState().setPseudoScope('before');
+    useSelectionStore.getState().setRangeSelection(['a', 'b', 'c']);
+    expect(useSelectionStore.getState().selectedIds).toEqual(['a', 'b', 'c']);
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('a');
+    expect(selectAnchorId(useSelectionStore.getState())).toBe('c');
+    expect(useSelectionStore.getState().pseudoScope).toBeNull();
+  });
+
+  test('a later range keeps the same origin until a replace', () => {
+    useSelectionStore.getState().setSelectedId('a');
+    useSelectionStore.getState().setRangeSelection(['a', 'b']);
+    useSelectionStore.getState().setRangeSelection(['a', 'b', 'c']);
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('a');
+    useSelectionStore.getState().setSelectedId('c');
+    expect(useSelectionStore.getState().rangeAnchorId).toBe('c');
+    expect(useSelectionStore.getState().selectedIds).toEqual(['c']);
   });
 });
 

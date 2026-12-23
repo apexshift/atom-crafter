@@ -208,11 +208,11 @@ async function setValue(cdp, node, value) {
   });
 }
 
-async function clickNode(cdp, node, shift, button, dbl) {
+async function clickNode(cdp, node, shift, button, dbl, meta, alt) {
   const objectId = await objectIdFor(cdp, node);
   await cdp.send('Runtime.callFunctionOn', {
     objectId,
-    functionDeclaration: `function (shiftKey, button, dbl) {
+    functionDeclaration: `function (shiftKey, button, dbl, metaKey, altKey) {
       if (typeof this.focus === "function") this.focus();
       if (button === 'right') {
         const rect = this.getBoundingClientRect();
@@ -225,16 +225,22 @@ async function clickNode(cdp, node, shift, button, dbl) {
         return;
       }
       if (dbl) {
-        this.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, shiftKey: !!shiftKey }));
+        this.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, shiftKey: !!shiftKey, metaKey: !!metaKey, altKey: !!altKey }));
         return;
       }
-      if (shiftKey) {
-        this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }));
+      if (shiftKey || metaKey || altKey) {
+        this.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: !!shiftKey, metaKey: !!metaKey, altKey: !!altKey }));
         return;
       }
       this.click();
     }`,
-    arguments: [{ value: shift === true }, { value: button ?? 'left' }, { value: dbl === true }],
+    arguments: [
+      { value: shift === true },
+      { value: button ?? 'left' },
+      { value: dbl === true },
+      { value: meta === true },
+      { value: alt === true },
+    ],
   });
 }
 
@@ -659,13 +665,15 @@ async function click(argv) {
   const name = flag(argv, '--name');
   const indexFlag = optionalFlag(argv, '--index');
   const shift = argv.includes('--shift');
+  const meta = argv.includes('--meta');
+  const alt = argv.includes('--alt');
   const dbl = argv.includes('--double');
   const button = argv.includes('--button') ? flag(argv, '--button') : 'left';
   await withPage(async (cdp) => {
     const matches = findNodes(await axTree(cdp), role, name);
     const node = pickNode(matches, role, name, indexFlag);
-    await clickNode(cdp, node, shift, button, dbl);
-    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}${dbl ? ' --double' : ''}\n`);
+    await clickNode(cdp, node, shift, button, dbl, meta, alt);
+    process.stdout.write(`clicked ${role} ${JSON.stringify(name)}${indexFlag ? ` --index ${indexFlag}` : ''}${shift ? ' --shift' : ''}${meta ? ' --meta' : ''}${alt ? ' --alt' : ''}${dbl ? ' --double' : ''}\n`);
   });
 }
 
@@ -689,6 +697,10 @@ const KEY_EVENT = {
   Backspace: { code: 'Backspace', windowsVirtualKeyCode: 8, nativeVirtualKeyCode: 8 },
   ArrowDown: { code: 'ArrowDown', windowsVirtualKeyCode: 40, nativeVirtualKeyCode: 40 },
   ArrowUp: { code: 'ArrowUp', windowsVirtualKeyCode: 38, nativeVirtualKeyCode: 38 },
+  ArrowLeft: { code: 'ArrowLeft', windowsVirtualKeyCode: 37, nativeVirtualKeyCode: 37 },
+  ArrowRight: { code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 },
+  Home: { code: 'Home', windowsVirtualKeyCode: 36, nativeVirtualKeyCode: 36 },
+  End: { code: 'End', windowsVirtualKeyCode: 35, nativeVirtualKeyCode: 35 },
   '-': { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
   Minus: { code: 'Minus', windowsVirtualKeyCode: 189, nativeVirtualKeyCode: 189, text: '-' },
 };
@@ -826,7 +838,7 @@ const usage = `Usage:
   control-atomcrafter cleanup
   control-atomcrafter browser snapshot --aria --path <file>
   control-atomcrafter browser screenshot --path <file> [--color-scheme dark|light]
-  control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift] [--double]
+  control-atomcrafter browser click --role <role> --name <name> [--index <n>] [--shift] [--meta] [--alt] [--double]
   control-atomcrafter browser fill --role <role> --name <name> --value <text> [--index <n>]
   control-atomcrafter browser press --key <key>
   control-atomcrafter browser hover --role <role> --name <name> [--index <n>]

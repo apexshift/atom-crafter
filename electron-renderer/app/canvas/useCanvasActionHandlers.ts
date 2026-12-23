@@ -9,6 +9,7 @@ import { anchorId, useSelectionStore } from '../../client/selection/useSelection
 import { usePageStore, filePathOf, drillInEntry, type EditStackEntry } from '../../client/page/usePageStore';
 import { useWorkspaceStore } from '../../client/workspace/useWorkspaceStore';
 import { canvasClickAction } from './canvasClick';
+import { drawnRowsForWalk, rangeNodeIds } from '../../features/structure/rowWalk.ts';
 import {
   replaceWithComponent,
   type Node,
@@ -354,7 +355,7 @@ export function useCanvasActionHandlers({
 
   // ---- Exposed: select a node from a canvas click ----
   const onSelectPath = useCallback(
-    (p: string | null, info?: { outside?: boolean; shiftKey?: boolean }) => {
+    (p: string | null, info?: { outside?: boolean; shiftKey?: boolean; metaKey?: boolean }) => {
       const { currentPage, editStack, project } = usePageStore.getState();
       const model = pageStateRef.current?.model;
 
@@ -369,8 +370,16 @@ export function useCanvasActionHandlers({
       const reveal = (node: Node | null | undefined) => {
         if (!node) return;
         const store = useSelectionStore.getState();
-        if (info?.shiftKey) store.toggleSelectedId(node.id);
-        else store.setSelectedId(node.id);
+        if (info?.metaKey) store.toggleSelectedId(node.id);
+        else if (info?.shiftKey) {
+          const origin = store.rangeAnchorId ?? anchorId(store.selectedIds);
+          if (!origin || !model) store.setSelectedId(node.id);
+          else {
+            const scan = usePageStore.getState().scan;
+            const drawn = drawnRowsForWalk(model.nodes, [...scan.layouts, ...scan.components]);
+            store.setRangeSelection(rangeNodeIds(drawn, origin, node.id));
+          }
+        } else store.setSelectedId(node.id);
         useWorkspaceStore.getState().setView('manager', 'structure');
         store.setRevealTick((t) => t + 1);
       };

@@ -34,9 +34,9 @@ export type StructureRowCardCtx = {
   isDropInto: boolean;
   dropPlace?: 'before' | 'inside' | 'after' | null;
   node: Node | null;
-  onSelect: (id: string, pseudo?: PseudoElementScope, shiftKey?: boolean) => void;
+  onSelect: (id: string, pseudo?: PseudoElementScope, mods?: { shiftKey?: boolean; metaKey?: boolean; rowKey?: string }) => void;
   onHoverNode?: ((id: string | null) => void) | undefined;
-  toggleCollapse: (node: Node) => void;
+  toggleCollapse: (node: Node, subtree?: boolean) => void;
   openContextMenu: (x: number, y: number, row: StructureRow) => void;
   openChangeTag: (x: number, y: number, nodeId: string) => void;
   canHostChildren: boolean;
@@ -226,7 +226,7 @@ export default function StructureRowCard({
       aria-selected={selected}
       aria-expanded={row.hasKids ? !row.collapsed : undefined}
       aria-level={row.ariaLevel}
-      tabIndex={selected && !row.pseudo ? 0 : -1}
+      tabIndex={selected ? 0 : -1}
       draggable={draggable}
       data-drop-place={ctx.isDropInto ? (ctx.dropPlace ?? 'inside') : undefined}
       style={ctx.isDropInto ? { borderColor: 'var(--structure-card-selected-border)', background: 'var(--color-info-bg)' } : undefined}
@@ -275,8 +275,8 @@ export default function StructureRowCard({
       }}
       onClick={(e) => {
         e.stopPropagation();
-        if (lane) return;
-        ctx.onSelect(row.nodeId, row.pseudo, e.shiftKey);
+        e.currentTarget.focus();
+        ctx.onSelect(row.nodeId, row.pseudo, { shiftKey: e.shiftKey, metaKey: e.metaKey || e.ctrlKey, rowKey: row.key });
       }}
       onDoubleClick={(e) => {
         if (!renameable || !ctx.onStartRename) return;
@@ -306,13 +306,13 @@ export default function StructureRowCard({
           }}
           onClick={(e) => {
             e.stopPropagation();
-            if (ctx.node) ctx.toggleCollapse(ctx.node);
+            if (ctx.node) ctx.toggleCollapse(ctx.node, e.altKey);
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.stopPropagation();
               e.preventDefault();
-              if (ctx.node) ctx.toggleCollapse(ctx.node);
+              if (ctx.node) ctx.toggleCollapse(ctx.node, e.altKey);
             }
           }}
         >

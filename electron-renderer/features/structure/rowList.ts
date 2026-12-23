@@ -101,6 +101,7 @@ export type StructureRowsInput = {
   currentLayoutName?: string | null | undefined;
   query?: string | undefined;
   filter?: StructureFilter | undefined;
+  expandAll?: boolean | undefined;
 };
 
 const EMPTY_SLOTS: ReadonlyMap<string, readonly string[]> = new Map();
@@ -275,7 +276,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         (declared?.length ?? 0) >= 2;
       const box: StructureBox | null = isLayout ? 'layout' : showLanes ? 'component' : null;
       const showChildren = showModel || hasBefore || hasAfter || showLanes;
-      const collapsed = searching ? false : isCollapsed(node, isRoot, input.collapsed);
+      const collapsed = searching || input.expandAll ? false : isCollapsed(node, isRoot, input.collapsed);
       const expandable = !isRoot && showChildren;
       const key = node.id;
       classNamesByNode.set(node.id, classNamesOf(node, live));
