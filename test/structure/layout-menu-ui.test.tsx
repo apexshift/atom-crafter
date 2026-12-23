@@ -119,8 +119,9 @@ describe('structure — the layout header menu', () => {
       );
       expect(emptySlot?.querySelector('.prop-preview')?.classList.contains('is-empty-slot')).toBe(true);
       const hint = emptySlot?.querySelector('.prop-preview');
-      const menuBtn = emptySlot?.querySelector('.row-action');
-      expect(hint && menuBtn && hint.nextElementSibling === menuBtn, 'the hint sits immediately before the menu button').toBe(true);
+      const actions = emptySlot?.querySelector('.structure-row-actions');
+      expect(hint && actions && hint.nextElementSibling === actions, 'the hint sits immediately before the row actions').toBe(true);
+      expect(!!emptySlot?.querySelector('.row-action')).toBe(true);
       await rightClick(container, 'layout');
       const menu = document.querySelector('.ctx-menu');
       expect(menu?.getAttribute('aria-label')).toBe('Layout · Base');

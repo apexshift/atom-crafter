@@ -290,6 +290,10 @@
   color: var(--color-text-secondary);
 }
 .structure-node.is-dimmed {
+  opacity: 1;
+}
+.structure-node.is-dimmed .structure-chip,
+.structure-node.is-dimmed .label {
   opacity: 0.45;
 }
 .structure-node .row-hide-btn {
@@ -1490,6 +1494,8 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 .structure-search {
   position: relative;
@@ -1497,7 +1503,7 @@
   align-items: center;
   gap: var(--space-3);
   padding: 0 0 var(--space-4);
-  margin: 0 var(--space-4) var(--space-4);
+  margin: 0 var(--space-4) 0;
   flex-shrink: 0;
   border-bottom: 1px solid var(--color-border-default);
 }
@@ -1625,8 +1631,18 @@
   padding-right: var(--space-3);
   box-sizing: border-box;
 }
+.structure-tree {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+}
 .structure-node.is-root {
   margin-top: 0;
+  width: 100%;
+  min-width: 100%;
 }
 .structure-node {
   position: relative;
@@ -1637,25 +1653,48 @@
   height: 30px;
   margin-top: 3px;
   margin-bottom: 3px;
-  padding: 0 var(--space-7) 0 var(--space-3);
+  padding: 0 var(--space-3) 0 var(--space-4);
   border-radius: var(--radius-xs);
   border: 1px solid var(--color-border-default);
   background: var(--color-bg-surface);
+  --structure-action-fill: var(--color-bg-surface);
   cursor: pointer;
   color: var(--nav-node-color);
-  width: max-content;
-  min-width: 180px;
+  width: fit-content;
+  min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
   max-width: none;
   box-sizing: border-box;
   white-space: nowrap;
 }
+.structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head) {
+  margin-left: var(--structure-indent, 0px);
+}
+.structure-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--structure-chip-gap);
+  min-width: 0;
+  overflow: visible;
+}
+.structure-node:focus-visible {
+  outline: 2px solid var(--structure-card-selected-border);
+  outline-offset: 1px;
+}
 .structure-stripe-hit {
   position: absolute;
-  left: -5px;
+  left: -4px;
   top: 3px;
   bottom: 3px;
   width: 8px;
   z-index: 1;
+}
+.structure-stripe-hit::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 8px;
+  bottom: 100%;
+  height: var(--space-2);
 }
 .structure-stripe {
   display: block;
@@ -1683,8 +1722,11 @@
   display: none;
   position: absolute;
   left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  right: auto;
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  transform: none;
+  margin-right: 0;
   width: max-content;
   max-width: 240px;
   padding: var(--tooltip-padding-y) var(--tooltip-padding-x);
@@ -1699,17 +1741,18 @@
   font-weight: var(--tooltip-font-weight);
   line-height: var(--tooltip-line-height);
   white-space: normal;
-  pointer-events: auto;
+  pointer-events: none;
   z-index: var(--tooltip-z);
 }
-.structure-node:hover .structure-stripe-tip,
 .structure-stripe-hit:hover .structure-stripe-tip,
 .structure-stripe-hit:focus-within .structure-stripe-tip {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  pointer-events: auto;
 }
 .structure-stripe-move {
+  pointer-events: auto;
   align-self: flex-start;
   margin: 0;
   padding: var(--space-1) var(--space-2);
@@ -1722,15 +1765,25 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+.structure-node:hover,
+.structure-node:focus-within {
+  --structure-action-fill: var(--color-structure-action-hover);
+}
 .structure-node:hover {
-  background: var(--color-bg-hover);
+  background: var(--color-structure-action-hover);
   border-color: var(--color-border-strong);
   color: var(--color-text-primary);
 }
 .structure-node.selected {
-  background: var(--nav-node-bg-selected);
+  background: var(--color-structure-action-selected);
+  --structure-action-fill: var(--color-structure-action-selected);
   border-color: var(--structure-card-selected-border);
   color: var(--structure-chip-element);
+}
+.structure-node.selected:hover,
+.structure-node.selected:focus-within {
+  background: var(--color-structure-action-selected);
+  --structure-action-fill: var(--color-structure-action-selected);
 }
 .structure-node.selected .label {
   color: var(--structure-chip-element);
@@ -1771,28 +1824,27 @@
    as tall as the row rather than as tall as its 10px icon. The row is 28px of
    travel; hitting the toggle should not ask for the middle third of it. */
 .structure-node .drag-handle {
-  position: relative;
-  z-index: 1;
+  position: absolute;
+  left: -22px;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   width: 18px;
-  align-self: stretch;
-  margin: 0 -2px 0 -4px;
+  margin: 0;
   border-radius: var(--radius-xs);
   cursor: pointer;
   color: var(--color-text-tertiary);
-  opacity: 0;
-}
-.structure-node .drag-handle.is-spacer {
-  visibility: hidden;
-  pointer-events: none;
-  opacity: 0;
+  opacity: 1;
 }
 .structure-node .drag-handle:hover {
-  opacity: 1;
   color: var(--color-text-primary);
+}
+.structure-node.is-root .drag-handle {
+  display: none;
 }
 .structure-node .row-hover {
   opacity: 0;
@@ -1801,7 +1853,7 @@
   opacity: 1;
 }
 .structure-node .label {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   white-space: nowrap;
   font-weight: var(--font-weight-semibold);
   overflow: visible;
@@ -1834,8 +1886,13 @@
   text-transform: uppercase;
   padding: 3px 7px;
   border-radius: var(--radius-xs);
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
+}
+.structure-chip:focus-visible,
+button.structure-chip:focus-visible {
+  outline: 2px solid var(--structure-card-selected-border);
+  outline-offset: 1px;
 }
 button.structure-chip {
   font: inherit;
@@ -1850,9 +1907,22 @@ button.structure-chip:hover {
   filter: brightness(1.25);
   box-shadow: 0 0 0 1px currentColor;
 }
+.structure-chip.is-italic {
+  font-style: italic;
+  font-weight: var(--font-weight-medium);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.structure-chip.tone-element {
+  color: var(--color-structure-chip-element);
+  background: var(--color-structure-chip-element-bg);
+}
+.structure-chip.tone-component {
+  color: var(--color-structure-chip-component);
+  background: var(--color-structure-chip-component-bg);
+}
 .structure-chip.is-disabled {
   color: var(--color-text-tertiary);
-  border-color: var(--color-border-default);
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--color-border-default);
   cursor: default;
@@ -1862,52 +1932,38 @@ button.structure-chip:hover {
   filter: none;
   box-shadow: inset 0 0 0 1px var(--color-border-default);
 }
-.structure-chip.is-italic {
-  font-style: italic;
-  font-weight: var(--font-weight-medium);
-  text-transform: none;
-  letter-spacing: 0;
-}
-.structure-chip.tone-element {
-  color: var(--structure-chip-element);
-  background: var(--color-component-tag-bg);
-}
-.structure-chip.tone-component {
-  color: var(--structure-chip-component);
-  background: var(--color-loop-tag-bg);
-}
 .structure-node.selected .structure-chip.tone-element,
 .structure-node.selected .structure-chip.tone-component {
   background: var(--structure-chip-element);
-  color: var(--color-text-inverse);
-  border-color: var(--structure-chip-element);
+  color: var(--color-structure-chip-selected-ink);
   box-shadow: none;
   filter: none;
 }
 .structure-node.selected .structure-chip.is-disabled {
   background: transparent;
   color: var(--structure-chip-element);
-  border-color: var(--structure-chip-element);
   box-shadow: inset 0 0 0 1px var(--structure-chip-element);
 }
 .structure-branch {
   position: relative;
-  margin-left: var(--structure-row-indent);
-  padding-left: var(--space-4);
-  width: calc(100% - var(--structure-row-indent));
-  max-width: calc(100% - var(--structure-row-indent));
-  min-width: 0;
+  margin-left: 0;
+  padding-left: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   box-sizing: border-box;
 }
-.structure-branch.is-from-root {
-  margin-left: var(--structure-row-indent);
-}
 .structure-branch::before {
+  content: none;
+}
+.structure-branch.is-from-root::before {
   content: "";
   position: absolute;
-  left: 0;
+  left: 9px;
   top: 0;
   bottom: 18px;
+  width: 0;
+  pointer-events: none;
   border-left: 1px dashed var(--color-border-strong);
 }
 .structure-guided-wrap {
@@ -1915,21 +1971,22 @@ button.structure-chip:hover {
   width: max-content;
   min-width: 100%;
   max-width: none;
-  padding-right: var(--space-2);
   box-sizing: border-box;
 }
 .structure-guided-wrap > .structure-node {
-  width: max-content;
-  min-width: 180px;
+  width: fit-content;
+  min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
   max-width: none;
   box-sizing: border-box;
 }
-.structure-guided-wrap::before {
+.structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head)::before {
   content: "";
   position: absolute;
-  left: calc(var(--space-4) * -1);
   top: 50%;
-  width: var(--space-4);
+  height: 0;
+  pointer-events: none;
+  left: calc(10px - var(--structure-indent, 0px));
+  width: calc(var(--structure-indent, 0px) - 11px);
   border-top: 1px dotted var(--color-border-strong);
 }
 .structure-node .prop-preview {
@@ -1941,11 +1998,27 @@ button.structure-chip:hover {
   max-width: 90px;
   font-weight: 400;
 }
-.structure-node .row-action {
+.structure-row-actions {
   position: absolute;
   right: 4px;
   top: 50%;
   transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin: 0;
+  padding-left: var(--structure-action-fade);
+  border-radius: var(--radius-xs);
+  opacity: 0;
+  z-index: 3;
+  background: linear-gradient(to right, transparent, var(--structure-action-fill) 10px);
+}
+.structure-node:hover .structure-row-actions,
+.structure-node:focus-within .structure-row-actions {
+  opacity: 1;
+}
+.structure-node .row-action {
+  position: static;
   background: none;
   border: none;
   flex-shrink: 0;
@@ -1953,15 +2026,18 @@ button.structure-chip:hover {
   height: 20px;
   padding: 0;
   color: var(--color-text-tertiary);
-  opacity: 0;
+  opacity: 1;
   border-radius: var(--radius-xs);
 }
-.structure-node:hover .row-action {
-  opacity: 1;
+.structure-node .row-action.structure-row-kebab {
+  width: 18px;
+  height: 20px;
+  font-size: var(--structure-kebab);
+  line-height: 1;
 }
 .structure-node .row-action:hover {
   color: var(--color-text-primary);
-  background: var(--color-bg-hover);
+  background: color-mix(in srgb, var(--color-text-primary) 8%, var(--structure-action-fill));
 }
 
 .structure-node.is-map,
@@ -1988,7 +2064,7 @@ button.structure-chip:hover {
 .structure-node.is-component .icon,
 .structure-node.is-component:hover .icon,
 .structure-node.is-component .label {
-  color: var(--structure-chip-component);
+  color: var(--color-structure-chip-component-name);
 }
 .structure-node.is-component.selected {
   color: var(--structure-chip-element);
@@ -2050,9 +2126,9 @@ button.structure-chip:hover {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   box-sizing: border-box;
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);
@@ -2062,6 +2138,7 @@ button.structure-chip:hover {
 }
 .structure-host-box.is-component {
   border-color: color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
+  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
 }
 .structure-host-box > .structure-node {
   width: auto;
@@ -2071,20 +2148,39 @@ button.structure-chip:hover {
   padding-left: var(--space-5);
   border: 0;
   border-radius: 5px 5px 0 0;
-  background: color-mix(in srgb, var(--structure-chip-element) 8%, transparent);
+  background: var(--color-structure-action-layout);
+  --structure-action-fill: var(--color-structure-action-layout);
   overflow: visible;
 }
+.structure-host-box > .structure-node:not(.is-root):not(.frontmatter-node):not(.structure-lane-head) {
+  margin-left: calc(-1 * var(--space-3));
+  margin-right: calc(-1 * var(--space-3));
+}
 .structure-host-box.is-component > .structure-node {
-  background: color-mix(in srgb, var(--structure-chip-component) 10%, transparent);
+  background: var(--color-structure-action-component);
+  --structure-action-fill: var(--color-structure-action-component);
 }
-.structure-host-box > .structure-node:hover {
-  background: color-mix(in srgb, var(--structure-chip-element) 12%, transparent);
+.structure-host-box.is-layout > .structure-node:hover,
+.structure-host-box.is-layout > .structure-node:focus-within {
+  background: var(--color-structure-action-layout-hover);
+  --structure-action-fill: var(--color-structure-action-layout-hover);
 }
-.structure-host-box.is-component > .structure-node:hover {
-  background: color-mix(in srgb, var(--structure-chip-component) 14%, transparent);
+.structure-host-box.is-component > .structure-node:hover,
+.structure-host-box.is-component > .structure-node:focus-within {
+  background: var(--color-structure-action-component-hover);
+  --structure-action-fill: var(--color-structure-action-component-hover);
 }
-.structure-host-box > .structure-node.selected {
-  background: color-mix(in srgb, var(--structure-chip-element) 18%, transparent);
+.structure-host-box > .structure-node.selected,
+.structure-host-box > .structure-node.selected:hover,
+.structure-host-box > .structure-node.selected:focus-within,
+.structure-host-box.is-component > .structure-node.selected,
+.structure-host-box.is-component > .structure-node.selected:hover,
+.structure-host-box.is-component > .structure-node.selected:focus-within,
+.structure-host-box.is-layout > .structure-node.selected,
+.structure-host-box.is-layout > .structure-node.selected:hover,
+.structure-host-box.is-layout > .structure-node.selected:focus-within {
+  background: var(--color-structure-action-host-selected);
+  --structure-action-fill: var(--color-structure-action-host-selected);
 }
 .structure-host-box > .structure-node .icon {
   color: var(--structure-chip-element);
@@ -2100,6 +2196,9 @@ button.structure-chip:hover {
   width: 16px;
   margin-right: 2px;
 }
+.structure-host-box > .structure-node::before {
+  display: none;
+}
 .structure-host-box > .structure-node .label {
   flex: 0 0 auto;
   min-width: min-content;
@@ -2109,17 +2208,17 @@ button.structure-chip:hover {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   box-sizing: border-box;
   padding: var(--space-2) var(--space-3);
   margin: var(--space-2) 0 0;
   border: 1px solid color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
   border-radius: var(--radius-md);
   background: transparent;
-  overflow-x: auto;
-  overflow-y: hidden;
+  overflow-x: visible;
+  overflow-y: visible;
   scrollbar-width: thin;
 }
 .structure-slot-box.is-undeclared {
@@ -2130,11 +2229,11 @@ button.structure-chip:hover {
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   box-sizing: border-box;
-  padding-left: var(--space-4);
+  padding-left: 0;
   padding-bottom: 2px;
 }
 .structure-slot-track::before {
@@ -2143,42 +2242,63 @@ button.structure-chip:hover {
   left: 9px;
   top: 0;
   bottom: 18px;
+  width: 0;
+  pointer-events: none;
   border-left: 1px dashed var(--color-border-strong);
 }
 .structure-slot-track > .structure-guided-wrap,
 .structure-slot-track > .structure-host-box,
 .structure-slot-track > .structure-node {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
 }
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: 0;
-  max-width: 100%;
+  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
+  max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  width: fit-content;
+  min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
+  max-width: none;
+  margin-bottom: 0;
+}
+.structure-slot-track > .structure-node:not(.structure-lane-head) {
+  margin-bottom: 0;
+}
+.structure-slot-track .structure-node::before {
+  display: block;
+}
+.structure-slot-track .structure-host-box > .structure-node::before {
+  display: none;
+}
+.structure-slot-track .structure-host-box.is-component::before {
+  content: "";
+  position: absolute;
+  top: 17px;
+  height: 0;
+  pointer-events: none;
+  left: calc(9px - var(--structure-indent, 0px));
+  width: calc(var(--structure-indent, 0px) - 10px);
+  border-top: 1px dotted var(--color-border-strong);
+}
+.structure-host-box.is-component .structure-slot-box {
+  min-width: max(100%, 240px);
 }
 .structure-lane-head {
   position: relative;
   width: 100%;
-  min-width: 0;
+  min-width: 100%;
   height: auto;
   min-height: 24px;
   margin: 0;
+  margin-left: 0;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: default;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-.structure-lane-head > .drag-handle.is-spacer {
-  width: 0;
-  margin: 0;
-  overflow: hidden;
 }
 .structure-lane-head .label {
   flex: 0 1 auto;
@@ -2196,11 +2316,14 @@ button.structure-chip:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.structure-lane-head .row-action {
+.structure-lane-head .structure-row-actions {
   position: absolute;
   right: var(--space-1);
   top: 50%;
   transform: translateY(-50%);
+  margin-left: 0;
+}
+.structure-lane-head .row-action {
   margin-left: 0;
 }
 .prop-preview.is-empty-slot {
@@ -2224,7 +2347,47 @@ button.structure-chip:hover {
   color: var(--color-warning);
 }
 .structure-node[data-drop-place="inside"] {
-  border-color: var(--structure-card-selected-border);
+  outline: 2px solid var(--color-selection-bg);
+  outline-offset: 1px;
+  background: var(--color-info-bg);
+}
+.structure-node[data-drop-place="inside"][data-drop-ok="false"] {
+  outline: 2px dashed var(--color-danger);
+  outline-offset: 1px;
+  background: var(--color-danger-bg);
+  cursor: not-allowed;
+}
+.structure-zone-line {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--color-selection-bg);
+  pointer-events: none;
+  z-index: 2;
+}
+.structure-zone-line::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border: 2px solid var(--color-selection-bg);
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+}
+.structure-zone-line.is-before {
+  top: -1px;
+}
+.structure-zone-line.is-after {
+  bottom: -1px;
+}
+.structure-zone-line.is-invalid {
+  background: var(--color-danger);
+}
+.structure-zone-line.is-invalid::before {
+  border-color: var(--color-danger);
 }
 .structure-lane-head[data-drop-place="inside"] {
   background: color-mix(in srgb, var(--structure-chip-element) 10%, transparent);
@@ -2233,18 +2396,6 @@ button.structure-chip:hover {
 .structure-lane-head[data-drop-place="inside"] .prop-preview {
   color: var(--structure-chip-element);
 }
-.nav-gap[data-drop-place="before"] .drop-indicator,
-.nav-gap[data-drop-place="after"] .drop-indicator {
-  background: var(--color-selection-bg);
-}
-
-.nav-gap {
-  height: 7px;
-}
-.nav-gap + .nav-gap {
-  height: 2px;
-}
-
 .drop-indicator {
   height: 2px;
   border-radius: 1px;

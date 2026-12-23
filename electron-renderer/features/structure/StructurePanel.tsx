@@ -9,6 +9,7 @@ import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js'
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
 import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type ClassRuleIndex, type StructureFilter, type StructureRow } from './rowList.ts';
+import { dropPlaceOnRow, siblingAfterIndex, type StructureDropHit } from './rowGeometry.ts';
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
 import { selectLabelRenameTick, selectStructureSearchFocus, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
@@ -52,10 +53,7 @@ export type StructureSelectMods = {
   rowKey?: string;
 };
 
-/** Gap highlight vs drop-into-row highlight while dragging. */
-type DropTarget =
-  | { parentId: string | null; index: number; slot?: string | null; place: 'before' | 'after'; intoId?: undefined }
-  | { intoId: string; parentId?: string | null; index?: number; slot?: string | null; place: 'inside' };
+type DropTarget = StructureDropHit;
 
 type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-tag' | 'change-layout' };
 
@@ -642,6 +640,7 @@ export default function StructurePanel({
         onFilter={setFilter}
       />
       <div className="panel__body__view" role="tree" aria-label="Page structure" data-tour={dataTour} ref={bodyRef} onDragLeave={clearDrop}>
+        <div className="structure-tree">
         <div
           className={`structure-node frontmatter-node ${rowInSelection('frontmatter', selectedIds, selectedId, pseudoScope) ? 'selected' : ''}`}
           role="treeitem"
@@ -649,7 +648,6 @@ export default function StructurePanel({
           aria-level={1}
           onClick={(e) => onSelect('frontmatter', null, { shiftKey: e.shiftKey, metaKey: e.metaKey || e.ctrlKey })}
         >
-          <span className="drag-handle is-spacer" aria-hidden="true" />
           <span className="icon" aria-hidden="true">
             <CodeIcon size={12} />
           </span>
@@ -667,7 +665,7 @@ export default function StructurePanel({
             onDragOver={(e) => {
               if (isDndPayload(e)) {
                 e.preventDefault();
-                setDropTarget({ parentId: null, index: 0, place: 'before' });
+                setDropTarget({ parentId: null, index: 0, place: 'before', valid: true });
               }
             }}
             onDrop={(e) => performDrop(e, { parentId: null, index: 0 })}
@@ -675,6 +673,7 @@ export default function StructurePanel({
             Drag components here
           </div>
         )}
+        </div>
       </div>
       </div>
 
@@ -1070,7 +1069,6 @@ function StructureTree({
         const host = node ? rowHost(node) ?? node : null;
         const childCount = node ? rowChildren(node).length : 0;
         const lane = row.kind === 'slot' || row.kind === 'undeclared';
-        const droppable = row.kind !== 'pseudo' && !lane;
         const nested = rows.some((child) => child.parentKey === row.key);
         const hostBox = row.box === 'layout' || row.box === 'component';
         const slotBox = row.box === 'slot' || row.box === 'undeclared';
@@ -1081,26 +1079,20 @@ function StructureTree({
             : row.isRoot
               ? undefined
               : 'structure-guided-wrap';
-        const intoId = ctx.dropTarget && 'intoId' in ctx.dropTarget ? ctx.dropTarget.intoId : undefined;
-        const isDropInto = row.kind === 'slot' ? intoId === row.key : intoId === row.nodeId && droppable;
+        const afterDropIndex = siblingAfterIndex(
+          index,
+          kids.length - 1,
+          kids[index + 1]?.dropIndex,
+          row.trailingDropIndex,
+        );
+        const hit = dropPlaceOnRow(ctx.dropTarget, row);
+        const wrapStyle: React.CSSProperties & { '--structure-indent': string } = {
+          '--structure-indent': `${row.indentPx}px`,
+          ...(row.box === 'component' ? { marginLeft: row.indentPx } : {}),
+        };
         return (
           <React.Fragment key={row.key}>
-            {droppable ? (
-              <Gap
-                parentId={row.dropParentId}
-                index={row.dropIndex}
-                slot={row.slot}
-                place="before"
-                depth={0}
-                dropTarget={ctx.dropTarget}
-                setDropTarget={ctx.setDropTarget}
-                isDndPayload={ctx.isDndPayload}
-                performDrop={ctx.performDrop}
-                nodeById={ctx.nodeById}
-                searching={ctx.searching}
-              />
-            ) : null}
-            <div className={wrapClass}>
+            <div className={wrapClass} style={wrapStyle}>
               <StructureRowCard
                 row={row}
                 ctx={{
@@ -1112,8 +1104,11 @@ function StructureTree({
                   empty: !!ctx.emptyNodeIds?.has(row.nodeId),
                   cssHidden: !!ctx.hiddenNodeIds?.has(row.nodeId),
                   inert: !!ctx.inertNodeIds?.has(row.nodeId),
-                  isDropInto,
-                  dropPlace: isDropInto ? 'inside' : null,
+                  isDropInto: hit?.place === 'inside',
+                  dropPlace: hit?.place ?? null,
+                  dropValid: hit?.valid,
+                  afterDropIndex,
+                  acceptsParentDrag: acceptsDrag(row.dropParentId ? ctx.nodeById(row.dropParentId) : null),
                   node,
                   onSelect: ctx.onSelect,
                   onHoverNode: ctx.onHoverNode,
@@ -1123,22 +1118,7 @@ function StructureTree({
                   canHostChildren: canHost(node),
                   acceptsDrag: acceptsDrag(node),
                   isDndPayload: ctx.isDndPayload,
-                  setDropTarget: (target) => {
-                    if (!target) {
-                      ctx.setDropTarget(null);
-                      return;
-                    }
-                    if ('intoId' in target) {
-                      ctx.setDropTarget({ intoId: target.intoId, place: 'inside' });
-                      return;
-                    }
-                    ctx.setDropTarget({
-                      parentId: target.parentId,
-                      index: target.index,
-                      place: 'before',
-                      ...(target.slot !== undefined ? { slot: target.slot } : {}),
-                    });
-                  },
+                  setDropTarget: ctx.setDropTarget,
                   performDrop: ctx.performDrop,
                   dropHostId: host?.id ?? row.nodeId,
                   dropChildCount: childCount,
@@ -1159,28 +1139,13 @@ function StructureTree({
                   className={
                     slotBox
                       ? 'structure-slot-track'
-                      : `structure-branch${row.isRoot || hostBox ? ' is-from-root' : ''}`
+                      : `structure-branch${row.isRoot && !hostBox ? ' is-from-root' : ''}`
                   }
                 >
                   <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
                 </div>
               ) : null}
             </div>
-            {droppable && index === kids.length - 1 ? (
-              <Gap
-                parentId={row.dropParentId}
-                index={row.trailingDropIndex}
-                slot={row.slot}
-                place="after"
-                depth={0}
-                dropTarget={ctx.dropTarget}
-                setDropTarget={ctx.setDropTarget}
-                isDndPayload={ctx.isDndPayload}
-                performDrop={ctx.performDrop}
-                nodeById={ctx.nodeById}
-                searching={ctx.searching}
-              />
-            ) : null}
           </React.Fragment>
         );
       })}
@@ -1210,48 +1175,6 @@ function acceptsDrag(parent: Node | null | undefined): boolean {
   if (!d || !d.tag || d.nodeKind !== 'element') return true;
   if (!parent || parent.kind !== 'element') return true;
   return canContainTag(parent.name, d.tag);
-}
-
-interface GapProps {
-  parentId: string | null;
-  index: number;
-  slot?: string | null;
-  place: 'before' | 'after';
-  depth: number;
-  dropTarget: DropTarget | null;
-  setDropTarget: React.Dispatch<React.SetStateAction<DropTarget | null>>;
-  isDndPayload: (e: React.DragEvent) => boolean;
-  performDrop: (e: React.DragEvent, target: MoveTarget) => void;
-  nodeById: (id: string) => Node | null;
-  searching: boolean;
-}
-
-function Gap({ parentId, index, slot, place, depth, dropTarget, setDropTarget, isDndPayload, performDrop, nodeById, searching }: GapProps) {
-  const active =
-    dropTarget &&
-    dropTarget.parentId === parentId &&
-    dropTarget.index === index &&
-    !('intoId' in dropTarget && dropTarget.intoId) &&
-    dropTarget.place === place;
-  const ok = acceptsDrag(parentId ? nodeById(parentId) : null);
-  const slotField = slot === 'default' ? { slot: null } : slot ? { slot } : {};
-  return (
-    <div
-      className="nav-gap"
-      data-drop-place={active ? place : undefined}
-      style={depth ? { marginLeft: `calc(var(--structure-row-indent) * ${depth})` } : undefined}
-      onDragOver={(e) => {
-        if (!searching && ok && isDndPayload(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          setDropTarget({ parentId, index, place, ...slotField });
-        }
-      }}
-      onDrop={(e) => !searching && ok && performDrop(e, { parentId, index, ...slotField })}
-    >
-      {active && <div className="drop-indicator" />}
-    </div>
-  );
 }
 
 interface LayerStop {

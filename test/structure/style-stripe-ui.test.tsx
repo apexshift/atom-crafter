@@ -91,6 +91,12 @@ describe('structure style stripe', () => {
       expect(container.querySelector('[data-node-id="plain"]')?.getAttribute('data-stripe')).toBeNull();
       const move = container.querySelector<HTMLButtonElement>('button.structure-stripe-move');
       expect(move?.textContent).toBe('Move to element class');
+      const hit = move?.closest('.structure-stripe-hit');
+      expect(hit instanceof Element).toBe(true);
+      if (hit instanceof Element) {
+        expect(hit.querySelector('.structure-stripe-tip')).not.toBeNull();
+        expect(hit.contains(move)).toBe(true);
+      }
       await act(async () => { move!.click(); await settle(0); });
       expect(moved).toEqual(['inline']);
     } finally {

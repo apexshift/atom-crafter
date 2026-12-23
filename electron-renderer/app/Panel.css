@@ -415,8 +415,14 @@
   align-self: stretch;
   width: 100%;
   min-width: 100%;
-  height: 30px;
-  margin: var(--space-4) 0;
+  height: 28px;
+  min-height: 28px;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
+  margin-left: 0;
+  margin-right: 0;
+  gap: var(--space-3);
+  padding: 0 var(--space-3);
   background-color: var(--color-info);
   color: var(--color-text-on-info);
   border-color: transparent;
@@ -441,6 +447,9 @@
 .structure-node.frontmatter-node .label,
 .structure-node.frontmatter-node .prop-preview {
   color: inherit;
+}
+.structure-node.frontmatter-node .label {
+  font-weight: var(--font-weight-medium);
 }
 
 .structure-node.frontmatter-node .prop-preview {
