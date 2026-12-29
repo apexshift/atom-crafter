@@ -122,8 +122,12 @@ describe('structure visual polish', () => {
     expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
+    expect(ruleBody('.structure-slot-kids')).toContain('container-type: inline-size');
     expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
       'min-width: 260px',
+    );
+    expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
+      'max-width: 100cqw',
     );
     expect(ruleBody('.structure-host-box.is-component .structure-slot-box')).toContain('min-width: 240px');
     expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
