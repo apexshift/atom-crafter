@@ -132,6 +132,12 @@ describe('structure — the layout header menu', () => {
       const actions = emptySlot?.querySelector('.structure-row-actions');
       expect(hint && actions && hint.nextElementSibling === actions, 'the hint sits immediately before the row actions').toBe(true);
       expect(!!emptySlot?.querySelector('.row-action')).toBe(true);
+      const undeclaredHeads = [...container.querySelectorAll('.structure-slot-box.is-undeclared .structure-lane-head')];
+      expect(undeclaredHeads.length).toBeGreaterThan(0);
+      expect(
+        undeclaredHeads.every((el) => !el.querySelector('[aria-label$="everything inside"]')),
+        'undeclared slot headers hide expand-all',
+      ).toBe(true);
       await rightClick(container, 'layout');
       const menu = document.querySelector('.ctx-menu');
       expect(menu?.getAttribute('aria-label')).toBe('Layout · Base');

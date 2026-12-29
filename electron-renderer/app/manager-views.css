@@ -1630,12 +1630,13 @@
   overflow-y: auto;
   padding-right: var(--space-3);
   box-sizing: border-box;
+  container-type: inline-size;
 }
 .structure-tree {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 100%;
+  width: max-content;
   min-width: 100%;
   box-sizing: border-box;
 }
@@ -2138,6 +2139,7 @@ button.structure-chip:hover {
   width: 100%;
   min-width: 100%;
   max-width: 100%;
+  max-width: 100cqw;
   box-sizing: border-box;
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);
@@ -2209,7 +2211,7 @@ button.structure-chip:hover {
   background: var(--color-structure-action-layout);
   --structure-action-fill: var(--color-structure-action-layout);
 }
-.structure-host-box > .structure-slot-box:first-of-type {
+.structure-host-box > .structure-node + .structure-slot-box {
   margin-top: 0;
 }
 .structure-slot-box {

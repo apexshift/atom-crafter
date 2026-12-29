@@ -21,7 +21,7 @@ export function StructureRowActions({
   const expanded = !row.collapsed;
   return (
     <span className="structure-row-actions">
-      {row.hasKids && node && row.kind !== 'slot' ? (
+      {row.hasKids && node && row.kind !== 'slot' && row.kind !== 'undeclared' ? (
         <button
           type="button"
           className="ghost row-action"
