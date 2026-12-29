@@ -47,7 +47,7 @@ describe('prototype E tree geometry', () => {
   test('the tree scrolls on x so cards keep a 180px floor instead of squeezing', () => {
     const view = ruleBody(css, '.panel__body__view[aria-label="Page structure"]');
     expect(view).toContain('overflow-x: auto');
-    expect(ruleBody(css, '.structure-tree')).toContain('width: max-content');
+    expect(ruleBody(css, '.structure-tree')).toContain('width: 100%');
     expect(ruleBody(css, '.structure-tree')).toContain('min-width: 100%');
     expect(ruleBody(css, '.structure-body')).toContain('min-width: 0');
     expect(tokens).toContain('--structure-row-min: 180px');

@@ -105,7 +105,7 @@ describe('structure visual polish', () => {
       'color: var(--color-structure-chip-selected-ink)',
     );
     expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
-    expect(ruleBody('.structure-tree')).toContain('width: max-content');
+    expect(ruleBody('.structure-tree')).toContain('width: 100%');
     expect(ruleBody('.structure-tree')).toContain('min-width: 100%');
     expect(ruleBody('.structure-slot-kids')).toContain('overflow-x: auto');
     expect(ruleBody('.structure-slot-track')).toContain('width: max-content');
@@ -122,7 +122,8 @@ describe('structure visual polish', () => {
       'min-width: 260px',
     );
     expect(ruleBody('.structure-host-box.is-component .structure-slot-box')).toContain('min-width: 240px');
-    expect(ruleBody('.structure-host-box')).toContain('max-width: none');
+    expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
+    expect(ruleBody('.structure-host-box.is-component')).toContain('max-width: none');
     expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
     expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
       'color: var(--color-text-on-info)',
