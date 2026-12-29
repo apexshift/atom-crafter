@@ -54,7 +54,7 @@ describe('prototype E tree geometry', () => {
     expect(ruleBody(css, '.structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
-    expect(ruleBody(css, '.structure-slot-box')).toContain('overflow-x: visible');
+    expect(ruleBody(css, '.structure-slot-kids')).toContain('overflow-x: auto');
   });
 
   test('the gutter chevron sits outside the card and stays visible', () => {
@@ -76,7 +76,9 @@ describe('prototype E tree geometry', () => {
     expect(rootGuide).toContain('left: 9px');
     expect(rootGuide).toContain('bottom: 18px');
     expect(rootGuide).toContain('border-left: 1px dashed');
-    expect(tree).toContain('row.isRoot && !hostBox');
+    expect(tree).toContain('structure-slot-kids');
+    expect(tree).toContain('row.isRoot ? \' is-from-root\'');
+    expect(tree).not.toContain('row.isRoot && !hostBox');
     expect(tree).not.toContain('row.isRoot || hostBox');
     const connector = ruleBody(
       css,
@@ -85,19 +87,25 @@ describe('prototype E tree geometry', () => {
     expect(connector).toContain('top: 50%');
     expect(connector).toContain('left: calc(10px - var(--structure-indent, 0px))');
     expect(connector).toContain('width: calc(var(--structure-indent, 0px) - 11px)');
-    const slotGuide = ruleBody(css, '.structure-slot-track::before');
+    const slotGuide = ruleBody(css, '.structure-slot-kids::before');
     expect(slotGuide).toContain('left: 9px');
     expect(slotGuide).toContain('bottom: 18px');
-    const nestedHost = ruleBody(css, '.structure-slot-track .structure-host-box.is-component::before');
+    const nestedHost = ruleBody(
+      css,
+      '.structure-slot-kids .structure-host-box.is-component::before,\n.structure-slot-track .structure-host-box.is-component::before',
+    );
     expect(nestedHost).toContain('top: 17px');
     expect(ruleBody(css, '.structure-host-box.is-component')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)',
     );
-    expect(ruleBody(css, '.structure-slot-track > .structure-host-box.is-component')).toContain(
-      'min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)',
-    );
+    expect(
+      ruleBody(
+        css,
+        '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
+      ),
+    ).toContain('min-width: 260px');
     expect(ruleBody(css, '.structure-host-box.is-component .structure-slot-box')).toContain(
-      'min-width: max(100%, 240px)',
+      'min-width: 240px',
     );
     expect(tree).toContain("row.box === 'component'");
     expect(tree).toContain('marginLeft: row.indentPx');
@@ -154,10 +162,10 @@ describe('prototype E drop zones and hover actions', () => {
       '--structure-action-fill: var(--color-structure-action-layout)',
     );
     expect(ruleBody(css, '.structure-host-box.is-component > .structure-node')).toContain(
-      '--structure-action-fill: var(--color-structure-action-component)',
+      '--structure-action-fill: var(--color-structure-action-layout)',
     );
     expect(ruleBody(css, '.structure-host-box.is-component > .structure-node')).toContain(
-      'background: var(--color-structure-action-component)',
+      'background: var(--color-structure-action-layout)',
     );
     expect(css).toContain(
       '.structure-host-box.is-component > .structure-node.selected:focus-within',
@@ -256,6 +264,7 @@ describe('prototype E computed layout', () => {
     host?.remove();
     document.documentElement.style.removeProperty('--space-4');
     document.documentElement.style.removeProperty('--space-3');
+    document.documentElement.style.removeProperty('--space-2');
     document.documentElement.style.removeProperty('--structure-row-min');
   });
 
@@ -287,6 +296,15 @@ describe('prototype E computed layout', () => {
               </div>
             </div>
             <div class="structure-slot-box">
+              <div class="structure-lane-head" id="slot-head">
+                <span class="structure-box-kind">Slot</span>
+                <span class="label"> / header</span>
+                <span class="prop-preview is-empty-slot" id="empty-hint">Empty, drop here</span>
+                <span class="structure-row-actions">
+                  <button class="row-action structure-row-kebab" id="slot-kebab"></button>
+                </span>
+              </div>
+              <div class="structure-slot-kids" id="slot-kids">
               <div class="structure-slot-track" id="slot-track">
                 <div class="structure-guided-wrap" id="slot-wrap" style="--structure-indent: 22px">
                   <div class="structure-node" id="slot-card"></div>
@@ -299,6 +317,7 @@ describe('prototype E computed layout', () => {
                     <span class="drag-handle" id="nested-chevron" role="button"></span>
                   </div>
                 </div>
+              </div>
               </div>
             </div>
             <div class="structure-guided-wrap" id="plain-wrap" style="--structure-indent: 22px">
@@ -335,6 +354,7 @@ describe('prototype E computed layout', () => {
     document.body.appendChild(host);
     document.documentElement.style.setProperty('--space-4', '8px');
     document.documentElement.style.setProperty('--space-3', '6px');
+    document.documentElement.style.setProperty('--space-2', '4px');
     document.documentElement.style.setProperty('--structure-row-min', '180px');
   }
 
@@ -395,12 +415,20 @@ describe('prototype E computed layout', () => {
     expect(cs('kebab', 'height')).toBe('20px');
   });
 
-  test('slot cards use a 3px top gap and no extra bottom margin', () => {
+  test('slot cards use a 4px top gap and no extra bottom margin', () => {
     mount();
-    expect(cs('slot-card', 'margin-top')).toBe('3px');
+    expect(
+      specified('.structure-slot-track > .structure-guided-wrap > .structure-node', 'margin-top'),
+    ).toBe('var(--space-2)');
     expect(cs('slot-card', 'margin-bottom')).toBe('0px');
-    expect(cs('slot-card-2', 'margin-top')).toBe('3px');
+    expect(
+      specified('.structure-slot-track > .structure-node:not(.structure-lane-head)', 'margin-top'),
+    ).toBe('var(--space-2)');
     expect(cs('slot-card-2', 'margin-bottom')).toBe('0px');
+    expect(cs('slot-head', 'height')).toBe('24px');
+    expect(cs('slot-kids', 'overflow-x')).toBe('auto');
+    expect(cs('empty-hint', 'font-style')).toBe('normal');
+    expect(cs('slot-kebab', 'position')).toBe('static');
     expect(cs('slot-wrap', 'min-width')).toBe('100%');
     expect(
       specified(
@@ -424,6 +452,7 @@ describe('prototype E computed layout', () => {
 
   test('layout and component host headers pin a static 16px chevron', () => {
     mount();
+    expect(specified('.structure-host-box > .structure-node', 'padding-left')).toBe('var(--space-5)');
     expect(cs('layout-chevron', 'position')).toBe('static');
     expect(cs('layout-chevron', 'width')).toBe('16px');
     expect(cs('nested-chevron', 'position')).toBe('static');

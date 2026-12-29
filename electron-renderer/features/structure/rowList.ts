@@ -135,7 +135,7 @@ export function slotDataFromInsertables(
   return out;
 }
 
-function lanesFor(kids: Node[], declared: readonly string[]): { slots: SlotGroup[]; undeclared: Node[] } {
+function lanesFor(kids: Node[], declared: readonly string[]): { slots: SlotGroup[]; undeclared: SlotGroup[] } {
   const fromModel = slotGroupsOf(kids);
   const bySlot = new Map<string | null, Node[]>();
   for (const group of fromModel) bySlot.set(group.slot, group.nodes);
@@ -147,11 +147,7 @@ function lanesFor(kids: Node[], declared: readonly string[]): { slots: SlotGroup
         ? [...(bySlot.get(null) ?? []), ...(bySlot.get('default') ?? [])]
         : (bySlot.get(name) ?? []),
   }));
-  const undeclared: Node[] = [];
-  for (const group of fromModel) {
-    const key = group.slot ?? 'default';
-    if (!declaredSet.has(key)) undeclared.push(...group.nodes);
-  }
+  const undeclared = fromModel.filter((group) => !declaredSet.has(group.slot ?? 'default'));
   return { slots, undeclared };
 }
 
@@ -372,7 +368,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             kind: 'slot',
             icon: 'none',
             chip: null,
-            label: `Slot / ${name}`,
+            label: name,
             labelItalic: false,
             hint: laneHint(group.nodes.length),
             island: null,
@@ -389,15 +385,17 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
           });
           walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
         }
-        if (undeclared.length > 0) {
-          const undeclaredKey = `${node.id}::slot::undeclared`;
+        for (const group of undeclared) {
+          const name = group.slot ?? 'default';
+          const range = slotRange(kids, name);
+          const slotKey = `${node.id}::slot::${name}`;
           rows.push({
-            key: undeclaredKey,
+            key: slotKey,
             nodeId: node.id,
             parentKey: key,
             dropParentId: host.id,
-            dropIndex: kids.length,
-            trailingDropIndex: kids.length,
+            dropIndex: range.dropIndex,
+            trailingDropIndex: range.trailingDropIndex,
             depth: childIndent,
             ariaLevel: childAria + 1,
             indentPx: 0,
@@ -405,22 +403,22 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             kind: 'undeclared',
             icon: 'none',
             chip: null,
-            label: 'not in layout',
-            labelItalic: true,
-            hint: String(undeclared.length),
+            label: name,
+            labelItalic: false,
+            hint: 'not in layout',
             island: null,
             expandable: false,
-            hasKids: true,
+            hasKids: group.nodes.length > 0,
             collapsed: false,
             pseudo: null,
-            slot: null,
+            slot: name,
             box: 'undeclared',
             siteHidden: false,
             canvasHidden: false,
             stripe: NO_STRIPE,
             ...SEARCH_IDLE,
           });
-          walk(undeclared, undeclaredKey, host.id, 0, childAria + 1, null, kids);
+          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
         }
       } else if (showModel) {
         walk(kids, key, host.id, childIndent, childAria, belongingSlot);

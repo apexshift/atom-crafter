@@ -103,14 +103,24 @@ describe('structure — the layout header menu', () => {
       const layoutRow = container.querySelector('.structure-node.layout-node');
       expect(layoutRow?.querySelector('.structure-box-kind')?.textContent).toBe('Layout');
       expect(layoutRow?.querySelector('.label')?.textContent).toBe('Base');
+      expect(container.querySelector('.structure-host-box.is-layout > .structure-branch')).toBeNull();
+      expect(container.querySelector('.structure-host-box.is-layout > .structure-slot-box')).toBeTruthy();
+      expect(container.querySelector('.structure-slot-kids')).toBeTruthy();
       const slotHeads = [...container.querySelectorAll('.structure-lane-head')];
-      const headerSlot = slotHeads.find((el) => (el.querySelector('.label')?.textContent || '') === 'Slot / header');
+      const headerSlot = slotHeads.find((el) => {
+        const kind = el.querySelector('.structure-box-kind')?.textContent || '';
+        const name = el.querySelector('.label')?.textContent || '';
+        return `${kind}${name}` === 'Slot / header';
+      });
       expect(headerSlot?.querySelector('.prop-preview')?.textContent).toBe('1');
-      expect(slotHeads.some((el) => (el.querySelector('.label')?.textContent || '').startsWith('Slot /'))).toBe(true);
+      expect(
+        slotHeads.some((el) => (el.querySelector('.structure-box-kind')?.textContent || '') === 'Slot'),
+      ).toBe(true);
       const cardHead = [...container.querySelectorAll('.structure-node')].find(
         (el) => el.querySelector('.structure-box-kind')?.textContent === 'Component',
       );
-      expect(cardHead?.querySelector('.label')?.textContent).toBe('Hero');
+      expect(cardHead?.querySelector('.structure-host-note')?.textContent).toBe('Hero');
+      expect(cardHead?.querySelector('.label')?.textContent).toBe('Card');
       const expand = cardHead?.querySelector<HTMLElement>('[aria-label^="Expand"]');
       expect(!!expand, 'Card starts collapsed').toBe(true);
       await act(async () => { expand!.click(); await settle(10); });

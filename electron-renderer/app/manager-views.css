@@ -2103,22 +2103,31 @@ button.structure-chip:hover {
   color: var(--color-text-tertiary);
   text-transform: none;
 }
-.structure-host-box.is-layout > .structure-node.layout-node .structure-box-kind {
+.structure-host-box > .structure-node .structure-box-kind {
   color: var(--structure-chip-element);
 }
 .structure-host-box.is-component > .structure-node .structure-box-kind {
   color: var(--structure-chip-component);
 }
-.structure-host-box > .structure-node.layout-node .label,
-.structure-host-box.is-component > .structure-node .label {
+.structure-host-box > .structure-node > .label {
+  flex: 0 0 auto;
   margin-left: auto;
+  min-width: min-content;
+  overflow: visible;
   color: var(--color-text-tertiary);
   font-weight: var(--font-weight-medium);
   font-size: 12px;
   padding-right: var(--space-2);
 }
-.structure-node.selected .structure-box-kind + .label,
-.structure-host-box > .structure-node.selected .label {
+.structure-host-box > .structure-node > .structure-host-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+.structure-host-box > .structure-node.selected > .label,
+.structure-host-box > .structure-node.selected > .structure-host-note {
   color: var(--color-text-secondary);
 }
 .structure-host-box {
@@ -2132,12 +2141,11 @@ button.structure-chip:hover {
   box-sizing: border-box;
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-success-border);
+  border: 1px solid color-mix(in srgb, var(--color-component-tag) 35%, transparent);
   border-radius: var(--radius-md);
   background: transparent;
 }
 .structure-host-box.is-component {
-  border-color: color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
   min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
 }
 .structure-host-box > .structure-node {
@@ -2156,19 +2164,15 @@ button.structure-chip:hover {
   margin-left: calc(-1 * var(--space-3));
   margin-right: calc(-1 * var(--space-3));
 }
-.structure-host-box.is-component > .structure-node {
-  background: var(--color-structure-action-component);
-  --structure-action-fill: var(--color-structure-action-component);
-}
-.structure-host-box.is-layout > .structure-node:hover,
-.structure-host-box.is-layout > .structure-node:focus-within {
+.structure-host-box > .structure-node:hover,
+.structure-host-box > .structure-node:focus-within {
   background: var(--color-structure-action-layout-hover);
   --structure-action-fill: var(--color-structure-action-layout-hover);
 }
 .structure-host-box.is-component > .structure-node:hover,
 .structure-host-box.is-component > .structure-node:focus-within {
-  background: var(--color-structure-action-component-hover);
-  --structure-action-fill: var(--color-structure-action-component-hover);
+  background: var(--color-structure-action-layout-hover);
+  --structure-action-fill: var(--color-structure-action-layout-hover);
 }
 .structure-host-box > .structure-node.selected,
 .structure-host-box > .structure-node.selected:hover,
@@ -2185,8 +2189,9 @@ button.structure-chip:hover {
 .structure-host-box > .structure-node .icon {
   color: var(--structure-chip-element);
 }
-.structure-host-box.is-component > .structure-node .icon {
-  color: var(--structure-chip-component);
+.structure-host-box > .structure-node .icon svg {
+  width: 16px;
+  height: 16px;
 }
 .structure-host-box > .structure-node.selected .icon {
   color: var(--structure-chip-element);
@@ -2199,31 +2204,41 @@ button.structure-chip:hover {
 .structure-host-box > .structure-node::before {
   display: none;
 }
-.structure-host-box > .structure-node .label {
-  flex: 0 0 auto;
-  min-width: min-content;
-  overflow: visible;
+.structure-host-box.is-component > .structure-node {
+  background: var(--color-structure-action-layout);
+  --structure-action-fill: var(--color-structure-action-layout);
+}
+.structure-host-box > .structure-slot-box:first-of-type {
+  margin-top: 0;
 }
 .structure-slot-box {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: max-content;
+  width: 100%;
   min-width: 100%;
-  max-width: none;
+  max-width: 100%;
   box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
+  padding: 0 var(--space-3);
   margin: var(--space-2) 0 0;
   border: 1px solid color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
   border-radius: var(--radius-md);
   background: transparent;
-  overflow-x: visible;
-  overflow-y: visible;
-  scrollbar-width: thin;
+  overflow: hidden;
 }
 .structure-slot-box.is-undeclared {
   border-color: color-mix(in srgb, var(--color-warning) 50%, transparent);
   background: transparent;
+}
+.structure-slot-kids {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  min-width: 0;
+  width: 100%;
+  margin-top: 0;
+  padding-bottom: var(--space-1);
 }
 .structure-slot-track {
   position: relative;
@@ -2234,9 +2249,8 @@ button.structure-chip:hover {
   max-width: none;
   box-sizing: border-box;
   padding-left: 0;
-  padding-bottom: 2px;
 }
-.structure-slot-track::before {
+.structure-slot-kids::before {
   content: "";
   position: absolute;
   left: 9px;
@@ -2253,17 +2267,20 @@ button.structure-chip:hover {
   min-width: 100%;
   max-width: none;
 }
+.structure-slot-kids .structure-host-box.is-component,
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
+  min-width: 260px;
   max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {
   width: fit-content;
   min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min));
   max-width: none;
+  margin-top: var(--space-2);
   margin-bottom: 0;
 }
 .structure-slot-track > .structure-node:not(.structure-lane-head) {
+  margin-top: var(--space-2);
   margin-bottom: 0;
 }
 .structure-slot-track .structure-node::before {
@@ -2272,6 +2289,7 @@ button.structure-chip:hover {
 .structure-slot-track .structure-host-box > .structure-node::before {
   display: none;
 }
+.structure-slot-kids .structure-host-box.is-component::before,
 .structure-slot-track .structure-host-box.is-component::before {
   content: "";
   position: absolute;
@@ -2283,51 +2301,67 @@ button.structure-chip:hover {
   border-top: 1px dotted var(--color-border-strong);
 }
 .structure-host-box.is-component .structure-slot-box {
-  min-width: max(100%, 240px);
+  min-width: 240px;
 }
 .structure-lane-head {
   position: relative;
   width: 100%;
   min-width: 100%;
-  height: auto;
+  height: 24px;
   min-height: 24px;
   margin: 0;
   margin-left: 0;
   padding: 0;
   border: 0;
   background: transparent;
+  --structure-action-fill: transparent;
   cursor: default;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  flex-wrap: nowrap;
+  gap: var(--space-4);
+  font: 500 11.5px/1 ui-sans-serif, system-ui, sans-serif;
+  color: var(--color-text-tertiary);
+}
+.structure-lane-head:hover,
+.structure-lane-head:focus-within {
+  background: transparent;
+  --structure-action-fill: transparent;
+  border-color: transparent;
 }
 .structure-lane-head .label {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: min-content;
+  margin-left: 0;
   overflow: visible;
   text-overflow: clip;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
 }
 .structure-lane-head .prop-preview {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: min-content;
   margin-left: auto;
   max-width: none;
   text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
+  font-size: 10.5px;
 }
 .structure-lane-head .structure-row-actions {
-  position: absolute;
-  right: var(--space-1);
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  right: auto;
+  top: auto;
+  transform: none;
   margin-left: 0;
+  background: none;
+  opacity: 1;
 }
 .structure-lane-head .row-action {
   margin-left: 0;
 }
 .prop-preview.is-empty-slot {
-  font-style: italic;
+  font-style: normal;
   flex: 0 0 auto;
   min-width: min-content;
   max-width: none;

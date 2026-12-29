@@ -87,7 +87,11 @@ function harness() {
 
   const labels = () =>
     [...host.querySelectorAll<HTMLElement>('.structure-node')].map((row) => {
-      if (row.classList.contains('structure-lane-head')) return row.querySelector('.label')?.textContent || '';
+      if (row.classList.contains('structure-lane-head')) {
+        const kind = row.querySelector('.structure-box-kind')?.textContent || '';
+        const name = row.querySelector('.label')?.textContent || '';
+        return `${kind}${name}`;
+      }
       if (row.classList.contains('frontmatter-node')) return 'Frontmatter';
       const label = row.querySelector('.label')?.textContent || '';
       const chip = row.querySelector('.structure-chip')?.getAttribute('title') || row.querySelector('.structure-chip')?.textContent || '';
