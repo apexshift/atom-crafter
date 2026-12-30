@@ -2149,7 +2149,6 @@ button.structure-chip:hover {
 }
 .structure-host-box.is-component {
   min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
-  max-width: none;
 }
 .structure-host-box > .structure-node {
   width: auto;
@@ -2242,7 +2241,6 @@ button.structure-chip:hover {
   width: 100%;
   margin-top: 0;
   padding-bottom: var(--space-1);
-  container-type: inline-size;
 }
 .structure-slot-track {
   position: relative;
@@ -2274,7 +2272,7 @@ button.structure-chip:hover {
 .structure-slot-kids .structure-host-box.is-component,
 .structure-slot-track > .structure-host-box.is-component {
   min-width: 260px;
-  max-width: 100cqw;
+  max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {
   width: fit-content;

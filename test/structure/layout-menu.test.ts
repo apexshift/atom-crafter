@@ -122,17 +122,17 @@ describe('structure visual polish', () => {
     expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
-    expect(ruleBody('.structure-slot-kids')).toContain('container-type: inline-size');
+    expect(ruleBody('.structure-slot-kids')).not.toContain('container-type');
     expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
       'min-width: 260px',
     );
     expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
-      'max-width: 100cqw',
+      'max-width: none',
     );
     expect(ruleBody('.structure-host-box.is-component .structure-slot-box')).toContain('min-width: 240px');
     expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
     expect(ruleBody('.structure-host-box')).toContain('max-width: 100cqw');
-    expect(ruleBody('.structure-host-box.is-component')).toContain('max-width: none');
+    expect(ruleBody('.structure-host-box.is-component')).not.toContain('max-width: none');
     expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
     expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
       'color: var(--color-text-on-info)',

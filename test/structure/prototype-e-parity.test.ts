@@ -57,13 +57,13 @@ describe('prototype E tree geometry', () => {
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
     expect(ruleBody(css, '.structure-slot-kids')).toContain('overflow-x: auto');
-    expect(ruleBody(css, '.structure-slot-kids')).toContain('container-type: inline-size');
+    expect(ruleBody(css, '.structure-slot-kids')).not.toContain('container-type');
     expect(
       ruleBody(
         css,
         '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
       ),
-    ).toContain('max-width: 100cqw');
+    ).toContain('max-width: none');
   });
 
   test('the gutter chevron sits outside the card and stays visible', () => {
@@ -500,12 +500,12 @@ describe('prototype E computed layout', () => {
     expect(css).not.toContain('.structure-host-box > .structure-slot-box:first-of-type');
   });
 
-  test('a nested component host is capped so its own slot rows can scroll', () => {
+  test('a nested component host grows so only the outer slot track scrolls', () => {
     mount();
     expect(host.querySelector('#nested-head')?.nextElementSibling?.id).toBe('nested-slot');
     expect(cs('nested-slot-kids', 'overflow-x')).toBe('auto');
-    expect(cs('nested-host', 'max-width')).not.toBe('none');
-    expect(cs('inner-host', 'max-width')).not.toBe('none');
+    expect(cs('nested-host', 'max-width')).toBe('none');
+    expect(cs('inner-host', 'max-width')).toBe('none');
     expect(
       specified(
         '.structure-slot-kids .structure-host-box.is-component, .structure-slot-track > .structure-host-box.is-component',
@@ -515,7 +515,7 @@ describe('prototype E computed layout', () => {
           '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
           'max-width',
         ),
-    ).toBe('100cqw');
+    ).toBe('none');
   });
 
   test('layout and component host headers pin a static 16px chevron', () => {
