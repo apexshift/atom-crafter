@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +33,12 @@ function ruleBody(source: string, selector: string): string {
 describe('prototype E search, menus, tag picker, and labels', () => {
   test('search, menus, tag picker, and labels match Prototype E parity 3', () => {
     expect(ruleBody(css, '.structure-search')).toContain('padding: 0 0 var(--space-4)');
+    expect(ruleBody(css, '.structure-search')).toContain('padding-right: var(--space-3)');
+    expect(ruleBody(css, '.structure-search')).toContain('box-sizing: border-box');
     expect(ruleBody(css, '.structure-search')).not.toMatch(/padding:\s*0 var\(--space-4\)/);
+    expect(ruleBody(css, '.panel__body__view[aria-label="Page structure"]')).toContain(
+      'padding-right: var(--space-3)',
+    );
     expect(ruleBody(css, '.structure-search-field')).toContain('border-radius: 5px');
     expect(ruleBody(css, '.structure-search-filter')).toContain('border-radius: 5px');
     expect(ruleBody(css, '.structure-node.is-search-match')).toContain(
@@ -82,5 +88,32 @@ describe('prototype E search, menus, tag picker, and labels', () => {
     expect(parts).toContain('placeholder="Label"');
     expect(propsPanel).toContain('placeholder="Name this layer in Structure"');
     expect(tree).toContain('structureSearchActive(query, filter)');
+  });
+
+  test('search bar right inset matches the structure view right inset', () => {
+    const style = document.createElement('style');
+    style.textContent = `:root { --space-3: 6px; }\n${css}`;
+    document.head.appendChild(style);
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<div class="structure-body"><div class="structure-search"></div><div class="panel__body__view" aria-label="Page structure"><div class="structure-node frontmatter-node"></div></div></div>';
+    document.body.appendChild(host);
+    try {
+      const search = host.querySelector('.structure-search');
+      const view = host.querySelector('.panel__body__view');
+      expect(search instanceof HTMLElement && view instanceof HTMLElement).toBe(true);
+      if (!(search instanceof HTMLElement) || !(view instanceof HTMLElement)) return;
+      expect(getComputedStyle(search).paddingRight).not.toBe('0px');
+      expect(getComputedStyle(search).paddingRight).toBe(getComputedStyle(view).paddingRight);
+      expect(getComputedStyle(search).boxSizing).toBe('border-box');
+      expect(getComputedStyle(view).overflowX).toBe('auto');
+      const kids = document.createElement('div');
+      kids.className = 'structure-slot-kids';
+      host.appendChild(kids);
+      expect(getComputedStyle(kids).overflowX).not.toBe('auto');
+    } finally {
+      style.remove();
+      host.remove();
+    }
   });
 });
