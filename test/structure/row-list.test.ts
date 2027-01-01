@@ -334,7 +334,7 @@ describe('structureRows', () => {
       'slot:header',
       'slot:footer',
     ]);
-    expect(drawn.find((row) => row.key === 'layout::slot::header')?.hint).toBe('Empty, drop here');
+    expect(drawn.find((row) => row.key === 'layout::slot::header')?.hint).toBe('empty');
     expect(drawn.find((row) => row.key === 'layout::slot::footer')?.hint).toBe('1');
     const card = drawn.find((row) => row.nodeId === 'card' && row.kind === 'component');
     expect(card?.box).toBe('component');
@@ -393,15 +393,26 @@ describe('structureRows', () => {
 
   test('indent restarts inside a slot while aria level keeps climbing', () => {
     const copy: Node = { id: 'copy', kind: 'element', name: 'p', props: {}, children: [] };
-    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [copy] };
-    const drawn = rows([host], { slotData: new Map([['card', ['header', 'default']]]) });
+    const inner: Node = { id: 'inner', kind: 'element', name: 'span', props: {}, children: [] };
+    const wrap: Node = { id: 'wrap', kind: 'element', name: 'div', props: {}, children: [inner] };
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [copy, wrap] };
+    const drawn = rows([host], {
+      slotData: new Map([['card', ['header', 'default']]]),
+      collapsed: new Map([['wrap', false]]),
+    });
     const slot = drawn.find((row) => row.key === 'card::slot::default');
-    const child = drawn.find((row) => row.nodeId === 'copy');
+    const leaf = drawn.find((row) => row.nodeId === 'copy');
+    const parent = drawn.find((row) => row.nodeId === 'wrap');
+    const nested = drawn.find((row) => row.nodeId === 'inner');
     expect(slot?.indentPx).toBe(0);
-    expect(child?.indentPx).toBe(STRUCTURE_FIRST_INDENT_PX);
-    expect(child?.ariaLevel).toBeGreaterThan(slot?.ariaLevel ?? 0);
-    expect(child?.parentKey).toBe('card::slot::default');
-    expect(child?.slot).toBe('default');
+    expect(leaf?.indentPx).toBe(0);
+    expect(parent?.indentPx).toBe(STRUCTURE_FIRST_INDENT_PX);
+    expect(nested?.indentPx).toBe(STRUCTURE_FIRST_INDENT_PX + STRUCTURE_NEST_INDENT_PX);
+    expect(leaf?.ariaLevel).toBeGreaterThan(slot?.ariaLevel ?? 0);
+    expect(leaf?.parentKey).toBe('card::slot::default');
+    expect(parent?.parentKey).toBe('card::slot::default');
+    expect(nested?.parentKey).toBe('wrap');
+    expect(leaf?.slot).toBe('default');
   });
 
   test('a named slot element keeps its name as the row label', () => {

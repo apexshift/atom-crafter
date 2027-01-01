@@ -94,7 +94,7 @@ describe('prototype E tree geometry', () => {
     expect(connector).toContain('top: 50%');
     expect(connector).toContain('left: calc(10px - var(--structure-indent, 0px))');
     expect(connector).toContain('width: calc(var(--structure-indent, 0px) - 11px)');
-    const slotGuide = ruleBody(css, '.structure-slot-kids::before');
+    const slotGuide = ruleBody(css, '.structure-slot-kids.has-offset::before');
     expect(slotGuide).toContain('left: 9px');
     expect(slotGuide).toContain('bottom: 18px');
     const nestedHost = ruleBody(
@@ -306,16 +306,15 @@ describe('prototype E computed layout', () => {
             </div>
             <div class="structure-slot-box">
               <div class="structure-lane-head" id="slot-head">
-                <span class="structure-box-kind">Slot</span>
-                <span class="label"> / header</span>
-                <span class="prop-preview is-empty-slot" id="empty-hint">Empty, drop here</span>
+                <span class="structure-slot-chip">Slot: header</span>
+                <span class="prop-preview is-empty-slot" id="empty-hint">empty</span>
                 <span class="structure-row-actions">
                   <button class="row-action structure-row-kebab" id="slot-kebab"></button>
                 </span>
               </div>
-              <div class="structure-slot-kids" id="slot-kids">
+              <div class="structure-slot-kids has-offset" id="slot-kids">
               <div class="structure-slot-track" id="slot-track">
-                <div class="structure-guided-wrap" id="slot-wrap" style="--structure-indent: 22px">
+                <div class="structure-guided-wrap" id="slot-wrap" style="--structure-indent: 0px">
                   <div class="structure-node" id="slot-card"></div>
                 </div>
                 <div class="structure-guided-wrap" id="slot-wrap-2" style="--structure-indent: 22px">
@@ -465,7 +464,7 @@ describe('prototype E computed layout', () => {
     const slotCard = host.querySelector('#slot-card');
     expect(slotCard instanceof Element).toBe(true);
     if (slotCard instanceof Element) {
-      expect(getComputedStyle(slotCard).getPropertyValue('--structure-indent').trim()).toBe('22px');
+      expect(getComputedStyle(slotCard).getPropertyValue('--structure-indent').trim()).toBe('0px');
     }
     expect(cs('nested-host', 'margin-left')).toBe('22px');
     expect(

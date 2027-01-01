@@ -1,7 +1,7 @@
 import React from 'react';
 import { CollapseVerticalIcon, ExpandVerticalIcon } from '../../primitives/icons/index.ts';
 import type { Node } from '../../../engine/page/pageModel.js';
-import type { StructureRow } from './rowList.ts';
+import { slotLaneLabel, type StructureRow } from './rowList.ts';
 
 export function StructureRowActions({
   row,
@@ -16,7 +16,7 @@ export function StructureRowActions({
 }) {
   const face =
     row.kind === 'slot' || row.kind === 'undeclared'
-      ? `Slot / ${row.slot ?? row.label}`
+      ? slotLaneLabel(row.slot ?? row.label)
       : row.label || row.chip?.title || row.kind;
   const expanded = !row.collapsed;
   return (

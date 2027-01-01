@@ -19,7 +19,7 @@ import {
   type StructureRowIcon,
   type StructureRowKind,
 } from './rowFace.ts';
-import { rowIndentPx } from './rowGeometry.ts';
+import { rowIndentPx, slotChildIndentPx, SLOT_EMPTY_HINT } from './rowGeometry.ts';
 import { applyStructureSearch, structureSearchActive, type StructureFilter, type StructureSearchHit } from './rowSearch.ts';
 import { classNamesOf, NO_STRIPE, rowStripe, type ClassRuleIndex, type StyleStripe } from './rowStripe.ts';
 
@@ -31,7 +31,10 @@ export {
   STRUCTURE_NEST_INDENT_PX,
   STRUCTURE_ROW_MIN_PX,
   STRUCTURE_SLOT_MIN_PX,
+  SLOT_EMPTY_HINT,
   rowIndentPx,
+  slotChildIndentPx,
+  slotLaneLabel,
 } from './rowGeometry.ts';
 
 export {
@@ -213,7 +216,7 @@ function childStops(
 }
 
 function laneHint(count: number): string | null {
-  if (count === 0) return 'Empty, drop here';
+  if (count === 0) return SLOT_EMPTY_HINT;
   return String(count);
 }
 
@@ -247,6 +250,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
     ariaDepth: number,
     belongingSlot: string | null,
     sourceList?: readonly Node[],
+    flushLeaves = false,
   ) => {
     const { noteFor, folded } = foldedNotes(nodes);
     const visible = nodes
@@ -290,7 +294,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
         trailingDropIndex,
         depth: indentDepth,
         ariaLevel: ariaDepth + 1,
-        indentPx: rowIndentPx(isRoot, indentDepth),
+        indentPx: flushLeaves ? slotChildIndentPx(showChildren) : rowIndentPx(isRoot, indentDepth),
         isRoot,
         kind: face.kind,
         icon: face.icon,
@@ -315,7 +319,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
       rows.push(row);
       if (!showChildren || collapsed) return;
       const host = rowHost(node) ?? node;
-      const childIndent = box ? 0 : indentDepth + 1;
+      const childIndent = box ? 0 : flushLeaves ? indentDepth + 2 : indentDepth + 1;
       const childAria = ariaDepth + 1;
       if (hasBefore) {
         rows.push({
@@ -383,7 +387,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             stripe: NO_STRIPE,
             ...SEARCH_IDLE,
           });
-          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
+          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids, true);
         }
         for (const group of undeclared) {
           const name = group.slot ?? 'default';
@@ -418,7 +422,7 @@ export function structureRows(input: StructureRowsInput): StructureRow[] {
             stripe: NO_STRIPE,
             ...SEARCH_IDLE,
           });
-          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids);
+          walk(group.nodes, slotKey, host.id, 0, childAria + 1, name, kids, true);
         }
       } else if (showModel) {
         walk(kids, key, host.id, childIndent, childAria, belongingSlot);

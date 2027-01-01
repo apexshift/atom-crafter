@@ -88,9 +88,7 @@ function harness() {
   const labels = () =>
     [...host.querySelectorAll<HTMLElement>('.structure-node')].map((row) => {
       if (row.classList.contains('structure-lane-head')) {
-        const kind = row.querySelector('.structure-box-kind')?.textContent || '';
-        const name = row.querySelector('.label')?.textContent || '';
-        return `${kind}${name}`;
+        return row.querySelector('.structure-slot-chip')?.textContent || '';
       }
       if (row.classList.contains('frontmatter-node')) return 'Frontmatter';
       const label = row.querySelector('.label')?.textContent || '';
@@ -150,7 +148,7 @@ describe('pseudo layers on an element', () => {
     const labels = ui.labels().filter((label) => label !== 'Frontmatter');
     expect(labels[0]).toBe('Card');
     expect(labels[1]).toBe('::before');
-    expect(labels[2]).toBe('Slot / media');
+    expect(labels[2]).toBe('Slot: media');
     expect(labels.at(-1)).toBe('::after');
     expect(labels.indexOf('::before')).toBeLessThan(labels.lastIndexOf('.media'));
 

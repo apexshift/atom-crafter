@@ -108,13 +108,11 @@ describe('structure — the layout header menu', () => {
       expect(container.querySelector('.structure-slot-kids')).toBeTruthy();
       const slotHeads = [...container.querySelectorAll('.structure-lane-head')];
       const headerSlot = slotHeads.find((el) => {
-        const kind = el.querySelector('.structure-box-kind')?.textContent || '';
-        const name = el.querySelector('.label')?.textContent || '';
-        return `${kind}${name}` === 'Slot / header';
+        return el.querySelector('.structure-slot-chip')?.textContent === 'Slot: header';
       });
       expect(headerSlot?.querySelector('.prop-preview')?.textContent).toBe('1');
       expect(
-        slotHeads.some((el) => (el.querySelector('.structure-box-kind')?.textContent || '') === 'Slot'),
+        slotHeads.some((el) => (el.querySelector('.structure-slot-chip')?.textContent || '').startsWith('Slot:')),
       ).toBe(true);
       const cardHead = [...container.querySelectorAll('.structure-node')].find(
         (el) => el.querySelector('.structure-box-kind')?.textContent === 'Component',
@@ -125,7 +123,7 @@ describe('structure — the layout header menu', () => {
       expect(!!expand, 'Card starts collapsed').toBe(true);
       await act(async () => { expand!.click(); await settle(10); });
       const emptySlot = [...container.querySelectorAll('.structure-lane-head')].find(
-        (el) => el.querySelector('.prop-preview')?.textContent === 'Empty, drop here',
+        (el) => el.querySelector('.prop-preview')?.textContent === 'empty',
       );
       expect(emptySlot?.querySelector('.prop-preview')?.classList.contains('is-empty-slot')).toBe(true);
       const hint = emptySlot?.querySelector('.prop-preview');
@@ -134,6 +132,10 @@ describe('structure — the layout header menu', () => {
       expect(!!emptySlot?.querySelector('.row-action')).toBe(true);
       const undeclaredHeads = [...container.querySelectorAll('.structure-slot-box.is-undeclared .structure-lane-head')];
       expect(undeclaredHeads.length).toBeGreaterThan(0);
+      expect(
+        undeclaredHeads.every((el) => el.querySelector('.structure-slot-chip.is-undeclared')),
+        'undeclared slots keep an amber chip',
+      ).toBe(true);
       expect(
         undeclaredHeads.every((el) => !el.querySelector('[aria-label$="everything inside"]')),
         'undeclared slot headers hide expand-all',
