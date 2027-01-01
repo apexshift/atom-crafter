@@ -173,7 +173,7 @@ export function elementMenuItems(
     });
   }
 
-  if (row.kind !== 'slot' && row.kind !== 'undeclared') {
+  if (row.kind === 'component') {
     if (caps.canOpenComponent) {
       items.push({
         action: 'open-component',
@@ -182,24 +182,23 @@ export function elementMenuItems(
         ...(oneOnly ?? {}),
       });
     }
-    items.push(
-      {
-        action: 'unlink',
-        group: 'components',
-        label: 'Unlink component',
-        shortcut: '⇧⌘U',
-        disabled: several || !caps.canUnlink,
-        ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
-      },
-      {
-        action: 'convert',
-        group: 'components',
-        label: 'Convert to component…',
-        shortcut: '⇧⌘A',
-        disabled: several || !caps.canConvert,
-        ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
-      },
-    );
+    items.push({
+      action: 'unlink',
+      group: 'components',
+      label: 'Unlink component',
+      shortcut: '⇧⌘U',
+      disabled: several || !caps.canUnlink,
+      ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
+    });
+  } else if (row.kind === 'element') {
+    items.push({
+      action: 'convert',
+      group: 'components',
+      label: 'Convert to component…',
+      shortcut: '⇧⌘A',
+      disabled: several || !caps.canConvert,
+      ...(several ? { tooltip: SELECT_ONE_REASON } : {}),
+    });
   }
 
   return items;

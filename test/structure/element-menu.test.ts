@@ -105,7 +105,8 @@ describe('element menu', () => {
       'unwrap',
     ]);
     expect(byGroup['branch']).toEqual(['expand-inside']);
-    expect(byGroup['components']).toEqual(['unlink', 'convert']);
+    expect(byGroup['components']).toEqual(['convert']);
+    expect(items.some((item) => item.action === 'unlink')).toBe(false);
   });
 
   test('a tag with no family disables Change tag, and a family tag does not', () => {
@@ -212,7 +213,8 @@ describe('element menu', () => {
       { ...caps, canOpenComponent: true, canUnlink: true, canConvert: false, canRename: true },
     );
     const components = groupedMenuItems(items).find((entry) => entry.group === 'components');
-    expect(components?.items.map((item) => item.action)).toEqual(['open-component', 'unlink', 'convert']);
+    expect(components?.items.map((item) => item.action)).toEqual(['open-component', 'unlink']);
+    expect(items.some((item) => item.action === 'convert')).toBe(false);
   });
 
   test('several selected elements disable one-element actions with a reason', () => {
@@ -238,7 +240,6 @@ describe('element menu', () => {
       'move-to-class',
       'open-component',
       'unlink',
-      'convert',
       'add-child',
       'add-child-search',
       'insert-after',
@@ -247,6 +248,7 @@ describe('element menu', () => {
       expect(disabled(action)?.disabled, action).toBe(true);
       expect(disabled(action)?.tooltip, action).toBe(SELECT_ONE_REASON);
     }
+    expect(disabled('convert')).toBeUndefined();
     expect(disabled('copy')?.disabled).toBeFalsy();
     expect(disabled('cut')?.disabled).toBeFalsy();
     expect(disabled('duplicate')?.disabled).toBeFalsy();
@@ -263,7 +265,7 @@ describe('element menu', () => {
     expect(items.find((item) => item.action === 'rename')?.disabled).toBeFalsy();
     expect(items.find((item) => item.action === 'change-tag')?.disabled).toBeFalsy();
     expect(items.find((item) => item.action === 'convert')?.disabled).toBeFalsy();
-    expect(items.find((item) => item.action === 'unlink')?.disabled).toBe(true);
+    expect(items.find((item) => item.action === 'unlink')).toBeUndefined();
     const img = elementMenuItems(
       { kind: 'element', chip: chip('img', true), hasKids: false },
       { ...caps, selectedCount: 1 },

@@ -4,7 +4,6 @@ import { isClassIdentifier } from '../../../shared/classRename.ts';
 import { isElementClass } from '../../../shared/elementClass.ts';
 import Tooltip from '../../primitives/ui/Tooltip.tsx';
 import ChangeLayoutList from './ChangeLayoutList.tsx';
-import ChangeTagList from './ChangeTagList.tsx';
 import {
   groupedMenuItems,
   menuTitle,
@@ -26,12 +25,11 @@ export default function ElementMenu({
   currentLayout,
   onClose,
   onAction,
-  onPickTag,
   onPickLayout,
   onMove,
 }: {
   pos: ElementMenuPos;
-  view: 'menu' | 'change-tag' | 'change-layout';
+  view: 'menu' | 'change-layout';
   headerTag: string;
   headerLabel: string;
   items: readonly ElementMenuItem[];
@@ -39,7 +37,6 @@ export default function ElementMenu({
   currentLayout?: string;
   onClose: () => void;
   onAction: (action: ElementMenuAction) => void;
-  onPickTag: (tag: string) => void;
   onPickLayout?: (name: string) => void;
   onMove: (className: string) => void;
 }) {
@@ -67,11 +64,9 @@ export default function ElementMenu({
     el.style.top = `${Math.max(8, Math.min(pos.y, window.innerHeight - height - 8))}px`;
   }, [pos.x, pos.y, view, naming, items, headerTag, headerLabel]);
 
-  const title = view === 'change-tag' && headerTag
-    ? `Change ${headerTag} to…`
-    : view === 'change-layout'
-      ? 'Change layout'
-      : menuTitle(headerTag, headerLabel);
+  const title = view === 'change-layout'
+    ? 'Change layout'
+    : menuTitle(headerTag, headerLabel);
 
   return (
     <div
@@ -86,9 +81,7 @@ export default function ElementMenu({
         {headerTag && headerLabel ? <span className="ctx-menu-sep" aria-hidden="true">·</span> : null}
         {headerLabel ? <span className="ctx-menu-label">{headerLabel}</span> : null}
       </div>
-      {view === 'change-tag' ? (
-        <ChangeTagList tag={headerTag} onPick={onPickTag} />
-      ) : view === 'change-layout' ? (
+      {view === 'change-layout' ? (
         <ChangeLayoutList
           layouts={layouts ?? []}
           current={currentLayout ?? ''}
@@ -172,7 +165,7 @@ function MenuEntry({
     <button
       type="button"
       role="menuitem"
-      className={`ctx-menu-item${item.disabled ? ' disabled' : ''}`}
+      className={`ctx-menu-item${item.disabled ? ' disabled' : ''}${item.action === 'delete' ? ' is-danger' : ''}`}
       disabled={item.disabled}
       aria-disabled={item.disabled}
       aria-haspopup={item.hasPopup ? 'menu' : undefined}

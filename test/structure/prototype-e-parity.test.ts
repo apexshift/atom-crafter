@@ -234,7 +234,8 @@ describe('prototype E chips, Frontmatter, and stripe tooltip', () => {
     expect(bar).toContain('margin-bottom: var(--space-4)');
     expect(bar).toContain('gap: var(--space-3)');
     expect(bar).toContain('padding: 0 var(--space-3)');
-    expect(ruleBody(css, '.structure-search')).toContain('margin: 0 var(--space-4) 0');
+    expect(ruleBody(css, '.structure-search')).not.toContain('margin: 0 var(--space-4) 0');
+    expect(ruleBody(css, '.structure-search')).not.toContain('margin:');
     expect(ruleBody(panel, '.structure-node.frontmatter-node .label')).toContain(
       'font-weight: var(--font-weight-medium)',
     );

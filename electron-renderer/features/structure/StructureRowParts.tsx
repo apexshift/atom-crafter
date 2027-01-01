@@ -30,7 +30,7 @@ export function TagChip({
 }: {
   chip: StructureChip;
   selected: boolean;
-  onChangeTag?: ((x: number, y: number) => void) | undefined;
+  onChangeTag?: (() => void) | undefined;
 }) {
   const className = `structure-chip tone-${chip.tone}${selected ? ' is-filled' : ''}${chip.italic ? ' is-italic' : ''}${chip.disabled ? ' is-disabled' : ''}`;
   if (chip.disabled) {
@@ -52,8 +52,7 @@ export function TagChip({
         onMouseDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation();
-          const rect = event.currentTarget.getBoundingClientRect();
-          onChangeTag(rect.left, rect.bottom);
+          onChangeTag();
         }}
         onDoubleClick={(event) => event.stopPropagation()}
       >
@@ -87,7 +86,8 @@ export function LabelRenameField({
       ref={inputRef}
       className="label-input"
       size={1}
-      aria-label="Layer label"
+      aria-label="Label"
+      placeholder="Label"
       value={value}
       spellCheck={false}
       onChange={(event) => onChange(event.target.value)}

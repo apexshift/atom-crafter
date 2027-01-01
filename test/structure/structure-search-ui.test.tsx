@@ -90,6 +90,22 @@ describe('structure search bar', () => {
       expect(container.querySelector('[data-node-id="title"]')?.getAttribute('data-search-hit')).toBe('match');
       expect(container.querySelector('[data-node-id="body"]')?.getAttribute('data-search-hit')).toBe('dim');
       expect(container.querySelector('[data-node-id="html"]')?.getAttribute('draggable')).toBe('false');
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(search, '');
+        search!.dispatchEvent(new Event('input', { bubbles: true }));
+        await settle(0);
+      });
+      expect(container.querySelector('[data-node-id="html"]')?.getAttribute('draggable')).toBe('true');
+      const filterBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Filter structure"]');
+      await act(async () => { filterBtn!.click(); await settle(0); });
+      const radios = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+      expect(radios.map((el) => el.getAttribute('aria-checked'))).toContain('true');
+      expect(radios.find((el) => el.getAttribute('aria-checked') === 'true')?.textContent).toContain('All');
+      expect(radios.find((el) => el.getAttribute('aria-checked') === 'true')?.textContent).toContain('✓');
+      const elements = radios.find((el) => el.textContent?.includes('Elements'));
+      await act(async () => { elements!.click(); await settle(0); });
+      expect(container.querySelector('[data-node-id="html"]')?.getAttribute('draggable')).toBe('false');
     } finally {
       root.unmount();
       container.remove();

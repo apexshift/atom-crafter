@@ -28,7 +28,7 @@ export type StructureRowCardCtx = {
   onHoverNode?: ((id: string | null) => void) | undefined;
   toggleCollapse: (node: Node, subtree?: boolean) => void;
   openContextMenu: (x: number, y: number, row: StructureRow) => void;
-  openChangeTag: (x: number, y: number, nodeId: string) => void;
+  openChangeTag: (nodeId: string) => void;
   canHostChildren: boolean;
   acceptsDrag: boolean;
   isDndPayload: (e: React.DragEvent) => boolean;
@@ -247,7 +247,7 @@ export default function StructureRowCard({
           onChangeTag={
             row.chip.disabled
               ? undefined
-              : (x, y) => ctx.openChangeTag(x, y, row.nodeId)
+              : () => ctx.openChangeTag(row.nodeId)
           }
         />
       ) : null}

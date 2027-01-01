@@ -220,7 +220,11 @@ describe('structure — the element menu', () => {
       expect(!!changeItem, 'the menu offers Change tag').toBe(true);
       expect(changeItem?.closest('[data-menu-group="labels-and-styles"]')).not.toBeNull();
       await act(async () => { changeItem!.click(); await settle(5); });
-      expect(document.querySelector('input[aria-label="Change section to…"]')).not.toBeNull();
+      expect(document.querySelector('.ctx-menu')).toBeNull();
+      const picker = container.querySelector('.structure-node[data-node-id="other"]')
+        ?.parentElement?.querySelector('.structure-tag-picker');
+      expect(picker?.getAttribute('role')).toBe('dialog');
+      expect(document.querySelector('input[aria-label="Change <section> to…"]')).not.toBeNull();
       await act(async () => {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         await settle(5);
@@ -228,8 +232,12 @@ describe('structure — the element menu', () => {
       const chip = container.querySelector<HTMLButtonElement>('.structure-node[data-node-id="other"] .structure-chip');
       expect(chip?.getAttribute('aria-label')).toBe('Change section to…');
       await act(async () => { chip!.click(); await settle(10); });
-      const field = document.querySelector<HTMLInputElement>('input[aria-label="Change section to…"]');
+      const field = document.querySelector<HTMLInputElement>('input[aria-label="Change <section> to…"]');
       expect(!!field, 'the chip opens the change-tag list').toBe(true);
+      expect(field?.placeholder).toBe('Change <section> to…');
+      const options = [...document.querySelectorAll<HTMLButtonElement>('.structure-tag-option')].map((el) => el.textContent);
+      expect(options).not.toContain('section');
+      expect(options).toContain('article');
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         setter?.call(field, 'art');
@@ -264,6 +272,70 @@ describe('structure — the element menu', () => {
       await act(async () => { changeItem!.click(); await settle(5); });
       expect(changed).toEqual([]);
       expect(document.querySelector('input[aria-label="Change img to…"]')).toBeNull();
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('an element menu omits Unlink and a component menu omits Convert', async () => {
+    const { container, root } = await setup();
+    try {
+      await rightClick(container, 'card');
+      expect(item(/Unlink component/)).toBeUndefined();
+      expect(item(/Convert to component/)).toBeTruthy();
+      expect(item(/^Delete/)?.classList.contains('is-danger')).toBe(true);
+      await act(async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await settle(5);
+      });
+    } finally {
+      root.unmount();
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+    const host: Node = { id: 'btn', kind: 'component', name: 'Button', props: {}, children: [] };
+    const second = await setup({
+      pageState: { editable: true, model: { nodes: [host], imports: [] } },
+    });
+    try {
+      await rightClick(second.container, 'btn');
+      expect(item(/Unlink component/)).toBeTruthy();
+      expect(item(/Convert to component/)).toBeUndefined();
+    } finally {
+      second.root.unmount();
+      second.container.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('the change-tag picker labels a as a link and shows no matches', async () => {
+    const btn: Node = {
+      id: 'btn',
+      kind: 'element',
+      name: 'button',
+      props: { class: { type: 'string', value: 'btn' } },
+      children: [],
+    };
+    const { container, root } = await setup({
+      pageState: { editable: true, model: { nodes: [btn], imports: [] } },
+    });
+    try {
+      const chip = container.querySelector<HTMLButtonElement>('.structure-node[data-node-id="btn"] .structure-chip');
+      await act(async () => { chip!.click(); await settle(10); });
+      const names = [...document.querySelectorAll<HTMLButtonElement>('.structure-tag-option')].map((el) => el.textContent);
+      expect(names).toEqual(['a [Link]']);
+      expect(names).not.toContain('button');
+      const field = document.querySelector<HTMLInputElement>('input[aria-label="Change <button> to…"]');
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        setter?.call(field, 'zzz');
+        field!.dispatchEvent(new Event('input', { bubbles: true }));
+        await settle(0);
+      });
+      expect(document.querySelector('.structure-tag-empty')?.textContent).toBe('No related tag matches');
+      expect(document.querySelectorAll('.structure-tag-option')).toHaveLength(0);
     } finally {
       root.unmount();
       container.remove();
