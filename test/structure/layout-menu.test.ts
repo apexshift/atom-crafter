@@ -81,7 +81,9 @@ describe('layout menu', () => {
     expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
     expect(ruleBody('.structure-host-box > .structure-node > .label')).toContain('min-width: min-content');
     expect(ruleBody('.structure-host-box > .structure-node')).toContain('padding-left: var(--space-5)');
-    expect(ruleBody('.structure-lane-head .structure-box-kind')).toContain('color: var(--structure-chip-component)');
+    expect(ruleBody('.structure-slot-chip')).toContain('color: var(--color-structure-chip-component)');
+    expect(ruleBody('.structure-slot-chip.is-undeclared')).toContain('color: var(--color-warning)');
+    expect(ruleBody('.structure-lane-head .prop-preview.is-empty-slot')).toContain('margin-left: 0');
     expect(ruleBody('.structure-host-box > .structure-node + .structure-slot-box')).toContain(
       'margin-top: 0',
     );

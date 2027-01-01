@@ -1084,6 +1084,7 @@ function StructureTree({
         const hasLaneKids = rows.some(
           (child) => child.parentKey === row.key && (child.box === 'slot' || child.box === 'undeclared'),
         );
+        const hasOffsetKids = rows.some((child) => child.parentKey === row.key && child.indentPx > 0);
         const wrapClass = hostBox
           ? `structure-host-box is-${row.box}`
           : slotBox
@@ -1155,7 +1156,7 @@ function StructureTree({
               ) : null}
               {nested ? (
                 slotBox || (hostBox && !hasLaneKids) ? (
-                  <div className="structure-slot-kids">
+                  <div className={hasOffsetKids ? 'structure-slot-kids has-offset' : 'structure-slot-kids'}>
                     <div className="structure-slot-track">
                       <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
                     </div>

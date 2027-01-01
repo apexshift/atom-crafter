@@ -11,7 +11,7 @@ import { StructureRowMarkers } from './StructureRowMarkers.tsx';
 import { canRenameNode, LabelRenameField, rowIcon, TagChip } from './StructureRowParts.tsx';
 import StructureRowStripe from './StructureRowStripe.tsx';
 import { dropTargetForZone, zoneFromPointer, type StructureDropHit } from './rowGeometry.ts';
-import { stripeTooltip, type StructureRow } from './rowList.ts';
+import { SLOT_EMPTY_HINT, slotLaneLabel, stripeTooltip, type StructureRow } from './rowList.ts';
 
 export type StructureRowCardCtx = {
   selected: boolean;
@@ -65,7 +65,7 @@ export default function StructureRowCard({
   const lane = row.kind === 'slot' || row.kind === 'undeclared';
   const hostBox = row.box === 'layout' || row.box === 'component';
   const hostName = row.box === 'component' ? (row.chip?.title ?? row.label) : row.label;
-  const face = lane ? `Slot / ${row.slot ?? row.label}` : row.label || row.chip?.title || row.kind;
+  const face = lane ? slotLaneLabel(row.slot ?? row.label) : row.label || row.chip?.title || row.kind;
   const draggable =
     !ctx.searching &&
     !renaming &&
@@ -219,10 +219,9 @@ export default function StructureRowCard({
         <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
       ) : null}
       {lane ? (
-        <>
-          <span className="structure-box-kind">Slot</span>
-          <span className="label">{` / ${row.slot ?? row.label}`}</span>
-        </>
+        <span className={`structure-slot-chip${row.kind === 'undeclared' ? ' is-undeclared' : ''}`}>
+          {face}
+        </span>
       ) : hostBox ? (
         <>
           <span className="structure-box-kind">{row.box === 'layout' ? 'Layout' : 'Component'}</span>
@@ -267,7 +266,7 @@ export default function StructureRowCard({
       )}
       {row.hint ? (
         <span
-          className={`prop-preview${row.hint === 'Empty, drop here' ? ' is-empty-slot' : ''}`}
+          className={`prop-preview${row.hint === SLOT_EMPTY_HINT ? ' is-empty-slot' : ''}`}
           title={row.box === 'layout' || row.box === 'component' ? `Imported from ${row.hint}.astro` : undefined}
         >
           {row.hint}

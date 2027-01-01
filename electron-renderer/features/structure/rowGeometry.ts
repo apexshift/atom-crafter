@@ -17,6 +17,16 @@ export function rowIndentPx(isRoot: boolean, depth: number): number {
   return STRUCTURE_FIRST_INDENT_PX + (level - 1) * STRUCTURE_NEST_INDENT_PX;
 }
 
+export function slotChildIndentPx(hasKids: boolean): number {
+  return hasKids ? STRUCTURE_FIRST_INDENT_PX : 0;
+}
+
+export function slotLaneLabel(name: string): string {
+  return `Slot: ${name}`;
+}
+
+export const SLOT_EMPTY_HINT = 'empty';
+
 export function zoneFromPointer(clientY: number, top: number, height: number, canHost: boolean): RowZone {
   if (canHost && height <= 0) return 'inside';
   const y = (clientY - top) / Math.max(height, 1);

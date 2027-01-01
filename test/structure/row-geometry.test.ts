@@ -5,6 +5,9 @@ import {
   dropTargetForZone,
   rowIndentPx,
   siblingAfterIndex,
+  slotChildIndentPx,
+  slotLaneLabel,
+  SLOT_EMPTY_HINT,
   STRUCTURE_FIRST_INDENT_PX,
   STRUCTURE_NEST_INDENT_PX,
   zoneFromPointer,
@@ -19,6 +22,15 @@ describe('rowIndentPx', () => {
     expect(rowIndentPx(false, 1)).toBe(22);
     expect(rowIndentPx(false, 2)).toBe(22 + STRUCTURE_NEST_INDENT_PX);
     expect(rowIndentPx(false, 3)).toBe(22 + 2 * 9);
+  });
+});
+
+describe('slotChildIndentPx', () => {
+  test('a leaf sits flush and a parent keeps the first indent', () => {
+    expect(slotChildIndentPx(false)).toBe(0);
+    expect(slotChildIndentPx(true)).toBe(STRUCTURE_FIRST_INDENT_PX);
+    expect(slotLaneLabel('header')).toBe('Slot: header');
+    expect(SLOT_EMPTY_HINT).toBe('empty');
   });
 });
 
