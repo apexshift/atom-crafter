@@ -47,23 +47,21 @@ describe('prototype E tree geometry', () => {
   test('the tree scrolls on x so cards keep a 180px floor instead of squeezing', () => {
     const view = ruleBody(css, '.panel__body__view[aria-label="Page structure"]');
     expect(view).toContain('overflow-x: auto');
-    expect(view).toContain('container-type: inline-size');
+    expect(view).not.toContain('container-type');
     expect(ruleBody(css, '.structure-tree')).toContain('width: max-content');
-    expect(ruleBody(css, '.structure-host-box')).toContain('max-width: 100cqw');
+    expect(ruleBody(css, '.structure-host-box')).toContain('width: max-content');
+    expect(ruleBody(css, '.structure-host-box')).toContain('max-width: none');
+    expect(ruleBody(css, '.structure-host-box')).not.toContain('100cqw');
     expect(ruleBody(css, '.structure-tree')).toContain('min-width: 100%');
     expect(ruleBody(css, '.structure-body')).toContain('min-width: 0');
     expect(tokens).toContain('--structure-row-min: 180px');
     expect(ruleBody(css, '.structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
-    expect(ruleBody(css, '.structure-slot-kids')).toContain('overflow-x: auto');
-    expect(ruleBody(css, '.structure-slot-kids')).not.toContain('container-type');
-    expect(
-      ruleBody(
-        css,
-        '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
-      ),
-    ).toContain('max-width: none');
+    expect(ruleBody(css, '.structure-slot-kids')).toContain('overflow: visible');
+    expect(ruleBody(css, '.structure-slot-kids')).not.toContain('overflow-x: auto');
+    expect(ruleBody(css, '\n.structure-slot-box')).toContain('overflow: visible');
+    expect(ruleBody(css, '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain('max-width: none');
   });
 
   test('the gutter chevron sits outside the card and stays visible', () => {
@@ -112,9 +110,9 @@ describe('prototype E tree geometry', () => {
         css,
         '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
       ),
-    ).toContain('min-width: 260px');
+    ).toContain('min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)');
     expect(ruleBody(css, '.structure-host-box.is-component .structure-slot-box')).toContain(
-      'min-width: 240px',
+      'min-width: max(100%, 240px)',
     );
     expect(tree).toContain("row.box === 'component'");
     expect(tree).toContain('marginLeft: row.indentPx');
@@ -453,7 +451,7 @@ describe('prototype E computed layout', () => {
     ).toBe('var(--space-2)');
     expect(cs('slot-card-2', 'margin-bottom')).toBe('0px');
     expect(cs('slot-head', 'height')).toBe('24px');
-    expect(cs('slot-kids', 'overflow-x')).toBe('auto');
+    expect(cs('slot-kids', 'overflow-x')).toBe('visible');
     expect(cs('empty-hint', 'font-style')).toBe('normal');
     expect(cs('slot-kebab', 'position')).toBe('static');
     expect(cs('slot-wrap', 'min-width')).toBe('100%');
@@ -500,22 +498,29 @@ describe('prototype E computed layout', () => {
     expect(css).not.toContain('.structure-host-box > .structure-slot-box:first-of-type');
   });
 
-  test('a nested component host grows so only the outer slot track scrolls', () => {
+  test('the panel view is the only horizontal scroller', () => {
     mount();
-    expect(host.querySelector('#nested-head')?.nextElementSibling?.id).toBe('nested-slot');
-    expect(cs('nested-slot-kids', 'overflow-x')).toBe('auto');
+    const view = host.querySelector('.panel__body__view');
+    const kids = host.querySelector('#slot-kids');
+    const nestedKids = host.querySelector('#nested-slot-kids');
+    const slotBox = host.querySelector('#nested-slot');
+    expect(view instanceof HTMLElement && kids instanceof HTMLElement).toBe(true);
+    expect(nestedKids instanceof HTMLElement && slotBox instanceof HTMLElement).toBe(true);
+    if (!(view instanceof HTMLElement) || !(kids instanceof HTMLElement)) return;
+    if (!(nestedKids instanceof HTMLElement) || !(slotBox instanceof HTMLElement)) return;
+    expect(cs('slot-kids', 'overflow-x')).toBe('visible');
+    expect(cs('nested-slot-kids', 'overflow-x')).toBe('visible');
+    expect(px(getComputedStyle(slotBox).overflowX)).toBe('visible');
+    expect(px(getComputedStyle(view).overflowX)).toBe('auto');
+    expect(specified('.structure-slot-kids', 'overflow')).toBe('visible');
+    expect(specified('.structure-slot-box', 'overflow')).toBe('visible');
+    if (view.clientWidth > 0) {
+      expect(view.scrollWidth).toBeGreaterThan(view.clientWidth);
+      expect(kids.scrollWidth).toBe(kids.clientWidth);
+      expect(nestedKids.scrollWidth).toBe(nestedKids.clientWidth);
+    }
     expect(cs('nested-host', 'max-width')).toBe('none');
-    expect(cs('inner-host', 'max-width')).toBe('none');
-    expect(
-      specified(
-        '.structure-slot-kids .structure-host-box.is-component, .structure-slot-track > .structure-host-box.is-component',
-        'max-width',
-      ) ||
-        specified(
-          '.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component',
-          'max-width',
-        ),
-    ).toBe('none');
+    expect(cs('layout-host', 'max-width')).toBe('none');
   });
 
   test('layout and component host headers pin a static 16px chevron', () => {
@@ -576,8 +581,7 @@ describe('prototype E computed layout', () => {
     mount();
     const head = host.querySelector('#comp-sel-head');
     const kebab = host.querySelector('#comp-sel-kebab');
-    expect(head instanceof HTMLElement).toBe(true);
-    expect(kebab instanceof HTMLElement).toBe(true);
+    expect(head instanceof HTMLElement && kebab instanceof HTMLElement).toBe(true);
     if (!(head instanceof HTMLElement) || !(kebab instanceof HTMLElement)) return;
     kebab.focus();
     expect(head).toBe(kebab.closest('.structure-node'));

@@ -1630,7 +1630,6 @@
   overflow-y: auto;
   padding-right: var(--space-3);
   box-sizing: border-box;
-  container-type: inline-size;
 }
 .structure-tree {
   display: flex;
@@ -2136,10 +2135,9 @@ button.structure-chip:hover {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 100%;
+  width: max-content;
   min-width: 100%;
-  max-width: 100%;
-  max-width: 100cqw;
+  max-width: none;
   box-sizing: border-box;
   margin: var(--space-2) 0;
   padding: var(--space-2) var(--space-3);
@@ -2152,7 +2150,7 @@ button.structure-chip:hover {
 }
 .structure-host-box > .structure-node {
   width: auto;
-  min-width: 0;
+  min-width: 100%;
   height: 34px;
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) var(--space-2);
   padding-left: var(--space-5);
@@ -2217,16 +2215,16 @@ button.structure-chip:hover {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  width: 100%;
+  width: max-content;
   min-width: 100%;
-  max-width: 100%;
+  max-width: none;
   box-sizing: border-box;
   padding: 0 var(--space-3);
   margin: var(--space-2) 0 0;
   border: 1px solid color-mix(in srgb, var(--color-loop-tag) 35%, transparent);
   border-radius: var(--radius-md);
   background: transparent;
-  overflow: hidden;
+  overflow: visible;
 }
 .structure-slot-box.is-undeclared {
   border-color: color-mix(in srgb, var(--color-warning) 50%, transparent);
@@ -2234,11 +2232,9 @@ button.structure-chip:hover {
 }
 .structure-slot-kids {
   position: relative;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-  min-width: 0;
-  width: 100%;
+  overflow: visible;
+  min-width: 100%;
+  width: max-content;
   margin-top: 0;
   padding-bottom: var(--space-1);
 }
@@ -2271,7 +2267,7 @@ button.structure-chip:hover {
 }
 .structure-slot-kids .structure-host-box.is-component,
 .structure-slot-track > .structure-host-box.is-component {
-  min-width: 260px;
+  min-width: max(calc(100% - var(--structure-indent, 0px)), 260px);
   max-width: none;
 }
 .structure-slot-track > .structure-guided-wrap > .structure-node {
@@ -2303,7 +2299,7 @@ button.structure-chip:hover {
   border-top: 1px dotted var(--color-border-strong);
 }
 .structure-host-box.is-component .structure-slot-box {
-  min-width: 240px;
+  min-width: max(100%, 240px);
 }
 .structure-lane-head {
   position: relative;

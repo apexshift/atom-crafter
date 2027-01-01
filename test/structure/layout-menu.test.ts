@@ -109,9 +109,13 @@ describe('structure visual polish', () => {
       'color: var(--color-structure-chip-selected-ink)',
     );
     expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).toContain('overflow-x: auto');
+    expect(ruleBody('.panel__body__view[aria-label="Page structure"]')).not.toContain('container-type');
     expect(ruleBody('.structure-tree')).toContain('width: max-content');
     expect(ruleBody('.structure-tree')).toContain('min-width: 100%');
-    expect(ruleBody('.structure-slot-kids')).toContain('overflow-x: auto');
+    expect(ruleBody('.structure-slot-kids')).toContain('overflow: visible');
+    expect(ruleBody('.structure-slot-kids')).not.toContain('overflow-x: auto');
+    expect(ruleBody('\n.structure-slot-box')).toContain('overflow: visible');
+    expect(ruleBody('\n.structure-slot-box')).not.toContain('overflow: hidden');
     expect(ruleBody('.structure-slot-track')).toContain('width: max-content');
     expect(ruleBody('.structure-slot-track')).toContain('min-width: 100%');
     expect(
@@ -122,17 +126,16 @@ describe('structure visual polish', () => {
     expect(ruleBody('.structure-slot-track > .structure-guided-wrap > .structure-node')).toContain(
       'min-width: max(calc(100% - var(--structure-indent, 0px)), var(--structure-row-min))',
     );
-    expect(ruleBody('.structure-slot-kids')).not.toContain('container-type');
     expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
-      'min-width: 260px',
+      'min-width: max(calc(100% - var(--structure-indent, 0px)), 260px)',
     );
     expect(ruleBody('.structure-slot-kids .structure-host-box.is-component,\n.structure-slot-track > .structure-host-box.is-component')).toContain(
       'max-width: none',
     );
-    expect(ruleBody('.structure-host-box.is-component .structure-slot-box')).toContain('min-width: 240px');
-    expect(ruleBody('.structure-host-box')).toContain('max-width: 100%');
-    expect(ruleBody('.structure-host-box')).toContain('max-width: 100cqw');
-    expect(ruleBody('.structure-host-box.is-component')).not.toContain('max-width: none');
+    expect(ruleBody('.structure-host-box.is-component .structure-slot-box')).toContain('min-width: max(100%, 240px)');
+    expect(ruleBody('.structure-host-box')).toContain('width: max-content');
+    expect(ruleBody('.structure-host-box')).toContain('max-width: none');
+    expect(ruleBody('.structure-host-box')).not.toContain('100cqw');
     expect(ruleBody('.structure-node.frontmatter-node.selected')).toContain('color: var(--color-text-on-info)');
     expect(ruleBody('.structure-node.frontmatter-node.selected .icon,\n.structure-node.frontmatter-node.selected .label,\n.structure-node.frontmatter-node.selected .prop-preview')).toContain(
       'color: var(--color-text-on-info)',
