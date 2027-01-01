@@ -134,7 +134,7 @@ export function rowIcon(icon: StructureRowIcon, node: Node | null): React.ReactN
     case 'file':
       return <FileIcon size={12} />;
     case 'layout':
-      return <LayoutIcon size={13} />;
+      return <LayoutIcon size={16} />;
     case 'image':
       return astroAssetIcon(nameOf(node) ?? '', 14);
     default: {

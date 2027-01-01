@@ -61,9 +61,11 @@ export default function StructureRowCard({
     if (selected && !row.pseudo) rowRef.current?.scrollIntoView({ block: 'nearest' });
   }, [selected, row.pseudo, row.key]);
 
-  const face = row.label || row.chip?.title || row.kind;
   const renaming = !!ctx.renaming;
   const lane = row.kind === 'slot' || row.kind === 'undeclared';
+  const hostBox = row.box === 'layout' || row.box === 'component';
+  const hostName = row.box === 'component' ? (row.chip?.title ?? row.label) : row.label;
+  const face = lane ? `Slot / ${row.slot ?? row.label}` : row.label || row.chip?.title || row.kind;
   const draggable =
     !ctx.searching &&
     !renaming &&
@@ -85,7 +87,7 @@ export default function StructureRowCard({
       data-depth={row.depth}
       data-pseudo={row.pseudo ?? undefined}
       data-pseudo-for={row.pseudo ? row.nodeId : undefined}
-      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${row.kind === 'component' ? ' is-component' : ''}${row.kind === 'map' ? ' is-map' : ''}${lane ? ' structure-lane-head' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''}${row.searchHit === 'match' ? ' is-search-match' : ''}${row.searchHit === 'dim' ? ' is-search-dim' : ''} structure-guided`}
+      className={`structure-node${row.isRoot ? ' is-root' : ''}${selected ? ' selected' : ''}${row.kind === 'layout' ? ' layout-node' : ''}${row.kind === 'component' ? ' is-component' : ''}${row.kind === 'map' ? ' is-map' : ''}${lane ? ' structure-lane-head' : ''}${row.kind === 'undeclared' ? ' is-undeclared' : ''}${row.siteHidden || row.canvasHidden ? ' is-dimmed' : ''}${row.searchHit === 'match' ? ' is-search-match' : ''}${row.searchHit === 'dim' ? ' is-search-dim' : ''} structure-guided`}
       data-stripe={row.stripe.kind === 'none' ? undefined : row.stripe.kind}
       data-search-hit={row.searchHit ?? undefined}
       aria-description={row.stripe.kind === 'none' ? undefined : stripeTooltip(row.stripe)}
@@ -216,7 +218,27 @@ export default function StructureRowCard({
       {row.icon !== 'none' ? (
         <span className="icon" aria-hidden="true">{rowIcon(row.icon, ctx.node)}</span>
       ) : null}
-      {row.box === 'layout' || row.box === 'component' ? <span className="structure-box-kind">{row.box === 'layout' ? 'Layout' : 'Component'}</span> : null}
+      {lane ? (
+        <>
+          <span className="structure-box-kind">Slot</span>
+          <span className="label">{` / ${row.slot ?? row.label}`}</span>
+        </>
+      ) : hostBox ? (
+        <>
+          <span className="structure-box-kind">{row.box === 'layout' ? 'Layout' : 'Component'}</span>
+          {renaming ? (
+            <LabelRenameField
+              value={ctx.renameDraft ?? ''}
+              onChange={(value) => ctx.onRenameDraft?.(value)}
+              onCommit={() => ctx.onRenameCommit?.()}
+              onCancel={() => ctx.onRenameCancel?.()}
+            />
+          ) : row.box === 'component' && row.labelled ? (
+            <span className="structure-host-note">{row.label}</span>
+          ) : null}
+          <span className="label">{hostName}</span>
+        </>
+      ) : (
       <span className="structure-face">
       {row.chip ? (
         <TagChip
@@ -242,6 +264,7 @@ export default function StructureRowCard({
         </span>
       )}
       </span>
+      )}
       {row.hint ? (
         <span
           className={`prop-preview${row.hint === 'Empty, drop here' ? ' is-empty-slot' : ''}`}

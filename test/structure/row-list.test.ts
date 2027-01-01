@@ -331,8 +331,8 @@ describe('structureRows', () => {
     expect(layoutRow?.box).toBe('layout');
     expect(layoutRow?.kind).toBe('layout');
     expect(drawn.filter((row) => row.parentKey === 'layout').map((row) => `${row.kind}:${row.label}`)).toEqual([
-      'slot:Slot / header',
-      'slot:Slot / footer',
+      'slot:header',
+      'slot:footer',
     ]);
     expect(drawn.find((row) => row.key === 'layout::slot::header')?.hint).toBe('Empty, drop here');
     expect(drawn.find((row) => row.key === 'layout::slot::footer')?.hint).toBe('1');
@@ -340,8 +340,8 @@ describe('structureRows', () => {
     expect(card?.box).toBe('component');
     expect(card?.expandable).toBe(true);
     expect(drawn.filter((row) => row.parentKey === 'card').map((row) => `${row.kind}:${row.label}`)).toEqual([
-      'slot:Slot / footer',
-      'slot:Slot / header',
+      'slot:footer',
+      'slot:header',
     ]);
   });
 
@@ -353,12 +353,23 @@ describe('structureRows', () => {
       props: { slot: { type: 'string', value: 'aside' } },
       children: [],
     };
-    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [stray] };
+    const extra: Node = {
+      id: 'extra',
+      kind: 'element',
+      name: 'p',
+      props: { slot: { type: 'string', value: 'sidebar' } },
+      children: [],
+    };
+    const host: Node = { id: 'card', kind: 'component', name: 'Card', props: {}, children: [stray, extra] };
     const drawn = rows([host], { slotData: new Map([['card', ['header', 'footer']]]) });
-    const amber = drawn.find((row) => row.kind === 'undeclared');
-    expect(amber?.box).toBe('undeclared');
-    expect(amber?.label).toBe('not in layout');
-    expect(drawn.find((row) => row.nodeId === 'stray')?.parentKey).toBe('card::slot::undeclared');
+    const amber = drawn.filter((row) => row.kind === 'undeclared');
+    expect(amber.map((row) => `${row.label}:${row.hint}:${row.key}`)).toEqual([
+      'aside:not in layout:card::slot::aside',
+      'sidebar:not in layout:card::slot::sidebar',
+    ]);
+    expect(amber.every((row) => row.box === 'undeclared')).toBe(true);
+    expect(drawn.find((row) => row.nodeId === 'stray')?.parentKey).toBe('card::slot::aside');
+    expect(drawn.find((row) => row.nodeId === 'extra')?.parentKey).toBe('card::slot::sidebar');
   });
 
   test('a host with fewer than two slots has no slot boxes; a layout keeps its outer box', () => {

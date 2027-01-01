@@ -1072,6 +1072,9 @@ function StructureTree({
         const nested = rows.some((child) => child.parentKey === row.key);
         const hostBox = row.box === 'layout' || row.box === 'component';
         const slotBox = row.box === 'slot' || row.box === 'undeclared';
+        const hasLaneKids = rows.some(
+          (child) => child.parentKey === row.key && (child.box === 'slot' || child.box === 'undeclared'),
+        );
         const wrapClass = hostBox
           ? `structure-host-box is-${row.box}`
           : slotBox
@@ -1135,15 +1138,19 @@ function StructureTree({
                 }}
               />
               {nested ? (
-                <div
-                  className={
-                    slotBox
-                      ? 'structure-slot-track'
-                      : `structure-branch${row.isRoot && !hostBox ? ' is-from-root' : ''}`
-                  }
-                >
+                slotBox || (hostBox && !hasLaneKids) ? (
+                  <div className="structure-slot-kids">
+                    <div className="structure-slot-track">
+                      <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
+                    </div>
+                  </div>
+                ) : hostBox ? (
                   <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
-                </div>
+                ) : (
+                  <div className={`structure-branch${row.isRoot ? ' is-from-root' : ''}`}>
+                    <StructureTree rows={rows} parentKey={row.key} ctx={ctx} />
+                  </div>
+                )
               ) : null}
             </div>
           </React.Fragment>

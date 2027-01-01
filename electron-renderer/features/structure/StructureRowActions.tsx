@@ -14,11 +14,14 @@ export function StructureRowActions({
   toggleCollapse: (node: Node, subtree?: boolean) => void;
   openContextMenu: (x: number, y: number, row: StructureRow) => void;
 }) {
-  const face = row.label || row.chip?.title || row.kind;
+  const face =
+    row.kind === 'slot' || row.kind === 'undeclared'
+      ? `Slot / ${row.slot ?? row.label}`
+      : row.label || row.chip?.title || row.kind;
   const expanded = !row.collapsed;
   return (
     <span className="structure-row-actions">
-      {row.hasKids && node ? (
+      {row.hasKids && node && row.kind !== 'slot' && row.kind !== 'undeclared' ? (
         <button
           type="button"
           className="ghost row-action"
