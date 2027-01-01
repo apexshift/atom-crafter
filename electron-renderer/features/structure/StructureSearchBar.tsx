@@ -51,7 +51,7 @@ export default function StructureSearchBar({
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <FilterIcon size={14} />
+        <FilterIcon size={13} />
       </button>
       {open ? (
         <div className="structure-filter-menu" role="menu" aria-label="Filter structure">
@@ -60,14 +60,16 @@ export default function StructureSearchBar({
               {row.divideBefore ? <div className="structure-filter-divider" /> : null}
               <button
                 type="button"
-                role="menuitem"
-                className={`structure-filter-item${row.indent ? ' is-indent' : ''}${filter === row.id ? ' is-current' : ''}`}
+                role="menuitemradio"
+                aria-checked={filter === row.id}
+                className={`structure-filter-item${row.indent ? ' is-indent' : ''}${filter === row.id ? ' is-checked' : ''}`}
                 onClick={() => {
                   onFilter(row.id);
                   setOpen(false);
                 }}
               >
-                {row.label}
+                <span>{row.label}</span>
+                {filter === row.id ? <span aria-hidden="true">✓</span> : null}
               </button>
             </React.Fragment>
           ))}

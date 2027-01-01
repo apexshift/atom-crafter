@@ -227,7 +227,7 @@ describe('structure — the layout header menu', () => {
       expect(item(/^Copy/)).toBeTruthy();
       expect(item(/^Duplicate/)).toBeTruthy();
       expect(item(/Unlink component/)).toBeTruthy();
-      expect(item(/Convert to component/)).toBeTruthy();
+      expect(item(/Convert to component/)).toBeUndefined();
       expect(item(/^Change layout/)).toBeUndefined();
       expect(item(/^Remove layout/)).toBeUndefined();
     } finally {

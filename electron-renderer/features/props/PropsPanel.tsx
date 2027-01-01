@@ -1402,7 +1402,7 @@ function CommentField({
       <AutoTextarea
         minRows={1}
         aria-label="Layer label"
-        placeholder="Layer label"
+        placeholder="Name this layer in Structure"
         value={draft}
         onChange={(e) => {
           setDraft(e.target.value);

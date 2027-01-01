@@ -8,12 +8,13 @@ import { getDrag } from '../../client/drag/dragState.js';
 import { hidesChildRows, noteText } from '../../../engine/drag/treeSelection.js';
 import type { PseudoElementScope } from '../../client/selection/useSelectionStore.ts';
 import { thenBranch, rowChildren, rowHost } from './branches.js';
-import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, type ClassRuleIndex, type StructureFilter, type StructureRow } from './rowList.ts';
+import { findNodeIn, siteHiddenIdsOf, slotDataFromInsertables, structureRows, structureSearchActive, type ClassRuleIndex, type StructureFilter, type StructureRow } from './rowList.ts';
 import { dropPlaceOnRow, siblingAfterIndex, type StructureDropHit } from './rowGeometry.ts';
 import { findParentList } from '../../../engine/page/pageModelQueries.ts';
 import { selectLabelRenameTick, selectStructureSearchFocus, useSelectionStore } from '../../client/selection/useSelectionStore.ts';
 import StructureRowCard from './StructureRowCard.tsx';
 import StructureSearchBar from './StructureSearchBar.tsx';
+import ChangeTagList from './ChangeTagList.tsx';
 import ElementMenu from './ElementMenu.tsx';
 import {
   elementMenuItems,
@@ -55,7 +56,7 @@ export type StructureSelectMods = {
 
 type DropTarget = StructureDropHit;
 
-type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-tag' | 'change-layout' };
+type CtxMenuPos = { x: number; y: number; nodeId: string; rowKey: string; view: 'menu' | 'change-layout' };
 
 /** Minimal page identity the structure reads for injected routes. */
 type CurrentPageInfo = {
@@ -137,7 +138,10 @@ interface TreeCtx {
   toggleCollapse: (node: Node, subtree?: boolean) => void;
   pickedKeys: readonly string[] | null;
   openContextMenu: (x: number, y: number, row: StructureRow) => void;
-  openChangeTag: (x: number, y: number, nodeId: string) => void;
+  openChangeTag: (nodeId: string) => void;
+  tagPickerId: string | null;
+  onPickTag: (nodeId: string, tag: string) => void;
+  closeTagPicker: () => void;
   renamingId: string | null;
   renameDraft: string;
   onRenameDraft: (value: string) => void;
@@ -210,7 +214,8 @@ export default function StructurePanel({
   // Manual expand/collapse overrides by node id; nodes not in the map use
   // their default (text-only children start collapsed).
   const [toggled, setToggled] = useState(() => new Map<string, boolean>());
-  const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null); // {x, y, nodeId}
+  const [ctxMenu, setCtxMenu] = useState<CtxMenuPos | null>(null);
+  const [tagPickerId, setTagPickerId] = useState<string | null>(null);
   // Expand-all / collapse-all toggle in the header.
   const [allExpanded, setAllExpanded] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -536,7 +541,7 @@ export default function StructurePanel({
     query,
     filter,
   });
-  const searching = query.trim() !== '';
+  const searching = structureSearchActive(query, filter);
   rowsRef.current = rows;
 
   const selectDrawn = (row: StructureRow, mods?: StructureSelectMods) => {
@@ -611,12 +616,20 @@ export default function StructurePanel({
       if (!rowInSelection(row.nodeId, selectedIds, selectedId, pseudoScope)) {
         onSelect(row.nodeId);
       }
+      setTagPickerId(null);
       setCtxMenu({ x, y, nodeId: row.nodeId, rowKey: row.key, view: 'menu' });
     },
-    openChangeTag: (x: number, y: number, nodeId: string) => {
+    openChangeTag: (nodeId: string) => {
       onSelect(nodeId);
-      setCtxMenu({ x, y, nodeId, rowKey: nodeId, view: 'change-tag' });
+      setCtxMenu(null);
+      setTagPickerId(nodeId);
     },
+    tagPickerId,
+    onPickTag: (nodeId, tag) => {
+      setTagPickerId(null);
+      onChangeTag?.(nodeId, tag);
+    },
+    closeTagPicker: () => setTagPickerId(null),
     renamingId,
     renameDraft,
     onRenameDraft: setRenameDraft,
@@ -700,10 +713,6 @@ export default function StructurePanel({
             setCtxMenu(null);
             onMoveToClass?.(ctxMenu.nodeId, className);
           }}
-          onPickTag={(tag) => {
-            setCtxMenu(null);
-            onChangeTag?.(ctxMenu.nodeId, tag);
-          }}
           onPickLayout={(name) => {
             setCtxMenu(null);
             onChangeLayout?.(name);
@@ -723,6 +732,7 @@ export default function StructurePanel({
               startRename,
               setSubtreeCollapsed,
               setCtxMenu,
+              setTagPickerId,
               node: findNodeIn(model.nodes, ctxMenu.nodeId),
               row: rows.find((row) => row.key === ctxMenu.rowKey) ?? null,
               onInsertFromStructure,
@@ -808,7 +818,6 @@ function OpenedElementMenu({
   subtree,
   onClose,
   onMove,
-  onPickTag,
   onPickLayout,
   onAction,
 }: {
@@ -830,7 +839,6 @@ function OpenedElementMenu({
   subtree: 'expand' | 'collapse' | null;
   onClose: () => void;
   onMove: (className: string) => void;
-  onPickTag: (tag: string) => void;
   onPickLayout: (name: string) => void;
   onAction: (action: ElementMenuAction) => void;
 }) {
@@ -880,7 +888,6 @@ function OpenedElementMenu({
       currentLayout={currentLayoutName}
       onClose={onClose}
       onAction={onAction}
-      onPickTag={onPickTag}
       onPickLayout={onPickLayout}
       onMove={onMove}
     />
@@ -914,6 +921,7 @@ function runMenuAction(
     startRename: (nodeId: string) => void;
     setSubtreeCollapsed: (nodeId: string, collapsed: boolean) => void;
     setCtxMenu: (pos: CtxMenuPos | null) => void;
+    setTagPickerId: (nodeId: string | null) => void;
     node: Node | null;
     row: StructureRow | null;
     onInsertFromStructure?: ((anchor: StructureInsertAnchor, where: StructureInsertWhere) => void) | undefined;
@@ -927,7 +935,8 @@ function runMenuAction(
 ): void {
   switch (action) {
     case 'change-tag':
-      deps.setCtxMenu({ ...ctxMenu, view: 'change-tag' });
+      deps.setCtxMenu(null);
+      deps.setTagPickerId(ctxMenu.nodeId);
       return;
     case 'move-to-class':
       return;
@@ -1137,6 +1146,13 @@ function StructureTree({
                   searching: ctx.searching,
                 }}
               />
+              {ctx.tagPickerId === row.nodeId && !row.pseudo && row.chip ? (
+                <ChangeTagList
+                  tag={row.chip.title}
+                  onPick={(tag) => ctx.onPickTag(row.nodeId, tag)}
+                  onClose={ctx.closeTagPicker}
+                />
+              ) : null}
               {nested ? (
                 slotBox || (hostBox && !hasLaneKids) ? (
                   <div className="structure-slot-kids">
